@@ -147,7 +147,7 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
           <span className={styles.dayVisitWhat}>{what === null ? at : `${at} · ${what}`}</span>
           {/* The drive is to where the visit is booked, not to where a move would put it. */}
           {ghostOf === undefined && block.drive_minutes !== null && (
-            <span className={styles.dayVisitWhat}>{copy.drive(block.drive_minutes)}</span>
+            <span className={styles.dayVisitDrive}>{copy.drive(block.drive_minutes)}</span>
           )}
         </span>
       ),

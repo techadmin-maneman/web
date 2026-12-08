@@ -22,7 +22,7 @@ import { latestConsentSql } from "../privacy/consents.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
 import type { AppointmentStatus } from "../visits/visit-status.ts";
 import { boardCities } from "../cities/cities.ts";
-import { boardDrives, learnedDrives } from "./board-drives.ts";
+import { boardDrives, driveFacts } from "./board-drives.ts";
 import type { JobRules } from "./day-drives.ts";
 import { leaveBetween } from "./leave.ts";
 import { boardProposalOf, openProposalJson, type BoardProposedMove } from "../visits/open-proposals.ts";
@@ -270,7 +270,7 @@ export async function dispatchBoard(db: D1Database, options: BoardAsked): Promis
 
   // Read before the board, so a change made while it is read moves the version past this one.
   const version = await boardVersion(db);
-  const [technicians, scheduled, untold, cities, schedule, onLeave, learned] = await Promise.all([
+  const [technicians, scheduled, untold, cities, schedule, onLeave, facts] = await Promise.all([
     db.prepare(BOARD_TECHNICIANS).bind(reachBinding(reach)).all<TechnicianRow>(),
     db
       .prepare(BOARD_JOBS)
@@ -288,7 +288,7 @@ export async function dispatchBoard(db: D1Database, options: BoardAsked): Promis
     boardCities(db),
     loadSlotSchedule(db),
     leaveBetween(db, options.from, last),
-    options.driveRules === undefined ? [] : learnedDrives(db),
+    options.driveRules === undefined ? null : driveFacts(db, { from: fromAt, to: toAt, now }, options.driveRules),
   ]);
   const untoldOf = (appointmentId: string) => {
     const move = untold.results.find((each) => each.appointment_id === appointmentId);
@@ -297,10 +297,7 @@ export async function dispatchBoard(db: D1Database, options: BoardAsked): Promis
 
   const holding = new Set(scheduled.results.map((job) => job.technician_id));
   const shown = technicians.results.filter((technician) => technician.reached === 1 || holding.has(technician.id));
-  const drives =
-    options.driveRules === undefined
-      ? null
-      : boardDrives({ visits: scheduled.results, technicians: shown, learned }, options.driveRules);
+  const drives = facts === null ? null : boardDrives({ visits: scheduled.results, technicians: shown }, facts);
   const rows = shown.map((technician): BoardRow => {
     const days = dates.map((date) => ({
       date,

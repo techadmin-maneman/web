@@ -18,7 +18,9 @@ all: only Routes, from the week, gives Google's drive between two visits ([0120]
 2. **`GET /api/tech/past-week` gives each job `drive_minutes`**, worked out as the day's list works it out
    (`src/domain/dispatch/day-drives.ts`): from the job before it, or from home for the day's first; null where the home
    has no pin. It gives no km, address or area, so a past week still says nothing of where a client lives but how long
-   the drive was.
+   the drive was. The drive is to where the client lived at the visit, on the console too: measured to where they live
+   now, the weeks of visits behind a technician would together tell them roughly where a client who has moved lives.
+   The day's list, which also answers for yesterday, gives a day gone by no drive.
 3. **Schedule draws it** before the job, hatched as today's are: "18 min drive" behind the technician, "18 min · leave
    9:12 am" ahead.
 4. **The dispatch board gives each visit `drive_minutes`** (`src/domain/dispatch/board-drives.ts`), the same estimate, so
@@ -27,9 +29,10 @@ all: only Routes, from the week, gives Google's drive between two visits ([0120]
 
 ## Consequences
 
-- The drive is our estimate today, from the client's current address and the pace learned now; it is not what the drive
-  took, and it changes if the client moves.
-- A technician whose home has no pin has no drive to a day's first visit, on the console as in the app.
+- The drive is our estimate today, at the pace learned now and from where the technician lives now; it is not what the
+  drive took.
+- A technician whose home has no pin has no drive to a day's first visit, on the console as in the app. On the console
+  nor does one outside the cities the caller reaches, whose home is none of theirs to learn of.
 - The board counts the visits whose technician is still a draft, which the app leaves out until the evening before, so
   the two may differ on a day not yet fixed.
 - A board narrowed to a city counts the visits there alone, as Routes does. A technician takes visits in their own city

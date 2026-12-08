@@ -120,9 +120,18 @@
   min-width: 0;
 }
 
-.dayVisitWhat {
+.dayVisitWhat,
+.dayVisitDrive {
   font-size: var(--fs-13);
+}
+
+.dayVisitWhat {
   color: var(--ui-text-muted);
+}
+
+/* A late visit's time takes the warning's colour, and the drive to it does not (packages/ui/day-timeline.module.css). */
+.dayVisitDrive {
+  color: var(--visit-aside, var(--ui-text-muted));
 }
 
 /* The head's right: a step back and on with the day or week between, then Day or Week. */

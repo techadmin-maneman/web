@@ -4,7 +4,8 @@
 
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { ADDRESS, get, IMRAN, insertJob, SAMEER, useFieldDay } from "./field-fixtures.ts";
+import { anAddress } from "../fixtures/index.ts";
+import { ADDRESS, get, IMRAN, insertJob, PERSON, SAMEER, useFieldDay } from "./field-fixtures.ts";
 
 useFieldDay();
 
@@ -16,6 +17,18 @@ const CANCELLED = "22222222-2222-4222-8222-222222222234";
 interface Week {
   readonly from: string;
   readonly days: readonly { readonly date: string; readonly jobs: readonly Record<string, unknown>[] }[];
+}
+
+/** Imran's home, 10 km or so west of the client's door, where the client has lived since before these weeks. */
+async function homeAndDoor(): Promise<void> {
+  await env.DB.batch([
+    env.DB.prepare("UPDATE technicians SET home_lat = ?2, home_lng = ?3 WHERE id = ?1").bind(
+      IMRAN,
+      ADDRESS.lat,
+      ADDRESS.lng - 0.1,
+    ),
+    env.DB.prepare("UPDATE addresses SET created_at = '2026-08-01T06:30:00.000Z'"),
+  ]);
 }
 
 describe("a past week", () => {
@@ -62,10 +75,8 @@ describe("a past week", () => {
   });
 
   it("gives the drive to each, from home to a day's first and from the job before to the next, in minutes alone", async () => {
-    // Home 10 km or so west of the client's door; both jobs are at that door.
-    await env.DB.prepare("UPDATE technicians SET home_lat = ?2, home_lng = ?3 WHERE id = ?1")
-      .bind(IMRAN, ADDRESS.lat, ADDRESS.lng - 0.1)
-      .run();
+    await homeAndDoor();
+    // Both of this day's jobs are at that door.
     await insertJob(DONE, { start: "2026-09-16T05:30:00.000Z" });
     await insertJob(SAMEERS, { start: "2026-09-16T09:30:00.000Z" });
     // The next day's first is driven to from home again.
@@ -82,6 +93,27 @@ describe("a past week", () => {
     expect(fromHome).toBeGreaterThan(fromTheDoor);
     expect(drivesOn("2026-09-17")).toEqual([fromHome]);
     for (const kept of ["drive_km", "leave_by", "lat", "lng", String(ADDRESS.lat)]) expect(text).not.toContain(kept);
+  });
+
+  it("gives the drive to where a visit was, never to where its client has since moved", async () => {
+    await homeAndDoor();
+    await insertJob(DONE, { start: "2026-09-16T05:30:00.000Z" });
+    // Yesterday, left open: the day's list still gives it.
+    await insertJob(SAMEERS, { start: "2026-09-20T05:30:00.000Z" });
+    const drives = async () => {
+      const { days } = await (await get("/api/tech/past-week?from=2026-09-14")).json<Week>();
+      return days.flatMap((day) => day.jobs.map((job) => job.drive_minutes as number));
+    };
+    const before = await drives();
+    // Today, 60 km away.
+    const at = "2026-09-21T04:30:00.000Z";
+    await env.DB.prepare("UPDATE addresses SET replaced_at = ?2 WHERE person_id = ?1").bind(PERSON, at).run();
+    await anAddress(PERSON, { created_at: at, lat: ADDRESS.lat + 0.5, lng: ADDRESS.lng });
+
+    expect(before).toEqual([expect.any(Number), expect.any(Number)]);
+    expect(await drives()).toEqual(before);
+    const yesterday = await (await get("/api/tech/jobs?date=2026-09-20")).json<{ jobs: Record<string, unknown>[] }>();
+    expect(yesterday.jobs).toMatchObject([{ id: SAMEERS, drive_minutes: null, drive_km: null, leave_by: null }]);
   });
 
   it("reads no week that does not end before today", async () => {

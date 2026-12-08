@@ -9,12 +9,13 @@ import { schedule as copy, today as todayCopy } from "../content.ts";
 import { clock } from "../lib/when.ts";
 import styles from "./schedule.module.css";
 
-/** A drive's line, with the way there in Google Maps where `way` is known. */
-function DriveLine({ words, way }: { readonly words: string; readonly way: string | null }) {
+/** A drive's line: set back for one behind the technician; for one ahead, with the way there where `way` is known. */
+function DriveLine({ minutes, leaveBy, way }: Pick<DriveBefore, "minutes" | "leaveBy" | "way">) {
+  if (leaveBy === null) return <span className={styles.driveBehind}>{todayCopy.driveTo(minutes)}</span>;
   const line = (
     <>
       <Icon className={styles.driveIcon} d={GLYPHS.navigate} size="sm" />
-      {words}
+      {copy.drive(minutes, clock(leaveBy))}
     </>
   );
   if (way === null) return <span className={styles.drive}>{line}</span>;
@@ -42,7 +43,5 @@ export const driveBlock = ({ jobId, start, minutes, leaveBy, way }: DriveBefore)
   start: start - minutes,
   minutes,
   look: "drive",
-  title: (
-    <DriveLine words={leaveBy === null ? todayCopy.driveTo(minutes) : copy.drive(minutes, clock(leaveBy))} way={way} />
-  ),
+  title: <DriveLine minutes={minutes} leaveBy={leaveBy} way={way} />,
 });

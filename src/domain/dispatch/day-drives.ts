@@ -1,6 +1,7 @@
-// What the drives of a technician's days are worked out from: their home's pin, and the pace their city's drives are
-// learned at (docs/decisions/0294-learned-drive-times.md). The technician's day (src/domain/field/tech-jobs.ts) and past
-// week (src/domain/field/past-jobs.ts) read it for one technician, and the dispatch board (./board-drives.ts) for all.
+// What the drives of a technician's days are worked out from: their home's pin, the pace their city's drives are
+// learned at (docs/decisions/0294-learned-drive-times.md), and where a visit gone by was. The technician's day
+// (src/domain/field/tech-jobs.ts) and past week (src/domain/field/past-jobs.ts) read it for one technician, and the
+// dispatch board (./board-drives.ts) for all.
 
 import type { Pin } from "../../lib/geo.ts";
 import type { DriveEstimate } from "../../policy/drive-estimate.ts";
@@ -39,6 +40,16 @@ type RulesOn = (date: string) => DriveRules;
 /** Where an address is, or nowhere without both parts of its pin. */
 export const pinOf = (place: { readonly lat: number | null; readonly lng: number | null }): Pin | null =>
   place.lat === null || place.lng === null ? null : { lat: place.lat, lng: place.lng };
+
+/**
+ * The ID of the address the client of a visit gone by lived at then, as SQL over the visit's alias. Never the one they
+ * live at now: the drives to it would tell a technician roughly where a client who has moved away lives.
+ */
+export const addressThen = (visit: string): string =>
+  `(SELECT had.id FROM addresses had
+    WHERE had.person_id = ${visit}.person_id AND had.created_at <= ${visit}.window_start
+      AND (had.replaced_at IS NULL OR had.replaced_at > ${visit}.window_start)
+    ORDER BY had.created_at DESC LIMIT 1)`;
 
 /** The rules each day's drives in a city are worked out by, from what is learned of the city's drives. */
 export function rulesByDay(learned: readonly Learned[], rules: JobRules): RulesOn {

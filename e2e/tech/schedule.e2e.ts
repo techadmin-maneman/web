@@ -27,6 +27,18 @@ test("opens today and the six days after it, today down the hours with the drive
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("a job closed today keeps its drive, with no time to leave by and no way there", async ({ page }) => {
+  const fake = await fakeTech(page);
+  // The API's answer from before the job closed still gives when to leave, as one the phone kept would.
+  fake.progress = { ...fake.progress, outcome: "done" };
+  await page.goto("/");
+  await tab(page, techCopy.tabs.schedule).click();
+  const drive = page.getByText(/^18\smin\sdrive$/);
+  await expect(drive).toBeVisible();
+  await expect(drive.locator("xpath=ancestor-or-self::a")).toHaveCount(0);
+  await expect(page.getByText(/^18\smin · leave /)).toHaveCount(0);
+});
+
 // A job was a link as tall as its words, 35 px of a 90-minute block, and a short one shorter still.
 test("opens a job from anywhere on its block, a short one from a thumb's 44 px, its drive above it", async ({
   page,

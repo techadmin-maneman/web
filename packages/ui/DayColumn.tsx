@@ -54,6 +54,12 @@ const VISIT_LINES = 8 * DAY_STEP;
 type Stretch = Omit<Cell, "first" | "atNow" | "nowWithin">;
 
 /**
+ * The minute a block takes its turn at: a visit's start, and for a drive the start of the visit it leads to, since a
+ * drive longer than the time since the visit before would start ahead of that one.
+ */
+const turnOf = (block: DayBlock): number => (block.look === "drive" ? block.start + block.minutes : block.start);
+
+/**
  * The day in stretches, gap or block, each block clipped to the hours and to the end of the one before it. A drive
  * too short for its line reaches up into the free time above it; where that is too little, over the end of the visit
  * before, beneath its words.
@@ -61,7 +67,7 @@ type Stretch = Omit<Cell, "first" | "atNow" | "nowWithin">;
 function stretchesOf(from: number, to: number, blocks: readonly DayBlock[]): Stretch[] {
   const stretches: Stretch[] = [];
   let at = from;
-  for (const block of [...blocks].sort((one, other) => one.start - other.start)) {
+  for (const block of [...blocks].sort((one, other) => turnOf(one) - turnOf(other))) {
     const end = Math.min(to, onStep(block.start + block.minutes));
     const drawnFrom = block.look === "drive" ? Math.min(onStep(block.start), end - DRIVE_LINE) : onStep(block.start);
     let before = stretches.at(-1);

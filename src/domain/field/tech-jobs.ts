@@ -249,7 +249,8 @@ export async function jobsOn({
     pin: pinOf(row),
   }));
   const nexts = nextJobs(day, driveRules);
-  const drives = drivesTo(day, driving.home, driveRules);
+  // A day gone by gives its drives in the past week alone, to where each visit was (./past-jobs.ts).
+  const drives = date < indiaDate(now) ? [] : drivesTo(day, driving.home, driveRules);
   return listed.map((job, index) => {
     const row = shown[index];
     const drive = drives[index] ?? null;
