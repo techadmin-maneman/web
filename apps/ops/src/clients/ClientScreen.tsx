@@ -85,7 +85,6 @@ function WhatsApp({ record }: { record: ClientRecord }) {
       rel="noopener noreferrer"
       aria-label={clients.whatsappLabel(record.name)}
       icon={BRAND_MARKS.whatsapp}
-      iconSize="md"
     >
       {clients.whatsapp}
     </ButtonLink>

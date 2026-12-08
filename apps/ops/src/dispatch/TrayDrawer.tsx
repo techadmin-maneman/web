@@ -81,7 +81,6 @@ export function TrayDrawer({ each, onAssign, onAssignTo, technicians, onClose }:
                 target="_blank"
                 rel="noopener noreferrer"
                 icon={BRAND_MARKS.whatsapp}
-                iconSize="md"
               >
                 {copy.whatsapp(firstNameOf(person.name))}
               </ButtonLink>
