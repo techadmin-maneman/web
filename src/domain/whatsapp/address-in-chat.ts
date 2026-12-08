@@ -40,5 +40,5 @@ export async function askForBuilding(
   const url = `${CLIENT_ORIGIN[environment]}/profile/address`;
   const result = await messaging.buttons(chat.mobile_e164, { text, buttons: { kind: "link", title: open, url } });
   if (!result.ok) log.warn("building_not_asked_for", { detail: result.detail });
-  await keepAutoReply(db, { conversationId: chat.id, text, result, at: now, menu: "book" });
+  await keepAutoReply(db, { conversationId: chat.id, text, result, at: now, menu: "building" });
 }

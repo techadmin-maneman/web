@@ -8,8 +8,12 @@ import type { EnvironmentName } from "./environments.ts";
 export type ChatLanguage = "en" | "hi";
 
 /** Our messages: the language buttons, the menu, and what each of the menu's buttons answers. */
-export const MENU_MESSAGES = ["language", "menu", "book", "look", "talk"] as const;
+const MENU_MESSAGES = ["language", "menu", "book", "look", "talk"] as const;
 export type MenuMessage = (typeof MENU_MESSAGES)[number];
+
+/** Our messages a chat names rather than quotes: the menu's, and the one that asks for a client's building. */
+export const NAMED_MESSAGES = [...MENU_MESSAGES, "building"] as const;
+export type NamedMessage = (typeof NAMED_MESSAGES)[number];
 
 /** What someone pressed; "language" is the word typed to have the language buttons again. */
 export const MENU_PRESSES = ["english", "hindi", "book", "look", "talk", "language"] as const;

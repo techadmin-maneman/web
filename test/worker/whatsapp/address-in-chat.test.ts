@@ -5,12 +5,24 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { FORM_WORDS } from "../../../src/config/whatsapp-forms.ts";
+import { answerAfterHours } from "../../../src/domain/care/after-hours.ts";
 import { DAY_MS } from "../../../src/lib/durations.ts";
+import { indiaInstant } from "../../../src/lib/india-time.ts";
 import { createLogger } from "../../../src/log.ts";
+import { CARE_HOURS } from "../../../src/policy/care-hours.ts";
 import type { MessagingProvider, SendResult } from "../../../src/providers/messaging/index.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { aConsent, aGenericFirstFit, anAddress, aPerson, aTechnician } from "../fixtures/index.ts";
-import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
+import {
+  appFor,
+  captureLogs,
+  fakeDependencies,
+  LOCAL_CONFIG,
+  LOCAL_SETTINGS,
+  markDatabase,
+  NOW,
+  request,
+} from "../helpers.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
 import { MOBILE, newLock, press, type FormOptions, type Lock } from "./form-fixtures.ts";
 
@@ -32,6 +44,7 @@ const ASKED = {
   buttons: { kind: "link", title: "Open the app", url: "http://app.localhost:4322/profile/address" },
 };
 
+const CHAT = "11111111-1111-4111-8111-111111111111";
 const CONFIRMED = "consultation_booked_v1";
 
 const SENT: SendResult = { ok: true, providerMessageId: "wa-1" };
@@ -78,12 +91,12 @@ const wrote = (language: "en" | "hi" | null = "en", ago = 60_000) => {
   return env.DB.batch([
     env.DB.prepare(
       `INSERT INTO conversations (id, mobile_e164, state, opened_at, last_message_at, created_at, updated_at, language)
-       VALUES ('chat', ?1, 'closed', ?2, ?2, ?2, ?2, ?3)`,
-    ).bind(MOBILE, at, language),
+       VALUES (?4, ?1, 'closed', ?2, ?2, ?2, ?2, ?3)`,
+    ).bind(MOBILE, at, language, CHAT),
     env.DB.prepare(
       `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at, menu)
-       VALUES ('press', 'chat', 'in', 'client', 'Book consultation', ?1, ?1, 'book')`,
-    ).bind(at),
+       VALUES ('press', ?2, 'in', 'client', 'Book consultation', ?1, ?1, 'book')`,
+    ).bind(at, CHAT),
   ]);
 };
 
@@ -114,7 +127,7 @@ describe("the building, asked for in the chat", () => {
     expect(sent).toEqual([]);
     await confirm();
     expect(sent).toEqual([CONFIRMED, ASKED]);
-    expect(await filed()).toEqual([{ author: "auto", text: ASKED.text, menu: "book", delivery: "sent" }]);
+    expect(await filed()).toEqual([{ author: "auto", text: ASKED.text, menu: "building", delivery: "sent" }]);
   });
 
   it.each([
@@ -156,6 +169,40 @@ describe("the building, asked for in the chat", () => {
 
   it("fits on WhatsApp's button", () => {
     for (const { noPlace } of Object.values(FORM_WORDS)) expect(noPlace.open.length).toBeLessThanOrEqual(20);
+  });
+});
+
+describe("the ask, in the Care inbox", () => {
+  it("is named among our automatic messages, and is not the chat's last line", async () => {
+    await wrote();
+    await book();
+    await confirm();
+    const ops = appFor("local", fakeDependencies({ now: () => NOW }), {}, "ops");
+    const { items } = await (
+      await request(ops, `/api/conversations/${CHAT}`)
+    ).json<{ items: { message?: string }[] }>();
+    expect(items.map(({ message }) => message)).toContain("building_asked_for");
+    const { conversations } = await (
+      await request(ops, "/api/conversations?view=all")
+    ).json<{ conversations: { last_line: string | null }[] }>();
+    expect(conversations).toMatchObject([{ last_line: null }]);
+  });
+
+  it("is no answer to what they write that night, which still gets one", async () => {
+    const tonight = indiaInstant("2026-09-21", "23:00");
+    await wrote();
+    await book();
+    await confirm();
+    await env.DB.prepare("UPDATE chat_messages SET sent_at = ?1 WHERE direction = 'out'")
+      .bind(tonight.toISOString())
+      .run();
+    const answered = await answerAfterHours(
+      env.DB,
+      { ...templatesAlone, reply: () => Promise.resolve({ ok: true, providerMessageId: "wa-2" }) },
+      LOCAL_SETTINGS.messaging,
+      { mobileE164: MOBILE, at: new Date(tonight.getTime() + 60_000), hours: CARE_HOURS },
+    );
+    expect(answered).toBe("sent");
   });
 });
 
@@ -226,6 +273,6 @@ it("leaves the confirmation sent where WhatsApp refuses the ask, and does not tr
   expect(
     await env.DB.prepare("SELECT state FROM outbound_messages WHERE kind = 'consultation_confirmation'").first("state"),
   ).toBe("sent");
-  expect(await filed()).toEqual([{ author: "auto", text: ASKED.text, menu: "book", delivery: "failed" }]);
+  expect(await filed()).toEqual([{ author: "auto", text: ASKED.text, menu: "building", delivery: "failed" }]);
   expect(logs.lines()).toContainEqual(expect.objectContaining({ event: "building_not_asked_for" }));
 });
