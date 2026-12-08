@@ -27,10 +27,10 @@ export const counts = {
   next: "Next step",
   /** "Imran Qureshi · Weekly" */
   heading: (place: string, countClass: string) => keptWhole(`${place} · ${countClass}`),
-  countNote: "Count every item on the shelf, whatever the system says.",
+  countNote: "Count what’s on the shelf.",
   /** A count not done by its day: "Mon 23 Aug 2026 · overdue". */
   overdue: (date: string) => keptWhole(`${date} · overdue`),
-  recountNote: "These didn’t match: a figure differed or a label wasn’t scanned. Count them again.",
+  recountNote: "These didn’t match. Count them again.",
   counted: (name: string) => keptWhole(`Count of ${name}`),
   /** What is in an open bottle or pack. */
   loose: (name: string) => keptWhole(`${name}, loose`),
@@ -42,9 +42,7 @@ export const counts = {
     keptWhole(`Not held here: ${labels.join(", ")}. Look into ${labels.length === 1 ? "it" : "them"}.`),
   /** At sign-off: what signing off does to the pieces whose labels went unscanned. */
   notScanned: (labels: readonly string[]) =>
-    keptWhole(
-      `Not scanned: ${labels.join(", ")}. Signing off marks ${labels.length === 1 ? "it" : "them"} missing; scan ${labels.length === 1 ? "it" : "them"} on a recount if ${labels.length === 1 ? "it is" : "they are"} there.`,
-    ),
+    keptWhole(`Not scanned: ${labels.join(", ")}. Signing off marks ${labels.length === 1 ? "it" : "them"} missing.`),
   saveCount: "Save count",
   /** A task whose place has since run out of what it counts. */
   nothingHere: "Nothing of this is held here now.",

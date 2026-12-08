@@ -64,12 +64,6 @@
   font-size: var(--fs-14);
 }
 
-.quiet {
-  margin: var(--sp-12) 0 0;
-  color: var(--mist-300);
-  font-size: var(--fs-13);
-}
-
 .see {
   width: 100%;
   margin-top: var(--sp-16);

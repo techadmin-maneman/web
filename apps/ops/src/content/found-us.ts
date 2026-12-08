@@ -61,7 +61,7 @@ export const foundUs = {
       channel: "Pick how they heard of us.",
     },
     saved: "Client added.",
-    known: "They are a client already: the call is on their record.",
+    known: "Already a client. The call is on their record.",
     open_client: "Open their record",
   },
   errors: {

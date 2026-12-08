@@ -125,7 +125,7 @@ test("offers no day at an address we do not come to, but the address to change a
   await openSheet(page);
   const where = page.getByRole("dialog", { name: appCopy.profile.where });
   await expect(where.getByRole("alert")).toHaveText(
-    "We don’t come to 122018 yet. Change your address below, or join the waitlist and we’ll tell you when we arrive.",
+    "We don’t come to 122018 yet. Change your address below, or join the waitlist.",
     { timeout: 30_000 },
   );
   await expect(where.getByLabel(appCopy.profile.form.pincode)).toHaveValue("122018");

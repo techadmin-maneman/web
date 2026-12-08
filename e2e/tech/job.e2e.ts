@@ -152,7 +152,7 @@ test("heads a service's hair profile with its last visit, and leaves the piece t
 
   const block = page.getByRole("region", { name: techCopy.job.profileTitle });
   await expect(block).toContainText(techCopy.job.lastVisitOn("22 Aug"));
-  for (const label of ["tier", "base", "colour", "fixing", "scalp"] as const) {
+  for (const label of ["tier", "base", "colour", "fixing", "skin"] as const) {
     await expect(block).toContainText(techCopy.profile.card[label]);
   }
   await expect(page.getByText(ROHITS_PIECE.piece_code)).toHaveCount(0);
@@ -170,7 +170,7 @@ test("heads a first fit's profile as from the consultation, dated, with what the
   await expect(block).toContainText("1 Jul");
   await expect(block).toContainText(`${techCopy.profile.card.chose}Mane Man Essential`);
   await expect(block).toContainText(`${techCopy.profile.card.norwood}IV`);
-  await expect(block).not.toContainText(techCopy.profile.card.scalp);
+  await expect(block).not.toContainText(techCopy.profile.card.skin);
   // What was paid for, and a profile naming another product, are the hair system step's to say.
   await expect(page.getByText(techCopy.job.piece.rows.paidFor)).toHaveCount(0);
 });

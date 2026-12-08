@@ -48,7 +48,7 @@ export const supplyPlan = {
   confirmReject: "Reject it",
   draft: "Draft again",
   drafted: "Drafted again from the latest forecast.",
-  approvedSaid: "Approved. Its order is drafted in Purchasing, to approve there.",
+  approvedSaid: "Approved. Now approve its order in Purchasing.",
   rejectedSaid: "Rejected.",
   states: { proposed: "To decide", approved: "Approved", rejected: "Rejected" },
   /** An order line approved: the purchase order it drafted, which Purchasing approves. */
@@ -64,15 +64,14 @@ export const supplyPlan = {
     note: (days: number, ranOn: string) =>
       keptWhole(`Run ${ranOn}. Expected use in each ${String(days)}-day period, the high case beneath.`),
     /** Every period of the latest run is over: the hourly job runs the next. */
-    stale: (ranOn: string) =>
-      keptWhole(`The last forecast, run ${ranOn}, is out of date. The next runs within the hour.`),
+    stale: (ranOn: string) => keptWhole(`Last run ${ranOn}. The next runs within the hour.`),
     item: "Item",
     /** "up to 7" */
     high: (figure: string) => keptWhole(`up to ${figure}`),
   },
   accuracy: {
     title: "Accuracy",
-    none: "Measured once a forecast’s first period has passed.",
+    none: "Nothing measured yet.",
     periodColumns: ["Period from", "Expected", "Used", "Off by", "Bias", "Within high case"],
     /** Above the table: how far off each period was, a bar each. */
     chart: "How far off each period was",

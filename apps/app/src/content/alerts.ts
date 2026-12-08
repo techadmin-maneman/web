@@ -99,13 +99,13 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
     page: "/visits/issues/new",
   },
   sign_off_asked: {
-    title: "Your technician asks you to sign off the fit",
-    line: "Look at the hairline and the photos, then sign off in the app.",
+    title: "Sign off your fit",
+    line: "Check the fit, then sign off.",
     page: "/",
   },
   fit_approval_asked: {
     title: "Approve your hair system",
-    line: "Chosen with your technician. Approve and pay in the app.",
+    line: "Approve and pay before it’s fitted.",
     page: "/",
   },
 };
@@ -154,9 +154,9 @@ export function alertWords(alert: Alert): { title: string; line: string; to: str
 export const alerts = {
   today: "Today",
   earlier: "Earlier",
-  none: ["Nothing yet", "Visit updates, issue replies and payments show here."] as const,
+  none: ["Nothing yet", "Updates on visits, issues and payments."] as const,
   /** Beneath the list, where the same updates' WhatsApp messages are chosen. */
-  whatsapp: "The same updates reach you on WhatsApp. Choose which ones in",
+  whatsapp: "Also on WhatsApp. Choose which in",
   privacy: "Privacy and messages",
   unread: "New",
   /** A push whose alert could not be read, or was shown already. */
@@ -165,7 +165,7 @@ export const alerts = {
   phone: {
     title: "Alerts on this phone",
     on: "On",
-    off: "Get them as they happen, as well as on WhatsApp",
+    off: "As they happen",
     blocked: "Turned off in this browser’s settings",
     failed: "That didn’t turn on. Try again.",
     turnOn: "Turn on",

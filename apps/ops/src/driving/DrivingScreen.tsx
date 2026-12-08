@@ -185,7 +185,7 @@ function Learned({ report, everyCity }: Omit<Shown, "by">) {
     { label: copy.learnedColumns.enough, sort: (row) => (enough(row) ? 1 : 0), width: "short" },
   ];
   const view = useTableView(report.factors, columns);
-  const note = report.learning.use === "estimate" ? copy.estimateOnly(minimum) : copy.used(minimum);
+  const note = report.learning.use === "estimate" ? copy.estimateOnly : copy.used(minimum);
   return (
     <Panel titleId="driving-learned" title={copy.learned}>
       <Note>{note}</Note>

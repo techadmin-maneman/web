@@ -16,8 +16,8 @@ export const CLIENT_WORDS = {
   mobilePlaceholder: "98100 00000",
   /** The address's first line. */
   addressLine: "Building, society or street",
-  /** Beneath the address: what the technician needs to get in, and when they see it. */
-  accessHint: "Gate code or parking. Your technician sees it the evening before, with your address.",
+  /** Beneath the address: what the technician needs to get in. */
+  accessHint: "Gate code or parking",
   /** A write that did not go through, for a reason the client cannot act on. */
   failed: "That didn’t go through. Try again.",
 } as const;

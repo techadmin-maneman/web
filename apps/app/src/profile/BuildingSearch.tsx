@@ -55,7 +55,7 @@ export function BuildingSearch({
       }}
       words={{
         label: copy.label,
-        hint: copy.hint,
+        hint: null,
         unavailable: copy.unavailable,
         attribution: copy.attribution,
         found: copy.found,

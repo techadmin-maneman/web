@@ -116,12 +116,10 @@ export const technicians = {
     useCity: "Their city’s hours",
     ownWeek: "Their own week",
     home: "Day starts from",
-    /** Beneath each row's name, as the redesign's rows say what they are. */
+    /** Beneath a row's name, where its value alone doesn't say. */
     notes: {
-      city: "The working day their city keeps, set in Settings.",
-      own: "For this technician alone.",
-      everyone: "The setting for everyone. Change it for this technician only.",
-      home: "Where the first drive of the day is measured from.",
+      own: "Their own",
+      everyone: "Everyone’s setting",
     },
     noHome: "Not set",
     /**
@@ -363,7 +361,7 @@ export const technicians = {
     warning: (visits: number) =>
       visits === 0
         ? "Signs them out. Nothing is booked on them."
-        : `Signs them out. ${String(visits)} upcoming ${visits === 1 ? "visit goes" : "visits go"} back to the dispatch board with nobody, each on Tasks until someone is sent.`,
+        : `Signs them out. ${String(visits)} upcoming ${visits === 1 ? "visit goes" : "visits go"} back to the dispatch board.`,
     /** Their tools, before and after: "Collect Clipper, T-0001; Hair dryer, T-0004." */
     collect: (tools: readonly string[]) => `Collect ${tools.join("; ")}.`,
     tools: "Tools to collect",

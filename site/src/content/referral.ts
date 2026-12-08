@@ -297,8 +297,7 @@ export const referral = {
     legend: "Your address",
     /** The building search, as the client app words it: the technician finds the door by the building's pin. */
     building: {
-      label: "Search for your building",
-      hint: "Search for your building or society, so your technician can find you.",
+      label: "Search for your building or society",
       unavailable: "Search isn’t available right now. Type your address below instead.",
       foundOne: "1 building found",
       foundMany: "{count} buildings found",
@@ -480,7 +479,7 @@ export const referral = {
     notBookable: "That day’s no longer open. Pick another.",
     other: CLIENT_WORDS.failed,
     // The discount code given does not apply, whatever the reason.
-    codeNotApplicable: "That discount code doesn’t apply. Check it, or leave it out to book without it.",
+    codeNotApplicable: "That discount code doesn’t apply. Check it, or leave it out.",
     // The one visit was asked for while no hair system is offered in the console.
     noProduct: "Consultation and fit in one visit isn’t open to book yet. Book the consultation instead.",
     // The WhatsApp code was entered more than 30 minutes before the booking was sent.

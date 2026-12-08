@@ -298,10 +298,7 @@ test("says so when the API would take away more than the client holds", async ({
 });
 
 // The redesign's Visits and Payments (docs/decisions/0331-a-clients-pages-as-drawn.md).
-test("reads a consultation closed with no outcome as done, and says where a code goes only where one can", async ({
-  page,
-}) => {
-  const [coming] = RECORD.visits.upcoming;
+test("reads a consultation closed with no outcome as done", async ({ page }) => {
   const [past] = RECORD.visits.past;
   const consultation = {
     ...past,
@@ -311,25 +308,12 @@ test("reads a consultation closed with no outcome as done, and says where a code
     outcome: null,
     status: "completed" as const,
   };
-  const open = {
-    ...RECORD,
-    visits: {
-      upcoming: [{ ...coming, prepaid: false, price_open: true }],
-      past: [...RECORD.visits.past, consultation],
-    },
-  };
-  await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json(open) });
+  await openClient(page, `/clients/${CLIENT.id}/visits`, {
+    [READ_RECORD]: json({ ...RECORD, visits: { ...RECORD.visits, past: [...RECORD.visits.past, consultation] } }),
+  });
   await expect(page.getByRole("row").filter({ hasText: opsCopy.clients.visits.types.consultation })).toContainText(
     opsCopy.clients.visits.outcomes.done,
   );
-  await expect(page.getByText(opsCopy.clients.visits.codes)).toBeVisible();
-
-  // Nothing booked that takes a code, nothing said of codes.
-  await openClient(page, `/clients/${CLIENT.id}/visits`, {
-    [READ_RECORD]: json({ ...RECORD, visits: { upcoming: [], past: RECORD.visits.past } }),
-  });
-  await expect(page.getByRole("row").filter({ hasText: opsCopy.clients.visits.types.service }).first()).toBeVisible();
-  await expect(page.getByText(opsCopy.clients.visits.codes)).toHaveCount(0);
 });
 
 test("says how each payment was made, and where the free visits came from", async ({ page }) => {

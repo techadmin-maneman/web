@@ -23,7 +23,7 @@ export const booking = {
     titleFirstFit: "Choose your hair system",
     free: "Free",
     /** The consultation and fit in one visit, offered beside the consultation: the line the site's form says. */
-    oneVisitLine: "Choose your hair system with your technician and have it fitted there and then.",
+    oneVisitLine: "Choose your hair system and have it fitted there and then.",
     /** A first fit's or a replacement's parts, beneath its price: "Hair system Rs. 25,000", "Service visit Rs. 1,200". */
     hairSystemPart: (amount: string) => keptWhole(`Hair system ${amount}`),
     serviceVisitPart: (amount: string) => keptWhole(`Service visit ${amount}`),
@@ -36,12 +36,10 @@ export const booking = {
   tier: {
     head: "Book your replacement",
     title: "Choose your next hair system",
-    /** "Your Mane Man Active hair system is due on 6 Dec. Keep it or change the base." */
-    due: (worn: string, date: string) =>
-      keptWhole(`Your ${worn} hair system is due on ${date}. Keep it or change the base.`),
+    /** "Your Mane Man Active hair system is due on 6 Dec." */
+    due: (worn: string, date: string) => keptWhole(`Your ${worn} hair system is due on ${date}.`),
     /** Once its day has passed: a replacement may still be booked. */
-    wasDue: (worn: string, date: string) =>
-      keptWhole(`Your ${worn} hair system was due on ${date}. Keep it or change the base.`),
+    wasDue: (worn: string, date: string) => keptWhole(`Your ${worn} hair system was due on ${date}.`),
     /** Under Choose a date, until one is chosen. */
     missing: "Choose a hair system first.",
     keep: "Keep it",
@@ -55,12 +53,9 @@ export const booking = {
       keptWhole(`${amount} with its service visit. Lasts ${String(months)} months.`),
     serviceStays: (amount: string, every: string) => keptWhole(`Service stays ${amount} ${every}.`),
     serviceChanges: (was: string, wasEvery: string, now: string, nowEvery: string) =>
-      keptWhole(
-        `Service changes from ${was} ${wasEvery} to ${now} ${nowEvery}, from your first service after the fitting.`,
-      ),
+      keptWhole(`Service changes from ${was} ${wasEvery} to ${now} ${nowEvery} after the fitting.`),
     /** The old package's hair system is stock, for any client it fits, and nobody pays for it. */
-    oldBack: (worn: string) =>
-      keptWhole(`Any ${worn} hair system ordered for you goes back to stock, at no cost to you.`),
+    oldBack: (worn: string) => keptWhole(`Any ${worn} hair system already ordered costs you nothing.`),
     carries: "Your colour and density carry over.",
     ask: "Not sure? Ask us",
     /** The WhatsApp message "Ask us" opens with. */
@@ -77,7 +72,7 @@ export const booking = {
   /** Request mode (design/client-redesign, "Ask for a time"): while booking with ops, the pick goes to them on WhatsApp. */
   request: {
     title: "Ask for a time",
-    lede: "Pick a day and the part of the day that suits you. We confirm the time on WhatsApp.",
+    lede: "We confirm the time on WhatsApp.",
     day: "Day",
     part: "Time of day",
     note: "Nothing is held or paid until we confirm.",
@@ -109,16 +104,16 @@ export const booking = {
   /** The client's address is in a pincode we do not come to, so no day is offered. */
   notServed: {
     line: (pincode: string) => keptWhole(`We don’t come to ${pincode} yet.`),
-    body: "Change your address below, or join the waitlist and we’ll tell you when we arrive.",
+    body: "Change your address below, or join the waitlist.",
     waitlist: "Join the waitlist",
   },
   /** A fit whose hair system no stock code is made to the client's size: ops order it and book it on WhatsApp. */
   madeToOrder: {
     title: "Made to order in your size",
     /** Once ops have the ask. */
-    ordering: "We’ll order it in your size and message you on WhatsApp to book your fitting.",
+    ordering: "We’ll message you on WhatsApp to book your fitting.",
     /** Where the ask could not reach us: the client asks on WhatsApp instead. */
-    line: "Ask us and we’ll order it, then message you to book your fitting.",
+    line: "Ask us and we’ll order it.",
     ask: "Ask us on WhatsApp",
     done: "Done",
     questions: "Questions? Ask us",
@@ -152,9 +147,7 @@ export const booking = {
     taken: "taken",
     /** The promise of any time picked, whoever comes. */
     arrival: (minutes: number) =>
-      keptWhole(
-        `The technician arrives within ${String(minutes)} minutes of the time you pick. We assign the technician.`,
-      ),
+      keptWhole(`The technician arrives within ${String(minutes)} minutes of the time you pick.`),
     /** The visit's time as the payment step states it: "Tue 18 Nov, arrives 9:30–10 am". */
     summary: (day: string, hours: string) => keptWhole(`${day}, arrives ${hours}`),
     /** Above Continue, once a time is picked, as a sentence: "Tue 18 Nov, arrives 9:30–10 am." */
@@ -204,15 +197,11 @@ export const booking = {
     insideNotice: {
       /** Followed by the fee's GST split, where there is one, and a full stop. */
       lateFee: (hours: number, amount: string) =>
-        keptWhole(`This visit is less than ${String(hours)} hours away: moving or cancelling it costs ${amount}`),
+        keptWhole(`Less than ${String(hours)} hours away: moving or cancelling costs ${amount}`),
       payment: (hours: number, amount: string) =>
-        keptWhole(
-          `This visit is less than ${String(hours)} hours away: if you move or cancel it, the ${amount} paid isn’t refunded.`,
-        ),
+        keptWhole(`Less than ${String(hours)} hours away: move or cancel, and the ${amount} paid isn’t refunded.`),
       credit: (hours: number) =>
-        keptWhole(
-          `This visit is less than ${String(hours)} hours away: if you move or cancel it, the free service visit isn’t returned.`,
-        ),
+        keptWhole(`Less than ${String(hours)} hours away: move or cancel, and the free service visit isn’t returned.`),
     },
     // A booking ops set to cost nothing when changed late (docs/decisions/0088-every-policy-in-the-console.md).
     freeAnyTime: "Free to move or cancel at any time.",
@@ -290,7 +279,7 @@ export const booking = {
   /** On the review, over Pay, which tries again: Checkout offers every way to pay. */
   failed: {
     title: "The payment didn’t go through.",
-    line: "Nothing was booked. If money left your account, it comes back automatically. Try again, or use another method.",
+    line: "Nothing was booked. Any money taken comes back automatically.",
   },
   expired: {
     title: "That time has been released",
@@ -346,8 +335,8 @@ export const booking = {
   },
   failedToStart: "That didn’t go through. Try again.",
   /** The times a client may hold in an hour are spent. */
-  heldTooOften: "That’s all the times we can hold for you this hour. Try again later, or message us on WhatsApp.",
-  creditGone: "Your free service visit is already used, so this visit is charged at the price below.",
+  heldTooOften: "Too many times held this hour. Try again later, or message us on WhatsApp.",
+  creditGone: "Your free service visit is already used, so this visit is charged.",
   close: "Close",
 } as const;
 
@@ -366,12 +355,7 @@ export const note = {
   offline: "No connection. Save once you’re back online.",
   save: "Save note",
   saving: "Saving…",
-  saved: (technician: string | null) =>
-    keptWhole(
-      technician === null
-        ? "Saved. Your technician reads it before your visit."
-        : `Saved. ${technician} reads it before your visit.`,
-    ),
+  saved: "Saved.",
   withOps: "Notes for this visit go to us on WhatsApp.",
   failed: "That didn’t go through.",
   whatsapp: "Send it on WhatsApp",
@@ -383,8 +367,8 @@ export const dispute = {
   send: "Send",
   sending: "Sending…",
   sent: "Dispute received. We’ll be in touch.",
-  already: "You’ve already disputed this charge. We’ll let you know our decision.",
-  closed: "The time to dispute this charge has passed. Message us if something’s wrong.",
+  already: "Already disputed. We’ll be in touch.",
+  closed: "The time to dispute this charge has passed.",
   failed: "That didn’t go through. Try again.",
   tryAgain: "Try again",
 };
@@ -401,7 +385,7 @@ export const change = {
     title: (what: string, date: string) => keptWhole(`${what} on ${date}`),
     free: (amount: string) => keptWhole(`Free to move. Your ${amount} carries over.`),
     charged: (amount: string) =>
-      keptWhole(`This is a late change: your ${amount} isn’t refunded, and the new visit is paid separately.`),
+      keptWhole(`Late change: your ${amount} isn’t refunded, and the new visit is paid separately.`),
     pick: "Move to another time",
     accept: "Move and accept charge",
     // Nothing paid, and the way to the cancel sheet. A late fee's line is the credit step's (booking.lateFee).
@@ -410,8 +394,7 @@ export const change = {
     carriesOver: (amount: string) => keptWhole(`Your ${amount} carries over.`),
     creditCarriesOver: "Your free service visit carries over.",
     cancelInstead: "Cancel the visit",
-    creditCharged:
-      "This is a late change: your free service visit isn’t returned, and the new visit is paid separately.",
+    creditCharged: "Late change: your free service visit isn’t returned, and the new visit is paid separately.",
   },
   cancel: {
     title: (visit: string) => keptWhole(`Cancel ${visit}`),
@@ -421,8 +404,8 @@ export const change = {
     keep: "Keep it",
     lessFee: (fee: string, amount: string, destination: string) =>
       keptWhole(`The late fee of ${fee} is kept. ${amount} back to your ${destination} in ${REFUND_TAKES}.`),
-    charged: (amount: string) => keptWhole(`This is a late cancellation: your ${amount} isn’t refunded.`),
-    nothingPaid: "Nothing was paid, so nothing is charged.",
+    charged: (amount: string) => keptWhole(`Late cancellation: your ${amount} isn’t refunded.`),
+    nothingPaid: "No charge.",
     accept: "Cancel and accept charge",
     creditBack: "Your free service visit comes back.",
     // The cancel sheet, inside 24 hours, for a booking a free service visit covers.

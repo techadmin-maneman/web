@@ -7,7 +7,6 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { classes } from "@maneman/ui/classes";
 import { Panel } from "@maneman/ui/Panel";
 import { NoValue } from "@maneman/ui/NoValue";
-import { Note } from "@maneman/ui/Note";
 import { Badge } from "@maneman/ui/Badge";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { plainDate, plainDay } from "@maneman/web-kit/plain-date";
@@ -41,7 +40,7 @@ import type { Booking } from "./BookOne.tsx";
 import { CancelVisit } from "./CancelVisit.tsx";
 import { CloseVisit } from "./CloseVisit.tsx";
 import { LostReason, LostReasonButton, LostReasonLine } from "./LostReason.tsx";
-import { CodeLines, codeOf, EnterCode, EnterCodeButton, takesACode, type CodesSince } from "./VisitCode.tsx";
+import { CodeLines, codeOf, EnterCode, EnterCodeButton, type CodesSince } from "./VisitCode.tsx";
 import { isFittedStage } from "./client-states.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dotted } from "@maneman/web-kit/kept-whole";
@@ -398,7 +397,6 @@ export function VisitRecords({
   const today = todayInIndia(apiNow());
   const phone = useIsPhone();
   const { rows: opening, panel } = useVisitPanel(name, lostReasons, onChanged);
-  const mayEnterCodes = useAccess().mayCall("POST /api/visits/{id}/discount-code");
   const rows: Listed[] = [
     ...visits.upcoming.map((visit) => ({
       visit,
@@ -443,7 +441,6 @@ export function VisitRecords({
             </Table>
           </TableScroll>
         )}
-        {mayEnterCodes && rows.some(({ visit }) => takesACode(visit)) && <Note>{copy.codes}</Note>}
       </Panel>
       {panel}
     </>

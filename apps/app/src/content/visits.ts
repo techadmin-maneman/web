@@ -9,7 +9,7 @@ export const visits = {
   past: "Past",
   issues: "Issues",
   none: "Nothing booked yet.",
-  noneYet: "No visits yet. After your consultation, every visit shows here with its photos and invoice.",
+  noneYet: "No visits yet.",
   /** Visits: a visit paid for ahead, or covered by a credit; a consultation, which costs nothing. */
   paid: "Paid",
   free: "Free",
@@ -84,22 +84,19 @@ export const visits = {
       generating: "Your invoice will be ready within the hour.",
       // Past the hour, with a way to ask for it; a day after the visit, late.
       delayed: "Your invoice is on its way. Message us if you need it today.",
-      late: "Your invoice is taking longer than it should. Message us and we’ll send it.",
+      late: "Your invoice is late. Message us and we’ll send it.",
       message: "Message us",
       // A free visit says "No charge", and never promises a document.
-      free: "No charge for this visit, so there is no invoice.",
+      free: "No charge.",
       // An invoice held back on purpose: a credit visit's, and a draft whose total is not what the visit
       // was sold for, which is checked before it is sent.
       credit: "Covered by a free service visit.",
-      checking: "We’re checking this invoice before sending it. Message us if you need it sooner.",
+      checking: "We’re checking this invoice. Message us if you need it sooner.",
     },
     // A visit the client missed, and the dispute of its charge (ADR 0096). The reason ops gave stays with them.
     noShow: {
       label: "Missed visit",
-      line: (minutes: number) =>
-        keptWhole(
-          `Nobody answered while the technician waited ${String(minutes)} minutes at your door. No work was done.`,
-        ),
+      line: (minutes: number) => keptWhole(`Nobody answered. The technician waited ${String(minutes)} minutes.`),
       charge: "Missed-visit charge",
       yourDispute: "Your dispute",
       decision: {

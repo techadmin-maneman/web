@@ -179,14 +179,14 @@ export const empty = {
     title: "Photos",
     lines: [
       "Your photos start at your first fit",
-      "Your technician takes five angles at every visit, for your record. Only you and your technician see them.",
+      "Five angles at every visit. Only you and your technician see them.",
     ],
     // A way on while there is nothing to show.
     tryOn: "Try on a look",
   },
   payments: {
     title: "Payments",
-    lines: ["Nothing to pay yet.", "Your consultation is free. Payments and invoices will appear here."],
+    lines: ["Nothing to pay yet.", "Your consultation is free."],
   },
   // A consultation and fit in one visit, booked with nothing paid.
   paymentsOneVisit: {
