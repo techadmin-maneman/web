@@ -3,7 +3,7 @@
 // carries them. None of it reaches FSM, a log line or the audit log. NOW is Monday 21 September 2026, 12 noon in
 // India; the visit is today at 13:00. Every name and number is made up.
 
-import { aGenericFirstFit } from "../fixtures/index.ts";
+import { aGenericFirstFit, aHairProfile } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
@@ -456,8 +456,9 @@ describe("the client's rights over it", () => {
     }
   });
 
-  it("is in the export a client asks for, the history with it", async () => {
+  it("is in the export a client asks for, with the history, and what an old version holds that is no longer recorded", async () => {
     const job = await consultation();
+    await aHairProfile(PERSON, { created_at: "2026-07-01T05:00:00.000Z", head_circumference_in: 22.6, wave: "wavy" });
     await job.post(PROFILE, fromPhone(FIT, HISTORY), "event-profile-01");
     const cookie = `mm_app=${await openSession(env.DB, { kind: "client", subjectId: PERSON, deviceLabel: null, now: NOW })}`;
     const client = appFor("local", fakeDependencies(), {}, "client");
@@ -468,6 +469,7 @@ describe("the client's rights over it", () => {
       hair_profile: Record<string, unknown>[];
     }>();
     expect(exported.hair_profile).toEqual([
+      expect.objectContaining({ recorded_by: "ops", head_circumference_in: 22.6, wave: "wavy" }),
       expect.objectContaining({ recorded_at: NOW.toISOString(), recorded_by: "technician", colour: "1B", ...HISTORY }),
     ]);
   });

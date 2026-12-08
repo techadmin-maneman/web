@@ -253,7 +253,7 @@ export const missing = {
   },
   questions: (stage: boolean, remedies: boolean) => {
     if (stage && remedies) return "Choose your stage, and what you’ve tried.";
-    return stage ? "Choose your stage first." : "Choose what you’ve tried first.";
+    return stage ? "Choose your stage first." : "Choose any remedies, or None.";
   },
   updateWords: "Write your update first.",
   reopenWords: "Say what’s happening now first.",
