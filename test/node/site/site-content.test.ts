@@ -21,6 +21,7 @@ import { COPY_LONG_EDGE_PX, MAX_COPY_BYTES } from "../../../src/config/tryon.ts"
 import { DELETION_DECIDED_WITHIN_DAYS } from "../../../src/policy/account-deletion.ts";
 import { FREE_CHANGE_NOTICE_HOURS } from "../../../src/policy/moving-a-visit.ts";
 import { NO_SHOW_WAIT_MIN } from "../../../src/policy/no-show.ts";
+import { CIN } from "../../../src/policy/suppliers.ts";
 import { plain } from "../front-ends/plain-text.ts";
 
 const BLOCKS: Record<PlaceholderBlockName, { publish: boolean }> = {
@@ -245,11 +246,21 @@ describe("content", () => {
   it("names one service area on every page, and the city served in search results", () => {
     const pages = JSON.stringify(site) + JSON.stringify(referral);
     expect(pages).not.toContain("Gurgaon only");
-    expect(site.footer.area).toBe("Delhi NCR · home service only");
     expect(site.pageTitles.home).toContain("in Gurgaon");
     expect(site.pageDescriptions.home).toContain("Gurgaon (Gurugram)");
     expect(referral.waitlist.body).toBe("Delhi NCR only, for now.");
     expect(referral.preview.description).toMatch(/^Home-fitted hair systems across Delhi NCR\./);
+  });
+
+  // The company's number, office and Grievance Officer, on every page's foot (ADR 0386), are those its legal pages name.
+  it("names the company at the foot as its legal pages do", () => {
+    const { cin, office, grievances, email } = site.registered;
+    expect(cin.replace(/^CIN /, "")).toMatch(CIN);
+    const plainly = (words: string) => words.replaceAll(",", "");
+    expect(plainly(textOf(site.legalPages.terms))).toContain(plainly(office.replace(/^Registered office: /, "")));
+    const privacy = textOf(site.legalPages.privacy);
+    expect(privacy).toContain(`Name: ${plainly(grievances.replace(/^Grievances: /, ""))}`);
+    expect(privacy).toContain(`Email: ${email}`);
   });
 
   // Production keeps a result fourteen days (ADR 0039), as the terms say.

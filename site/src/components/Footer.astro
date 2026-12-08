@@ -1,22 +1,25 @@
 ---
 // The footer, on every page but the flows (/book, the referral landing, /try), which end in themselves (ADR 0326): the
-// lockup, its line and the number, the links in columns, each city served among them; then the company, its notices
-// and the area. It has no Book: a page's own call to book is above it.
+// lockup, its line and the number; the links in groups, each city served among them, side by side on a wide screen and
+// folded on a phone; then the notices, and the company as the law has it named (ADR 0386). It has no Book: a page's own
+// call to book is above it.
 import { capsLook } from "@maneman/ui/Caps";
+import { DisclosureSign, ruledDisclosureLook as ruled } from "@maneman/ui/Disclosure";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { areasPage, cityPage } from "../content/guides.ts";
-import { business, call, consentBar, footer, whatsapp } from "../content/site.ts";
+import { hairSystems } from "../content/hair-systems.ts";
+import { business, call, consentBar, footer, header, registered, socialLinks, whatsapp } from "../content/site.ts";
 import { CONSENT_BAR_SHOWN } from "../lib/flags.ts";
 import { isShown } from "../lib/build.ts";
 import { citySlug } from "../lib/cities.ts";
-import { MORE_PAGES } from "../lib/more-pages.ts";
+import { hairSystemPath } from "../lib/hair-systems.ts";
+import { isBuilt } from "../lib/more-pages.ts";
 import { sectionHref } from "../lib/page-path.ts";
 import { SERVED_CITIES } from "../lib/served-cities.ts";
-import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import Icon from "./Icon.astro";
 import Lockup from "./Lockup.astro";
-import Social from "./Social.astro";
 
 interface Props {
   /** The home page's sections this page has of its own (../layouts/Site.astro). */
@@ -25,10 +28,29 @@ interface Props {
   bar?: boolean;
 }
 
+interface Group {
+  readonly title: string;
+  /** A city's link names it, so the Worker leaves out one switched off since the build (site/src/worker.ts). */
+  readonly links: readonly { readonly label: string; readonly href: string; readonly city?: string }[];
+}
+
 const { sections = [], bar = false } = Astro.props;
-const { service, areas, more, reach, company, legal } = footer.columns;
+const { explore, areas, company, legal } = footer.columns;
 // Only where the cities' pages are built (../pages/areas/[city].astro).
 const showAreas = isShown(areasPage) && isShown(cityPage) && SERVED_CITIES.length > 0;
+const cities = SERVED_CITIES.map((city) => ({ label: city, href: `/areas/${citySlug(city)}`, city }));
+const groups: Group[] = [
+  {
+    title: header.systems,
+    links: hairSystems.map((system) => ({ label: system.name, href: hairSystemPath(system.slug) })),
+  },
+  {
+    title: explore.title,
+    links: explore.links.filter(isBuilt).map((link) => ({ ...link, href: sectionHref(link.href, sections) })),
+  },
+  ...(showAreas ? [{ title: areas.title, links: [...cities, { label: areas.all, href: "/areas" }] }] : []),
+  { title: company.title, links: [...company.links, ...(isShown(socialLinks) ? socialLinks.links : [])] },
+];
 // The number, to message on WhatsApp and to call (ADR 0344).
 const showWhatsapp = isShown(whatsapp);
 const showCall = isShown(call);
@@ -45,7 +67,6 @@ const year = new Date().getFullYear();
         <p class="tagline">{footer.tagline}</p>
         {(showWhatsapp || showCall) && (
           <div class="reach">
-            <span class={capsLook("title")}>{reach.title}</span>
             {showWhatsapp && (
               <a
                 class={textLinkLook({ tone: "ink", quiet: true, className: "item number" })}
@@ -53,7 +74,7 @@ const year = new Date().getFullYear();
                 aria-label={whatsapp.label}
               >
                 <Icon name="whatsapp" size="sm" />
-                {keptWhole(whatsapp.display)}
+                {whatsapp.name}
               </a>
             )}
             {showCall && (
@@ -69,79 +90,58 @@ const year = new Date().getFullYear();
           </div>
         )}
       </div>
-      <nav class="columns" aria-label={footer.pagesLabel}>
-        <div class="column">
-          <span class={capsLook("title")}>{service.title}</span>
-          {service.links.map((link) => (
-            <a
-              class={textLinkLook({ tone: "ink", quiet: true, className: "item" })}
-              href={sectionHref(link.href, sections)}
-            >
-              {link.label}
-            </a>
-          ))}
-        </div>
-        {showAreas && (
-          <div class="column">
-            <span class={capsLook("title")}>{areas.title}</span>
-            {/* The cities served as this page was built; the Worker leaves out one switched off since
-                (site/src/worker.ts), and the next build drops it. */}
-            {SERVED_CITIES.map((city) => (
-              <a
-                class={textLinkLook({ tone: "ink", quiet: true, className: "item" })}
-                href={`/areas/${citySlug(city)}`}
-                data-city={city}
-              >
-                {city}
-              </a>
-            ))}
-            <a class={textLinkLook({ tone: "ink", quiet: true, className: "item" })} href="/areas">
-              {areas.all}
-            </a>
+      <nav class="groups" aria-label={footer.pagesLabel}>
+        {groups.map((group) => (
+          <div class="group">
+            <span class={capsLook("title")}>{group.title}</span>
+            {/* A phone's row: the links after it show while it is open, with no script, and once in the page. */}
+            <details class={ruled.details}>
+              <summary class={ruled.summary}>
+                <span>{group.title}</span>
+                <DisclosureSign />
+              </summary>
+            </details>
+            <div class="links">
+              {group.links.map((link) => (
+                <a
+                  class={textLinkLook({ tone: "ink", quiet: true, className: "item" })}
+                  href={link.href}
+                  data-city={link.city}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
           </div>
-        )}
-        {MORE_PAGES.length > 0 && (
-          <div class="column">
-            <span class={capsLook("title")}>{more.title}</span>
-            {MORE_PAGES.map((link) => (
-              <a class={textLinkLook({ tone: "ink", quiet: true, className: "item" })} href={link.href}>
-                {link.label}
-              </a>
-            ))}
-          </div>
-        )}
-        <div class="column">
-          <span class={capsLook("title")}>{company.title}</span>
-          {company.links.map((link) => (
-            <a class={textLinkLook({ tone: "ink", quiet: true, className: "item" })} href={link.href}>
-              {link.label}
-            </a>
-          ))}
-        </div>
+        ))}
       </nav>
     </div>
-    <div class="bottom">
-      <nav class="legal" aria-label={legal.title}>
-        <span class="quiet">{`${footer.copyright} ${String(year)} ${footer.entity}`}</span>
-        {legal.links.map((link) => (
-          <a class={textLinkLook({ tone: "ink", quiet: true, className: "item small" })} href={link.href}>
-            {link.label}
-          </a>
-        ))}
-        {CONSENT_BAR_SHOWN && (
-          <button
-            type="button"
-            class={textLinkLook({ tone: "ink", quiet: true, className: "item small" })}
-            data-cookie-choices
-          >
-            {consentBar.change}
-          </button>
-        )}
-      </nav>
-      <div class="place">
-        <span class="quiet area">{footer.area}</span>
-        <Social />
-      </div>
+    <nav class="legal" aria-label={legal.title}>
+      {legal.links.map((link) => (
+        <a class={textLinkLook({ tone: "ink", quiet: true, className: "item small" })} href={link.href}>
+          {link.label}
+        </a>
+      ))}
+      {CONSENT_BAR_SHOWN && (
+        <button
+          type="button"
+          class={textLinkLook({ tone: "ink", quiet: true, className: "item small" })}
+          data-cookie-choices
+        >
+          {consentBar.change}
+        </button>
+      )}
+    </nav>
+    <div class="registered">
+      <span>{`${footer.copyright} ${String(year)} ${footer.entity}`}</span>
+      <span>{registered.cin}</span>
+      <span>{registered.office}</span>
+      <span>
+        {registered.grievances}{" "}
+        <a class={textLinkLook({ tone: "ink", inline: true })} href={`mailto:${registered.email}`}>
+          {registered.email}
+        </a>
+      </span>
     </div>
   </div>
 </footer>
@@ -184,71 +184,78 @@ const year = new Date().getFullYear();
     max-width: var(--measure-short);
     font-size: var(--fs-16);
     line-height: var(--lh-130);
+    text-wrap: balance;
   }
   .reach {
     display: flex;
-    flex-direction: column;
-    margin-top: var(--sp-28);
-  }
-  .columns {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sp-24);
-    align-content: start;
-  }
-  .column {
-    display: flex;
-    flex-direction: column;
-  }
-  .title {
-    font-size: var(--fs-14);
-    color: var(--site-on-navy-muted);
+    flex-wrap: wrap;
+    gap: 0 var(--sp-28);
+    margin-top: var(--sp-20);
   }
   .item {
     font-size: var(--fs-16);
     color: var(--site-on-navy);
     overflow-wrap: anywhere;
   }
-  /* Each way's mark beside the number, as the sticky bar draws them. */
+  /* Each way's mark beside its words, as the sticky bar draws them. */
   .number {
     display: inline-flex;
     align-items: center;
     gap: var(--sp-8);
     font-variant-numeric: tabular-nums;
   }
-  .bottom {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 var(--sp-16);
-    margin-top: var(--sp-28);
-    padding-top: var(--sp-8);
+  .groups {
     border-top: var(--hairline) solid var(--site-navy-rule);
+  }
+  .group {
+    border-bottom: var(--hairline) solid var(--site-navy-rule);
+  }
+  .title {
+    display: none;
+    margin-bottom: var(--sp-8);
     font-size: var(--fs-14);
+    color: var(--site-on-navy-muted);
+  }
+  details {
+    border: 0;
+  }
+  summary {
+    min-height: var(--btn-client);
+    padding-block: var(--sp-12);
+    font-size: var(--fs-16);
+    font-weight: var(--weight-medium);
+  }
+  summary :global(svg) {
+    color: var(--site-on-navy-muted);
+  }
+  .links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-bottom: var(--sp-12);
+  }
+  details:not([open]) + .links {
+    display: none;
   }
   .legal {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0 var(--sp-16);
+    margin-top: var(--sp-16);
   }
   .small {
     font-size: var(--fs-14);
   }
-  .quiet {
-    color: var(--site-on-navy-muted);
-  }
-  /* The area and the company's pages elsewhere, kept together at the line's end however it wraps. */
-  .place {
+  .registered {
     display: flex;
     flex-wrap: wrap;
-    flex-basis: 100%;
-    align-items: center;
-    gap: 0 var(--sp-16);
-  }
-  .area {
-    flex-basis: 100%;
-    padding-top: var(--sp-8);
+    gap: var(--sp-4) var(--sp-24);
+    margin-top: var(--sp-16);
+    font-size: var(--fs-14);
+    line-height: var(--lh-145);
+    color: var(--site-on-navy-muted);
+    text-wrap: balance;
   }
 
   @media (min-width: 761px) {
@@ -263,37 +270,51 @@ const year = new Date().getFullYear();
       margin-top: var(--sp-20);
       max-width: var(--measure-button-column);
       font-size: var(--fs-24);
-      line-height: var(--lh-130);
     }
     .reach {
       margin-top: var(--sp-32);
     }
-    /* One column for each list, side by side. */
-    .columns {
-      grid-template-columns: none;
-      grid-auto-columns: minmax(0, 1fr);
+    /* One column for each group, side by side. */
+    .groups {
+      display: grid;
       grid-auto-flow: column;
-      gap: var(--sp-40);
+      grid-auto-columns: minmax(0, 1fr);
+      gap: var(--sp-32);
+      align-content: start;
+      border: 0;
     }
-    .bottom {
-      gap: 0 var(--sp-24);
+    .group {
+      border: 0;
+    }
+    .title {
+      display: block;
+    }
+    details {
+      display: none;
+    }
+    .links,
+    details:not([open]) + .links {
+      display: flex;
+      padding: 0;
+    }
+    .legal {
       margin-top: var(--sp-48);
       padding-top: var(--sp-12);
-    }
-    .place {
-      flex-basis: auto;
-      margin-left: auto;
-      gap: 0 var(--sp-24);
-    }
-    .area {
-      flex-basis: auto;
-      padding-top: 0;
+      border-top: var(--hairline) solid var(--site-navy-rule);
     }
   }
-  /* The brand and the lists side by side from a laptop's width; below it, the lists have the whole row. */
+  /* Nearer together where a pointer, not a finger, presses them. */
+  @media (min-width: 761px) and (pointer: fine) {
+    .reach .item,
+    .links .item {
+      min-height: var(--sp-36);
+    }
+  }
+  /* The brand and the groups side by side from a laptop's width; below it, the groups have the whole row. */
   @media (min-width: 1024px) {
     .top {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 2fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+      gap: var(--sp-64);
     }
   }
 </style>

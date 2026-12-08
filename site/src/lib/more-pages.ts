@@ -1,6 +1,12 @@
-// The guides, once their wording is published, which the footer links beside the cities (../components/Footer.astro).
+// The pages built only once their wording is published, so that nothing links to one before then (../components/Header.astro,
+// ../components/Footer.astro).
 
-import { guides, guidesPage } from "../content/guides.ts";
+import { areasPage, guides } from "../content/guides.ts";
 import { isShown } from "./build.ts";
 
-export const MORE_PAGES = [...(guides.some(isShown) ? [{ label: guidesPage.title, href: "/guides" }] : [])];
+/** Whether the page a link leads to is built. */
+export function isBuilt({ href }: { readonly href: string }): boolean {
+  if (href === "/guides") return guides.some(isShown);
+  if (href === "/areas") return isShown(areasPage);
+  return true;
+}

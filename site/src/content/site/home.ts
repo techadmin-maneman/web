@@ -2,19 +2,33 @@
 
 import { GUARANTEE } from "@maneman/web-kit/guarantee";
 import { RANGE, type RangeFacts } from "@maneman/web-kit/range";
-import { capitalised, serviceArea, visitLength } from "../service.ts";
+import { capitalised, visitLength } from "../service.ts";
+
+/** Jobs, on the Frappe HR site (ADR 0344). */
+const CAREERS = "https://maneman.m.frappe.cloud/jobs";
 
 export const header = {
   /** The first thing a keyboard reaches, past the header to the page. */
   skip: "Skip to content",
   homeLabel: "Mane Man, home",
   /** What a screen reader calls the header's links. */
-  navLabel: "Sections",
+  navLabel: "Main",
+  /** A laptop's panel of the four, and a phone's menu's way to them all. */
+  systems: "Hair systems",
   nav: [
     { label: "What it is", href: "/#what" },
-    { label: "The range", href: "/hair-systems" },
+    { label: "Try-on", href: "/try" },
     { label: "Questions", href: "/#faq" },
   ],
+  /** Below a laptop's width: the button that opens the header's links, and the smaller ones beneath them. */
+  menu: {
+    label: "Menu",
+    more: [
+      { label: "Guides", href: "/guides" },
+      { label: "Areas we cover", href: "/areas" },
+      { label: "Careers", href: CAREERS },
+    ],
+  },
   /** The client app's sign-in, where the app answers (site/src/lib/app-link.ts). */
   signIn: "Sign in",
   book: "Book a free consultation",
@@ -33,23 +47,21 @@ export const footer = {
   /** Beneath the wordmark. */
   tagline: "A full head of hair, matched to your own. Fitted at home.",
   columns: {
-    service: {
-      title: "Service",
+    explore: {
+      title: "Explore",
       links: [
         { label: "What it is", href: "/#what" },
-        { label: "The range", href: "/hair-systems" },
         { label: "Try-on", href: "/try" },
+        { label: "Guides", href: "/guides" },
         { label: "Questions", href: "/#faq" },
       ],
     },
     /** Each city ops serve, at its own page, and the list of them all (site/src/lib/served-cities.ts). */
     areas: { title: "Areas", all: "All areas" },
-    /** The guides, once they are published (site/src/lib/more-pages.ts). */
-    more: { title: "Learn" },
-    reach: { title: "Reach us" },
+    /** The company's pages elsewhere follow these (socialLinks). */
     company: {
       title: "Company",
-      links: [{ label: "Careers", href: "https://maneman.m.frappe.cloud/jobs" }],
+      links: [{ label: "Careers", href: CAREERS }],
     },
     legal: {
       title: "Legal",
@@ -58,11 +70,11 @@ export const footer = {
         { label: "Terms", href: "/terms" },
         { label: "Aftercare", href: "/aftercare" },
         { label: "Offer terms", href: "/offer-terms" },
+        { label: "Notices", href: "/notices" },
       ],
     },
   },
   pagesLabel: "Pages",
-  area: `${serviceArea} · home service only`,
   entity: "Mane Man Private Limited",
   /** Before the company's name, with the year the page was built. */
   copyright: "©",

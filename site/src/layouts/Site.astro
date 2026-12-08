@@ -128,10 +128,12 @@ const ogImage = new URL(image.path, SITE_ORIGIN).href;
       // chat or call begun from a link, told to the tags
       // (docs/decisions/0288-attribution-and-conversions.md). PostHog, once
       // the page has drawn, unless the visitor declined (docs/posthog/DESIGN.md).
+      // Last, the header's panel and menu, shut again once opened.
       import { reportUncaughtErrors } from "@maneman/web-kit/client-errors";
       import { startAnalytics } from "../lib/analytics.ts";
       import { keepBroughtPincode } from "../lib/brought-pincode.ts";
       import { watchContactLinks } from "../lib/contact-clicks.ts";
+      import { tendHeaderPanels } from "../lib/header-panels.ts";
       import { forgetStaleInvite } from "../lib/remembered-invite.ts";
       import { startSiteUsage } from "../lib/usage.ts";
       import { captureAttribution } from "../lib/visit.ts";
@@ -142,6 +144,7 @@ const ogImage = new URL(image.path, SITE_ORIGIN).href;
       startAnalytics();
       startSiteUsage();
       watchContactLinks();
+      tendHeaderPanels();
     </script>
   </body>
 </html>

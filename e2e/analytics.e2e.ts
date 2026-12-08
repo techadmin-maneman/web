@@ -105,8 +105,7 @@ test.describe("the cookie bar", () => {
     const bar = page.getByRole("region", { name: consentBar.label });
     await expect(bar).toBeVisible();
     await toTheEnd(page);
-    // Its last line, beneath Cookie choices on a phone: the social row where it is drawn, else the area served.
-    const last = page.getByRole("contentinfo").locator(".bottom > *").last();
+    const last = page.getByRole("contentinfo").locator(".registered > *").last();
     expect(await clearance(last, bar)).toBeGreaterThanOrEqual(0);
   });
 

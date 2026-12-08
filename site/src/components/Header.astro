@@ -1,17 +1,26 @@
 ---
-// The fixed header, white under a hairline (ADR 0263). A phone draws the lockup, Sign in and the free consultation; a
-// laptop adds the section links. The Book is an outline, so the one filled button on a screen is the page's own (ADR
-// 0266). Sign in shows only where the client app answers.
+// The fixed header, white under a hairline (ADR 0263). A laptop draws the lockup, the links, Sign in and the free
+// consultation, and a panel of the four hair systems under the first link; below that width the links and Sign in are in
+// a menu over the whole screen (ADR 0386). The Book is an outline, so the one filled button on a screen is the page's own
+// (ADR 0266). Sign in shows only where the client app answers.
+//
+// The panel and the menu are the browser's own details, so both open before any script has run; ../lib/header-panels.ts
+// shuts them.
 //
 // On a laptop, /book, the referral landing and /try draw the flow's bar instead (ADR 0265): the lockup, the way back to
 // the site, and on /try the free consultation. On a phone, each flow draws its own top bar in its place
 // (islands/invite/FlowFrame.tsx). The try-on's first step, which ads land on, keeps the site's header (ADR 0371).
 import { buttonLook } from "@maneman/ui/Button";
+import { panelDisclosureLook } from "@maneman/ui/Disclosure";
+import { iconButtonLook } from "@maneman/ui/IconButton";
 import { textLinkLook } from "@maneman/ui/TextLink";
-import { header, tryOn } from "../content/site.ts";
+import { whatsappChat } from "@maneman/web-kit/whatsapp";
+import { call, header, range, stickyBar, tryOn, whatsapp } from "../content/site.ts";
 import { clientAppOrigin } from "../lib/app-link.ts";
-import { ENVIRONMENT } from "../lib/build.ts";
+import { ENVIRONMENT, isShown } from "../lib/build.ts";
+import { isBuilt } from "../lib/more-pages.ts";
 import { isBookingPage, isFlowPage, pagePath, sectionHref } from "../lib/page-path.ts";
+import Cards from "./hair-systems/Cards.astro";
 import Icon from "./Icon.astro";
 import Lockup from "./Lockup.astro";
 
@@ -26,24 +35,49 @@ const booking = isBookingPage(path);
 const trying = path === "/try";
 const flow = isFlowPage(path);
 const appOrigin = clientAppOrigin(ENVIRONMENT);
+const links = header.nav.map((link) => ({ ...link, href: sectionHref(link.href, sections) }));
+const current = (href: string) => (path === href ? "page" : undefined);
 ---
 
 <div class:list={["space", flow && "framed"]} aria-hidden="true"></div>
-<header class:list={["bar", flow && "flow", flow && "framed", appOrigin !== null && "signing"]}>
+<header class:list={["bar", flow && "flow", flow && "framed"]}>
   <a class={textLinkLook({ quiet: true, className: "home" })} href="/" aria-label={header.homeLabel}>
     <Lockup size="header" tone="navy" />
   </a>
-  <nav class="sections wide-only" aria-label={header.navLabel}>
-    {header.nav.map((link) => (
-      <a class={textLinkLook({ quiet: true, className: "section" })} href={sectionHref(link.href, sections)}>
-        {link.label}
-      </a>
-    ))}
-  </nav>
+  {!booking && (
+    <nav class="sections" aria-label={header.navLabel}>
+      <details class={panelDisclosureLook()} data-header-panel>
+        <summary
+          class={textLinkLook({ quiet: true, className: "section" })}
+          aria-current={path.startsWith("/hair-systems") ? "true" : undefined}
+        >
+          {header.systems}
+          <Icon name="selectArrow" size="xs" weight="heavy" class="turn" />
+        </summary>
+        <div class="systems">
+          <div class="systems-inner">
+            <Cards />
+            <a class={textLinkLook({ className: "side-by-side" })} href="/hair-systems#side-by-side">
+              {range.more}
+            </a>
+          </div>
+        </div>
+      </details>
+      {links.map((link) => (
+        <a
+          class={textLinkLook({ quiet: true, className: "section" })}
+          href={link.href}
+          aria-current={current(link.href)}
+        >
+          {link.label}
+        </a>
+      ))}
+    </nav>
+  )}
   {appOrigin !== null && (
-    <a class={textLinkLook({ quiet: true, className: "signin" })} href={appOrigin} aria-label={header.signIn}>
+    <a class={textLinkLook({ quiet: true, className: "signin" })} href={appOrigin}>
       <Icon name="user" size="sm" class="person" />
-      <span class="signin-words">{header.signIn}</span>
+      {header.signIn}
     </a>
   )}
   {!booking && (
@@ -51,6 +85,60 @@ const appOrigin = clientAppOrigin(ENVIRONMENT);
       <span class="wide-only">{trying ? header.bookShort : header.book}</span>
       <span class="phone-only">{header.bookShort}</span>
     </a>
+  )}
+  {!booking && (
+    <details class={panelDisclosureLook("menu")} data-header-panel="screen">
+      <summary class={iconButtonLook("menu-button")} aria-label={header.menu.label}>
+        <Icon name="menu" size="lg" class="when-shut" />
+        <Icon name="cross" size="lg" class="when-open" />
+      </summary>
+      <div class="menu-panel">
+        <nav class="menu-links" aria-label={header.navLabel}>
+          {[{ label: header.systems, href: "/hair-systems" }, ...links].map((link) => (
+            <a
+              class={textLinkLook({ quiet: true, className: "menu-link" })}
+              href={link.href}
+              aria-current={current(link.href)}
+            >
+              {link.label}
+            </a>
+          ))}
+          <div class="menu-more">
+            {header.menu.more.filter(isBuilt).map((link) => (
+              <a
+                class={textLinkLook({ quiet: true, className: "section" })}
+                href={link.href}
+                aria-current={current(link.href)}
+              >
+                {link.label}
+              </a>
+            ))}
+          </div>
+        </nav>
+        <div class="menu-foot">
+          {appOrigin !== null && (
+            <a class={buttonLook({ variant: "outline", size: "action", className: "menu-signin" })} href={appOrigin}>
+              <Icon name="user" size="sm" />
+              {header.signIn}
+            </a>
+          )}
+          {isShown(whatsapp) && (
+            <a
+              class={iconButtonLook("way", true)}
+              href={whatsappChat(whatsapp.number)}
+              aria-label={stickyBar.whatsappLabel}
+            >
+              <Icon name="whatsapp" size="md" />
+            </a>
+          )}
+          {isShown(call) && (
+            <a class={iconButtonLook("way", true)} href={call.href} aria-label={stickyBar.callLabel}>
+              <Icon name="phone" size="md" />
+            </a>
+          )}
+        </div>
+      </div>
+    </details>
   )}
   {flow && (
     <a class={buttonLook({ variant: "quiet", size: "small", className: "back" })} href="/">
@@ -87,11 +175,38 @@ const appOrigin = clientAppOrigin(ENVIRONMENT);
   .signin {
     justify-content: center;
     min-width: var(--tap);
-    gap: var(--sp-4);
+    gap: var(--sp-8);
     padding: 0 var(--sp-4);
-    font-size: var(--fs-14);
+    font-size: var(--fs-16);
     font-weight: var(--weight-semibold);
     color: var(--site-navy);
+  }
+  .signin :global(.person) {
+    width: var(--sp-20);
+    height: var(--sp-20);
+  }
+  .section {
+    font-size: var(--fs-16);
+    font-weight: var(--weight-medium);
+    color: var(--site-text);
+    text-underline-offset: var(--sp-8);
+  }
+  .section:hover {
+    color: var(--site-navy);
+  }
+  /* Not drawn while shut, so a search of the page never opens one. */
+  details:not([open]) > :is(.systems, .menu-panel) {
+    display: none;
+  }
+  /* The page the visitor is on, and the panel while it is open. */
+  .sections [aria-current],
+  .sections [open] > summary {
+    color: var(--site-navy);
+    text-decoration-line: underline;
+  }
+  .sections [aria-current] {
+    text-decoration-thickness: var(--rule-strong);
+    text-decoration-color: currentcolor;
   }
   .book {
     position: relative;
@@ -112,6 +227,108 @@ const appOrigin = clientAppOrigin(ENVIRONMENT);
     display: none;
   }
 
+  /* ---- A laptop's four hair systems, under the bar and as wide as it ---- */
+  [open] :global(.turn) {
+    transform: rotate(180deg);
+  }
+  .sections summary {
+    gap: var(--sp-4);
+  }
+  .systems {
+    position: absolute;
+    top: calc(100% + var(--hairline));
+    left: 0;
+    right: 0;
+    max-height: calc(100vh - var(--site-header-h));
+    overflow-y: auto;
+    background: var(--site-ground);
+    border-bottom: var(--hairline) solid var(--site-line);
+  }
+  .systems-inner {
+    max-width: var(--site-column);
+    margin: 0 auto;
+    padding: var(--sp-32) var(--site-gutter) var(--sp-16);
+  }
+  .systems :global(.cards) {
+    margin: 0;
+  }
+  .side-by-side {
+    margin-top: var(--sp-12);
+  }
+
+  /* ---- The menu, over the rest of the screen ---- */
+  .menu-button {
+    margin-right: calc(-1 * var(--sp-8));
+    color: var(--site-navy);
+  }
+  /* Within it, clear of Book's edge and the screen's. */
+  .menu-button:focus-visible {
+    outline-offset: var(--focus-inset);
+  }
+  .menu[open] :global(.when-shut),
+  .menu:not([open]) :global(.when-open) {
+    display: none;
+  }
+  .menu-panel {
+    position: absolute;
+    top: calc(100% + var(--hairline));
+    left: 0;
+    right: 0;
+    height: calc(100vh - var(--site-header-h));
+    height: calc(100dvh - var(--site-header-h));
+    display: flex;
+    flex-direction: column;
+    background: var(--site-ground);
+  }
+  .menu-links {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--sp-28) var(--site-gutter) var(--sp-16);
+  }
+  .menu-link {
+    flex-shrink: 0;
+    min-height: var(--sp-64);
+    font-size: var(--fs-30);
+    font-weight: var(--weight-medium);
+    color: var(--site-navy);
+    text-underline-offset: var(--sp-8);
+  }
+  .menu [aria-current] {
+    text-decoration-line: underline;
+    text-decoration-color: currentcolor;
+  }
+  .menu-more {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: var(--sp-24);
+  }
+  .menu-more .section {
+    min-height: var(--sp-48);
+    font-weight: var(--weight-regular);
+  }
+  .menu-foot {
+    display: flex;
+    gap: var(--sp-8);
+    padding: var(--site-bar-pad-top) var(--sp-16) calc(var(--site-bar-pad-bottom) + var(--site-safe-bottom));
+    border-top: var(--hairline) solid var(--site-line);
+  }
+  .menu-signin {
+    flex: 1;
+    min-height: var(--site-button-h);
+    font-size: var(--site-fs-button);
+  }
+  .way {
+    --icon-button-size: var(--site-button-h);
+    border-color: var(--site-navy);
+    color: var(--site-navy);
+  }
+
   @media (max-width: 760px) {
     .wide-only,
     .framed {
@@ -122,17 +339,9 @@ const appOrigin = clientAppOrigin(ENVIRONMENT);
     }
   }
 
-  /* Where the lockup, Sign in and the free consultation no longer fit side by side, as on a screen under 357 px or
-     with its text enlarged: the mark alone, and Sign in its icon, a thumb's width and named for a screen reader. The
-     bar's content measures 28 px less than the screen. Without Sign in, the lockup and the consultation fit down to
-     a 279 px screen. */
-  @container (max-width: 328px) {
-    .signing .home :global(.word),
-    .signin-words {
-      display: none;
-    }
-  }
-  @container (max-width: 250px) {
+  /* Where the lockup, the free consultation and the menu no longer fit side by side, as on a screen under 328 px or with
+     its text enlarged: the mark alone. The bar's content measures 28 px less than the screen. */
+  @container (max-width: 300px) {
     .home :global(.word) {
       display: none;
     }
@@ -150,23 +359,6 @@ const appOrigin = clientAppOrigin(ENVIRONMENT);
       display: flex;
       gap: var(--sp-28);
     }
-    .section {
-      font-size: var(--fs-16);
-      font-weight: var(--weight-medium);
-      color: var(--site-text);
-      text-underline-offset: var(--sp-8);
-    }
-    .section:hover {
-      color: var(--site-navy);
-    }
-    .signin {
-      gap: var(--sp-8);
-      font-size: var(--fs-16);
-    }
-    .signin :global(.person) {
-      width: var(--sp-20);
-      height: var(--sp-20);
-    }
     .book {
       min-height: var(--site-header-button-wide);
       margin-left: 0;
@@ -182,7 +374,8 @@ const appOrigin = clientAppOrigin(ENVIRONMENT);
       gap: var(--sp-24);
     }
     .flow .sections,
-    .flow .signin {
+    .flow .signin,
+    .flow .menu {
       display: none;
     }
     .flow .book {
@@ -210,6 +403,9 @@ const appOrigin = clientAppOrigin(ENVIRONMENT);
     :global(body:has([data-first-screen])) .flow .signin {
       display: flex;
     }
+    :global(body:has([data-first-screen])) .flow .menu {
+      display: block;
+    }
     :global(body:has([data-first-screen])) .flow .book {
       min-height: var(--site-header-button-wide);
       font-size: var(--fs-16);
@@ -219,11 +415,28 @@ const appOrigin = clientAppOrigin(ENVIRONMENT);
     }
   }
 
-  /* Short of a laptop the sections no longer fit beside the lockup, Sign in and the free consultation on one line:
-     the bar is the phone's, without them. */
+  /* Short of a laptop the links no longer fit beside the lockup, Sign in and the free consultation on one line: they are
+     in the menu, which lies over every other bar while it is open. */
   @media (max-width: 1023px) {
     .sections,
-    :global(body:has([data-first-screen])) .flow .sections {
+    .signin,
+    :global(body:has([data-first-screen])) .flow .sections,
+    :global(body:has([data-first-screen])) .flow .signin {
+      display: none;
+    }
+    .bar:has(.menu[open]) {
+      z-index: var(--z-skip);
+    }
+  }
+  /* Under a finger, the page behind the menu stands still. A mouse's scrollbar would go, and move the bar. */
+  @media (max-width: 1023px) and (pointer: coarse) {
+    :global(html:has([data-header-panel="screen"][open])) {
+      overflow: hidden;
+    }
+  }
+  @media (min-width: 1024px) {
+    .menu,
+    :global(body:has([data-first-screen])) .flow .menu {
       display: none;
     }
   }

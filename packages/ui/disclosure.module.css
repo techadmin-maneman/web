@@ -66,4 +66,15 @@
   .ruled[open] .upright {
     display: none;
   }
+
+  /* ---- What a header's link or icon opens, under its bar -------------------------------------------------------- */
+
+  .panel > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .panel > summary::-webkit-details-marker {
+    display: none;
+  }
 }
