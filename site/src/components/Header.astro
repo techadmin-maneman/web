@@ -36,7 +36,10 @@ const trying = path === "/try";
 const flow = isFlowPage(path);
 const appOrigin = clientAppOrigin(ENVIRONMENT);
 const links = header.nav.map((link) => ({ ...link, href: sectionHref(link.href, sections) }));
-const current = (href: string) => (path === href ? "page" : undefined);
+const current = (href: string) => {
+  if (path === href) return "page";
+  return path.startsWith(`${href}/`) ? "true" : undefined;
+};
 ---
 
 <div class:list={["space", flow && "framed"]} aria-hidden="true"></div>
@@ -47,10 +50,7 @@ const current = (href: string) => (path === href ? "page" : undefined);
   {!booking && (
     <nav class="sections" aria-label={header.navLabel}>
       <details class={panelDisclosureLook()} data-header-panel>
-        <summary
-          class={textLinkLook({ quiet: true, className: "section" })}
-          aria-current={path.startsWith("/hair-systems") ? "true" : undefined}
-        >
+        <summary class={textLinkLook({ quiet: true, className: "section" })} aria-current={current("/hair-systems")}>
           {header.systems}
           <Icon name="selectArrow" size="xs" weight="heavy" class="turn" />
         </summary>
@@ -203,10 +203,10 @@ const current = (href: string) => (path === href ? "page" : undefined);
   .sections [open] > summary {
     color: var(--site-navy);
     text-decoration-line: underline;
+    text-decoration-color: currentcolor;
   }
   .sections [aria-current] {
     text-decoration-thickness: var(--rule-strong);
-    text-decoration-color: currentcolor;
   }
   .book {
     position: relative;
@@ -360,6 +360,9 @@ const current = (href: string) => (path === href ? "page" : undefined);
     .sections {
       display: flex;
       gap: var(--sp-28);
+    }
+    .menu-foot {
+      padding-inline: var(--site-gutter);
     }
     .book {
       min-height: var(--site-header-button-wide);

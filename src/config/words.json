@@ -272,14 +272,6 @@
     "reviewed": true
   },
   {
-    "key": "site:home/footer.entity",
-    "surface": "site",
-    "group": "Home",
-    "where": "footer",
-    "text": "Mane Man Private Limited",
-    "reviewed": true
-  },
-  {
     "key": "site:home/footer.copyright",
     "surface": "site",
     "group": "Home",

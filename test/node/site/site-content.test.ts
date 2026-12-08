@@ -254,12 +254,14 @@ describe("content", () => {
 
   // The company's number, office and Grievance Officer, on every page's foot (ADR 0386), are those its legal pages name.
   it("names the company at the foot as its legal pages do", () => {
-    const { cin, office, grievances, email } = site.registered;
+    const { name, cin, office, officer, email } = site.registered;
     expect(cin.replace(/^CIN /, "")).toMatch(CIN);
     const plainly = (words: string) => words.replaceAll(",", "");
-    expect(plainly(textOf(site.legalPages.terms))).toContain(plainly(office.replace(/^Registered office: /, "")));
+    const terms = plainly(textOf(site.legalPages.terms));
+    expect(terms).toContain(name);
+    expect(terms).toContain(plainly(office.replace(/^Registered office: /, "")));
     const privacy = textOf(site.legalPages.privacy);
-    expect(privacy).toContain(`Name: ${plainly(grievances.replace(/^Grievances: /, ""))}`);
+    expect(privacy).toContain(`Name: ${plainly(officer)}`);
     expect(privacy).toContain(`Email: ${email}`);
   });
 

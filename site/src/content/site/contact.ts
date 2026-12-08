@@ -36,9 +36,11 @@ export const socialLinks = {
 
 /** The company, as its home page must name it (the Companies (Incorporation) Rules, 2014, rule 26). */
 export const registered = {
+  name: "Mane Man Private Limited",
   cin: "CIN U32904DC2026PTC475784",
   office: "Registered office: D-13, Ground Floor, CC Colony, Malka Ganj, Delhi 110007",
-  grievances: "Grievances: Adwate Kumar,",
+  grievances: "Grievances:",
+  officer: "Adwate Kumar,",
   email: "grievance@maneman.in",
 };
 

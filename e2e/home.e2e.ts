@@ -163,7 +163,7 @@ test.describe("sticky bar and footer", () => {
     });
     await expect(bar).toBeHidden();
     await expect(page.locator("footer")).toBeVisible();
-    await expect(page.locator("footer")).toContainText(siteCopy.footer.entity);
+    await expect(page.locator("footer")).toContainText(siteCopy.registered.name);
     await openFooterGroups(page);
     await expect(page.locator("footer").getByRole("link", { name: siteCopy.faq.title, exact: true })).toHaveAttribute(
       "href",
@@ -182,7 +182,7 @@ test.describe("sticky bar and footer", () => {
       await expect(page.locator("footer")).toBeVisible();
       await expect(page.getByRole("link", { name: siteCopy.stickyBar.whatsappLabel })).toHaveCount(0);
       await expect(page.locator("footer")).toHaveCount(1);
-      await expect(page.locator("footer")).toContainText(siteCopy.footer.entity);
+      await expect(page.locator("footer")).toContainText(siteCopy.registered.name);
       await expect(page.locator('footer a[href="/terms"]')).toHaveCount(1);
     });
   }

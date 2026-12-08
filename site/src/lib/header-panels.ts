@@ -1,6 +1,6 @@
 // The header's panel of hair systems and its menu (../components/Header.astro), which open by themselves, shut again: by
-// Escape, a press or the focus outside them, a link in them, or the screen growing or shrinking to the other's width.
-// While the menu covers the screen, nothing behind it can be reached.
+// Escape, a press or the focus outside them, a link in them, or no longer being drawn, as when the screen grows or shrinks
+// to the other's width. While the menu covers the screen, nothing behind it can be reached.
 
 export function tendHeaderPanels(): void {
   for (const panel of document.querySelectorAll<HTMLDetailsElement>("[data-header-panel]")) {
@@ -16,14 +16,18 @@ export function tendHeaderPanels(): void {
       shut();
       panel.querySelector("summary")?.focus();
     });
-    document.addEventListener("click", (event) => {
-      const onLink = event.target instanceof Element && event.target.closest("a") !== null;
-      if (onLink || isOutside(event.target)) shut();
+    // Not a click: an iPhone sends none for a tap on plain words.
+    document.addEventListener("pointerdown", (event) => {
+      if (isOutside(event.target)) shut();
     });
-    window.addEventListener("resize", () => {
+    document.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("a") !== null) shut();
+    });
+    // The try-on can leave its first step, and the site's header with it, while the menu is open (ADR 0371).
+    new ResizeObserver(() => {
       const isDrawn = panel.getClientRects().length > 0;
       if (panel.open && !isDrawn) shut();
-    });
+    }).observe(panel);
 
     if (isMenu) {
       panel.addEventListener("toggle", () => {

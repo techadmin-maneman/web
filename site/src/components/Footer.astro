@@ -133,11 +133,11 @@ const year = new Date().getFullYear();
       )}
     </nav>
     <div class="registered">
-      <span>{`${footer.copyright} ${String(year)} ${footer.entity}`}</span>
+      <span>{`${footer.copyright} ${String(year)} ${registered.name}`}</span>
       <span>{registered.cin}</span>
       <span>{registered.office}</span>
       <span>
-        {registered.grievances}{" "}
+        {registered.grievances} <span class="officer">{registered.officer}</span>{" "}
         <a class={textLinkLook({ tone: "ink", inline: true })} href={`mailto:${registered.email}`}>
           {registered.email}
         </a>
@@ -256,6 +256,9 @@ const year = new Date().getFullYear();
     line-height: var(--lh-145);
     color: var(--site-on-navy-muted);
     text-wrap: balance;
+  }
+  .officer {
+    white-space: nowrap;
   }
 
   @media (min-width: 761px) {

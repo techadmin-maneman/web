@@ -29,6 +29,13 @@ test.describe("a laptop's hair systems", () => {
     await expect(panel).toBeHidden();
     await systemsButton(page).click();
     await expect(panel).toBeVisible();
+    // Its link is underlined while it is open, wherever the pointer is.
+    await page.mouse.move(40, 860);
+    const [line, words] = await systemsButton(page).evaluate((summary) => {
+      const style = getComputedStyle(summary);
+      return [style.textDecorationColor, style.color];
+    });
+    expect(line).toBe(words);
     expect(await addresses(panel.getByRole("link"))).toEqual([
       ...hairSystems.map(({ slug }) => `/hair-systems/${slug}`),
       "/hair-systems#side-by-side",
@@ -187,6 +194,28 @@ test.describe("the menu", () => {
   test("marks the page a visitor is on", async ({ page }) => {
     await menuButton(page).click();
     await expect(menuPanel(page).locator("[aria-current]")).toHaveText(guidesPage.title);
+    await page.goto("/hair-systems/active");
+    await menuButton(page).click();
+    await expect(menuPanel(page).locator("[aria-current]")).toHaveText(header.systems);
+  });
+
+  // A visitor who has had their look is moved past the first step, and off the site's header, as the answer comes.
+  test("shuts as the try-on moves on beneath it, and leaves the page in reach", async ({ page }) => {
+    let answer: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.route("**/api/tryon/look", async (route) => {
+      await answered;
+      await route.fulfill({ json: { job_id: "11111111-1111-4111-8111-111111111111", state: "expired" } });
+    });
+    await page.goto("/try");
+    await menuButton(page).click();
+    await expect(page.locator("main")).toHaveAttribute("inert", "");
+    answer();
+    await expect(page.locator('[data-screen="sent"]').getByRole("heading", { level: 1 })).toBeFocused();
+    await expect(page.locator("[inert]")).toHaveCount(0);
+    await expect(page.locator("header details[open]")).toHaveCount(0);
   });
 
   // The cookie bar, which asks on a first visit, waits beneath it.

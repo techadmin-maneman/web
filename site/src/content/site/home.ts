@@ -75,7 +75,6 @@ export const footer = {
     },
   },
   pagesLabel: "Pages",
-  entity: "Mane Man Private Limited",
   /** Before the company's name, with the year the page was built. */
   copyright: "©",
 };

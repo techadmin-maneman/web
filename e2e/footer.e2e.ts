@@ -86,10 +86,14 @@ test.describe("without scripts", () => {
 test("names the company as the law has it", async ({ page }) => {
   await page.goto("/");
   const line = page.locator("footer .registered");
-  for (const words of [siteCopy.footer.entity, siteCopy.registered.cin, siteCopy.registered.office])
+  for (const words of [siteCopy.registered.name, siteCopy.registered.cin, siteCopy.registered.office])
     await expect(line).toContainText(words);
   await expect(line.getByRole("link", { name: siteCopy.registered.email })).toHaveAttribute(
     "href",
     `mailto:${siteCopy.registered.email}`,
   );
+  // A person's name is never split between two lines.
+  await page.setViewportSize({ width: 360, height: 740 });
+  const officer = line.getByText(siteCopy.registered.officer);
+  expect(await officer.evaluate((name) => name.getClientRects().length)).toBe(1);
 });
