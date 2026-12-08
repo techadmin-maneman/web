@@ -17,7 +17,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { CLOSE, dispatch, hoursAndMinutes } from "../content.ts";
 import { clientPath } from "../route.ts";
 import styles from "./dispatch.module.css";
-import { minutesOf, nameOf } from "./job.ts";
+import { nameOf } from "./job.ts";
 import { askedWord, offeredWord } from "./Tray.tsx";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -39,8 +39,8 @@ export function TrayDrawer({ each, onAssign, onAssignTo, technicians, onClose }:
   const offered = offeredWord(each.date, each.offered_window);
   const rows = [
     each.type === null
-      ? { key: copy.rows.length, value: hoursAndMinutes(minutesOf(each.slots)) }
-      : { key: copy.rows.type, value: copy.type(dispatch.typeNames[each.type], minutesOf(each.slots)) },
+      ? { key: copy.rows.length, value: hoursAndMinutes(each.minutes) }
+      : { key: copy.rows.type, value: copy.type(dispatch.typeNames[each.type], each.minutes) },
     ...(each.service === null ? [] : [{ key: copy.rows.service, value: each.service }]),
     { key: copy.rows.area, value: each.sector === null ? <NoValue /> : copy.area(each.sector, each.pincode) },
     ...(referredBy === null ? [] : [{ key: copy.rows.referred, value: referredBy }]),

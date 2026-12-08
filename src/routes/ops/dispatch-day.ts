@@ -45,7 +45,7 @@ const DayRouteSchema = z
               .object({
                 appointment_id: z.uuid(),
                 starts_at: z.iso.datetime(),
-                ends_at: z.iso.datetime().openapi({ description: "When the visit's time on the board ends." }),
+                ends_at: z.iso.datetime().openapi({ description: "When the visit is booked to end." }),
                 window: z.enum(BOOKING_WINDOWS),
                 type: z.union([z.enum(VISIT_TYPES), z.null()]),
                 sector: z.union([z.string(), z.null()]),

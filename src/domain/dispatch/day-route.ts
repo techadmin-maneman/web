@@ -4,7 +4,6 @@
 
 import type { BookingWindow } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
-import { MINUTES_PER_UNIT } from "../../policy/visit-length.ts";
 import type { Alert } from "../../providers/alerts.ts";
 import type { MapRoute, Point, RoutesProvider } from "../../providers/routes/index.ts";
 import { driveThrough } from "../platform/road-drives.ts";
@@ -19,7 +18,7 @@ const COLOURS = ["1f6feb", "cf222e", "1a7f37", "9a6700", "8250df", "bc4c00", "0e
 interface DayStop {
   readonly appointment_id: string;
   readonly starts_at: string;
-  /** When the visit's time on the board ends: its slots, as the board places them. */
+  /** When the visit is booked to end. */
   readonly ends_at: string;
   readonly window: BookingWindow;
   readonly type: VisitType | null;
@@ -110,7 +109,7 @@ type BoardRow = Awaited<ReturnType<typeof dispatchBoard>>["technicians"][number]
 type BoardBlock = BoardRow["days"][number]["blocks"][number];
 
 function stopOf(block: BoardBlock, point: Point | null): Located {
-  const ends = Date.parse(block.starts_at) + block.slots * 2 * MINUTES_PER_UNIT * 60_000;
+  const ends = Date.parse(block.starts_at) + block.minutes * 60_000;
   return {
     appointment_id: block.appointment_id,
     starts_at: block.starts_at,

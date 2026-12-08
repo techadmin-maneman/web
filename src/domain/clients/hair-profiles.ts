@@ -253,8 +253,8 @@ export async function recordFromClient(
   const version = { id: crypto.randomUUID(), personId, recordedBy: "client" as const, fit, history, now: at };
   const written = await insertVersion(db, version, latest?.id ?? null).run();
   if (written.meta.changes > 0) return;
-  const erased = db.prepare("SELECT 1 FROM people WHERE id = ?1 AND erased_at IS NOT NULL").bind(personId);
-  if ((await erased.first()) === null) await recordFromClient(db, personId, answers, now);
+  const here = db.prepare("SELECT 1 FROM people WHERE id = ?1 AND erased_at IS NULL").bind(personId);
+  if ((await here.first()) !== null) await recordFromClient(db, personId, answers, now);
 }
 
 /** Whether the client has answered the questions before a visit. */

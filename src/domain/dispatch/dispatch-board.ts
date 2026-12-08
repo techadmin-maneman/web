@@ -62,6 +62,8 @@ interface Visit {
   readonly badge: PaymentBadge;
   /** The visit's size on the board, from its length: 1, 1, 1.5 and 2 for the kinds' own. */
   readonly slots: number;
+  /** How long it is booked for. */
+  readonly minutes: number;
   /** The client's note to the technician, as they last wrote it; null for none. */
   readonly client_note: string | null;
 }
@@ -398,6 +400,7 @@ interface BoardJobRow {
 }
 
 function visitOf(job: BoardJobRow): Visit {
+  const minutes = bookedMinutes(job);
   return {
     appointment_id: job.id,
     type: job.type,
@@ -414,7 +417,8 @@ function visitOf(job: BoardJobRow): Visit {
       oneVisit: paidAtTheVisit(job.one_visit),
       payAtVisit: job.pay_at_visit === 1,
     }),
-    slots: slotsFor(unitsFor(bookedMinutes(job))),
+    slots: slotsFor(unitsFor(minutes)),
+    minutes,
     // An erased client's note went with them.
     client_note: job.client_erased_at === null ? job.client_note : null,
   };

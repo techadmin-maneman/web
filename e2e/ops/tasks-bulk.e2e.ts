@@ -215,6 +215,31 @@ test("says it could not confirm the changes whose answers never came, and keeps 
   await expect(page.getByText(tables.chosen(3))).toBeVisible();
 });
 
+test("shows it is assigning, takes no second press, and keeps the keyboard there where it is refused", async ({
+  page,
+}) => {
+  const { promise: held, resolve: answered } = Promise.withResolvers<undefined>();
+  await open(page, BOARD, undefined, {
+    "PUT /api/tasks/{group}/{id}/owner": async (route) => {
+      await held;
+      return fails(403, "not_permitted")(route);
+    },
+  });
+  await box(page, PEOPLE[0]).check();
+  const assign = page.getByRole("button", { name: opsCopy.tasks.bulk.assignTo });
+  await assign.click();
+  await page.getByRole("button", { name: "Anil", exact: true }).click();
+  for (const name of [opsCopy.tasks.bulk.assignTo, opsCopy.tasks.close.open])
+    await expect(page.getByRole("button", { name })).toHaveAttribute("aria-busy", "true");
+  await assign.press("Enter");
+  await expect(assign).toHaveAttribute("aria-expanded", "false");
+  await expect(assign).toBeFocused();
+  answered(undefined);
+  await expect(page.getByText(opsCopy.tasks.bulk.partly(0, 1, opsCopy.tasks.owner.errors.not_permitted))).toBeVisible();
+  await expect(assign).toBeFocused();
+  await expect(assign).not.toHaveAttribute("aria-busy");
+});
+
 test("offers no Close where the tasks chosen are not all of one group that closes", async ({ page }) => {
   await open(page);
   await page.getByRole("checkbox", { name: tables.chooseAll }).check();

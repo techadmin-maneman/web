@@ -6157,7 +6157,7 @@ export interface components {
             } | null;
             /** @description The drive to it by our estimate: from the job before, or from the technician's home for the day's first. Null for the day's first where the technician's home has no pin, and on a day gone by. */
             drive_minutes: number | null;
-            /** @description How far that drive goes by road, in km to one decimal, by our estimate from the two pins. Null where either end has no pin, as for drive_minutes, and while the job is locked. */
+            /** @description How far that drive goes by road, in km to one decimal, by our estimate, to the pincode's centre where the address has no pin. Null where either end is not known, as for drive_minutes, and while the job is locked. */
             drive_km: number | null;
             /** @description When to leave for it, to start on time. Null for a job closed, and where drive_minutes is. */
             leave_by: string | null;

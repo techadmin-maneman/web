@@ -10,7 +10,7 @@ import { useState, type Ref } from "react";
 import type { BoardRow, Room } from "../api.ts";
 import { dispatch } from "../content.ts";
 import styles from "./move-bar.module.css";
-import { minutesOf, nameOf, type Job, type Target } from "./job.ts";
+import { nameOf, type Job, type Target } from "./job.ts";
 
 /** A job in hand, and the starts each technician's day would take it at; null while the board is asking. */
 export interface InHand {
@@ -24,9 +24,9 @@ export interface InHand {
 function sizeOf(inHand: InHand): string {
   const { job } = inHand;
   const type = job.kind === "block" ? job.block.type : job.job.type;
-  const slots = job.kind === "block" ? job.block.slots : job.job.slots;
+  const minutes = job.kind === "block" ? job.block.minutes : job.job.minutes;
   const name = type === null ? dispatch.unnamed : dispatch.typeNames[type].toLowerCase();
-  return dispatch.landing.size(name, minutesOf(slots));
+  return dispatch.landing.size(name, minutes);
 }
 
 interface Destination {

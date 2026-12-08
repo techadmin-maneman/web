@@ -35,7 +35,6 @@
   --note-inset: var(--sp-20);
   flex: 0 1 auto;
   min-height: 0;
-  max-height: var(--ops-scroll-max-h);
   margin: 0 var(--sp-32) var(--sp-24);
   overflow: auto;
   border: var(--hairline) solid var(--ui-line);
@@ -43,7 +42,14 @@
   /* What it shows of the board's width, which the key beneath the week keeps to (./grid.module.css .legend). */
   container-type: inline-size;
 }
-/* The day's hours scroll both ways in the board itself, so their head stays at its top. */
+
+/* The day's hours scroll both ways in the board itself, so their head stays at its top. A visit reached by the keyboard
+   comes clear of it and of the names (@maneman/ui/day-timeline.module.css). */
+.scroll:has(> [data-table]) {
+  max-height: var(--ops-scroll-max-h);
+  scroll-padding: var(--sp-40) 0 0 calc(var(--sp-64) * 3.25);
+}
+
 .scroll > [data-table] {
   overflow: visible;
 }
@@ -60,6 +66,7 @@
 
   .scroll {
     flex: none;
+    max-height: var(--ops-scroll-max-h);
   }
 }
 

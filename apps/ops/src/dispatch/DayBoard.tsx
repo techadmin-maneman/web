@@ -20,7 +20,6 @@ import type { Block, Board, BoardRow, Unassigned } from "../api.ts";
 import { dispatch, tasks } from "../content.ts";
 import { cellsOf, hourLabel, minuteOfDay, stepsOf } from "../lib/day-cells.ts";
 import type { Job, Target } from "./job.ts";
-import { minutesOf } from "./job.ts";
 import type { InHand } from "./MoveBar.tsx";
 import styles from "./dispatch.module.css";
 import { Initials } from "@maneman/ui/Initials";
@@ -177,7 +176,7 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
 function nobodyRow(props: Props, steps: readonly number[], jobs: readonly Unassigned[]): TimelineRow {
   const spans = jobs.map((job) => {
     const from = minuteOfDay(job.starts_at);
-    return { from, to: from + minutesOf(job.slots), job };
+    return { from, to: from + job.minutes, job };
   });
   return {
     key: "nobody",
@@ -232,7 +231,7 @@ const bookedOf = (blocks: readonly Block[]): Visit[] =>
   blocks
     .map((block) => {
       const from = minuteOfDay(block.starts_at);
-      return { from, to: from + minutesOf(block.slots), block };
+      return { from, to: from + block.minutes, block };
     })
     .sort((one, other) => one.from - other.from)
     .map((visit, index, day) => {
@@ -243,8 +242,11 @@ const bookedOf = (blocks: readonly Block[]): Visit[] =>
 /** The drive to a visit, in minutes: to where it is booked, not to where a move would put it. */
 const driveTo = ({ block, ghostOf }: Visit): number | null => (ghostOf === undefined ? block.drive_minutes : null);
 
-/** The time a visit takes with the drive to it, so a day whose first drive sets off before its hours begins there. */
-const withItsDrive = (visit: Visit) => ({ from: visit.from - (driveTo(visit) ?? 0), to: visit.to });
+/** The time a technician's visits take, with the drive to the first, so a day they set off early for begins there. */
+function spansOf([first, ...rest]: readonly Visit[]) {
+  if (first === undefined) return [];
+  return [{ from: Math.max(0, first.from - (driveTo(first) ?? 0)), to: first.to }, ...rest];
+}
 
 export function DayBoard(props: Props) {
   const blocksOf = (row: BoardRow) => row.days.find((day) => day.date === props.date)?.blocks ?? [];
@@ -257,7 +259,7 @@ export function DayBoard(props: Props) {
         const from = minuteOfDay(proposal.starts_at);
         const visit: Visit = {
           from,
-          to: from + minutesOf(block.slots),
+          to: from + block.minutes,
           block,
           ghostOf: { technician, date: day.date },
         };
@@ -272,9 +274,9 @@ export function DayBoard(props: Props) {
   const nobody = props.board.unassigned.filter((job) => (job.date ?? indiaDate(job.starts_at)) === props.date);
   const nobodySpans = nobody.map((job) => {
     const from = minuteOfDay(job.starts_at);
-    return { from, to: from + minutesOf(job.slots) };
+    return { from, to: from + job.minutes };
   });
-  const steps = stepsOf([...props.rows.flatMap(visitsOf).map(withItsDrive), ...nobodySpans]);
+  const steps = stepsOf([...props.rows.flatMap((row) => spansOf(visitsOf(row))), ...nobodySpans]);
   const dayMinutes = steps.length * STEP_MINUTES;
   const rows: TimelineRow[] = props.rows.map((row) => {
     const visits = visitsOf(row).filter((visit) => visit.ghostOf === undefined);

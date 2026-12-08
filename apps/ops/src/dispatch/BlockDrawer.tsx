@@ -15,15 +15,7 @@ import { CLOSE, dispatch, hoursAndMinutes } from "../content.ts";
 import styles from "./dispatch.module.css";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
-import {
-  isMovable,
-  minutesOf,
-  movesIfCheckInCleared,
-  nameOf,
-  type BlockJob,
-  type VisitChange,
-  windowWord,
-} from "./job.ts";
+import { isMovable, movesIfCheckInCleared, nameOf, type BlockJob, type VisitChange, windowWord } from "./job.ts";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { VisitStory } from "./VisitStory.tsx";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -68,8 +60,8 @@ function rowsOf(block: BlockJob["block"]) {
   const referredBy = block.person === null ? null : block.person.referred_by;
   return [
     block.type === null
-      ? { key: copy.rows.length, value: hoursAndMinutes(minutesOf(block.slots)) }
-      : { key: copy.rows.type, value: copy.type(dispatch.typeNames[block.type], minutesOf(block.slots)) },
+      ? { key: copy.rows.length, value: hoursAndMinutes(block.minutes) }
+      : { key: copy.rows.type, value: copy.type(dispatch.typeNames[block.type], block.minutes) },
     ...(block.service === null ? [] : [{ key: copy.rows.service, value: block.service }]),
     { key: copy.rows.area, value: block.sector === null ? <NoValue /> : copy.area(block.sector, block.pincode) },
     ...(block.drive_minutes === null ? [] : [{ key: copy.rows.drive, value: copy.drive(block.drive_minutes) }]),

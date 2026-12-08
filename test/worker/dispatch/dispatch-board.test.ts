@@ -249,9 +249,14 @@ describe("what the board carries of each visit", () => {
 
     const week = await board("from=2026-09-22");
     // Charged for, so not free, though the standard consultation is.
-    expect(week.technicians[0]?.days[0]?.blocks[0]).toMatchObject({ appointment_id: A, badge: "prepaid", slots: 1 });
+    expect(week.technicians[0]?.days[0]?.blocks[0]).toMatchObject({
+      appointment_id: A,
+      badge: "prepaid",
+      slots: 1,
+      minutes: 60,
+    });
     // Seven half-slots: three slots and a half.
-    expect(week.technicians[1]?.days[0]?.blocks[0]).toMatchObject({ appointment_id: B, slots: 3.5 });
+    expect(week.technicians[1]?.days[0]?.blocks[0]).toMatchObject({ appointment_id: B, slots: 3.5, minutes: 300 });
     // The drawer names what the client bought.
     expect(week.technicians[1]?.days[0]?.blocks[0]).toMatchObject({ service: "Premium first fit" });
   });

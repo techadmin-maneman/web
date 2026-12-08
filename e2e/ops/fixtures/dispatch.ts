@@ -34,6 +34,13 @@ const BOARD_TECHNICIANS = [IMRAN, SANDEEP, ARJUN, FAIZAN];
 
 /** "Blocks are sized by slot: consultation and service 1, replacement 1.5, first fit 2." */
 const SLOTS: Readonly<Record<VisitType, number>> = { consultation: 1, service: 1, replacement: 1.5, first_fit: 2 };
+/** How long each kind is booked for (src/config/scheduling.ts). */
+const MINUTES: Readonly<Record<VisitType, number>> = {
+  consultation: 60,
+  service: 90,
+  replacement: 135,
+  first_fit: 180,
+};
 /** Each window's first half-slot in India's time, as UTC (docs/decisions/0035-window-slot-map.md). */
 const STARTS: Readonly<Record<Window, string>> = { morning: "03:30", afternoon: "06:30", evening: "10:30" };
 
@@ -74,6 +81,7 @@ const job = (
   person,
   badge: "prepaid",
   slots: SLOTS[type],
+  minutes: MINUTES[type],
   client_note: null,
   starts_at: `${dateOf(day)}T${STARTS[window]}:00.000Z`,
   window,
@@ -125,6 +133,7 @@ const tray = (
   person,
   badge: "prepaid",
   slots: SLOTS[type],
+  minutes: MINUTES[type],
   client_note: null,
   starts_at: `${dateOf(day)}T${STARTS[offered]}:00.000Z`,
   asked_window: asked,

@@ -123,8 +123,8 @@ const DayJobSchema = JobSummarySchema.extend({
   }),
   drive_km: z.union([z.number().nonnegative(), z.null()]).openapi({
     description:
-      "How far that drive goes by road, in km to one decimal, by our estimate from the two pins. Null where either " +
-      "end has no pin, as for drive_minutes, and while the job is locked.",
+      "How far that drive goes by road, in km to one decimal, by our estimate, to the pincode's centre where the " +
+      "address has no pin. Null where either end is not known, as for drive_minutes, and while the job is locked.",
   }),
   leave_by: z.union([z.iso.datetime(), z.null()]).openapi({
     description: "When to leave for it, to start on time. Null for a job closed, and where drive_minutes is.",

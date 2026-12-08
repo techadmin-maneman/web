@@ -16,7 +16,7 @@
 }
 
 .closeAll > :first-child {
-  width: var(--ops-column-person);
+  width: calc(var(--ops-field) * 1.5);
   min-width: 0;
 }
 

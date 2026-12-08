@@ -22,6 +22,7 @@
     width: var(--sp-48);
   }
 
+  /* Ruled off from the hours that slide beneath, over the first hour's own line where none has. */
   .corner,
   .head {
     position: sticky;
@@ -29,6 +30,7 @@
     z-index: var(--z-sticky);
     padding: var(--sp-8) var(--sp-12);
     background: var(--ui-raised);
+    box-shadow: var(--hairline) 0 0 var(--ui-line);
     text-align: start;
     font-weight: var(--weight-regular);
   }
@@ -92,7 +94,13 @@
   thead .corner,
   .step {
     height: var(--sp-40);
+    border-bottom: var(--hairline) solid var(--ui-line);
     background: var(--ui-ground);
+  }
+
+  /* The hours' own rule stands over the first row. */
+  .timeline tbody tr:first-child > * {
+    border-top: 0;
   }
 
   thead .corner {
@@ -284,6 +292,11 @@
   .free,
   .chosen {
     text-align: center;
+  }
+
+  /* A start stands over the drive hatched through its half hour. */
+  :is(.free, .chosen) > button {
+    position: relative;
   }
 
   /* The key: a swatch of each kind's look beside its name, on one line where it fits. */

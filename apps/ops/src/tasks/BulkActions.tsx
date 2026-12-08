@@ -109,7 +109,7 @@ function CloseAll({
       icon={ACTION_ICONS.circleCheck}
       label={words.open}
       button={words.open}
-      disabled={busy}
+      busy={busy}
     >
       {(close) => (
         <form
@@ -166,7 +166,7 @@ function AssignAll(props: {
       icon={ACTION_ICONS.userCheck}
       label={copy.assignTo}
       button={copy.assignTo}
-      disabled={props.busy}
+      busy={props.busy}
     >
       {(close) =>
         props.staff.map((email) => (
