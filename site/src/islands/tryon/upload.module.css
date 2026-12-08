@@ -62,8 +62,10 @@
   gap: calc(var(--sp-8) + var(--sp-2));
 }
 
+/* Of one width where they share a row, room allowing. */
 .actions > * {
-  flex: 1 1 auto;
+  flex: 1 1 40%;
+  white-space: nowrap;
 }
 
 .trust {
