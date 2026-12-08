@@ -18,9 +18,12 @@ const RELATED = 3;
 /** A guide of this many sections or more opens with a link to each. */
 const CONTENTS_FROM = 4;
 
-/** A paragraph that names a term first, "Single knot: one small knot…": the term, up to three words, and the rest. */
+/**
+ * A paragraph that names a term first, "Single knot: one small knot…", "80%, light: the scalp shows…": the term, up to
+ * five words, and the rest. One that opens with The or A is a sentence.
+ */
 function termOf(paragraph: string): { term: string; rest: string } | null {
-  const found = /^([A-Z][\w,-]*(?: [\w,-]+){0,2}): (.+)$/.exec(paragraph);
+  const found = /^(?!The |A )([A-Z\d][\w%,-]*(?:\s[\w%.,-]+){0,4}): (.+)$/.exec(paragraph);
   return found === null ? null : { term: found[1] ?? "", rest: found[2] ?? "" };
 }
 

@@ -13,6 +13,7 @@ import {
   sentTo,
 } from "./dispatch-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { ICON_SIZES } from "../../packages/brand/icons.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
 
 test("draws the week, every technician and the jobs on their days", async ({ page }) => {
@@ -220,6 +221,10 @@ test("opens a block’s drawer with the client, the badge, and both ways to reac
     "href",
     "https://wa.me/919810000001",
   );
+  // WhatsApp's mark no larger than the call's icon beside it.
+  const marks = drawer.getByRole("link", { name: /^(Call|WhatsApp) Rohit$/ }).locator("svg");
+  await expect(marks).toHaveCount(2);
+  for (const mark of await marks.all()) await expect(mark).toHaveAttribute("width", String(ICON_SIZES.sm));
   await expect(drawer.getByRole("heading").getByRole("link")).toHaveAttribute("href", `/clients/${ROHIT.id}/visits`);
 
   await page.keyboard.press("Escape");

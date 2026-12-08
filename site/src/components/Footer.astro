@@ -71,20 +71,15 @@ const year = new Date().getFullYear();
               <a
                 class={textLinkLook({ tone: "ink", quiet: true, className: "item number" })}
                 href={whatsappChat(whatsapp.number)}
-                aria-label={whatsapp.label}
               >
                 <Icon name="whatsapp" size="sm" />
-                {whatsapp.name}
+                {keptWhole(whatsapp.label)}
               </a>
             )}
             {showCall && (
-              <a
-                class={textLinkLook({ tone: "ink", quiet: true, className: "item number" })}
-                href={call.href}
-                aria-label={call.label}
-              >
+              <a class={textLinkLook({ tone: "ink", quiet: true, className: "item number" })} href={call.href}>
                 <Icon name="phone" size="sm" />
-                {keptWhole(call.display)}
+                {keptWhole(call.label)}
               </a>
             )}
           </div>
@@ -188,8 +183,8 @@ const year = new Date().getFullYear();
   }
   .reach {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--sp-28);
+    flex-direction: column;
+    align-items: flex-start;
     margin-top: var(--sp-20);
   }
   .item {

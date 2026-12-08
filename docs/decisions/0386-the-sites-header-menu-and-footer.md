@@ -33,9 +33,9 @@ that a phone folds.
    reached.
 4. **A flow keeps its own bar** (ADR 0265), with neither; the try-on's first step keeps the site's header whole (ADR 0371).
 5. **The footer** has four groups: Hair systems (the four), Explore (What it is, Try-on, Guides, Questions), Areas (each
-   city served, then all of them) and Company (Careers, LinkedIn, Instagram). A phone folds each under its name. WhatsApp
-   and the number to call share one line under the tagline, and Notices joins the legal links. The guides are not listed
-   one by one: `/guides` lists them.
+   city served, then all of them) and Company (Careers, LinkedIn, Instagram). A phone folds each under its name. Under the
+   tagline WhatsApp has a line and Call another, each with the number (the owner, 9 December 2026), and Notices joins the
+   legal links. The guides are not listed one by one: `/guides` lists them.
 6. **The footer's last line names the company**: its name, its corporate identity number, its registered office, and
    whom to write to with a grievance. The words are locked in the console's editor, as a legal page's are.
 7. **Gone:** "Delhi NCR · home service only", the Reach us and Learn columns, and LinkedIn's and Instagram's marks, which

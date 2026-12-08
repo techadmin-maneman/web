@@ -9,6 +9,7 @@ import sharp from "sharp";
 import { axeViolations } from "./a11y.ts";
 import { drawnHeadPhoto, expect, fakeTurnstile, test, TINY_JPEG, visit } from "./support.ts";
 import * as siteCopy from "../site/src/content/site.ts";
+import { ICON_SIZES } from "../packages/brand/icons.ts";
 import { referral } from "../site/src/content/referral.ts";
 
 test.beforeEach(async ({ page }) => {
@@ -115,7 +116,7 @@ const cameraIn = (page: Page) => page.getByRole("dialog", { name: capture.title 
 
 /** The screens the first step is read on: from the smallest phone, in an app's own browser, to a wide monitor. */
 const SIZES = {
-  phone: ["360x560", "360x640", "375x553", "390x664", "390x844", "430x739"],
+  phone: ["320x568", "360x560", "360x640", "375x553", "390x664", "390x844", "412x732", "430x739"],
   laptop: ["1024x768", "1280x600", "1366x657", "1440x900", "1920x1080"],
 } as const;
 
@@ -131,16 +132,27 @@ test.describe("the first screen", () => {
   test("fits every phone and laptop with nothing to scroll", async ({ page }, testInfo) => {
     await fakeCamera(page);
     await open(page, "upload");
+    const take = page.getByRole("button", { name: siteCopy.tryOn.upload.camera });
+    const choose = page.getByRole("button", { name: siteCopy.tryOn.upload.choose });
+    // The camera as large as any action's icon, where it was a small button's.
+    await expect(take.locator("svg")).toHaveAttribute("height", String(ICON_SIZES.sm));
     for (const size of SIZES[testInfo.project.name === "390" ? "phone" : "laptop"]) {
       const [width = 0, height = 0] = size.split("x").map(Number);
       await page.setViewportSize({ width, height });
       for (const part of [
         page.locator("header"),
-        page.getByRole("button", { name: siteCopy.tryOn.upload.camera }),
-        page.getByRole("button", { name: siteCopy.tryOn.upload.choose }),
+        take,
+        choose,
         page.getByRole("main").getByRole("link", { name: referral.form.legal.privacy }),
       ])
         await expect(part, size).toBeInViewport({ ratio: 1 });
+      // A row on a short or a wide phone and on a laptop, where the before and after needs the height.
+      if (height < 620 || width > 400) {
+        const [first, second] = [await take.boundingBox(), await choose.boundingBox()];
+        expect(second?.y, size).toBe(first?.y);
+        // Of one width, where the phone has the room.
+        if (width >= 360) expect(second?.width, size).toBeCloseTo(first?.width ?? 0, 0);
+      }
       expect(await overrun(page), size).toEqual({ down: 0, across: 0 });
     }
   });

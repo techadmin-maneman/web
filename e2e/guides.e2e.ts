@@ -48,6 +48,43 @@ test("a long guide's contents: each link a finger's height, between two rules, o
   await expect(page.getByRole("heading", { level: 2, name: guide.sections.at(-1)?.heading })).toBeInViewport();
 });
 
+// The chevron stood at the row's top, above the name's line.
+for (const path of ["/guides", "/hair-systems"]) {
+  test(`${path}: each row's chevron is level with its name`, async ({ page }) => {
+    await page.goto(path);
+    const rows = page.locator(".guides .row");
+    await expect(rows.first()).toBeVisible();
+    const apart = await rows.evaluateAll((all) =>
+      all.map((row) => {
+        const middle = (part: string) => {
+          const box = row.querySelector(part)?.getBoundingClientRect();
+          return box === undefined ? NaN : (box.top + box.bottom) / 2;
+        };
+        return middle("svg") - middle(".name");
+      }),
+    );
+    for (const gap of apart) expect(Math.abs(gap)).toBeLessThan(1);
+  });
+}
+
+// A term with a figure in it, or of four words, was left plain beside its neighbours.
+test("sets each term a guide explains in bold, and no sentence", async ({ page }) => {
+  const guide = guideCopy.guides.find((each) => each.slug === "hair-system-materials");
+  const [first] = guide?.sections ?? [];
+  const last = guide?.sections.at(-1);
+  if (guide === undefined || first === undefined || last === undefined) throw new Error("the materials guide is gone");
+  await page.goto(`/guides/${guide.slug}`);
+  const boldIn = (heading: string) =>
+    page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: heading, exact: true }) })
+      .locator("strong");
+  const termsOf = (paragraphs: readonly string[]) => paragraphs.map((paragraph) => paragraph.split(": ")[0] ?? "");
+  // The first opens with a sentence; the last is terms throughout.
+  await expect(boldIn(first.heading)).toHaveText(termsOf(first.paragraphs.slice(1)));
+  await expect(boldIn(last.heading)).toHaveText(termsOf(last.paragraphs));
+});
+
 // As built it names no city; the site's Worker writes in those ops serve (test/worker/site/site-worker-cities.test.ts).
 test("says where we come, ready for the cities served, and sends a visitor to check their pincode", async ({
   page,
