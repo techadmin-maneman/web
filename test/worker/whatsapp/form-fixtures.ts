@@ -1,4 +1,4 @@
-// What the tests of our forms inside WhatsApp share (booking-form*.test.ts, look-form.test.ts): WhatsApp's half of the
+// What the tests of our forms inside WhatsApp share (booking-form*.test.ts, look-form.test.ts, questions-form.test.ts): WhatsApp's half of the
 // forms' lock, as Meta's docs give it ("Implementing endpoints for Flows"), and a form open on a phone. Every name and
 // number here is made up, and the key is made as each file runs.
 
@@ -6,6 +6,7 @@ import { plainSpaces } from "@maneman/web-kit/kept-whole";
 import { expect } from "vitest";
 import { bookingForm } from "../../../scripts/lib/booking-form.ts";
 import { lookForm } from "../../../scripts/lib/look-form.ts";
+import { questionsForm } from "../../../scripts/lib/questions-form.ts";
 import type { Settings } from "../../../src/config/settings.ts";
 import type { ChatLanguage } from "../../../src/config/whatsapp-menu.ts";
 import type { FormAnswer } from "../../../src/domain/whatsapp/form-answer.ts";
@@ -53,6 +54,7 @@ export const formsOn = (lock: Lock): NonNullable<Settings["messaging"]["msg91"]>
     appSecret: APP_SECRET,
     booking: { en: "form-en", hi: "form-hi" },
     look: { en: "look-en", hi: "look-hi" },
+    questions: { en: "questions-en", hi: "questions-hi" },
   },
 });
 
@@ -165,7 +167,11 @@ export async function photoSent(photo: Uint8Array, url = "https://mmg.whatsapp.n
 
 /** What the form's file says a screen is given. */
 function namesGiven(form: WhatsappForm, id: string): string[] {
-  const file = form === "book" ? bookingForm("en") : lookForm("en", () => "");
+  const file = {
+    book: () => bookingForm("en"),
+    look: () => lookForm("en", () => ""),
+    questions: () => questionsForm("en", () => ""),
+  }[form]();
   const { screens } = file as { screens: { id: string; data: object }[] };
   return Object.keys(screens.find((screen) => screen.id === id)?.data ?? {}).sort();
 }

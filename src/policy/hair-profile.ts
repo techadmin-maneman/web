@@ -80,7 +80,7 @@ export function takesProfile(type: VisitType, oneVisit: boolean): boolean {
   return oneVisit || type === "consultation" || type === "first_fit";
 }
 
-/** Which of the questions before a visit a client is still asked (docs/decisions/0384-the-questions-before-a-visit.md). */
+/** Which of the questions before a visit a client is still asked. */
 export interface HairQuestions {
   readonly stage: boolean;
   readonly remedies: boolean;

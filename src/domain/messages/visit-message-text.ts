@@ -17,6 +17,7 @@ import type { BookingWindow } from "../../config/scheduling.ts";
 import { type NoShowDecision, type DisputeRuling, WAIVER_GIVES_BACK, type Waiver } from "../../policy/no-show.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
 import { latestArrival } from "../visits/check-ins.ts";
+import { hasHairQuestions } from "../visits/hair-questions.ts";
 import { consentGiven } from "../privacy/consents.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { codeOnVisit } from "../money/discount-code-uses.ts";
@@ -46,6 +47,7 @@ const STILL_TRUE_WHILE: Readonly<Record<VisitMessageKind, readonly AppointmentSt
   no_show_decided: "any",
   no_show_dispute_ruled: "any",
   consultation_soon: ["scheduled", "dispatched"],
+  hair_questions: ["scheduled", "dispatched"],
 };
 
 /**
@@ -196,7 +198,7 @@ async function composeVisitText(
     "",
     "",
   ];
-  const composed = await textOf(db, kind, { ...visit, id: appointmentId, start }, params);
+  const composed = await textOf(db, kind, { ...visit, id: appointmentId, personId, start }, params);
   if ("skip" in composed || (!oneVisit && visit.type !== "consultation")) return composed;
   const { technician } = visit;
   return { ...composed, hindi: hindiVisitParams({ oneVisit, date: indiaDate(start), hours, technician }) };
@@ -208,6 +210,7 @@ async function textOf(
   kind: VisitMessageKind,
   visit: {
     readonly id: string;
+    readonly personId: string;
     readonly one_visit: OneVisitState | null;
     readonly technician_id: string | null;
     readonly start: Date;
@@ -222,6 +225,7 @@ async function textOf(
   if (kind === "nothing_to_pay") return { template: "visit_fitted_code_v3", params };
   if (kind === "visit_reminder") return { template: "visit_reminder_v1", params };
   if (kind === "consultation_soon") return { template: "consultation_soon_v1", params };
+  if (kind === "hair_questions") return questionsMessage(db, visit.personId, params);
   const arrivedAt = { id: appointmentId, technicianId: visit.technician_id, start };
   if (kind === "arrival_notice") return arrivalMessage(db, arrivedAt, params);
   if (kind === "no_show_decided") return noShowRuling(db, arrivedAt, params);
@@ -243,6 +247,12 @@ async function textOf(
     return { template: "visit_booked_v1", params };
   }
   return cancelMessage(db, appointmentId, params);
+}
+
+/** The questions before the visit, unless the client has answered them since. */
+async function questionsMessage(db: D1Database, personId: string, params: string[]): Promise<Composed> {
+  if (!(await hasHairQuestions(db, personId))) return { skip: "nothing left to ask the client" };
+  return { template: "hair_questions_v1", params };
 }
 
 /** A cancel, the client's own or one ops made: what goes back, and whether the credit it used comes back. */

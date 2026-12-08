@@ -1,10 +1,12 @@
 // What our forms inside WhatsApp need of a request. The booking form (src/domain/whatsapp/booking-form.ts): the site's form
 // request, for the number the form was sent to, which WhatsApp itself proved. The try-on form
-// (src/domain/whatsapp/look-form.ts): the try-on, for the same number. The request comes from WhatsApp's servers, so its
+// (src/domain/whatsapp/look-form.ts): the try-on, for the same number. The questions before a visit
+// (src/domain/whatsapp/questions-form.ts): the hair profile of the client whose number it is. The request comes from WhatsApp's servers, so its
 // address and browser say nothing of the client.
 
 import type { Context } from "hono";
 import { WHATSAPP_FORMS_PATH } from "../config/whatsapp-forms.ts";
+import { hairQuestionsFor, recordFromClient } from "../domain/clients/hair-profiles.ts";
 import { mobileHashOf } from "../domain/clients/number-codes.ts";
 import { takeOne } from "../domain/sign-in/rate-limit.ts";
 import { makeWhatsappLook, whyNoLook } from "../domain/try-on/whatsapp-look.ts";
@@ -13,6 +15,7 @@ import type { OncePerPress, PressOutcome } from "../domain/whatsapp/form-answer.
 import type { FormHolder } from "../domain/whatsapp/form-token.ts";
 import type { LookFormContext } from "../domain/whatsapp/look-form.ts";
 import { sayInChat } from "../domain/whatsapp/menu.ts";
+import type { QuestionsFormContext } from "../domain/whatsapp/questions-form.ts";
 import type { FormRequest } from "../domain/booking/public-booking.ts";
 import { sha256Hex } from "../lib/hash.ts";
 import { takesPaymentsOnline } from "../providers/payments/index.ts";
@@ -88,5 +91,20 @@ export async function lookFormContext(c: Context<AppEnv>, holder: FormHolder, to
         },
         { ...look, mobileE164, language },
       ),
+  };
+}
+
+export async function questionsFormContext(c: Context<AppEnv>, holder: FormHolder): Promise<QuestionsFormContext> {
+  const db = c.env.DB;
+  const now = c.var.deps.now();
+  const client = await db
+    .prepare("SELECT id FROM people WHERE mobile_e164 = ?1 AND erased_at IS NULL")
+    .bind(holder.mobileE164)
+    .first<{ id: string }>();
+  return {
+    holder,
+    now,
+    left: () => (client === null ? Promise.resolve(null) : hairQuestionsFor(db, client.id)),
+    record: (answers) => (client === null ? Promise.resolve() : recordFromClient(db, client.id, answers, now)),
   };
 }

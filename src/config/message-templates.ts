@@ -187,6 +187,9 @@ export const TEMPLATES = {
     "Hi {{1}}, as you asked, we've deleted your Mane Man account.\nYour invoices are kept for eight years, as the law requires.",
   // Two hours before a consultation, with a visit's params.
   consultation_soon_v1: "Hi {{1}}, see you soon.\nYour {{2}} with {{5}} is today, {{4}}, at home.",
+  // The questions the evening before a visit (src/domain/visits/hair-questions.ts).
+  hair_questions_v1:
+    "Hi {{1}}, a few questions before tomorrow.\nYour answers help your technician prepare. Send them in the Mane Man app.",
   // The nudges (src/domain/visits/nudges.ts). The first lines name no hair system: a lock screen shows them.
   fit_nudge_v1: "Hi {{1}}, ready for your new look?\nBook your first fit in the Mane Man app when it suits you.",
   fit_last_nudge_v1:
@@ -362,6 +365,7 @@ export const MESSAGE_CLASSES: Readonly<Record<MessageKind, MessageClass>> = {
   second_check_in: "automatic",
   messages_stopped: "answering", // their own STOP reply
   consultation_soon: "automatic", // scheduled
+  hair_questions: "automatic", // scheduled
   fit_nudge: "automatic", // scheduled
   fit_last_nudge: "automatic", // scheduled
   review_request: "automatic", // scheduled

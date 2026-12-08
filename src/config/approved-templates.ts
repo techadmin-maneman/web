@@ -5,6 +5,7 @@
 
 import { HINDI_BUTTONS, HINDI_TEXTS } from "./hindi-templates.ts";
 import { RESULT_TEMPLATE, sendsToApp, TEMPLATES, type TemplateName } from "./message-templates.ts";
+import { QUESTIONS_WORDS } from "./questions-form.ts";
 import type { ChatLanguage } from "./whatsapp-menu.ts";
 
 /**
@@ -24,6 +25,8 @@ export type ApprovedButton =
   | { readonly kind: "app"; readonly label: string }
   /** Our Google Business Profile's review link (src/config/reviews.ts), the same for every message. */
   | { readonly kind: "review"; readonly label: string }
+  /** A reply: pressed, it sends us its label, which the chat answers (src/domain/whatsapp/questions-in-chat.ts). */
+  | { readonly kind: "reply"; readonly label: string }
   | { readonly kind: "copy_code" };
 
 export interface ApprovedTemplate {
@@ -41,6 +44,7 @@ export interface ApprovedTemplate {
 
 const STOP: ApprovedButton = { kind: "stop", label: "Stop these messages" };
 const APP: ApprovedButton = { kind: "app", label: "Open the Mane Man app" };
+const ANSWER_HERE: ApprovedButton = { kind: "reply", label: QUESTIONS_WORDS.en.answerHere };
 
 /**
  * Where the approved form differs from the text the bridge sends: a closing link turned into a button, and the stop
@@ -60,6 +64,10 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
     next_visit_due_v1: { buttons: [STOP] },
     credits_expiring_v2: { buttons: [STOP] },
     consultation_soon_v1: { buttons: [STOP] },
+    hair_questions_v1: {
+      text: "Hi {{1}}, a few questions before tomorrow.\nYour answers help your technician prepare.",
+      buttons: [ANSWER_HERE],
+    },
     fit_nudge_v1: { buttons: [STOP] },
     fit_last_nudge_v1: { buttons: [STOP] },
     review_request_v1: {
@@ -81,10 +89,11 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
 /**
  * Submitted and not yet approved: MSG91 is not asked to send them, and their messages are skipped rather than failed
  * (docs/decisions/0300-payment-links-on-whatsapp.md); the reminder and the nudges of
- * docs/decisions/0359-reminder-and-nudges.md are not even written while theirs are here, and a cohort's are refused
- * (docs/decisions/0367-messaging-a-cohort.md). A template leaves the list once WhatsApp approves it.
+ * docs/decisions/0359-reminder-and-nudges.md and the questions before a visit are not even written while theirs are
+ * here, and a cohort's are refused (docs/decisions/0367-messaging-a-cohort.md). A template leaves the list once WhatsApp
+ * approves it.
  */
-export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>();
+export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>(["hair_questions_v1"]);
 
 /** The templates that ask the client to do more with us, which WhatsApp prices and polices as marketing. */
 const MARKETING: ReadonlySet<TemplateName> = new Set([

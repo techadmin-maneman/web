@@ -54043,9 +54043,10 @@ Request body:
             "book",
             "look",
             "talk",
-            "language"
+            "language",
+            "questions"
           ],
-          "description": "The button of the WhatsApp menu they pressed."
+          "description": "The button they pressed: one of the WhatsApp menu's, or Answer here."
         }
       },
       "required": [

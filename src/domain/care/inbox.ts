@@ -11,7 +11,7 @@ import { giveCarePerson } from "./care-people.ts";
 import { chatTakes, FROM_APP, pressLeaves } from "./chat-opened.ts";
 import { openReportsOf } from "./issue-log.ts";
 import type { ProblemCategory } from "../../policy/problems.ts";
-import { MENU_PRESSES, NAMED_MESSAGES, type MenuPress, type NamedMessage } from "../../config/whatsapp-menu.ts";
+import { CHAT_PRESSES, NAMED_MESSAGES, type ChatPress, type NamedMessage } from "../../config/whatsapp-menu.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 import { CLOSE_REASON_OF, type CloseReason } from "./replies.ts";
 
@@ -24,8 +24,8 @@ export interface Inbound {
   readonly at: Date;
   /** Written in the app, not on WhatsApp: Care's reply clock runs from it, WhatsApp's reply window does not. */
   readonly fromApp?: true;
-  /** The button of the WhatsApp menu they pressed (docs/decisions/0375-the-whatsapp-menu.md); left out for words. */
-  readonly press?: MenuPress | null;
+  /** The button they pressed, one of the WhatsApp menu's (docs/decisions/0375-the-whatsapp-menu.md) or Answer here; left out for words. */
+  readonly press?: ChatPress | null;
 }
 
 /** Whether a message is in its thread already. */
@@ -283,10 +283,10 @@ type ThreadItem =
       readonly refusal: { readonly code: string | null } | null;
     }
   | {
-      /** A button of the WhatsApp menu, pressed. */
+      /** A button pressed: one of the WhatsApp menu's, or Answer here. */
       readonly kind: "press";
       readonly at: string;
-      readonly button: MenuPress;
+      readonly button: ChatPress;
     }
   | {
       readonly kind: "auto";
@@ -309,12 +309,13 @@ const NAMED_MESSAGE_KINDS: Readonly<Record<NamedMessage, string>> = {
   look: "see_your_new_look",
   talk: "talk_to_us",
   building: "building_asked_for",
+  questions: "hair_questions",
 };
 
-/** A chat message as its thread shows it: words, or the message or the WhatsApp menu's button that `menu` names. */
+/** A chat message as its thread shows it: words, or the message or the button that `menu` names. */
 function itemOf(message: Omit<SaidItem, "refusal"> & { failure: string | null; menu: string | null }): ThreadItem {
   const { failure, menu, ...item } = message;
-  const button = MENU_PRESSES.find((each) => each === menu);
+  const button = CHAT_PRESSES.find((each) => each === menu);
   if (item.kind === "in" && button !== undefined) return { kind: "press", at: item.at, button };
   const sent = NAMED_MESSAGES.find((each) => each === menu);
   if (item.kind === "out" && sent !== undefined) {

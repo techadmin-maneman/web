@@ -52,7 +52,7 @@ export interface MenuContext {
 }
 
 /** A form inside WhatsApp, by its ID, and the token to send it with. */
-interface MenuForm {
+export interface MenuForm {
   readonly id: string;
   readonly token: string;
 }

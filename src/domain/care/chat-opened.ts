@@ -1,9 +1,9 @@
 // The chat a client's words open (docs/decisions/0129-the-care-inbox.md): a message from them on WhatsApp, and a
-// report, an update or a photograph from the app. A button of the WhatsApp menu pressed moves it without opening it
-// (docs/decisions/0375-the-whatsapp-menu.md).
+// report, an update or a photograph from the app. A button pressed, of the WhatsApp menu or on the questions
+// before a visit, moves it without opening it (docs/decisions/0375-the-whatsapp-menu.md).
 
 import { languageChosen } from "../../policy/whatsapp-menu.ts";
-import type { MenuPress } from "../../config/whatsapp-menu.ts";
+import type { ChatPress } from "../../config/whatsapp-menu.ts";
 
 /**
  * The author of the client's words written in the app, a report, an update or a reopening, beside "client" for their
@@ -53,7 +53,7 @@ export const chatOpened = (db: D1Database, mobileE164: string, at: string): D1Pr
     .bind(crypto.randomUUID(), mobileE164, at);
 
 /**
- * The chat on a number where a button of the menu was pressed at `at`: it moves up the list, and stays as it stood. One
+ * The chat on a number where a button was pressed at `at`: it moves up the list, and stays as it stood. One
  * it begins is closed until they write, with nothing in it for Care to answer.
  */
 const chatMoved = (db: D1Database, mobileE164: string, at: string): D1PreparedStatement =>
@@ -73,7 +73,7 @@ export const chatTakes = (
   db: D1Database,
   mobileE164: string,
   at: string,
-  press: MenuPress | null,
+  press: ChatPress | null,
 ): D1PreparedStatement =>
   press === null || press === "talk" ? chatOpened(db, mobileE164, at) : chatMoved(db, mobileE164, at);
 
@@ -83,7 +83,7 @@ export const chatTakes = (
  */
 export const pressLeaves = (
   db: D1Database,
-  pressed: { readonly mobileE164: string; readonly press: MenuPress; readonly messageId: string; readonly at: string },
+  pressed: { readonly mobileE164: string; readonly press: ChatPress; readonly messageId: string; readonly at: string },
 ): D1PreparedStatement =>
   db
     .prepare(

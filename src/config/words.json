@@ -8096,6 +8096,14 @@
     "reviewed": false
   },
   {
+    "key": "message:hair_questions_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "hair_questions_v1",
+    "text": "Hi {{1}}, a few questions before tomorrow.\nYour answers help your technician prepare. Send them in the Mane Man app.",
+    "reviewed": false
+  },
+  {
     "key": "message:fit_nudge_v1",
     "surface": "message",
     "group": "Messages",

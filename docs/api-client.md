@@ -14328,6 +14328,7 @@ Request body:
         "fit_aftercare",
         "first_check_in",
         "second_check_in",
+        "hair_questions",
         "sign_off_asked",
         "fit_approval_asked"
       ],

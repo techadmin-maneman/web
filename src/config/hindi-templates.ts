@@ -3,6 +3,7 @@
 // as WhatsApp approves it: a link is a button.
 
 import type { TemplateName } from "./message-templates.ts";
+import { QUESTIONS_WORDS } from "./questions-form.ts";
 
 export const HINDI_TEXTS: Partial<Record<TemplateName, string>> = {
   tryon_result_v1: "नमस्ते {{1}}, यह रहा आपका नया लुक।\nयह एक चित्रण है। असली लुक मुफ़्त कंसल्टेशन में देखें।",
@@ -14,6 +15,7 @@ export const HINDI_TEXTS: Partial<Record<TemplateName, string>> = {
     "नमस्ते {{1}}, आपकी बुकिंग पहले से है, इसलिए दोबारा बुक नहीं किया।\n{{3}} को {{4}} बजे के बीच आपका {{2}} है। देखने या बदलने के लिए Mane Man ऐप खोलें।",
   consultation_soon_v1:
     "नमस्ते {{1}}, थोड़ी देर में मिलते हैं।\n{{5}} के साथ आपका {{2}} आज {{4}} बजे के बीच, आपके घर पर है।",
+  hair_questions_v1: "नमस्ते {{1}}, कल से पहले कुछ सवाल।\nआपके जवाबों से टेक्नीशियन को तैयारी में मदद मिलेगी।",
   visit_reminder_v1:
     "नमस्ते {{1}}, कल मिलते हैं।\n{{3}} को {{4}} बजे के बीच {{5}} के साथ आपका {{2}} है। समय बदलना हो तो Mane Man ऐप खोलें।",
   technician_on_the_way_v1: "नमस्ते {{1}}, {{5}} रास्ते में हैं, पहुंचने में करीब {{9}} मिनट लगेंगे।",
@@ -52,6 +54,7 @@ export const HINDI_BUTTONS = {
   link: "कंसल्टेशन बुक करें",
   stop: "ये मैसेज बंद करें",
   app: "ऐप खोलें",
+  reply: QUESTIONS_WORDS.hi.answerHere,
 } as const;
 
 /**

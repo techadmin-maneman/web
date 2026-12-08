@@ -1,0 +1,137 @@
+// The questions' message the evening before a visit (src/domain/visits/hair-questions.ts;
+// docs/decisions/0384-the-questions-before-a-visit.md): which visits it goes before, only where something is left to ask,
+// after the visit's reminder, once. NOW is Monday 21 September 2026, 12 noon in India; the reminders go from 6 pm.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { renderMessage } from "../../../src/config/message-templates.ts";
+import { recordFromClient } from "../../../src/domain/clients/hair-profiles.ts";
+import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
+import { isMessageStale, queueReminders } from "../../../src/domain/messages/visit-messages.ts";
+import { queueHairQuestions } from "../../../src/domain/visits/hair-questions.ts";
+import { aConsent, aHairProfile, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { markDatabase, NOW } from "../helpers.ts";
+
+const PERSON = "11111111-1111-4111-8111-111111111111";
+const VISIT = "22222222-2222-4222-8222-222222222221";
+const EVENING = new Date("2026-09-21T12:30:00Z");
+const LATER = new Date("2026-09-21T12:45:00Z");
+const TUESDAY = "2026-09-22T05:00:00.000Z";
+const APPROVED = new Set<never>();
+
+const aBooking = (row: Parameters<typeof aVisit>[0] = {}) =>
+  aVisit({ id: VISIT, person_id: PERSON, type: "consultation", window_start: TUESDAY, technician_id: "t1", ...row });
+
+/** The evening's reminders, gone. */
+async function reminded(now = EVENING): Promise<void> {
+  await queueReminders(env.DB, now);
+  await env.DB.prepare("UPDATE outbound_messages SET state = 'sent' WHERE kind = 'visit_reminder'").run();
+}
+
+const ask = (now = LATER) => queueHairQuestions(env.DB, now, 18, APPROVED);
+const compose = () => composeVisitMessage(env.DB, "hair_questions", VISIT, PERSON);
+
+beforeEach(async () => {
+  await markDatabase();
+  await aTechnician({ id: "t1" });
+  await aPerson({ id: PERSON, mobile_e164: "+919810000001" });
+  await aConsent(PERSON);
+});
+
+describe("the questions' message", () => {
+  it("goes the evening before, once, with the client's name alone", async () => {
+    await aBooking();
+    await reminded();
+    expect(await ask()).toHaveLength(1);
+    expect(await ask()).toEqual([]);
+    const { results } = await env.DB.prepare(
+      "SELECT person_id, subject_kind, subject_id, state FROM outbound_messages WHERE kind = 'hair_questions'",
+    ).all();
+    expect(results).toEqual([{ person_id: PERSON, subject_kind: "appointment", subject_id: VISIT, state: "queued" }]);
+    const composed = await compose();
+    expect("template" in composed ? renderMessage(composed.template, composed.params) : composed).toBe(
+      "Hi Rohit, a few questions before tomorrow.\nYour answers help your technician prepare. Send them in the Mane Man app.",
+    );
+  });
+
+  it("waits for the visit's reminder to go, sent or held back", async () => {
+    await aBooking();
+    expect(await ask()).toEqual([]);
+    await queueReminders(env.DB, EVENING);
+    expect(await ask()).toEqual([]);
+    await env.DB.prepare("UPDATE outbound_messages SET state = 'skipped'").run();
+    expect(await ask()).toHaveLength(1);
+  });
+
+  it.each([
+    ["a consultation", {}, 1],
+    ["a first fit", { type: "first_fit" }, 1],
+    ["a consultation and fit in one visit", { type: "first_fit", one_visit: "booked" }, 1],
+    ["a service visit", { type: "service" }, 0],
+    ["a replacement", { type: "replacement" }, 0],
+  ])("before %s", async (_, visit, count) => {
+    await aBooking(visit);
+    await reminded();
+    expect(await ask()).toHaveLength(count);
+  });
+
+  it("is not written for a visit cancelled since its reminder", async () => {
+    await aBooking();
+    await reminded();
+    await env.DB.prepare("UPDATE appointments SET status = 'cancelled'").run();
+    expect(await ask()).toEqual([]);
+  });
+
+  it.each([
+    ["the stage alone is missing", { remedies: '["none"]' }, 1],
+    ["the remedies alone are missing", { norwood_stage: "IV" }, 1],
+    ["we have both", { norwood_stage: "IV", remedies: '["none"]' }, 0],
+  ])("where %s", async (_, profile, count) => {
+    await aBooking({ type: "first_fit" });
+    await aHairProfile(PERSON, profile);
+    await reminded();
+    expect(await ask()).toHaveLength(count);
+  });
+
+  it("asks no one who has answered, even not sure of their stage", async () => {
+    await aBooking();
+    await recordFromClient(env.DB, PERSON, { stage: null, remedies: ["none"], skinAndAllergies: null }, NOW);
+    await reminded();
+    expect(await ask()).toEqual([]);
+  });
+
+  it("is not sent to a client who answers before it goes, or whose visit is cancelled", async () => {
+    await aBooking();
+    await reminded();
+    await ask();
+    await env.DB.prepare("UPDATE appointments SET status = 'cancelled'").run();
+    expect(await compose()).toEqual({ skip: "the visit is no longer booked" });
+    await env.DB.prepare("UPDATE appointments SET status = 'scheduled'").run();
+    await recordFromClient(env.DB, PERSON, { stage: "V", remedies: ["none"], skinAndAllergies: null }, LATER);
+    expect(await compose()).toEqual({ skip: "nothing left to ask the client" });
+  });
+
+  it("is not sent without the client's consent to WhatsApp about visits", async () => {
+    await aBooking();
+    await aConsent(PERSON, { granted: 0, created_at: NOW.toISOString() });
+    expect(await compose()).toEqual({ skip: "no consent to WhatsApp about visits" });
+  });
+
+  it("is not sent once the visit moves off tomorrow, and goes again the evening before its new day", async () => {
+    await aBooking();
+    await reminded();
+    await ask();
+    await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-24T05:00:00.000Z'").run();
+    const check = { db: env.DB, kind: "hair_questions", appointmentId: VISIT, writtenAt: LATER, now: LATER } as const;
+    expect(await isMessageStale(check)).not.toBeNull();
+    await reminded(new Date("2026-09-23T12:30:00Z"));
+    expect(await ask(new Date("2026-09-23T12:45:00Z"))).toHaveLength(1);
+  });
+
+  it("is not written before the reminder hour, or while its template awaits WhatsApp's approval", async () => {
+    await aBooking();
+    await reminded();
+    expect(await ask(NOW)).toEqual([]);
+    expect(await queueHairQuestions(env.DB, LATER, 18, new Set(["hair_questions_v1"]))).toEqual([]);
+  });
+});

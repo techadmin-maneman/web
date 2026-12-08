@@ -1,5 +1,5 @@
 // What the tests of our forms inside WhatsApp, as WhatsApp is given them, share (whatsapp-booking-form.test.ts,
-// whatsapp-look-form.test.ts): inside Meta's limits ("Flow JSON", "Components"), reading only what they have, and sending
+// whatsapp-look-form.test.ts, whatsapp-questions-form.test.ts): inside Meta's limits ("Flow JSON", "Components"), reading only what they have, and sending
 // only what our endpoint reads.
 
 import { expect, it } from "vitest";
@@ -29,10 +29,13 @@ export const formOf = (file: Part): Form => file as unknown as Form;
 /** The most characters each part's words may have. */
 const LIMITS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   TextHeading: { text: 80 },
+  TextSubheading: { text: 80 },
   TextBody: { text: 4096 },
   TextCaption: { text: 409 },
   TextInput: { label: 20, "helper-text": 80 },
+  TextArea: { label: 20, "helper-text": 80 },
   RadioButtonsGroup: { label: 30 },
+  CheckboxGroup: { label: 30 },
   CalendarPicker: { label: 40 },
   Dropdown: { label: 20 },
   PhotoPicker: { label: 80 },

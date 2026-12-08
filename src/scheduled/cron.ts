@@ -40,6 +40,7 @@ import { sendUnsentLinks } from "../domain/money/payment-links.ts";
 import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { readDatabaseBytes, tellOfDatabaseSize, tellOfStorage } from "../domain/platform/storage-meter.ts";
 import { queueReminders } from "../domain/messages/visit-messages.ts";
+import { queueHairQuestions } from "../domain/visits/hair-questions.ts";
 import { ALLOTMENT_HOURLY, eveningCheckJob, hoursOf, lockTomorrow } from "./allotment-jobs.ts";
 import type { StaticConfig } from "../guard.ts";
 import type { CallBudget } from "../lib/call-budget.ts";
@@ -311,13 +312,17 @@ async function referralsJob({ env, deps, log, inputs }: CronContext): Promise<vo
   await queueMessages({ env, log }, messages, "referrals");
 }
 
-/** The evening's lock (./allotment-jobs.ts), then, where messaging is on, the reminders that name who is fixed. */
+/**
+ * The evening's lock (./allotment-jobs.ts), then, where messaging is on, the reminders that name who is fixed, and the
+ * questions before a visit, each once its reminder has gone.
+ */
 async function remindersJob({ env, deps, log, config, inputs }: CronContext): Promise<void> {
   const hours = await lockTomorrow({ env, deps, inputs });
   if (!isSwitchedOn("messaging", config)) return;
   const reminders = await queueReminders(env.DB, deps.now(), await hours());
   await queueMessages({ env, log }, reminders, "reminders");
   if (reminders.length > 0) log.info("visit_reminders_queued", { count: reminders.length });
+  await queueMessages({ env, log }, await queueHairQuestions(env.DB, deps.now(), await hours()), "hair-questions");
 }
 
 async function nextServiceRemindersJob({ env, deps, log, inputs }: CronContext): Promise<void> {

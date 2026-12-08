@@ -103,6 +103,16 @@ describe("the templates submitted to WhatsApp", () => {
     expect(approvedTemplate("consultation_soon_v1")?.buttons.map((button) => button.kind)).toEqual(["stop"]);
   });
 
+  it("submit the questions before a visit with a reply to answer here and the app, and send none until WhatsApp approves it", () => {
+    expect(approvedTemplate("hair_questions_v1")).toMatchObject({
+      category: "utility",
+      body: "Hi {{1}}, a few questions before tomorrow.\nYour answers help your technician prepare.",
+      takes: [1],
+      buttons: [{ kind: "reply", label: "Answer here" }, { kind: "app" }],
+    });
+    expect(AWAITING_APPROVAL.has("hair_questions_v1")).toBe(true);
+  });
+
   it("submit the cohort templates as marketing, each with a button to stop it, and send each once WhatsApp approved it", () => {
     expect(approvedTemplate("cohort_consultation_v1")).toMatchObject({
       category: "marketing",

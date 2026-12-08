@@ -34213,10 +34213,10 @@ export interface components {
             /** Format: date-time */
             at: string;
             /**
-             * @description The button of the WhatsApp menu they pressed.
+             * @description The button they pressed: one of the WhatsApp menu's, or Answer here.
              * @enum {string}
              */
-            button: "english" | "hindi" | "book" | "look" | "talk" | "language";
+            button: "english" | "hindi" | "book" | "look" | "talk" | "language" | "questions";
         } | {
             /** @enum {string} */
             kind: "auto";

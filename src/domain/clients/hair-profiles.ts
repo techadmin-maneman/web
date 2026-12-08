@@ -9,7 +9,7 @@
 // The history is health information, recorded with the fit spec. This file and the export are all
 // that read it; nothing here logs it, audits it or hands it to a queue, so it never reaches Zoho CRM or Books.
 //
-// What a version no longer records (docs/decisions/0384-the-questions-before-a-visit.md) is read for the export alone.
+// What a version no longer records is read for the export alone.
 
 import type { VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";

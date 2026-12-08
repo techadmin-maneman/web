@@ -11,12 +11,14 @@ import type { Context } from "hono";
 import { FORM_EXPIRED, WHATSAPP_FORMS_PATH } from "../../config/whatsapp-forms.ts";
 import { webhookRefused, webhookTaken } from "../../domain/platform/hook-alerts.ts";
 import { answerBookingForm, bookingFormOpens } from "../../domain/whatsapp/booking-form.ts";
-import { holderOf } from "../../domain/whatsapp/form-token.ts";
+import type { FormAnswer } from "../../domain/whatsapp/form-answer.ts";
+import { holderOf, type FormHolder } from "../../domain/whatsapp/form-token.ts";
 import { answerLookForm, lookFormOpens } from "../../domain/whatsapp/look-form.ts";
+import { answerQuestionsForm, questionsFormOpens } from "../../domain/whatsapp/questions-form.ts";
 import { cappedBody } from "../../lib/capped-body.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
-import { bookingFormContext, lookFormContext } from "../../http/whatsapp-form.ts";
+import { bookingFormContext, lookFormContext, questionsFormContext } from "../../http/whatsapp-form.ts";
 import { formKey, openForm, type OpenedForm } from "../../lib/form-envelope.ts";
 import { saltedHash, secretsMatch } from "../../lib/hash.ts";
 
@@ -67,6 +69,35 @@ async function opened(c: Context<AppEnv>, privateKey: string, body: string): Pro
   return key === null ? null : openForm(key, envelope.data);
 }
 
+/** A form as it opens. */
+async function opening(c: Context<AppEnv>, holder: FormHolder): Promise<FormAnswer> {
+  switch (holder.form) {
+    case "book":
+      return bookingFormOpens("");
+    case "look":
+      return lookFormOpens("");
+    case "questions":
+      return questionsFormOpens(await (await questionsFormContext(c, holder)).left());
+  }
+}
+
+/** What a press in a form is answered with; null for one that cannot be read. */
+async function answerToPress(
+  c: Context<AppEnv>,
+  holder: FormHolder,
+  token: string,
+  data: unknown,
+): Promise<FormAnswer | null> {
+  switch (holder.form) {
+    case "book":
+      return answerBookingForm(bookingFormContext(c, holder, token), data);
+    case "look":
+      return answerLookForm(await lookFormContext(c, holder, token), data);
+    case "questions":
+      return answerQuestionsForm(await questionsFormContext(c, holder), data);
+  }
+}
+
 /** What a request opened is answered with, and its status. */
 async function answerTo(
   c: Context<AppEnv>,
@@ -84,13 +115,8 @@ async function answerTo(
   const over = { status: 427, answer: { error_msg: FORM_EXPIRED } };
   if (holder === null) return over;
   const { form } = holder;
-  if (pressed?.action !== "data_exchange") {
-    return { status: 200, answer: form === "book" ? bookingFormOpens("") : lookFormOpens("") };
-  }
-  const answer =
-    form === "book"
-      ? await answerBookingForm(bookingFormContext(c, holder, token), pressed.data)
-      : await answerLookForm(await lookFormContext(c, holder, token), pressed.data);
+  if (pressed?.action !== "data_exchange") return { status: 200, answer: await opening(c, holder) };
+  const answer = await answerToPress(c, holder, token, pressed.data);
   if (answer === null) {
     log.warn("whatsapp_form_unread", { form });
     return over;

@@ -29,6 +29,7 @@ const MSG91: NonNullable<Settings["messaging"]["msg91"]> = {
     appSecret: "unread",
     booking: { en: "form-en", hi: "form-hi" },
     look: { en: "look-en", hi: "look-hi" },
+    questions: { en: "questions-en", hi: "questions-hi" },
   },
 };
 const MOBILE = "+919810000001";
@@ -83,7 +84,10 @@ const withForms = (forms: Partial<NonNullable<typeof MSG91.forms>> | null): Part
     ...LOCAL_SETTINGS.messaging,
     msg91: {
       ...MSG91,
-      forms: forms === null ? null : { privateKey: "unread", appSecret: "unread", booking: null, look: null, ...forms },
+      forms:
+        forms === null
+          ? null
+          : { privateKey: "unread", appSecret: "unread", booking: null, look: null, questions: null, ...forms },
     },
   },
 });

@@ -42,6 +42,7 @@ const SAMPLE_LOOK = `${origin}/images/invite-house.jpg`;
 /** A button as the dashboard asks for it. */
 function describe(button: ApprovedButton): string {
   if (button.kind === "copy_code") return "Copy code (WhatsApp's own)";
+  if (button.kind === "reply") return `Quick reply "${button.label}"`;
   if (button.kind === "app") return `URL "${button.label}": ${CLIENT_ORIGIN.production} (static)`;
   if (button.kind === "review")
     return `URL "${button.label}": ${GOOGLE_REVIEW_LINK ?? "our review link, not set yet"} (static)`;
@@ -51,6 +52,7 @@ function describe(button: ApprovedButton): string {
 /** A button as MSG91's API takes it, with an address its reviewers can open. */
 function buttonOf(button: ApprovedButton, samples: readonly string[]) {
   if (button.kind === "copy_code") return { type: "OTP", otp_type: "COPY_CODE", text: "Copy code" };
+  if (button.kind === "reply") return { type: "QUICK_REPLY", text: button.label };
   if (button.kind === "app") return { type: "URL", text: button.label, url: CLIENT_ORIGIN.production };
   if (button.kind === "review") return { type: "URL", text: button.label, url: GOOGLE_REVIEW_LINK ?? origin };
   const sample = button.kind === "stop" ? `${origin}/stop` : (samples[button.param - 1] ?? origin);

@@ -45,7 +45,7 @@ export const care = {
     erased: "Erased",
     /** "Visit reminder · delivered · read" */
     auto: (kind: string, seen: readonly string[]) => [kind, ...seen].join(" · "),
-    /** A button of the WhatsApp menu they pressed, or the word they typed for its language buttons. */
+    /** A button they pressed, or the word they typed for the WhatsApp menu's language buttons. */
     presses: {
       english: "Pressed English",
       hindi: "Pressed Hindi",
@@ -53,6 +53,7 @@ export const care = {
       look: "Pressed See your new look",
       talk: "Pressed Talk to us",
       language: "Asked for the language buttons",
+      questions: "Pressed Answer here",
     },
     delivered: "delivered",
     notDelivered: "not delivered",

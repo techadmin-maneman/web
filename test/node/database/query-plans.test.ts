@@ -25,6 +25,8 @@ import {
   ownUnpaid,
   paidNotBooked,
 } from "../../../src/domain/booking/hold-stages.ts";
+import { hasHairQuestionsSql } from "../../../src/domain/clients/hair-profiles.ts";
+import { isAskedBefore } from "../../../src/domain/visits/hair-questions.ts";
 import { creditSpentOn } from "../../../src/domain/visits/visit-facts.ts";
 import { missedDayOver } from "../../../src/domain/visits/visit-begun.ts";
 import { wroteSince } from "../../../src/domain/care/chat-opened.ts";
@@ -285,8 +287,10 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   bookedAhead: STATUSES.bookedAhead,
   creditSpentOn,
   graceEnds,
+  hasHairQuestionsSql,
   heldOnLink,
   indiaDateSql,
+  isAskedBefore,
   keepingItsTime,
   missedDayOver,
   ownUnpaid,

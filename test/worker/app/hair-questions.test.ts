@@ -1,6 +1,6 @@
 // The questions before a visit in the app (docs/decisions/0384-the-questions-before-a-visit.md): GET /api/me says which to
 // ask, from the reminder hour the evening before, and only what we do not have; POST /api/me/hair-questions keeps the
-// answers as a version of the hair profile. The visit is on Tuesday 22 September 2026 at 10:30. Every name is made up.
+// answers as a version of the hair profile. Every name is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
