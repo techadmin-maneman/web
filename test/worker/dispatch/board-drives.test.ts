@@ -113,6 +113,17 @@ describe("the drive to a visit on the board", () => {
     expect(before).toMatchObject(await inTheApp(IMRAN));
   });
 
+  it("gives no one's place away: not a client's, and not the technician's home", async () => {
+    await insertJob(A, { type: "service", start: TUESDAY["09:00"], technician: IMRAN });
+    const ops = appFor("local", fakeDependencies(), {}, "ops");
+    const text = await (await request(ops, `/api/dispatch?from=${TUESDAYS_DATE}`)).text();
+
+    expect(text).toContain('"drive_minutes":');
+    for (const place of ['"lat"', '"lng"', String(HOME.lat), String(PLACES[ROHIT].lat)]) {
+      expect(text).not.toContain(place);
+    }
+  });
+
   it("takes the pace learned of the technician's own city, as the app does", async () => {
     await insertJob(A, { type: "service", start: TUESDAY["09:00"], technician: IMRAN });
     const estimated = await drives();
