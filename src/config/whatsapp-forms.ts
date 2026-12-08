@@ -101,6 +101,8 @@ interface FormWords {
   readonly failed: string;
   /** In the chat, where ops fix the hour of what they asked for. */
   readonly requested: string;
+  /** In the chat once it is booked, where its address has no place on the map; and the button, at most 20 characters. */
+  readonly noPlace: { readonly text: string; readonly find: string };
 }
 
 const TERMS = "https://maneman.in/terms";
@@ -169,6 +171,10 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
     tooMany: "That’s too many tries for today. Message us in this chat instead.",
     failed: "That didn’t go through. Try again.",
     requested: "We’ll message you here to fix the time.",
+    noPlace: {
+      text: "We couldn’t place your address on the map.\nSearch for your building or society in the app, so your technician can find you.",
+      find: "Find your building",
+    },
   },
   hi: {
     next: "आगे बढ़ें",
@@ -232,6 +238,10 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
     tooMany: "आज बहुत बार कोशिश हो चुकी है। इसी चैट में मैसेज करें।",
     failed: "यह नहीं हो पाया। फिर से कोशिश करें।",
     requested: "समय तय करने के लिए हम आपको यहीं मैसेज करेंगे।",
+    noPlace: {
+      text: "आपका पता हमें मैप पर नहीं मिला।\nऐप में अपनी बिल्डिंग या सोसाइटी खोजें, ताकि टेक्नीशियन आप तक पहुंच सकें।",
+      find: "बिल्डिंग खोजें",
+    },
   },
 };
 

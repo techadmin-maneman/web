@@ -11,6 +11,11 @@ import type { MenuPress } from "../../config/whatsapp-menu.ts";
  */
 export const FROM_APP = "app";
 
+/** That they have written in the chat `c` on WhatsApp since `since`: within a day, it takes a message that is no template. */
+export const wroteSince = (c: string, since: string): string =>
+  `EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = ${c}.id AND m.direction = 'in'
+     AND m.author <> '${FROM_APP}' AND m.sent_at > ${since})`;
+
 /**
  * That a member of staff has written in the chat `c`, and it went: since it opened or the menu last sent anything in it,
  * or, in one that is closed, since it was.

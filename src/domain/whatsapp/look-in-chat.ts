@@ -11,7 +11,7 @@ import { failedWords, resultWords } from "../../policy/look-words.ts";
 import { isMessageHeldBack } from "../../policy/staging-test-records.ts";
 import type { ButtonsMessage, MessagingProvider } from "../../providers/messaging/index.ts";
 import { keepAutoReply } from "../care/after-hours.ts";
-import { FROM_APP } from "../care/chat-opened.ts";
+import { wroteSince } from "../care/chat-opened.ts";
 import { isOutOfTries } from "../try-on/daily-tries.ts";
 
 /**
@@ -27,11 +27,9 @@ export async function lookInChat(
     .prepare(
       `SELECT j.preset, j.whatsapp_language AS language
        FROM tryon_jobs j JOIN people p ON p.id = j.person_id JOIN conversations c ON c.mobile_e164 = p.mobile_e164
-       WHERE j.id = ?1 AND j.whatsapp_language IS NOT NULL
-         AND EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction = 'in'
-           AND m.author <> ?2 AND m.sent_at > ?3)`,
+       WHERE j.id = ?1 AND j.whatsapp_language IS NOT NULL AND ${wroteSince("c", "?2")}`,
     )
-    .bind(jobId, FROM_APP, new Date(now.getTime() - DAY_MS).toISOString())
+    .bind(jobId, new Date(now.getTime() - DAY_MS).toISOString())
     .first<{ preset: PresetId; language: ChatLanguage }>();
   if (asked === null) return null;
   const { text, replies } = resultWords(asked.preset, asked.language);

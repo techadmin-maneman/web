@@ -27,6 +27,7 @@ import {
 } from "../../../src/domain/booking/hold-stages.ts";
 import { creditSpentOn } from "../../../src/domain/visits/visit-facts.ts";
 import { missedDayOver } from "../../../src/domain/visits/visit-begun.ts";
+import { wroteSince } from "../../../src/domain/care/chat-opened.ts";
 import { visitCity } from "../../../src/domain/clients/places.ts";
 import { tierOf } from "../../../src/config/visit-types.ts";
 import { indiaDateSql } from "../../../src/lib/india-time.ts";
@@ -294,6 +295,7 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   statusNotIn: STATUSES.statusNotIn,
   tierOf,
   visitCity,
+  wroteSince,
 };
 
 /** A status set a fragment is handed, by its name in src/config/statuses.ts. */
