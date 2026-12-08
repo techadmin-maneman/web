@@ -1,5 +1,5 @@
-/* The questions before a visit (./QuestionsScreen.tsx): the stages three across, a photograph each, the remedies as
-   chips, and the client's words. */
+/* The questions before a visit (./QuestionsScreen.tsx): the stages three across, or two where there is less room, a
+   photograph each, the remedies as chips, and the client's words. */
 
 .page {
   display: flex;
@@ -16,10 +16,20 @@
   font-weight: var(--weight-semibold);
 }
 
+.stageQuestion {
+  container: stages / inline-size;
+}
+
 .stages {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sp-8);
+}
+
+@container stages (width < 17rem) {
+  .stages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .photo {

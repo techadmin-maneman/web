@@ -30,6 +30,8 @@ export const CONTAINER = {
   driveLine: "(width < 12.5rem)",
   /** Under it three times to a row leave a time too narrow for its note, as "Recommended": two to a row, then. */
   timeNote: "(width < 18.5rem)",
+  /** Under it three hair loss stages to a row break a stage's name in two: two to a row, then. */
+  stageNames: "(width < 17rem)",
   /** Under it two figures to a row leave an amount in the lakhs too narrow for its tile: one to a row, then. */
   statPairs: "(width < 27rem)",
   /** Under it a client's tabs stand closer together, to keep to one line beside the page's second column. */

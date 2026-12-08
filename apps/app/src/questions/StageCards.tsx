@@ -25,7 +25,7 @@ export type StageChoice = ClientStage | "not_sure" | null;
 export function StageCards({ chosen, onChoose }: { chosen: StageChoice; onChoose: (stage: StageChoice) => void }) {
   const titleId = useId();
   return (
-    <section>
+    <section className={styles.stageQuestion}>
       <h2 className={styles.question} id={titleId}>
         {copy.stage}
       </h2>
