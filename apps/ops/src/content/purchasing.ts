@@ -179,6 +179,7 @@ export const purchasing = {
     duty: "Duty, without IGST, Rs.",
     clearing: "Clearing, Rs.",
     send: "Record receipt",
+    sending: "Recording…",
     done: "Received. Print the labels on the Stock page.",
     close: "Close short",
     closed: "Closed short.",
@@ -187,8 +188,8 @@ export const purchasing = {
       lines: "At least one, and no more than was ordered.",
       lot_code: "Up to 40 characters.",
       expires_on: "Give a date.",
-      /** What its pieces failed, refused as every check had been switched off since. */
-      checks_off: `The checks have changed. ${LATEST}`,
+      /** What its pieces failed, refused though what is still ticked can be sent. */
+      checks_changed: `The checks have changed. ${LATEST}`,
     },
   },
   receipts: {

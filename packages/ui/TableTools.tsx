@@ -7,11 +7,11 @@ import { TextButton } from "./TextLink.tsx";
 import { Field, Select } from "./Field.tsx";
 import { SearchInput } from "./SearchInput.tsx";
 import { Toolbar } from "./Toolbar.tsx";
-import { columnWidth, FIGURE, SortButton } from "./Table.tsx";
+import { columnWidth, FIGURE, givesWay, SortButton } from "./Table.tsx";
 import { classes } from "./classes.ts";
 import type { ReactNode } from "react";
 import { tables as copy } from "./words.ts";
-import type { TableView } from "./useTableView.ts";
+import type { GivesWay, TableView } from "./useTableView.ts";
 import styles from "./table-tools.module.css";
 
 /** The table's column heads, each that sorts a button; the caller's row holds them, with any of its own. */
@@ -23,6 +23,7 @@ export function SortHeads<Row>({ view, className }: { view: TableView<Row>; clas
       column.className,
       column.figure === true ? FIGURE : undefined,
       columnWidth(column.width),
+      givesWay(column.givesWay),
     );
     if (column.sort === undefined) {
       return (
@@ -47,16 +48,29 @@ export function SortHeads<Row>({ view, className }: { view: TableView<Row>; clas
   });
 }
 
+/** The class that draws the order's choice once the table has lost a head that sorts, as its columns give way. */
+const SORTS_ONCE: Record<GivesWay, string | undefined> = {
+  first: styles.sortsFirst,
+  second: styles.sortsSecond,
+  third: styles.sortsThird,
+};
+
+/** When the first head that sorts gives way as the table narrows; undefined where none does. */
+function sortGivesWay<Row>({ columns }: TableView<Row>): GivesWay | undefined {
+  const given = columns.flatMap((column) => (column.sort === undefined ? [] : [column.givesWay]));
+  return (["first", "second", "third"] as const).find((when) => given.includes(when));
+}
+
 /**
- * The order on a phone, where the table's rows are cards or list rows and its heads are not shown: each column that
- * sorts, either way, as the heads' arrows say. A desk sorts by the heads, so it draws none of this.
+ * The order where a head that sorts is not shown: on a phone, whose rows are cards or list rows, and in a table narrow
+ * enough for a column to have given way. Each column that sorts, either way, as the heads' arrows say.
  */
-function SortChoice<Row>({ view }: { view: TableView<Row> }) {
+function SortChoice<Row>({ view, className }: { view: TableView<Row>; className: string | undefined }) {
   const sorting = view.columns.flatMap((column, at) => (column.sort === undefined ? [] : [{ column, at }]));
   if (sorting.length === 0) return null;
   const value = view.sorted === null ? "" : `${String(view.sorted.column)}:${view.sorted.direction}`;
   return (
-    <Field label={copy.sortBy} labelHidden className={styles.phoneOnly}>
+    <Field label={copy.sortBy} labelHidden className={className}>
       {(control) => (
         <Select
           {...control}
@@ -86,6 +100,13 @@ function SortChoice<Row>({ view }: { view: TableView<Row> }) {
   );
 }
 
+/** In a table with no bar above it, inside its TableScroll: its order's choice, once a head that sorts has given way. */
+export function SortOnce<Row>({ view }: { view: TableView<Row> }) {
+  const once = sortGivesWay(view);
+  if (once === undefined) return null;
+  return <SortChoice view={view} className={classes(styles.sortAlone, SORTS_ONCE[once])} />;
+}
+
 /** The search and the lists that narrow the table on one row, and at its end, once narrowed, how many rows match. */
 export function Narrowing<Row>({
   view,
@@ -104,7 +125,8 @@ export function Narrowing<Row>({
 }) {
   const forDesk =
     view.searchable || view.columns.some((column) => column.choice !== undefined) || children !== undefined;
-  return (
+  const once = sortGivesWay(view);
+  const bar = (
     <Toolbar
       label={label}
       className={classes(styles.bar, forDesk ? undefined : styles.phoneBar, className)}
@@ -145,10 +167,11 @@ export function Narrowing<Row>({
             </Field>
           ),
       )}
-      <SortChoice view={view} />
+      <SortChoice view={view} className={classes(styles.phoneOnly, once !== undefined && SORTS_ONCE[once])} />
       {children}
     </Toolbar>
   );
+  return once === undefined ? bar : <div className={styles.sortRoom}>{bar}</div>;
 }
 
 /**

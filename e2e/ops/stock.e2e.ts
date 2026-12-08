@@ -471,6 +471,11 @@ test("keeps what is on its way to the page on a narrow screen, where from beneat
   const row = panel.getByRole("row").filter({ hasText: "50 ml" });
   await expect(row.getByText(`${stockTransit.columns[2]}: National warehouse`)).toBeVisible();
   await expect(row.getByText(`${stockTransit.columns[4]}: Mon 20 Sep`)).toBeVisible();
+  const first = panel.getByRole("row").nth(1);
+  await expect(first).not.toContainText("50 ml");
+  const sort = panel.getByLabel(opsCopy.tables.sortBy);
+  await sort.selectOption({ label: opsCopy.tables.sortedAs(stockTransit.columns[1], true) });
+  await expect(first).toContainText("50 ml");
 });
 
 test("receives a transfer short, saying what was lost on the way", async ({ page }) => {

@@ -14,7 +14,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { CellDetail, FIGURE, givesWay, Table } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, Table, type GivesWay } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { capsLook } from "@maneman/ui/Caps";
@@ -117,8 +117,8 @@ interface Extras {
 }
 
 /** As the table narrows: a technician's grade beneath their city, then their leave beneath their state. */
-const GRADE = "second";
-const LEAVE = "third";
+const GRADE: GivesWay = "second";
+const LEAVE: GivesWay = "third";
 
 /** The roster's columns, each sorting its own; Grade only for those who may read grades. */
 function columnsOf(figures: ReadonlyMap<string, TechnicianWork>, extras: Extras): readonly Column<Listed>[] {
@@ -134,13 +134,13 @@ function columnsOf(figures: ReadonlyMap<string, TechnicianWork>, extras: Extras)
           {
             label: technicians.gradeColumn,
             sort: (row: Listed) => gradeWords(grades, row.id) ?? "",
-            className: givesWay(GRADE),
+            givesWay: GRADE,
           },
         ]),
     { label: jobs, sort: (row) => figures.get(row.id)?.jobs ?? -1, figure: true },
     { label: service, sort: (row) => figures.get(row.id)?.average_minutes ?? -1, figure: true },
     { label: onTime, sort: (row) => onTimeShare(figures.get(row.id)) ?? -1, figure: true },
-    { label: leave, sort: (row) => row.leave?.[0]?.from ?? "", className: givesWay(LEAVE) },
+    { label: leave, sort: (row) => row.leave?.[0]?.from ?? "", givesWay: LEAVE },
     { label: technicians.stateColumn, sort: extras.state },
   ];
 }

@@ -173,6 +173,10 @@
     .beneathFirst {
       display: block;
     }
+
+    .table :is(th, td):has(+ .givesFirst:last-child) {
+      padding-right: var(--sp-20);
+    }
   }
 
   @container table (width < 48rem) {
@@ -183,6 +187,10 @@
     .beneathSecond {
       display: block;
     }
+
+    .table :is(th, td):has(+ .givesSecond:last-child) {
+      padding-right: var(--sp-20);
+    }
   }
 
   @container table (width < 40rem) {
@@ -192,6 +200,10 @@
 
     .beneathThird {
       display: block;
+    }
+
+    .table :is(th, td):has(+ .givesThird:last-child) {
+      padding-right: var(--sp-20);
     }
 
     td > :is(.beneathFirst, .beneathSecond, .beneathThird) {

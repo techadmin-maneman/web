@@ -161,7 +161,7 @@ function StatementActingRow({
 }
 
 /** As the table narrows: the fits beneath the partner and what was taken back beneath what was earned, then what was paid
- * beneath what was due. */
+ * beneath the partner. */
 const FITS = "first";
 const TAKEN_BACK = "first";
 const PAID = "second";
@@ -177,6 +177,16 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
           <CellDetail once={FITS} name={columns.fitted}>
             {statement.fitted}
           </CellDetail>
+          {payout !== null && (
+            <>
+              <CellDetail once={PAID} name={columns.paid}>
+                {paid}
+              </CellDetail>
+              <CellDetail once={PAID}>
+                <span className={styles.reference}>{payout.reference}</span>
+              </CellDetail>
+            </>
+          )}
         </th>
         <td className={classes(styles.figure, givesWay(FITS))}>{statement.fitted}</td>
         <td className={styles.figure}>
@@ -188,22 +198,14 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
           )}
         </td>
         <td className={classes(styles.figure, givesWay(TAKEN_BACK))}>{amountOf(statement.taken_back_amount)}</td>
-        <td className={styles.figure}>
-          {amountOf(statement.due)}
-          {payout !== null && (
-            <>
-              <CellDetail once={PAID} name={columns.paid}>
-                {paid}
-              </CellDetail>
-              <CellDetail once={PAID}>
-                <span className={styles.reference}>{payout.reference}</span>
-              </CellDetail>
-            </>
-          )}
-        </td>
+        <td className={styles.figure}>{amountOf(statement.due)}</td>
         <td className={classes(styles.figure, givesWay(PAID))}>
           {paid ?? <NoValue />}
-          {payout !== null && <span className={styles.reference}>{payout.reference}</span>}
+          {payout !== null && (
+            <CellDetail>
+              <span className={styles.reference}>{payout.reference}</span>
+            </CellDetail>
+          )}
         </td>
         <td className={styles.figure}>{amountOf(statement.owed)}</td>
         <StatementActions statement={statement} {...row} />
@@ -215,14 +217,14 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
 
 const COLUMNS: readonly Column<PartnerStatement>[] = [
   { label: columns.partner, sort: (row) => row.name },
-  { label: columns.fitted, sort: (row) => row.fitted, figure: true, width: "count", className: givesWay(FITS) },
+  { label: columns.fitted, sort: (row) => row.fitted, figure: true, width: "count", givesWay: FITS },
   { label: columns.earned, sort: (row) => row.earned, figure: true, width: "amount" },
   {
     label: columns.takenBack,
     sort: (row) => row.taken_back_amount,
     figure: true,
     width: "amount",
-    className: givesWay(TAKEN_BACK),
+    givesWay: TAKEN_BACK,
   },
   { label: columns.due, sort: (row) => row.due, figure: true, width: "amount" },
   {
@@ -230,7 +232,7 @@ const COLUMNS: readonly Column<PartnerStatement>[] = [
     sort: (row) => row.payout?.amount ?? -1,
     figure: true,
     width: "amount",
-    className: givesWay(PAID),
+    givesWay: PAID,
   },
   { label: columns.owed, sort: (row) => row.owed, figure: true, width: "amount" },
 ];

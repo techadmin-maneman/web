@@ -12,10 +12,7 @@
 
 /* A payment's reference, beneath its amount and day: one long word, broken where the table is narrow. */
 .reference {
-  display: block;
   overflow-wrap: anywhere;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
 }
 
 .table .figure {

@@ -23,6 +23,7 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullDate, fullMonth } from "@maneman/web-kit/dates";
+import { dotsKept } from "@maneman/web-kit/kept-whole";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -229,7 +230,7 @@ const COLUMNS: readonly Column<SpendEntry>[] = [
     sort: (entry) => entry.city ?? "",
     choice: (entry) => entry.city ?? copy.national,
     width: "short",
-    className: givesWay(CITY),
+    givesWay: CITY,
   },
   {
     label: copy.columns.channel,
@@ -243,10 +244,10 @@ const COLUMNS: readonly Column<SpendEntry>[] = [
     sort: (entry) => copy.from[entry.source],
     choice: (entry) => copy.from[entry.source],
     width: "short",
-    className: givesWay(FROM),
+    givesWay: FROM,
   },
   { label: copy.columns.note, sort: (entry) => entry.note ?? "" },
-  { label: copy.columns.by, sort: (entry) => whoWords(entry.entered_by), className: givesWay(ADDED_BY) },
+  { label: copy.columns.by, sort: (entry) => whoWords(entry.entered_by), givesWay: ADDED_BY },
 ];
 
 function SpendTable(props: { entries: readonly SpendEntry[]; mayRemove: boolean; onRemove: (id: string) => void }) {
@@ -278,18 +279,24 @@ function SpendTable(props: { entries: readonly SpendEntry[]; mayRemove: boolean;
                 </RowHead>
                 <td className={givesWay(CITY)}>{entry.city ?? copy.national}</td>
                 <td className={styles.channel}>
-                  {channelNamed(entry.channel)}
-                  {entry.campaign !== null && (
-                    <>
-                      <span className={givesWay(CAMPAIGN)}>{` · ${entry.campaign}`}</span>
-                      <CellDetail once={CAMPAIGN}>{entry.campaign}</CellDetail>
-                    </>
-                  )}
+                  {/* One element, so a phone's card keeps the two on one line. */}
+                  <span>
+                    {channelNamed(entry.channel)}
+                    {entry.campaign !== null && (
+                      <span className={givesWay(CAMPAIGN)}>{dotsKept(` · ${entry.campaign}`)}</span>
+                    )}
+                  </span>
+                  {entry.campaign !== null && <CellDetail once={CAMPAIGN}>{entry.campaign}</CellDetail>}
                 </td>
                 <td className={FIGURE}>{rupees(entry.amount)}</td>
                 <td className={givesWay(FROM)}>{copy.from[entry.source]}</td>
                 <td>
-                  {entry.note ?? <NoValue />}
+                  {entry.note ?? (
+                    // Not over who added it, which stands here once its own column has given way.
+                    <span className={givesWay(ADDED_BY)}>
+                      <NoValue />
+                    </span>
+                  )}
                   <CellDetail once={FROM} name={copy.columns.from}>
                     {copy.from[entry.source]}
                   </CellDetail>

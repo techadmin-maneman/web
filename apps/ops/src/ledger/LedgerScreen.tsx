@@ -108,7 +108,7 @@ const COLUMNS: readonly Column<Payment>[] = copy.payments.columns.map((label, at
   label,
   figure: FIGURES.has(at),
   width: PAYMENT_WIDTHS[at],
-  className: givesWay(PAYMENTS_GIVE_WAY[at]),
+  givesWay: PAYMENTS_GIVE_WAY[at],
   sort: sortOf(at),
   ...(at === 7 || at === 8 ? { choice: (row: Payment) => cellsOf(row)[at] ?? "" } : {}),
 }));

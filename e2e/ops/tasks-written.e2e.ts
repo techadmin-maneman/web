@@ -111,6 +111,32 @@ test("writes a task for a department about a client found by name, due when chos
   ]);
 });
 
+test("lets no client be chosen while the task is being added", async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await open(page, TASKS, undefined, {
+    "POST /api/clients/find": json(FOUND),
+    "POST /api/tasks": async (route) => {
+      await held;
+      await json({ id: WRITTEN }, 201)(route);
+    },
+  });
+  await page.getByRole("button", { name: copy.open }).click();
+  const panel = page.getByRole("dialog", { name: copy.title });
+  await panel.getByLabel(copy.what, { exact: true }).fill("Check the kit count");
+  await panel.getByLabel(copy.client, { exact: true }).fill("Rohit");
+  await panel.getByRole("button", { name: copy.find }).click();
+  const choose = panel.getByRole("button", { name: copy.chooseLabel(ROHIT.name) });
+  await expect(choose).toBeEnabled();
+  await panel.getByRole("button", { name: copy.add }).click();
+  await expect(choose).toBeDisabled();
+  await expect(panel.getByRole("button", { name: copy.find })).toBeDisabled();
+  release();
+  await expect(panel).toHaveCount(0);
+});
+
 test("says under its box why a task was refused, and keeps the panel open", async ({ page }) => {
   await open(page, TASKS, undefined, { "POST /api/tasks": fails(400, "invalid_request", ["due"]) });
   await page.getByRole("button", { name: copy.open }).click();

@@ -107,6 +107,37 @@
   }
 }
 
+/* On a narrow tablet, Grade and Leave gone: a name keeps "Trained to fit" on one line, and a figure its head. */
+@container table (width < 40rem) {
+  .table th:nth-child(1) {
+    width: 28%;
+  }
+
+  .table th:nth-child(2) {
+    width: 16%;
+  }
+
+  .table:not(.graded) th:nth-child(3),
+  .graded th:nth-child(4) {
+    width: 8%;
+  }
+
+  .table:not(.graded) th:nth-child(4),
+  .graded th:nth-child(5) {
+    width: 16%;
+  }
+
+  .table:not(.graded) th:nth-child(5),
+  .graded th:nth-child(6) {
+    width: 12%;
+  }
+
+  .table:not(.graded) th:nth-child(7),
+  .graded th:nth-child(8) {
+    width: 20%;
+  }
+}
+
 /* Leave sits in from the last figure, and Grade from a long city. */
 .table:not(.graded) :is(th, td):nth-child(6),
 .graded :is(th, td):nth-child(7) {

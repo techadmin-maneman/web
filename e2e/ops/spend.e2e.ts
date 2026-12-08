@@ -7,6 +7,7 @@ import { answer, fails, json, type OpsReply } from "./answer.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { spend as copy } from "../../apps/ops/src/content/spend.ts";
 import { fullDate } from "../../packages/web-kit/dates.ts";
+import { tables } from "../../packages/ui/words.ts";
 import { expectTableFits } from "./table-fits.ts";
 import { pressTwice } from "./twice.ts";
 
@@ -189,9 +190,18 @@ test("says a report holds a day too old to bring in", async ({ page }) => {
 });
 
 test("keeps the entries to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {
-  await open(page);
+  const reels = { ...FLYERS, id: "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e50", city: "Bengaluru", note: "Reels" };
+  await open(page, { "GET /api/spend": json({ ...LIST, entries: [FLYERS, { ...reels, campaign: null }] }) });
   await expectTableFits(page, page.getByRole("table"));
   const row = page.getByRole("row").filter({ hasText: "Salon flyers" });
   await expect(row.getByText(`${copy.columns.from}: ${copy.from.manual}`)).toBeVisible();
   await expect(row.getByText("growth@maneman.test").filter({ visible: true })).toHaveCount(1);
+
+  const sort = page.getByLabel(tables.sortBy);
+  const first = page.getByRole("row").nth(1);
+  await expect(first).toContainText("Salon flyers");
+  await sort.selectOption({ label: tables.sortedAs(copy.columns.city, true) });
+  await expect(first).toContainText("Reels");
+  await sort.selectOption({ label: tables.sortedAs(copy.columns.city, false) });
+  await expect(first).toContainText("Salon flyers");
 });

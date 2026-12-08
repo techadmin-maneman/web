@@ -10,6 +10,7 @@ import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { EDITING, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
+import { pressTwice } from "./twice.ts";
 
 const ORDER = {
   id: "po-1",
@@ -477,6 +478,45 @@ test("reads the checks again when a receipt lacks what its pieces failed, what w
   });
 });
 
+test("records a receipt once, however fast its button is pressed twice", async ({ page }) => {
+  let sent = 0;
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const form = await receivingHair(page, [], {
+    "POST /api/purchase-orders/{id}/receipts": async (route) => {
+      sent += 1;
+      await held;
+      await json(hairOrder([]))(route);
+    },
+  });
+  await pressTwice(form.getByRole("button", { name: copy.receive.send }));
+  await expect(form.getByRole("button", { name: copy.receive.sending })).toBeVisible();
+  release();
+  await expect(page.getByText(copy.receive.done)).toBeVisible();
+  expect(sent).toBe(1);
+});
+
+test("says the checks have changed where one ticked was switched off since, the rest kept", async ({ page }) => {
+  const form = await receivingHair(page, ["colour", "density"]);
+  const failed = form.getByRole("group", { name: copy.receive.failedPoints });
+  for (const box of await failed.getByRole("checkbox").all()) await box.check();
+  await answer(page, {
+    "GET /api/purchase-orders": json(hairOrder(["density"])),
+    "POST /api/purchase-orders/{id}/receipts": UNNAMED,
+  });
+  const send = form.getByRole("button", { name: copy.receive.send });
+  await send.click();
+  await expect(form.getByText(copy.receive.errors.checks_changed)).toBeInViewport();
+  await expect(failed.getByText(copy.errors.qc_failed_points)).toHaveCount(0);
+  await expect(failed.getByRole("checkbox")).toHaveCount(1);
+  await expect(failed.getByRole("checkbox")).toBeChecked();
+  const posted_ = posted(page, "/api/purchase-orders/po-1/receipts");
+  await send.click();
+  expect((await posted_).postDataJSON()).toMatchObject({ lines: [{ qc_failed_points: ["density"] }] });
+});
+
 test("says the checks have changed where every one was switched off since, and asks for none", async ({ page }) => {
   const form = await receivingHair(page, ["colour"]);
   await form.getByRole("group", { name: copy.receive.failedPoints }).getByRole("checkbox").check();
@@ -486,7 +526,7 @@ test("says the checks have changed where every one was switched off since, and a
   });
   const send = form.getByRole("button", { name: copy.receive.send });
   await send.click();
-  await expect(form.getByText(copy.receive.errors.checks_off)).toBeInViewport();
+  await expect(form.getByText(copy.receive.errors.checks_changed)).toBeInViewport();
   await expect(form.getByRole("group", { name: copy.receive.failedPoints })).toHaveCount(0);
   const posted_ = posted(page, "/api/purchase-orders/po-1/receipts");
   await send.click();

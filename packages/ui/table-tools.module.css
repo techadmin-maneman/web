@@ -8,9 +8,15 @@
     margin: var(--sp-12) var(--sp-20);
   }
 
-  /* The order's choice: a phone's alone, where the heads that sort are not shown. */
-  .phoneOnly {
+  /* The order's choice: a phone's, where the heads that sort are not shown, and a narrow table's, below. */
+  .phoneOnly,
+  .sortAlone {
     display: none;
+  }
+
+  /* Over a table with no bar, where the bar would be. */
+  .sortAlone {
+    margin: var(--sp-12) var(--sp-20);
   }
 
   /* A bar with nothing for a desk, no search and no list: the phone's order alone, so a desk draws no bar at all. Two
@@ -26,6 +32,40 @@
 
     .bar.phoneBar {
       display: flex;
+    }
+  }
+
+  /* Around a bar, as wide as the table beneath it, so the order's choice comes as the first head that sorts gives way
+     (./table.module.css's columns). */
+  .sortRoom {
+    margin-block: var(--sp-12);
+  }
+
+  .sortRoom > .bar {
+    margin-block: 0;
+  }
+
+  @media (min-width: 601px) {
+    .sortRoom {
+      container: table / inline-size;
+    }
+  }
+
+  @container table (width < 54rem) {
+    .sortsFirst {
+      display: block;
+    }
+  }
+
+  @container table (width < 48rem) {
+    .sortsSecond {
+      display: block;
+    }
+  }
+
+  @container table (width < 40rem) {
+    .sortsThird {
+      display: block;
     }
   }
 

@@ -13,7 +13,7 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { classes } from "@maneman/ui/classes";
 import { CellDetail, columnWidth, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
-import { SortHeads } from "@maneman/ui/TableTools";
+import { SortHeads, SortOnce } from "@maneman/ui/TableTools";
 import { ViewRows, type EndTone } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { useTableView } from "@maneman/ui/useTableView";
@@ -253,7 +253,7 @@ function PlaceTable({ stock, place, shown, year }: { stock: Stock; place: string
       label: copy.columns.reorderAt,
       sort: (each: Consumable) => reorderAt(stock, each, place) ?? -1,
       figure: true,
-      className: givesWay(GIVEN_WAY),
+      givesWay: GIVEN_WAY,
     },
     { label: copy.columns.status, sort: (each: Consumable) => stateOf(stock, each, place)?.word ?? "" },
     {
@@ -263,7 +263,7 @@ function PlaceTable({ stock, place, shown, year }: { stock: Stock; place: string
     {
       label: copy.columns.counted,
       sort: (each: Consumable) => holding(each)?.counted_at ?? "",
-      className: givesWay(GIVEN_WAY),
+      givesWay: GIVEN_WAY,
     },
   ]);
   const phone = useIsPhone();
@@ -277,46 +277,49 @@ function PlaceTable({ stock, place, shown, year }: { stock: Stock; place: string
     );
   }
   return (
-    <Table className={styles.onePlace}>
-      <thead>
-        <tr>
-          <SortHeads view={view} />
-        </tr>
-      </thead>
-      <tbody>
-        {view.shown.map((consumable) => {
-          const held = holding(consumable);
-          const counted = held?.counted_at ?? null;
-          const level = reorderAt(stock, consumable, place);
-          return (
-            <tr key={consumable.code}>
-              <ItemName consumable={consumable}>
-                <CellDetail once={GIVEN_WAY}>{countedWords(counted, year)}</CellDetail>
-              </ItemName>
-              <td className={FIGURE}>
-                {copy.held(held?.quantity ?? 0, consumable)}
-                {(held?.reserved ?? 0) > 0 && (
-                  <span className={styles.reserved}>{copy.reserved(held?.reserved ?? 0)}</span>
-                )}
-                {level !== null && (
-                  <CellDetail once={GIVEN_WAY}>{copy.phone.reorderAt(copy.level(level, consumable.unit))}</CellDetail>
-                )}
-              </td>
-              <td className={classes(FIGURE, givesWay(GIVEN_WAY))}>
-                {level === null ? <NoValue /> : copy.level(level, consumable.unit)}
-              </td>
-              <td>
-                <PlaceState stock={stock} consumable={consumable} place={place} />
-              </td>
-              <Expires stock={stock} holding={held} />
-              <td className={givesWay(GIVEN_WAY)}>
-                {counted === null ? copy.neverCounted : listDate(indiaDate(counted), year)}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </Table>
+    <>
+      <SortOnce view={view} />
+      <Table className={styles.onePlace}>
+        <thead>
+          <tr>
+            <SortHeads view={view} />
+          </tr>
+        </thead>
+        <tbody>
+          {view.shown.map((consumable) => {
+            const held = holding(consumable);
+            const counted = held?.counted_at ?? null;
+            const level = reorderAt(stock, consumable, place);
+            return (
+              <tr key={consumable.code}>
+                <ItemName consumable={consumable}>
+                  <CellDetail once={GIVEN_WAY}>{countedWords(counted, year)}</CellDetail>
+                </ItemName>
+                <td className={FIGURE}>
+                  {copy.held(held?.quantity ?? 0, consumable)}
+                  {(held?.reserved ?? 0) > 0 && (
+                    <span className={styles.reserved}>{copy.reserved(held?.reserved ?? 0)}</span>
+                  )}
+                  {level !== null && (
+                    <CellDetail once={GIVEN_WAY}>{copy.phone.reorderAt(copy.level(level, consumable.unit))}</CellDetail>
+                  )}
+                </td>
+                <td className={classes(FIGURE, givesWay(GIVEN_WAY))}>
+                  {level === null ? <NoValue /> : copy.level(level, consumable.unit)}
+                </td>
+                <td>
+                  <PlaceState stock={stock} consumable={consumable} place={place} />
+                </td>
+                <Expires stock={stock} holding={held} />
+                <td className={givesWay(GIVEN_WAY)}>
+                  {counted === null ? copy.neverCounted : listDate(indiaDate(counted), year)}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
+    </>
   );
 }
 

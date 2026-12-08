@@ -348,7 +348,7 @@ function ChangeRows({ changes, now, mayDecide, busy, refused, onOpen, onConfirm 
               <td>
                 <span id={rowId(HELD, change.id)}>{checkOf(change)}</span>
                 <CellDetail once={ANSWER_BY} name={copy.columns[5]}>
-                  <Left due={change.due} now={now} />
+                  <Left due={change.due} now={now} beneath />
                 </CellDetail>
               </td>
               <td className={givesWay(ANSWER_BY)}>

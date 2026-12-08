@@ -12,7 +12,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
-import { SortHeads } from "@maneman/ui/TableTools";
+import { SortHeads, SortOnce } from "@maneman/ui/TableTools";
 import { useTableView } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
@@ -187,9 +187,9 @@ export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stoc
   const view = useTableView(stock.in_transit, [
     { label: item, sort: nameOf },
     { label: many, sort: (each: Transfer) => each.quantity, figure: true, width: "count" },
-    { label: from, sort: (each: Transfer) => placeName(stock, each.from), width: "amount", className: givesWay(FROM) },
+    { label: from, sort: (each: Transfer) => placeName(stock, each.from), width: "amount", givesWay: FROM },
     { label: to, sort: (each: Transfer) => placeName(stock, each.to), width: "amount" },
-    { label: sent, sort: (each: Transfer) => each.sent_at, width: "short", className: givesWay(SENT) },
+    { label: sent, sort: (each: Transfer) => each.sent_at, width: "short", givesWay: SENT },
   ]);
   const sendBack = async (id: string) => {
     setFailure(null);
@@ -200,6 +200,7 @@ export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stoc
   return (
     <Panel titleId="stock-in-transit" title={copy.title}>
       <TableScroll labelledBy="stock-in-transit">
+        <SortOnce view={view} />
         <Table controls>
           <thead>
             <tr>

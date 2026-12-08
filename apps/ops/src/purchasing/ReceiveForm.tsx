@@ -112,7 +112,7 @@ function FailedPoints(props: {
     <ChoiceGroup
       legend={copy.receive.failedPoints}
       ruled
-      hint={ticked(draft, props.checks).length === 0 ? copy.receive.tickOne : undefined}
+      hint={props.error === null && ticked(draft, props.checks).length === 0 ? copy.receive.tickOne : undefined}
       error={props.error}
     >
       {props.checks.map((point) => (
@@ -275,6 +275,10 @@ function receiptBody(order: Order, lines: readonly LineDraft[], extras: Extras, 
   };
 }
 
+/** Whether the receipt names a check ops no longer make. */
+const namesOneGone = (body: ReturnType<typeof receiptBody>, checks: readonly Check[]): boolean =>
+  body.lines.some((line) => line.qc_failed_points?.some((point) => !checks.some((check) => check.id === point)));
+
 const ERRORS = { ...copy.errors, ...copy.receive.errors };
 
 /** Whether everything typed can be sent: each figure one, and each failed piece saying what it failed. */
@@ -298,13 +302,15 @@ interface ReceiveProps {
 
 /**
  * Sends the receipt, and what it was refused for. The form asks for what failed as the page last read the checks, so a
- * receipt refused for it finds them changed since: they are read again, and the form drawn with them.
+ * receipt refused for it finds them changed since: they are read again, and the form drawn with them. `sendsAs` says
+ * whether what is typed can be sent with the checks as they now are.
  */
 function useReceipt(props: ReceiveProps) {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
-  const send = (body: ReturnType<typeof receiptBody>) =>
+  const send = (body: ReturnType<typeof receiptBody>, sendsAs: (checks: readonly Check[]) => boolean) =>
     once(async () => {
+      setFailure(null);
       const answer = await purchasingApi.receive(props.order.id, body);
       if (answer.ok) {
         props.onReceived(answer.body, copy.receive.done);
@@ -316,9 +322,13 @@ function useReceipt(props: ReceiveProps) {
         return;
       }
       const latest = await purchasingApi.orders();
-      if (latest.ok) props.onRead(latest.body);
-      if (!latest.ok) setFailure({ code: latest.code });
-      else setFailure(latest.body.receipt_checks.length > 0 ? refused : { code: "checks_off" });
+      if (!latest.ok) {
+        setFailure({ code: latest.code });
+        return;
+      }
+      props.onRead(latest.body);
+      const checks = latest.body.receipt_checks;
+      setFailure(namesOneGone(body, checks) && sendsAs(checks) ? { code: "checks_changed" } : refused);
     });
   return { failure, busy, send };
 }
@@ -338,6 +348,7 @@ export function ReceiveForm(props: ReceiveProps) {
   );
   const [extras, setExtras] = useState<Extras>({ invoice: "", rate: "", freight: "0", duty: "0", clearing: "0" });
   const { failure, busy, send } = useReceipt(props);
+  const sendsAs = (made: readonly Check[]) => canSend(order, lines, extras, made);
   return (
     <div className={form.group} role="group" aria-label={copy.receive.title}>
       <div className={styles.lines}>
@@ -371,10 +382,10 @@ export function ReceiveForm(props: ReceiveProps) {
           variant="primary"
           size="small"
           busy={busy}
-          disabled={!canSend(order, lines, extras, checks)}
-          onClick={() => void send(receiptBody(order, lines, extras, checks))}
+          disabled={!sendsAs(checks)}
+          onClick={() => void send(receiptBody(order, lines, extras, checks), sendsAs)}
         >
-          {copy.receive.send}
+          {busy ? copy.receive.sending : copy.receive.send}
         </Button>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>

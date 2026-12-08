@@ -50,7 +50,7 @@ function Chosen(props: { client: Found; busy: boolean; failure: Failure | null; 
 type Search = readonly Found[] | "failed" | "short" | null;
 
 /** What the search found: each client with Choose, or that none was, or why it did not search. */
-function Results(props: { found: Search; onChoose: (client: Found) => void }) {
+function Results(props: { found: Search; busy: boolean; onChoose: (client: Found) => void }) {
   const { found } = props;
   if (found === null) return null;
   // Said once the search is pressed, so a screen reader reads it out.
@@ -67,6 +67,7 @@ function Results(props: { found: Search; onChoose: (client: Found) => void }) {
             variant="outline"
             size="small"
             aria-label={copy.chooseLabel(client.name)}
+            disabled={props.busy}
             onClick={() => {
               props.onChoose(client);
             }}
@@ -136,13 +137,19 @@ export function ClientChoice(props: {
                 void find();
               }}
             />
-            <Button icon={ACTION_ICONS.search} variant="outline" size="control" onClick={() => void find()}>
+            <Button
+              icon={ACTION_ICONS.search}
+              variant="outline"
+              size="control"
+              disabled={props.busy}
+              onClick={() => void find()}
+            >
               {copy.find}
             </Button>
           </div>
         )}
       </Field>
-      <Results found={found} onChoose={props.onChoose} />
+      <Results found={found} busy={props.busy} onChoose={props.onChoose} />
     </div>
   );
 }

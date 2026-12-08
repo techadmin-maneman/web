@@ -229,13 +229,13 @@ function MovementsForm(props: {
           icon={ACTION_ICONS.upload}
           busy={busy}
           disabled={rows === null}
-          aria-describedby={describedBy("movements-missing", rows === null)}
+          aria-describedby={describedBy("movements-missing", rows === null && failure === null)}
         >
           {busy ? words.recording : words.submit(rows?.length ?? 0)}
         </SubmitButton>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
-      <Missing id="movements-missing" what={waitsFor(read)} />
+      <Missing id="movements-missing" what={failure === null ? waitsFor(read) : null} />
       <Refused failed={failure} errors={copy.errors} />
     </form>
   );

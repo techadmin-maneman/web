@@ -7,7 +7,7 @@ import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Checkbox } from "./Field.tsx";
 import styles from "./table.module.css";
-import type { ColumnWidth } from "./useTableView.ts";
+import type { ColumnWidth, GivesWay } from "./useTableView.ts";
 
 /** What a cell's head says aloud: its words, less any hidden from a screen reader, as a sort's arrow is. */
 function spokenText(node: Node): string {
@@ -156,12 +156,6 @@ export function RowOpener({
   );
 }
 
-/**
- * When a column gives way as its table narrows, the first of them or a later: its value then stands beneath another
- * column's (CellDetail's `once`), so no row's buttons, kept at the table's edge, cover it.
- */
-export type GivesWay = "first" | "second" | "third";
-
 const GIVES_WAY: Record<GivesWay, string | undefined> = {
   first: styles.givesFirst,
   second: styles.givesSecond,
@@ -174,7 +168,7 @@ const BENEATH: Record<GivesWay, string | undefined> = {
   third: styles.beneathThird,
 };
 
-/** The class of a column that gives way, on its head and on each of its cells: `givesWay("first")`. */
+/** The class of a column that gives way, on its head and on each of its cells, whose value CellDetail's `once` draws. */
 export const givesWay = (when: GivesWay | undefined): string | undefined =>
   when === undefined ? undefined : GIVES_WAY[when];
 
@@ -202,7 +196,7 @@ export const FIGURE = styles.figure;
 /** The cell of a row's own buttons, as a payment's Refund: as wide as they are; on a phone's card at the edge, unnamed. */
 export const ACTIONS = styles.actions;
 
-export type { ColumnWidth };
+export type { ColumnWidth, GivesWay };
 
 /**
  * A head's box that ticks every row shown. At a desk its column says what it ticks, so it is named aloud alone; on a

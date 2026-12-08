@@ -27,13 +27,13 @@ describe("icons", () => {
   it("is the one set: no app or island keeps a glyph of its own", () => {
     const sources = ["apps/app/src", "apps/ops/src", "apps/tech/src", "site/src"].flatMap(filesUnder);
     const glyphs = sources.filter(
-      (path) =>
-        /\.(tsx?|astro)$/.test(path) &&
-        /"M(?:1?\d|2[0-4])(?:\.\d+)? (?:1?\d|2[0-4])(?:\.\d+)? [LHVCA]/.test(readFileSync(path, "utf8")),
+      (path) => /\.(tsx?|astro)$/.test(path) && /"M-?[\d.]+[ ,]?-?[\d.]+ ?[a-zA-Z]/.test(readFileSync(path, "utf8")),
     );
-    expect(glyphs.filter((path) => !/site\/src\/content\/site\/(home|tryon)\.ts$|Drawings\.tsx$/.test(path))).toEqual(
-      [],
-    );
+    expect(
+      glyphs.filter(
+        (path) => !/site\/src\/content\/site\/(home|tryon)\.ts$|Drawings\.tsx$|FramingGuide\.tsx$/.test(path),
+      ),
+    ).toEqual([]);
   });
 
   // A drawing's line was written as 1.4, 1.5, 1.6, 1.65, 1.7, 1.8, 2 or 2.6, wherever it was drawn.
