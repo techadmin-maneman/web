@@ -25,9 +25,9 @@ WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is 
 The texts of `src/config/hindi-templates.ts`, sent to someone who chose Hindi from the menu
 ([ADR 0377](decisions/0377-messages-in-hindi.md)).
 
-The owner read all 26 and approved them on 8 December 2026. WhatsApp approved all but `hair_questions_v1` that day; that
-one is submitted. `tryon_result_v1` went in through Meta's own API: its header is a picture, whose sample MSG91's does
-not take. Words changed since go through the steps again.
+The owner read all 26 and approved them on 8 December 2026, and WhatsApp approved them that day. `tryon_result_v1` went
+in through Meta's own API: its header is a picture, whose sample MSG91's does not take. Words changed since go through
+the steps again.
 
 1. **Read:** someone who reads Hindi reads every one, as `node scripts/ops/whatsapp-templates.ts --language hi` prints
    them. None is submitted before that.

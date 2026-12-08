@@ -68,6 +68,7 @@ export const HINDI_APPROVED: ReadonlySet<TemplateName> = new Set<TemplateName>([
   "consultation_exists_v2",
   "consultation_soon_v1",
   "visit_reminder_v1",
+  "hair_questions_v1",
   "technician_on_the_way_v1",
   "technician_running_late_v1",
   "technician_at_gate_v1",
