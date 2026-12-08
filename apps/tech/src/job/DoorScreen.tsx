@@ -27,6 +27,7 @@ import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
 import { useJob } from "../lib/useDay.ts";
 import { clock, countdown, metres, todayInIndia } from "../lib/when.ts";
 import { go, redirect, stepPath } from "../route.ts";
+import { useSession } from "../session.ts";
 import { keepCalled, keepClosed, keepPhotographed, keptArrival, keptCalled, keptPhotographed } from "../store/jobs.ts";
 import {
   checkInRefusedAsEarly,
@@ -102,13 +103,14 @@ function useDoor(job: Job, queued: readonly Queued[]) {
 }
 
 /** What the line under the timer says: when the wait starts, that it waits for signal, or that it is over. */
-function waitLine(job: Job, wait: Wait): string {
+function waitLine(job: Job, wait: Wait, offline: boolean): string {
   if (!wait.begun) return copy.door.booked(clock(job.starts_at));
-  if (!wait.confirmed) return copy.door.fromTap;
+  if (!wait.confirmed && offline) return copy.door.fromTap;
   return wait.over ? copy.door.over : copy.door.booked(clock(job.starts_at));
 }
 
 function Timer({ job, wait, who }: { job: Job; wait: Wait; who: string }) {
+  const { offline } = useSession();
   return (
     <section className={styles.wait}>
       <p className={styles.waitingFor}>{copy.door.waitingFor(who)}</p>
@@ -118,7 +120,7 @@ function Timer({ job, wait, who }: { job: Job; wait: Wait; who: string }) {
       </p>
       <ProgressLine className={styles.bar} value={wait.elapsed / wait.total} tone="accent" />
       <p className={styles.line} role="status">
-        {waitLine(job, wait)}
+        {waitLine(job, wait, offline)}
       </p>
     </section>
   );

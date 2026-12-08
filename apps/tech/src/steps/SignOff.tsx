@@ -19,6 +19,7 @@ import { useSyncWords } from "../frame/SyncLabel.tsx";
 import { stamp } from "../lib/when.ts";
 import { go, stepPath } from "../route.ts";
 import { queue, replay, type Queued } from "../store/outbox.ts";
+import { AskWaiting } from "./AskWaiting.tsx";
 import { StepFrame } from "./StepFrame.tsx";
 import { declinedWhy, heldOf, standingOf, type Standing } from "./sign-off-standing.ts";
 import { useStep } from "./useStep.ts";
@@ -66,7 +67,14 @@ function DeclineSheet({ job, onDone, onClose }: { job: Job; onDone: () => void; 
 }
 
 /** What the screen says of the sign-off, as it stands, in the words the card has or the phone holds. */
-function StandingLine({ job, standing, held }: { job: Job; standing: Standing; held: Queued | undefined }) {
+function StandingLine(props: {
+  job: Job;
+  standing: Standing;
+  held: Queued | undefined;
+  /** What there is to upload before the sign-off's latest write goes; null once it has. */
+  unsent: string | null;
+}) {
+  const { job, standing, held } = props;
   const signOff = job.sign_off;
   if (standing === "flagged") {
     const what = signOff?.flag_text ?? "";
@@ -83,9 +91,8 @@ function StandingLine({ job, standing, held }: { job: Job; standing: Standing; h
   if (standing === "declined") return <p className={styles.done}>{copy.declined(declinedWhy(job, held))}</p>;
   if (standing === "asked") {
     return (
-      <div className={styles.waiting} role="status">
-        <p className={styles.waitingTitle}>{copy.waiting}</p>
-        <p className={styles.line}>{copy.waitingLine}</p>
+      <div role="status">
+        <AskWaiting title={copy.waiting} line={copy.waitingLine} unsent={props.unsent} />
       </div>
     );
   }
@@ -133,7 +140,8 @@ function Signing({
 }) {
   const held = heldOf(job, queued);
   const standing = standingOf(job, held);
-  const sync = useSyncWords();
+  const sync = useSyncWords(job.id);
+  const unsent = held === undefined ? null : sync;
   const [busy, once] = useOneAtATime();
   const listening = standing === "asked" || standing === "flagged";
   useEffect(() => {
@@ -153,7 +161,7 @@ function Signing({
       title={visit.screens.sign_off}
       action={actionWords(standing)}
       ready={!busy && standing !== "asked"}
-      unfinished={held === undefined ? copy.unfinished : sync}
+      unfinished={unsent ?? copy.unfinished}
       onBack={back}
       onAction={() => {
         if (closes) go(stepPath(job.id, "outcome"));
@@ -161,7 +169,7 @@ function Signing({
       }}
     >
       <div className={styles.content}>
-        <StandingLine job={job} standing={standing} held={held} />
+        <StandingLine job={job} standing={standing} held={held} unsent={unsent} />
         {!closes && <Decline job={job} />}
       </div>
     </StepFrame>

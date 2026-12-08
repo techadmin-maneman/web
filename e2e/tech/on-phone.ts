@@ -171,8 +171,8 @@ export async function leftOnPhone(
   }, records);
 }
 
-/** Puts a set of the first job's photographs on the phone, drawn on a canvas as the camera's are (apps/tech/src/camera). */
-export async function keepPhotographs(page: Page, phase: "before" | "after"): Promise<void> {
+/** Puts a set of a job's photographs on the phone, drawn on a canvas as the camera's are (apps/tech/src/camera). */
+export async function keepPhotographs(page: Page, phase: "before" | "after", of = JOB_ID): Promise<void> {
   await page.evaluate(
     async ({ job, set, angles }) => {
       const drawn = (side: number) =>
@@ -219,7 +219,7 @@ export async function keepPhotographs(page: Page, phase: "before" | "after"): Pr
       }
       db.close();
     },
-    { job: JOB_ID, set: phase, angles: ANGLES },
+    { job: of, set: phase, angles: ANGLES },
   );
 }
 
@@ -276,13 +276,17 @@ export async function atTheDoor(page: Page, lat = 28.39, lng = 77.07): Promise<v
   await page.context().setGeolocation({ latitude: lat, longitude: lng });
 }
 
-/** A set of the first job's photographs, kept and queued on the phone, that will not go up until what it answers is called. */
+/**
+ * A set of the first job's photographs, kept and queued on the phone, that will not go up until what it answers is
+ * called: each fails at once, or is never answered.
+ */
 export async function keepPhotographsThatWillNotGoUp(
   page: Page,
   phase: "before" | "after",
+  how: "fail" | "stall" = "fail",
 ): Promise<() => Promise<void>> {
   const uploads = "**/api/tech/photos/**";
-  await page.route(uploads, (route) => route.abort());
+  await page.route(uploads, (route) => (how === "fail" ? route.abort() : undefined));
   await keepPhotographs(page, phase);
   await queuedOnPhone(page, [
     { id: "0198b1c2-5d3e-7a4f-8b6c-7d8e9f0a1b2c", kind: `${phase}_photos`, route: "photos", body: { phase } },

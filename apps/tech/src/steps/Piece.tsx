@@ -135,7 +135,7 @@ function OneVisitAsk(props: {
   readonly decided: Decision[0];
   readonly decide: Decision[1];
   /** The ask for the hair system to be paid for first; no standing where the client pays once fitted, or none is. */
-  readonly ask: Pick<ReturnType<typeof useFitAsk>, "standing" | "held">;
+  readonly ask: Pick<ReturnType<typeof useFitAsk>, "standing" | "unsent">;
   readonly listen: Listen;
 }) {
   const { job, decide, ask } = props;
@@ -146,7 +146,7 @@ function OneVisitAsk(props: {
         <FitApproval
           job={job}
           standing={ask.standing}
-          held={ask.held}
+          unsent={ask.unsent}
           readAgain={props.listen.readAgain}
           onChange={() => {
             decide.choice(null);

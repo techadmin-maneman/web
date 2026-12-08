@@ -126,7 +126,10 @@ const PATIENCE_MS = {
 
 const reachListeners = new Set<(reached: boolean) => void>();
 
-/** After every call but a file's upload: whether anything answered, truer than whether the phone says it has a network. */
+/**
+ * After every call: whether anything answered, truer than whether the phone says it has a network. Of a file's upload
+ * that did not go up, nothing is said.
+ */
 export function onReach(listener: (reached: boolean) => void): () => void {
   reachListeners.add(listener);
   return () => {
