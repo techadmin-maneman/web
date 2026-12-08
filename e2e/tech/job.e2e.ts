@@ -6,6 +6,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { holds, named } from "../holds.ts";
 import { ANSWERS, JOB_ID, ROHITS_PIECE, ROHITS_PROFILE, TOMORROW_JOB_ID } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { atTheDoor, pageScrolls } from "./on-phone.ts";
@@ -266,6 +267,18 @@ test("puts what the client answered above a first fit's measurements, its stage 
   await page.reload();
   await expect(answers).toContainText(`${techCopy.profile.card.norwood}V`);
   await expect(measured).toHaveCount(0);
+});
+
+test("keeps a long answer of the client's within the phone's width, the text at 130%", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.type = "consultation";
+  fake.profile = {
+    ...ANSWERS,
+    history: { remedies: ["none"], transplant_year: null, skin_and_allergies: `Allergic to ${"latex".repeat(30)}` },
+  };
+  await page.goto(`/jobs/${JOB_ID}`);
+  await expect(page.getByRole("region", { name: techCopy.job.fromClient })).toContainText("latexlatex");
+  for (const size of [360, 390].map((width) => ({ width, zoom: 1.3 }))) await holds(page, size, named(size));
 });
 
 test("opens a consultation’s Options: each package and what it costs, and the client’s looks", async ({ page }) => {

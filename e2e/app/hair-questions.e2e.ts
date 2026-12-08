@@ -7,7 +7,7 @@ import { expect, expectNothingPersonalSent, recordedOnward, test } from "../supp
 import { axeViolations } from "../a11y.ts";
 import { passedThrough } from "./booking-fixtures.ts";
 import { signIn } from "./signed-in.ts";
-import { holds, SIZES } from "./text-sizes.ts";
+import { holds, named, SIZES } from "./text-sizes.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
 
 const copy = appCopy.questions;
@@ -105,6 +105,45 @@ test("answers that did not send are kept, to send again", async ({ page }) => {
   await send(page).click();
   await thanked(page);
   expect(sent).toEqual([{ norwood_stage: null, remedies: ["none"], skin_and_allergies: "Dry scalp" }]);
+});
+
+test("a second tap while the answers are sending sends nothing more", async ({ page }) => {
+  const sent = await asking(page, { stage: false, remedies: true, skin: false });
+  const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
+  await page.route("**/api/me/hair-questions", async (route) => {
+    await held;
+    return route.fallback();
+  });
+  await signIn(page);
+  await row(page).click();
+  await remedy(page, copy.remedyNames.none).click();
+  await send(page).click();
+  const sending = page.getByRole("button", { name: copy.sending });
+  await expect(sending).toBeDisabled();
+  await sending.click({ force: true });
+  release(undefined);
+  await thanked(page);
+  expect(sent).toHaveLength(1);
+});
+
+// Three to a row with the text enlarged broke "Stage III" in two.
+test("a stage's name keeps to one line, whatever the width and the size of the text", async ({ page }) => {
+  await asking(page, { stage: true, remedies: false, skin: false });
+  await signIn(page);
+  await row(page).click();
+  await expect(stage(page, copy.notSure)).toBeVisible();
+  for (const size of [...SIZES, { width: 320, zoom: 1 }, { width: 390, zoom: 1.3 }]) {
+    await page.setViewportSize({ width: size.width, height: 844 });
+    const lines = await page.getByText(/^Stage\s[IV]+$/).evaluateAll((names, zoom) => {
+      document.documentElement.style.setProperty("zoom", String(zoom));
+      return names.map((name) => {
+        const words = document.createRange();
+        words.selectNodeContents(name);
+        return new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size;
+      });
+    }, size.zoom);
+    expect(lines, `the stages at ${named(size)}`).toEqual([1, 1, 1, 1, 1]);
+  }
 });
 
 test("with nothing to ask, their page is Home", async ({ page }) => {
