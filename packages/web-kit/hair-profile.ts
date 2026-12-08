@@ -184,6 +184,36 @@ export function historyFormOf(history: HistoryRead | null): HistoryForm {
   };
 }
 
+/** A form with what it leaves blank filled in from a profile. */
+export function fitFilledIn(form: FitForm, fit: FitSpec | null): FitForm {
+  const read = fitFormOf(fit);
+  const figure = (name: FigureName) => (form.figures[name] === "" ? read.figures[name] : form.figures[name]);
+  return {
+    choices: {
+      norwood_stage: form.choices.norwood_stage ?? read.choices.norwood_stage,
+      colour: form.choices.colour ?? read.choices.colour,
+      density_percent: form.choices.density_percent ?? read.choices.density_percent,
+      product: form.choices.product ?? read.choices.product,
+      attachment: form.choices.attachment ?? read.choices.attachment,
+    },
+    figures: {
+      base_width_in: figure("base_width_in"),
+      base_length_in: figure("base_length_in"),
+      grey_percent: figure("grey_percent"),
+    },
+  };
+}
+
+/** A history's form with what it leaves blank filled in from a history. */
+export function historyFilledIn(form: HistoryForm, history: HistoryRead | null): HistoryForm {
+  const read = historyFormOf(history);
+  return {
+    remedies: form.remedies.length === 0 ? read.remedies : form.remedies,
+    year: form.year === "" ? read.year : form.year,
+    skin: form.skin === "" ? read.skin : form.skin,
+  };
+}
+
 /** A transplant's year, as typed: only beside a transplant, and no later than this year. */
 export function yearOf(form: HistoryForm, thisYear: number): Typed {
   if (!form.remedies.includes("transplant")) return null;

@@ -228,7 +228,7 @@ test("puts what the client answered above a consultation's booking", async ({ pa
   await expect(answers).toContainText("31 Aug");
   await expect(answers).toContainText(`${techCopy.profile.card.norwood}V`);
   await expect(answers).toContainText(`${techCopy.profile.history.remedies}Minoxidil, Finasteride`);
-  await expect(answers).toContainText(`${techCopy.profile.history.skin}Allergic to latex`);
+  await expect(answers).toContainText(`${techCopy.profile.card.skin}Allergic to latex`);
   await expect(page.getByRole("region")).toHaveText([/^From the client/, new RegExp(`^${techCopy.job.booking.title}`)]);
   expect(await axeViolations(page)).toEqual([]);
 

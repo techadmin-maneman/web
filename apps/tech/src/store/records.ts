@@ -101,6 +101,8 @@ export type DeviceRecord =
       readonly page: "measure" | "match" | "history" | "fit";
       readonly fit: FitForm;
       readonly history: HistoryForm;
+      /** The version it was begun from, null for none; left out by a build that did not keep it. */
+      readonly based_on?: string | null;
     }
   /** The guided tasks passed, so the app opens on the task it was on; gone once sent (../steps/Checklist.tsx). */
   | { readonly key: "checklist_draft"; readonly job_id: string; readonly done: readonly string[] }

@@ -96,15 +96,15 @@ function blockOf(job: Job): Block | null {
 function answersOf({ type, profile }: Job): Block | null {
   if (profile === null || (type !== "consultation" && type !== "first_fit")) return null;
   if (profile.measured_at === profile.recorded_at) return null;
-  const rows = profileCopy.history;
+  const rows = profileCopy.card;
   const { fit, history } = profile;
   // A first fit measured at the consultation lists the stage with the rest of it.
   const stage = type === "first_fit" && profile.measured_at !== null ? null : fit.norwood_stage;
   const remedies = (history?.remedies ?? []).map((remedy) => profileCopy.remedies[remedy]).join(", ");
   const skin = history?.skin_and_allergies ?? null;
   const lines = [
-    stage === null ? null : { key: profileCopy.card.norwood, value: stage },
-    remedies === "" ? null : { key: rows.remedies, value: remedies },
+    stage === null ? null : { key: rows.norwood, value: stage },
+    remedies === "" ? null : { key: profileCopy.history.remedies, value: remedies },
     skin === null ? null : { key: rows.skin, value: skin },
   ].filter((line) => line !== null);
   return { title: copy.fromClient, meta: dayMonth(todayInIndia(new Date(profile.recorded_at))), lines };

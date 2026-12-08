@@ -1250,6 +1250,7 @@ export const profile = localised({
     colour: "Colour",
     fixing: "Fixing",
     scalp: "Scalp",
+    skin: "Skin and allergies",
     size: (width: number, length: number) => `${String(width)} × ${String(length)} in`,
     shade: (colour: string, grey: number | null) => (grey === null ? colour : `${colour} · ${String(grey)}% grey`),
   },

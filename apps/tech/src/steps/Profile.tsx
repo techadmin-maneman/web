@@ -25,9 +25,11 @@ import {
   COLOURS,
   DENSITIES,
   FIRST_TRANSPLANT_YEAR,
+  fitFilledIn,
   fitFormOf,
   fitOf,
   GREY_PERCENT,
+  historyFilledIn,
   historyFormOf,
   historyOf,
   MEASUREMENTS,
@@ -288,6 +290,32 @@ function HistoryFields({
   );
 }
 
+/**
+ * What the step's pages hold: what was typed before the app closed, else the client's profile. A version read since it
+ * was begun, as the client's own answers are when the phone had no signal, fills in what is still blank.
+ */
+function useTyped(job: Job, kept: Draft | null, start: { fit: FitSpec | null; history: History | null }) {
+  const latest = job.profile?.id ?? null;
+  const [page, setPage] = useState<Page>(() => pageOf(kept));
+  const [fit, setFit] = useState<FitForm>(() => kept?.fit ?? fitFormOf(start.fit));
+  const [history, setHistory] = useState<HistoryForm>(() => kept?.history ?? historyFormOf(start.history));
+  const [begunFrom, setBegunFrom] = useState(kept?.based_on === undefined ? latest : kept.based_on);
+  if (begunFrom !== latest) {
+    setBegunFrom(latest);
+    setFit(fitFilledIn(fit, job.profile?.fit ?? null));
+    setHistory(historyFilledIn(history, job.profile?.history ?? null));
+  }
+
+  // Kept as typed: a full phone loses the draft, never the step.
+  useEffect(() => {
+    put("device", { key: "profile_draft", job_id: job.id, page, fit, history, based_on: begunFrom }).catch(
+      () => undefined,
+    );
+  }, [job.id, page, fit, history, begunFrom]);
+
+  return { page, setPage, fit, setFit, history, setHistory };
+}
+
 /** The step once the job is in hand: each page starts from the client's profile, so they are made with it. */
 function ProfileForm({
   job,
@@ -304,17 +332,9 @@ function ProfileForm({
   onBack: () => void;
 }) {
   const start = startingPoint(job, refused);
-  const kept = refused === null ? draft : null;
+  const typed = useTyped(job, refused === null ? draft : null, start);
+  const { page, setPage, fit, setFit, history, setHistory } = typed;
   const thisYear = Number(todayInIndia().slice(0, 4));
-  const [page, setPage] = useState<Page>(() => pageOf(kept));
-  const [fit, setFit] = useState<FitForm>(() => kept?.fit ?? fitFormOf(start.fit));
-  const [history, setHistory] = useState<HistoryForm>(() => kept?.history ?? historyFormOf(start.history));
-
-  // Kept as typed: a full phone loses the draft, never the step.
-  useEffect(() => {
-    put("device", { key: "profile_draft", job_id: job.id, page, fit, history }).catch(() => undefined);
-  }, [job.id, page, fit, history]);
-
   const spec = fitOf(fit);
   const said = historyOf(history, thisYear);
   const staged = fit.choices.norwood_stage !== null;

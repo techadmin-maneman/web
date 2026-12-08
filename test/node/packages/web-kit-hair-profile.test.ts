@@ -8,8 +8,10 @@ import {
   choicesWith,
   COLOURS,
   figureOf,
+  fitFilledIn,
   fitFormOf,
   fitOf,
+  historyFilledIn,
   historyOf,
   MEASUREMENTS,
   refusedFigures,
@@ -45,6 +47,31 @@ describe("the profile form", () => {
   // The chips ran #1 … #8, #1B, as an object's integer-like keys come first.
   it("offers the colours in the suppliers' order, #1B after #1", () => {
     expect(COLOURS.slice(0, 3)).toEqual(["1", "1B", "2"]);
+  });
+
+  // The client's answers, read once the technician had begun.
+  it("fills in what is blank from a profile, and nothing else", () => {
+    const form = fitFormOf(null);
+    const begun = {
+      choices: { ...form.choices, colour: "2" as const },
+      figures: { ...form.figures, base_width_in: "8" },
+    };
+    const read = fitOf({ ...form, choices: { ...form.choices, norwood_stage: "V", colour: "1B" } });
+    expect(fitFilledIn(begun, read)).toEqual({
+      choices: { ...form.choices, norwood_stage: "V", colour: "2" },
+      figures: begun.figures,
+    });
+    expect(fitFilledIn(begun, null)).toEqual(begun);
+
+    const answered = { remedies: ["none" as const], transplant_year: null, skin_and_allergies: "Dry" };
+    const blank = { remedies: [], year: "", skin: "" };
+    expect(historyFilledIn(blank, answered)).toEqual({ remedies: ["none"], year: "", skin: "Dry" });
+    expect(historyFilledIn({ ...blank, remedies: ["minoxidil"] }, answered)).toEqual({
+      remedies: ["minoxidil"],
+      year: "",
+      skin: "Dry",
+    });
+    expect(historyFilledIn(blank, null)).toEqual(blank);
   });
 
   it("takes none of the remedies alone", () => {

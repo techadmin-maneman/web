@@ -202,6 +202,37 @@ test.describe("the client’s hair profile", () => {
     });
   });
 
+  // The phone opens a step on the card it kept, which may have been read before the client answered.
+  test("fills in what is still blank from answers read once the step was begun", async ({ page }) => {
+    const fake = await atTheProfile(page);
+    await page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in }).fill("8");
+    const stage = page.getByRole("radio", { name: techCopy.profile.stages.V, exact: true });
+    await expect(stage).not.toBeChecked();
+    await expect.poll(() => deviceRecordOnPhone(page, "profile_draft")).toContain('"base_width_in":"8"');
+
+    // Read as the step stands open.
+    fake.profile = { ...ANSWERS, fit: { ...ANSWERS.fit, norwood_stage: null } };
+    fake.slowCardMs = 1500;
+    await page.reload();
+    await expect(page.getByText(techCopy.profile.newClient, { exact: true })).toBeVisible();
+    await expect(page.getByText(techCopy.profile.fromClient, { exact: true })).toBeVisible();
+    await expect(stage).not.toBeChecked();
+
+    // And read before it is opened again.
+    fake.slowCardMs = 0;
+    fake.profile = { ...ANSWERS, id: "d0000000-0000-4000-8000-000000000003" };
+    await page.reload();
+    await expect(stage).toBeChecked();
+    await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in })).toHaveValue("8");
+    for (let pages = 0; pages < 3; pages += 1) await next(page).click();
+    await expect.poll(() => writesTo(fake, "profile").length).toBe(1);
+    expect(writesTo(fake, "profile")[0]?.body).toMatchObject({
+      fit: { norwood_stage: "V", base_width_in: 8 },
+      history: ANSWERS.history,
+      based_on: fake.profile.id,
+    });
+  });
+
   test("puts the profile’s hair system, colour, adhesive and scalp on the card’s hair profile", async ({ page }) => {
     const fake = await fakeTech(page);
     fake.profile = ROHITS_PROFILE;
