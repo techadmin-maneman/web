@@ -264,7 +264,7 @@ export const api = {
     }),
 };
 
-/** A visit's tax invoice, as a PDF the browser opens itself. */
+/** A visit's tax invoice, as a PDF. */
 export const documentUrl = (id: string) => `/api/documents/${id}`;
 export const receiptUrl = (paymentId: string) => `/api/payments/${paymentId}/receipt`;
 

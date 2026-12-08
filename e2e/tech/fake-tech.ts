@@ -654,6 +654,20 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
         };
         return reply(route, 200, fake.fitApproval);
       }
+      // The client asked to sign the fit off (docs/decisions/0254-client-signs-off-the-fit.md): the test answers for them.
+      if (path.endsWith("/sign-off-request")) {
+        fake.signOff = {
+          state: "asked",
+          checks: null,
+          flag_text: null,
+          declined_reason: null,
+          asked_at: new Date().toISOString(),
+          asks: (fake.signOff?.asks ?? 0) + 1,
+          signed_at: null,
+          guarantee_days: null,
+        };
+        return reply(route, 200, fake.signOff);
+      }
       if (path.endsWith("/fit-approval/check")) {
         return fake.fitApproval === null ? refuse(route, 404, "not_found") : reply(route, 200, fake.fitApproval);
       }

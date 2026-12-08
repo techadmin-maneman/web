@@ -18,6 +18,8 @@ export type Refused = Extract<Answer<unknown>, { readonly ok: false }>;
 export type Verdict =
   /** No signal, or none usable: everything still waiting stays waiting. */
   | { readonly kind: "retry_later" }
+  /** A photograph that would not go up, though its link came: this job waits for the next round, and the others go on. */
+  | { readonly kind: "not_up" }
   /** The API failed it at its end, a 5xx or a 429: this job waits a while, and the others go on. */
   | { readonly kind: "failed_there"; readonly answer: Refused }
   | { readonly kind: "signed_out" }
@@ -47,4 +49,10 @@ export function classify(answer: Refused): Verdict {
   }
   if (answer.status === 404) return { kind: "superseded", note: "not_found", fields: [], moved: null };
   return { kind: "refused", note: answer.code, fields: answer.fields, answer };
+}
+
+/** The same of a photograph's own upload, which fails for want of signal where a smaller call would not. */
+export function classifyUpload(answer: Refused): Verdict {
+  const verdict = classify(answer);
+  return verdict.kind === "retry_later" ? { kind: "not_up" } : verdict;
 }

@@ -20,10 +20,10 @@ import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { dayMonth, hourInIndia, monthInIndia, shortDate, todayInIndia, weekdayName } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { documentUrl, type Me, type OneVisitPrice, type VisitSummary } from "../api.ts";
-import { BOOKING_URL, home, messages, ONE_VISIT, VISIT_TYPES, visits, windowText } from "../content.ts";
+import type { Me, OneVisitPrice, VisitSummary } from "../api.ts";
+import { BOOKING_URL, home, messages, ONE_VISIT, VISIT_TYPES, windowText } from "../content.ts";
 import { apiNow } from "@maneman/web-kit/clock";
-import { bookingName, oneVisitOf, visitName } from "../lib/visit.ts";
+import { bookingName, oneVisitOf } from "../lib/visit.ts";
 import { useSession } from "../session.ts";
 import { AppLink, Shell } from "../frame/Shell.tsx";
 import { nextVisitWords, replacementLine } from "./next-visit-words.ts";
@@ -41,6 +41,7 @@ import {
 } from "./VisitCard.tsx";
 import { ProposedMove } from "./ProposedMove.tsx";
 import { CustomOrderCard } from "./CustomOrderCard.tsx";
+import { InvoiceLine } from "./InvoiceLine.tsx";
 import { HeldBookingCard } from "./HeldBookingCard.tsx";
 import { RemakeCard } from "./RemakeCard.tsx";
 import { Missed, PaymentOwed } from "./HomeNotes.tsx";
@@ -376,24 +377,6 @@ function ReplacementPrompt({ prompt }: { prompt: PromptOf<"replacement_due"> }) 
         <Involves />
       </div>
     </div>
-  );
-}
-
-/** An invoice just issued, as a row that opens it: beneath the prompt, or the only one. */
-function InvoiceLine({ invoice }: { invoice: NonNullable<Me["invoice"]> }) {
-  const copy = home.prompt;
-  const meta = copy.invoiceFor(visitName(invoice.type), shortDate(invoice.date));
-  return (
-    <ListRows>
-      <ListRow
-        icon={CLIENT_ICONS.receipt}
-        title={copy.invoiceReady}
-        meta={meta}
-        href={documentUrl(invoice.visit_id)}
-        label={`${copy.invoiceReady}, ${meta}, ${visits.detail.invoice.newTab}`}
-        chevron
-      />
-    </ListRows>
   );
 }
 

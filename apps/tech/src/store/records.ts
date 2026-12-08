@@ -72,7 +72,10 @@ interface FrameParts {
   readonly frame: Blob;
   /** Its thumbnail, for the client app's rows; missing from a frame kept before the phone made them. */
   readonly small?: Blob;
-  /** The take the API answered once the photograph was up; only its thumbnail is still to go. */
+  /**
+   * The take the API answered once the photograph was up: the door's, or a set's from an earlier build, whose thumbnail
+   * alone is still to go.
+   */
   readonly take?: string;
   /** True once the API refused the file itself. The angle is taken again, which replaces this frame. */
   readonly refused?: true;

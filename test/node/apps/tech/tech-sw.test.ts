@@ -31,6 +31,10 @@ describe("what the service worker answers", () => {
     expect(answerFor({ method: "PUT", mode: "cors", url: `${ORIGIN}/api/tech/photos/t` }, ORIGIN)).toBeNull();
   });
 
+  it("leaves a payslip opened as a page to the network, never answered with the app", () => {
+    expect(answerFor(get("/api/tech/payslips/pdf?slip=a", "navigate"), ORIGIN)).toBeNull();
+  });
+
   it("never touches a write, or another host’s request", () => {
     expect(answerFor({ method: "POST", mode: "cors", url: `${ORIGIN}/api/tech/jobs/a/start` }, ORIGIN)).toBeNull();
     expect(answerFor(get("/", "navigate"), "https://maneman.in")).toBeNull();

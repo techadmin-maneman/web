@@ -2,3 +2,4 @@
 
 export { refundDestination } from "./entry.ts";
 export { OpenDocument } from "./OpenDocument.tsx";
+export { useOpenDocument } from "./useOpenDocument.ts";

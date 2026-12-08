@@ -87,4 +87,14 @@ describe("whether anything answered", () => {
     stop();
     expect(heard).toEqual([false]);
   });
+
+  it("is not said by a photograph that did not go up, which a weak signal can leave behind", async () => {
+    const { heard, stop } = listen();
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Load failed")));
+    expect(await api.upload("/api/tech/photos/t", new Blob(["front"]))).toMatchObject({ ok: false, code: "offline" });
+    await api.uploadThumbnail("/api/tech/photos/t/small", "t", new Blob(["small"]));
+    await api.uploadDoor("/api/tech/door-photos/t", new Blob(["door"]));
+    stop();
+    expect(heard).toEqual([]);
+  });
 });
