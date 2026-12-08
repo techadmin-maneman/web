@@ -40,7 +40,7 @@ test.describe("chrome", () => {
   for (const [screen, expected] of Object.entries(SCREENS) as [Screen, (typeof SCREENS)[Screen]][]) {
     test(`${screen}: "${expected.label}" and ${String(expected.steps)} of 3 steps reached`, async ({ page }) => {
       await open(page, screen);
-      await expect(page.getByText(expected.label, { exact: true })).toBeVisible();
+      await expect(page.locator("main").getByText(expected.label, { exact: true })).toBeVisible();
       await expect.poll(() => reached(page)).toBe(expected.steps);
     });
   }
