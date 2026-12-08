@@ -98,6 +98,12 @@ const { rows, look = "others", ruled = look === "guides" } = Astro.props;
     flex-shrink: 0;
     color: var(--site-chevron);
   }
+  /* Level with the name, however many lines its summary takes. */
+  .guides .chevron {
+    align-items: center;
+    height: 1lh;
+    font-size: var(--site-fs-guide-title);
+  }
   @media (hover: hover) {
     .row:hover .name {
       text-decoration-line: underline;
