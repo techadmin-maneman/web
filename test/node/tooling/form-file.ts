@@ -84,7 +84,14 @@ export function isOneWhatsAppTakes(form: Form, screens: readonly string[]): void
     }
   });
 
-  it("reads only what it has: what a screen is given, and the fields filled in by then", () => {
+  it("leaves no line's last word to wrap alone", () => {
+    for (const { part } of partsOf(form)) {
+      const words = typeof part.text === "string" ? part.text : "";
+      expect(words).not.toMatch(/ \S+$/);
+    }
+  });
+
+  it("reads only what it has: what a screen is given, and the form's own fields", () => {
     for (const { screen, part } of partsOf(form)) {
       for (const path of readsOf(part)) {
         const [from = "", ...rest] = path.split(".");

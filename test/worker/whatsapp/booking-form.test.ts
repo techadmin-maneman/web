@@ -92,6 +92,33 @@ describe("the form's pincode", () => {
     },
   );
 
+  it("keeps the visit picked by someone who comes back to it", async () => {
+    const { data } = await pressed("area", { ...AREA, plan: "one_visit", date: "2026-09-24" });
+    expect(data.plan).toBe("one_visit");
+    expect(data.times).toContainEqual({ id: "11:30", title: "11:30 am" });
+    expect(data).not.toHaveProperty("error_message");
+  });
+
+  it("says so where the visit picked cannot be booked at the pincode they come back to change", async () => {
+    expect((await pressed("area", { ...AREA, date: "2026-12-25" })).data).toMatchObject({
+      times: FULL_DAY,
+      error_message: "That day isn’t available. Pick another.",
+    });
+    await env.DB.prepare("UPDATE technicians SET fits_trained = 0").run();
+    const picked = { plan: "one_visit", date: "2026-09-24" };
+    expect((await pressed("area", { ...AREA, ...picked })).data).toMatchObject({
+      plan: "consultation",
+      error_message: "That’s fully booked for the next two weeks.",
+    });
+  });
+
+  it.each([[""], [null], ["${screen.VISIT.form.date}"]])("picks no visit where none was picked (%j)", async (none) => {
+    const { screen, data } = await pressed("area", { ...AREA, plan: none, date: none });
+    expect(screen).toBe("VISIT");
+    expect(data).toMatchObject({ plan: "consultation", times: [{ id: "none", title: "Pick a date" }] });
+    expect(data).not.toHaveProperty("error_message");
+  });
+
   it("is read where WhatsApp sends it as a number", async () => {
     expect((await pressed("area", { ...AREA, pincode: 122018 })).screen).toBe("VISIT");
   });
@@ -216,6 +243,17 @@ describe("the form's visit", () => {
   it("goes on to the address, with the name filled in where we know one", async () => {
     expect(await pressed("visit", VISIT)).toEqual({ screen: "ADDRESS", data: { name: "Karan Bhatia" } });
     expect(await pressed("visit", { ...VISIT, name: "" })).toEqual({ screen: "ADDRESS", data: {} });
+  });
+
+  it.each([
+    ["Karan Bhatia", "Karan Kumar Bhatia"],
+    ["", "Amit Verma"],
+  ])("keeps the name typed by someone who comes back to change the visit (WhatsApp's: %j)", async (name, typed) => {
+    expect(await pressed("visit", { ...VISIT, name, typed })).toEqual({ screen: "ADDRESS", data: { name: typed } });
+  });
+
+  it.each([[""], [null], ["R2D2"]])("fills in WhatsApp's name where none was typed (%j)", async (typed) => {
+    expect(await pressed("visit", { ...VISIT, typed })).toEqual({ screen: "ADDRESS", data: { name: "Karan Bhatia" } });
   });
 
   it.each([

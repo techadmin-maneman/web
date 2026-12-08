@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { bookingForm } from "../../../scripts/lib/booking-form.ts";
 import { BOOKING_SCREENS, FORM_WORDS } from "../../../src/config/whatsapp-forms.ts";
 import { Asked } from "../../../src/domain/whatsapp/booking-form.ts";
+import { withError } from "../../../src/domain/whatsapp/form-answer.ts";
 import { planChoices, timeChoices, whenWords } from "../../../src/policy/booking-form.ts";
 import { PLANS } from "../../../src/policy/one-visit.ts";
 import { formOf, isOneWhatsAppTakes, LONGEST_REFUSAL, sendsWhatIsRead, sentBy, shapeOf } from "./form-file.ts";
@@ -47,6 +48,11 @@ describe.each(["en", "hi"] as const)("the booking form WhatsApp is given (%s)", 
     });
     expect(sentBy(form).every(({ name }) => name === "data_exchange")).toBe(true);
   });
+});
+
+it("keeps a refusal's last word with the one before", () => {
+  const { data } = withError({ screen: "VISIT", data: {} }, FORM_WORDS.en.visit.taken);
+  expect(data).toEqual({ error_message: "That time isn’t available. Pick another." });
 });
 
 it("is the same form in both languages, but for its words", () => {

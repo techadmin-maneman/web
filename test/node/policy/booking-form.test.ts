@@ -40,6 +40,8 @@ describe("a day and a time in Hindi", () => {
 });
 
 describe("what the form says of a visit", () => {
+  const NB = " ";
+
   it("says when the technician comes", () => {
     const visit = { date: "2026-12-10", time: "11:30" };
     expect(whenWords(visit, 30, "en")).toBe("Thu 10 Dec, 11:30 am–12 noon");
@@ -59,9 +61,9 @@ describe("what the form says of a visit", () => {
   });
 
   it("names a place we do not come to, where it has a name", () => {
-    expect(notThereWords("Faridabad", "en")).toBe("We’re not in Faridabad yet");
-    expect(notThereWords("Faridabad", "hi")).toBe("हम अभी फ़रीदाबाद में नहीं हैं");
-    expect(notThereWords(null, "en")).toBe("We’re not there yet");
+    expect(notThereWords("Faridabad", "en")).toBe(`We’re not in Faridabad${NB}yet`);
+    expect(notThereWords("Faridabad", "hi")).toBe(`हम अभी फ़रीदाबाद में नहीं${NB}हैं`);
+    expect(notThereWords(null, "en")).toBe(`We’re not there${NB}yet`);
     expect(placeWords("Jaipur", "hi")).toBe("Jaipur");
   });
 
@@ -69,17 +71,20 @@ describe("what the form says of a visit", () => {
     expect(planChoices(["consultation"], "en", true)).toEqual([
       { id: "consultation", title: "Consultation · 60 minutes" },
     ]);
+    expect(planChoices(["one_visit"], "en", true)).toMatchObject([
+      { description: `Pay in the app before your fit. Decide against it and pay${NB}nothing.` },
+    ]);
     expect(planWords("one_visit", "hi")).toEqual({ visit: "कंसल्टेशन और फ़िट", book: "कंसल्टेशन और फ़िट बुक करें" });
   });
 
   it("says why a number we know books nothing", () => {
     const visit = { date: "2026-12-10", startsAt: new Date("2026-12-10T06:00:00.000Z") };
     expect(notBookedWords("consultation_exists", visit, 30, "en")).toBe(
-      "You’re already booked: Thu 10 Dec, 11:30 am–12 noon. We haven’t booked another.",
+      "You’re already booked: Thu 10 Dec, 11:30 am–12 noon.",
     );
     // A booking from before bookings kept their start.
     expect(notBookedWords("consultation_exists", { ...visit, startsAt: null }, 30, "hi")).toBe(
-      "आपकी बुकिंग पहले से है: गुरु 10 दिसंबर। हमने दूसरी बुकिंग नहीं की।",
+      "आपकी बुकिंग पहले से है: गुरु 10 दिसंबर।",
     );
     expect(notBookedWords("book_in_app", null, 30, "hi")).toBe(
       "इस नंबर पर Mane Man अकाउंट है, इसलिए इसकी विज़िट ऐप से बुक होती है।",

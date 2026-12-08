@@ -43,14 +43,12 @@ const line = (caption: string, body: string): Part[] => [
   { type: "TextBody", text: body },
 ];
 
+/** What is picked on the visit's screen, as the others read it. */
+const PICKED = { plan: "${screen.VISIT.form.plan}", date: "${screen.VISIT.form.date}" };
+
 /** What every press after the first screen sends of the ones before it. */
 const AREA = { pincode: "${screen.AREA.form.pincode}" };
-const VISIT = {
-  ...AREA,
-  plan: "${screen.VISIT.form.plan}",
-  date: "${screen.VISIT.form.date}",
-  time: "${screen.VISIT.form.time}",
-};
+const VISIT = { ...AREA, ...PICKED, time: "${screen.VISIT.form.time}" };
 const ADDRESS = ["name", "flat", "building", "locality", "landmark"] as const;
 const addressOn = (from: string): Part => Object.fromEntries(ADDRESS.map((field) => [field, `\${${from}.${field}}`]));
 
@@ -68,7 +66,8 @@ const areaScreen = ({ area }: Words): Part =>
       "max-chars": 6,
       required: true,
     },
-    button(area.check, sends("area", { pincode: "${form.pincode}", name: "${data.name}" })),
+    // Someone back from the next screen has picked a visit there already.
+    button(area.check, sends("area", { pincode: "${form.pincode}", name: "${data.name}", ...PICKED })),
   ]);
 
 const offScreen = ({ area, off, address }: Words): Part =>
@@ -125,7 +124,8 @@ const visitScreen = ({ visit, next }: Words): Part =>
         "on-select-action": sends("date", CHOSEN),
       },
       { type: "Dropdown", name: "time", label: visit.time, "data-source": "${data.times}", required: true },
-      button(next, sends("visit", { ...CHOSEN, time: "${form.time}" })),
+      // Someone back from the next screen may have typed their name there already.
+      button(next, sends("visit", { ...CHOSEN, time: "${form.time}", typed: "${screen.ADDRESS.form.name}" })),
     ],
   );
 
