@@ -34,7 +34,7 @@ The same day they also ruled that a free visit must say so. `document_id` was nu
 | -------------------------------------------- | ----------------------------------------------------------------- |
 | `document_id` set                            | Tax invoice, a link that opens the PDF in a new tab               |
 | `document_id` null, `invoice_expected` true  | "The invoice is still generating. Usually ready within the hour." |
-| `document_id` null, `invoice_expected` false | "No charge for this visit, so there is no invoice."               |
+| `document_id` null, `invoice_expected` false | "No charge."                                                      |
 
 `invoice_expected` is new on `VisitDetail`, rather than a third meaning for `document_id`. The API works it out from the price book and the visit's type: a visit is billed when its type costs something on the day it happened, which is the same fact that makes FSM raise an invoice at all (ADR 0055, "A work order with nothing on it is not billed"). **The app never infers it from a price it happens to be showing**, and if the owner ever prices a consultation, the app follows the price book with no change here. A visit whose service item is none of ours is unpriced here and counts as billed: FSM knows its total, we do not. A visit FSM has not completed is not billed yet, and its screen says nothing about an invoice at all.
 
