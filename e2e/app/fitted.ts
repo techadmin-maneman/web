@@ -24,6 +24,7 @@ import { execFile } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import sharp from "sharp";
 import { indiaDate } from "../../src/lib/india-time.ts";
@@ -59,7 +60,22 @@ export interface Fitted {
   readonly piece: { readonly code: string; readonly due: string };
 }
 
-export const wrangler = (...args: string[]) => run(process.execPath, [WRANGLER, ...args], { cwd: resolve(".") });
+/** How many times wrangler is run before a busy local database fails the seed, and the wait between, in milliseconds. */
+const TRIES = 5;
+const WAIT_MS = 1000;
+
+/** Runs wrangler, again where mm-api or another seed is writing to the local database at that moment. */
+export async function wrangler(...args: string[]): Promise<void> {
+  for (let tried = 1; ; tried += 1) {
+    try {
+      await run(process.execPath, [WRANGLER, ...args], { cwd: resolve(".") });
+      return;
+    } catch (error) {
+      if (tried === TRIES || !String(error).includes("SQLITE_BUSY")) throw error;
+      await sleep(WAIT_MS);
+    }
+  }
+}
 
 /** Where the global setup leaves the client for the tests. */
 const HANDOVER = "MM_E2E_FITTED";
