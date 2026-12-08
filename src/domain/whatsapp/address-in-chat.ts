@@ -36,9 +36,9 @@ export async function askForBuilding(
   if (chat === null) return;
   const address = await currentAddress(db, chat.person_id);
   if (address === null || address.pinned) return;
-  const { text, open } = FORM_WORDS[chat.language].noPlace;
+  const { text, find } = FORM_WORDS[chat.language].noPlace;
   const url = `${CLIENT_ORIGIN[environment]}/profile/address`;
-  const result = await messaging.buttons(chat.mobile_e164, { text, buttons: { kind: "link", title: open, url } });
+  const result = await messaging.buttons(chat.mobile_e164, { text, buttons: { kind: "link", title: find, url } });
   if (!result.ok) log.warn("building_not_asked_for", { detail: result.detail });
   await keepAutoReply(db, { conversationId: chat.id, text, result, at: now, menu: "building" });
 }

@@ -40,8 +40,8 @@ const BOOKED = {
 };
 
 const ASKED = {
-  text: "We couldn’t place your address on the map.\nSearch for your building in the app, so your technician can find you.",
-  buttons: { kind: "link", title: "Open the app", url: "http://app.localhost:4322/profile/address" },
+  text: "We couldn’t place your address on the map.\nSearch for your building or society in the app, so your technician can find you.",
+  buttons: { kind: "link", title: "Find your building", url: "http://app.localhost:4322/profile/address" },
 };
 
 const CHAT = "11111111-1111-4111-8111-111111111111";
@@ -145,8 +145,8 @@ describe("the building, asked for in the chat", () => {
     await wrote("hi");
     await book({}, { language: "hi" });
     await confirm();
-    const { text, open } = FORM_WORDS.hi.noPlace;
-    expect(sent[1]).toEqual({ text, buttons: { ...ASKED.buttons, title: open } });
+    const { text, find } = FORM_WORDS.hi.noPlace;
+    expect(sent[1]).toEqual({ text, buttons: { ...ASKED.buttons, title: find } });
   });
 
   it("is asked for where the consultation and fit is booked", async () => {
@@ -168,7 +168,7 @@ describe("the building, asked for in the chat", () => {
   });
 
   it("fits on WhatsApp's button", () => {
-    for (const { noPlace } of Object.values(FORM_WORDS)) expect(noPlace.open.length).toBeLessThanOrEqual(20);
+    for (const { noPlace } of Object.values(FORM_WORDS)) expect(noPlace.find.length).toBeLessThanOrEqual(20);
   });
 });
 

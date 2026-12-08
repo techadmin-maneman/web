@@ -54154,7 +54154,7 @@ Request body:
         },
         "message": {
           "type": "string",
-          "description": "The automatic message's kind, as outbound_messages names it, or which of the WhatsApp menu's it was."
+          "description": "The automatic message's kind, as outbound_messages names it, or the thread's own name for one."
         },
         "state": {
           "type": "string"
