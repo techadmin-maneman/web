@@ -11,7 +11,7 @@ import { giveCarePerson } from "./care-people.ts";
 import { chatTakes, FROM_APP, pressLeaves } from "./chat-opened.ts";
 import { openReportsOf } from "./issue-log.ts";
 import type { ProblemCategory } from "../../policy/problems.ts";
-import { MENU_MESSAGES, MENU_PRESSES, type MenuMessage, type MenuPress } from "../../config/whatsapp-menu.ts";
+import { MENU_PRESSES, NAMED_MESSAGES, type MenuPress, type NamedMessage } from "../../config/whatsapp-menu.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 import { CLOSE_REASON_OF, type CloseReason } from "./replies.ts";
 
@@ -291,7 +291,7 @@ type ThreadItem =
   | {
       readonly kind: "auto";
       readonly at: string;
-      /** The message's kind, as outbound_messages names it, "visit_reminder", or which of the menu's it was. */
+      /** The message's kind, as outbound_messages names it, "visit_reminder", or the thread's own name for one. */
       readonly message: string;
       readonly state: string;
       readonly delivered_at: string | null;
@@ -301,27 +301,28 @@ type ThreadItem =
 /** What the client wrote, our reply or a note. */
 type SaidItem = Extract<ThreadItem, { kind: "in" | "out" | "note" }>;
 
-/** The WhatsApp menu's messages, as a thread names each. */
-const MENU_MESSAGE_KINDS: Readonly<Record<MenuMessage, string>> = {
+/** The messages a thread names rather than quotes, by the name it gives each. */
+const NAMED_MESSAGE_KINDS: Readonly<Record<NamedMessage, string>> = {
   language: "language_buttons",
   menu: "menu",
   book: "book_consultation",
   look: "see_your_new_look",
   talk: "talk_to_us",
+  building: "building_asked_for",
 };
 
-/** A chat message as its thread shows it: words, or the WhatsApp menu's message or button that `menu` says it was. */
+/** A chat message as its thread shows it: words, or the message or the WhatsApp menu's button that `menu` names. */
 function itemOf(message: Omit<SaidItem, "refusal"> & { failure: string | null; menu: string | null }): ThreadItem {
   const { failure, menu, ...item } = message;
   const button = MENU_PRESSES.find((each) => each === menu);
   if (item.kind === "in" && button !== undefined) return { kind: "press", at: item.at, button };
-  const sent = MENU_MESSAGES.find((each) => each === menu);
+  const sent = NAMED_MESSAGES.find((each) => each === menu);
   if (item.kind === "out" && sent !== undefined) {
     const { at, delivered_at, read_at } = item;
     return {
       kind: "auto",
       at,
-      message: MENU_MESSAGE_KINDS[sent],
+      message: NAMED_MESSAGE_KINDS[sent],
       state: item.delivery ?? "sent",
       delivered_at,
       read_at,

@@ -4,7 +4,7 @@
 
 import { renderMessage } from "../../config/message-templates.ts";
 import type { MessagingSettings } from "../../config/settings.ts";
-import { AFTER_HOURS_HINDI, type ChatLanguage, type MenuMessage } from "../../config/whatsapp-menu.ts";
+import { AFTER_HOURS_HINDI, type ChatLanguage, type NamedMessage } from "../../config/whatsapp-menu.ts";
 import { indiaTime } from "../../lib/india-time.ts";
 import { timeOfDay } from "../../lib/time-range.ts";
 import { careIsOn, clockOf, lastClosed, type CareHours } from "../../policy/care-hours.ts";
@@ -44,7 +44,7 @@ async function answerWords(
   return renderMessage(TEMPLATE, [backWords(at, hours), timeWords(hours.answered_by)], wording?.text) ?? "";
 }
 
-/** Keeps an automatic message of ours in its chat, sent or failed with why; `menu` says which of the menu's it was. */
+/** Keeps an automatic message of ours in its chat, sent or failed with why; `menu` names one the chat does not quote. */
 export async function keepAutoReply(
   db: D1Database,
   kept: {
@@ -52,7 +52,7 @@ export async function keepAutoReply(
     readonly text: string;
     readonly result: SendResult;
     readonly at: Date;
-    readonly menu?: MenuMessage;
+    readonly menu?: NamedMessage;
   },
 ): Promise<void> {
   const { conversationId, text, result } = kept;

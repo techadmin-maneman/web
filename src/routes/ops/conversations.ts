@@ -98,8 +98,7 @@ const ItemSchema = z
         kind: z.literal("auto"),
         at: z.iso.datetime(),
         message: z.string().openapi({
-          description:
-            "The automatic message's kind, as outbound_messages names it, or which of the WhatsApp menu's it was.",
+          description: "The automatic message's kind, as outbound_messages names it, or the thread's own name for one.",
         }),
         state: z.string(),
         delivered_at: z.union([z.iso.datetime(), z.null()]),

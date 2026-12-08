@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0385. 0090 and 0091 and 0356 and 0383 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0385. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -281,6 +281,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0376](0376-booking-inside-whatsapp.md) Booking inside WhatsApp
 - [0377](0377-messages-in-hindi.md) Messages in Hindi
 - [0381](0381-a-photo-sent-in-the-chat.md) A photo sent in the chat
+- [0383](0383-an-address-with-no-place-on-the-map.md) An address with no place on the map
 
 ### Referrals
 
@@ -792,11 +793,12 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0373](0373-the-hair-system-pages.md) | The hair systems' own pages | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0380](0380-the-ranges-cards-and-links.md) |
 | [0374](0374-the-consoles-phone-screens.md) | The console's phone screens | 2026-12-07 | accepted, on the owner's rulings of 7 December 2026 |  |
 | [0375](0375-the-whatsapp-menu.md) | The WhatsApp menu | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0376](0376-booking-inside-whatsapp.md), [0379](0379-the-try-on-inside-whatsapp.md) |
-| [0376](0376-booking-inside-whatsapp.md) | Booking inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0379](0379-the-try-on-inside-whatsapp.md), [0384](0384-the-questions-before-a-visit.md) |
+| [0376](0376-booking-inside-whatsapp.md) | Booking inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0379](0379-the-try-on-inside-whatsapp.md), [0383](0383-an-address-with-no-place-on-the-map.md), [0384](0384-the-questions-before-a-visit.md) |
 | [0377](0377-messages-in-hindi.md) | Messages in Hindi | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0378](0378-tools-and-kits.md) | Technicians' tools, their kits, and what they ask for | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0379](0379-the-try-on-inside-whatsapp.md) | The try-on inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0380](0380-the-ranges-cards-and-links.md) | The range's cards on the home page, and links to it | 2026-12-08 | accepted, on the owner's rulings of 6 and 8 December 2026 |  |
 | [0381](0381-a-photo-sent-in-the-chat.md) | A photo sent in the chat | 2026-12-08 | accepted, on the owner's ruling of 8 December 2026 |  |
 | [0382](0382-every-icon-lucides.md) | Every icon Lucide's | 2026-12-07 | accepted, on the owner's ruling of 7 December 2026, from a board of each icon beside Lucide's |  |
+| [0383](0383-an-address-with-no-place-on-the-map.md) | An address with no place on the map | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |
 | [0384](0384-the-questions-before-a-visit.md) | The questions before a visit | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |

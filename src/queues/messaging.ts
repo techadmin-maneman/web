@@ -43,6 +43,7 @@ import {
   composeReferralRejected,
 } from "../domain/referrals/referral-messages.ts";
 import { composeSiteNotice, isSiteNoticeKind } from "../domain/booking/site-notices.ts";
+import { askForBuilding } from "../domain/whatsapp/address-in-chat.ts";
 import { composeMessagesStopped, stopLink } from "../domain/messages/stop-messages.ts";
 import { composeCohortMessage } from "../domain/analytics/cohort-sends.ts";
 import { cohortMessageUsageEvent } from "../domain/attribution/usage-events.ts";
@@ -51,9 +52,10 @@ import { isMessageStale, VISIT_MESSAGE_KINDS, type VisitMessageKind } from "../d
 import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message-text.ts";
 import { composeTechnicianUpdate } from "../domain/messages/technician-updates.ts";
 import { resultContent } from "./result-message.ts";
+import { sendContent } from "./send-content.ts";
 import { composeMoveProposed } from "../domain/messages/move-proposal-text.ts";
 import { messageFailedKey } from "../policy/alerts.ts";
-import type { ButtonsMessage, SendResult } from "../providers/messaging/index.ts";
+import type { ButtonsMessage } from "../providers/messaging/index.ts";
 import { takesPaymentsOnline } from "../providers/payments/index.ts";
 import { scrubString, type Logger } from "../log.ts";
 import { MINUTE_MS } from "../lib/durations.ts";
@@ -384,6 +386,10 @@ export async function sendMessage({
   if (result.ok) {
     await markSent(db, row, { messageId, providerMessageId: result.providerMessageId, at: deps.now() });
     log.info("message_sent", { attempts: claim.attempts });
+    if (row.kind === "consultation_confirmation") {
+      const chat = { db, messaging: deps.messaging, environment: config.environment, log, now: deps.now() };
+      await askForBuilding(chat, row.subject_id);
+    }
     return {};
   }
 
@@ -438,38 +444,4 @@ async function keepQueued(db: D1Database, messageId: string, detail: string): Pr
     .prepare("UPDATE outbound_messages SET last_error = ?2, sending_at = NULL WHERE id = ?1")
     .bind(messageId, detail)
     .run();
-}
-
-/** The message with buttons, where there is one; null where there is none, or it was refused and the template goes. */
-async function sendInChat(
-  deps: Dependencies,
-  to: string,
-  { inChat }: Sendable,
-  picture: string | undefined,
-): Promise<SendResult | null> {
-  if (inChat === undefined || deps.messaging.buttons === undefined) return null;
-  const result = await deps.messaging.buttons(to, { ...inChat, ...(picture === undefined ? {} : { picture }) });
-  const refused = !result.ok && !result.transient && result.bridgeDown !== true && result.unconfirmed !== true;
-  return refused ? null : result;
-}
-
-/** The provider's answer. A throw, minting the image's link or sending, is a failure worth trying again. */
-async function sendContent(deps: Dependencies, to: string, content: Sendable): Promise<SendResult> {
-  try {
-    const media =
-      content.media === undefined ? undefined : { url: await content.media.url(), type: content.media.type };
-    const inChat = await sendInChat(deps, to, content, media?.url);
-    if (inChat !== null) return inChat;
-    return await deps.messaging.send({
-      to,
-      template: content.template,
-      params: content.params,
-      ...(content.language === undefined ? {} : { language: content.language }),
-      ...(media === undefined ? {} : { media }),
-      ...(content.stopLink === undefined ? {} : { stopLink: content.stopLink }),
-      ...(content.wording === undefined ? {} : { wording: content.wording }),
-    });
-  } catch (error) {
-    return { ok: false, transient: true, detail: `threw ${error instanceof Error ? error.name : "error"}` };
-  }
 }
