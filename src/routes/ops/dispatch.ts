@@ -10,6 +10,7 @@ import { z } from "@hono/zod-openapi";
 import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { isWithin, techniciansWithin } from "../../domain/clients/places.ts";
+import { driveRulesOf } from "../../domain/dispatch/day-drives.ts";
 import { BOARD_DAYS, boardVersion, dispatchBoard, visitDay } from "../../domain/dispatch/dispatch-board.ts";
 import { dispatchRoomFor } from "../../domain/dispatch/dispatch.ts";
 import { nearestKm } from "../../domain/dispatch/nearest.ts";
@@ -110,6 +111,12 @@ const BlockSchema = z
     draft: z.boolean().openapi({
       description:
         "Whether its technician is still a draft, which the evening's re-plan may change; fixed the evening before (ADR 0290).",
+    }),
+    drive_minutes: z.union([z.number().int(), z.null()]).openapi({
+      description:
+        "The drive to it by our estimate, as its technician's app gives it: from their visit before, or from home for " +
+        "the day's first. Null for the day's first where the technician's home has no pin, or they are outside the " +
+        "caller's cities.",
     }),
   })
   .strict()
@@ -273,9 +280,15 @@ export function registerOpsDispatch(app: App): void {
       routeReach(c),
       from === undefined && visit !== undefined ? visitDay(c.env.DB, visit) : null,
     ]);
-    const noticeHours = inputs.changeNoticeHours;
-    const start = from ?? visitsDay ?? indiaDate(now);
-    return c.json(await dispatchBoard(c.env.DB, { from: start, city: city ?? null, noticeHours, reach, now }), 200);
+    const board = await dispatchBoard(c.env.DB, {
+      from: from ?? visitsDay ?? indiaDate(now),
+      city: city ?? null,
+      noticeHours: inputs.changeNoticeHours,
+      reach,
+      now,
+      driveRules: driveRulesOf(inputs),
+    });
+    return c.json(board, 200);
   });
 
   app.openapi(versionRoute, async (c) => c.json({ version: await boardVersion(c.env.DB) }, 200));

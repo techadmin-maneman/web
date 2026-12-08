@@ -88,6 +88,17 @@ describe("the day's jobs", () => {
     expect(job?.leave_by).toBe(new Date(Date.parse("2026-09-21T07:30:00.000Z") - drive * 60_000).toISOString());
   });
 
+  it("keeps the drive to a job already closed, with no time to leave for it", async () => {
+    await env.DB.prepare("UPDATE technicians SET home_lat = ?2, home_lng = ?3 WHERE id = ?1")
+      .bind(IMRAN, ADDRESS.lat, ADDRESS.lng - 0.025)
+      .run();
+    await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(TODAY_JOB).run();
+    const { jobs } = await (await get("/api/tech/jobs")).json<{ jobs: Record<string, unknown>[] }>();
+
+    expect(jobs[0]).toMatchObject({ id: TODAY_JOB, status: "completed", leave_by: null });
+    expect(jobs[0]?.drive_minutes).toBeGreaterThan(0);
+  });
+
   it("gives a job still locked its drive in minutes but no km, which would sharpen where home is", async () => {
     await env.DB.prepare("UPDATE technicians SET home_lat = ?2, home_lng = ?3 WHERE id = ?1")
       .bind(IMRAN, ADDRESS.lat, ADDRESS.lng - 0.025)

@@ -1,6 +1,6 @@
 // A technician's day on a phone (./PhoneDay.tsx, ./PhoneWeek.tsx): any leave, then a row for each visit, when it starts
-// and whom it is for over what it is, and how it stands where that says more than booked; then the visits a proposed
-// move would bring, as a desk draws them. A row opens the drawer its visit opens on a desk.
+// and whom it is for over what it is and the drive to it, and how it stands where that says more than booked; then the
+// visits a proposed move would bring, as a desk draws them. A row opens the drawer its visit opens on a desk.
 
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -38,6 +38,10 @@ export const titleOf = (time: string, client: string | null): ReactNode =>
   );
 
 const whatOf = (block: Block): string => dotted(kindOf(block), block.sector === null ? null : areaWhole(block.sector));
+
+/** The drive to a visit, "24 min drive", kept whole so a narrow row wraps before it. */
+const driveOf = ({ drive_minutes: minutes }: Block): string | null =>
+  minutes === null ? null : dispatch.day.drive(minutes).replaceAll(" ", " ");
 
 interface State {
   readonly words: string;
@@ -87,7 +91,7 @@ function VisitRows(
           <ListRow
             key={block.appointment_id}
             title={titleOf(indiaClock(block.starts_at), block.client)}
-            meta={whatOf(block)}
+            meta={dotted(whatOf(block), driveOf(block))}
             end={state?.words}
             endTone={state?.tone}
             rule={ruleOf(state, found?.(block) === true)}

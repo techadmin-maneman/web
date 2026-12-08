@@ -31,6 +31,7 @@ import { creditSpentOn } from "../../../src/domain/visits/visit-facts.ts";
 import { missedDayOver } from "../../../src/domain/visits/visit-begun.ts";
 import { wroteSince } from "../../../src/domain/care/chat-opened.ts";
 import { visitCity } from "../../../src/domain/clients/places.ts";
+import { addressThen } from "../../../src/domain/dispatch/day-drives.ts";
 import { tierOf } from "../../../src/config/visit-types.ts";
 import { indiaDateSql } from "../../../src/lib/india-time.ts";
 
@@ -284,6 +285,7 @@ const collapsed = (text: string): string => text.replace(/\s+/g, " ");
 
 /** The SQL fragments the queries share, written out as each call site's arguments ask. */
 const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
+  addressThen,
   bookedAhead: STATUSES.bookedAhead,
   creditSpentOn,
   graceEnds,

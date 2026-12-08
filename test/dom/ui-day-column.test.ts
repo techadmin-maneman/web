@@ -77,6 +77,15 @@ describe("a day down the hours", () => {
     expect(rowsOf(none, "Drive")).toBeNull();
   });
 
+  it("draws a drive longer than the time since the visit before from that visit's end, and the visit whole", () => {
+    // An hour's drive to the visit at 10:30, whose visit before started at 9:45.
+    const drive: DayBlock = { key: "drive", start: 9 * 60 + 30, minutes: 60, look: "drive", title: "Drive" };
+    const markup = draw([visit("a", 9 * 60 + 45, 30), drive, visit("b", 10 * 60 + 30, 60)]);
+    expect(rowsOf(markup, "Visit a")).toBe(6);
+    expect(rowsOf(markup, "Drive")).toBe(3);
+    expect(rowsOf(markup, "Visit b")).toBe(12);
+  });
+
   it("lists a block wholly inside the one before in that one's cell, so it is never undrawn", () => {
     const markup = draw([visit("a", 10 * 60, 90), visit("b", 10 * 60 + 30, 30)]);
     expect(rowsOf(markup, "Visit a")).toBe(18);

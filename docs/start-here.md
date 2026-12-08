@@ -70,7 +70,7 @@ this map, or when the map names something that no longer exists.
 
 ### Dispatch
 
-- **Database work** (`src/domain/dispatch/`): `dispatch`, `not-begun` (a visit not begun past its arrival window, on Tasks and in alerts), `move-proposals`, `reschedule-requests` (a technician's ask that ops move a visit), `dispatch-board`, `dispatch-landing`, `dispatch-utilisation`, `unassigned`, `technicians`, `technician-fit`, `technician-roster`,
+- **Database work** (`src/domain/dispatch/`): `dispatch`, `not-begun` (a visit not begun past its arrival window, on Tasks and in alerts), `move-proposals`, `reschedule-requests` (a technician's ask that ops move a visit), `dispatch-board`, `board-drives` (the drive to each visit on the board), `day-drives` (what those and the technician's own drives are worked out from), `dispatch-landing`, `dispatch-utilisation`, `unassigned`, `technicians`, `technician-fit`, `technician-roster`,
   `technician-work`, `technician-days` (a technician's own week and home), `leave`, `leave-requests` (a technician's
   ask for leave, decided on Tasks), `blackouts`, `day-route`, `nearest`
 - **Rules** (`src/policy/`): `dispatch`, `technician-work`, `start-times`, `drive-estimate`, `reach` (how far a technician goes from home)
