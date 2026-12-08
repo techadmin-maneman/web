@@ -82,7 +82,10 @@ interface Block extends Visit {
   readonly proposal: BoardProposedMove | null;
   /** Its technician is a draft the evening's re-plan may change, fixed the evening before (ADR 0290). */
   readonly draft: boolean;
-  /** The drive to it by our estimate (./board-drives.ts); null for a day's first from a home with no pin. */
+  /**
+   * The drive to it by our estimate (./board-drives.ts); null for a day's first from a home with no pin, or of a
+   * technician outside the caller's cities.
+   */
   readonly drive_minutes: number | null;
 }
 

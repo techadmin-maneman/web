@@ -35271,7 +35271,7 @@ export interface components {
             begun: ("arrived" | "started" | "closed") | null;
             /** @description Whether its technician is still a draft, which the evening's re-plan may change; fixed the evening before (ADR 0290). */
             draft: boolean;
-            /** @description The drive to it by our estimate, as its technician's app gives it: from their visit before, or from home for the day's first. Null for the day's first where the technician's home has no pin. */
+            /** @description The drive to it by our estimate, as its technician's app gives it: from their visit before, or from home for the day's first. Null for the day's first where the technician's home has no pin, or they are outside the caller's cities. */
             drive_minutes: number | null;
         };
         DispatchClient: {

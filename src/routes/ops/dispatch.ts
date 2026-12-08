@@ -115,7 +115,8 @@ const BlockSchema = z
     drive_minutes: z.union([z.number().int(), z.null()]).openapi({
       description:
         "The drive to it by our estimate, as its technician's app gives it: from their visit before, or from home for " +
-        "the day's first. Null for the day's first where the technician's home has no pin.",
+        "the day's first. Null for the day's first where the technician's home has no pin, or they are outside the " +
+        "caller's cities.",
     }),
   })
   .strict()

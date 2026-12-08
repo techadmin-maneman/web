@@ -8977,7 +8977,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
           "type": "null"
         }
       ],
-      "description": "The drive to it by our estimate: from the job before, or from the technician's home for the day's first. Null for the day's first where the technician's home has no pin."
+      "description": "The drive to it by our estimate: from the job before, or from the technician's home for the day's first. Null for the day's first where the technician's home has no pin, and on a day gone by."
     },
     "drive_km": {
       "anyOf": [
@@ -9001,7 +9001,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
           "type": "null"
         }
       ],
-      "description": "When to leave for it, to start on time. Null for a job closed, and for the day's first where the technician's home has no pin."
+      "description": "When to leave for it, to start on time. Null for a job closed, and where drive_minutes is."
     }
   },
   "required": [

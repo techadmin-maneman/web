@@ -95,7 +95,7 @@ export interface DayJob extends JobSummary {
   readonly next: NextJob | null;
   /**
    * The drive to it, from the job before or from home for the day's first; null for the day's first where the
-   * technician's home has no pin.
+   * technician's home has no pin, and on a day gone by.
    */
   readonly drive_minutes: number | null;
   /** How far that drive goes by road, in km; null where it is not known from two pins. */
