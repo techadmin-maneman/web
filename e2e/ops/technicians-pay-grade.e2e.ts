@@ -98,6 +98,8 @@ test("keeps the roster's words to their columns on a tablet, a grade beneath the
   const row = (name: string) => page.getByRole("row").filter({ hasText: name });
   await expect(row("Imran Qureshi").getByText(`${opsCopy.technicians.gradeColumn}: Senior`)).toBeVisible();
   await expect(row("Sandeep Yadav").getByText(opsCopy.technicians.phone.leaveFrom("2 Oct"))).toBeVisible();
+  const onTime = `${opsCopy.technicians.columns[4]}: ${opsCopy.technicians.work.onTime(46, 48)}`;
+  await expect(row("Imran Qureshi").getByText(onTime)).toBeVisible();
 });
 
 test("gives a new technician the grade chosen, once they are added", async ({ page }) => {

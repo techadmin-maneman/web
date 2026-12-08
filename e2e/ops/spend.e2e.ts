@@ -204,4 +204,9 @@ test("keeps the entries to the page on a narrow screen, what has no column benea
   await expect(first).toContainText("Reels");
   await sort.selectOption({ label: tables.sortedAs(copy.columns.city, false) });
   await expect(first).toContainText("Salon flyers");
+
+  // Beside the lists that narrow the table, the order keeps to their line.
+  await page.setViewportSize({ width: 1024, height: 900 });
+  const search = await page.getByRole("searchbox").boundingBox();
+  expect((await sort.boundingBox())?.y).toBe(search?.y);
 });

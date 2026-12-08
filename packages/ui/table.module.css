@@ -179,7 +179,7 @@
     }
   }
 
-  @container table (width < 48rem) {
+  @container table (width < 50rem) {
     .givesSecond {
       display: none;
     }
@@ -414,10 +414,15 @@
   }
 }
 
-/* A table wider than its panel, scrolled inside it (TableScroll): a shade at each edge with more beyond it, which the
-   panel's own ground covers once that edge is reached. */
+/* A table wider than its panel, scrolled inside it (TableScroll). */
 .scroll {
   overflow-x: auto;
+}
+
+/* A shade at each edge with more beyond it, which the panel's own ground covers once that edge is reached. A table's
+   alone: a drawing scrolled the same way, as the Day view's hours, fills its cells, and the shade would show through
+   the empty ones. */
+.scroll:has(.table) {
   /* Each edge's cover is solid over the shade's whole width, so with nothing past an edge no shade shows at all. */
   background:
     linear-gradient(to right, var(--ui-raised) 50%, transparent) left / var(--sp-24) 100% no-repeat local,
@@ -447,7 +452,6 @@
 .scroll .table:has(td:last-child :is(button, a)) :is(th, td):last-child {
   position: sticky;
   right: 0;
-  box-shadow: calc(-1 * var(--hairline)) 0 0 var(--ui-line);
   background: var(--ui-raised);
 }
 
@@ -568,10 +572,9 @@
     align-items: center;
   }
 
-  /* The buttons' column a desk keeps in view is, on a card, one of its lines: no edge, and the row's ground. */
+  /* The buttons' column a desk keeps in view is, on a card, one of its lines, on the row's ground. */
   .scroll .table[data-cards]:has(td:last-child :is(button, a)) :is(th, td):last-child {
     position: static;
-    box-shadow: none;
     background: revert-layer;
   }
 

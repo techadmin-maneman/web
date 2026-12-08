@@ -29,7 +29,10 @@ function waitsFor(at: HTMLElement): string {
     .join(" ");
 }
 
-/** Places the words above the action, or below it where the window has no room above, inside the window's edges. */
+/**
+ * Places the words above the action, or beneath it where the window has no room above or something to read or press
+ * stands there (data-tips-beneath), inside the window's edges.
+ */
 function place(tip: HTMLElement, at: HTMLElement): void {
   // Measured from the window's left edge, with the whole width to grow into, not where the last tip stood.
   tip.style.setProperty("--tip-x", "0px");
@@ -37,8 +40,10 @@ function place(tip: HTMLElement, at: HTMLElement): void {
   const own = tip.getBoundingClientRect();
   const left = Math.min(Math.max(GAP, box.left + box.width / 2 - own.width / 2), window.innerWidth - own.width - GAP);
   const above = box.top - own.height - GAP;
+  const beneath = box.bottom + GAP;
+  const under = at.closest("[data-tips-beneath]") !== null && beneath + own.height + GAP <= window.innerHeight;
   tip.style.setProperty("--tip-x", `${String(Math.round(left))}px`);
-  tip.style.setProperty("--tip-y", `${String(Math.round(above >= GAP ? above : box.bottom + GAP))}px`);
+  tip.style.setProperty("--tip-y", `${String(Math.round(above >= GAP && !under ? above : beneath))}px`);
 }
 
 /** The one label: shown for an action, with what it waits for on a line beneath, and hidden. */
@@ -99,7 +104,8 @@ function pointerHandlers(label: Label, hold: Hold, hide: () => void): Handler[] 
     hold.held = null;
     hold.touch = (event as PointerEvent).pointerType === "touch";
     const at = tipped(event.target);
-    if (hold.touch && at !== null) later(at, HOLD, true);
+    // A list opens under a finger however long it is held, and shows its choice itself.
+    if (hold.touch && at !== null && !(at instanceof HTMLSelectElement)) later(at, HOLD, true);
   };
   const tap = (event: Event) => {
     const { held } = hold;

@@ -18,3 +18,14 @@
 .table .figure {
   padding-block: var(--sp-8);
 }
+
+/* At its narrowest, the partner's name, over what was paid and its reference, has the room the amounts can spare. */
+@container table (width < 40rem) {
+  .table {
+    --table-column-amount: auto;
+  }
+
+  .table th:first-child {
+    width: 40%;
+  }
+}

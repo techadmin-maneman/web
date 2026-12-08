@@ -45,9 +45,59 @@
     margin-block: 0;
   }
 
+  .sortMark {
+    display: none;
+  }
+
   @media (min-width: 601px) {
     .sortRoom {
       container: table / inline-size;
+    }
+
+    /* Its search gives way further, so the lists and the order's icon keep its line. */
+    .sortRoom > .bar > :has(input[type="search"]) {
+      flex-basis: calc(var(--sp-48) * 3);
+    }
+
+    /* The order's choice as its icon, a button's shape: the list itself is unseen over it, and takes the press and the
+       focus. */
+    .sortIcon {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: var(--field-height);
+      height: var(--field-height);
+      border: var(--hairline) solid var(--ui-line-control);
+      border-radius: var(--ui-radius-box);
+      background: var(--ui-box);
+      color: var(--ui-toggle-text);
+    }
+
+    /* An order chosen, as a chosen toggle is drawn. */
+    .sortIcon.sorted {
+      border-color: var(--ui-strong);
+      color: var(--ui-text);
+    }
+
+    .sortMark {
+      display: block;
+    }
+
+    .sortIcon select {
+      position: absolute;
+      inset: calc(-1 * var(--hairline));
+      width: var(--field-height);
+      min-width: 0;
+      max-width: none;
+      height: var(--field-height);
+      padding: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .sortIcon:has(select:focus-visible) {
+      outline: var(--focus-width) solid var(--focus-colour);
+      outline-offset: var(--focus-inset);
     }
   }
 
@@ -57,7 +107,7 @@
     }
   }
 
-  @container table (width < 48rem) {
+  @container table (width < 50rem) {
     .sortsSecond {
       display: block;
     }
