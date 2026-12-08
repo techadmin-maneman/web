@@ -96,4 +96,14 @@ test("names the company as the law has it", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   const officer = line.getByText(siteCopy.registered.officer);
   expect(await officer.evaluate((name) => name.getClientRects().length)).toBe(1);
+  // The address then has a line to itself, pressed in a finger's height.
+  const email = line.getByRole("link");
+  await email.scrollIntoViewIfNeeded();
+  const presses = await email.evaluate((link) => {
+    const { left, top, width, height } = link.getBoundingClientRect();
+    return [-21, 0, 21].map((from) =>
+      link.contains(document.elementFromPoint(left + width / 2, top + height / 2 + from)),
+    );
+  });
+  expect(presses).toEqual([true, true, true]);
 });

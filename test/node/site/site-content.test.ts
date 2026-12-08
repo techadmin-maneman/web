@@ -260,6 +260,8 @@ describe("content", () => {
     const terms = plainly(textOf(site.legalPages.terms));
     expect(terms).toContain(name);
     expect(terms).toContain(plainly(office.replace(/^Registered office: /, "")));
+    expect(terms).toContain(`Name: ${plainly(officer)}`);
+    expect(terms).toContain(`Email Address: ${email}`);
     const privacy = textOf(site.legalPages.privacy);
     expect(privacy).toContain(`Name: ${plainly(officer)}`);
     expect(privacy).toContain(`Email: ${email}`);

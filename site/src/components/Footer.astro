@@ -138,7 +138,7 @@ const year = new Date().getFullYear();
       <span>{registered.office}</span>
       <span>
         {registered.grievances} <span class="officer">{registered.officer}</span>{" "}
-        <a class={textLinkLook({ tone: "ink", inline: true })} href={`mailto:${registered.email}`}>
+        <a class={textLinkLook({ tone: "ink", inline: true, tight: true })} href={`mailto:${registered.email}`}>
           {registered.email}
         </a>
       </span>
