@@ -5,7 +5,8 @@
 - Topic: The site
 - Amends [0263](0263-the-home-pages-order-and-bands.md) on the header and footer,
   [0326](0326-one-page-per-city.md) on the footer's columns, [0344](0344-call-beside-whatsapp-and-careers.md) on where the footer gives
-  the number and Careers, and [0382](0382-every-icon-lucides.md) on the two marks it kept
+  the number and Careers, [0373](0373-the-hair-system-pages.md) on the two links to the range, and
+  [0382](0382-every-icon-lucides.md) on the two marks it kept
 
 ## Context
 
