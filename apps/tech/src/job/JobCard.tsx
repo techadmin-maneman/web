@@ -47,17 +47,17 @@ function fitLines(fit: HairProfile["fit"]): (Line | null)[] {
 }
 
 /**
- * The profile's rows as the prototype lists them: on a first fit what the consultation chose and the Norwood stage,
- * then the fit; on any other visit the hair system, the fit and the scalp.
+ * The profile's rows in the prototype's order: on a first fit what the consultation chose and the Norwood stage,
+ * then the fit; on any other visit the hair system, the fit, and their skin and allergies.
  */
 function profileLines({ fit, history }: HairProfile, firstFit: boolean): Line[] {
   const rows = profileCopy.card;
   const product =
     fit.product_name === null ? null : { key: firstFit ? rows.chose : rows.tier, value: fit.product_name };
-  const scalp = history?.skin_and_allergies ?? null;
+  const skin = history?.skin_and_allergies ?? null;
   const lines = firstFit
     ? [product, fit.norwood_stage === null ? null : { key: rows.norwood, value: fit.norwood_stage }, ...fitLines(fit)]
-    : [product, ...fitLines(fit), scalp === null ? null : { key: rows.scalp, value: scalp }];
+    : [product, ...fitLines(fit), skin === null ? null : { key: rows.skin, value: skin }];
   return lines.filter((line) => line !== null);
 }
 

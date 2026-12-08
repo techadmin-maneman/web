@@ -88,7 +88,7 @@ export const refer = {
   /** The invite as the friend sees it, beneath the ways to send it. */
   sees: {
     title: "What your friend sees",
-    note: "Your name and message travel with the picture, never on it.",
+    note: "Your name and message go with it, never on it.",
     change: "Change the picture",
   },
   offerTerms: "Offer terms",
@@ -106,7 +106,7 @@ export const refer = {
   },
   card: {
     title: "Which card?",
-    what: "Pick the picture your friend sees. Your name and message go with it, never on it.",
+    what: "Pick the picture your friend sees.",
     mine: { name: "My before and after", note: "Your own photos" },
     // Their own card needs a before and an after from the first fit.
     mineNotYet: "Your own before and after appears once your first-fit photos are in.",
@@ -164,7 +164,7 @@ export const refer = {
     when: (month: string) => keptWhole(`Fitted ${month}`),
     each: (visits: number) => keptWhole(visits === 1 ? "1 visit earned" : `${String(visits)} visits earned`),
     only: "Friends show here once they’re fitted.",
-    none: "Nobody you have referred has been fitted yet.",
+    none: "Nobody fitted yet.",
     back: "Back to refer",
   },
   revoke: {
@@ -178,7 +178,7 @@ export const refer = {
   },
   // The card is composed on the phone, so it can keep the client waiting, or fail.
   composing: "Making your card…",
-  cardFailed: "We couldn’t make your card, so we’ve used the Mane Man example card instead.",
+  cardFailed: "We couldn’t make your card, so this is the Mane Man example card.",
   /** Consent or the example did not go through: nothing changed, and nothing was shared. */
   notChanged: "Couldn’t save that. Try again.",
   close: "Close",

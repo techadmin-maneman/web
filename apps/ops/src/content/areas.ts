@@ -74,7 +74,7 @@ export const areas = {
       launch_in_future: "The launch date must be today or earlier.",
       no_technician: "No technician here yet. Add one, or end one’s training, in Technicians.",
       not_ready:
-        "Not ready: no one here is trained to fit, or there’s no stockroom. Fix that, or an Admin can launch from Served with a reason.",
+        "Not ready: no one here is trained to fit, or there’s no stockroom. An Admin can launch from Served with a reason.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,
@@ -243,7 +243,7 @@ export const areas = {
     resume: "Resume",
     title: (count: number) => keptWhole(count === 1 ? "Pause 1 pincode" : `Pause ${String(count)} pincodes`),
     until: "New clients again from",
-    hint: "No new consultations till then. Booked visits and existing clients carry on.",
+    hint: "No new consultations till then.",
     pausing: "Pausing…",
     paused: (count: number, day: string) =>
       keptWhole(count === 1 ? `1 pincode paused till ${day}.` : `${String(count)} pincodes paused till ${day}.`),
@@ -353,7 +353,7 @@ export const areas = {
       title: "Upload",
       label: "Edited CSV",
       choose: "Choose a CSV",
-      hint: "The file from Download CSV, with your changes. A new pincode needs its city.",
+      hint: "The file from Download CSV, edited. A new pincode needs its city.",
       /** What the file would change, pincode by pincode, before any of it is taken. */
       read: (changed: number) =>
         keptWhole(changed === 1 ? "1 pincode changes:" : `${String(changed)} pincodes change:`),
@@ -381,7 +381,7 @@ export const areas = {
       apply: "Save these changes",
       badDate: (pincode: string) => keptWhole(`${pincode}: write the date as 2026-10-01.`),
       badServed: (pincode: string) => keptWhole(`${pincode}: served must be yes or no.`),
-      badHeader: "Not the file from Download CSV. Download it again and make your changes there.",
+      badHeader: "Not the file from Download CSV. Download it again.",
     },
     download: "Download CSV",
     downloadName: "service-area.csv",
@@ -391,7 +391,7 @@ export const areas = {
       launch_in_future: "Launch dates must be today or earlier.",
       no_technician: "No technician there yet. Add one, or end one’s training, in Technicians.",
       not_ready:
-        "Not ready: no one here is trained to fit, or there’s no stockroom. Fix that, or an Admin can launch with a reason.",
+        "Not ready: no one here is trained to fit, or there’s no stockroom. An Admin can launch with a reason.",
       /** A pincode we do not hold: one is added below, never by the file. */
       invalid_request: "Unknown pincode. Add it first.",
       offline: OFFLINE,

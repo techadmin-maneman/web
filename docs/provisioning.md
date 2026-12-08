@@ -628,7 +628,7 @@ Everything below is at <https://console.cloud.google.com>, signed in as the acco
 
 7. **Switch the provider on.** In `wrangler.jsonc`, under `env.staging.vars`, set `"GEOCODE_PROVIDER": "google"`, and deploy. Leave production as `none` until Phase 2 is released.
 
-8. **Check it.** Sign in to the staging client app, open the profile, and start typing a building into "Search for your building". Suggestions should appear within a second, with the words _Google Maps_ under the list. Choose one, fill in the flat, save, and confirm the coordinate landed:
+8. **Check it.** Sign in to the staging client app, open the profile, and start typing a building into "Search for your building or society". Suggestions should appear within a second, with the words _Google Maps_ under the list. Choose one, fill in the flat, save, and confirm the coordinate landed:
 
    ```sh
    W d1 execute maneman-staging --env staging --remote --command \

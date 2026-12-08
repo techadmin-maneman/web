@@ -29,9 +29,9 @@ export const issues = {
     keptWhole(reference === null ? `Raised ${date}` : `${reference} · raised ${date}`),
   none: {
     title: "No issues raised",
-    line: "If something is off with your hair system, a visit or a payment, raise it here and track it to the end.",
+    line: "Tell us if anything is off.",
   },
-  kept: "Every issue you raise stays here with our replies and what was done.",
+  kept: "Every issue and our replies stay here.",
   report: "Report an issue",
   failed: "We couldn’t load your issues.",
   /** The issue's own page. */
@@ -41,7 +41,7 @@ export const issues = {
     reportVisit: "Report an issue with this visit",
     log: "Log",
     waiting: "Waiting on Mane Man",
-    resolved: "Resolved. If it comes back, reopen it and the history stays together.",
+    resolved: "Resolved. Reopen it if it comes back.",
     again: "It’s happening again",
     againLabel: "What’s happening now",
     update: "Add an update",
@@ -86,7 +86,7 @@ export const issues = {
     what: "What’s happening?",
     whatHint: "When it started and what you notice",
     photos: "Photos",
-    photosHint: "Optional, and they help us a lot",
+    photosHint: "Optional",
     addPhotos: "Add photos",
     photoUnread: "That photo couldn’t be read. Try another, or take it again.",
     removePhoto: (n: number) => keptWhole(`Remove photo ${String(n)}`),
@@ -98,8 +98,8 @@ export const issues = {
     failed: "That didn’t send. Try again.",
     limited: "You’ve reported a lot today. Message us on WhatsApp instead.",
     photoFailed: "Your report is in, but a photo didn’t upload. Add it from the issue.",
-    /** "We reply in the app and on WhatsApp within an hour, 9 am–9 pm. …" */
+    /** "We reply in the app and on WhatsApp within an hour, 9 am–9 pm." */
     note: (within: string, hours: string) =>
-      keptWhole(`We reply in the app and on WhatsApp within ${within}, ${hours}. Everything stays in your issue log.`),
+      keptWhole(`We reply in the app and on WhatsApp within ${within}, ${hours}.`),
   },
 } as const;

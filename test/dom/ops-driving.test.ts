@@ -96,7 +96,7 @@ describe("the Driving page", () => {
     await opened();
     const rows = [...page.querySelectorAll("tbody tr")].map((row) => row.textContent);
     expect(rows).toContain(`GurgaonWeekdays10 am140%24${copy.yes}`);
-    expect(page.textContent).toContain(copy.estimateOnly(20));
+    expect(page.textContent).toContain(copy.estimateOnly);
   });
 
   it("shows a long list 50 rows at a time, and the rest when asked", async () => {

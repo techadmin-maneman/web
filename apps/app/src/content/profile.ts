@@ -45,7 +45,7 @@ export const profile = {
   back: "Back",
   where: "Your address",
   editAddress: "Edit address and access notes",
-  noAddress: "No address yet. Add it so your technician can find you.",
+  noAddress: "No address yet.",
   addAddress: "Add your address and access notes",
   // A typed address Google could not place: the technician's arrival is not checked against it.
   unpinned: "We couldn’t place this address on the map.",
@@ -53,14 +53,12 @@ export const profile = {
   // The client types the landmark as they like, so it shows as typed.
   landmark: "Landmark",
   // An address the client gave ops on the phone, which ops saved for them (ADR 0092).
-  givenToOps: (date: string) =>
-    keptWhole(`You gave us this address by phone on ${date}. Change it if anything’s wrong.`),
+  givenToOps: (date: string) => keptWhole(`You gave us this address by phone on ${date}.`),
   form: {
     // The building search (ADR 0054) is an addition to the form and never a gate: every field below still works
     // typed, and an address with no building chosen saves without a pin.
     building: {
-      label: "Search for your building",
-      hint: "Search for your building or society, so your technician can find you.",
+      label: "Search for your building or society",
       unavailable: "Search isn’t available right now. Type your address below instead.",
       found: (count: number) => keptWhole(count === 1 ? "1 building found" : `${String(count)} buildings found`),
       // Google asks for their name against suggestions shown without a map.

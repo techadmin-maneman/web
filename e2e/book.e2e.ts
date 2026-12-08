@@ -454,7 +454,7 @@ test("says a wrong code under its box, and what a right one takes off once booke
   });
   await bookOneVisitWithCode(page, "wrong1");
   const box = page.getByLabel(referralCopy.referral.consultation.code.label);
-  const refusal = "That discount code doesn’t apply. Check it, or leave it out to book without it.";
+  const refusal = "That discount code doesn’t apply. Check it, or leave it out.";
   await expect(box).toHaveAttribute("aria-invalid", "true");
   await expect(box).toBeFocused();
   await expect(box).toHaveAccessibleDescription(/^That discount code doesn’t apply\./);

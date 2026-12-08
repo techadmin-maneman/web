@@ -166,7 +166,7 @@ for (const width of [1440, 390]) {
   });
 }
 
-test("the way to take a code off stands on the code's line, and the tab's note is ruled off", async ({ page }) => {
+test("the way to take a code off stands on the code's line", async ({ page }) => {
   const [coming] = RECORD.visits.upcoming;
   if (coming === undefined) throw new Error("the record has no visit to come");
   const code = { code: "WEDDNG25", amount_off: 50_000, given_by: "ops" as const };
@@ -184,7 +184,6 @@ test("the way to take a code off stands on the code's line, and the tab's note i
   const remove = await placeOf(row.getByRole("button", { name: clients.visits.code.removeLabel("25 Sep 2027") }));
   expect(remove.middle).toBeCloseTo(words.middle, 0);
   expect(remove.x).toBeGreaterThanOrEqual(words.right);
-  await expect(page.getByText(clients.visits.codes)).toHaveCSS("border-top-width", "1px");
 });
 
 // Its longest status ran on beneath the row's buttons, which stay at the table's right edge.

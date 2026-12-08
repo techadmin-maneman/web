@@ -10,7 +10,7 @@ export const login = {
     title: "Sign in",
     /** The brand's name, as the lockup above the title reads. */
     brand: "Mane Man",
-    lede: "Use the mobile number you booked with. We’ll send a 6-digit code on WhatsApp.",
+    lede: "Use the mobile number you booked with.",
     prefix: "+91",
     label: "Mobile number",
     send: "Send code on WhatsApp",

@@ -26,10 +26,8 @@ function Flagged({ technician, words }: { technician: string; words: string | nu
   return (
     <div className={styles.panel}>
       <h3 className={styles.panelTitle}>{copy.sent(technician)}</h3>
-      <p className={styles.panelLine}>
-        {words === null ? "" : `“${words}”. `}
-        {copy.sentLine(technician)}
-      </p>
+      {words !== null && <p className={styles.panelLine}>{`“${words}”`}</p>}
+      <p className={styles.panelLine}>{copy.sentLine(technician)}</p>
     </div>
   );
 }

@@ -64,7 +64,7 @@ export const consentBar = {
 /** The booking form or the try-on, when it failed to draw: the way to us instead. */
 export const islandFailed = {
   publish: true,
-  message: "This didn’t load. Message us on WhatsApp or call us, and we’ll help you from there.",
+  message: "This didn’t load. Message us on WhatsApp or call us.",
   action: "Message us on WhatsApp",
 };
 

@@ -182,7 +182,7 @@ export const noShows = {
         keptWhole(`Keep ${kept} of the ${paid} paid, and refund ${refund}?`),
       keepsNone: (paid: string) => keptWhole(`Keep nothing, and refund the ${paid} paid?`),
       keepsCredit: "Keep the free service visit it was booked with?",
-      nothingPaid: "Nothing was paid, so there’s nothing to keep. Close it as a no-show?",
+      nothingPaid: "Nothing was paid. Close it as a no-show?",
       creditToo: "The free service visit is kept too.",
       who: (name: string, day: string) => keptWhole(`Charging ${name} for the visit of ${day} can’t be undone.`),
       working: "Calculating…",

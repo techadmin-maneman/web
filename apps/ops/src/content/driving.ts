@@ -49,7 +49,6 @@ export const driving = {
   /** "An hour is used once it has 20 drives." */
   used: (drives: number) => keptWhole(`An hour is used once it has ${String(drives)} drives.`),
   /** Ops use the estimate only (Settings › Booking, Drive times). */
-  estimateOnly: (drives: number) =>
-    keptWhole(`Drive times use the estimate only. An hour would be used once it has ${String(drives)} drives.`),
+  estimateOnly: "Drive times use the estimate only.",
   noLearned: "Nothing learned yet.",
 } as const;

@@ -204,7 +204,7 @@ export function AddressSearch(props: {
         aria-controls={listId}
         aria-autocomplete="list"
         aria-describedby={
-          props.error === null || props.error === undefined ? `${listId}-hint` : `${listId}-hint ${listId}-error`
+          [hint !== null && `${listId}-hint`, props.error && `${listId}-error`].filter(Boolean).join(" ") || undefined
         }
         aria-invalid={props.error === null || props.error === undefined ? undefined : true}
         aria-activedescendant={shown && active >= 0 ? `${optionId}-${String(active)}` : undefined}

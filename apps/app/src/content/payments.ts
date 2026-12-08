@@ -152,7 +152,7 @@ export const payments = {
   unavailable: {
     invoice: "Your invoice will be ready within the hour.",
     invoiceAfterVisit: "Your invoice comes after the visit.",
-    invoiceLate: "Your invoice is taking longer than it should.",
+    invoiceLate: "Your invoice is late.",
     receipt: "Your receipt will be here shortly.",
     notify: "Ask us for it",
   },

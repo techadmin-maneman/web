@@ -38,7 +38,7 @@ export const codeOf = (visit: ClientVisit, since: CodesSince): VisitDiscountCode
 const said = (code: string): string => errorText(copy.errors, { code });
 
 /** Whether a code may go on the visit: one still sold for a price, other than a consultation. */
-export const takesACode = (visit: ClientVisit): boolean =>
+const takesACode = (visit: ClientVisit): boolean =>
   visit.price_open && visit.type !== null && visit.type !== "consultation";
 
 interface OnVisit {

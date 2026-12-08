@@ -158,7 +158,6 @@ function WeekRow(props: { technician: Technician; mayChange: boolean; onChange: 
   return (
     <EditableRow<Week>
       label={copy.title}
-      note={technician.hours.length === 0 ? copy.notes.city : copy.notes.own}
       words={EDITING}
       mayChange={props.mayChange}
       value={
@@ -305,7 +304,6 @@ function HomeRow(props: { technician: Technician; mayChange: boolean; onChange: 
     <>
       <OpenRow
         label={copy.home}
-        note={copy.notes.home}
         value={technician.home?.label ?? copy.noHome}
         words={EDITING}
         mayChange={props.mayChange}

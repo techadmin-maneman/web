@@ -1324,8 +1324,8 @@
     "surface": "site",
     "group": "Home",
     "where": "faq",
-    "text": "Not at conversational distance. The hairline is where it is won or lost, and every hair system we fit has a lace front that melts into the skin. Under a shower, or with a hand run back through the hair, someone could tell.",
-    "reviewed": true
+    "text": "Not at conversational distance: every hair system we fit has a lace front that melts into the skin. Under a shower, or with a hand run back through the hair, someone could tell.",
+    "reviewed": false
   },
   {
     "key": "site:home/faq.items.1.q",
@@ -1340,7 +1340,7 @@
     "surface": "site",
     "group": "Home",
     "where": "faq",
-    "text": "Months, not years: the base wears out before the hair does. How many depends on the base you choose, the heat and your care, and your technician tells you what to expect from yours. A service visit every two to four weeks keeps it at its best.",
+    "text": "Months, not years: the base wears out before the hair does. Your technician tells you what to expect from yours. A service visit every two to four weeks keeps it at its best.",
     "reviewed": false
   },
   {
@@ -3020,7 +3020,7 @@
     "surface": "site",
     "group": "Contact",
     "where": "islandFailed",
-    "text": "This didn’t load. Message us on WhatsApp or call us, and we’ll help you from there.",
+    "text": "This didn’t load. Message us on WhatsApp or call us.",
     "reviewed": false
   },
   {
@@ -3188,8 +3188,8 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "A hair system shows the day it’s fitted. Its density is matched to the hair at your sides, so it reads as yours, not as new.",
-    "reviewed": true
+    "text": "A hair system shows the day it’s fitted, its density matched to the hair at your sides.",
+    "reviewed": false
   },
   {
     "key": "site:guides/guides.0.sections.2.heading",
@@ -3228,16 +3228,16 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "If there’s little hair left to move, or you’d rather avoid surgery, a hair system is the straighter road. If you have the hair to move and want something you never think about again, a transplant may suit you better: ask a surgeon.",
-    "reviewed": true
+    "text": "If there’s little hair left to move, or you’d rather avoid surgery, choose a hair system. If you have the hair to move and want no upkeep, a transplant may suit you better: ask a surgeon.",
+    "reviewed": false
   },
   {
     "key": "site:guides/guides.0.sections.3.paragraphs.1",
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "At the free consultation, your technician looks at your hair, tells you honestly what a hair system will and won’t do, and quotes before anything is fitted.",
-    "reviewed": true
+    "text": "At the free consultation, your technician looks at your hair, tells you what a hair system will and won’t do, and quotes before anything is fitted.",
+    "reviewed": false
   },
   {
     "key": "site:guides/guides.1.picture.alt",
@@ -3316,8 +3316,8 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "The hairline is where a hair system is won or lost. Every hairline we fit is lace, its knots bleached until they vanish, so it melts into the skin at your forehead.",
-    "reviewed": true
+    "text": "Every hairline we fit is lace, its knots bleached until they vanish, so it melts into the skin at your forehead.",
+    "reviewed": false
   },
   {
     "key": "site:guides/guides.1.sections.2.heading",
@@ -6524,7 +6524,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Starts in the morning or the afternoon. Choose your hair system with your technician and have it fitted there and then.",
+    "text": "Starts in the morning or the afternoon. Choose your hair system and have it fitted there and then.",
     "reviewed": false
   },
   {
@@ -6604,16 +6604,8 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Search for your building",
-    "reviewed": true
-  },
-  {
-    "key": "site:referral/referral.address.building.hint",
-    "surface": "site",
-    "group": "Invite page",
-    "where": "referral",
-    "text": "Search for your building or society, so your technician can find you.",
-    "reviewed": true
+    "text": "Search for your building or society",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.address.building.unavailable",
@@ -6772,7 +6764,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Gate code or parking. Your technician sees it the evening before, with your address.",
+    "text": "Gate code or parking",
     "reviewed": false
   },
   {
@@ -7460,8 +7452,8 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "That discount code doesn’t apply. Check it, or leave it out to book without it.",
-    "reviewed": true
+    "text": "That discount code doesn’t apply. Check it, or leave it out.",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.errors.noProduct",

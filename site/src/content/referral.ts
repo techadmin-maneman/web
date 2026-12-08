@@ -268,7 +268,7 @@ export const referral = {
       ] satisfies readonly { id: OpenWindows["plan"]; label: string }[],
       // The first fit's three hours do not fit in the evening's half-slots, so the one visit starts earlier. A laptop
       // says so before how it is paid; a phone says only how it is paid.
-      note: "Starts in the morning or the afternoon. Choose your hair system with your technician and have it fitted there and then.",
+      note: "Starts in the morning or the afternoon. Choose your hair system and have it fitted there and then.",
       /** How the one visit is paid: through a Razorpay link once fitted (ADR 0257), in words ADR 0269 settles. */
       oneVisitNote: "Paid through a Razorpay link once you’re fitted. Decide against it and you pay nothing.",
       /** The same, where the client approves and pays for the fit in the app before it starts (ADR 0358). */
@@ -297,8 +297,7 @@ export const referral = {
     legend: "Your address",
     /** The building search, as the client app words it: the technician finds the door by the building's pin. */
     building: {
-      label: "Search for your building",
-      hint: "Search for your building or society, so your technician can find you.",
+      label: "Search for your building or society",
       unavailable: "Search isn’t available right now. Type your address below instead.",
       foundOne: "1 building found",
       foundMany: "{count} buildings found",
@@ -480,7 +479,7 @@ export const referral = {
     notBookable: "That day’s no longer open. Pick another.",
     other: CLIENT_WORDS.failed,
     // The discount code given does not apply, whatever the reason.
-    codeNotApplicable: "That discount code doesn’t apply. Check it, or leave it out to book without it.",
+    codeNotApplicable: "That discount code doesn’t apply. Check it, or leave it out.",
     // The one visit was asked for while no hair system is offered in the console.
     noProduct: "Consultation and fit in one visit isn’t open to book yet. Book the consultation instead.",
     // The WhatsApp code was entered more than 30 minutes before the booking was sent.

@@ -55,11 +55,8 @@ export const home = {
     month: (month: number, of: number) => keptWhole(`Month ${String(month)} of ${String(of)}`),
     age: "Hair system age",
     booked: (date: string) => keptWhole(`Replacement booked for ${date}.`),
-    bookNow: (ends: string) => keptWhole(`Ends ${ends}. You can book its replacement now.`),
-    bookFrom: (fitted: string, opens: string) =>
-      keptWhole(
-        `Fitted ${fitted}. You can book its replacement from ${opens}, and pick a different hair system then if you want one.`,
-      ),
+    bookNow: (ends: string) => keptWhole(`Ends ${ends}. Book its replacement now.`),
+    bookFrom: (fitted: string, opens: string) => keptWhole(`Fitted ${fitted}. Book its replacement from ${opens}.`),
   },
   /** Home's rows beneath the hair system. */
   rows: {
@@ -74,7 +71,7 @@ export const home = {
     /** Before the first fit: the four compared, and questions on WhatsApp. */
     compareMeta: "Side by side, before you choose",
     tryOn: "Try on a look",
-    tryOnMeta: "See a style on your own photo before the visit",
+    tryOnMeta: "See a style on your own photo",
     questions: "Questions before the visit?",
     questionsFit: "Questions about your fitting?",
   },
@@ -196,8 +193,8 @@ export const home = {
     labelOneVisit: "What happens at the visit",
     steps: [
       "Before photos, then your scalp is measured.",
-      "Your colour and style are matched, and the technician shows the hair systems that suit you.",
-      "Fitted the same day if your hair system is in the technician’s kit.",
+      "Your colour and style are matched to a hair system.",
+      "Fitted the same day if the technician has it with them.",
     ],
   },
   /** A consultation and fit in one visit, on its card and beneath it: no price before it (ADR 0361). */
@@ -210,14 +207,14 @@ export const home = {
     expect: [
       "Your scalp measured and your colour matched.",
       "Choose your hair system, fitted there and then.",
-      "Decide before it’s fitted: go ahead and pay once fitted, or decide against it and pay nothing.",
+      "Decide before it’s fitted: go ahead and pay once fitted, or pay nothing.",
     ],
     /** Where the client approves and pays for the fit in the app before it starts (ADR 0358). */
     paidInApp: "Pay in the app before your fit",
     expectInApp: [
       "Your scalp measured and your colour matched.",
       "Choose your hair system, fitted there and then.",
-      "Go ahead and pay in the app before it’s fitted, or decide against it and pay nothing.",
+      "Pay in the app before it’s fitted, or decide against it and pay nothing.",
     ],
   },
   /** A visit nobody was home for, until ops decide what follows and the client is told. */
@@ -277,9 +274,9 @@ export const home = {
 export const replacement = {
   title: "What a replacement involves",
   lines: [
-    "Your technician removes your current hair system and fits a new one, at home.",
-    "It’s cut in and styled to match, just like your first fit.",
-    "Book and pay here, like any other visit.",
+    "Your current hair system comes off and a new one is fitted, at home.",
+    "Cut in and styled to match.",
+    "Book and pay here.",
   ],
   book: "Book the replacement",
 } as const;

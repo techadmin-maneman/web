@@ -578,8 +578,6 @@ export const clients = {
     statuses: { cancelled: "Cancelled", terminated: "Not done" },
     /** Paid ahead, or covered by a credit: the client app's own badge. */
     prepaid: "Prepaid",
-    /** Beneath the visits, where a discount code goes, as the redesign says it. */
-    codes: "Discount codes are added when booking, or on a booked visit’s row.",
   },
   /*
    * Our words, all of them: the board draws a Payments tab and nothing in it.

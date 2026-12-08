@@ -17,8 +17,8 @@ owner ruled on 25 November that it gives both.
 
 1. **The clients list** leads with its views, and the search sits at the row's end. Its first column is "Client". The
    city is the header's (ADR 0225), as the technicians' roster has it.
-2. **Visits:** a visit closed with no outcome kept, as a consultation is, reads "Done". A note beneath the table says a
-   discount code is added when booking, or on a booked visit's row.
+2. **Visits:** a visit closed with no outcome kept, as a consultation is, reads "Done". A discount code is added when
+   booking, or on a booked visit's row.
 3. **Payments:** a Method column ("UPI", "Card", Razorpay's other names as it gives them), and "For" heads what a
    payment was for. Free service visits are rows: Left, Use by, and From. From says where the visits held came from:
    referral rewards, remedies with their reason, visits given by ops, or carried over from the import. The record and

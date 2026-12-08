@@ -196,11 +196,7 @@ function Body({ visit, state, technician }: { visit: VisitSummary; state: LiveSt
       );
     case "in_progress": {
       const starting = fitStarting(visit, technician);
-      return starting === null ? (
-        <p className={styles.quiet}>{live.updates(technician)}</p>
-      ) : (
-        <p className={styles.line}>{starting}</p>
-      );
+      return starting === null ? null : <p className={styles.line}>{starting}</p>;
     }
     case "fit_approval":
       return <FitApprovalPanel key={visit.fit_approval?.asks ?? 0} visit={visit} technician={technician} />;

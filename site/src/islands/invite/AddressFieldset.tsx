@@ -77,7 +77,7 @@ export function AddressFieldset(props: {
           }}
           words={{
             ...copy.building,
-            hint: quietOnPhone(copy.building.hint),
+            hint: null,
             found: (count) =>
               count === 1 ? copy.building.foundOne : fill(copy.building.foundMany, { count: String(count) }),
           }}

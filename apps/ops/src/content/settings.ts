@@ -863,8 +863,7 @@ export const settings = {
     failureReasons: "Reasons a hair system failed",
     item: (position: number) => keptWhole(`Item ${String(position)}`),
     clientWords: (position: number) => keptWhole(`Item ${String(position)}, as the client reads it`),
-    clientNote:
-      "Beneath each item is what the client’s record says was done. Leave it empty for a step only the technician needs.",
+    clientNote: "Beneath each item, what the client’s record says. Leave it empty to show them nothing.",
     clientNone: "Only the technician sees it",
     reason: (position: number) => keptWhole(`Reason ${String(position)}`),
     /** The icons beside an item: each names what it does and the item, so a screen reader says which. */

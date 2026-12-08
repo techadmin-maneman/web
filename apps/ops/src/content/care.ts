@@ -238,7 +238,7 @@ export const care = {
   },
   /** A chat from a number we don't know (docs/decisions/0138-strangers-in-the-inbox.md). */
   stranger: {
-    title: "A number we don’t know. Link it to a client, or save them as someone new.",
+    title: "Link this number to a client, or save it as someone new.",
     find: "Find a client by name or number",
     search: "Search",
     noneFound: "No client matches.",
@@ -253,7 +253,7 @@ export const care = {
     save: "Save as someone new",
     errors: {
       conversation: changed("This chat is a client’s already."),
-      number_in_use: "One of our clients has this number. Find them and link the chat instead.",
+      number_in_use: "A client has this number. Link the chat instead.",
       invalid_request: "Type two letters of a name, or four digits of a number.",
       not_found: changed("Not found."),
       not_permitted: NOT_PERMITTED,
@@ -269,7 +269,7 @@ export const care = {
     send: "Send",
     sent: (city: string) => keptWhole(`Sent to ${city}. It’s on their Tasks.`),
     errors: {
-      city: "We don’t know this client’s city yet. Add their address first.",
+      city: "No city yet. Add their address first.",
       note: "Write what they need to know.",
       not_found: changed("Not found."),
       not_permitted: NOT_PERMITTED,
@@ -353,8 +353,7 @@ export const care = {
     failure_reason: changed("That reason is no longer listed, or they wear no hair system now."),
     unavailable: "Replies can’t go from the console yet. Reply on the office WhatsApp.",
     /** WhatsApp lets our own words through only within 24 hours of the client's last message. */
-    window_closed:
-      "They haven’t written on WhatsApp in the last 24 hours, so it won’t take a reply. Call them instead.",
+    window_closed: "No WhatsApp from them in 24 hours. Call them instead.",
     not_found: changed("Not found."),
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,

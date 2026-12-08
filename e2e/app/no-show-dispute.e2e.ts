@@ -48,9 +48,7 @@ async function charged(page: Page, dispute: Dispute, closedAt: string | null = n
 
 test("says what the charge kept, and offers its dispute", async ({ page }) => {
   await charged(page, null);
-  await expect(
-    page.getByText("Nobody answered while the technician waited 16 minutes at your door. No work was done."),
-  ).toBeVisible();
+  await expect(page.getByText("Nobody answered. The technician waited 16 minutes.")).toBeVisible();
   await expect(page.getByText(appCopy.visits.detail.noShow.kept(PRICE.lateFeeFirstFit))).toBeVisible();
   // The last moment to dispute, to the minute, since the window closes at the charge's time of day.
   await expect(
@@ -87,9 +85,7 @@ test("says the days to dispute have passed, when they pass while the sheet is op
   const sheet = page.getByRole("dialog", { name: appCopy.dispute.title });
   await sheet.getByLabel(appCopy.dispute.label).fill("I was home all morning.");
   await sheet.getByRole("button", { name: appCopy.dispute.send }).click();
-  await expect(page.getByRole("dialog").getByRole("status")).toContainText(
-    "The time to dispute this charge has passed.",
-  );
+  await expect(page.getByRole("dialog").getByRole("status")).toContainText(appCopy.dispute.closed);
 });
 
 // A charge past its days once showed no Dispute button and no reason why.

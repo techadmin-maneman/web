@@ -47,7 +47,7 @@ export const signIn = localised({
   // Neither file draws the app opened from the home screen. An
   // installed iPhone app has its own cookie jar, so the first sign-in inside it
   // is a second one and looks like the account has gone (ADR 0053's update).
-  installed: "Sign in here once, then use the home-screen app. Anything waiting in the browser still sends.",
+  installed: "Sign in here once, then use the home-screen app.",
   notRegistered: "Number not registered?",
   callOps: "Call ops.",
 } as const);
@@ -667,7 +667,7 @@ export const notHome = localised({
     title: "Close as a no-show?",
     prepaid: (who: string) => `${who} is prepaid. Ops decide on the charge.`,
     // Nothing was paid ahead, so there is nothing to keep: free, or paid at the visit.
-    bodyNothingPaid: "Ops are told nobody was home. Close only if no one has answered.",
+    bodyNothingPaid: "Close only if no one has answered.",
     yes: "Close as no-show",
     no: "Not yet",
   },
@@ -906,7 +906,7 @@ export const steps = localised({
     notInKitAction: "That label isn’t in your kit",
     uncheckedAction: "Waiting for the label check",
     // The board draws no lookup with no signal.
-    offline: "No signal, so it isn’t checked. It’s saved as you typed it.",
+    offline: "No signal. Saved as typed, not checked.",
     notThisClient: "That hair system isn’t this client’s.",
     notThisClientAction: "That hair system isn’t this client’s",
     // "MM-ESS-0000451-D · fitted 10 May": the piece a replacement takes off.
@@ -923,7 +923,7 @@ export const steps = localised({
     /** What the close leaves on the client's record, for whoever takes their next visit. */
     nextNote: "Note for the next technician",
     /** Under the note: where it shows. */
-    nextNoteWhere: "Shown on this client’s next job, whoever takes it.",
+    nextNoteWhere: "Shown on this client’s next job.",
     alert: "Alert for every visit",
     notePlaceholder: "What should the next technician know?",
     result: "Result",
@@ -1128,7 +1128,7 @@ export const oneVisit = localised({
   choice: "The client’s choice",
   declined: "Decided against it",
   // Ops offer no hair system for the visit's day, so there is nothing to choose from.
-  noProducts: "No hair system is offered for this visit. Speak to ops before you fit anything.",
+  noProducts: "No hair system offered for this visit. Speak to ops.",
   chooseFirst: "Choose the hair system, or mark it declined",
   declinedNote: "Nothing is fitted. The visit ends as a free consultation.",
   /** When the chosen hair system is fitted: today, or another day ops book (docs/decisions/0247-the-steps-left.md). */
@@ -1140,7 +1140,7 @@ export const oneVisit = localised({
   inKit: (product: string) => `${product} is in your kit`,
   notInKit: (product: string) => `${product} isn’t in your kit`,
   notInKitAction: "Not in your kit: book the first fit",
-  laterNote: "Nothing is fitted today. Nothing to pay now.",
+  laterNote: "Nothing to pay now.",
   /** Closing as done, once the client booked the fit for another day: by the hair system's name. */
   endsGoingAhead: (product: string) =>
     `Ends as a consultation. Ops will call to book ${product}; it’s paid at that visit.`,
@@ -1249,7 +1249,6 @@ export const profile = localised({
     base: "Base",
     colour: "Colour",
     fixing: "Fixing",
-    scalp: "Scalp",
     skin: "Skin and allergies",
     size: (width: number, length: number) => `${String(width)} × ${String(length)} in`,
     shade: (colour: string, grey: number | null) => (grey === null ? colour : `${colour} · ${String(grey)}% grey`),
@@ -1431,7 +1430,7 @@ export const guides = localised({
 
 /** The client's sign-off of a fit (docs/decisions/0254-client-signs-off-the-fit.md), its step and the decline's sheet. */
 export const signOff = localised({
-  intro: "The client checks the hairline, the colour and blend, and that it feels secure, then signs in their app.",
+  intro: "The client checks the fit, then signs in their app.",
   ask: "Ask for sign-off",
   askAgain: "Fixed. Ask again",
   waiting: "Waiting for the client’s sign-off",

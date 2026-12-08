@@ -61,9 +61,7 @@ test("says a free service visit is not returned for a visit it covers that is so
   await toPayment(page);
   const confirm = page.getByRole("dialog", { name: appCopy.booking.pay.title });
   await expect(
-    confirm.getByText(
-      "This visit is less than 24 hours away: if you move or cancel it, the free service visit isn’t returned.",
-    ),
+    confirm.getByText("Less than 24 hours away: move or cancel, and the free service visit isn’t returned."),
   ).toBeVisible();
   await expect(confirm.getByText(/the free service visit is gone/)).toHaveCount(0);
 });

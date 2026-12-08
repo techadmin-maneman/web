@@ -97,7 +97,7 @@ export function NoteSheet(props: {
         {step.kind === "saved" && (
           <div role="status">
             <h2 className={styles.outcome} id="note-title">
-              {copy.saved(props.technician)}
+              {copy.saved}
             </h2>
             <Button variant="outline" size="control" className={styles.secondary} onClick={close}>
               {booking.close}

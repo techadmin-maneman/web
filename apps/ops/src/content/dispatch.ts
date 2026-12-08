@@ -308,8 +308,7 @@ export const dispatch = {
     /** A visit the technician has started or closed has no move. */
     stays: "In progress. Can’t be moved.",
     /** The warning before ops move a visit the technician has checked in at. */
-    checkedIn: (technician: string) =>
-      keptWhole(`${technician} has checked in. Moving clears it, and they check in again at the new time.`),
+    checkedIn: (technician: string) => keptWhole(`${technician} has checked in. Moving clears it.`),
     moveAnyway: "Move anyway",
     /** The drawer's two buttons: "WhatsApp Rohit" and "Open client". */
     whatsapp: (firstName: string) => keptWhole(`WhatsApp ${firstName}`),
@@ -374,12 +373,9 @@ export const dispatch = {
      * The board's extra line inside the notice the visit was sold under, which the board writes as 24 hours. The
      * client keeps the free change they had: their own change counts from the time before we moved it (ADR 0096).
      */
-    soon: (hours: number) =>
-      keptWhole(
-        `The visit is less than ${String(hours)} hours away, but the client pays nothing for the change, as we moved it.`,
-      ),
+    soon: (hours: number) => keptWhole(`Less than ${String(hours)} hours away. No charge to the client.`),
     /** A move of a visit the technician had checked in at, chosen after the drawer's warning. */
-    checkInCleared: "The check-in is cleared. They check in again at the new time.",
+    checkInCleared: "This clears the check-in.",
     /** A move onto a day ops blacked out goes only with a reason, kept with the move. */
     blackout: (date: string) => keptWhole(`${date} is a closed day. Give a reason.`),
     blackoutReason: "Reason",

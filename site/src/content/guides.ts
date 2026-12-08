@@ -71,7 +71,7 @@ export const guides: readonly Guide[] = [
         heading: "When you see it",
         paragraphs: [
           "A transplant takes months to show, and how full it ends up depends on how much hair you have to move.",
-          "A hair system shows the day it’s fitted. Its density is matched to the hair at your sides, so it reads as yours, not as new.",
+          "A hair system shows the day it’s fitted, its density matched to the hair at your sides.",
         ],
       },
       {
@@ -84,8 +84,8 @@ export const guides: readonly Guide[] = [
       {
         heading: "Which suits you",
         paragraphs: [
-          "If there’s little hair left to move, or you’d rather avoid surgery, a hair system is the straighter road. If you have the hair to move and want something you never think about again, a transplant may suit you better: ask a surgeon.",
-          "At the free consultation, your technician looks at your hair, tells you honestly what a hair system will and won’t do, and quotes before anything is fitted.",
+          "If there’s little hair left to move, or you’d rather avoid surgery, choose a hair system. If you have the hair to move and want no upkeep, a transplant may suit you better: ask a surgeon.",
+          "At the free consultation, your technician looks at your hair, tells you what a hair system will and won’t do, and quotes before anything is fitted.",
         ],
       },
     ],
@@ -115,7 +115,7 @@ export const guides: readonly Guide[] = [
       {
         heading: "The hairline",
         paragraphs: [
-          "The hairline is where a hair system is won or lost. Every hairline we fit is lace, its knots bleached until they vanish, so it melts into the skin at your forehead.",
+          "Every hairline we fit is lace, its knots bleached until they vanish, so it melts into the skin at your forehead.",
         ],
       },
       {

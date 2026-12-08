@@ -9,7 +9,7 @@ export const live = {
   yourTechnician: "Your technician",
   /** "Service visit today". */
   visitToday: (what: string) => keptWhole(`${what} today`),
-  setsOff: (technician: string) => keptWhole(`You’ll get a message here and on WhatsApp when ${technician} sets off.`),
+  setsOff: (technician: string) => keptWhole(`We’ll tell you when ${technician} sets off.`),
   onTheWay: (technician: string) => keptWhole(`${technician} is on the way`),
   runningLate: (technician: string) => keptWhole(`${technician} is running late`),
   atTheGate: (technician: string) => keptWhole(`${technician} is at the gate`),
@@ -41,7 +41,6 @@ export const live = {
     after_photos: "After photos",
     sign_off: "Your sign-off",
   },
-  updates: (technician: string) => keptWhole(`Updates as ${technician} completes each step in their app.`),
   track: ["Confirmed", "On the way", "Arrived", "Visit", "Done"] as const,
   /** Ops asked to move the visit on its day. */
   moveAsked: "We need to move your visit",
@@ -49,8 +48,7 @@ export const live = {
   closing: "Wrapping up",
   /** The technician marked the client not home. */
   notHome: "Missed visit",
-  notHomeLine:
-    "We look at what happened and decide on the missed-visit charge. If we charge it and you were home, you can dispute it here.",
+  notHomeLine: "We’ll decide on the missed-visit charge. If we charge you, you can dispute it.",
   /** Past its window with nobody arriving. */
   missed: "We’ll be in touch about this visit",
   done: "Visit done",
@@ -82,7 +80,7 @@ export const live = {
   signOff: {
     title: "Your sign-off",
     check: (technician: string) => keptWhole(`Check the fit before ${technician} leaves`),
-    photos: "These are today’s after photos.",
+    photos: "Today’s after photos.",
     checks: {
       hairline: "The hairline sits where we agreed",
       blend: "The colour and the blend look right",
@@ -94,10 +92,7 @@ export const live = {
     send: (technician: string) => keptWhole(`Send to ${technician}`),
     cancel: "Back",
     sent: (technician: string) => keptWhole(`Sent to ${technician}`),
-    sentLine: (technician: string) =>
-      keptWhole(
-        `${technician} sees it on their phone now and puts it right before they go, then asks you to sign off again.`,
-      ),
+    sentLine: (technician: string) => keptWhole(`${technician} will put it right, then ask you again.`),
     signed: (time: string) => keptWhole(`Signed off by you, ${time}`),
     guarantee: (days: number) =>
       keptWhole(
