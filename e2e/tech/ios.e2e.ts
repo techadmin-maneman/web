@@ -14,11 +14,16 @@
 // second engine over every screen would double the run for little, and the
 // camera's fake device is Chromium's alone.
 
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { devices, type Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { JOB_ID, ONE_VISIT_CHECKLIST } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
-import { pageScrolls } from "./on-phone.ts";
+import { heldOnPhone, keepPhotographs, pageScrolls, queuedOnPhone } from "./on-phone.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
+import { ANGLES } from "../../apps/tech/src/lib/sets.ts";
 import { signOut } from "./tabs.ts";
 
 /** A 401 with no session: what an installed iOS app's own cookie jar produces on its first call. */
@@ -147,4 +152,61 @@ test("wipes everything the phone holds when the technician signs out", async ({ 
   await expect(page.getByRole("heading", { level: 1, name: techCopy.signIn.title })).toBeVisible();
   const after = await page.evaluate(() => indexedDB.databases().then((each) => each.map((one) => one.name)));
   expect(after).not.toContain("mm-tech");
+});
+
+/**
+ * The app opened again with a set of photographs to send, in a browser whose profile is on disk, as a phone's is:
+ * WebKit's private one keeps no file in IndexedDB, and only a browser opened again loses those of a record every time.
+ */
+const withPhotographs = test.extend({
+  context: async ({ playwright, baseURL }, use) => {
+    const profile = await mkdtemp(join(tmpdir(), "mm-tech-ios-"));
+    const open = () =>
+      playwright.webkit.launchPersistentContext(profile, {
+        ...devices["iPhone 15"],
+        baseURL,
+        serviceWorkers: "block",
+        reducedMotion: "reduce",
+      });
+    const taking = await open();
+    const page = await taking.newPage();
+    await fakeTech(page);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
+    await keepPhotographs(page, "before");
+    await queuedOnPhone(page, [
+      { id: "0198b1c2-5d3e-7a4f-8b6c-7d8e9f0a1b2c", kind: "before_photos", route: "photos", body: { phase: "before" } },
+    ]);
+    await taking.close();
+    const context = await open();
+    await use(context);
+    await context.close();
+    // Windows holds the profile's files a moment after the browser has gone.
+    await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  },
+});
+
+/** Reads each file the app sends before it goes, as the network does: a faked answer never would. */
+async function readsWhatItSends(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const send = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      if (init?.body instanceof Blob) await init.body.arrayBuffer();
+      return send(input, init);
+    };
+  });
+}
+
+// WebKit loses the files of a photograph's record kept a second time, and the app then read each as no signal.
+withPhotographs("sends every photograph of a set and its thumbnail, and the set after them", async ({ page }) => {
+  const fake = await fakeTech(page);
+  const halfAnHourAgo = new Date(Date.now() - 30 * 60_000).toISOString();
+  fake.progress = { ...fake.progress, checked_in_at: halfAnHourAgo, started_at: halfAnHourAgo };
+  await readsWhatItSends(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
+  await expect.poll(() => heldOnPhone(page), { timeout: 15_000 }).toMatchObject({ outbox: 0, frames: 0 });
+  expect(fake.photos).toEqual(ANGLES.map((angle) => `before-${angle}`));
+  expect(fake.thumbnails).toEqual(fake.photos);
+  expect(fake.writes.map((write) => write.path)).toEqual([`/api/tech/jobs/${JOB_ID}/photos`]);
 });

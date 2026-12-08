@@ -85,6 +85,8 @@ interface Asking extends Sending {
   readonly json?: unknown;
   /** The answer is a file, as a photograph the console opens, and is kept as it came. */
   readonly file?: boolean;
+  /** A file sent up: a signal that drops it may carry the smaller calls, so `onUnreached` is not told. */
+  readonly upload?: true;
 }
 
 /** The options argument: required when the operation needs a path, a query or a body, and optional when not. */
@@ -397,11 +399,15 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     if (response.headers.get(SERVED_FROM) !== "cache") options.onFreshAnswer?.(response);
   }
 
-  async function read<T>(response: Response, file: boolean): Promise<Answer<T, Code>> {
+  function unreached(init: Asking): void {
+    if (init.upload !== true) options.onUnreached?.();
+  }
+
+  async function read<T>(response: Response, init: Asking): Promise<Answer<T, Code>> {
     if (response.ok) {
-      const body = file ? await response.blob().catch(() => undefined) : await bodyOf(response);
+      const body = init.file === true ? await response.blob().catch(() => undefined) : await bodyOf(response);
       if (body === undefined) {
-        options.onUnreached?.();
+        unreached(init);
         return OFFLINE;
       }
       answered(response);
@@ -438,16 +444,16 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     );
     if (sent !== null && key !== null) heardOf(unanswered, { sent, key, answered: reached !== null });
     if (reached === null) {
-      options.onUnreached?.();
+      unreached(init);
       return sent === null ? OFFLINE : UNCONFIRMED;
     }
     if (reached.response.type === "opaqueredirect" && options.onAccessLapsed !== undefined) {
       reached.finished();
       options.onAccessLapsed();
-      options.onUnreached?.();
+      unreached(init);
       return OFFLINE;
     }
-    return read<T>(reached.response, init.file === true).finally(reached.finished);
+    return read<T>(reached.response, init).finally(reached.finished);
   }
 
   const request = sharedReads(send, options.onWrite);

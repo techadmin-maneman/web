@@ -6,13 +6,14 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onSessionEnded } from "../../../apps/tech/src/api.ts";
-import { wipe } from "../../../apps/tech/src/store/db.ts";
+import { put, wipe } from "../../../apps/tech/src/store/db.ts";
 import type { Job } from "../../../apps/tech/src/api.ts";
 import { keepJob, keptArrival, keptJob } from "../../../apps/tech/src/store/jobs.ts";
 import {
   events,
   frames,
   held,
+  keepDoorFrame,
   keepFrame,
   queue,
   replay,
@@ -205,7 +206,7 @@ describe("sending what the phone holds", () => {
     expect(await frames()).toEqual([]);
   });
 
-  it("sends only the thumbnail next time, when the signal went between the photograph and it", async () => {
+  it("lets a thumbnail that will not go up go, and the set and the steps behind it land", async () => {
     await keepFrame({
       jobId: "a",
       angle: "front",
@@ -214,17 +215,159 @@ describe("sending what the phone holds", () => {
       small: new Blob(["small"]),
     });
     await queue("before_photos", "a", { phase: "before" });
-    api(answerPhotos(() => "offline"));
-    expect(await replay()).toMatchObject({ sent: 0, stopped: "offline" });
-    expect(await frames()).toMatchObject([{ angle: "front", take: TAKE }]);
+    await queue("checklist", "a", { done: [] });
+    const sent = api(answerPhotos(() => "offline"));
 
+    expect(await replay()).toMatchObject({ sent: 2, stopped: null });
+    expect(sent.map((call) => `${call.method} ${call.url}`)).toEqual([
+      "POST /api/tech/jobs/a/photos/upload-url",
+      "PUT /api/tech/photos/t",
+      `PUT /api/tech/photos/t/small?take=${TAKE}`,
+      "POST /api/tech/jobs/a/photos",
+      "POST /api/tech/jobs/a/checklist",
+    ]);
+    expect(await frames()).toEqual([]);
+  });
+
+  it("stops at a thumbnail’s 401, as at any call’s", async () => {
+    await keepFrame({
+      jobId: "a",
+      angle: "front",
+      phase: "before",
+      frame: new Blob(["front"]),
+      small: new Blob(["small"]),
+    });
+    await queue("before_photos", "a", { phase: "before" });
+    api(answerPhotos(() => ({ status: 401, json: { error: { code: "session_required", request_id: "t" } } })));
+
+    expect(await replay()).toMatchObject({ sent: 0, stopped: "signed-out" });
+    expect(await frames()).toHaveLength(1);
+  });
+
+  it("sends only the thumbnail of a frame whose photograph an earlier build sent", async () => {
+    await put("frames", {
+      id: "a:before:front",
+      job_id: "a",
+      angle: "front",
+      phase: "before",
+      frame: new Blob(["front"]),
+      small: new Blob(["small"]),
+      take: TAKE,
+      kept_at: 1,
+    });
+    await queue("before_photos", "a", { phase: "before" });
     const sent = api(answerPhotos(() => ({ status: 204 })));
+
     await replay();
     expect(sent.map((call) => `${call.method} ${call.url}`)).toEqual([
       "POST /api/tech/jobs/a/photos/upload-url",
       `PUT /api/tech/photos/t/small?take=${TAKE}`,
       "POST /api/tech/jobs/a/photos",
     ]);
+  });
+
+  // WebKit loses the files of a record kept a second time.
+  it("never keeps a photograph’s record again while it is sent", async () => {
+    await keepFrame({
+      jobId: "a",
+      angle: "front",
+      phase: "before",
+      frame: new Blob(["front"]),
+      small: new Blob(["small"]),
+    });
+    await queue("before_photos", "a", { phase: "before" });
+    const keeping = vi.spyOn(IDBObjectStore.prototype, "put");
+    api(answerPhotos(() => ({ status: 204 })));
+    expect(await replay()).toMatchObject({ sent: 1 });
+    const keptIn = (keeping.mock.contexts as IDBObjectStore[]).map((store) => store.name);
+    keeping.mockRestore();
+    expect(keptIn).not.toContain("frames");
+  });
+
+  it("tries again by itself half a minute after a photograph would not go up, while the app is in front", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.stubGlobal("document", { visibilityState: "visible", querySelector: () => null });
+    await keepFrame({ jobId: "a", angle: "front", phase: "before", frame: new Blob(["front"]) });
+    await queue("before_photos", "a", { phase: "before" });
+    const answer = answerPhotos(() => ({ status: 204 }));
+    api((method, url) => (method === "PUT" ? "offline" : answer(method, url)));
+    expect(await replay()).toMatchObject({ sent: 0, stopped: "offline" });
+    const sent = api(answer);
+    await vi.waitFor(() => {
+      expect(vi.getTimerCount()).toBeGreaterThan(0);
+    });
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.waitFor(() => {
+      expect(sent.at(-1)?.url).toBe("/api/tech/jobs/a/photos");
+    });
+    vi.useRealTimers();
+  });
+
+  it("waits half a minute for signal, though a write that failed before may go again sooner", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    vi.stubGlobal("document", { visibilityState: "visible", querySelector: () => null });
+    await queue("start", "a", null);
+    api(() => ({ status: 500, json: { error: { code: "internal_error", request_id: "r", fields: [] } } }));
+    await replay();
+    vi.setSystemTime(Date.now() + 60_000);
+    const sent = api(() => "offline");
+    expect(await replay()).toMatchObject({ stopped: "offline" });
+
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(sent).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    vi.useRealTimers();
+  });
+
+  it("goes on with the other jobs while one’s photograph will not go up", async () => {
+    await keepFrame({ jobId: "a", angle: "front", phase: "before", frame: new Blob(["front"]) });
+    await queue("before_photos", "a", { phase: "before" });
+    await queue("checklist", "a", { done: [] });
+    await queue("start", "b", null);
+    const answer = answerPhotos(() => ({ status: 204 }));
+    const sent = api((method, url) => (method === "PUT" ? "offline" : answer(method, url)));
+
+    expect(await replay()).toMatchObject({ sent: 1, stopped: "offline" });
+    expect(sent.map((call) => `${call.method} ${call.url}`)).toEqual([
+      "POST /api/tech/jobs/a/photos/upload-url",
+      "PUT /api/tech/photos/t",
+      "POST /api/tech/jobs/b/start",
+    ]);
+    expect(await events()).toMatchObject([
+      { job_id: "a", kind: "before_photos", state: "waiting" },
+      { job_id: "a", kind: "checklist", state: "waiting" },
+    ]);
+  });
+
+  it("goes on with the other jobs while one’s photograph of the door will not go up", async () => {
+    await keepDoorFrame("a", new Blob(["door"]));
+    await queue("no_show", "a", {});
+    await queue("start", "b", null);
+    const sent = api((method, url) => {
+      if (method === "PUT") return "offline";
+      return url.endsWith("/upload-url")
+        ? { status: 201, json: { upload_url: "/api/tech/door-photos/t", expires_at: "" } }
+        : accepted;
+    });
+
+    expect(await replay()).toMatchObject({ sent: 1, stopped: "offline" });
+    expect(sent.at(-1)?.url).toBe("/api/tech/jobs/b/start");
+    expect(await events()).toMatchObject([{ job_id: "a", kind: "no_show", state: "waiting" }]);
+    expect(await frames()).toHaveLength(1);
+  });
+
+  it("asks nothing more of anyone once a photograph’s link finds no signal", async () => {
+    await keepFrame({ jobId: "a", angle: "front", phase: "before", frame: new Blob(["front"]) });
+    await queue("before_photos", "a", { phase: "before" });
+    await queue("start", "b", null);
+    const sent = api(() => "offline");
+
+    expect(await replay()).toMatchObject({ sent: 0, stopped: "offline" });
+    expect(sent.map((call) => call.url)).toEqual(["/api/tech/jobs/a/photos/upload-url"]);
   });
 
   // A link lives a quarter of an hour; a phone that slept between asking for it and sending ran past it.

@@ -59,8 +59,8 @@ The owner ruled on two of these on 27 September 2026:
 **The phone keeps the pair in its outbox and uploads both.**
 
 - **The photograph always goes first,** then the thumbnail, to `PUT /api/tech/photos/{token}/small`, which the upload link's answer names (`small_upload_url`).
-- **The photograph's upload answers its take** (`200 {"take"}`), which the phone keeps with the frame and sends with the thumbnail (`?take=`). A round cut off before the thumbnail sends only the thumbnail the next time, and does not store the photograph twice.
-- **A thumbnail the API refuses is let go.** The client app then shows the photograph itself.
+- **The photograph's upload answers its take** (`200 {"take"}`), which the phone sends with the thumbnail (`?take=`). A round cut off before the thumbnail sends the photograph again, which replaces itself. The phone does not keep the take with the frame: WebKit, an iPhone's engine, loses the files of a record kept a second time (amended 8 December 2026).
+- **A thumbnail the API refuses, or that does not go up, is let go.** The client app then shows the photograph itself, and the visit is never held up for a thumbnail (amended 8 December 2026).
 - **A frame kept before this build** has no thumbnail, and goes without one; an API that names no take gets the photograph alone.
 
 **The API keeps the thumbnail beside its photograph** (`src/domain/field/tech-photos.ts`).

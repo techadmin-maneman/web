@@ -6,12 +6,12 @@ import type { Page } from "@playwright/test";
 import { LOCAL_LOGIN_CODE } from "../../scripts/lib/local-stack.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { JOB_ID, todayInIndia } from "./fixtures.ts";
+import { card, JOB_ID, ONE_VISIT_CHECKLIST, SECOND_JOB_ID, todayInIndia } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
-import { atTheDoor, heldOnPhone, keptOnPhone } from "./on-phone.ts";
+import { atTheDoor, heldOnPhone, keepPhotographs, keepPhotographsThatWillNotGoUp, keptOnPhone } from "./on-phone.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { askToSignOut, openPending } from "./tabs.ts";
-import { stepAction, throughTheTasks, shots } from "./steps-fixtures.ts";
+import { ago, holding, shots, startedThrough, stepAction, throughTheTasks, writesTo } from "./steps-fixtures.ts";
 
 /**
  * Opens the day, checks in at the door, then takes the signal away. The app
@@ -453,6 +453,149 @@ test("counts a set as sent only as its photographs go up", async ({ page, contex
   await context.setOffline(false);
   await expect(page.getByText(techCopy.queue.nothing)).toBeVisible({ timeout: 15_000 });
   expect(fake.photos).toHaveLength(5);
+});
+
+// One photograph that did not go up put the whole app offline, with signal.
+test("a photograph that will not go up never reads as no signal, and goes by itself half a minute later", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  await page.clock.install();
+  await atTheDoor(page);
+  await page.goto(`/jobs/${JOB_ID}`);
+  await page.getByRole("button", { name: techCopy.notHome.arrived.action }).click();
+  let tried = 0;
+  await page.route("**/api/tech/photos/**", (route) => {
+    tried += 1;
+    return route.abort();
+  });
+  await page.getByRole("button", { name: techCopy.job.start }).click();
+  await photograph(page);
+  await expect(page.getByRole("heading", { level: 1, name: techCopy.steps.titles.checklist })).toBeVisible();
+  await expect.poll(() => tried).toBeGreaterThan(0);
+
+  await page.getByRole("button", { name: techCopy.queue.back }).click();
+  await page.getByRole("button", { name: techCopy.queue.back }).click();
+  await page.getByRole("button", { name: techCopy.queue.back }).click();
+  await openPending(page);
+  await expect(page.getByText(techCopy.queue.states.uploading)).toBeVisible();
+  await expect(page.getByText(techCopy.today.offline.bar)).toHaveCount(0);
+  expect(await heldOnPhone(page)).toMatchObject({ outbox: 1, frames: 5 });
+
+  await page.unroute("**/api/tech/photos/**");
+  await page.clock.fastForward(30_000);
+  await expect(page.getByText(techCopy.queue.nothing)).toBeVisible({ timeout: 15_000 });
+  expect(fake.photos).toHaveLength(5);
+});
+
+test("photographs of one visit that will not go up hold back no other visit", async ({ page }) => {
+  const fake = await fakeTech(page);
+  await atTheDoor(page);
+  const next = { ...card(todayInIndia(), fake.progress), id: SECOND_JOB_ID };
+  await page.route(`**/api/tech/jobs/${SECOND_JOB_ID}`, (route) => route.fulfill({ json: next }));
+  await page.goto(`/jobs/${SECOND_JOB_ID}`);
+  await expect(page.getByRole("button", { name: techCopy.notHome.arrived.action })).toBeVisible();
+  await keepPhotographsThatWillNotGoUp(page, "before");
+  await page.getByRole("button", { name: techCopy.notHome.arrived.action }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: techCopy.notHome.door.title })).toBeVisible();
+  await expect(page.getByText(/^Booked for /)).toBeVisible();
+  await expect(page.getByText(techCopy.notHome.door.fromTap)).toHaveCount(0);
+  expect(fake.writes.map((write) => write.path)).toEqual([`/api/tech/jobs/${SECOND_JOB_ID}/checkin`]);
+  expect(await heldOnPhone(page)).toMatchObject({ outbox: 1, frames: 5 });
+});
+
+test("photographs of one visit that stall never read as no signal at the next visit’s door", async ({
+  page,
+  context,
+}) => {
+  const fake = await fakeTech(page);
+  await atTheDoor(page);
+  const next = { ...card(todayInIndia(), fake.progress, { startsAt: ago(5) }), id: SECOND_JOB_ID };
+  await page.route(`**/api/tech/jobs/${SECOND_JOB_ID}`, (route) => route.fulfill({ json: next }));
+  await page.goto(`/jobs/${SECOND_JOB_ID}`);
+  const checkIn = page.getByRole("button", { name: techCopy.notHome.arrived.action });
+  await expect(checkIn).toBeVisible();
+  await keepPhotographsThatWillNotGoUp(page, "before", "stall");
+  await checkIn.click();
+  await page.getByRole("button", { name: techCopy.job.atTheDoor }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: techCopy.notHome.door.title })).toBeVisible();
+  await expect(page.getByText(/^Booked for /)).toBeVisible();
+  await expect(page.getByText(techCopy.notHome.door.fromTap)).toHaveCount(0);
+  expect(fake.writes).toEqual([]);
+
+  await context.setOffline(true);
+  await expect(page.getByText(techCopy.notHome.door.fromTap)).toBeVisible();
+});
+
+/** Brings the app to the front, which sends what the phone holds, until what was waited for has landed. */
+async function sendsAgain(page: Page, landed: () => boolean): Promise<void> {
+  await expect(async () => {
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect.poll(landed, { timeout: 1_000 }).toBe(true);
+  }).toPass({ timeout: 15_000 });
+}
+
+/** The photographs and the ask behind them are still on the phone: the panel and the foot say so, not that a client is waited for. */
+async function saysItIsHeld(page: Page, waiting: string): Promise<void> {
+  const held = page.getByText(techCopy.today.sync.sending(2), { exact: true });
+  await expect(held).toHaveCount(2);
+  await expect(page.getByRole("status").filter({ has: held })).toBeVisible();
+  await expect(page.getByText(waiting, { exact: true })).toBeHidden();
+}
+
+/** The ask has gone, and the panel says who is waited for. */
+async function saysItWent(page: Page, waiting: string): Promise<void> {
+  await expect(page.getByText(waiting, { exact: true })).toBeVisible();
+  await expect(page.getByText(/ to upload$/)).toHaveCount(0);
+}
+
+// An ask waits behind the visit's photographs, and the client has not been asked until it goes.
+test("says an ask for the client’s payment is still on the phone, and checks no payment before it goes", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  fake.type = "first_fit";
+  fake.oneVisit = true;
+  fake.payBeforeFit = true;
+  fake.checklist = ONE_VISIT_CHECKLIST;
+  fake.kitHairSystems = holding("natural", "MM-NAT-5120-A");
+  startedThrough(fake, "before_photos");
+  await page.goto(`/jobs/${JOB_ID}/piece`);
+  await page.getByRole("radio", { name: "Mane Man Natural", exact: true }).click();
+  const letThemUp = await keepPhotographsThatWillNotGoUp(page, "before");
+  await stepAction(page).click();
+  const check = page.getByRole("button", { name: techCopy.fitApproval.check, exact: true });
+  await saysItIsHeld(page, techCopy.fitApproval.waiting);
+  await expect(check).toBeDisabled();
+  expect(await axeViolations(page)).toEqual([]);
+
+  await letThemUp();
+  await sendsAgain(page, () => writesTo(fake, "fit-approval").length === 1);
+  await saysItWent(page, techCopy.fitApproval.waiting);
+  await expect(check).toBeEnabled();
+});
+
+test("says an ask for sign-off is still on the phone until it goes, counting no other visit's work", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  fake.type = "first_fit";
+  startedThrough(fake, "before_photos", "piece", "checklist", "consumables", "after_photos");
+  await page.goto(`/jobs/${JOB_ID}/sign-off`);
+  await expect(page.getByRole("heading", { level: 1, name: techCopy.visit.screens.sign_off })).toBeVisible();
+  await keepPhotographs(page, "before", SECOND_JOB_ID);
+  const letThemUp = await keepPhotographsThatWillNotGoUp(page, "after");
+  await stepAction(page).click();
+  await saysItIsHeld(page, techCopy.signOff.waiting);
+  expect(await axeViolations(page)).toEqual([]);
+
+  await letThemUp();
+  await sendsAgain(page, () => writesTo(fake, "sign-off-request").length === 1);
+  await saysItWent(page, techCopy.signOff.waiting);
 });
 
 test("asks before a sign-out would lose unsent work, keeps it on Cancel, and signs nobody out without signal", async ({

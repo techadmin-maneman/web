@@ -8,6 +8,8 @@
 //     API refuse a step sent before the one ahead of it.
 //   - A job whose queue has stopped holds nothing back from the other jobs. A
 //     close-out for the 9:30 job that ops superseded must not strand the 11:30.
+//   - A photograph that will not go up holds back its own job until the next
+//     round, and no other.
 //   - A `409 superseded` stops that job and keeps what changed, so the screen
 //     says which field moved under the phone and never a generic error, and
 //     for a job given to another technician, whom and when.
