@@ -14,24 +14,32 @@ import styles from "./light.module.css";
  * How much of the phone's work has not reached us: each photo set not sent, and each other write waiting or stopped by
  * the API, superseded or refused; and how many of the writes the API stopped. A set's own write is the set, so it is
  * counted once. A write it answered as too early is neither, as the queue leaves it out (../store/replay.ts): it is
- * tried again when its time comes.
+ * tried again when its time comes. Every job's, or the one named.
  */
-export function useUnsent(): { readonly unsent: number; readonly stopped: number } {
+export function useUnsent(jobId?: string): { readonly unsent: number; readonly stopped: number } {
   const waiting = useOutbox();
-  const writes = waiting.events.filter((event) => event.state !== "early");
+  const counted = (one: { readonly job_id: string }) => jobId === undefined || one.job_id === jobId;
+  const events = waiting.events.filter(counted);
+  const writes = events.filter((event) => event.state !== "early");
   const stopped = writes.filter((event) => event.state === "superseded" || event.state === "refused").length;
   const actions = writes.filter((event) => !isSetWrite(event)).length;
-  return { unsent: actions + photoSets(waiting.frames, waiting.events).length, stopped };
+  return { unsent: actions + photoSets(waiting.frames.filter(counted), events).length, stopped };
+}
+
+/** The label's words: of every job's work, or the one named's. */
+export function useSyncWords(jobId?: string): string {
+  const { offline } = useSession();
+  const { unsent, stopped } = useUnsent(jobId);
+  if (stopped > 0) return copy.sync.stopped(stopped);
+  if (offline) return copy.sync.offline(unsent);
+  return unsent > 0 ? copy.sync.sending(unsent) : copy.sync.synced;
 }
 
 /** `wraps`: beside the bell, the words wrap rather than push the bell off a narrow screen. */
 export function SyncLabel({ wraps = false }: { readonly wraps?: boolean }) {
   const { offline } = useSession();
-  const { unsent, stopped } = useUnsent();
-  let words: string = copy.sync.synced;
-  if (stopped > 0) words = copy.sync.stopped(stopped);
-  else if (offline) words = copy.sync.offline(unsent);
-  else if (unsent > 0) words = copy.sync.sending(unsent);
+  const { stopped } = useUnsent();
+  const words = useSyncWords();
   return (
     <p className={classes(styles.sync, wraps && styles.wraps, stopped > 0 && styles.stopped)} role="status">
       <Icon d={offline ? GLYPHS.cloudOff : GLYPHS.cloud} size="sm" />

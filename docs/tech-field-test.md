@@ -232,6 +232,7 @@ The app never opens the phone's own camera app: it draws the picture itself. iOS
 | Did the picture ever freeze, go black, or come back upside down?                                |               |
 | Take a call, then come back to the app: did the camera come back on its own?                    |               |
 | Open the iPhone's **Photos** app afterwards: is any of these ten photographs there? (expect no) |               |
+| With signal, does **Pending uploads** empty after each set, with no **No signal** bar?          |               |
 
 ### With gloves on
 
