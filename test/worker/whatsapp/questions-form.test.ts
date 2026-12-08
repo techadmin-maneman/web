@@ -171,7 +171,25 @@ describe("Answer here", () => {
     await pressesAnswer();
     expect(replies).toEqual(["Thank you. We have all we need."]);
     expect(sent).toEqual([]);
-    expect(await chat()).toMatchObject([{ menu: "questions" }, { direction: "out", menu: "questions" }]);
+    expect(await chat()).toMatchObject([{ menu: "questions" }, { direction: "out", menu: "no_questions" }]);
+  });
+
+  it("is named in the Care inbox, as each answer to it is", async () => {
+    await asked();
+    await pressesAnswer();
+    await recordFromClient(env.DB, PERSON, { stage: "V", remedies: ["none"], skinAndAllergies: null }, NOW);
+    await pressesAnswer();
+    const ops = appFor("local", fakeDependencies(), {}, "ops");
+    const { id } = (await env.DB.prepare("SELECT id FROM conversations").first<{ id: string }>()) ?? { id: "" };
+    const thread = await request(ops, `/api/conversations/${id}`);
+    const { items } = await thread.json<{ items: { button?: string; message?: string }[] }>();
+    expect(items.map(({ button, message }) => button ?? message).sort()).toEqual([
+      "hair_questions",
+      "no_questions_left",
+      "questions",
+      "questions",
+      "questions_to_answer",
+    ]);
   });
 
   it("is only words from a number the questions were never sent to", async () => {

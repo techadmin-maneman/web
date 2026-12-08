@@ -3,7 +3,7 @@
 
 import { CLIENT_ORIGIN } from "../../config/environments.ts";
 import { QUESTIONS_WORDS } from "../../config/questions-form.ts";
-import { MENU_WORDS, type ChatLanguage } from "../../config/whatsapp-menu.ts";
+import { MENU_WORDS, type ChatLanguage, type NamedMessage } from "../../config/whatsapp-menu.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { isMessageHeldBack } from "../../policy/staging-test-records.ts";
 import { MENU_MOST_A_DAY } from "../../policy/whatsapp-menu.ts";
@@ -57,11 +57,14 @@ export async function answerHerePressed(
 async function send(
   context: QuestionsContext,
   { personId, mobileE164, language }: AnswerHere,
-): Promise<{ readonly text: string; readonly result: SendResult | undefined }> {
+): Promise<{ readonly text: string; readonly result: SendResult | undefined; readonly menu: NamedMessage }> {
   const { db, messaging, environment } = context;
   const { chat } = QUESTIONS_WORDS[language];
   const left = await hairQuestionsFor(db, personId);
-  if (left === null) return { text: chat.nothingLeft, result: await messaging.reply?.(mobileE164, chat.nothingLeft) };
+  if (left === null) {
+    const result = await messaging.reply?.(mobileE164, chat.nothingLeft);
+    return { text: chat.nothingLeft, result, menu: "no_questions" };
+  }
   const page = `${CLIENT_ORIGIN[environment]}/questions`;
   const form = await context.questionsForm(mobileE164, language);
   if (form !== null) {
@@ -71,10 +74,11 @@ async function send(
     const buttons = { kind: "form", title: chat.form, formId: form.id, token: form.token, ...opens } as const;
     const result = await messaging.buttons?.(mobileE164, { text, buttons });
     // One that may have gone is not followed by the page.
-    if (result !== undefined && (result.ok || result.unconfirmed === true)) return { text, result };
+    if (result !== undefined && (result.ok || result.unconfirmed === true)) return { text, result, menu: "questions" };
   }
   const buttons = { kind: "link", title: chat.app, url: page } as const;
-  return { text: chat.text, result: await messaging.buttons?.(mobileE164, { text: chat.text, buttons }) };
+  const result = await messaging.buttons?.(mobileE164, { text: chat.text, buttons });
+  return { text: chat.text, result, menu: "questions" };
 }
 
 /** Answers the press, and keeps the answer in the chat; only so many a day, as the menu's are. */
@@ -90,9 +94,9 @@ export async function sendQuestions(context: QuestionsContext, pressed: AnswerHe
     .bind(pressed.mobileE164, new Date(now.getTime() - DAY_MS).toISOString(), MENU_MOST_A_DAY)
     .first<{ id: string }>();
   if (chat === null) return;
-  const { text, result } = await send(context, pressed);
+  const { text, result, menu } = await send(context, pressed);
   if (result === undefined) return;
   // A moment after what it answers, so the chat reads in order.
   const at = new Date(now.getTime() + 1);
-  await keepAutoReply(db, { conversationId: chat.id, text, result, at, menu: "questions" });
+  await keepAutoReply(db, { conversationId: chat.id, text, result, at, menu });
 }

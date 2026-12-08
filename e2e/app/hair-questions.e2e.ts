@@ -5,9 +5,10 @@
 import type { Page } from "@playwright/test";
 import { expect, expectNothingPersonalSent, recordedOnward, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { indiaDate } from "../../packages/web-kit/dates.ts";
 import { passedThrough } from "./booking-fixtures.ts";
 import { signIn } from "./signed-in.ts";
-import { holds, named, SIZES } from "./text-sizes.ts";
+import { holds, named, signedIn, SIZES } from "./text-sizes.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
 
 const copy = appCopy.questions;
@@ -78,6 +79,59 @@ test("Home asks, and the answers are sent once there is one to each", async ({ p
   await page.getByRole("button", { name: copy.done }).click();
   await expect(page.getByRole("heading", { name: appCopy.home.consultation.label })).toBeVisible();
   await expect(row(page)).toHaveCount(0);
+});
+
+test("Home asks beneath each kind of card, one rule between the row and what follows it", async ({ page }) => {
+  const [today, tomorrow] = [0, 1].map((days) => indiaDate(new Date(Date.now() + days * 86_400_000).toISOString()));
+  const firstFit = { type: "first_fit", date: tomorrow, length_minutes: 180 };
+  const CARDS = {
+    consultation: { type: "consultation", date: tomorrow, length_minutes: 60 },
+    "first fit": firstFit,
+    "consultation and fit": { ...firstFit, one_visit: { covered: false, code: null } },
+    "visit's day": { ...firstFit, date: today },
+  };
+  let visit: object = CARDS.consultation;
+  await passedThrough(page, "**/api/me", (me: { next_visit?: object | null }) =>
+    me.next_visit === undefined || me.next_visit === null
+      ? me
+      : {
+          ...me,
+          state: "lead",
+          prompt: null,
+          next_visit: { ...me.next_visit, ...visit },
+          questions: { stage: true, remedies: true, skin: true },
+        },
+  );
+  // Made to order and arrived, which Home says beneath until the first fit is done.
+  await page.route("**/api/me/custom-orders", (route) =>
+    route.fulfill({
+      json: {
+        orders: [
+          {
+            number: 12,
+            status: "arrived",
+            promised_on: null,
+            refundable_after: null,
+            amount: 4_500_000,
+            pay_url: null,
+          },
+        ],
+      },
+    }),
+  );
+  await signedIn(page);
+  for (const [card, each] of Object.entries(CARDS)) {
+    visit = each;
+    await page.goto("/");
+    await expect(row(page), card).toBeVisible();
+    await expect(page.getByText(appCopy.home.customOrder.arrived)).toBeVisible();
+    const rule = await row(page).evaluate((link) => {
+      const next = link.closest("ul")?.nextElementSibling;
+      return next === null || next === undefined ? "none" : getComputedStyle(next).borderTopWidth;
+    });
+    expect(rule, `the rule above what follows the row, beneath the ${card}`).toBe("0px");
+    for (const size of SIZES) await holds(page, size, `${card} at ${named(size)}`);
+  }
 });
 
 test("only what we do not have is asked, and not being sure is an answer", async ({ page }) => {

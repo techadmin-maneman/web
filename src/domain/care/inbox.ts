@@ -309,7 +309,8 @@ const NAMED_MESSAGE_KINDS: Readonly<Record<NamedMessage, string>> = {
   look: "see_your_new_look",
   talk: "talk_to_us",
   building: "building_asked_for",
-  questions: "hair_questions",
+  questions: "questions_to_answer",
+  no_questions: "no_questions_left",
 };
 
 /** A chat message as its thread shows it: words, or the message or the button that `menu` names. */

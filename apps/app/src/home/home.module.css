@@ -255,8 +255,9 @@
   border-top: 0;
 }
 
-/* What to expect straight under rows: their rule is the one between them. */
-.home > ul + .expect {
+/* What to expect, or a line, straight under rows: their rule is the one between them. */
+.home > ul + .expect,
+.home > ul + .prompt {
   padding-top: 0;
   border-top: 0;
 }

@@ -15,7 +15,7 @@ export type MenuMessage = (typeof MENU_MESSAGES)[number];
  * Our messages a chat names rather than quotes: the menu's, the one that asks for a client's building, and what Answer here
  * on the questions before a visit is answered with.
  */
-export const NAMED_MESSAGES = [...MENU_MESSAGES, "building", "questions"] as const;
+export const NAMED_MESSAGES = [...MENU_MESSAGES, "building", "questions", "no_questions"] as const;
 export type NamedMessage = (typeof NAMED_MESSAGES)[number];
 
 /** What someone pressed; "language" is the word typed to have the language buttons again. */

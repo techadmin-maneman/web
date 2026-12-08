@@ -40,7 +40,7 @@ export function StageCards({ chosen, onChoose }: { chosen: StageChoice; onChoose
               onChoose(stage);
             }}
           >
-            <img className={styles.photo} src={photo} alt="" width={240} height={240} />
+            <img className={styles.photo} src={photo} alt="" width={360} height={360} />
             <span className={styles.words}>
               <span className={styles.stage}>{copy.stageName(stage)}</span>
               <span className={styles.name}>{copy.stages[stage]}</span>
