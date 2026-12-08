@@ -68,7 +68,7 @@ describe.each(LANGUAGES)("the questions WhatsApp is given (%s)", (language) => {
     ).toEqual([
       ["RadioButtonsGroup", "${data.ask_stage}", "${data.ask_stage}"],
       ["CheckboxGroup", "${data.ask_remedies}", "${data.ask_remedies}"],
-      ["TextSubheading", "${data.ask_skin}", undefined],
+      ["TextBody", "${data.ask_skin}", undefined],
       ["TextArea", "${data.ask_skin}", false],
     ]);
   });

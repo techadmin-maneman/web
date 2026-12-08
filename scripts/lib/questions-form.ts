@@ -46,7 +46,7 @@ function questionsScreen(language: ChatLanguage, pictureOf: PictureOf): Part {
       required: "${data.ask_remedies}",
       visible: "${data.ask_remedies}",
     },
-    { type: "TextSubheading", text: words.skin, visible: "${data.ask_skin}" },
+    { type: "TextBody", text: words.skin, visible: "${data.ask_skin}" },
     {
       type: "TextArea",
       name: "skin",
@@ -60,8 +60,8 @@ function questionsScreen(language: ChatLanguage, pictureOf: PictureOf): Part {
 }
 
 function sentScreen(language: ChatLanguage): Part {
-  const { sent } = QUESTIONS_WORDS[language];
-  return screen("SENT", sent.heading, { terminal: true, success: true, data: {} }, [
+  const { title, sent } = QUESTIONS_WORDS[language];
+  return screen("SENT", title, { terminal: true, success: true, data: {} }, [
     { type: "TextHeading", text: sent.heading },
     { type: "TextBody", text: sent.body },
     button(sent.done, { name: "complete", payload: { [FORM_MARK]: "questions" } }),
