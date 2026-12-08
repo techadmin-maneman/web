@@ -190,6 +190,7 @@
   .cell.oneVisit:not(.done) {
     --ui-text: var(--ui-on-strong);
     --ui-text-muted: var(--ui-on-strong-soft);
+    --visit-warning: var(--ui-on-strong-warning);
     --focus-colour: var(--ui-on-strong);
   }
 
@@ -246,6 +247,17 @@
     overflow: visible;
     stroke: var(--status-warning);
     stroke-width: var(--rule-strong);
+    pointer-events: none;
+  }
+
+  /* The drive to a visit, hatched as the technician's own Schedule draws it (./day-column.module.css). */
+  .drive {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--ui-line);
     pointer-events: none;
   }
 
@@ -307,6 +319,13 @@
   .swatch.unassigned {
     padding: 0;
     border: 0;
+  }
+
+  .swatch.drive {
+    position: static;
+    width: var(--sp-12);
+    height: var(--sp-12);
+    border: var(--hairline) solid var(--ui-line);
   }
 
   .chosen {

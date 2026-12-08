@@ -1,7 +1,7 @@
 // The board's day along the hours (./DispatchScreen.tsx), which it opens on: the visits nobody is on, pinned at the top;
-// then each technician's, in their kind's look with the drive to each, beside how full their day is, a day off as a band;
-// a line at the minute it is now. A visit opens its drawer. While a job is in hand, each start it could take is a button
-// that places it (../lib/day-cells.ts).
+// then each technician's, in their kind's look with the drive to each before it, a drive longer than the gap called out,
+// beside how full their day is, a day off as a band; a line at the minute it is now. A visit opens its drawer. While a job
+// is in hand, each start it could take is a plus beneath its hour that places it there (../lib/day-cells.ts).
 
 import { inTraining } from "@rules/policy/training.ts";
 import { kindOfBlock, ofKind, TIMELINE_KINDS, type BoardKind } from "./kinds.ts";
@@ -12,6 +12,7 @@ import {
   type TimelineLook,
   type TimelineRow,
 } from "@maneman/ui/DayTimeline";
+import { Button } from "@maneman/ui/Button";
 import { TextButton } from "@maneman/ui/TextLink";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
@@ -29,6 +30,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = dispatch.day;
+const { tight } = dispatch.routes;
 
 /** How long a step of the day is, in minutes (../lib/day-cells.ts). */
 const STEP_MINUTES = 30;
@@ -45,16 +47,25 @@ interface Visit {
   readonly from: number;
   readonly to: number;
   readonly block: Block;
+  /** The minutes since the visit before it ends; none for the day's first, or where that visit is over already. */
+  readonly gap?: number | undefined;
   /** For a visit drawn where a proposed move would take it: whose it is now, and its day, which its drawer opens on. */
   readonly ghostOf?: { readonly technician: BoardRow; readonly date: string };
 }
+
+/** Whether the technician has still to get there. */
+const isAhead = ({ status, begun }: Block): boolean =>
+  begun === null && (status === "scheduled" || status === "dispatched");
+
+/** Whether it is over, done or not, so the technician has left whenever it was booked to end. */
+const isOver = ({ status, begun }: Block): boolean =>
+  status === "completed" || status === "terminated" || begun === "closed";
 
 /** How a visit reads on the day: done, under way, past its start with nobody there yet, or booked. */
 function lookOf(block: Block, now: number): TimelineLook {
   if (block.status === "completed" || block.begun === "closed") return "done";
   if (block.begun === "arrived" || block.begun === "started") return "underway";
-  const waiting = block.status === "scheduled" || block.status === "dispatched";
-  return waiting && Date.parse(block.starts_at) < now ? "late" : "busy";
+  return isAhead(block) && Date.parse(block.starts_at) < now ? "late" : "busy";
 }
 
 /** Where the technician's phone last put them that day: the latest visit they arrived at, started or closed. */
@@ -87,6 +98,15 @@ function offDay(board: Board, row: BoardRow, date: string): string | null {
   return away ? dispatch.board.away : null;
 }
 
+/** The drive to a visit in words, and the gap before it where the gap is too short for it. */
+function Drive({ minutes, gap }: { readonly minutes: number; readonly gap: number | undefined }) {
+  return gap !== undefined && gap < minutes ? (
+    <span className={styles.dayVisitTight}>{tight(minutes, gap)}</span>
+  ) : (
+    <span className={styles.dayVisitDrive}>{copy.drive(minutes)}</span>
+  );
+}
+
 function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits: readonly Visit[]): TimelineCell[] {
   const starts = (props.inHand?.startsAt(row.technician_id, props.date) ?? []).map((start: Start) => ({
     ...start,
@@ -96,26 +116,26 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
     const key = `${row.technician_id}/${String(cell.from)}`;
     if (cell.kind === "idle") return { key, span: cell.span, look: "idle" };
     if (cell.kind === "free") {
-      const time = indiaClock(cell.free.starts_at);
       const to = { technician: row, date: props.date, window: cell.free.window, start: cell.free.starts_at };
       return {
         key,
         span: 1,
         look: "free",
         children: (
-          <TextButton
-            compact
+          <Button
+            variant="outline"
+            size="compact"
+            icon={ACTION_ICONS.plus}
             onClick={() => {
               props.onLand(to);
             }}
           >
-            {time}
-            <VisuallyHidden>{` · ${copy.placeLabel(time, row.name)}`}</VisuallyHidden>
-          </TextButton>
+            {copy.placeLabel(indiaClock(cell.free.starts_at), row.name)}
+          </Button>
         ),
       };
     }
-    const { block, ghostOf } = cell.busy;
+    const { block, gap, ghostOf } = cell.busy;
     const job = {
       kind: "block",
       block,
@@ -127,11 +147,13 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
     const kindWord = named === null ? null : dispatch.kinds[named];
     const what = ghostOf === undefined ? kindWord : dispatch.chips.proposed;
     const at = indiaClock(ghostOf === undefined ? block.starts_at : (block.proposal?.starts_at ?? block.starts_at));
+    const drive = driveTo(cell.busy);
     return {
       key,
       span: cell.span,
       look: ghostOf === undefined ? lookOf(block, props.now) : "proposed",
       kind: ghostOf === undefined ? kindOf(block) : undefined,
+      drive: drive === null ? undefined : drive / STEP_MINUTES,
       children: (
         <span className={styles.dayVisit}>
           <TextButton
@@ -144,10 +166,7 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
             {ghostOf !== undefined && <VisuallyHidden>{`, ${dispatch.chips.proposed}`}</VisuallyHidden>}
           </TextButton>
           <span className={styles.dayVisitWhat}>{what === null ? at : `${at} · ${what}`}</span>
-          {/* The drive is to where the visit is booked, not to where a move would put it. */}
-          {ghostOf === undefined && block.drive_minutes !== null && (
-            <span className={styles.dayVisitDrive}>{copy.drive(block.drive_minutes)}</span>
-          )}
+          {drive !== null && <Drive minutes={drive} gap={isAhead(block) ? gap : undefined} />}
         </span>
       ),
     };
@@ -208,6 +227,25 @@ function stepsSoFar(steps: readonly number[], date: string, now: number): number
   return soFar < 0 || soFar >= steps.length ? null : soFar;
 }
 
+/** A technician's visits that day as booked, in time order. */
+const bookedOf = (blocks: readonly Block[]): Visit[] =>
+  blocks
+    .map((block) => {
+      const from = minuteOfDay(block.starts_at);
+      return { from, to: from + minutesOf(block.slots), block };
+    })
+    .sort((one, other) => one.from - other.from)
+    .map((visit, index, day) => {
+      const before = day[index - 1];
+      return { ...visit, gap: before === undefined || isOver(before.block) ? undefined : visit.from - before.to };
+    });
+
+/** The drive to a visit, in minutes: to where it is booked, not to where a move would put it. */
+const driveTo = ({ block, ghostOf }: Visit): number | null => (ghostOf === undefined ? block.drive_minutes : null);
+
+/** The time a visit takes with the drive to it, so a day whose first drive sets off before its hours begins there. */
+const withItsDrive = (visit: Visit) => ({ from: visit.from - (driveTo(visit) ?? 0), to: visit.to });
+
 export function DayBoard(props: Props) {
   const blocksOf = (row: BoardRow) => row.days.find((day) => day.date === props.date)?.blocks ?? [];
   // The visits a proposed move would bring to this day, on the technician it would go to, until the client answers.
@@ -228,10 +266,7 @@ export function DayBoard(props: Props) {
     ),
   );
   const visitsOf = (row: BoardRow): Visit[] => [
-    ...blocksOf(row).map((block) => {
-      const from = minuteOfDay(block.starts_at);
-      return { from, to: from + minutesOf(block.slots), block };
-    }),
+    ...bookedOf(blocksOf(row)),
     ...ghosts.filter((ghost) => ghost.on === row.technician_id).map((ghost) => ghost.visit),
   ];
   const nobody = props.board.unassigned.filter((job) => (job.date ?? indiaDate(job.starts_at)) === props.date);
@@ -239,7 +274,7 @@ export function DayBoard(props: Props) {
     const from = minuteOfDay(job.starts_at);
     return { from, to: from + minutesOf(job.slots) };
   });
-  const steps = stepsOf([...props.rows.flatMap(visitsOf), ...nobodySpans]);
+  const steps = stepsOf([...props.rows.flatMap(visitsOf).map(withItsDrive), ...nobodySpans]);
   const dayMinutes = steps.length * STEP_MINUTES;
   const rows: TimelineRow[] = props.rows.map((row) => {
     const visits = visitsOf(row).filter((visit) => visit.ghostOf === undefined);

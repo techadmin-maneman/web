@@ -242,14 +242,10 @@ const UNPLANNED = [
   },
   // The person's latest consent for the purpose, by consents_by_person.
   { file: "src/domain/privacy/consents.ts", source: "${ruleCondition(answer.rule, person)}" },
-  // A client's versions, by hair_profiles_by_person; a version written, by its key.
+  // A client's versions, by hair_profiles_by_person; a version written, by its key, the client found by theirs.
   { file: "src/domain/clients/hair-profiles.ts", source: 'latestIdQuery("?1")' },
   { file: "src/domain/clients/hair-profiles.ts", source: "UPDATE hair_profiles SET ${blanked} WHERE person_id = ?1" },
-  {
-    file: "src/domain/clients/hair-profiles.ts",
-    source: "VALUES (${placeholders}) ON CONFLICT (appointment_id, event_id)",
-  },
-  { file: "src/domain/clients/hair-profiles.ts", source: 'SELECT ${placeholders} WHERE (${latestIdQuery("?2")})' },
+  { file: "src/domain/clients/hair-profiles.ts", source: "SELECT ${placeholders} WHERE ${NOT_ERASED}" },
   // A record's city, for the console: the record by its key, its city by indexed lookups. The cron never runs it.
   { file: "src/domain/clients/places.ts", source: "FROM ${table} record WHERE record.id = ?1" },
   // The Tasks board, read once a night by the task spans job, as the console reads it at each look

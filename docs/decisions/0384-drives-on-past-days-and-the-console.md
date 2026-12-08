@@ -25,12 +25,15 @@ all: only Routes, from the week, gives Google's drive between two visits ([0120]
    9:12 am" ahead.
 4. **The dispatch board gives each visit `drive_minutes`** (`src/domain/dispatch/board-drives.ts`), the same estimate, so
    ops and the technician see one number. The console says it on the Day view, on a phone's rows and in the visit's
-   drawer: "24 min drive". A visit drawn where a proposed move would take it says none, and nor does one nobody is on.
+   drawer: "24 min drive". The Day view also hatches the drive before its visit, and calls out one longer than the gap
+   there: "24 min drive, 10 min gap". A visit drawn where a proposed move would take it says none, and nor does one nobody is on.
 
 ## Consequences
 
 - The drive is our estimate today, at the pace learned now and from where the technician lives now; it is not what the
   drive took.
+- A drive to an address with no place on the map is to its pincode's centre, as booking counts it (`drivenTo`,
+  `src/domain/visits/visit-facts.ts`).
 - A technician whose home has no pin has no drive to a day's first visit, on the console as in the app. On the console
   nor does one outside the cities the caller reaches, whose home is none of theirs to learn of.
 - The board counts the visits whose technician is still a draft, which the app leaves out until the evening before, so

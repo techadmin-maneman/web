@@ -72,6 +72,7 @@ const PAIRS = [
   ...["--visit-consultation-ground", "--visit-replacement-ground", "--visit-service-ground"].flatMap((ground) => [
     ["--ui-text", ground] as const,
     ["--ui-text-muted", ground] as const,
+    ["--status-warning", ground] as const,
   ]),
   // A chosen day, and a time's name beside its slot (packages/ui/date-strip.module.css, time-choice.module.css).
   ["--pick-on-text", "--pick-on"] as const,

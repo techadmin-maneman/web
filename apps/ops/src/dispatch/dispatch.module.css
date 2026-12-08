@@ -111,7 +111,8 @@
 }
 
 .dayVisitWhat,
-.dayVisitDrive {
+.dayVisitDrive,
+.dayVisitTight {
   font-size: var(--fs-13);
 }
 
@@ -122,6 +123,11 @@
 /* A late visit's time takes the warning's colour, and the drive to it does not (packages/ui/day-timeline.module.css). */
 .dayVisitDrive {
   color: var(--visit-aside, var(--ui-text-muted));
+}
+
+/* A drive longer than the gap before its visit. */
+.dayVisitTight {
+  color: var(--visit-warning, var(--status-warning));
 }
 
 /* The head's right: a step back and on with the day or week between, then Day or Week. */

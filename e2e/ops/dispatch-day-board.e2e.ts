@@ -23,7 +23,9 @@ test("opens on the day, a row of hours a technician, and places a job in hand at
 
   await day.getByRole("button", { name: "Rohit M.", exact: true }).click();
   await press(page, "Move visit");
-  const place = day.getByRole("button", { name: `4 pm · ${copy.day.placeLabel("4 pm", "Sandeep Yadav")}` });
+  const place = day.getByRole("button", { name: copy.day.placeLabel("4 pm", "Sandeep Yadav") });
+  // The hour is said once, over the day.
+  await expect(day.getByText("4 pm", { exact: true })).toHaveCount(1);
   await place.click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByLabel(copy.move.start)).toHaveValue("2025-09-19T10:30:00.000Z");
@@ -59,6 +61,59 @@ test("says the drive to each visit, in its drawer too, and none to one with no d
   await day.getByRole("button", { name: "Rohit M.", exact: true }).click();
   await expect(drawer.getByText(copy.drawer.rows.area, { exact: true })).toBeVisible();
   await expect(drawer.getByText(copy.drawer.rows.drive, { exact: true })).toHaveCount(0);
+});
+
+// The day drew a drive as words alone, so a technician's time on the road read as free.
+test("hatches the drive before its visit, and calls out one longer than the gap", async ({ page }) => {
+  const [imran, ...others] = BOARD.technicians;
+  const [friday, ...week] = imran?.days ?? [];
+  const [rohit, vikram] = friday?.blocks ?? [];
+  if (imran === undefined || friday === undefined || rohit === undefined || vikram === undefined)
+    throw new Error("the board has no visits");
+  const rohitEnds = Date.parse(rohit.starts_at) + rohit.slots * 90 * 60_000;
+  const soonAfter = new Date(rohitEnds + 10 * 60_000).toISOString();
+  const blocks = [
+    { ...rohit, drive_minutes: 30 },
+    { ...vikram, drive_minutes: 24, starts_at: soonAfter },
+  ];
+  const board = { ...BOARD, technicians: [{ ...imran, days: [{ ...friday, blocks }, ...week] }, ...others] };
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await answer(page, { [READ_BOARD]: json(board), [READ_ROOM]: json(ROOM) });
+  await page.goto("/dispatch");
+  const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
+  const first = day.getByRole("cell").filter({ hasText: "Rohit M." });
+  await expect(first).toContainText(copy.day.drive(30));
+  await expect(day.getByRole("cell").filter({ hasText: "Vikram S." })).toContainText(copy.routes.tight(24, 10));
+  // One hatch: the half hour up to the first visit, and none over it, though the next has too short a gap before it.
+  const hatch = day.locator('[data-line="drive"] > rect');
+  await expect(hatch).toHaveCount(1);
+  const drive = await hatch.boundingBox();
+  const visit = await first.boundingBox();
+  const halfHour = await day.getByRole("columnheader").nth(1).boundingBox();
+  if (drive === null || visit === null || halfHour === null) throw new Error("the day is not drawn");
+  expect(Math.abs(drive.x + drive.width - visit.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(drive.width - halfHour.width)).toBeLessThanOrEqual(1);
+  await expect(page.getByText(copy.drawer.rows.drive, { exact: true })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("says only the drive after a visit that is over, whenever it was booked to end", async ({ page }) => {
+  const [imran, ...others] = BOARD.technicians;
+  const [friday, ...week] = imran?.days ?? [];
+  const [rohit, vikram] = friday?.blocks ?? [];
+  if (imran === undefined || friday === undefined || rohit === undefined || vikram === undefined)
+    throw new Error("the board has no visits");
+  const halfway = new Date(Date.parse(rohit.starts_at) + 45 * 60_000).toISOString();
+  const blocks = [
+    { ...rohit, status: "terminated" as const },
+    { ...vikram, drive_minutes: 24, starts_at: halfway },
+  ];
+  const board = { ...BOARD, technicians: [{ ...imran, days: [{ ...friday, blocks }, ...week] }, ...others] };
+  await answer(page, { [READ_BOARD]: json(board), [READ_ROOM]: json(ROOM) });
+  await page.goto("/dispatch");
+  const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
+  const next = day.getByRole("cell").filter({ hasText: "Vikram S." });
+  await expect(next.getByText(copy.day.drive(24), { exact: true })).toBeVisible();
 });
 
 // A visit late in the day was pinned to the board's right edge, over the afternoon, as a table keeps its buttons in view.

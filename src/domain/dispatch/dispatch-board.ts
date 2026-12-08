@@ -19,7 +19,7 @@ import { windowTimesOf, type WindowTimes } from "../../policy/slot-times.ts";
 import { reachBinding, visitCity, withinReach } from "../clients/places.ts";
 import { NO_VISITS_CONSENT } from "../messages/visit-message-text.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
-import { creditSpentOn } from "../visits/visit-facts.ts";
+import { creditSpentOn, drivenTo } from "../visits/visit-facts.ts";
 import type { AppointmentStatus } from "../visits/visit-status.ts";
 import { boardCities } from "../cities/cities.ts";
 import { boardDrives, driveFacts } from "./board-drives.ts";
@@ -183,7 +183,7 @@ const landed = (kind: string): string =>
 const BOARD_JOBS = `
   SELECT a.id, a.type, a.tier, a.one_visit, a.status, a.window_start, a.window_end, a.technician_id, a.service_city,
     a.technician_draft,
-    a.service_pincode, a.asked_window, a.person_id, a.client_note, d.locality, d.lat, d.lng, sp.area, s.minutes AS service_minutes,
+    a.service_pincode, a.asked_window, a.person_id, a.client_note, d.locality, ${drivenTo()}, sp.area, s.minutes AS service_minutes,
     s.name AS service_name,
     p.name AS client_name, p.mobile_e164 AS client_mobile, p.erased_at AS client_erased_at,
     t.name AS technician_name, t.active AS technician_active,

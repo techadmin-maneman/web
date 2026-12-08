@@ -116,6 +116,27 @@ describe("the drive to a visit on the board", () => {
     expect((await drives())[FIT]).toBeGreaterThan(ahead[FIT] as number);
   });
 
+  // Such a visit said ten minutes, however far it was, where booking had left the time to get there.
+  it("is to the pincode's centre where the address has no place on the map, on every screen, as booking counts it", async () => {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE addresses SET lat = NULL, lng = NULL WHERE person_id = ?1").bind(ROHIT),
+      env.DB.prepare(
+        `INSERT INTO serviceable_pincodes (pincode, area, city, served, centre_lat, centre_lng)
+         VALUES ('122018', 'Sector 65', 'Gurgaon', 1, ?1, ?2)`,
+      ).bind(HOME.lat + 0.1, HOME.lng),
+    ]);
+    const { least } = driveRulesOf(await createCachedOpsInputs()(env.DB, NOW)).drive;
+    await insertJob(A, { type: "service", start: TUESDAY["09:00"], technician: IMRAN });
+    await insertJob(B, { type: "service", start: LAST_TUESDAY.nine, technician: IMRAN, status: "completed" });
+
+    const ahead = await drives();
+    expect(ahead[A]).toBeGreaterThan(least);
+    expect(await inTheApp(IMRAN)).toEqual(ahead);
+    const past = await drives(`from=${LAST_TUESDAY.date}`);
+    expect(past[B]).toBeGreaterThan(least);
+    expect(await inTheAppLastWeek()).toEqual(past);
+  });
+
   it("is none for the day's first from a home with no pin, and counts from the first for the next", async () => {
     await insertJob(A, { type: "service", start: TUESDAY["09:00"], technician: SAMEER });
     await insertJob(B, { type: "service", start: TUESDAY["14:00"], technician: SAMEER, person: VIKRAM });

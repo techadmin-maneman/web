@@ -11,6 +11,7 @@ import { Tile } from "@maneman/ui/Tile";
 import { Badge } from "@maneman/ui/Badge";
 import { capsLook } from "@maneman/ui/Caps";
 import { classes } from "@maneman/ui/classes";
+import { DriveSwatch } from "@maneman/ui/DayTimeline";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useNearView } from "@maneman/ui/useNearView";
 import { indiaClock, shortDate } from "@maneman/web-kit/dates";
@@ -292,7 +293,7 @@ const KEYS = ["service", "consultation", "one_visit", "first_fit", "replacement"
 
 /**
  * Beneath the board, the week's as its table's caption and the day's as a line: what each block's edge and each state
- * on a block says.
+ * on a block says, and the day's drives.
  */
 export function Legend({ as: Tag = "caption" }: { as?: "caption" | "p" }) {
   const words = dispatch.legend;
@@ -305,6 +306,12 @@ export function Legend({ as: Tag = "caption" }: { as?: "caption" | "p" }) {
           </span>
         ))}
         <span className={classes(styles.key, styles.ghost)}>{words.ghost}</span>
+        {Tag === "p" && (
+          <span className={styles.driveKey}>
+            <DriveSwatch />
+            {dispatch.drawer.rows.drive}
+          </span>
+        )}
         <Badge tone="done">{dispatch.chips.completed}</Badge>
         <Badge tone="warning">{dispatch.chips.terminated}</Badge>
       </span>

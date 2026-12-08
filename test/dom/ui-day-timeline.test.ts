@@ -1,5 +1,6 @@
 // The day along the hours (packages/ui/DayTimeline.tsx): a row's name with its line and booked bar, a row that warns,
-// a visit in its kind's look, leave as a band, and a line down the day at the minute it is now.
+// a visit in its kind's look, the drive to it hatched before it, leave as a band, and a line down the day at the minute it
+// is now.
 
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
@@ -65,6 +66,26 @@ describe("a day along the hours", () => {
     expect(linesOf(draw([IMRAN]), "hour")).toEqual(["0%", "0%", "0%"]);
     const free: TimelineRow = { key: "free", head: "Faizan Ali", cells: [{ key: "all", span: 4, look: "idle" }] };
     expect(linesOf(draw([free]), "hour")).toEqual(["0%", "0%", "0%", "50%"]);
+  });
+
+  it("hatches the drive to a visit before it, through a free start, and never over the visit before", () => {
+    /** Where each cell's hatch begins, and how much of the cell it takes. */
+    const hatched = (cells: TimelineRow["cells"]) =>
+      [...draw([{ key: "imran", head: "Imran Qureshi", cells }]).matchAll(/<rect x="([^"]+)" width="([^"]+)"/g)].map(
+        ([, x, width]) => [x, width],
+      );
+    const visit = (drive?: number) => ({ key: "visit", span: 1, look: "busy" as const, drive });
+    const open = (key: string, span: number, look: "idle" | "free" = "idle") => ({ key, span, look });
+    expect(hatched([open("a", 3), visit(0.75)])).toEqual([["75%", "25%"]]);
+    expect(hatched([open("a", 2), open("b", 1, "free"), visit(1.5)])).toEqual([
+      ["75%", "25%"],
+      ["0%", "100%"],
+    ]);
+    expect(hatched([open("a", 1), { key: "before", span: 1, look: "done" }, open("b", 1), visit(3)])).toEqual([
+      ["0%", "100%"],
+    ]);
+    expect(hatched([visit(1), { ...visit(1), key: "next" }, open("a", 2)])).toEqual([]);
+    expect(hatched([open("a", 3), visit()])).toEqual([]);
   });
 
   it("makes every step as wide as the next, so the line falls at its time in each row", () => {

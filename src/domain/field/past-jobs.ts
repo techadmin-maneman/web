@@ -8,6 +8,7 @@ import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { isOneOf } from "../../lib/one-of.ts";
 import { drivesTo } from "../../policy/next-job.ts";
 import { bookedMinutes } from "../booking/occupancy.ts";
+import { drivenTo } from "../visits/visit-facts.ts";
 import type { AppointmentStatus } from "../visits/visit-status.ts";
 import { addressThen, drivingOf, pinOf, type JobRules } from "../dispatch/day-drives.ts";
 import { SHOWN, startsAndOutcomesOn, stateOf, type JobState } from "./tech-jobs.ts";
@@ -54,9 +55,10 @@ export async function pastWeek(
     db
       .prepare(
         `SELECT a.id, a.window_start, a.window_end, a.type, a.one_visit, a.status, s.minutes AS service_minutes,
-           d.lat, d.lng
+           ${drivenTo()}
          FROM appointments a
          LEFT JOIN addresses d ON d.id = ${addressThen("a")}
+         LEFT JOIN serviceable_pincodes sp ON sp.pincode = a.service_pincode
          LEFT JOIN services s ON s.kind = a.type AND s.tier = ${tierOf("a.tier")}
          WHERE a.technician_id = ?1 AND a.deleted_at IS NULL AND a.technician_draft = 0
            AND a.window_start >= ?2 AND a.window_start < ?3

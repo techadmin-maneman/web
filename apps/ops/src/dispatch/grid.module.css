@@ -286,6 +286,14 @@
   color: var(--ui-on-strong);
 }
 
+/* The day's drives, as the board hatches them. */
+.driveKey {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  font-size: var(--fs-13);
+}
+
 /* Its left edge is its kind's colour (.svc and the rest), so the key sets only that edge's width and style. */
 .key {
   padding: var(--sp-2) var(--sp-8);

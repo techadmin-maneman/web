@@ -47,7 +47,7 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "words/WordsScreen.tsx": 1,
   // The day the board shows, a visit's client or time, a day's routes.
   "dispatch/BoardControls.tsx": 1,
-  "dispatch/DayBoard.tsx": 3,
+  "dispatch/DayBoard.tsx": 2,
   "dispatch/Grid.tsx": 1,
   "dispatch/PhoneWeek.tsx": 1,
   // A quick reply's title, and a placeholder put into the reply.
