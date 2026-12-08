@@ -4,6 +4,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { axeViolations } from "./a11y.ts";
 import { expect, test } from "./support.ts";
+import { wrappedButtons } from "./wrapped-buttons.ts";
 import { guidesPage } from "../site/src/content/guides.ts";
 import { hairSystems } from "../site/src/content/hair-systems.ts";
 import * as siteCopy from "../site/src/content/site.ts";
@@ -239,8 +240,8 @@ test.describe("the menu", () => {
     });
   });
 
-  // Nothing of the bar is cut off, nor drawn over another part of it.
-  for (const width of [320, 360, 768, 1023]) {
+  // Nothing of the bar is cut off, nor drawn over another part of it: 277 px is a 360 px phone with its text at 130%.
+  for (const width of [277, 320, 360, 768, 1023]) {
     test(`leaves the lockup and Book clear of each other at ${String(width)} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       const parts = await page.locator("header > :visible, header > .menu > summary").evaluateAll((all) =>
@@ -257,6 +258,7 @@ test.describe("the menu", () => {
       await menuButton(page).click();
       await expect(menuPanel(page)).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await wrappedButtons(page)).toEqual([]);
     });
   }
 });
