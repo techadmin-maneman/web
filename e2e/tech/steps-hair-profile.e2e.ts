@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { JOB_ID, ROHITS_PROFILE, type HairProfile } from "./fixtures.ts";
+import { ANSWERS, JOB_ID, ROHITS_PROFILE, type HairProfile } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { deviceRecordOnPhone } from "./on-phone.ts";
 import { startedThrough, writesTo, brassMarks } from "./steps-fixtures.ts";
@@ -178,6 +178,27 @@ test.describe("the client’s hair profile", () => {
       fit: { colour: "1B", product: "essential" },
       history: null,
       based_on: ROHITS_PROFILE.id,
+    });
+  });
+
+  test("starts from what the client answered before the visit, and says so", async ({ page }) => {
+    const fake = await atTheProfile(page, ANSWERS);
+    await expect(page.getByText(techCopy.profile.fromClient, { exact: true })).toBeVisible();
+    await expect(page.getByRole("radio", { name: techCopy.profile.stages.V, exact: true })).toBeChecked();
+    await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in })).toHaveValue("");
+    await next(page).click();
+    await next(page).click();
+    const remedy = (name: string) => page.getByRole("button", { name, exact: true });
+    await expect(remedy(techCopy.profile.remedies.minoxidil)).toHaveAttribute("aria-pressed", "true");
+    await expect(remedy(techCopy.profile.remedies.transplant)).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("textbox", { name: techCopy.profile.history.skin })).toHaveValue("Allergic to latex");
+    await next(page).click();
+
+    await expect.poll(() => writesTo(fake, "profile").length).toBe(1);
+    expect(writesTo(fake, "profile")[0]?.body).toMatchObject({
+      fit: { norwood_stage: "V" },
+      history: ANSWERS.history,
+      based_on: ANSWERS.id,
     });
   });
 

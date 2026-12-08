@@ -6,7 +6,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { JOB_ID, ROHITS_PIECE, ROHITS_PROFILE, TOMORROW_JOB_ID } from "./fixtures.ts";
+import { ANSWERS, JOB_ID, ROHITS_PIECE, ROHITS_PROFILE, TOMORROW_JOB_ID } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { atTheDoor, pageScrolls } from "./on-phone.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
@@ -215,6 +215,57 @@ test("gives a consultation its booking: where it was made and how it is paid, an
   await page.reload();
   await expect(block).not.toContainText(techCopy.job.booking.bookedVia);
   await expect(block).toContainText(techCopy.job.booking.payment);
+});
+
+// The questions before a visit (docs/decisions/0385-the-questions-before-a-visit.md).
+test("puts what the client answered above a consultation's booking", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.type = "consultation";
+  fake.profile = ANSWERS;
+  await page.goto(`/jobs/${JOB_ID}`);
+
+  const answers = page.getByRole("region", { name: techCopy.job.fromClient });
+  await expect(answers).toContainText("31 Aug");
+  await expect(answers).toContainText(`${techCopy.profile.card.norwood}V`);
+  await expect(answers).toContainText(`${techCopy.profile.history.remedies}Minoxidil, Finasteride`);
+  await expect(answers).toContainText(`${techCopy.profile.history.skin}Allergic to latex`);
+  await expect(page.getByRole("region")).toHaveText([/^From the client/, new RegExp(`^${techCopy.job.booking.title}`)]);
+  expect(await axeViolations(page)).toEqual([]);
+
+  // Not sure of their stage, with nothing to say of their skin: the one line there is.
+  fake.profile = {
+    ...ANSWERS,
+    fit: { ...ANSWERS.fit, norwood_stage: null },
+    history: { remedies: ["none"], transplant_year: null, skin_and_allergies: null },
+  };
+  await page.reload();
+  await expect(answers).toHaveText(`${techCopy.job.fromClient}31 Aug${techCopy.profile.history.remedies}None`);
+
+  // A service visit shows the hair profile as it always has.
+  fake.type = "service";
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Call Rohit" })).toBeVisible();
+  await expect(answers).toHaveCount(0);
+});
+
+test("puts what the client answered above a first fit's measurements, its stage said once", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.type = "first_fit";
+  fake.profile = { ...ROHITS_PROFILE, recorded_at: ANSWERS.recorded_at, history: ANSWERS.history };
+  await page.goto(`/jobs/${JOB_ID}`);
+
+  const answers = page.getByRole("region", { name: techCopy.job.fromClient });
+  await expect(answers).toContainText("Allergic to latex");
+  await expect(answers).not.toContainText(techCopy.profile.card.norwood);
+  const measured = page.getByRole("region", { name: techCopy.job.fromConsultation });
+  await expect(measured).toContainText("1 Jul");
+  await expect(measured).toContainText(`${techCopy.profile.card.norwood}IV`);
+
+  // Never measured: their answers alone, the stage with them.
+  fake.profile = ANSWERS;
+  await page.reload();
+  await expect(answers).toContainText(`${techCopy.profile.card.norwood}V`);
+  await expect(measured).toHaveCount(0);
 });
 
 test("opens a consultation’s Options: each package and what it costs, and the client’s looks", async ({ page }) => {

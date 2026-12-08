@@ -58,6 +58,26 @@ test.describe("the client’s hair profile", () => {
     expect(await axeViolations(page)).toEqual([]);
   });
 
+  // Their answers to the questions before a visit (docs/decisions/0385-the-questions-before-a-visit.md).
+  test("says which version is the client's own answers", async ({ page }) => {
+    const history = { remedies: ["none" as const], transplant_year: null, skin_and_allergies: "Allergic to latex" };
+    const answered = {
+      ...HAIR_PROFILE.latest,
+      id: "44000000-0000-4000-8000-000000000003",
+      recorded_at: "2027-09-28T13:00:00.000Z",
+      history,
+    };
+    const profile = {
+      ...HAIR_PROFILE,
+      latest: answered,
+      versions: [{ ...answered, recorded_by: { kind: "client" as const }, visit: null }, ...HAIR_PROFILE.versions],
+    };
+    await openClient(page, `/clients/${CLIENT.id}/pieces`, { [READ_HAIR_PROFILE]: json(profile) });
+    await expect(shown(page, words.rows.skin_and_allergies)).toContainText("Allergic to latex");
+    await expect(shown(page, words.rows.skin_and_allergies)).toContainText(words.was("Dry at the crown"));
+    await expect(section(page).getByRole("listitem").first()).toHaveText(/^28\sSep\s2027 · Client, before the visit/);
+  });
+
   // The custom range sells 130%: it read as a bare "130", and a correction could not keep it.
   test("reads a density of 130%, and its Change starts from it", async ({ page }) => {
     const at130 = {
