@@ -37,6 +37,18 @@ export function Loading({
 export const failedLook = styles.failed;
 export const failedLineLook = styles.message;
 
+/**
+ * Tries again. Where the line and its button give way to what comes, the focus goes to the page or the drawer they stood
+ * in, not to the top of the document.
+ */
+function retryFrom(button: HTMLElement, onRetry: () => void): void {
+  const within = button.closest<HTMLElement>('[tabindex="-1"]');
+  onRetry();
+  requestAnimationFrame(() => {
+    if (!button.isConnected && document.activeElement === document.body) within?.focus({ preventScroll: true });
+  });
+}
+
 /** One line saying the data did not come, said at once, and a way to try again. */
 export function Failed({
   message,
@@ -67,12 +79,25 @@ export function Failed({
 }) {
   const retryIcon = useActionIcon(ACTION_ICONS.refreshCw);
   const retryButton = (
-    <Button variant={button} size="small" className={retryClassName} icon={retryIcon} onClick={onRetry}>
+    <Button
+      variant={button}
+      size="small"
+      className={retryClassName}
+      icon={retryIcon}
+      onClick={(event) => {
+        retryFrom(event.currentTarget, onRetry);
+      }}
+    >
       {retry}
     </Button>
   );
   return (
-    <div className={classes(styles.failed, className)} role={polite ? "status" : "alert"} data-roomed="">
+    <div
+      className={classes(styles.failed, className)}
+      role={polite ? "status" : "alert"}
+      data-roomed=""
+      data-tips-beneath=""
+    >
       <p className={classes(styles.message, messageClassName)}>{message}</p>
       {reference}
       {also === null ? (

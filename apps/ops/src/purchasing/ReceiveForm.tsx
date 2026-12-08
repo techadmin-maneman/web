@@ -51,6 +51,8 @@ function ReceiptEntry(props: {
   label: string;
   value: string;
   type?: string;
+  maxLength?: number | undefined;
+  disabled?: boolean;
   onChange: (text: string) => void;
   error: string | null;
 }) {
@@ -61,7 +63,9 @@ function ReceiptEntry(props: {
           {...control}
           width={props.type === "date" ? undefined : "figure"}
           type={props.type ?? "text"}
+          maxLength={props.maxLength}
           value={props.value}
+          disabled={props.disabled}
           onChange={(event) => {
             props.onChange(event.target.value);
           }}
@@ -141,13 +145,14 @@ function LineFields(props: {
   checks: readonly Check[];
   onDraft: (draft: LineDraft) => void;
   refused: Refused;
+  busy: boolean;
 }) {
   const { draft, onDraft, refused } = props;
   const set = (field: keyof LineDraft) => (text: string) => {
     onDraft({ ...draft, [field]: text });
   };
   return (
-    <Fieldset legend={keptWhole(props.name)}>
+    <Fieldset legend={keptWhole(props.name)} disabled={props.busy}>
       <div className={form.fields}>
         <ReceiptEntry
           label={copy.receive.received(props.sku)}
@@ -197,54 +202,41 @@ interface Extras {
   readonly clearing: string;
 }
 
+/** The most characters of a supplier's invoice the API keeps. */
+const INVOICE_MAX = 60;
+
 function ExtrasFields({
   order,
   extras,
   onExtras,
   refused,
+  busy,
 }: {
   order: Order;
   extras: Extras;
   onExtras: (extras: Extras) => void;
   refused: Refused;
+  busy: boolean;
 }) {
-  const extra = (field: keyof Extras) => (text: string) => {
-    onExtras({ ...extras, [field]: text });
-  };
+  const entry = (field: keyof Extras, label: string) => (
+    <ReceiptEntry
+      label={label}
+      value={extras[field]}
+      maxLength={field === "invoice" ? INVOICE_MAX : undefined}
+      disabled={busy}
+      onChange={(text) => {
+        onExtras({ ...extras, [field]: text });
+      }}
+      error={refused(EXTRA_BOXES[field])}
+    />
+  );
   return (
     <div className={form.fields}>
-      <ReceiptEntry
-        label={copy.receive.invoice}
-        value={extras.invoice}
-        onChange={extra("invoice")}
-        error={refused(EXTRA_BOXES.invoice)}
-      />
-      {order.currency !== "INR" && (
-        <ReceiptEntry
-          label={copy.receive.rate(order.currency)}
-          value={extras.rate}
-          onChange={extra("rate")}
-          error={refused(EXTRA_BOXES.rate)}
-        />
-      )}
-      <ReceiptEntry
-        label={copy.receive.freight}
-        value={extras.freight}
-        onChange={extra("freight")}
-        error={refused(EXTRA_BOXES.freight)}
-      />
-      <ReceiptEntry
-        label={copy.receive.duty}
-        value={extras.duty}
-        onChange={extra("duty")}
-        error={refused(EXTRA_BOXES.duty)}
-      />
-      <ReceiptEntry
-        label={copy.receive.clearing}
-        value={extras.clearing}
-        onChange={extra("clearing")}
-        error={refused(EXTRA_BOXES.clearing)}
-      />
+      {entry("invoice", copy.receive.invoice)}
+      {order.currency !== "INR" && entry("rate", copy.receive.rate(order.currency))}
+      {entry("freight", copy.receive.freight)}
+      {entry("duty", copy.receive.duty)}
+      {entry("clearing", copy.receive.clearing)}
     </div>
   );
 }
@@ -330,7 +322,11 @@ function useReceipt(props: ReceiveProps) {
       const checks = latest.body.receipt_checks;
       setFailure(namesOneGone(body, checks) && sendsAs(checks) ? { code: "checks_changed" } : refused);
     });
-  return { failure, busy, send };
+  /** What a box was refused for is given: its words go. */
+  const given = (box: string) => {
+    if (boxError(ERRORS, failure, box) !== null) setFailure(null);
+  };
+  return { failure, busy, send, given };
 }
 
 export function ReceiveForm(props: ReceiveProps) {
@@ -347,7 +343,7 @@ export function ReceiveForm(props: ReceiveProps) {
     })),
   );
   const [extras, setExtras] = useState<Extras>({ invoice: "", rate: "", freight: "0", duty: "0", clearing: "0" });
-  const { failure, busy, send } = useReceipt(props);
+  const { failure, busy, send, given } = useReceipt(props);
   const sendsAs = (made: readonly Check[]) => canSend(order, lines, extras, made);
   return (
     <div className={form.group} role="group" aria-label={copy.receive.title}>
@@ -361,9 +357,11 @@ export function ReceiveForm(props: ReceiveProps) {
               hairSystem={line.hair_system}
               checks={checks}
               onDraft={(draft) => {
+                if (draft.points !== lines[index]?.points) given(`lines.${String(index)}.${LINE_BOXES.points}`);
                 setLines(lines.map((each, at) => (at === index ? draft : each)));
               }}
               refused={(box) => boxError(ERRORS, failure, `lines.${String(index)}.${box}`)}
+              busy={busy}
             />
           </div>
         ))}
@@ -373,6 +371,7 @@ export function ReceiveForm(props: ReceiveProps) {
             extras={extras}
             onExtras={setExtras}
             refused={(box) => boxError(ERRORS, failure, box)}
+            busy={busy}
           />
         </div>
       </div>

@@ -3,7 +3,7 @@
 // once when another city is chosen.
 
 import type { Loaded } from "@maneman/ui/useLoad";
-import { useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { api, type Answer, type Tasks } from "../api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { useCity } from "./city.ts";
@@ -83,11 +83,9 @@ export function useTaskRead(): readonly [Loaded<Tasks>, () => void] {
     void readTasks(city);
   }, [city]);
   // A page, or another city, opens on a read of its own, never on an earlier one's failure.
-  useLayoutEffect(() => {
-    missed = null;
-    tell();
-  }, [city]);
+  const [opened, setOpened] = useState({ city, missed });
+  if (opened.city !== city) setOpened({ city, missed });
   if (tasks !== null) return [{ state: "loaded", value: tasks }, again];
-  if (last?.city !== city) return [{ state: "loading" }, again];
+  if (last?.city !== city || last === opened.missed) return [{ state: "loading" }, again];
   return [{ state: "failed", notFound: false, requestId: last.requestId }, again];
 }

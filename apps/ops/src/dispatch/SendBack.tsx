@@ -50,8 +50,7 @@ export function SendBackForm({
         void send();
       }}
     >
-      {/* Send back waits for what to fix, and says so beneath the field until there is some. */}
-      <Field className={styles.field} label={copy.reason} hint={reason.trim() === "" ? copy.needsReason : undefined}>
+      <Field className={styles.field} label={copy.reason}>
         {(control) => (
           <TextArea
             {...control}
@@ -73,7 +72,7 @@ export function SendBackForm({
         >
           {busy ? copy.sending : copy.confirm}
         </SubmitButton>
-        <CancelButton onClick={onCancel} />
+        <CancelButton disabled={busy} onClick={onCancel} />
       </FormActions>
       <Missing id="send-back-waits" what={reason.trim() === "" ? WAITING_FOR.reason : null} />
       {failed !== null && <Refusal className={styles.error} said={failed} />}

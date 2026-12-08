@@ -145,9 +145,15 @@ test("says so when the board cannot be read, and reads it on Try again", async (
   await page.getByRole("button", { name: states.retry }).click();
   await expect(page.getByRole("region", { name: copy.needs })).toContainText(tasks.groups.replacement_order);
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  // Its button gone, the keyboard goes on from the page, not from the top of the document.
+  await expect(page.getByRole("main")).toBeFocused();
 });
 
-test("says so when who is signed in cannot be read, and reads it on Try again", async ({ page }) => {
+// A phone's header kept neither their initials nor their cities until the next page.
+test("says so when who is signed in cannot be read, and on Try again reads it, the header's part of it too", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(NOON);
   let up = false;
   await answer(page, {
@@ -157,9 +163,13 @@ test("says so when who is signed in cannot be read, and reads it on Try again", 
   });
   await page.goto("/today");
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  const account = page.getByRole("button", { name: shell.account.label("ME") });
+  await expect(account).toHaveCount(0);
   up = true;
   await page.getByRole("button", { name: states.retry }).click();
   await expect(page.getByRole("region", { name: copy.needs })).toContainText(tasks.groups.replacement_order);
+  await expect(account).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: shell.city.name }).getByRole("radio")).toHaveCount(3);
 });
 
 for (const [answered, late] of [

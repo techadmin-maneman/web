@@ -213,6 +213,7 @@ export const purchasing = {
       lines: "At least one, and no more than was ordered.",
       lot_code: "Up to 40 characters.",
       expires_on: "Give a date.",
+      supplier_invoice: "That invoice has been received already.",
       /** What its pieces failed, refused though what is still ticked can be sent. */
       checks_changed: `The checks have changed. ${LATEST}`,
     },
