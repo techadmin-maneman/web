@@ -182,6 +182,7 @@ function Ways(props: { hasCamera: boolean | null; blocked: boolean; onCamera: ()
             variant="primary"
             size="action"
             icon={CLIENT_ICONS.camera}
+            iconSize="md"
             aria-describedby={props.blocked ? BLOCKED_ID : undefined}
             onClick={props.onCamera}
           >

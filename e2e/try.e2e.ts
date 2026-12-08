@@ -9,6 +9,7 @@ import sharp from "sharp";
 import { axeViolations } from "./a11y.ts";
 import { drawnHeadPhoto, expect, fakeTurnstile, test, TINY_JPEG, visit } from "./support.ts";
 import * as siteCopy from "../site/src/content/site.ts";
+import { ICON_SIZES } from "../packages/brand/icons.ts";
 import { referral } from "../site/src/content/referral.ts";
 
 test.beforeEach(async ({ page }) => {
@@ -131,6 +132,9 @@ test.describe("the first screen", () => {
   test("fits every phone and laptop with nothing to scroll", async ({ page }, testInfo) => {
     await fakeCamera(page);
     await open(page, "upload");
+    // Take a photo's camera stands as tall as a button's other marks, not at a line of small print's size.
+    const camera = page.getByRole("button", { name: siteCopy.tryOn.upload.camera }).locator("svg");
+    await expect(camera).toHaveAttribute("height", String(ICON_SIZES.md));
     for (const size of SIZES[testInfo.project.name === "390" ? "phone" : "laptop"]) {
       const [width = 0, height = 0] = size.split("x").map(Number);
       await page.setViewportSize({ width, height });
