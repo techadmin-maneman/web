@@ -455,6 +455,39 @@ test("counts a set as sent only as its photographs go up", async ({ page, contex
   expect(fake.photos).toHaveLength(5);
 });
 
+// One photograph that did not go up put the whole app offline, with signal.
+test("a photograph that will not go up never reads as no signal, and goes by itself half a minute later", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  await page.clock.install();
+  await atTheDoor(page);
+  await page.goto(`/jobs/${JOB_ID}`);
+  await page.getByRole("button", { name: techCopy.notHome.arrived.action }).click();
+  let tried = 0;
+  await page.route("**/api/tech/photos/**", (route) => {
+    tried += 1;
+    return route.abort();
+  });
+  await page.getByRole("button", { name: techCopy.job.start }).click();
+  await photograph(page);
+  await expect(page.getByRole("heading", { level: 1, name: techCopy.steps.titles.checklist })).toBeVisible();
+  await expect.poll(() => tried).toBeGreaterThan(0);
+
+  await page.getByRole("button", { name: techCopy.queue.back }).click();
+  await page.getByRole("button", { name: techCopy.queue.back }).click();
+  await page.getByRole("button", { name: techCopy.queue.back }).click();
+  await openPending(page);
+  await expect(page.getByText(techCopy.queue.states.uploading)).toBeVisible();
+  await expect(page.getByText(techCopy.today.offline.bar)).toHaveCount(0);
+  expect(await heldOnPhone(page)).toMatchObject({ outbox: 1, frames: 5 });
+
+  await page.unroute("**/api/tech/photos/**");
+  await page.clock.fastForward(30_000);
+  await expect(page.getByText(techCopy.queue.nothing)).toBeVisible({ timeout: 15_000 });
+  expect(fake.photos).toHaveLength(5);
+});
+
 test("asks before a sign-out would lose unsent work, keeps it on Cancel, and signs nobody out without signal", async ({
   page,
 }) => {

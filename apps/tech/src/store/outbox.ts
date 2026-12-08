@@ -27,7 +27,8 @@ import {
   keepStartAtCheckIn,
   keptStartAtCheckIn,
 } from "./jobs.ts";
-import { isSetFrame, type DoorFrame, type Frame, type SetFrame } from "./records.ts";
+import { fileOf, uploadFrame } from "./frame-upload.ts";
+import { isSetFrame, type DoorFrame, type Frame } from "./records.ts";
 import {
   account,
   MOST_TRIES,
@@ -41,7 +42,7 @@ import {
 } from "./replay.ts";
 import { uuidv7 } from "./uuidv7.ts";
 import { sendFinishAsks } from "./finish-asks.ts";
-import { classify, type Refused, type Verdict } from "./verdict.ts";
+import { classify, type Verdict } from "./verdict.ts";
 
 export type { EventKind, Frame, JobAccount, Queued };
 export { account, checkInRefusedAsEarly, refusedAsEarly } from "./replay.ts";
@@ -336,11 +337,21 @@ export async function sendAgain(jobId: string): Promise<void> {
 let running: Promise<Replayed> | null = null;
 let wake: ReturnType<typeof setTimeout> | null = null;
 
-/** The next round, while the app is in front, for when the earliest write waiting out a failure may go again. */
-async function wakeForNextTry(): Promise<void> {
+/**
+ * How soon a round that stopped for want of signal goes again. A photograph that does not go up never puts the app
+ * offline (../api.ts), so coming back online cannot be what starts the next round.
+ */
+const NO_SIGNAL_WAIT_MS = 30_000;
+
+/**
+ * The next round, while the app is in front: for when the earliest write waiting out a failure may go again, or soon
+ * where the last round stopped for want of signal.
+ */
+async function wakeForNextTry(stopped: Stopped): Promise<void> {
   if (wake !== null) clearTimeout(wake);
   wake = null;
-  const at = nextTryAt(await events());
+  const failed = nextTryAt(await events());
+  const at = stopped === "offline" ? Math.min(failed ?? Infinity, Date.now() + NO_SIGNAL_WAIT_MS) : failed;
   if (at === null) return;
   wake = setTimeout(
     () => {
@@ -357,13 +368,19 @@ async function wakeForNextTry(): Promise<void> {
  * the other jobs go on.
  */
 export function replay(): Promise<Replayed> {
-  running ??= run().finally(() => {
-    running = null;
-    changed();
-    void wakeForNextTry();
-    // A suggestion for finishing a visit, kept until its close had reached us (./finish-asks.ts).
-    void sendFinishAsks(events).catch(() => undefined);
-  });
+  let stopped: Stopped = null;
+  running ??= run()
+    .then((round) => {
+      stopped = round.stopped;
+      return round;
+    })
+    .finally(() => {
+      running = null;
+      changed();
+      void wakeForNextTry(stopped);
+      // A suggestion for finishing a visit, kept until its close had reached us (./finish-asks.ts).
+      void sendFinishAsks(events).catch(() => undefined);
+    });
   return running;
 }
 
@@ -371,7 +388,7 @@ export function replay(): Promise<Replayed> {
  * A photograph set is not one call. Each frame still on the phone is PUT to a
  * link the API hands out, with its thumbnail, and only then does the set itself
  * go. The frames are dropped one by one as they land, so a replay interrupted
- * halfway does not send any of them twice. A frame the API refuses does not
+ * halfway goes on from the first still here. A frame the API refuses does not
  * hold back the others: they go up, so only the refused ones are taken again.
  */
 async function uploadFrames(event: Queued, phase: Phase): Promise<Verdict | null> {
@@ -389,55 +406,6 @@ async function uploadFrames(event: Queued, phase: Phase): Promise<Verdict | null
     firstRefusal ??= verdict;
   }
   return firstRefusal;
-}
-
-/**
- * One frame, the photograph first: the API answers it with its take, and takes
- * the thumbnail only for that take, so it is never kept beside another. The
- * take is kept with the frame, and a round stopped before the thumbnail sends
- * only the thumbnail the next time. A thumbnail the API refuses, because the
- * angle was taken again meanwhile or it is not small enough, is let go, since
- * the client app then shows the photograph itself.
- */
-async function uploadFrame(frame: SetFrame): Promise<Verdict | null> {
-  let link = await api.uploadLink(frame.job_id, frame.phase, frame.angle);
-  if (!link.ok) return classify(link);
-  // A link lives a quarter of an hour: one that lapsed on the way is asked for again, never read as the job changing.
-  const relinked = async () => (link = await api.uploadLink(frame.job_id, frame.phase, frame.angle));
-  let take = frame.take;
-  if (take === undefined) {
-    let sent = await api.upload(link.body.upload_url, frame.frame);
-    if (!sent.ok && linkLapsed(sent)) {
-      const again = await relinked();
-      if (!again.ok) return classify(again);
-      sent = await api.upload(again.body.upload_url, frame.frame);
-    }
-    if (!sent.ok) return linkLapsed(sent) ? { kind: "retry_later" } : markIfRefused(frame, classify(sent));
-    // An API from before thumbnails names no take: the photograph goes alone.
-    take = sent.body?.take;
-    if (take === undefined) return null;
-    await put("frames", { ...frame, take } satisfies Frame);
-  }
-  if (frame.small === undefined) return null;
-  let sent = await api.uploadThumbnail(link.body.small_upload_url, take, frame.small);
-  if (!sent.ok && linkLapsed(sent)) {
-    const again = await relinked();
-    if (!again.ok) return classify(again);
-    sent = await api.uploadThumbnail(again.body.small_upload_url, take, frame.small);
-  }
-  if (sent.ok) return null;
-  if (linkLapsed(sent)) return { kind: "retry_later" };
-  const verdict = classify(sent);
-  return verdict.kind === "refused" ? null : verdict;
-}
-
-/** An upload link that ran out: the API knows no slot by it, and answers 404. */
-const linkLapsed = (answer: Refused) => answer.status === 404;
-
-/** A photograph the API would not take is marked, so the capture screen asks for its angle again. */
-async function markIfRefused(frame: Frame, verdict: Verdict): Promise<Verdict> {
-  if (verdict.kind === "refused") await put("frames", { ...frame, refused: true } satisfies Frame);
-  return verdict;
 }
 
 /** Where the job stands as a landed write answered: its own progress, or that of the step a check-in or no-show made. */
@@ -478,7 +446,7 @@ async function withDoorPhoto(event: Queued): Promise<{ readonly body: unknown } 
   let take = door.take;
   if (take === undefined) {
     const link = await api.doorUploadLink(event.job_id);
-    const sent = link.ok ? await api.uploadDoor(link.body.upload_url, door.frame) : link;
+    const sent = link.ok ? await api.uploadDoor(link.body.upload_url, await fileOf(door)) : link;
     if (!sent.ok) {
       const verdict = classify(sent);
       if (verdict.kind !== "refused") return verdict;

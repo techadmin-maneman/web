@@ -126,7 +126,7 @@ const PATIENCE_MS = {
 
 const reachListeners = new Set<(reached: boolean) => void>();
 
-/** After every call: whether anything answered, which is truer than whether the phone says it has a network. */
+/** After every call but a file's upload: whether anything answered, truer than whether the phone says it has a network. */
 export function onReach(listener: (reached: boolean) => void): () => void {
   reachListeners.add(listener);
   return () => {
@@ -328,20 +328,21 @@ export const api = {
 
   /** The photograph itself. The link is a path on this host, so this call is same-origin too. */
   upload: (link: string, frame: Blob) =>
-    client.request<PhotoTaken | null>("PUT", link, { body: frame, patience: PATIENCE_MS.upload }),
+    client.request<PhotoTaken | null>("PUT", link, { body: frame, upload: true, patience: PATIENCE_MS.upload }),
 
   /** A link to PUT the photograph of the door to, before the job is closed as a no-show. */
   doorUploadLink: (jobId: string) =>
     client.post("/api/tech/jobs/{id}/door-photo/upload-url", { path: { id: jobId }, patience: PATIENCE_MS.write }),
   /** The photograph of the door; the no-show names the take it is answered with. */
   uploadDoor: (link: string, frame: Blob) =>
-    client.request<{ take: string }>("PUT", link, { body: frame, patience: PATIENCE_MS.upload }),
+    client.request<{ take: string }>("PUT", link, { body: frame, upload: true, patience: PATIENCE_MS.upload }),
 
   /** Its thumbnail, naming the take the photograph's upload answered, so it is kept beside that take alone. */
   uploadThumbnail: (link: string, take: string, small: Blob) =>
     client.request<null>("PUT", `${link}?take=${encodeURIComponent(take)}`, {
       body: small,
-      patience: PATIENCE_MS.upload,
+      upload: true,
+      patience: PATIENCE_MS.write,
     }),
 
   /**

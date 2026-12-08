@@ -2,6 +2,7 @@
 // sent, and the page as it scrolls.
 
 import type { Page } from "@playwright/test";
+import { ANGLES } from "../../apps/tech/src/lib/sets.ts";
 import { type Step, JOB_ID } from "./fixtures.ts";
 
 /** Whether anything scrolls but a screen's own body: the page, or the column the screens sit in. */
@@ -168,6 +169,65 @@ export async function leftOnPhone(
     });
     db.close();
   }, records);
+}
+
+/** Puts a set of the first job's photographs on the phone, drawn on a canvas as the camera's are (apps/tech/src/camera). */
+export async function keepPhotographs(page: Page, phase: "before" | "after"): Promise<void> {
+  await page.evaluate(
+    async ({ job, set, angles }) => {
+      const drawn = (side: number) =>
+        new Promise<Blob>((resolve, reject) => {
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = side;
+          const pen = canvas.getContext("2d");
+          for (let at = 0; at < side; at += 4) {
+            pen?.fillRect(at, 0, 2, Math.random() * side);
+          }
+          canvas.toBlob((blob) => {
+            if (blob === null) reject(new Error("no photograph"));
+            else resolve(blob);
+          }, "image/jpeg");
+        });
+      const kept = [];
+      for (const [taken, angle] of angles.entries()) {
+        const frame = await drawn(700);
+        const small = await drawn(300);
+        kept.push({
+          id: `${job}:${set}:${angle}`,
+          job_id: job,
+          angle,
+          phase: set,
+          frame,
+          small,
+          kept_at: Date.now() + taken,
+        });
+      }
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open("mm-tech");
+        request.onsuccess = () => {
+          resolve(request.result);
+        };
+        request.onerror = () => {
+          reject(new Error("no store"));
+        };
+      });
+      // Each in its own transaction, as the app keeps them.
+      for (const record of kept) {
+        await new Promise<void>((resolve, reject) => {
+          const transaction = db.transaction("frames", "readwrite");
+          transaction.objectStore("frames").put(record);
+          transaction.oncomplete = () => {
+            resolve();
+          };
+          transaction.onabort = () => {
+            reject(new Error("not kept"));
+          };
+        });
+      }
+      db.close();
+    },
+    { job: JOB_ID, set: phase, angles: ANGLES },
+  );
 }
 
 /** A write of the first job's, as the phone's outbox keeps it: refused, or waiting behind one. */

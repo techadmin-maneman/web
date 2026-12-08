@@ -210,6 +210,20 @@ describe("a photograph the API refuses", () => {
     ]);
   });
 
+  it("is one the phone kept and can no longer read: never no signal, it is taken again", async () => {
+    await keepFrame({ jobId: "a", angle: "front", phase: "before", frame: new Blob(["front"]) });
+    await queue("before_photos", "a", { phase: "before" });
+    const lost = vi
+      .spyOn(Blob.prototype, "arrayBuffer")
+      .mockRejectedValue(new DOMException("The object can not be found here.", "NotFoundError"));
+    refusingEmptyFiles();
+
+    expect(await replay()).toMatchObject({ refused: 1, stopped: null });
+    lost.mockRestore();
+    expect(await frames()).toMatchObject([{ angle: "front", refused: true }]);
+    expect(await events()).toMatchObject([{ kind: "before_photos", state: "refused", note: "photo_rejected" }]);
+  });
+
   it("taken again, goes up alone, and the set and what waited behind it follow", async () => {
     await keepFrame({ jobId: "a", angle: "front", phase: "before", frame: new Blob(["front"]) });
     await keepFrame({ jobId: "a", angle: "top", phase: "before", frame: new Blob([]) });
