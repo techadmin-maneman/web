@@ -6,6 +6,8 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { clientInboxOf } from "../../../src/domain/clients/app-alerts.ts";
 import { composeTechnicianUpdate } from "../../../src/domain/messages/technician-updates.ts";
+import { NO_VISITS_CONSENT } from "../../../src/domain/messages/visit-message-text.ts";
+import { aConsent } from "../fixtures/index.ts";
 import { NOW } from "../helpers.ts";
 import { messageQueue, PERSON, post, TODAY_JOB, useFieldDay } from "./field-fixtures.ts";
 
@@ -79,6 +81,7 @@ describe("a word from the job card", () => {
 
   it("says who is coming and how long, in the client's message", async () => {
     const event = eventAt(1, "5");
+    await aConsent(PERSON);
     await say({ preset: "running_late", minutes: 15 }, event);
     expect(await composeTechnicianUpdate(env.DB, event, PERSON, NOW)).toEqual({
       template: "technician_running_late_v1",
@@ -87,5 +90,13 @@ describe("a word from the job card", () => {
     });
     await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(TODAY_JOB).run();
     expect(await composeTechnicianUpdate(env.DB, event, PERSON, NOW)).toEqual({ skip: "the visit has closed" });
+  });
+
+  // The card hides its presets from then on, but one loaded before, or offline, still offers them.
+  it("is not sent to a client who stopped messages about their visits since the card loaded", async () => {
+    const event = eventAt(1, "10");
+    await aConsent(PERSON, { granted: 0 });
+    await say({ preset: "on_the_way", minutes: 20 }, event);
+    expect(await composeTechnicianUpdate(env.DB, event, PERSON, NOW)).toEqual({ skip: NO_VISITS_CONSENT });
   });
 });

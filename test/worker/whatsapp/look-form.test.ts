@@ -43,7 +43,7 @@ const WAY = { screen: "WAY", data: {} };
 const HAD = { sent: "Your look has already been sent. One look every 30 days.", way: "Your new look is on its way." };
 const AGAIN = "That didn’t go through. Try again.";
 const UNUSABLE = "We can’t use this photo. Go back and choose another.";
-const BUSY = "The try-on is busy just now. Try again in a few minutes, or book a consultation and see it in person.";
+const BUSY = "The try-on is busy just now. Try again in a few minutes.";
 const TOO_MANY = "This number is out of tries for today. Try again tomorrow.";
 
 /** WhatsApp's servers, which hold the photograph, and Cloudflare Images. */

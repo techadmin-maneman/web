@@ -3,11 +3,9 @@
 // 21 September 2026, noon in India. Every name and number here is made up.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
-import { HINDI_APPROVED } from "../../../src/config/hindi-templates.ts";
+import { beforeEach, describe, expect, it } from "vitest";
 import { PRESET_IDS } from "../../../src/config/presets.ts";
 import type { Settings } from "../../../src/config/settings.ts";
-import type { TemplateName } from "../../../src/config/message-templates.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { ImageProvider, RenderFailure } from "../../../src/providers/image/index.ts";
 import { verifyToken } from "../../../src/lib/signed-token.ts";
@@ -174,11 +172,6 @@ describe("the look, made", () => {
   });
 
   it("goes as a template in Hindi to someone who chose it", async () => {
-    const approved = HINDI_APPROVED as Set<TemplateName>;
-    approved.add("tryon_result_v1");
-    onTestFinished(() => {
-      approved.delete("tryon_result_v1");
-    });
     await wrote(minutesAgo(25 * 60), "hi");
     await ready({ whatsapp_language: "hi" });
     await goes();

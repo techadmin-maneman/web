@@ -75,8 +75,9 @@ function stoppedWords({ holder: { language }, lookDays }: LookFormContext, why: 
     case "failed":
       return FORM_WORDS[language].failed;
     case "busy":
+      return words.busy;
     case "unavailable":
-      return words.failed[why].join(" ");
+      return words.failed.unavailable.join(" ");
   }
 }
 

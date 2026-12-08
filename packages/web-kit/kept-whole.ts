@@ -25,6 +25,9 @@ export const plainSpaces = (line: string): string => line.replaceAll(" ", " ");
 /** An area's name as drawn, each word kept with the figure after it ("Sec 12", "DLF 3"), as a line of prose need not. */
 export const areaWhole = (area: string): string => area.replace(/(\p{L}\.?) (?=\d)/gu, "$1 ");
 
+/** A line as WhatsApp draws it in a form: its values whole, and its last word kept with the one before, never alone. */
+export const formLine = (line: string): string => areaWhole(keptWhole(line)).replace(/ (?=\S+$)/, " ");
+
 /** A line of parts as drawn, "Lead · Gurgaon", each dot kept with the part before it: a wrapped line starts with a word. */
 export const dotsKept = (line: string): string => line.replaceAll(" · ", " · ");
 

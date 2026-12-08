@@ -59,6 +59,7 @@ export const HINDI_BUTTONS = {
  * reader has read it and WhatsApp has approved it (docs/whatsapp-templates.md).
  */
 export const HINDI_APPROVED: ReadonlySet<TemplateName> = new Set<TemplateName>([
+  "tryon_result_v1",
   "consultation_booked_v1",
   "one_visit_booked_v2",
   "consultation_exists_v2",

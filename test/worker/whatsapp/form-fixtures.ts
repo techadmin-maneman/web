@@ -2,6 +2,7 @@
 // forms' lock, as Meta's docs give it ("Implementing endpoints for Flows"), and a form open on a phone. Every name and
 // number here is made up, and the key is made as each file runs.
 
+import { plainSpaces } from "@maneman/web-kit/kept-whole";
 import { expect } from "vitest";
 import { bookingForm } from "../../../scripts/lib/booking-form.ts";
 import { lookForm } from "../../../scripts/lib/look-form.ts";
@@ -55,7 +56,7 @@ export const formsOn = (lock: Lock): NonNullable<Settings["messaging"]["msg91"]>
   },
 });
 
-/** A request locked as WhatsApp locks one, and the way to read the answer. */
+/** A request locked as WhatsApp locks one, and the way to read the answer, its words with plain spaces. */
 export async function locked(lock: Lock, body: unknown) {
   const raw = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(16));
@@ -69,7 +70,7 @@ export async function locked(lock: Lock, body: unknown) {
   const read = async (answer: string): Promise<unknown> => {
     const turned = iv.map((byte) => ~byte);
     const told = await crypto.subtle.decrypt({ name: "AES-GCM", iv: turned }, aes, bytesOf(answer));
-    return JSON.parse(new TextDecoder().decode(told)) as unknown;
+    return JSON.parse(plainSpaces(new TextDecoder().decode(told))) as unknown;
   };
   return { envelope, read };
 }
@@ -169,12 +170,16 @@ function namesGiven(form: WhatsappForm, id: string): string[] {
   return Object.keys(screens.find((screen) => screen.id === id)?.data ?? {}).sort();
 }
 
-/** A button pressed in the form, and the screen it is answered with, which is given all its file says and no more. */
+/**
+ * A button pressed in the form, and the screen it is answered with, which is given all its file says and no more, but for
+ * a name the address starts with only where we know one.
+ */
 export async function press(lock: Lock, data: object, options: FormOptions = {}): Promise<FormAnswer> {
   const token = await tokenFor(options);
   const { status, said } = await says(lock, { action: "data_exchange", flow_token: token, data }, options);
   if (status !== 200) throw new Error(`the form answered ${String(status)}`);
   const answer = said as FormAnswer;
+  if (answer.screen === "ADDRESS" && answer.data.name === undefined) return answer;
   expect(
     Object.keys(answer.data)
       .filter((name) => name !== "error_message")

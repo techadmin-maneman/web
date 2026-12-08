@@ -4,6 +4,7 @@
 // kept between presses: each one sends all that was filled in so far.
 
 import { z } from "zod";
+import { formLine } from "@maneman/web-kit/kept-whole";
 import { isPersonName } from "@maneman/web-kit/names";
 import { WHATSAPP_FORM_NOTICES } from "../../config/notices-in-whatsapp.ts";
 import { FORM_MARK, FORM_WORDS, type BookingScreen } from "../../config/whatsapp-forms.ts";
@@ -58,6 +59,8 @@ const Area = { pincode: FormText, name: FormText };
 const Place = { ...Area, pincode: FormText.pipe(z.string().regex(PINCODE)) };
 const Choice = { ...Place, plan: z.enum(PLANS), date: FormText };
 const Visit = { ...Choice, time: FormText };
+/** The visit picked by someone who has come back to the pincode; before that, there is none to send. */
+const PickedBefore = { plan: z.enum(PLANS).catch("consultation"), date: z.iso.date().catch("") };
 const Address = {
   ...Visit,
   // Checked when the visit was chosen, and read as a date and a time from here on.
@@ -71,11 +74,11 @@ const Address = {
 
 /** A press, as the form sends it (scripts/lib/booking-form.ts). */
 export const Asked = z.discriminatedUnion("step", [
-  z.object({ step: z.literal("area"), ...Area }),
+  z.object({ step: z.literal("area"), ...Area, ...PickedBefore }),
   z.object({ step: z.literal("waitlist"), ...Place, typed: FormText }),
   z.object({ step: z.literal("plan"), ...Choice }),
   z.object({ step: z.literal("date"), ...Choice }),
-  z.object({ step: z.literal("visit"), ...Visit }),
+  z.object({ step: z.literal("visit"), ...Visit, typed: FormText }),
   z.object({ step: z.literal("address"), ...Address }),
   z.object({ step: z.literal("book"), ...Address }),
 ]);
@@ -169,9 +172,12 @@ async function takeArea(context: BookingFormContext, asked: Of<"area">): Promise
   if (!PINCODE.test(asked.pincode)) return withError(bookingFormOpens(asked.name), words.area.invalid);
   const { place, takesNew } = await placeAt(context, asked.pincode);
   if (!takesNew) return offScreen(context, place, asked.name);
-  const { days } = await offerAt(context, asked.pincode);
-  if (leftIn(days).length === 0) return withError(bookingFormOpens(asked.name), words.visit.full);
-  return visitScreen(context, days, { name: asked.name, plan: "consultation", date: "" });
+  const offer = await offerAt(context, asked.pincode);
+  if (leftIn(offer.days).length === 0) return withError(bookingFormOpens(asked.name), words.visit.full);
+  return withError(
+    visitScreen(context, offer.days, asked),
+    asked.date === "" ? null : choiceProblem(context, offer, asked),
+  );
 }
 
 /** Why what they picked cannot be booked, or not on that day; null where it can. */
@@ -200,7 +206,9 @@ async function takeVisit(context: BookingFormContext, asked: Of<"visit">): Promi
   const offer = await offerAt(context, asked.pincode);
   const problem = choiceProblem(context, offer, asked);
   if (problem === null && timesOn(offer.days, asked.plan, asked.date).includes(asked.time)) {
-    return { screen: "ADDRESS", data: { name: asked.name } };
+    const name = isPersonName(asked.typed) ? asked.typed : asked.name;
+    // WhatsApp marks a name given as empty as one still to enter, so one we do not know is left out.
+    return { screen: "ADDRESS", data: name === "" ? {} : { name } };
   }
   return withError(
     visitScreen(context, offer.days, asked),
@@ -225,7 +233,7 @@ async function checkScreen(context: BookingFormContext, asked: Of<"address" | "b
     screen: "CHECK",
     data: {
       ...planWords(asked.plan, language),
-      when: whenWords(asked, inputs.bookingRules.arrival, language),
+      when: formLine(whenWords(asked, inputs.bookingRules.arrival, language)),
       where: whereWords({ ...asked, city: place?.city ?? "" }, language),
     },
   };

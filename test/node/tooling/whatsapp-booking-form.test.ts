@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import { bookingForm } from "../../../scripts/lib/booking-form.ts";
 import { BOOKING_SCREENS, FORM_WORDS } from "../../../src/config/whatsapp-forms.ts";
 import { Asked } from "../../../src/domain/whatsapp/booking-form.ts";
-import { planChoices, timeChoices } from "../../../src/policy/booking-form.ts";
+import { withError } from "../../../src/domain/whatsapp/form-answer.ts";
+import { planChoices, timeChoices, whenWords } from "../../../src/policy/booking-form.ts";
 import { PLANS } from "../../../src/policy/one-visit.ts";
-import { formOf, isOneWhatsAppTakes, sendsWhatIsRead, sentBy, shapeOf } from "./form-file.ts";
+import { formOf, isOneWhatsAppTakes, LONGEST_REFUSAL, sendsWhatIsRead, sentBy, shapeOf } from "./form-file.ts";
 
 describe.each(["en", "hi"] as const)("the booking form WhatsApp is given (%s)", (language) => {
   const form = formOf(bookingForm(language));
@@ -28,6 +29,18 @@ describe.each(["en", "hi"] as const)("the booking form WhatsApp is given (%s)", 
     }
   });
 
+  it("says why it refuses a press in as much as WhatsApp shows", () => {
+    const { area, visit, address, check, notBooked, tooMany, failed } = FORM_WORDS[language];
+    const when = whenWords({ date: "2026-12-30", time: "11:30" }, 60, language);
+    const refusals = [
+      ...[area.invalid, area.gone, visit.taken, visit.closed, visit.full, visit.pickedFull, check.taken],
+      ...[address.noName, address.lettersOnly, address.missing, tooMany, failed],
+      ...Object.values(notBooked).map((words) => words.replace("{when}", when)),
+    ];
+    for (const words of refusals)
+      expect({ words, long: words.length > LONGEST_REFUSAL }).toEqual({ words, long: false });
+  });
+
   it("sends only presses our endpoint reads, each with all it needs", () => {
     sendsWhatIsRead(form, Asked, {
       steps: ["area", "waitlist", "plan", "date", "visit", "address", "book"],
@@ -35,6 +48,11 @@ describe.each(["en", "hi"] as const)("the booking form WhatsApp is given (%s)", 
     });
     expect(sentBy(form).every(({ name }) => name === "data_exchange")).toBe(true);
   });
+});
+
+it("keeps a refusal's last word with the one before", () => {
+  const { data } = withError({ screen: "VISIT", data: {} }, FORM_WORDS.en.visit.taken);
+  expect(data).toEqual({ error_message: "That time isn’t available. Pick another." });
 });
 
 it("is the same form in both languages, but for its words", () => {

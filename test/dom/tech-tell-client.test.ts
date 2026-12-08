@@ -99,4 +99,15 @@ describe("telling the client from the card", () => {
     expect(page.textContent).toContain(copy.tell.noWhatsApp("Rohit"));
     expect(page.querySelectorAll("button")).toHaveLength(0);
   });
+
+  it("no longer says a word was sent once the client stops taking them", async () => {
+    draw(JOB);
+    await press(copy.messageShort);
+    await pressInSheet(copy.tell.onTheWay(20));
+    expect(plain(page.textContent)).toContain("Sent: on my way, 20 min");
+
+    draw({ ...JOB, client: { ...JOB.client, whatsapp: false } } as Job);
+    expect(page.textContent).toContain(copy.tell.noWhatsApp("Rohit"));
+    expect(page.textContent).not.toContain("Sent");
+  });
 });

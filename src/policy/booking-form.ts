@@ -3,6 +3,7 @@
 
 import { addressLine } from "@maneman/web-kit/address";
 import { shortDate } from "@maneman/web-kit/dates";
+import { formLine } from "@maneman/web-kit/kept-whole";
 import { FORM_WORDS, HINDI_PLACES } from "../config/whatsapp-forms.ts";
 import type { ChatLanguage } from "../config/whatsapp-menu.ts";
 import { indiaTime } from "../lib/india-time.ts";
@@ -30,7 +31,7 @@ export const placeWords = (name: string, language: ChatLanguage): string =>
 /** "We’re not in Faridabad yet", or not there where the place has no name. */
 export function notThereWords(area: string | null, language: ChatLanguage): string {
   const { heading, headingUnnamed } = FORM_WORDS[language].off;
-  return area === null ? headingUnnamed : heading.replace("{area}", placeWords(area, language));
+  return formLine(area === null ? headingUnnamed : heading.replace("{area}", placeWords(area, language)));
 }
 
 /** What may be booked, as the form lists it. */
@@ -41,7 +42,7 @@ export function planChoices(plans: readonly Plan[], language: ChatLanguage, pays
     one_visit: {
       id: "one_visit",
       title: visit.oneVisit,
-      description: paysInApp ? visit.paidInApp : visit.paidByLink,
+      description: formLine(paysInApp ? visit.paidInApp : visit.paidByLink),
     },
   };
   return plans.map((plan) => all[plan]);

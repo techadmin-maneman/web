@@ -3,7 +3,7 @@
 // these words (scripts/lib/booking-form.ts). A published form never changes, so changed words need a new form.
 //
 // WhatsApp's limits, which the form's test holds these to: a screen's title 30 characters, a field's label 20 and its
-// help 80, a choice's name 30, a button 35.
+// help 80, a choice's name 30, a button 35; and a refusal the two lines of the bar it is said in, about 84.
 
 import type { EnvironmentName } from "./environments.ts";
 import type { ChatLanguage } from "./whatsapp-menu.ts";
@@ -18,7 +18,7 @@ export type BookingScreen = (typeof BOOKING_SCREENS)[number];
 /** The form WhatsApp holds, by its ID; null until one is published, and Book opens the site's page instead. */
 export const BOOKING_FORMS: Readonly<Record<EnvironmentName, Readonly<Record<ChatLanguage, string>> | null>> = {
   local: null,
-  staging: null,
+  staging: { en: "2857942567956055", hi: "1712283676999878" },
   production: null,
 };
 
@@ -77,7 +77,6 @@ interface FormWords {
     readonly buildingHelp: string;
     readonly locality: string;
     readonly landmark: string;
-    readonly optional: string;
     readonly missing: string;
   };
   readonly check: {
@@ -149,7 +148,6 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       buildingHelp: "Or your society’s name",
       locality: "Sector or area",
       landmark: "Landmark",
-      optional: "Optional",
       missing: "Enter your full address.",
     },
     check: {
@@ -164,9 +162,9 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       taken: "That time isn’t available. Go back and pick another.",
     },
     notBooked: {
-      consultation_exists: "You’re already booked: {when}. We haven’t booked another.",
+      consultation_exists: "You’re already booked: {when}.",
       book_in_app: "This number has a Mane Man account, so its visits are booked in the app.",
-      address_not_served: "We don’t come to the address on your account yet. Moved? Message us in this chat.",
+      address_not_served: "We don’t come to the address on your account yet. Moved? Message us.",
     },
     tooMany: "That’s too many tries for today. Message us in this chat instead.",
     failed: "That didn’t go through. Try again.",
@@ -213,7 +211,6 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       buildingHelp: "या सोसाइटी का नाम",
       locality: "सेक्टर या इलाका",
       landmark: "लैंडमार्क",
-      optional: "ज़रूरी नहीं",
       missing: "अपना पूरा पता लिखें।",
     },
     check: {
@@ -228,7 +225,7 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       taken: "यह समय खाली नहीं है। पीछे जाकर दूसरा चुनें।",
     },
     notBooked: {
-      consultation_exists: "आपकी बुकिंग पहले से है: {when}। हमने दूसरी बुकिंग नहीं की।",
+      consultation_exists: "आपकी बुकिंग पहले से है: {when}।",
       book_in_app: "इस नंबर पर Mane Man अकाउंट है, इसलिए इसकी विज़िट ऐप से बुक होती है।",
       address_not_served: "आपके अकाउंट वाले पते पर हम अभी नहीं आते। घर बदला है? इसी चैट में मैसेज करें।",
     },

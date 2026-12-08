@@ -1,5 +1,7 @@
 // The parts our forms inside WhatsApp are made of, as Meta's "Flow JSON" writes them (./booking-form.ts, ./look-form.ts).
 
+import { formLine } from "@maneman/web-kit/kept-whole";
+
 export type Part = Readonly<Record<string, unknown>>;
 
 export const FORM_VERSION = { version: "7.3", data_api_version: "3.0" } as const;
@@ -12,13 +14,15 @@ export const sends = (step: string, payload: Part): Part => ({ name: "data_excha
 
 export const button = (label: string, action: Part): Part => ({ type: "Footer", label, "on-click-action": action });
 
+const drawn = (part: Part): Part => (typeof part.text === "string" ? { ...part, text: formLine(part.text) } : part);
+
 /** Draws one of a form's screens, each called by its ID. */
 export type ScreenOf<Id extends string> = (id: Id, title: string, rest: Part, children: readonly Part[]) => Part;
 export const screenOf: ScreenOf<string> = (id, title, rest, children) => ({
   id,
   title,
   ...rest,
-  layout: { type: "SingleColumnLayout", children },
+  layout: { type: "SingleColumnLayout", children: children.map(drawn) },
 });
 
 /** The longest a name may be, as the booking and the try-on take it. */
@@ -33,7 +37,7 @@ export const nameWhereAsked = (label: string): Part => ({
   type: "TextInput",
   name: "typed",
   label,
-  "max-chars": String(LONGEST_NAME),
+  "max-chars": LONGEST_NAME,
   required: "${data.ask_name}",
   visible: "${data.ask_name}",
 });
