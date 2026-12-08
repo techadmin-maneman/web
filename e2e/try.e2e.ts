@@ -146,12 +146,12 @@ test.describe("the first screen", () => {
         page.getByRole("main").getByRole("link", { name: referral.form.legal.privacy }),
       ])
         await expect(part, size).toBeInViewport({ ratio: 1 });
-      // A row on a short or a wide phone and on a laptop, where the before and after needs the height; of one width, but
-      // that the smallest phone has no room for it.
+      // A row on a short or a wide phone and on a laptop, where the before and after needs the height.
       if (height < 620 || width > 400) {
         const [first, second] = [await take.boundingBox(), await choose.boundingBox()];
         expect(second?.y, size).toBe(first?.y);
-        expect(Math.abs((second?.width ?? 0) - (first?.width ?? 0)), size).toBeLessThan(4);
+        // Of one width, where the phone has the room.
+        if (width >= 360) expect(second?.width, size).toBeCloseTo(first?.width ?? 0, 0);
       }
       expect(await overrun(page), size).toEqual({ down: 0, across: 0 });
     }
