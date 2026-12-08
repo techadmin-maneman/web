@@ -198,7 +198,8 @@
     flex-direction: row;
     justify-content: flex-start;
     min-height: var(--tap);
-    gap: var(--sp-12);
+    /* The icon's count stands past its corner, clear of the name. */
+    gap: var(--sp-20);
     padding: 0 var(--sp-16);
     font-size: var(--fs-15);
   }

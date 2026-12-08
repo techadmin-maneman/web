@@ -1,4 +1,9 @@
-/* The name and mobile fields' errors (./PersonFields.tsx). */
+/* The name and mobile fields (./PersonFields.tsx). */
+
+/* As far beneath its label as the name's box is. */
+.mobile {
+  margin-top: var(--sp-8);
+}
 
 .error {
   margin-top: var(--sp-8);

@@ -116,9 +116,13 @@ interface Extras {
   readonly state: (row: Listed) => RosterState;
 }
 
-/** As the table narrows: a technician's grade beneath their city, then their leave beneath their state. */
+/**
+ * As the table narrows: a technician's grade beneath their city, then their leave beneath their state, then how often
+ * they are on time beneath how long their visits take.
+ */
 const GRADE: GivesWay = "first";
 const LEAVE: GivesWay = "second";
+const ON_TIME: GivesWay = "third";
 
 /** The roster's columns, each sorting its own; Grade only for those who may read grades. */
 function columnsOf(figures: ReadonlyMap<string, TechnicianWork>, extras: Extras): readonly Column<Listed>[] {
@@ -139,7 +143,7 @@ function columnsOf(figures: ReadonlyMap<string, TechnicianWork>, extras: Extras)
         ]),
     { label: jobs, sort: (row) => figures.get(row.id)?.jobs ?? -1, figure: true },
     { label: service, sort: (row) => figures.get(row.id)?.average_minutes ?? -1, figure: true },
-    { label: onTime, sort: (row) => onTimeShare(figures.get(row.id)) ?? -1, figure: true },
+    { label: onTime, sort: (row) => onTimeShare(figures.get(row.id)) ?? -1, figure: true, givesWay: ON_TIME },
     { label: leave, sort: (row) => row.leave?.[0]?.from ?? "", givesWay: LEAVE },
     { label: technicians.stateColumn, sort: extras.state },
   ];
@@ -210,14 +214,8 @@ function TechnicianRows({
 
 /** Their grade; "No grade" in brass, since one without is not paid; nothing where it is not the person's to see. */
 function GradeCell({ grade }: { grade: string | null | undefined }) {
-  if (grade === undefined) {
-    return (
-      <td className={givesWay(GRADE)}>
-        <NoValue />
-      </td>
-    );
-  }
-  return <td className={classes(givesWay(GRADE), grade === null && styles.noGrade)}>{grade ?? technicians.noGrade}</td>;
+  const words = grade === undefined ? <NoValue /> : (grade ?? technicians.noGrade);
+  return <td className={classes(givesWay(GRADE), grade === null && styles.noGrade)}>{words}</td>;
 }
 
 /** Their city, over their grade once its column has given way. */
@@ -228,6 +226,20 @@ function CityCell({ city, grade }: { city: string | null; grade: string | null |
       {grade !== undefined && (
         <CellDetail once={GRADE} name={grade === null ? undefined : technicians.gradeColumn}>
           {grade ?? <span className={styles.noGrade}>{technicians.noGrade}</span>}
+        </CellDetail>
+      )}
+    </td>
+  );
+}
+
+/** How long their visits take, over how often they are on time once its column has given way. */
+function ServiceCell({ figures }: { figures: TechnicianWork | undefined }) {
+  return (
+    <td className={FIGURE}>
+      <Service figures={figures} />
+      {onTimeShare(figures) !== null && (
+        <CellDetail once={ON_TIME} name={technicians.columns[4]}>
+          <OnTime figures={figures} />
         </CellDetail>
       )}
     </td>
@@ -278,10 +290,8 @@ function TechnicianTable({
             <CityCell city={technician.city} grade={extras.grades?.get(technician.id)} />
             {extras.grades !== null && <GradeCell grade={extras.grades.get(technician.id)} />}
             <td className={FIGURE}>{jobsOf(figures.get(technician.id)?.jobs)}</td>
-            <td className={FIGURE}>
-              <Service figures={figures.get(technician.id)} />
-            </td>
-            <td className={FIGURE}>
+            <ServiceCell figures={figures.get(technician.id)} />
+            <td className={classes(FIGURE, givesWay(ON_TIME))}>
               <OnTime figures={figures.get(technician.id)} />
             </td>
             <td className={givesWay(LEAVE)}>

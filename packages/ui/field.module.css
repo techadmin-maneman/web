@@ -213,6 +213,8 @@
   }
 
   .area {
+    padding: var(--area-pad);
+    font-size: var(--area-text);
     max-width: var(--box-note-max);
     resize: none;
   }
@@ -318,6 +320,7 @@
   .tick:has(.tickInput:disabled) {
     border-color: var(--ui-shade);
     background: var(--ui-box-off);
+    color: var(--ui-text-muted);
   }
 
   .tickInput:disabled {

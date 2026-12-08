@@ -59,7 +59,7 @@
     min-height: var(--time-height);
     border: var(--hairline) solid var(--pick-edge);
     background: var(--pick-ground);
-    font-size: var(--fs-15);
+    font-size: var(--time-text);
     font-weight: var(--time-weight);
     font-variant-numeric: tabular-nums;
     color: var(--pick-text);
@@ -128,7 +128,7 @@
     place-items: center;
     min-height: 0;
     margin-top: var(--sp-8);
-    padding-block: calc((var(--time-height) - var(--fs-15) * var(--lh-125)) / 2 - var(--hairline));
+    padding-block: calc((var(--time-height) - var(--time-text) * var(--lh-125)) / 2 - var(--hairline));
     line-height: var(--lh-125);
   }
 

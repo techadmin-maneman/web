@@ -108,6 +108,9 @@
     /* A field's box: the tap's height, which the technician app raises on its body. */
     --field-height: var(--tap);
     --field-text: var(--fs-15);
+    /* A box of several lines: the room around its words, and their size. */
+    --area-pad: var(--sp-12) var(--sp-16);
+    --area-text: var(--fs-15);
     /* A mobile number's box: its figures, and the room at their sides. */
     --mobile-text: var(--fs-16);
     --mobile-pad: var(--sp-16);
@@ -342,6 +345,7 @@
        unless the app's look sets its own. */
     --time-columns: 4;
     --time-height: var(--tap-row);
+    --time-text: var(--fs-15);
     --time-weight: inherit;
     --time-name-size: var(--fs-13);
     --time-name-weight: inherit;

@@ -50,18 +50,29 @@ test("opens a job from anywhere on its block, a short one from a thumb's 44 px, 
   expect((drive?.y ?? 0) + (drive?.height ?? 0)).toBeLessThanOrEqual(top + 1);
 });
 
-// A drive shorter than its line wrote the line over the visits on either side, and took their taps.
-test("a drive too short for its line takes no tap from the visit before it", async ({ page }) => {
+// A drive shorter than its line wrote the line over the visits on either side, and took their taps; then it was cut.
+test("a drive with too little room has its whole line, and takes no tap from the visit drawn before it", async ({
+  page,
+}) => {
   const fake = await fakeTech(page);
   // The first job ends ten minutes before the next.
   fake.firstMinutes = 110;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await tab(page, techCopy.tabs.schedule).click();
-  await expect(page.getByText(/^20\smin · leave /)).toBeAttached();
+  const drive = page.getByText(/^20\smin · leave /);
+  await expect(drive).toBeAttached();
+  const line = await drive.evaluate((words) => {
+    const cell = words.closest("td")?.getBoundingClientRect();
+    const { top, bottom } = words.getBoundingClientRect();
+    return cell === undefined ? null : { above: top - cell.top, beneath: cell.bottom - bottom };
+  });
+  expect(line?.above).toBeGreaterThanOrEqual(0);
+  expect(line?.beneath).toBeGreaterThanOrEqual(0);
   const block = await page.locator(`a[href="/jobs/${JOB_ID}"]`).locator("..").boundingBox();
   const { x, y, width, height } = block ?? { x: 0, y: 0, width: 0, height: 0 };
-  expect(height).toBeGreaterThan(100);
+  // All of it but the last ten minutes, which the drive's line has.
+  expect(height).toBeGreaterThan(90);
   const opens = await page.evaluate(
     ({ across, foot }) =>
       across.map((at) => document.elementFromPoint(at, foot)?.closest("a")?.getAttribute("href") ?? null),

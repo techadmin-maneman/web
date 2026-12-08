@@ -1,7 +1,7 @@
 // The words of an action drawn as its icon (./icon-actions.ts), shown above it as the pointer rests on it, the keyboard
 // comes to it or a finger presses and holds it, and gone on leaving, on Escape, on a scroll, as the window changes size
 // or on the next touch. One that cannot act yet says what it waits for beneath its name: the line its aria-describedby
-// names (./Missing.tsx).
+// names (./Missing.tsx). A list drawn as its icon says the choice in force.
 // One label serves the whole app: it stands in the browser's top layer, so a drawer or a dialog never covers it. It
 // is drawn for the eye alone; the button's own words are its name for a screen reader.
 
@@ -29,7 +29,14 @@ function waitsFor(at: HTMLElement): string {
     .join(" ");
 }
 
-/** Places the words above the action, or below it where the window has no room above, inside the window's edges. */
+/** Whether it is a list in plain sight, which shows its choice itself. */
+const saysItself = (at: HTMLElement): boolean =>
+  at instanceof HTMLSelectElement && getComputedStyle(at).opacity !== "0";
+
+/**
+ * Places the words above the action, or beneath it where the window has no room above or something to read or press
+ * stands there (data-tips-beneath), inside the window's edges.
+ */
 function place(tip: HTMLElement, at: HTMLElement): void {
   // Measured from the window's left edge, with the whole width to grow into, not where the last tip stood.
   tip.style.setProperty("--tip-x", "0px");
@@ -37,8 +44,10 @@ function place(tip: HTMLElement, at: HTMLElement): void {
   const own = tip.getBoundingClientRect();
   const left = Math.min(Math.max(GAP, box.left + box.width / 2 - own.width / 2), window.innerWidth - own.width - GAP);
   const above = box.top - own.height - GAP;
+  const beneath = box.bottom + GAP;
+  const under = at.closest("[data-tips-beneath]") !== null && beneath + own.height + GAP <= window.innerHeight;
   tip.style.setProperty("--tip-x", `${String(Math.round(left))}px`);
-  tip.style.setProperty("--tip-y", `${String(Math.round(above >= GAP ? above : box.bottom + GAP))}px`);
+  tip.style.setProperty("--tip-y", `${String(Math.round(above >= GAP && !under ? above : beneath))}px`);
 }
 
 /** The one label: shown for an action, with what it waits for on a line beneath, and hidden. */
@@ -52,7 +61,7 @@ function labelOf(element: HTMLElement) {
     },
     show(at: HTMLElement) {
       const words = at.dataset.tip ?? "";
-      if (words === "" || at.matches(":disabled")) return;
+      if (words === "" || at.matches(":disabled") || saysItself(at)) return;
       const lines = [words, waitsFor(at)].filter((line) => line !== "");
       element.replaceChildren(
         ...lines.map((line) => Object.assign(document.createElement("span"), { textContent: line })),
@@ -99,7 +108,8 @@ function pointerHandlers(label: Label, hold: Hold, hide: () => void): Handler[] 
     hold.held = null;
     hold.touch = (event as PointerEvent).pointerType === "touch";
     const at = tipped(event.target);
-    if (hold.touch && at !== null) later(at, HOLD, true);
+    // A list opens under a finger however long it is held, and shows its choice itself.
+    if (hold.touch && at !== null && !(at instanceof HTMLSelectElement)) later(at, HOLD, true);
   };
   const tap = (event: Event) => {
     const { held } = hold;
@@ -134,10 +144,19 @@ function otherHandlers(label: Label, hide: () => void): Handler[] {
   const key = (event: Event) => {
     if ((event as KeyboardEvent).key === "Escape") hide();
   };
+  // Another choice made in a list whose words show: its new words, once the page has drawn them.
+  const change = (event: Event) => {
+    const at = tipped(event.target);
+    if (at === null || !label.showing(at)) return;
+    requestAnimationFrame(() => {
+      if (label.showing(at)) label.show(at);
+    });
+  };
   return [
     [document, "focusin", focus, false],
     [document, "focusout", hide, false],
     [document, "keydown", key, false],
+    [document, "change", change, false],
     [window, "scroll", hide, true],
     [window, "resize", hide, false],
   ];

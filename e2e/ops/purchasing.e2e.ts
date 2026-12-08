@@ -470,6 +470,7 @@ test("reads the checks again when a receipt lacks what its pieces failed, what w
   await expect(form.getByLabel(copy.receive.invoice)).toHaveValue("INV-88");
 
   await failed.getByRole("checkbox").check();
+  await expect(failed.getByText(copy.errors.qc_failed_points)).toHaveCount(0);
   const posted_ = posted(page, "/api/purchase-orders/po-1/receipts");
   await send.click();
   expect((await posted_).postDataJSON()).toMatchObject({
@@ -478,7 +479,9 @@ test("reads the checks again when a receipt lacks what its pieces failed, what w
   });
 });
 
-test("records a receipt once, however fast its button is pressed twice", async ({ page }) => {
+test("records a receipt once, however fast its button is pressed twice, nothing in it changed meanwhile", async ({
+  page,
+}) => {
   let sent = 0;
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {
@@ -493,6 +496,7 @@ test("records a receipt once, however fast its button is pressed twice", async (
   });
   await pressTwice(form.getByRole("button", { name: copy.receive.send }));
   await expect(form.getByRole("button", { name: copy.receive.sending })).toBeVisible();
+  for (const box of await form.getByRole("textbox").all()) await expect(box).toBeDisabled();
   release();
   await expect(page.getByText(copy.receive.done)).toBeVisible();
   expect(sent).toBe(1);
@@ -551,6 +555,36 @@ test("says a receipt of nothing, or of more than was ordered, in its own words",
   });
   await form.getByRole("button", { name: copy.receive.send }).click();
   await expect(form.getByText(copy.receive.errors.lines)).toBeInViewport();
+});
+
+test("says an invoice is received already, in its own words", async ({ page }) => {
+  const form = await receivingHair(page, [], {
+    "POST /api/purchase-orders/{id}/receipts": fails(400, "invalid_request", ["supplier_invoice"]),
+  });
+  await form.getByLabel(copy.receive.invoice).fill("INV-88");
+  await form.getByRole("button", { name: copy.receive.send }).click();
+  const said = form.getByRole("paragraph").filter({ hasText: copy.receive.errors.supplier_invoice });
+  await expect(said).toBeInViewport();
+  await expect(form.getByLabel(copy.receive.invoice)).toHaveValue("INV-88");
+});
+
+test("a tick takes away what its line was refused for, and leaves the invoice's words", async ({ page }) => {
+  const form = await receivingHair(page, ["colour", "density"], {
+    "POST /api/purchase-orders/{id}/receipts": fails(400, "invalid_request", [
+      "supplier_invoice",
+      "lines.0.qc_failed_points",
+    ]),
+  });
+  const failed = form.getByRole("group", { name: copy.receive.failedPoints });
+  await failed.getByRole("checkbox", { name: "Hair density" }).check();
+  await form.getByRole("button", { name: copy.receive.send }).click();
+  const invoice = form.getByRole("paragraph").filter({ hasText: copy.receive.errors.supplier_invoice });
+  const points = failed.getByRole("paragraph").filter({ hasText: copy.errors.qc_failed_points });
+  await expect(invoice).toBeVisible();
+  await expect(points).toBeVisible();
+  await failed.getByRole("checkbox").first().check();
+  await expect(points).toHaveCount(0);
+  await expect(invoice).toBeVisible();
 });
 
 // With every check switched off, the form asked for a point there was none to tick, and held the receipt for good.

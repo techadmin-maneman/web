@@ -1,6 +1,6 @@
 /* What ./TechniciansScreen.tsx alone draws; what it shares is in ./technicians.module.css. */
 
-/* The room the roster has, which Grade gives way by. Nothing here scrolls, so the heads stay in view down the page. */
+/* The room the roster has, which its columns give way by. Nothing here scrolls, so the heads stay in view down the page. */
 @media (min-width: 601px) {
   .room {
     container: table / inline-size;
@@ -63,13 +63,13 @@
   width: 8%;
 }
 
-/* Leave room for "Away until 23 Sep" on one line; Status holds a short badge. */
+/* Leave room for "Away until 23 Sep" on one line; Status holds a short badge, clear of the edge. */
 .graded th:nth-child(7) {
-  width: 17%;
+  width: 16%;
 }
 
 .graded th:nth-child(8) {
-  width: 11%;
+  width: 12%;
 }
 
 /* On a narrow laptop a long city takes a second line, and Status keeps its badge clear of the edge. */
@@ -108,7 +108,7 @@
 }
 
 /* On a tablet, Grade and Leave gone: a name keeps "Trained to fit" on one line, and a figure its head. */
-@container table (width < 48rem) {
+@container table (width < 50rem) {
   .table th:nth-child(1) {
     width: 28%;
   }
@@ -135,6 +135,29 @@
   .table:not(.graded) th:nth-child(7),
   .graded th:nth-child(8) {
     width: 20%;
+  }
+}
+
+/* Narrower still, On time gone too: a figure keeps how many it is of on one line, and Status its badge. */
+@container table (width < 40rem) {
+  .table th:nth-child(1) {
+    width: 29%;
+  }
+
+  .table th:nth-child(2) {
+    width: 18%;
+  }
+
+  .table:not(.graded) th:nth-child(3),
+  .graded th:nth-child(4) {
+    width: 9%;
+  }
+
+  .table:not(.graded) th:nth-child(4),
+  .graded th:nth-child(5),
+  .table:not(.graded) th:nth-child(7),
+  .graded th:nth-child(8) {
+    width: 22%;
   }
 }
 

@@ -53,7 +53,7 @@ function FittedRows({ me }: { me: Me }) {
         />
       )}
       {me.credits !== null && <Credits credits={me.credits} />}
-      <ListRow icon={CLIENT_ICONS.wrench} title={copy.report} meta={copy.reportMeta} to="/visits/issues/new" chevron />
+      <ListRow icon={CLIENT_ICONS.flag} title={copy.report} meta={copy.reportMeta} to="/visits/issues/new" chevron />
       {me.refers && (
         <ListRow icon={CLIENT_ICONS.gift} title={copy.invite} meta={promiseOf(rewardOf(me))} to="/rewards" chevron />
       )}

@@ -5,6 +5,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "./EmptyState.tsx";
 import { TextButton } from "./TextLink.tsx";
 import { Field, Select } from "./Field.tsx";
+import { Icon } from "./Icon.tsx";
 import { SearchInput } from "./SearchInput.tsx";
 import { Toolbar } from "./Toolbar.tsx";
 import { columnWidth, FIGURE, givesWay, SortButton } from "./Table.tsx";
@@ -63,38 +64,56 @@ function sortGivesWay<Row>({ columns }: TableView<Row>): GivesWay | undefined {
 
 /**
  * The order where a head that sorts is not shown: on a phone, whose rows are cards or list rows, and in a table narrow
- * enough for a column to have given way. Each column that sorts, either way, as the heads' arrows say.
+ * enough for a column to have given way. Each column that sorts, either way, as the heads' arrows say. `inBar`: at a
+ * desk it is its icon, the order in force shown on hover or focus, so the bar keeps to its line.
  */
-function SortChoice<Row>({ view, className }: { view: TableView<Row>; className: string | undefined }) {
+function SortChoice<Row>({
+  view,
+  inBar = false,
+  className,
+}: {
+  view: TableView<Row>;
+  inBar?: boolean;
+  className: string | undefined;
+}) {
   const sorting = view.columns.flatMap((column, at) => (column.sort === undefined ? [] : [{ column, at }]));
   if (sorting.length === 0) return null;
-  const value = view.sorted === null ? "" : `${String(view.sorted.column)}:${view.sorted.direction}`;
+  const { sorted } = view;
+  const value = sorted === null ? "" : `${String(sorted.column)}:${sorted.direction}`;
+  const words =
+    sorted === null
+      ? copy.asListed
+      : copy.sortedAs(view.columns[sorted.column]?.label ?? "", sorted.direction === "ascending");
   return (
     <Field label={copy.sortBy} labelHidden className={className}>
       {(control) => (
-        <Select
-          {...control}
-          width="choice"
-          pill
-          value={value}
-          onChange={(event) => {
-            const [column = "", direction] = event.currentTarget.value.split(":");
-            view.sortTo(
-              column === ""
-                ? null
-                : { column: Number(column), direction: direction === "descending" ? "descending" : "ascending" },
-            );
-          }}
-        >
-          <option value="">{copy.asListed}</option>
-          {sorting.flatMap(({ column, at }) =>
-            (["ascending", "descending"] as const).map((direction) => (
-              <option key={`${String(at)}:${direction}`} value={`${String(at)}:${direction}`}>
-                {copy.sortedAs(column.label, direction === "ascending")}
-              </option>
-            )),
-          )}
-        </Select>
+        <div className={classes(inBar && styles.sortIcon, sorted !== null && styles.sorted)}>
+          {inBar && <Icon className={styles.sortMark} d={ACTION_ICONS.arrowUpDown} size="sm" />}
+          <Select
+            {...control}
+            width="choice"
+            pill
+            data-tip={inBar ? words : undefined}
+            value={value}
+            onChange={(event) => {
+              const [column = "", direction] = event.currentTarget.value.split(":");
+              view.sortTo(
+                column === ""
+                  ? null
+                  : { column: Number(column), direction: direction === "descending" ? "descending" : "ascending" },
+              );
+            }}
+          >
+            <option value="">{copy.asListed}</option>
+            {sorting.flatMap(({ column, at }) =>
+              (["ascending", "descending"] as const).map((direction) => (
+                <option key={`${String(at)}:${direction}`} value={`${String(at)}:${direction}`}>
+                  {copy.sortedAs(column.label, direction === "ascending")}
+                </option>
+              )),
+            )}
+          </Select>
+        </div>
       )}
     </Field>
   );
@@ -167,7 +186,7 @@ export function Narrowing<Row>({
             </Field>
           ),
       )}
-      <SortChoice view={view} className={classes(styles.phoneOnly, once !== undefined && SORTS_ONCE[once])} />
+      <SortChoice view={view} inBar className={classes(styles.phoneOnly, once !== undefined && SORTS_ONCE[once])} />
       {children}
     </Toolbar>
   );
