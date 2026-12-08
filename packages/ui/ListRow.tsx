@@ -6,15 +6,13 @@
 //     <ListRow title={task.kind} meta={task.client} end={task.due} endTone="warning" rule="warning" onClick={open} />
 //   </ListRows>
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { ICONS } from "@maneman/brand/icons";
+import { GLYPHS } from "@maneman/brand/icons";
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { Link } from "./router.tsx";
 import type { RuleTone } from "./Table.tsx";
 import styles from "./list-row.module.css";
-import { useGlyph } from "./icon-actions.ts";
 
 /** The figure or state's colour: muted unless it says something is due, late or wrong. */
 export type EndTone = "muted" | "plain" | "attention" | "warning" | "error";
@@ -102,7 +100,6 @@ export function ListRow({
   /** Its title run on to as many lines as it takes, never cut short: a sentence, its links' rings drawn whole. */
   readonly wrap?: boolean;
 }) {
-  const onward = useGlyph(ICONS.handleRight, ACTION_ICONS.chevronRight);
   const inside = (
     <>
       {lead !== undefined && <span className={styles.lead}>{lead}</span>}
@@ -122,7 +119,7 @@ export function ListRow({
         )}
       </span>
       {end !== undefined && <span className={classes(styles.end, END_TONES[endTone])}>{end}</span>}
-      {chevron && <Icon className={styles.chevron} d={onward} size="sm" />}
+      {chevron && <Icon className={styles.chevron} d={GLYPHS.chevron} size="sm" />}
     </>
   );
   const row = classes(styles.row, current && styles.current, rule !== undefined && styles[rule]);

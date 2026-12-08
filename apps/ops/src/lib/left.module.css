@@ -14,3 +14,8 @@
 .late {
   color: var(--status-warning);
 }
+
+/* In a line of detail beneath another value, at that line's size. */
+.beneath {
+  font-size: inherit;
+}

@@ -10,6 +10,7 @@ import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { EDITING, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
+import { pressTwice } from "./twice.ts";
 
 const ORDER = {
   id: "po-1",
@@ -373,8 +374,8 @@ test("receives what arrived of a sent order, and lists the receipt with its land
 });
 
 // A receipt's quality check was one number: the supplier was told how many failed, never what was wrong.
-/** A sent order of three hair systems, its receive form open with two accepted and one failed, as ops check `checks`. */
-async function receivingHair(page: Page, checks: readonly string[], extra: Answers = {}) {
+/** A sent order of three hair systems, as ops check `checks`. */
+function hairOrder(checks: readonly string[]) {
   const hairLine = {
     id: "pl-2",
     consumable_code: "hs_essential",
@@ -385,7 +386,7 @@ async function receivingHair(page: Page, checks: readonly string[], extra: Answe
     received: 0,
     hair_system: true,
   };
-  const sent = {
+  return {
     ...BOOK,
     consumables: [
       ...BOOK.consumables,
@@ -394,6 +395,11 @@ async function receivingHair(page: Page, checks: readonly string[], extra: Answe
     receipt_checks: BOOK.receipt_checks.filter((check) => checks.includes(check.id)),
     orders: [{ ...ORDER, state: "sent" as const, approved_by: "a@maneman.in", lines: [hairLine] }],
   };
+}
+
+/** The order's receive form open, with two accepted and one failed. */
+async function receivingHair(page: Page, checks: readonly string[], extra: Answers = {}) {
+  const sent = hairOrder(checks);
   await open(page, {
     "GET /api/purchase-orders": json(sent),
     "POST /api/purchase-orders/{id}/receipts": json(sent),
@@ -425,7 +431,7 @@ test("asks what a hair system's failed pieces failed, of the checks ops make, an
 
 for (const [box, words] of [
   ["qc_failed_points", copy.errors.qc_failed_points],
-  ["received", copy.errors.lines],
+  ["received", copy.receive.errors.lines],
 ] as const) {
   test(`brings into view where a receipt was refused, far above its button: ${box}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 500 });
@@ -441,13 +447,110 @@ for (const [box, words] of [
   });
 }
 
-// Where the page was read with every check off and one is on since, no group of them is drawn to say it.
-test("says beneath the form that a receipt lacks what its pieces failed, with nothing to tick", async ({ page }) => {
+/** What a receipt is refused for where its failed pieces do not name what they failed as ops now check them. */
+const UNNAMED = fails(400, "invalid_request", ["lines.0.qc_failed_points"]);
+
+// The page was read with every check off and one was switched on: the receipt was refused with nothing to tick.
+test("reads the checks again when a receipt lacks what its pieces failed, what was typed kept", async ({ page }) => {
+  const form = await receivingHair(page, [], { "POST /api/purchase-orders/{id}/receipts": UNNAMED });
+  await form.getByLabel(copy.receive.lot).fill("HS-9");
+  await form.getByLabel(copy.receive.invoice).fill("INV-88");
+  await answer(page, {
+    "GET /api/purchase-orders": json(hairOrder(["colour"])),
+    "POST /api/purchase-orders/{id}/receipts": UNNAMED,
+  });
+  const send = form.getByRole("button", { name: copy.receive.send });
+  await send.click();
+
+  const failed = form.getByRole("group", { name: copy.receive.failedPoints });
+  await expect(failed.getByRole("checkbox")).toHaveCount(1);
+  await expect(failed.getByRole("paragraph").filter({ hasText: copy.errors.qc_failed_points })).toBeInViewport();
+  await expect(send).toBeDisabled();
+  await expect(form.getByLabel(copy.receive.lot)).toHaveValue("HS-9");
+  await expect(form.getByLabel(copy.receive.invoice)).toHaveValue("INV-88");
+
+  await failed.getByRole("checkbox").check();
+  const posted_ = posted(page, "/api/purchase-orders/po-1/receipts");
+  await send.click();
+  expect((await posted_).postDataJSON()).toMatchObject({
+    lines: [{ received: 2, qc_failed: 1, qc_failed_points: ["colour"], lot_code: "HS-9" }],
+    supplier_invoice: "INV-88",
+  });
+});
+
+test("records a receipt once, however fast its button is pressed twice", async ({ page }) => {
+  let sent = 0;
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   const form = await receivingHair(page, [], {
-    "POST /api/purchase-orders/{id}/receipts": fails(400, "invalid_request", ["lines.0.qc_failed_points"]),
+    "POST /api/purchase-orders/{id}/receipts": async (route) => {
+      sent += 1;
+      await held;
+      await json(hairOrder([]))(route);
+    },
+  });
+  await pressTwice(form.getByRole("button", { name: copy.receive.send }));
+  await expect(form.getByRole("button", { name: copy.receive.sending })).toBeVisible();
+  release();
+  await expect(page.getByText(copy.receive.done)).toBeVisible();
+  expect(sent).toBe(1);
+});
+
+test("says the checks have changed where one ticked was switched off since, the rest kept", async ({ page }) => {
+  const form = await receivingHair(page, ["colour", "density"]);
+  const failed = form.getByRole("group", { name: copy.receive.failedPoints });
+  for (const box of await failed.getByRole("checkbox").all()) await box.check();
+  await answer(page, {
+    "GET /api/purchase-orders": json(hairOrder(["density"])),
+    "POST /api/purchase-orders/{id}/receipts": UNNAMED,
+  });
+  const send = form.getByRole("button", { name: copy.receive.send });
+  await send.click();
+  await expect(form.getByText(copy.receive.errors.checks_changed)).toBeInViewport();
+  await expect(failed.getByText(copy.errors.qc_failed_points)).toHaveCount(0);
+  await expect(failed.getByRole("checkbox")).toHaveCount(1);
+  await expect(failed.getByRole("checkbox")).toBeChecked();
+  const posted_ = posted(page, "/api/purchase-orders/po-1/receipts");
+  await send.click();
+  expect((await posted_).postDataJSON()).toMatchObject({ lines: [{ qc_failed_points: ["density"] }] });
+});
+
+test("says the checks have changed where every one was switched off since, and asks for none", async ({ page }) => {
+  const form = await receivingHair(page, ["colour"]);
+  await form.getByRole("group", { name: copy.receive.failedPoints }).getByRole("checkbox").check();
+  await answer(page, {
+    "GET /api/purchase-orders": json(hairOrder([])),
+    "POST /api/purchase-orders/{id}/receipts": UNNAMED,
+  });
+  const send = form.getByRole("button", { name: copy.receive.send });
+  await send.click();
+  await expect(form.getByText(copy.receive.errors.checks_changed)).toBeInViewport();
+  await expect(form.getByRole("group", { name: copy.receive.failedPoints })).toHaveCount(0);
+  const posted_ = posted(page, "/api/purchase-orders/po-1/receipts");
+  await send.click();
+  const [line] = ((await posted_).postDataJSON() as { lines: Record<string, unknown>[] }).lines;
+  expect(line).not.toHaveProperty("qc_failed_points");
+});
+
+test("says why the checks could not be read again", async ({ page }) => {
+  const form = await receivingHair(page, [], { "POST /api/purchase-orders/{id}/receipts": UNNAMED });
+  await answer(page, {
+    "GET /api/purchase-orders": fails(503, "unavailable"),
+    "POST /api/purchase-orders/{id}/receipts": UNNAMED,
   });
   await form.getByRole("button", { name: copy.receive.send }).click();
-  await expect(form.getByText(copy.errors.qc_failed_points)).toBeInViewport();
+  await expect(form.getByText(copy.errors.unknown)).toBeInViewport();
+  await expect(form.getByLabel(copy.receive.failed)).toHaveValue("1");
+});
+
+test("says a receipt of nothing, or of more than was ordered, in its own words", async ({ page }) => {
+  const form = await receivingHair(page, [], {
+    "POST /api/purchase-orders/{id}/receipts": fails(400, "invalid_request", ["lines"]),
+  });
+  await form.getByRole("button", { name: copy.receive.send }).click();
+  await expect(form.getByText(copy.receive.errors.lines)).toBeInViewport();
 });
 
 // With every check switched off, the form asked for a point there was none to tick, and held the receipt for good.

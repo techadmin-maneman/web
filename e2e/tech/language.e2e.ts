@@ -6,7 +6,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { LOCAL_LOGIN_CODE } from "../../scripts/lib/local-stack.ts";
-import { JOB_ID } from "./fixtures.ts";
+import { JOB_ID, todayInIndia } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { startedThrough, stepAction } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
@@ -27,6 +27,19 @@ const marked = (page: Page) =>
   page.evaluate(() => {
     document.body.dataset.sameLoad = "yes";
   });
+
+/** The lines whose words run past the box that cuts them off. */
+function cutOff(lines: readonly Element[]): readonly (string | null)[] {
+  return lines
+    .filter((line) => {
+      const words = document.createRange();
+      words.selectNodeContents(line);
+      let box = line.parentElement;
+      while (box !== null && getComputedStyle(box).overflowX === "visible") box = box.parentElement;
+      return box !== null && words.getBoundingClientRect().right > box.getBoundingClientRect().right + 0.5;
+    })
+    .map((line) => line.textContent);
+}
 
 test("the sign-in switches to Hindi in one tap, and the phone keeps the choice", async ({ page }) => {
   const fake = await fakeTech(page);
@@ -95,6 +108,30 @@ test("Me's Language sheet keeps both languages on the screen with its text at 13
   await expect(sheet.getByRole("radio", { name: HINDI })).toBeInViewport();
   await sheet.getByRole("radio", { name: HINDI }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+});
+
+// Hindi's line is longer than English's, and lost its end on the narrowest phone.
+test("Schedule's drives are said whole in Hindi at 360 px, with the text at 130%", async ({ page }) => {
+  const fake = await fakeTech(page);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/me");
+  await page.getByRole("button", { name: new RegExp(`^${techCopy.me.language}`) }).click();
+  await page.getByRole("dialog").getByRole("radio", { name: HINDI }).click();
+  // The first visit ending as the drive starts, then long before it: the drive alone in its place, and beside free time.
+  for (const [minutes, zoom] of [
+    [90, 1],
+    [90, 1.3],
+    [110, 1.3],
+  ] as const) {
+    fake.firstMinutes = minutes;
+    await page.goto(`/week/${todayInIndia()}`);
+    await page.evaluate((scale) => {
+      document.documentElement.style.setProperty("zoom", String(scale));
+    }, zoom);
+    const drives = page.getByText(/मिनट · .+ तक निकलें$/);
+    await expect(drives.first()).toBeVisible();
+    expect(await drives.evaluateAll(cutOff)).toEqual([]);
+  }
 });
 
 test("Me's Language row switches every screen without a reload, and a visit keeps its place", async ({ page }) => {

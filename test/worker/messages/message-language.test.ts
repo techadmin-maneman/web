@@ -2,7 +2,7 @@
 // NOW is Monday 21 September 2026, 12 noon in India. Every name and number here is made up.
 
 import { env } from "cloudflare:workers";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { HINDI_APPROVED } from "../../../src/config/hindi-templates.ts";
 import type { TemplateName } from "../../../src/config/message-templates.ts";
 import { inTheirLanguage } from "../../../src/domain/messages/message-language.ts";
@@ -14,18 +14,12 @@ import { captureLogs, fakeDependencies, markDatabase, NOW } from "../helpers.ts"
 import { config, log, PERSON, THURSDAY_NOON, VISIT } from "./visit-messages-fixtures.ts";
 
 const MOBILE = "+919810000001";
-const approved = HINDI_APPROVED as Set<TemplateName>;
 
 beforeEach(async () => {
   await markDatabase();
   captureLogs();
-  approved.add("consultation_booked_v1");
   await aTechnician({ id: "t1" });
   await aPerson({ id: PERSON, mobile_e164: MOBILE });
-});
-
-afterEach(() => {
-  approved.clear();
 });
 
 /** The chat from a number, and the language chosen from its menu. */
@@ -69,6 +63,11 @@ describe("the language a message goes in", () => {
 
   it("is English where WhatsApp has not approved the Hindi, or the message has none", async () => {
     await chose("hi");
+    const approved = HINDI_APPROVED as Set<TemplateName>;
+    approved.delete("visit_moved_v1");
+    onTestFinished(() => {
+      approved.add("visit_moved_v1");
+    });
     expect(await goesIn(aMessage({ template: "visit_moved_v1" }))).toEqual(ENGLISH);
     expect(await goesIn(aMessage({ hindi: undefined }))).toEqual(ENGLISH);
   });

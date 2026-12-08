@@ -111,6 +111,32 @@ test("writes a task for a department about a client found by name, due when chos
   ]);
 });
 
+test("lets no client be chosen while the task is being added", async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await open(page, TASKS, undefined, {
+    "POST /api/clients/find": json(FOUND),
+    "POST /api/tasks": async (route) => {
+      await held;
+      await json({ id: WRITTEN }, 201)(route);
+    },
+  });
+  await page.getByRole("button", { name: copy.open }).click();
+  const panel = page.getByRole("dialog", { name: copy.title });
+  await panel.getByLabel(copy.what, { exact: true }).fill("Check the kit count");
+  await panel.getByLabel(copy.client, { exact: true }).fill("Rohit");
+  await panel.getByRole("button", { name: copy.find }).click();
+  const choose = panel.getByRole("button", { name: copy.chooseLabel(ROHIT.name) });
+  await expect(choose).toBeEnabled();
+  await panel.getByRole("button", { name: copy.add }).click();
+  await expect(choose).toBeDisabled();
+  await expect(panel.getByRole("button", { name: copy.find })).toBeDisabled();
+  release();
+  await expect(panel).toHaveCount(0);
+});
+
 test("says under its box why a task was refused, and keeps the panel open", async ({ page }) => {
   await open(page, TASKS, undefined, { "POST /api/tasks": fails(400, "invalid_request", ["due"]) });
   await page.getByRole("button", { name: copy.open }).click();
@@ -224,24 +250,28 @@ test("offers no client search, and no Mark done or Snooze, where the person's ac
   await expect(writing.getByLabel(copy.client, { exact: true })).toHaveCount(0);
 });
 
-// Someone whose work reaches Gurgaon and Delhi alone, with All cities in the header: a task about nobody needs a city.
+/** Someone whose work reaches Gurgaon and Delhi alone, who may call what any who write tasks may, and `also`. */
+const cityHead = (...also: string[]) =>
+  json({
+    signed_in_as: "city.head@maneman.in",
+    sign_out: "/cdn-cgi/access/logout",
+    cities: ["Gurgaon", "Delhi"],
+    every_city: false,
+    staff: {
+      enforced: true,
+      listed: true,
+      roles: rolesOf([{ department: "operations", level: "act", geography: "city", place: "Gurgaon" }]),
+      may_call: ["GET /api/health", "GET /api/whoami", "GET /api/tasks", "GET /api/alerts", "POST /api/tasks", ...also],
+    },
+  } satisfies OpsReply<"/api/whoami">);
+
+// With All cities in the header, a task about nobody needs a city.
 test("asks a city of a task about nobody where the person's cities are some alone, and says when it is refused", async ({
   page,
 }) => {
   const written: Request[] = [];
   await open(page, TASKS, undefined, {
-    "GET /api/whoami": json({
-      signed_in_as: "city.head@maneman.in",
-      sign_out: "/cdn-cgi/access/logout",
-      cities: ["Gurgaon", "Delhi"],
-      every_city: false,
-      staff: {
-        enforced: true,
-        listed: true,
-        roles: rolesOf([{ department: "operations", level: "act", geography: "city", place: "Gurgaon" }]),
-        may_call: ["GET /api/health", "GET /api/whoami", "GET /api/tasks", "GET /api/alerts", "POST /api/tasks"],
-      },
-    } satisfies OpsReply<"/api/whoami">),
+    "GET /api/whoami": cityHead(),
     "POST /api/tasks": (route) => {
       written.push(route.request());
       return fails(400, "invalid_request", ["city"])(route);
@@ -256,6 +286,25 @@ test("asks a city of a task about nobody where the person's cities are some alon
   await panel.getByRole("button", { name: copy.add }).click();
   await expect(panel.getByText(copy.errors.city).first()).toBeVisible();
   expect(written.map((request) => (request.postDataJSON() as { city: string | null }).city)).toEqual(["Gurgaon"]);
+});
+
+// A client chosen takes the city's box away, and what it was refused for was said again beneath the form.
+test("says no more of a city refused once the task is about a client", async ({ page }) => {
+  await open(page, TASKS, undefined, {
+    "GET /api/whoami": cityHead("POST /api/clients/find"),
+    "POST /api/clients/find": json(FOUND),
+    "POST /api/tasks": fails(400, "invalid_request", ["city"]),
+  });
+  await page.getByRole("button", { name: copy.open }).click();
+  const panel = page.getByRole("dialog", { name: copy.title });
+  await panel.getByLabel(copy.what, { exact: true }).fill("Call back about the evening slot");
+  await panel.getByRole("button", { name: copy.add }).click();
+  await expect(panel.getByText(copy.errors.city).first()).toBeVisible();
+  await panel.getByLabel(copy.client, { exact: true }).fill("Rohit");
+  await panel.getByRole("button", { name: copy.find }).click();
+  await panel.getByRole("button", { name: copy.chooseLabel(ROHIT.name) }).click();
+  await expect(panel.getByLabel(copy.city, { exact: true })).toHaveCount(0);
+  await expect(panel.getByText(copy.errors.city)).toHaveCount(0);
 });
 
 test("says how to search when too little is typed, and when the search itself fails", async ({ page }) => {

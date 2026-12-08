@@ -22,6 +22,7 @@ import {
   withTool,
 } from "./stock-fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
+import { expectTableFits } from "./table-fits.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
@@ -180,7 +181,7 @@ test("past six places, shows the warehouse and one place, picked, saying above w
   await show.selectOption(`place:${kits[4]?.id ?? ""}`);
   await expect(table.getByRole("columnheader")).toHaveText(onePlace);
   const tape = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Tape strips" }) });
-  await expect(tape.getByRole("cell").nth(0)).toHaveText("5 strips");
+  await expect(tape.getByRole("cell").nth(0)).toHaveText("5 strips", { useInnerText: true });
   await expect(tape.getByRole("cell").nth(2)).toHaveText(stock.low);
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -447,23 +448,39 @@ test("adds a stockroom under the warehouse, and closes it again", async ({ page 
   expect(await axeViolations(page)).toEqual([]);
 });
 
+const SENT = {
+  consumable_code: "solvent",
+  from: "central",
+  to: ROOM,
+  sent_at: "2027-09-20T06:00:00.000Z",
+  sent_by: "ops@maneman.in",
+};
+
+const ON_THE_WAY = {
+  ...withRoom,
+  in_transit: [
+    { ...SENT, id: "tr-1", quantity: 200 },
+    { ...SENT, id: "tr-2", quantity: 50 },
+  ],
+} satisfies OpsReply<"/api/stock">;
+
+test("keeps what is on its way to the page on a narrow screen, where from beneath where to", async ({ page }) => {
+  await open(page, { "GET /api/stock": json(ON_THE_WAY) });
+  const panel = page.getByRole("region", { name: stockTransit.title });
+  await expectTableFits(page, panel.getByRole("table"));
+  const row = panel.getByRole("row").filter({ hasText: "50 ml" });
+  await expect(row.getByText(`${stockTransit.columns[2]}: National warehouse`)).toBeVisible();
+  await expect(row.getByText(`${stockTransit.columns[4]}: Mon 20 Sep`)).toBeVisible();
+  const first = panel.getByRole("row").nth(1);
+  await expect(first).not.toContainText("50 ml");
+  const sort = panel.getByLabel(opsCopy.tables.sortBy);
+  await sort.selectOption({ label: opsCopy.tables.sortedAs(stockTransit.columns[1], true) });
+  await expect(first).toContainText("50 ml");
+});
+
 test("receives a transfer short, saying what was lost on the way", async ({ page }) => {
-  const sent = {
-    consumable_code: "solvent",
-    from: "central",
-    to: ROOM,
-    sent_at: "2027-09-20T06:00:00.000Z",
-    sent_by: "ops@maneman.in",
-  };
-  const onTheWay = {
-    ...withRoom,
-    in_transit: [
-      { ...sent, id: "tr-1", quantity: 200 },
-      { ...sent, id: "tr-2", quantity: 50 },
-    ],
-  } satisfies OpsReply<"/api/stock">;
   await open(page, {
-    "GET /api/stock": json(onTheWay),
+    "GET /api/stock": json(ON_THE_WAY),
     "POST /api/stock/transfers/{id}/receive": json(withRoom),
     "POST /api/stock/transfers/{id}/send-back": json(withRoom),
   });
@@ -487,9 +504,10 @@ test("receives a transfer short, saying what was lost on the way", async ({ page
 // Tools are listed one by one in Inventory › Tools (docs/decisions/0378-tools-and-kits.md).
 test("counts no technicians’ tool in what is held or recorded, and lists one on its way", async ({ page }) => {
   await open(page, { "GET /api/stock": json(withTool) });
-  await expect(onHand(page).getByRole("rowheader")).toHaveText(STOCK.consumables.map((each) => each.name));
+  const held = STOCK.consumables.map((each) => each.name);
+  await expect(onHand(page).getByRole("rowheader")).toHaveText(held, { useInnerText: true });
   await page.getByLabel(stock.totalsBy).selectOption("place:");
-  await expect(onHand(page).getByRole("rowheader")).toHaveText(STOCK.consumables.map((each) => each.name));
+  await expect(onHand(page).getByRole("rowheader")).toHaveText(held, { useInnerText: true });
   const onItsWay = page.getByRole("region", { name: stockTransit.title }).getByRole("row", { name: CLIPPER.name });
   await expect(onItsWay).toContainText("1 piece");
   await expect(onItsWay).toContainText("Imran Qureshi");
@@ -586,4 +604,15 @@ test("meets WCAG 2.2 AA, no box in a table, with a movement being checked as wel
   await form.getByRole("button", { name: stock.record.check }).click();
   await expect(form.getByRole("group", { name: review.title })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("keeps what a place holds to the page on a narrow tablet, its last count beneath an item's name", async ({
+  page,
+}) => {
+  await open(page);
+  const panel = page.getByRole("region", { name: stock.onHand });
+  await expectTableFits(page, panel.getByRole("table"));
+  const row = panel.getByRole("row").filter({ hasText: "Tape strips" });
+  await expect(row.getByText(stock.phone.reorderAt("50 strips"))).toBeVisible();
+  await expect(row.getByText(stock.phone.counted("20 Sep"))).toBeVisible();
 });

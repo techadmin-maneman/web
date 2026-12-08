@@ -283,7 +283,6 @@ function LotLabels({ stock, name, at }: { stock: Stock; name: string; at: Labels
           )}
         </Field>
       </div>
-      {failed && <Refusal className={form.error} said={copy.noLabel} />}
       <FormActions>
         <Button
           icon={ACTION_ICONS.printer}
@@ -295,6 +294,7 @@ function LotLabels({ stock, name, at }: { stock: Stock; name: string; at: Labels
           {printing === null ? copy.print(count) : copy.printing}
         </Button>
       </FormActions>
+      {failed && <Refusal className={form.error} said={copy.noLabel} />}
       {printing !== null && (
         <LabelSheet
           labels={printing}

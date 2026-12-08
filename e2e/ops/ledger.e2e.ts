@@ -8,6 +8,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
 import { DAY_MONEY, TASKS } from "./fixtures.ts";
+import { expectTableFits } from "./table-fits.ts";
 import { today } from "../../apps/ops/src/content/today.ts";
 import { noShows } from "../../apps/ops/src/content/no-shows.ts";
 import { ledger as copy } from "../../apps/ops/src/content/ledger.ts";
@@ -125,4 +126,14 @@ test("refunds what is left of a payment from its ledger row, with why", async ({
   await drawer.getByRole("button", { name: clients.payments.refundConfirm("Rs. 2,000") }).click();
   await expect(row.getByRole("status")).toHaveText(clients.payments.refundAsked("Rs. 2,000"));
   expect(sent).toEqual([{ reason: "Paid twice through the app" }]);
+});
+
+test("keeps the payments to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {
+  await answer(page, { "GET /api/payments/ledger": json(LEDGER) });
+  await page.goto("/ledger");
+  const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
+  await expectTableFits(page, payments.getByRole("table"));
+  const row = payments.getByRole("row").filter({ hasText: "Rohit Malhotra" });
+  await expect(row.getByText(`${copy.payments.columns[6] ?? ""}: Rs. 200`)).toBeVisible();
+  await expect(row.getByText("MM-R-1").filter({ visible: true })).toHaveCount(1);
 });

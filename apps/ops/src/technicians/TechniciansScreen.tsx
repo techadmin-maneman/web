@@ -14,7 +14,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FIGURE, Table } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, Table, type GivesWay } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { capsLook } from "@maneman/ui/Caps";
@@ -116,6 +116,10 @@ interface Extras {
   readonly state: (row: Listed) => RosterState;
 }
 
+/** As the table narrows: a technician's grade beneath their city, then their leave beneath their state. */
+const GRADE: GivesWay = "first";
+const LEAVE: GivesWay = "second";
+
 /** The roster's columns, each sorting its own; Grade only for those who may read grades. */
 function columnsOf(figures: ReadonlyMap<string, TechnicianWork>, extras: Extras): readonly Column<Listed>[] {
   const city = (row: Listed) => row.city ?? "";
@@ -126,11 +130,17 @@ function columnsOf(figures: ReadonlyMap<string, TechnicianWork>, extras: Extras)
     { label: cityLabel, sort: city },
     ...(grades === null
       ? []
-      : [{ label: technicians.gradeColumn, sort: (row: Listed) => gradeWords(grades, row.id) ?? "" }]),
+      : [
+          {
+            label: technicians.gradeColumn,
+            sort: (row: Listed) => gradeWords(grades, row.id) ?? "",
+            givesWay: GRADE,
+          },
+        ]),
     { label: jobs, sort: (row) => figures.get(row.id)?.jobs ?? -1, figure: true },
     { label: service, sort: (row) => figures.get(row.id)?.average_minutes ?? -1, figure: true },
     { label: onTime, sort: (row) => onTimeShare(figures.get(row.id)) ?? -1, figure: true },
-    { label: leave, sort: (row) => row.leave?.[0]?.from ?? "" },
+    { label: leave, sort: (row) => row.leave?.[0]?.from ?? "", givesWay: LEAVE },
     { label: technicians.stateColumn, sort: extras.state },
   ];
 }
@@ -141,7 +151,7 @@ function gradeWords(grades: ReadonlyMap<string, string | null>, id: string): str
   return grade === undefined ? null : (grade ?? technicians.noGrade);
 }
 
-/** Their leave in words for a phone's row: away until when, or from when; nothing with none to come. */
+/** Their leave in words, where it has no column: away until when, or from when; nothing with none to come. */
 function leaveWords(leave: readonly Leave[], today: string): string | null {
   const next = leave[0];
   if (next === undefined) return null;
@@ -202,12 +212,36 @@ function TechnicianRows({
 function GradeCell({ grade }: { grade: string | null | undefined }) {
   if (grade === undefined) {
     return (
-      <td>
+      <td className={givesWay(GRADE)}>
         <NoValue />
       </td>
     );
   }
-  return grade === null ? <td className={styles.noGrade}>{technicians.noGrade}</td> : <td>{grade}</td>;
+  return <td className={classes(givesWay(GRADE), grade === null && styles.noGrade)}>{grade ?? technicians.noGrade}</td>;
+}
+
+/** Their city, over their grade once its column has given way. */
+function CityCell({ city, grade }: { city: string | null; grade: string | null | undefined }) {
+  return (
+    <td className={classes(shared.city, city === null && shared.noCity)}>
+      {city ?? technicians.noCity}
+      {grade !== undefined && (
+        <CellDetail once={GRADE} name={grade === null ? undefined : technicians.gradeColumn}>
+          {grade ?? <span className={styles.noGrade}>{technicians.noGrade}</span>}
+        </CellDetail>
+      )}
+    </td>
+  );
+}
+
+/** Their state, over their leave once its column has given way. */
+function StateCell({ state, leave }: { state: RosterState; leave: string | null }) {
+  return (
+    <td>
+      <StateBadge state={state} />
+      {leave !== null && <CellDetail once={LEAVE}>{leave}</CellDetail>}
+    </td>
+  );
 }
 
 /** The roster's table. No city is a warning: it is why nothing can be booked on them. */
@@ -241,9 +275,7 @@ function TechnicianTable({
                 {technician.name}
               </OpsLink>
             </RowHead>
-            <td className={classes(shared.city, technician.city === null && shared.noCity)}>
-              {technician.city ?? technicians.noCity}
-            </td>
+            <CityCell city={technician.city} grade={extras.grades?.get(technician.id)} />
             {extras.grades !== null && <GradeCell grade={extras.grades.get(technician.id)} />}
             <td className={FIGURE}>{jobsOf(figures.get(technician.id)?.jobs)}</td>
             <td className={FIGURE}>
@@ -252,12 +284,10 @@ function TechnicianTable({
             <td className={FIGURE}>
               <OnTime figures={figures.get(technician.id)} />
             </td>
-            <td>
+            <td className={givesWay(LEAVE)}>
               <LeaveCell leave={technician.leave ?? []} today={today} />
             </td>
-            <td>
-              <StateBadge state={extras.state(technician)} />
-            </td>
+            <StateCell state={extras.state(technician)} leave={leaveWords(technician.leave ?? [], today)} />
           </tr>
         ))}
       </tbody>
@@ -313,7 +343,9 @@ function RosterTable({
       <Narrowing view={view} label={technicians.narrow}>
         {period}
       </Narrowing>
-      <TechnicianTable view={view} figures={figures} extras={extras} />
+      <div className={styles.room}>
+        <TechnicianTable view={view} figures={figures} extras={extras} />
+      </div>
       <TableEnd view={view} />
     </>
   );

@@ -215,6 +215,11 @@ export function NewTask(props: {
   const asksCity = client === null && props.city === null && props.cities !== null;
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const choose = (found: Found | null) => {
+    setClient(found);
+    // A task about a client is where they are: a city it was refused for is asked for no more.
+    if (found !== null && boxError(copy.errors, failure, "city") !== null) setFailure(null);
+  };
   const add = () =>
     once(async () => {
       setFailure(null);
@@ -249,7 +254,7 @@ export function NewTask(props: {
     >
       <div className={form.fields}>
         <WhatBox value={what} busy={busy} failure={failure} onWhat={setWhat} />
-        {props.mayFind && <ClientChoice chosen={client} busy={busy} failure={failure} onChoose={setClient} />}
+        {props.mayFind && <ClientChoice chosen={client} busy={busy} failure={failure} onChoose={choose} />}
         <DepartmentChoice value={department} busy={busy} onChoose={setDepartment} />
         <OwnerChoice
           value={owner}

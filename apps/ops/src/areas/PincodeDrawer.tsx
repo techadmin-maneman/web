@@ -93,7 +93,6 @@ export function PincodeDrawer({
   return (
     <FormDrawer title={copy.editTitle(id, row.area)} onClose={onClose}>
       <PincodeBoxes next={next} onChange={setNext} />
-      {refused !== null && <Refusal className={form.error} said={refused} />}
       <FormActions>
         <Button
           icon={ACTION_ICONS.check}
@@ -107,6 +106,7 @@ export function PincodeDrawer({
         </Button>
         <CancelButton onClick={onClose} />
       </FormActions>
+      {refused !== null && <Refusal className={form.error} said={refused} />}
       {pincode.deletable && !pincode.served && mayDelete && (
         <div className={form.recordFoot}>
           <DeleteAction

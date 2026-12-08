@@ -3,6 +3,7 @@
 // its due day from the API, which counts it as the Tasks board does, so the two
 // can never disagree (src/policy/tasks.ts).
 
+import { classes } from "@maneman/ui/classes";
 import { waiting } from "../content.ts";
 import { daysUntil } from "./due.ts";
 import styles from "./left.module.css";
@@ -12,7 +13,9 @@ function wordsOf(days: number): string {
   return days === 0 ? waiting.today : waiting.left(days);
 }
 
-export function Left({ due, now }: { due: string; now: Date }) {
+export function Left({ due, now, beneath = false }: { due: string; now: Date; beneath?: boolean }) {
   const days = daysUntil(due, now);
-  return <span className={days < 0 ? styles.late : styles.left}>{wordsOf(days)}</span>;
+  return (
+    <span className={classes(days < 0 ? styles.late : styles.left, beneath && styles.beneath)}>{wordsOf(days)}</span>
+  );
 }

@@ -87,6 +87,16 @@ test("moves between the tabs without reading the record again, and keeps the pho
   expect(views).toBe(1);
 });
 
+// History stood alone on a second line of tabs.
+test("keeps a client's tabs on one line on a laptop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openClient(page, `/clients/${CLIENT.id}/visits`);
+  const tabs = page.getByRole("navigation", { name: CLIENT.name }).getByRole("link");
+  await expect(tabs.first()).toBeVisible();
+  const tops = await tabs.evaluateAll((drawn) => drawn.map((tab) => Math.round(tab.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+});
+
 test("says so when the client cannot be loaded, and loads them on Try again", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: fails(503, "unavailable") });
   await expect(page.getByRole("alert")).toContainText(opsCopy.states.failed);

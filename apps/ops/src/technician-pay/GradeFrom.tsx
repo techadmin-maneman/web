@@ -12,6 +12,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import type { TechnicianPay } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { technicianPay } from "../content/technician-pay.ts";
+import { Address } from "../lib/Address.tsx";
 import styles from "./pay-rates.module.css";
 import { technicianPayApi } from "./technician-pay-api.ts";
 
@@ -106,14 +107,11 @@ export function GradeFromRow(props: {
   );
 }
 
-/** Who set it, their address broken after its "@" where it breaks, and the day beneath. */
+/** Who set it, and the day beneath. */
 function SetCell({ by, at }: { readonly by: string; readonly at: string }) {
-  const domain = by.indexOf("@") + 1;
   return (
     <td className={styles.setBy}>
-      {by.slice(0, domain)}
-      <wbr />
-      {by.slice(domain)}
+      <Address of={by} />
       <CellDetail>{keptWhole(fullDate(indiaDate(at)))}</CellDetail>
     </td>
   );

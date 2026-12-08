@@ -1,13 +1,11 @@
 // A search box: a magnifier at its start, its label read and not shown, its words the label's own until typed in.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { GLYPHS } from "@maneman/brand/icons";
 import type { Ref } from "react";
 import { Field, TextInput } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import { classes } from "./classes.ts";
 import styles from "./search-input.module.css";
-import { useGlyph } from "./icon-actions.ts";
 
 export function SearchInput({
   label,
@@ -27,12 +25,11 @@ export function SearchInput({
   readonly className?: string | undefined;
   readonly ref?: Ref<HTMLInputElement>;
 }) {
-  const search = useGlyph(GLYPHS.search, ACTION_ICONS.search);
   return (
     <Field label={label} labelHidden className={classes(styles.search, className)}>
       {(control) => (
         <div className={styles.box}>
-          <Icon className={styles.icon} d={search} size="xs" />
+          <Icon className={styles.icon} d={GLYPHS.search} size="xs" />
           <TextInput
             {...control}
             ref={ref}

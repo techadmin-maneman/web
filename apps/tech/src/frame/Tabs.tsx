@@ -2,14 +2,14 @@
 // Schedule, Kit and Me. Inside a job there are none. The bar takes the look of the screen above it, so a screen not
 // yet redrawn keeps its ink to the foot (docs/decisions/0239-technician-light-look.md).
 
-import { GLYPHS, TAB_ICONS } from "@maneman/brand/icons";
+import { GLYPHS } from "@maneman/brand/icons";
 import { TabBar, TabBarItem } from "@maneman/ui/TabBar";
 import { tabs as copy } from "../content.ts";
 import type { Route } from "../route.ts";
 
 // Each tab's name by its key, read as the bar is drawn, so it is in the language now.
 const TABS = [
-  { page: "today", to: "/", icon: TAB_ICONS.visits, name: "today" },
+  { page: "today", to: "/", icon: GLYPHS.calendar, name: "today" },
   { page: "week", to: "/week", icon: GLYPHS.schedule, name: "schedule" },
   { page: "kit", to: "/kit", icon: GLYPHS.box, name: "kit" },
   { page: "me", to: "/me", icon: GLYPHS.person, name: "me" },

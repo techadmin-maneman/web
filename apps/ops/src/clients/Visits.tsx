@@ -16,11 +16,13 @@ import {
   ACTIONS,
   CellDetail,
   columnWidth,
+  givesWay,
   RowActions,
   rowRule,
   Table,
   TableScroll,
   type ColumnWidth,
+  type GivesWay,
 } from "@maneman/ui/Table";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -45,6 +47,10 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { dotted } from "@maneman/web-kit/kept-whole";
 
 const copy = clients.visits;
+
+/** As the table narrows its times stand beneath their dates, then its technicians beneath their visits. */
+const TIME_GIVES_WAY = "second";
+const WHO_GIVES_WAY = "third";
 
 /** Where a visit stands: to come, by its stage; done, by how it was closed; else its status. */
 function stateOf(visit: ClientVisit): string {
@@ -193,24 +199,25 @@ function VisitRow(props: RowProps) {
   const { visit, when } = props.listed;
   const parts = partsOf(props);
   const time = copy.time(indiaClock(visit.starts_at), indiaClock(visit.ends_at));
+  const pending = visit.technician !== null && visit.technician_pending;
   return (
     <tr className={rowRule(when === "overdue" ? "error" : undefined)}>
       <td>
         {plainDay(visit.date)}
-        <span className={styles.timeBeneath}>
-          <CellDetail>{time}</CellDetail>
-        </span>
+        <CellDetail once={TIME_GIVES_WAY}>{time}</CellDetail>
       </td>
       <td>
         {whatOf(visit) ?? <NoValue />}
+        {visit.technician !== null && <CellDetail once={WHO_GIVES_WAY}>{visit.technician.name}</CellDetail>}
+        {pending && <CellDetail once={WHO_GIVES_WAY}>{copy.draft}</CellDetail>}
         {visit.client_note !== null && <p className={styles.note}>{copy.clientNote(visit.client_note)}</p>}
         {parts.code}
       </td>
-      <td>
+      <td className={givesWay(WHO_GIVES_WAY)}>
         {visit.technician?.name ?? <NoValue />}
-        {visit.technician !== null && visit.technician_pending && <CellDetail>{copy.draft}</CellDetail>}
+        {pending && <CellDetail>{copy.draft}</CellDetail>}
       </td>
-      <td className={styles.timeColumn}>{time}</td>
+      <td className={givesWay(TIME_GIVES_WAY)}>{time}</td>
       <td>
         <div className={styles.visitState}>
           <StateBadge visit={visit} />
@@ -372,7 +379,7 @@ function useVisitPanel(name: string, lost: ClientRecord["lost_reasons"] | null, 
  * technician and its status, free words, share what is left.
  */
 const COLUMN_WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", undefined, undefined, "amount", undefined];
-const TIME_COLUMN = 3;
+const COLUMNS_GIVE_WAY: readonly (GivesWay | undefined)[] = [undefined, undefined, WHO_GIVES_WAY, TIME_GIVES_WAY];
 
 /** Every visit in one table, or a phone's list: those past their day and not closed, which ops close by hand; those to come; then done. */
 export function VisitRecords({
@@ -402,7 +409,7 @@ export function VisitRecords({
   if (rows.length === 0) return null;
   return (
     <>
-      <Panel titleId="client-visits" title={clients.tabs[0].label} className={styles.visitPanel}>
+      <Panel titleId="client-visits" title={clients.tabs[0].label}>
         {phone ? (
           <ListRows inPanel>
             {rows.map((listed) => (
@@ -418,7 +425,7 @@ export function VisitRecords({
                     <th
                       key={column}
                       scope="col"
-                      className={classes(columnWidth(COLUMN_WIDTHS[at]), at === TIME_COLUMN && styles.timeColumn)}
+                      className={classes(columnWidth(COLUMN_WIDTHS[at]), givesWay(COLUMNS_GIVE_WAY[at]))}
                     >
                       {column}
                     </th>

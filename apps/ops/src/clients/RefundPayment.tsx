@@ -158,7 +158,6 @@ function RefundForm(props: {
           )}
         </Field>
       </div>
-      {failed !== null && <Refusal said={failed} />}
       <FormActions>
         <SubmitButton
           icon={ACTION_ICONS.banknoteArrowDown}
@@ -170,6 +169,7 @@ function RefundForm(props: {
         </SubmitButton>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
+      {failed !== null && <Refusal className={form.error} said={failed} />}
     </form>
   );
 }

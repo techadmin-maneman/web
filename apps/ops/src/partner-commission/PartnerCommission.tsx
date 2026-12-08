@@ -10,12 +10,14 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { ACTIONS, columnWidth, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, CellDetail, columnWidth, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { classes } from "@maneman/ui/classes";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullMonth, shortDate } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useState, type ReactNode } from "react";
@@ -158,21 +160,52 @@ function StatementActingRow({
   );
 }
 
+/** As the table narrows: the fits beneath the partner and what was taken back beneath what was earned, then what was paid
+ * beneath the partner. */
+const FITS = "first";
+const TAKEN_BACK = "first";
+const PAID = "second";
+
 function StatementRows({ statement, ...row }: { statement: PartnerStatement } & RowProps) {
   const { payout } = statement;
+  const paid = payout === null ? null : copy.paid(rupees(payout.amount), shortDate(payout.paid_on));
   return (
     <>
       <tr>
         <th scope="row" className={styles.name}>
           {statement.name}
+          <CellDetail once={FITS} name={columns.fitted}>
+            {statement.fitted}
+          </CellDetail>
+          {payout !== null && (
+            <>
+              <CellDetail once={PAID} name={columns.paid}>
+                {paid}
+              </CellDetail>
+              <CellDetail once={PAID}>
+                <span className={styles.reference}>{payout.reference}</span>
+              </CellDetail>
+            </>
+          )}
         </th>
-        <td className={styles.figure}>{statement.fitted}</td>
-        <td className={styles.figure}>{amountOf(statement.earned)}</td>
-        <td className={styles.figure}>{amountOf(statement.taken_back_amount)}</td>
-        <td className={styles.figure}>{amountOf(statement.due)}</td>
+        <td className={classes(styles.figure, givesWay(FITS))}>{statement.fitted}</td>
         <td className={styles.figure}>
-          {payout === null ? <NoValue /> : copy.paid(rupees(payout.amount), shortDate(payout.paid_on))}
-          {payout !== null && <span className={styles.reference}>{payout.reference}</span>}
+          {amountOf(statement.earned)}
+          {statement.taken_back_amount > 0 && (
+            <CellDetail once={TAKEN_BACK} name={columns.takenBack}>
+              {keptWhole(rupees(statement.taken_back_amount))}
+            </CellDetail>
+          )}
+        </td>
+        <td className={classes(styles.figure, givesWay(TAKEN_BACK))}>{amountOf(statement.taken_back_amount)}</td>
+        <td className={styles.figure}>{amountOf(statement.due)}</td>
+        <td className={classes(styles.figure, givesWay(PAID))}>
+          {paid ?? <NoValue />}
+          {payout !== null && (
+            <CellDetail>
+              <span className={styles.reference}>{payout.reference}</span>
+            </CellDetail>
+          )}
         </td>
         <td className={styles.figure}>{amountOf(statement.owed)}</td>
         <StatementActions statement={statement} {...row} />
@@ -184,11 +217,23 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
 
 const COLUMNS: readonly Column<PartnerStatement>[] = [
   { label: columns.partner, sort: (row) => row.name },
-  { label: columns.fitted, sort: (row) => row.fitted, figure: true, width: "count" },
+  { label: columns.fitted, sort: (row) => row.fitted, figure: true, width: "count", givesWay: FITS },
   { label: columns.earned, sort: (row) => row.earned, figure: true, width: "amount" },
-  { label: columns.takenBack, sort: (row) => row.taken_back_amount, figure: true, width: "amount" },
+  {
+    label: columns.takenBack,
+    sort: (row) => row.taken_back_amount,
+    figure: true,
+    width: "amount",
+    givesWay: TAKEN_BACK,
+  },
   { label: columns.due, sort: (row) => row.due, figure: true, width: "amount" },
-  { label: columns.paid, sort: (row) => row.payout?.amount ?? -1, figure: true, width: "amount" },
+  {
+    label: columns.paid,
+    sort: (row) => row.payout?.amount ?? -1,
+    figure: true,
+    width: "amount",
+    givesWay: PAID,
+  },
   { label: columns.owed, sort: (row) => row.owed, figure: true, width: "amount" },
 ];
 

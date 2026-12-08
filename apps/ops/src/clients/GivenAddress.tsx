@@ -234,11 +234,11 @@ export function GivenAddressForm({ clientId, address, onSaved, onCancel }: Given
         error={invalid.includes("line1") ? copy.invalid : null}
       />
       {ADDRESS_FIELDS.filter(({ part }) => part !== "line1").map(field)}
-      {problem !== null && <Refusal className={styles.error} said={problem} />}
       <div className={styles.actions}>
         <SubmitButton busy={busy}>{busy ? copy.saving : copy.save}</SubmitButton>
         <CancelButton disabled={busy} onClick={onCancel} />
       </div>
+      {problem !== null && <Refusal className={styles.error} said={problem} />}
     </form>
   );
 }
