@@ -40,6 +40,7 @@ import { heldOneVisitPrice, owedPayments, requestedOneVisitPrice } from "../../d
 import { pendingInviteOf } from "../../domain/referrals/referrals.ts";
 import { canRefer, clientStateOf, isFitted, missedVisit, nextVisit } from "../../domain/visits/client-visits.ts";
 import { consultationRecap } from "../../domain/visits/consultation-recap.ts";
+import { hairQuestionsNow } from "../../domain/visits/hair-questions.ts";
 import { nextVisitFacts } from "../../domain/visits/next-visit.ts";
 import { clientOf } from "../../http/client-session.ts";
 import type { App, AppEnv } from "../../http/context.ts";
@@ -63,6 +64,7 @@ import { pricedFor } from "../../domain/booking/client-prices.ts";
 import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { partsOf } from "../../policy/packages.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
+import { cityReminderHours } from "../../domain/cities/city-rules.ts";
 import { selfServeKinds } from "../../policy/self-serve.ts";
 import { servesItself } from "../../http/self-serve.ts";
 import { oneVisitOn } from "../../domain/booking/site-visit.ts";
@@ -102,14 +104,24 @@ async function beingBookedBody(db: D1Database, underWay: BookingUnderWay | null)
   return { ...booking, one_visit: oneVisit ? await heldOneVisitPrice(db, holdId, booking.date) : null };
 }
 
-/** What Home calls the client's attention to: the bell's count, Visits' open issues, and a refused look to show. */
-async function homeAlerts(db: D1Database, personId: string, now: Date) {
-  const [unread, issuesOpen, look] = await Promise.all([
-    unreadClientAlerts(db, personId, now),
-    openIssueCount(db, personId),
-    lookToShow(db, personId, now),
+/** What the app asks the client before their visit; null for nothing. */
+async function questionsFor(c: Context<AppEnv>, personId: string, now: Date) {
+  const [inputs, cities] = await Promise.all([opsInputs(c), cityReminderHours(c.env.DB)]);
+  return hairQuestionsNow(c.env.DB, personId, now, { national: inputs.reminderHour, cities });
+}
+
+/**
+ * What Home calls the client's attention to: the bell's count, Visits' open issues, a refused look to show, and the
+ * questions before a visit.
+ */
+async function homeAlerts(c: Context<AppEnv>, personId: string, now: Date) {
+  const [unread, issuesOpen, look, questions] = await Promise.all([
+    unreadClientAlerts(c.env.DB, personId, now),
+    openIssueCount(c.env.DB, personId),
+    lookToShow(c.env.DB, personId, now),
+    questionsFor(c, personId, now),
   ]);
-  return { alerts_unread: unread, issues_open: issuesOpen, look_to_show: look };
+  return { alerts_unread: unread, issues_open: issuesOpen, look_to_show: look, questions };
 }
 
 const meRoute = clientRoute({
@@ -239,7 +251,7 @@ export function registerClientMe(app: App): void {
     const missed = missedVisit(db, personId);
     const usage = usageOf(c, personId);
     const refers = canRefer(db, personId);
-    const alerts = homeAlerts(db, personId, now);
+    const alerts = homeAlerts(c, personId, now);
     const inputsRead = opsInputs(c);
     const [person, upcoming, underWay, credits, fitted, form, types, sold, home, invite, owed, recap, onPackage, worn] =
       await Promise.all([

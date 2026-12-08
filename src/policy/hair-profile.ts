@@ -22,53 +22,57 @@ export type Colour = (typeof COLOURS)[number];
 export const DENSITIES = [80, 100, 120, 130, 140] as const;
 export type Density = (typeof DENSITIES)[number];
 
-export const WAVES = ["straight", "slight_wave", "wavy", "curly"] as const;
-export type Wave = (typeof WAVES)[number];
-
-export const HAIRLINES = ["natural", "receded", "straight", "widows_peak"] as const;
-export type Hairline = (typeof HAIRLINES)[number];
-
 /** How the piece is held on: tape, glue, or both. */
 export const ATTACHMENTS = ["tape", "glue", "both"] as const;
 export type Attachment = (typeof ATTACHMENTS)[number];
+
+/** The stages a client may say their own is, as the site's hair loss stages page draws them. */
+export const CLIENT_STAGES = ["III", "IV", "V", "VI", "VII"] as const satisfies readonly NorwoodStage[];
+export type ClientStage = (typeof CLIENT_STAGES)[number];
 
 export const REMEDIES = ["none", "minoxidil", "finasteride", "transplant", "other_systems", "other"] as const;
 export type Remedy = (typeof REMEDIES)[number];
 
 /**
- * Each measurement's range in inches, taken to one decimal: the head's as the base's, as suppliers order it
- * (docs/decisions/0240-consultation-rules-and-inches.md). Wide enough for any head or base, and
- * narrow enough that centimetres typed for inches are refused.
+ * The base's range in inches, taken to one decimal, as suppliers order it: wide enough for any base, and narrow enough
+ * that centimetres typed for inches are refused.
  */
 export const MEASUREMENTS = {
-  head_circumference_in: { min: 15.5, max: 28 },
-  front_to_nape_in: { min: 7.5, max: 20 },
-  ear_to_ear_in: { min: 7.5, max: 20 },
-  temple_to_temple_in: { min: 7.5, max: 20 },
   base_width_in: { min: 2, max: 12 },
   base_length_in: { min: 2, max: 14 },
 } as const;
 export type Measurement = keyof typeof MEASUREMENTS;
 
 /**
- * The head's measurements in centimetres, as a phone or console of the release before sends and reads them, each
- * with its twin in inches, the range it is checked in. Taken and given for one release, then gone with their columns.
+ * What a profile no longer records (docs/decisions/0385-the-questions-before-a-visit.md). An old version keeps its own,
+ * for the client's export, until an erasure blanks it.
  */
-export const CENTIMETRES = {
-  head_circumference_cm: "head_circumference_in",
-  front_to_nape_cm: "front_to_nape_in",
-  ear_to_ear_cm: "ear_to_ear_in",
-  temple_to_temple_cm: "temple_to_temple_in",
-} as const satisfies Record<string, Measurement>;
-export type Centimetre = keyof typeof CENTIMETRES;
+export const RETIRED_FIELDS = [
+  "head_circumference_in",
+  "front_to_nape_in",
+  "ear_to_ear_in",
+  "temple_to_temple_in",
+  "wave",
+  "hairline",
+] as const;
 
-const CM_PER_INCH = 2.54;
+/** Each, given as null for one release to a phone or console of the build before. */
+export const RETIRED_AS_READ = {
+  head_circumference_in: null,
+  front_to_nape_in: null,
+  ear_to_ear_in: null,
+  temple_to_temple_in: null,
+  wave: null,
+  hairline: null,
+} as const satisfies Record<(typeof RETIRED_FIELDS)[number], null>;
 
-/** Centimetres in inches, to one decimal. */
-export const inchesOf = (cm: number): number => Math.round((cm / CM_PER_INCH) * 10) / 10;
-
-/** Inches in centimetres, to one decimal. */
-export const centimetresOf = (inches: number): number => Math.round(inches * CM_PER_INCH * 10) / 10;
+/** The head's measurements in centimetres, which nothing reads or writes. An erasure blanks them until they are dropped. */
+export const RETIRED_CENTIMETRES = [
+  "head_circumference_cm",
+  "front_to_nape_cm",
+  "ear_to_ear_cm",
+  "temple_to_temple_cm",
+] as const;
 
 export const GREY_PERCENT = { min: 0, max: 100 } as const;
 
@@ -84,6 +88,26 @@ export const FIRST_TRANSPLANT_YEAR = 1970;
  */
 export function takesProfile(type: VisitType, oneVisit: boolean): boolean {
   return oneVisit || type === "consultation" || type === "first_fit";
+}
+
+/** Which of the questions before a visit a client is still asked. */
+export interface HairQuestions {
+  readonly stage: boolean;
+  readonly remedies: boolean;
+  /** Their skin conditions and allergies, asked with the remedies: one left empty may be none, so it is not asked alone. */
+  readonly skin: boolean;
+}
+
+/** What is still to ask, given the profile as it stands; null for nothing. A client who has answered is not asked again. */
+export function questionsLeft(
+  latest: { readonly fit: { readonly norwood_stage: string | null }; readonly history: History | null } | null,
+  answered: boolean,
+): HairQuestions | null {
+  if (answered) return null;
+  const stage = (latest?.fit.norwood_stage ?? null) === null;
+  const remedies = (latest?.history?.remedies ?? []).length === 0;
+  const skin = remedies && (latest?.history?.skin_and_allergies ?? null) === null;
+  return stage || remedies ? { stage, remedies, skin } : null;
 }
 
 interface History {

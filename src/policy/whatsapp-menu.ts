@@ -9,6 +9,7 @@ import {
   MENU_WORDS,
   READY_MESSAGES,
   type ChatLanguage,
+  type ChatPress,
   type MenuMessage,
   type MenuPress,
 } from "../config/whatsapp-menu.ts";
@@ -74,7 +75,7 @@ export function cameFor(text: string | null): "book" | "look" | null {
 }
 
 /** The language a press chooses; null for any other. */
-export const languageChosen = (press: MenuPress | null): ChatLanguage | null =>
+export const languageChosen = (press: ChatPress | null): ChatLanguage | null =>
   press === "english" || press === "hindi" ? LANGUAGE_OF[press] : null;
 
 /**

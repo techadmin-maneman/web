@@ -55,6 +55,9 @@ const AlertsScreen = lazyScreen(() => import("./alerts/AlertsScreen.tsx").then((
 const HairSystemsScreen = lazyScreen(() =>
   import("./home/HairSystemsScreen.tsx").then((module) => module.HairSystemsScreen),
 );
+const QuestionsScreen = lazyScreen(() =>
+  import("./questions/QuestionsScreen.tsx").then((module) => module.QuestionsScreen),
+);
 const AccountScreen = lazyScreen(() => import("./profile/ProfilePages.tsx").then((module) => module.AccountScreen));
 
 type Session =
@@ -106,6 +109,8 @@ function pageFor(route: Route) {
       return <AlertsScreen />;
     case "hairSystems":
       return <HairSystemsScreen />;
+    case "questions":
+      return <QuestionsScreen />;
   }
 }
 

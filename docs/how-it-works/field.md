@@ -6,6 +6,8 @@ What a technician does on a visit, and what it writes. Our own database is the r
 
 The technician app shows the day's jobs (`src/domain/field/tech-jobs.ts`). Until the evening before, a job shows only its time, kind and sector; from then the card holds the client, the address, their pieces, the last visit and the hair profile (`src/domain/field/job-card.ts`, `src/policy/job-visibility.ts`, the hour in Settings · Rules as `address_unlock_hour`).
 
+The evening before a consultation, a consultation and fit or a first fit, the client is asked what we do not have of their hair loss stage, the remedies they have tried, and their skin conditions and allergies: on WhatsApp after the visit's reminder, in a form there, and in the app ([ADR 0385](../decisions/0385-the-questions-before-a-visit.md), `src/domain/visits/hair-questions.ts`). Their answers are a version of the hair profile, which the card shows as theirs and the profile step starts from.
+
 A technician signs in with a WhatsApp code on the one phone ops allowed (`src/domain/dispatch/technicians.ts`). Ops add, move and switch off technicians on the Technicians page (`src/domain/dispatch/technician-roster.ts`).
 
 ## A visit, step by step

@@ -40,6 +40,7 @@ import {
   eleventhRelease,
   thirteenthRelease,
   fourteenthRelease,
+  fifteenthRelease,
   twelfthRelease,
   firstRelease,
   ninthRelease,
@@ -698,5 +699,17 @@ describe("what the build before the reasons a hair system failed kept", () => {
     const { failure_reasons: _reasons, ...earlier } = card("a", TODAY);
     await fourteenthRelease([{ ...earlier, v: 2 }]);
     expect(await keptJob("a")).toMatchObject({ failure_reasons: [] });
+  });
+});
+
+describe("what the build before the client's own answers kept", () => {
+  it("reads a card's profile as measured when it was recorded", async () => {
+    const profile = { id: "v1", recorded_at: "2026-11-01T00:00:00.000Z", fit: {}, history: null };
+    await fifteenthRelease([
+      { ...card("a", TODAY), profile, v: 2 },
+      { ...card("b", TODAY), v: 2 },
+    ]);
+    expect(await keptJob("a")).toMatchObject({ profile: { ...profile, measured_at: profile.recorded_at } });
+    expect((await keptJob("b"))?.profile).toBeNull();
   });
 });

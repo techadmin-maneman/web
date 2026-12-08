@@ -21,7 +21,7 @@ import {
   type InboxContext,
   countConversations,
 } from "../../domain/care/inbox.ts";
-import { MENU_PRESSES } from "../../config/whatsapp-menu.ts";
+import { CHAT_PRESSES } from "../../config/whatsapp-menu.ts";
 import { coverOn } from "../../domain/care/cover.ts";
 import { failWornPiece } from "../../domain/inventory/piece-failures.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -90,7 +90,9 @@ const ItemSchema = z
       .object({
         kind: z.literal("press"),
         at: z.iso.datetime(),
-        button: z.enum(MENU_PRESSES).openapi({ description: "The button of the WhatsApp menu they pressed." }),
+        button: z
+          .enum(CHAT_PRESSES)
+          .openapi({ description: "The button they pressed: one of the WhatsApp menu's, or Answer here." }),
       })
       .strict(),
     z

@@ -45,12 +45,9 @@ const WORDS = { ...EDITING, save: copy.save };
 
 /** The fit spec under the design's headings, in the order the technician's phone takes it. */
 const FIT_GROUPS = [
-  {
-    name: "head",
-    rows: ["norwood_stage", "head_circumference_in", "front_to_nape_in", "ear_to_ear_in", "temple_to_temple_in"],
-  },
+  { name: "head", rows: ["norwood_stage"] },
   { name: "base", rows: ["base_width_in", "base_length_in"] },
-  { name: "hair", rows: ["colour", "grey_percent", "density_percent", "wave", "hairline"] },
+  { name: "hair", rows: ["colour", "grey_percent", "density_percent"] },
   { name: "product", rows: ["product", "attachment"] },
 ] as const satisfies readonly { readonly name: string; readonly rows: readonly (Code | FigureName)[] }[];
 
@@ -112,8 +109,9 @@ function ProfileRows({ profile, previous }: { profile: HairProfileView; previous
   );
 }
 
-/** Who recorded a version: the technician at the visit, or the member of staff who corrected it. */
+/** Who recorded a version: the technician at the visit, the member of staff who corrected it, or the client. */
 function byWhom(version: HairProfileVersion): string {
+  if (version.recorded_by.kind === "client") return copy.byClient;
   if (version.recorded_by.kind === "ops") return copy.byOps(version.recorded_by.staff);
   const name = version.recorded_by.name ?? copy.unnamed;
   const type = version.visit?.type ?? null;

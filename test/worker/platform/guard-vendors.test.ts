@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LOOK_FORMS } from "../../../src/config/look-form.ts";
+import { QUESTIONS_FORMS } from "../../../src/config/questions-form.ts";
 import { BOOKING_FORMS } from "../../../src/config/whatsapp-forms.ts";
 import { validateStaticConfig } from "../../../src/guard.ts";
 import { STUBS, SETTINGS, ZOHO_BOOKS, production, stagingBase, problemsOf } from "./guard-fixtures.ts";
@@ -387,6 +388,7 @@ describe("validateStaticConfig: MSG91", () => {
       appSecret: "the app's secret",
       booking: BOOKING_FORMS.production,
       look: LOOK_FORMS.production,
+      questions: QUESTIONS_FORMS.production,
     });
     for (const name of ["WHATSAPP_FORM_PRIVATE_KEY", "META_APP_SECRET"])
       expect(read(without(secrets, [name]))?.forms).toBeNull();

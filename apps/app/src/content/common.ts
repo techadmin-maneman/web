@@ -35,6 +35,7 @@ export const titles = {
   alerts: "Notifications",
   hairSystem: "Your hair system",
   hairSystems: "The four hair systems",
+  questions: "A few questions",
 } as const;
 
 export const whatsapp = {
@@ -249,6 +250,10 @@ export const missing = {
   raise: (about: boolean, words: boolean) => {
     if (!about && !words) return "Choose what it’s about, and say what’s happening.";
     return about ? "Say what’s happening first." : "Choose what it’s about first.";
+  },
+  questions: (stage: boolean, remedies: boolean) => {
+    if (stage && remedies) return "Choose your stage, and what you’ve tried.";
+    return stage ? "Choose your stage first." : "Choose any remedies, or None.";
   },
   updateWords: "Write your update first.",
   reopenWords: "Say what’s happening now first.",

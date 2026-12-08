@@ -17,15 +17,13 @@ import { capsLook } from "@maneman/ui/Caps";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { ButtonLink } from "@maneman/ui/Button";
 import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { dayMonth, hourInIndia, monthInIndia, shortDate, todayInIndia, weekdayName } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { documentUrl, type Me, type OneVisitPrice, type VisitSummary } from "../api.ts";
-import { BOOKING_URL, home, messages, ONE_VISIT, payments, VISIT_TYPES, visits, windowText } from "../content.ts";
+import type { Me, OneVisitPrice, VisitSummary } from "../api.ts";
+import { BOOKING_URL, home, messages, ONE_VISIT, VISIT_TYPES, windowText } from "../content.ts";
 import { apiNow } from "@maneman/web-kit/clock";
-import { bookingName, oneVisitOf, visitName } from "../lib/visit.ts";
-import { useOpenDocument } from "../payments/index.ts";
+import { bookingName, oneVisitOf } from "../lib/visit.ts";
 import { useSession } from "../session.ts";
 import { AppLink, Shell } from "../frame/Shell.tsx";
 import { nextVisitWords, replacementLine } from "./next-visit-words.ts";
@@ -43,11 +41,13 @@ import {
 } from "./VisitCard.tsx";
 import { ProposedMove } from "./ProposedMove.tsx";
 import { CustomOrderCard } from "./CustomOrderCard.tsx";
+import { InvoiceLine } from "./InvoiceLine.tsx";
 import { HeldBookingCard } from "./HeldBookingCard.tsx";
 import { RemakeCard } from "./RemakeCard.tsx";
 import { Missed, PaymentOwed } from "./HomeNotes.tsx";
 import { HairSystemBlock } from "./HairSystemBlock.tsx";
 import { HomeRows } from "./HomeRows.tsx";
+import { QuestionsRow } from "./QuestionsRow.tsx";
 import { isLive, LiveCard } from "./LiveCard.tsx";
 import styles from "./home.module.css";
 
@@ -88,9 +88,12 @@ function HomeBody({ me, offline }: { me: Me; offline: boolean }) {
   // On its day, or once begun, any visit is the live card: a consultation and a one visit too.
   if (visit !== null && isLive(visit, todayInIndia(apiNow()))) {
     return (
-      <section aria-labelledby="next">
-        <LiveCard visit={visit} label={{ id: "next" }} />
-      </section>
+      <>
+        <section aria-labelledby="next">
+          <LiveCard visit={visit} label={{ id: "next" }} />
+        </section>
+        <QuestionsRow />
+      </>
     );
   }
   if (visit?.type === "consultation") {
@@ -111,9 +114,12 @@ function HomeBody({ me, offline }: { me: Me; offline: boolean }) {
   if (visit !== null && oneVisitOf(visit) !== null) return <OneVisit visit={visit} />;
   if (visit !== null) {
     return (
-      <section aria-labelledby="next">
-        <VisitCard visit={visit} label={{ id: "next", text: labelOf(visit) }} />
-      </section>
+      <>
+        <section aria-labelledby="next">
+          <VisitCard visit={visit} label={{ id: "next", text: labelOf(visit) }} />
+        </section>
+        <QuestionsRow />
+      </>
     );
   }
   if (me.consultation !== null) return <ProposedConsultation consultation={me.consultation} />;
@@ -222,6 +228,7 @@ function Consultation(props: {
           )}
         </div>
       </section>
+      <QuestionsRow />
       {!begun && (
         <WhatToExpect
           label={oneVisit ? home.expect.labelOneVisit : home.expect.label}
@@ -244,6 +251,7 @@ function OneVisit({ visit }: { visit: NonNullable<Me["next_visit"]> }) {
       <section aria-labelledby="next">
         <VisitCard visit={visit} label={{ id: "next", text: home.oneVisit.label }} />
       </section>
+      <QuestionsRow />
       {!hasBegun(visit) && <WhatToExpect label={home.expect.labelOneVisit} steps={oneVisitExpected(me)} />}
     </>
   );
@@ -369,33 +377,6 @@ function ReplacementPrompt({ prompt }: { prompt: PromptOf<"replacement_due"> }) 
         <Involves />
       </div>
     </div>
-  );
-}
-
-/** An invoice just issued, as a row that opens it: beneath the prompt, or the only one. */
-function InvoiceLine({ invoice }: { invoice: NonNullable<Me["invoice"]> }) {
-  const copy = home.prompt;
-  const meta = copy.invoiceFor(visitName(invoice.type), shortDate(invoice.date));
-  // It has been said to be ready, so one the API has not got yet is only one that did not open.
-  const { open, refusal } = useOpenDocument(documentUrl(invoice.visit_id), payments.notOpened);
-  return (
-    <>
-      <ListRows>
-        <ListRow
-          icon={CLIENT_ICONS.receipt}
-          title={copy.invoiceReady}
-          meta={meta}
-          onClick={open}
-          label={`${copy.invoiceReady}, ${meta}, ${visits.detail.invoice.newTab}`}
-          chevron
-        />
-      </ListRows>
-      {refusal !== null && (
-        <InlineMessage tone="error" className={styles.invoiceRefusal}>
-          {refusal}
-        </InlineMessage>
-      )}
-    </>
   );
 }
 

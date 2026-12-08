@@ -24,7 +24,6 @@ const ORDER = {
   colour: "1B",
   grey_percent: 30,
   density_percent: 120,
-  wave: "slight_wave",
   note: null,
   supplier_id: "sup-1",
   supplier_price: 15000,
@@ -126,7 +125,7 @@ describe("the client’s custom orders", () => {
   it("lists each with its spec, price and where it stands", async () => {
     await show();
     expect(page.textContent).toContain(copy.number(7));
-    expect(page.textContent).toContain("7.5×9 in, 1B, 30% grey, 120% density, slight wave");
+    expect(page.textContent).toContain("7.5×9 in, 1B, 30% grey, 120% density");
     expect(page.textContent).toContain("Rs. 45,000");
     expect(page.textContent).toContain(copy.statuses.awaiting_payment);
   });
@@ -148,7 +147,6 @@ describe("the client’s custom orders", () => {
           supplier_price: 15000,
           amount: 4500000,
           promised_on: null,
-          wave: null,
           note: null,
         },
       },

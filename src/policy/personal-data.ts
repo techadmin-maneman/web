@@ -3,7 +3,7 @@
 // what erasing them does to it. test/node/database/personal-data.test.ts runs the export and the erasure against the migrated
 // schema and fails on a table or a column added without an answer here, or an answer the code does not keep.
 
-import { CENTIMETRES, MEASUREMENTS } from "./hair-profile.ts";
+import { MEASUREMENTS, RETIRED_CENTIMETRES, RETIRED_FIELDS } from "./hair-profile.ts";
 
 interface PersonalTable {
   /** The columns the client's data export leaves out. Every other column of the table is in it. */
@@ -34,12 +34,11 @@ const CHAT_MENU = ["language", "asked_for_person_at", "menu_sent", "menu_sent_at
 const HAIR_PROFILE_FIELDS = [
   "norwood_stage",
   ...Object.keys(MEASUREMENTS),
-  ...Object.keys(CENTIMETRES),
+  ...RETIRED_FIELDS,
+  ...RETIRED_CENTIMETRES,
   "colour",
   "grey_percent",
   "density_percent",
-  "wave",
-  "hairline",
   "product",
   "attachment",
   "remedies",
@@ -379,7 +378,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     erasure: { deletes: true, why: "Deleted: the notes left on an erased record go." },
   },
   hair_profiles: {
-    leftOut: ["id", "person_id", "appointment_id", "event_id", "technician_id", "staff", ...Object.keys(CENTIMETRES)],
+    leftOut: ["id", "person_id", "appointment_id", "event_id", "technician_id", "staff", ...RETIRED_CENTIMETRES],
     whyLeftOut:
       "Our keys, and who recorded each version; the export says whether a technician or ops did. The head's measurements in centimetres too, which it gives in inches.",
     erasure: {

@@ -1208,6 +1208,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/hair-questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer the questions before a visit
+         * @description Fills in what the client's hair profile does not have, as a new version. What we have already is kept, and once they have answered, a second answer changes nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HairAnswers"];
+                };
+            };
+            responses: {
+                /** @description Recorded, or we had the answers already */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request: see error.fields */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/profile": {
         parameters: {
             query?: never;
@@ -7182,6 +7259,15 @@ export interface components {
             } | null;
             /** @description The next visit that has not happened: a consultation for a lead. */
             next_visit: components["schemas"]["VisitSummary"] | null;
+            /** @description Which of the questions before a visit to ask: from the reminder hour the evening before a consultation or a first fit until it starts, each only where we do not have the answer. Null for none. */
+            questions: {
+                /** @description Their hair loss stage. */
+                stage: boolean;
+                /** @description The remedies they have tried. */
+                remedies: boolean;
+                /** @description Their skin conditions and allergies. */
+                skin: boolean;
+            } | null;
             /** @description The latest consultation done, while the client is not yet fitted. Null before one, and once fitted. */
             consulted: components["schemas"]["Consulted"] | null;
             /** @description The soonest visit paid for, or booked free, that is not booked yet: neither booked nor refunded. It is on its way, and becomes a visit once it is booked (ADR 0068). */
@@ -7622,6 +7708,13 @@ export interface components {
             friend_visits: number;
             /** @description How many days the credits last from the grant. */
             valid_days: number;
+        };
+        HairAnswers: {
+            /** @description Null where they are not sure, or were not asked. */
+            norwood_stage: ("III" | "IV" | "V" | "VI" | "VII") | null;
+            /** @description Every remedy the client has tried, each once; none, said alone, for none. Empty: not answered. */
+            remedies: ("none" | "minoxidil" | "finasteride" | "transplant" | "other_systems" | "other")[];
+            skin_and_allergies: string | null;
         };
         Profile: {
             name: string;
@@ -8115,7 +8208,7 @@ export interface components {
              * @description The message it stands beside, by its kind; sign_off_asked: the technician asks for a sign-off; fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen.
              * @enum {string}
              */
-            kind: "tryon_result" | "consultation_confirmation" | "visit_reminder" | "payment_receipt" | "nothing_to_pay" | "link_paid" | "fit_refunded" | "upi_received" | "reschedule_confirmation" | "cancel_confirmation" | "visit_cancelled" | "visit_moved" | "move_proposed" | "arrival_notice" | "technician_update" | "no_show_decided" | "no_show_dispute_ruled" | "booking_refunded" | "next_service_reminder" | "friend_fitted" | "friend_credited" | "referral_rejected" | "credits_expiring" | "launch_alert" | "deletion_rejected" | "concern_received" | "concern_answered" | "recall_notice" | "consultation_follow_up" | "fit_aftercare" | "first_check_in" | "second_check_in" | "sign_off_asked" | "fit_approval_asked";
+            kind: "tryon_result" | "consultation_confirmation" | "visit_reminder" | "payment_receipt" | "nothing_to_pay" | "link_paid" | "fit_refunded" | "upi_received" | "reschedule_confirmation" | "cancel_confirmation" | "visit_cancelled" | "visit_moved" | "move_proposed" | "arrival_notice" | "technician_update" | "no_show_decided" | "no_show_dispute_ruled" | "booking_refunded" | "next_service_reminder" | "friend_fitted" | "friend_credited" | "referral_rejected" | "credits_expiring" | "launch_alert" | "deletion_rejected" | "concern_received" | "concern_answered" | "recall_notice" | "consultation_follow_up" | "fit_aftercare" | "first_check_in" | "second_check_in" | "hair_questions" | "sign_off_asked" | "fit_approval_asked";
             /** @description The visit it is about, where it is about one. */
             visit_id: string | null;
             /** @description A technician's word: on the way, running late or at the gate, with their minutes. */

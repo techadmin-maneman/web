@@ -73,5 +73,6 @@
   .ends .details {
     font-size: inherit;
     text-align: right;
+    overflow-wrap: anywhere;
   }
 }

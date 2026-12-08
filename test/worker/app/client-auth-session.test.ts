@@ -91,6 +91,8 @@ describe("the session", () => {
       credits: null,
       // A consultation is booked and no address given: the design's prompt asks for one.
       prompt: { kind: "address" },
+      // No visit is booked for tomorrow (docs/decisions/0385-the-questions-before-a-visit.md).
+      questions: null,
       invoice: null,
       // Every service of the kinds open to them, with its length and price (docs/decisions/0085-services-ops-can-edit.md);
       // nothing is offered next while a visit is booked (ADR 0086).

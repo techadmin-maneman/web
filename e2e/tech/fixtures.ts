@@ -341,24 +341,38 @@ export const ROHITS_PIECE: Piece = {
 export const ROHITS_PROFILE: HairProfile = {
   id: "d0000000-0000-4000-8000-000000000001",
   recorded_at: "2030-07-01T05:00:00.000Z",
+  measured_at: "2030-07-01T05:00:00.000Z",
   fit: {
     norwood_stage: "IV",
-    head_circumference_in: 22.6,
-    front_to_nape_in: 14.2,
-    ear_to_ear_in: 13.2,
-    temple_to_temple_in: 13.4,
     base_width_in: 8,
     base_length_in: 10,
     colour: "1B",
     grey_percent: 20,
     density_percent: 120,
-    wave: "slight_wave",
-    hairline: "natural",
     product: "essential",
     product_name: "Mane Man Essential",
     attachment: "tape",
   },
   history: { remedies: ["minoxidil"], transplant_year: null, skin_and_allergies: "Dry at the crown" },
+};
+
+/** A new client's answers to the questions before their visit, which nobody has measured. */
+export const ANSWERS: HairProfile = {
+  id: "d0000000-0000-4000-8000-000000000002",
+  recorded_at: "2030-08-31T13:00:00.000Z",
+  measured_at: null,
+  fit: {
+    norwood_stage: "V",
+    base_width_in: null,
+    base_length_in: null,
+    colour: null,
+    grey_percent: null,
+    density_percent: null,
+    product: null,
+    product_name: null,
+    attachment: null,
+  },
+  history: { remedies: ["minoxidil", "finasteride"], transplant_year: null, skin_and_allergies: "Allergic to latex" },
 };
 
 /** Parts of the address the client filled in beyond the fixture's two lines: flat, floor, tower, building, landmark. */

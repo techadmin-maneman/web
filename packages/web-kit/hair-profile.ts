@@ -5,28 +5,22 @@
 
 import {
   ATTACHMENTS,
-  CENTIMETRES,
   COLOURS,
   DENSITIES,
   FIRST_TRANSPLANT_YEAR,
   GREY_PERCENT,
-  HAIRLINES,
   MEASUREMENTS,
   NORWOOD_STAGES,
   REMEDIES,
-  WAVES,
-  inchesOf,
   type Attachment,
   type Colour,
   type Density,
-  type Hairline,
   type Measurement,
   type NorwoodStage,
   type Remedy,
-  type Wave,
 } from "@rules/policy/hair-profile.ts";
 
-export { CENTIMETRES, COLOURS, DENSITIES, FIRST_TRANSPLANT_YEAR, GREY_PERCENT, MEASUREMENTS, REMEDIES, inchesOf };
+export { COLOURS, DENSITIES, FIRST_TRANSPLANT_YEAR, GREY_PERCENT, MEASUREMENTS, REMEDIES };
 export type { Measurement, Remedy };
 
 /** The fit spec as the API takes it: null wherever nothing was recorded. */
@@ -37,8 +31,6 @@ export type Choices = {
   readonly norwood_stage: NorwoodStage | null;
   readonly colour: Colour | null;
   readonly density_percent: Density | null;
-  readonly wave: Wave | null;
-  readonly hairline: Hairline | null;
   readonly product: string | null;
   readonly attachment: Attachment | null;
 };
@@ -94,16 +86,10 @@ export function fitFormOf(fit: FitSpec | null): FitForm {
       norwood_stage: fit?.norwood_stage ?? null,
       colour: fit?.colour ?? null,
       density_percent: fit?.density_percent ?? null,
-      wave: fit?.wave ?? null,
-      hairline: fit?.hairline ?? null,
       product: fit?.product ?? null,
       attachment: fit?.attachment ?? null,
     },
     figures: {
-      head_circumference_in: typedOf(fit?.head_circumference_in ?? null),
-      front_to_nape_in: typedOf(fit?.front_to_nape_in ?? null),
-      ear_to_ear_in: typedOf(fit?.ear_to_ear_in ?? null),
-      temple_to_temple_in: typedOf(fit?.temple_to_temple_in ?? null),
       base_width_in: typedOf(fit?.base_width_in ?? null),
       base_length_in: typedOf(fit?.base_length_in ?? null),
       grey_percent: typedOf(fit?.grey_percent ?? null),
@@ -114,25 +100,13 @@ export function fitFormOf(fit: FitSpec | null): FitForm {
 /** Each figure as the API would take it. */
 export function typedFigures(figures: Figures): Record<FigureName, Typed> {
   return {
-    head_circumference_in: figureOf(figures.head_circumference_in, MEASUREMENTS.head_circumference_in),
-    front_to_nape_in: figureOf(figures.front_to_nape_in, MEASUREMENTS.front_to_nape_in),
-    ear_to_ear_in: figureOf(figures.ear_to_ear_in, MEASUREMENTS.ear_to_ear_in),
-    temple_to_temple_in: figureOf(figures.temple_to_temple_in, MEASUREMENTS.temple_to_temple_in),
     base_width_in: figureOf(figures.base_width_in, MEASUREMENTS.base_width_in),
     base_length_in: figureOf(figures.base_length_in, MEASUREMENTS.base_length_in),
     grey_percent: wholeOf(figures.grey_percent, GREY_PERCENT),
   };
 }
 
-const FIGURE_NAMES: readonly FigureName[] = [
-  "head_circumference_in",
-  "front_to_nape_in",
-  "ear_to_ear_in",
-  "temple_to_temple_in",
-  "base_width_in",
-  "base_length_in",
-  "grey_percent",
-];
+const FIGURE_NAMES: readonly FigureName[] = ["base_width_in", "base_length_in", "grey_percent"];
 
 /** The figures typed that the API would refuse. */
 export function refusedFigures(figures: Figures): FigureName[] {
@@ -146,12 +120,14 @@ const sent = (typed: Typed): number | null => (typed === "invalid" ? null : type
 export function fitOf(form: FitForm): FitSpec | null {
   const typed = typedFigures(form.figures);
   if (Object.values(typed).includes("invalid")) return null;
+  // Each choice by name: a draft an earlier build kept may hold others.
+  const { norwood_stage, colour, density_percent, product, attachment } = form.choices;
   return {
-    ...form.choices,
-    head_circumference_in: sent(typed.head_circumference_in),
-    front_to_nape_in: sent(typed.front_to_nape_in),
-    ear_to_ear_in: sent(typed.ear_to_ear_in),
-    temple_to_temple_in: sent(typed.temple_to_temple_in),
+    norwood_stage,
+    colour,
+    density_percent,
+    product,
+    attachment,
     base_width_in: sent(typed.base_width_in),
     base_length_in: sent(typed.base_length_in),
     grey_percent: sent(typed.grey_percent),
@@ -170,10 +146,6 @@ export function choicesWith(choices: Choices, field: keyof Choices, text: string
       return { ...choices, colour: picked(COLOURS, text) };
     case "density_percent":
       return { ...choices, density_percent: picked(DENSITIES, text) };
-    case "wave":
-      return { ...choices, wave: picked(WAVES, text) };
-    case "hairline":
-      return { ...choices, hairline: picked(HAIRLINES, text) };
     case "attachment":
       return { ...choices, attachment: picked(ATTACHMENTS, text) };
     case "product":
@@ -209,6 +181,36 @@ export function historyFormOf(history: HistoryRead | null): HistoryForm {
     remedies: history?.remedies ?? [],
     year: typedOf(history?.transplant_year ?? null),
     skin: history?.skin_and_allergies ?? "",
+  };
+}
+
+/** A form with what it leaves blank filled in from a profile. */
+export function fitFilledIn(form: FitForm, fit: FitSpec | null): FitForm {
+  const read = fitFormOf(fit);
+  const figure = (name: FigureName) => (form.figures[name] === "" ? read.figures[name] : form.figures[name]);
+  return {
+    choices: {
+      norwood_stage: form.choices.norwood_stage ?? read.choices.norwood_stage,
+      colour: form.choices.colour ?? read.choices.colour,
+      density_percent: form.choices.density_percent ?? read.choices.density_percent,
+      product: form.choices.product ?? read.choices.product,
+      attachment: form.choices.attachment ?? read.choices.attachment,
+    },
+    figures: {
+      base_width_in: figure("base_width_in"),
+      base_length_in: figure("base_length_in"),
+      grey_percent: figure("grey_percent"),
+    },
+  };
+}
+
+/** A history's form with what it leaves blank filled in from a history. */
+export function historyFilledIn(form: HistoryForm, history: HistoryRead | null): HistoryForm {
+  const read = historyFormOf(history);
+  return {
+    remedies: form.remedies.length === 0 ? read.remedies : form.remedies,
+    year: form.year === "" ? read.year : form.year,
+    skin: form.skin === "" ? read.skin : form.skin,
   };
 }
 

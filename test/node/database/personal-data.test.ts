@@ -153,10 +153,10 @@ describe("the readable copy's labels", () => {
     const db = migratedDatabase();
     withPerson(db);
     db.prepare(
-      `INSERT INTO hair_profiles (id, person_id, staff, created_at, norwood_stage, head_circumference_cm,
-         front_to_nape_cm, ear_to_ear_cm, temple_to_temple_cm, base_width_in, base_length_in, colour, grey_percent,
+      `INSERT INTO hair_profiles (id, person_id, staff, created_at, norwood_stage, head_circumference_in,
+         front_to_nape_in, ear_to_ear_in, temple_to_temple_in, base_width_in, base_length_in, colour, grey_percent,
          density_percent, wave, hairline, product, attachment, remedies, transplant_year, skin_and_allergies)
-       VALUES ('profile-1', ?1, 'ops@maneman.in', ?2, 'III', 57, 36, 30, 28, 7, 9, '1B', 10, 100, 'straight',
+       VALUES ('profile-1', ?1, 'ops@maneman.in', ?2, 'III', 22.4, 14.2, 11.8, 11, 7, 9, '1B', 10, 100, 'straight',
          'natural', 'classic', 'tape', '["minoxidil"]', 2019, 'None known')`,
     ).run(PERSON, NOW.toISOString());
     const d1 = asD1(db);

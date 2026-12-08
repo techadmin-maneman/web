@@ -61,7 +61,7 @@ export const booking = {
     /** The old package's hair system is stock, for any client it fits, and nobody pays for it. */
     oldBack: (worn: string) =>
       keptWhole(`Any ${worn} hair system ordered for you goes back to stock, at no cost to you.`),
-    carries: "Your colour, density and hairline carry over.",
+    carries: "Your colour and density carry over.",
     ask: "Not sure? Ask us",
     /** The WhatsApp message "Ask us" opens with. */
     asking: "I’d like help choosing my next hair system.",

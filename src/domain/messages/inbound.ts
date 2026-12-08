@@ -4,7 +4,8 @@
 // putting its chat back to waiting on us (docs/decisions/0276-a-message-whatsapp-refuses.md); or a message
 // someone sent our number, filed in the Care inbox, answered out of hours, and, a STOP among them, withdrawing its
 // sender's WhatsApp consents (src/domain/messages/stop-messages.ts). Someone new gets the WhatsApp menu
-// (src/domain/whatsapp/menu.ts). Each provider's hook reads its own payloads into
+// (src/domain/whatsapp/menu.ts), and a client who presses Answer here the questions before their visit
+// (src/domain/whatsapp/questions-in-chat.ts). Each provider's hook reads its own payloads into
 // these (src/routes/hooks/), so receipts, replies and STOP work the same whichever sends.
 
 import type { Logger } from "../../log.ts";
@@ -12,7 +13,8 @@ import { refusalError } from "../../policy/message-refusals.ts";
 import { isStopReply } from "../../policy/consents.ts";
 import { answerAfterHours, AUTO_REPLY } from "../care/after-hours.ts";
 import { fileInbound } from "../care/inbox.ts";
-import { menuTurn, sendMenu, type MenuContext, type MenuTurn } from "../whatsapp/menu.ts";
+import { menuTurn, sendMenu, type MenuTurn } from "../whatsapp/menu.ts";
+import { answerHerePressed, sendQuestions, type QuestionsContext } from "../whatsapp/questions-in-chat.ts";
 import { stopByReply } from "./stop-messages.ts";
 import { touchFromChat, type AdReferral } from "../attribution/chat-touch.ts";
 import { lookSharedStatement } from "../attribution/retarget-signals.ts";
@@ -46,7 +48,7 @@ export type Inbound =
     };
 
 /** What taking them needs: the database, the time, and the ways to answer. */
-export interface InboundContext extends MenuContext {
+export interface InboundContext extends QuestionsContext {
   readonly requestId: string;
   /** Puts a message written to the outbox on the queue that sends it. */
   readonly queue: (messageId: string) => Promise<void>;
@@ -101,11 +103,17 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
       continue;
     }
     const stop = isStopReply(event.text);
-    const turn = stop ? null : await menuTurn(context, event);
+    const answerHere = stop ? null : await answerHerePressed(context, event);
+    const turn = stop || answerHere !== null ? null : await menuTurn(context, event);
+    const press = answerHere === null ? (turn?.press ?? null) : "questions";
     // A message reported again, or a captured request replayed, files nothing and answers or stops nothing again.
-    if (!(await fileInbound(context.db, { ...event, at: context.now, press: turn?.press ?? null }))) continue;
+    if (!(await fileInbound(context.db, { ...event, at: context.now, press }))) continue;
     filed += 1;
     await chatTouch(context, event);
+    if (answerHere !== null) {
+      await sendQuestions(context, answerHere);
+      continue;
+    }
     if (!stop) {
       await answer(context, event, turn);
       continue;

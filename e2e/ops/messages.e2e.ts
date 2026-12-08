@@ -209,6 +209,43 @@ test("shows what the WhatsApp menu said to someone new, what they pressed, and t
   expect(await axeViolations(page)).toEqual([]);
 });
 
+// docs/decisions/0385-the-questions-before-a-visit.md.
+test("shows the questions before a visit, Answer here pressed, and what it was answered with", async ({ page }) => {
+  const ours = (at: string, message: string) =>
+    ({ kind: "auto", at, message, state: "sent", delivered_at: at, read_at: at }) as const;
+  await answer(page, {
+    "GET /api/conversations": json({
+      conversations: [ARJUN],
+      next_cursor: null,
+      counts: { open: 0, mine: 0, waiting: 0 },
+    }),
+    "GET /api/conversations/{id}": json({
+      conversation: ARJUN,
+      items: [
+        ours("2026-09-20T12:30:00.000Z", "hair_questions"),
+        { kind: "press", at: "2026-09-20T12:40:00.000Z", button: "questions" },
+        ours("2026-09-20T12:40:00.001Z", "questions_to_answer"),
+        { kind: "press", at: "2026-09-20T12:50:00.000Z", button: "questions" },
+        ours("2026-09-20T12:50:00.001Z", "no_questions_left"),
+      ],
+      close_reason: null,
+      piece_report: null,
+    }),
+  });
+  await page.goto("/messages");
+  await chatRow(page, "Arjun Mehta").click();
+  const chat = page.getByRole("region", { name: copy.thread.title("Arjun Mehta") });
+  const seen = [copy.thread.delivered, copy.thread.read];
+  for (const [at, line] of [
+    copy.thread.auto("Hair questions", seen),
+    copy.thread.presses.questions,
+    copy.thread.auto("Questions to answer", seen),
+    copy.thread.presses.questions,
+    copy.thread.auto("No questions left", seen),
+  ].entries())
+    await expect(chat.getByRole("listitem").nth(at)).toContainText(line);
+});
+
 test("names a Care person by the name clients know them by, once a manager has set one", async ({ page }) => {
   const named = { ...ARJUN, care_name: "Asha" };
   await answer(page, {

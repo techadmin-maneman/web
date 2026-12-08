@@ -363,19 +363,14 @@ export const NO_HAIR_PROFILE = {
 const AT_CONSULTATION = {
   id: "44000000-0000-4000-8000-000000000001",
   recorded_at: "2027-09-21T05:30:00.000Z",
+  measured_at: "2027-09-21T05:30:00.000Z",
   fit: {
     norwood_stage: "IV",
-    head_circumference_in: 22.6,
-    front_to_nape_in: 14.2,
-    ear_to_ear_in: 13.2,
-    temple_to_temple_in: 13.4,
     base_width_in: 8,
     base_length_in: 10,
     colour: "1B",
     grey_percent: 20,
     density_percent: 120,
-    wave: "slight_wave",
-    hairline: "natural",
     product: "essential",
     product_name: "Mane Man Essential",
     attachment: "tape",
@@ -388,6 +383,7 @@ const CORRECTED = {
   ...AT_CONSULTATION,
   id: "44000000-0000-4000-8000-000000000002",
   recorded_at: "2027-09-22T05:30:00.000Z",
+  measured_at: "2027-09-22T05:30:00.000Z",
   fit: { ...AT_CONSULTATION.fit, colour: "2" as const },
 };
 

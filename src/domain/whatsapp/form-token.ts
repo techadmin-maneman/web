@@ -6,8 +6,8 @@ import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { signToken, verifyToken, type SigningKeys } from "../../lib/signed-token.ts";
 
-/** Our forms: booking a consultation, and the try-on's look. */
-export type WhatsappForm = "book" | "look";
+/** Our forms: booking a consultation, the try-on's look, and the questions before a visit. */
+export type WhatsappForm = "book" | "look" | "questions";
 
 /** Which form it is, whose, and the language it is in. */
 export interface FormHolder {
@@ -16,7 +16,7 @@ export interface FormHolder {
   readonly language: ChatLanguage;
 }
 
-const SUBJECT = /^(book|look):(en|hi):(\+\d{8,15})$/;
+const SUBJECT = /^(book|look|questions):(en|hi):(\+\d{8,15})$/;
 
 /** A form's token, which works for a day. */
 export const formToken = (keys: SigningKeys, { form, language, mobileE164 }: FormHolder, now: Date): Promise<string> =>
