@@ -152,7 +152,7 @@ export function TellClient({ job }: { job: Job }) {
       {client !== null && who !== null && !client.whatsapp && job.progress.outcome === null && (
         <p className={styles.said}>{copy.tell.noWhatsApp(who)}</p>
       )}
-      {last !== undefined && (
+      {last !== undefined && client?.whatsapp !== false && (
         <p className={styles.said} role="status">
           {copy.tell.sent(last.words)}
         </p>
