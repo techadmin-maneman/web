@@ -1,8 +1,8 @@
 // The footer (site/src/components/Footer.astro): its groups of links, the ways to reach us, and the company as the law has
 // it named.
+import type { Locator } from "@playwright/test";
 import { expect, openFooterGroups, test } from "./support.ts";
 import { axeViolations } from "./a11y.ts";
-import { BRAND_MARK_INSET } from "../packages/brand/icons.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 
 const GROUPS = [
@@ -12,7 +12,17 @@ const GROUPS = [
   siteCopy.footer.columns.company.title,
 ];
 
-test("draws WhatsApp's own mark beside its name, and the number to call beside it", async ({ page }) => {
+/** How wide and how tall an icon's drawing is on the screen, its line's thickness with it. */
+const drawnSize = (icon: Locator) =>
+  icon.locator("path").evaluate((path: SVGPathElement) => {
+    const { width, height } = path.getBBox();
+    const { stroke, strokeWidth } = getComputedStyle(path);
+    const line = stroke === "none" ? 0 : parseFloat(strokeWidth);
+    const scale = path.getScreenCTM()?.a ?? 0;
+    return [(width + line) * scale, (height + line) * scale];
+  });
+
+test("gives the number on WhatsApp, and beneath it to call, their marks one size", async ({ page }) => {
   await page.goto("/guides");
   const foot = page.locator("footer");
   const chat = foot.getByRole("link", { name: siteCopy.whatsapp.label });
@@ -20,13 +30,16 @@ test("draws WhatsApp's own mark beside its name, and the number to call beside i
   const mark = chat.locator("svg");
   await expect(mark).toHaveAttribute("fill", "currentColor");
   await expect(mark).toHaveAttribute("stroke", "none");
-  // Drawn a little in from the box's edge, the same size as the line icons beside it.
-  await expect(mark.locator("path")).toHaveAttribute("transform", BRAND_MARK_INSET);
   const call = foot.getByRole("link", { name: siteCopy.call.label });
   await expect(call).toHaveAttribute("href", siteCopy.call.href);
-  // The number, once, on WhatsApp's line.
-  await expect(foot.getByText(siteCopy.call.display)).toHaveCount(1);
-  expect((await call.boundingBox())?.y).toBe((await chat.boundingBox())?.y);
+  await expect(chat).toHaveText(siteCopy.whatsapp.label);
+  await expect(call).toHaveText(siteCopy.call.label);
+  const [whatsapp, phone] = [await drawnSize(mark), await drawnSize(call.locator("svg"))];
+  expect(whatsapp[0]).toBeCloseTo(phone[0] ?? 0, 0);
+  expect(whatsapp[1]).toBeCloseTo(phone[1] ?? 0, 0);
+  const [above, beneath] = [await chat.boundingBox(), await call.boundingBox()];
+  expect(beneath?.x).toBe(above?.x);
+  expect(beneath?.y).toBeGreaterThanOrEqual((above?.y ?? 0) + (above?.height ?? 0));
 });
 
 test("leads to the company's jobs and its pages elsewhere", async ({ page }) => {

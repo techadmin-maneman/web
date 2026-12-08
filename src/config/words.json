@@ -2896,14 +2896,6 @@
     "reviewed": false
   },
   {
-    "key": "site:contact/whatsapp.name",
-    "surface": "site",
-    "group": "Contact",
-    "where": "whatsapp",
-    "text": "WhatsApp",
-    "reviewed": false
-  },
-  {
     "key": "site:contact/whatsapp.greeting",
     "surface": "site",
     "group": "Contact",

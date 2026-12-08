@@ -9,8 +9,6 @@ export const whatsapp = {
   number: WHATSAPP_NUMBER,
   display: WHATSAPP_DISPLAY,
   label: `WhatsApp · ${WHATSAPP_DISPLAY}`,
-  /** Its name in the footer, beside the number to call. */
-  name: "WhatsApp",
   /** The words a chat begun from the site opens with, ahead of the visitor's reference ("(code M7K2Q9XP)"). */
   greeting: "Hi, I’d like to know more.",
 };
