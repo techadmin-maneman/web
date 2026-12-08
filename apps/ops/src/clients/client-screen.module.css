@@ -8,6 +8,19 @@
   min-width: 0;
 }
 
+/* Beside the column of figures the tabs close up, to keep to one line; a phone's run on to more either way. */
+@media (min-width: 601px) {
+  .tabsRoom {
+    container: client-tabs / inline-size;
+  }
+}
+
+@container client-tabs (width < 44rem) {
+  .tabs {
+    column-gap: var(--sp-16);
+  }
+}
+
 .aside {
   display: flex;
   flex-direction: column;

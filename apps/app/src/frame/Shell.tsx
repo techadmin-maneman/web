@@ -3,7 +3,7 @@
 // a tab's its title; each has the bell and the client's initials at the right. A page under a tab has a way back and
 // its title. Each page pads itself.
 
-import { APP_ICONS, CLIENT_ICONS, GLYPHS, ICONS } from "@maneman/brand/icons";
+import { CLIENT_ICONS, GLYPHS, ICONS } from "@maneman/brand/icons";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
@@ -137,7 +137,7 @@ export function Shell({ header, tab, footer, kept = false, children }: Props) {
       <div className={styles.status} role="status">
         {offline && (
           <p className={styles.offline}>
-            <Icon className={styles.offlineIcon} d={APP_ICONS.offline} size="sm" />
+            <Icon className={styles.offlineIcon} d={CLIENT_ICONS.offline} size="sm" />
             <span>{kept ? states.offline : states.offlineOnly}</span>
           </p>
         )}

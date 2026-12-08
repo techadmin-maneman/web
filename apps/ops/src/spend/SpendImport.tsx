@@ -88,7 +88,6 @@ export function SpendImport(props: { onImported: (rows: number) => void; onCance
         </Field>
         {read?.ok === true && <Note>{readWords(read)}</Note>}
       </div>
-      <Refused failed={failure} errors={copy.errors} />
       <FormActions>
         <SubmitButton
           icon={ACTION_ICONS.upload}
@@ -101,6 +100,7 @@ export function SpendImport(props: { onImported: (rows: number) => void; onCance
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="import-missing" what={read === null ? copy.import.missing : null} />
+      <Refused failed={failure} errors={copy.errors} />
     </form>
   );
 }

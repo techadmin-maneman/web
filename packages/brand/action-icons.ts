@@ -2,14 +2,7 @@
 // (docs/decisions/0316-every-console-action-an-icon.md). Each is a Lucide icon
 // in a 24 x 24 box, its shapes joined into one path, drawn with the set's round caps at the set's stroke
 // (./icons.ts).
-//
-// Lucide 1.70.0. ISC License. Copyright (c) 2026 Lucide Icons and Contributors. Permission to use, copy, modify,
-// and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above
-// copyright notice and this permission notice appear in all copies. THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR
-// DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-// FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY
-// DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
-// OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+// Lucide's licence is ./lucide-licence.txt.
 
 export const ACTION_ICONS = {
   pencil:
@@ -155,7 +148,7 @@ export const ACTION_ICONS = {
     "M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M5 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
   navigation: "M3 11L22 2L13 21L11 13L3 11z",
   // The console's navigation and frame draw Lucide too, so they ink as the actions beside them do
-  // (docs/decisions/0369-glyphs-from-lucide.md). The client and technician apps keep the house glyphs.
+  // (docs/decisions/0369-glyphs-from-lucide.md).
   indianRupee: "M14 20l-8-8h4c5.333 0 5.333-8 0-8M6 4h12M6 8h12",
   listChecks: "M13 5h8M13 12h8M13 19h8M3 17l2 2 4-4M3 7l2 2 4-4",
   squareKanban: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 7v7M12 7v4M16 7v9",
@@ -172,8 +165,6 @@ export const ACTION_ICONS = {
   messageCircle:
     "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
   panelLeft: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18",
-  // A notice's ringed i, as the shared parts draw it in the console (../ui/Notice.tsx).
-  info: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M12 16v-4M12 8h.01",
 } as const;
 
 export type ActionIcon = keyof typeof ACTION_ICONS;

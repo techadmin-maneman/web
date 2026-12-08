@@ -19,6 +19,7 @@ import {
   openClient,
   visitRow,
 } from "./clients-fixtures.ts";
+import { expectTableFits } from "./table-fits.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { stockMatch as matchCopy } from "../../apps/ops/src/content/stock-match.ts";
@@ -210,6 +211,15 @@ test("lists where visits go, and every visit to come and done", async ({ page })
   await expect(coming).not.toContainText(opsCopy.clients.visits.draft);
 });
 
+test("keeps the visits to the page on a narrow screen, their time and technician beneath", async ({ page }) => {
+  await openClient(page, `/clients/${CLIENT.id}/visits`);
+  const table = page.getByRole("region", { name: opsCopy.clients.tabs[0].label, exact: true }).getByRole("table");
+  await expectTableFits(page, table);
+  const coming = visitRow(page, "25 Sep");
+  await expect(coming.getByText("9 am to 10:30 am").filter({ visible: true })).toHaveCount(1);
+  await expect(coming.getByText("Imran Qureshi").filter({ visible: true })).toHaveCount(1);
+});
+
 // Who takes a visit is a draft until the evening before (docs/decisions/0290-allotted-the-evening-before.md).
 test("marks a visit whose technician is still a draft beneath the technician's name", async ({ page }) => {
   const drafted = RECORD.visits.upcoming.map((visit) => ({ ...visit, technician_pending: true }));
@@ -218,7 +228,9 @@ test("marks a visit whose technician is still a draft beneath the technician's n
   });
   const coming = visitRow(page, "25 Sep");
   await expect(coming).toContainText("Imran Qureshi");
-  await expect(coming.getByText(opsCopy.clients.visits.draft, { exact: true })).toBeVisible();
+  await expect(coming.getByText(opsCopy.clients.visits.draft, { exact: true }).filter({ visible: true })).toHaveCount(
+    1,
+  );
   await expect(visitRow(page, "22 Aug 2027").getByText(opsCopy.clients.visits.draft, { exact: true })).toHaveCount(0);
 });
 

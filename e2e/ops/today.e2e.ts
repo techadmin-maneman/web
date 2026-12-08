@@ -2,7 +2,7 @@
 // their board, and the home's own list beside it.
 
 import { expect, test } from "../support.ts";
-import { answer, BOARD, json, TASKS, type OpsReply } from "./fixtures.ts";
+import { answer, BOARD, chooseCity, fails, json, TASKS, type OpsReply } from "./fixtures.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { shell, tables } from "../../apps/ops/src/content.ts";
@@ -130,6 +130,72 @@ test("holds each figure's tile, and the line beneath it, while the board is read
   // The tile beside it stood where it stands now: nothing below moved.
   expect(await tile(copy.tiles.lowStock).boundingBox()).toEqual(before);
 });
+
+// It stayed on its loading shape until the window was looked at again.
+test("says so when the board cannot be read, and reads it on Try again", async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  let up = false;
+  await answer(page, {
+    "GET /api/tasks": (route) => (up ? json(TASKS) : fails(503, "unavailable"))(route),
+    "GET /api/dispatch": json(BOARD),
+  });
+  await page.goto("/today");
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  up = true;
+  await page.getByRole("button", { name: states.retry }).click();
+  await expect(page.getByRole("region", { name: copy.needs })).toContainText(tasks.groups.replacement_order);
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+});
+
+test("says so when who is signed in cannot be read, and reads it on Try again", async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  let up = false;
+  await answer(page, {
+    "GET /api/whoami": (route) => (up ? signedIn("operations") : fails(503, "unavailable"))(route),
+    "GET /api/tasks": json(TASKS),
+    "GET /api/dispatch": json(BOARD),
+  });
+  await page.goto("/today");
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  up = true;
+  await page.getByRole("button", { name: states.retry }).click();
+  await expect(page.getByRole("region", { name: copy.needs })).toContainText(tasks.groups.replacement_order);
+});
+
+for (const [answered, late] of [
+  ["answered", json({ ...TASKS, groups: [] })],
+  ["refused", fails(503, "unavailable")],
+] as const) {
+  test(`shows the board of the city chosen last, though another's is ${answered} after it`, async ({ page }) => {
+    await page.clock.setFixedTime(NOON);
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await answer(page, {
+      "GET /api/whoami": signedIn("operations"),
+      "GET /api/tasks": async (route) => {
+        const delhi = new URL(route.request().url()).searchParams.get("city") === "Delhi";
+        if (delhi) await held;
+        await (delhi ? late : json(TASKS))(route);
+      },
+      "GET /api/dispatch": json(BOARD),
+    });
+    await page.goto("/today");
+    const needs = page.getByRole("region", { name: copy.needs });
+    await expect(needs).toContainText(tasks.groups.replacement_order);
+    await chooseCity(page, "Delhi");
+    await chooseCity(page, "Gurgaon");
+    await expect(needs).toContainText(tasks.groups.replacement_order);
+    const finished = page.waitForEvent("requestfinished", (request) => request.url().includes("city=Delhi"));
+    release();
+    await finished;
+    // Two frames on, whatever the late answer changed is drawn.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(needs).toContainText(tasks.groups.replacement_order);
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  });
+}
 
 // A read the person may not make draws no tile, while or after.
 test("draws no tile for a figure whose read is refused", async ({ page }) => {

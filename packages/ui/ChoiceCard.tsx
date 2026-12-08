@@ -5,13 +5,11 @@
 // the ink; `round` draws a radio's round before its words and, chosen, fills the round and edges the card twice over in
 // the strong ink. On the ink, a chosen card is edged in the paper.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ICONS } from "@maneman/brand/icons";
 import type { ChangeEvent, ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
 import { classes } from "./classes.ts";
 import styles from "./choice-card.module.css";
-import { useGlyph } from "./icon-actions.ts";
 
 export function ChoiceCard({
   name,
@@ -50,10 +48,9 @@ export function ChoiceCard({
 
 /** A ticked card's box, ticked when the card is chosen. */
 export function TickBox({ checked }: { readonly checked: boolean }) {
-  const tick = useGlyph(ICONS.tick, ACTION_ICONS.check);
   return (
     <span className={classes(styles.box, checked && styles.boxOn)} aria-hidden="true">
-      {checked && <Icon d={tick} size="xs" />}
+      {checked && <Icon d={ICONS.tick} size="xs" />}
     </span>
   );
 }

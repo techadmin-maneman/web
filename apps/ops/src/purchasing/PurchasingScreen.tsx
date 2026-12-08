@@ -151,7 +151,14 @@ export function PurchasingScreen() {
             {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
           </Panel>
           {opened !== null && (
-            <OrderPanel key={opened.id} id={panelId} orders={current} order={opened} onChanged={changed} />
+            <OrderPanel
+              key={opened.id}
+              id={panelId}
+              orders={current}
+              order={opened}
+              onChanged={changed}
+              onRead={setOrders}
+            />
           )}
           {access.mayCall("POST /api/purchase-orders") && (
             <PageActions>

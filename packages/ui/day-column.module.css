@@ -166,6 +166,9 @@
   .drive .words {
     overflow: hidden;
     padding-block: 0;
+    padding-right: 0;
+    /* A drive's line gives up its icon where the block is narrow (apps/tech/src/schedule/schedule.module.css). */
+    container: drive / inline-size;
   }
 
   /* Cut where the hatching ends, not at the line's own height: Hindi's marks stand taller than it. */

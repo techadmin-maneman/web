@@ -2,6 +2,7 @@
 // time, as it is picked: its figure, marked when it is low or out, the soonest of its lots to expire and when it was
 // last counted, each in a column of its own. With a handful of places, every place side by side as well.
 
+import type { ReactNode } from "react";
 import { dotsKept, keptWhole } from "@maneman/web-kit/kept-whole";
 import { Badge } from "@maneman/ui/Badge";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
@@ -11,8 +12,8 @@ import { Note } from "@maneman/ui/Note";
 import { RowHead } from "@maneman/ui/RowHead";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { classes } from "@maneman/ui/classes";
-import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
-import { SortHeads } from "@maneman/ui/TableTools";
+import { CellDetail, columnWidth, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { SortHeads, SortOnce } from "@maneman/ui/TableTools";
 import { ViewRows, type EndTone } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { useTableView } from "@maneman/ui/useTableView";
@@ -127,11 +128,12 @@ function ToItems() {
   );
 }
 
-function ItemName({ consumable }: { consumable: Stock["consumables"][number] }) {
+function ItemName({ consumable, children }: { consumable: Stock["consumables"][number]; children?: ReactNode }) {
   return (
     <RowHead>
       <WholeWords text={dotsKept(keptWhole(consumable.name))} />
       {consumable.retired && <span className={styles.retired}>{copy.retired}</span>}
+      {children}
     </RowHead>
   );
 }
@@ -225,7 +227,7 @@ function phoneRowOf(stock: Stock, place: string, year: number, consumable: Consu
       level === null ? null : copy.phone.reorderAt(copy.level(level, consumable.unit)),
       (held?.reserved ?? 0) > 0 ? copy.reserved(held?.reserved ?? 0) : null,
       soonest === null ? null : copy.phone.expires(listDate(soonest, year)),
-      counted === null ? copy.phone.notCounted : copy.phone.counted(listDate(indiaDate(counted), year)),
+      countedWords(counted, year),
     ]
       .filter((part) => part !== null)
       .join(" · "),
@@ -234,19 +236,35 @@ function phoneRowOf(stock: Stock, place: string, year: number, consumable: Consu
   };
 }
 
+/** When it was last counted, in words, where it has no column. */
+const countedWords = (counted: string | null, year: number): string =>
+  counted === null ? copy.phone.notCounted : copy.phone.counted(listDate(indiaDate(counted), year));
+
+/** On a narrow tablet, an item's last count stands beneath its name, and what it is low at beneath what is held. */
+const GIVEN_WAY = "third";
+
 /** The place's items, each column sorting: an item's state, its soonest lot and its last count. */
 function PlaceTable({ stock, place, shown, year }: { stock: Stock; place: string; shown: Consumable[]; year: number }) {
   const holding = (consumable: Consumable) => holdingOf(stock, consumable.code, place);
   const view = useTableView(shown, [
     { label: copy.consumable, sort: (each: Consumable) => each.name },
     { label: copy.columns.held, sort: (each: Consumable) => holding(each)?.quantity ?? 0, figure: true },
-    { label: copy.columns.reorderAt, sort: (each: Consumable) => reorderAt(stock, each, place) ?? -1, figure: true },
+    {
+      label: copy.columns.reorderAt,
+      sort: (each: Consumable) => reorderAt(stock, each, place) ?? -1,
+      figure: true,
+      givesWay: GIVEN_WAY,
+    },
     { label: copy.columns.status, sort: (each: Consumable) => stateOf(stock, each, place)?.word ?? "" },
     {
       label: copy.columns.expires,
       sort: (each: Consumable) => holding(each)?.lots.find((lot) => lot.expires_on !== null)?.expires_on ?? "",
     },
-    { label: copy.columns.counted, sort: (each: Consumable) => holding(each)?.counted_at ?? "" },
+    {
+      label: copy.columns.counted,
+      sort: (each: Consumable) => holding(each)?.counted_at ?? "",
+      givesWay: GIVEN_WAY,
+    },
   ]);
   const phone = useIsPhone();
   if (phone) {
@@ -259,43 +277,50 @@ function PlaceTable({ stock, place, shown, year }: { stock: Stock; place: string
     );
   }
   return (
-    <Table className={styles.onePlace}>
-      <thead>
-        <tr>
-          <SortHeads view={view} />
-        </tr>
-      </thead>
-      <tbody>
-        {view.shown.map((consumable) => {
-          const held = holding(consumable);
-          const counted = held?.counted_at ?? null;
-          return (
-            <tr key={consumable.code}>
-              <ItemName consumable={consumable} />
-              <td className={FIGURE}>
-                {copy.held(held?.quantity ?? 0, consumable)}
-                {(held?.reserved ?? 0) > 0 && (
-                  <span className={styles.reserved}>{copy.reserved(held?.reserved ?? 0)}</span>
-                )}
-              </td>
-              <ReorderAt stock={stock} consumable={consumable} place={place} />
-              <td>
-                <PlaceState stock={stock} consumable={consumable} place={place} />
-              </td>
-              <Expires stock={stock} holding={held} />
-              <td>{counted === null ? copy.neverCounted : listDate(indiaDate(counted), year)}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </Table>
+    <>
+      <SortOnce view={view} />
+      <Table className={styles.onePlace}>
+        <thead>
+          <tr>
+            <SortHeads view={view} />
+          </tr>
+        </thead>
+        <tbody>
+          {view.shown.map((consumable) => {
+            const held = holding(consumable);
+            const counted = held?.counted_at ?? null;
+            const level = reorderAt(stock, consumable, place);
+            return (
+              <tr key={consumable.code}>
+                <ItemName consumable={consumable}>
+                  <CellDetail once={GIVEN_WAY}>{countedWords(counted, year)}</CellDetail>
+                </ItemName>
+                <td className={FIGURE}>
+                  {copy.held(held?.quantity ?? 0, consumable)}
+                  {(held?.reserved ?? 0) > 0 && (
+                    <span className={styles.reserved}>{copy.reserved(held?.reserved ?? 0)}</span>
+                  )}
+                  {level !== null && (
+                    <CellDetail once={GIVEN_WAY}>{copy.phone.reorderAt(copy.level(level, consumable.unit))}</CellDetail>
+                  )}
+                </td>
+                <td className={classes(FIGURE, givesWay(GIVEN_WAY))}>
+                  {level === null ? <NoValue /> : copy.level(level, consumable.unit)}
+                </td>
+                <td>
+                  <PlaceState stock={stock} consumable={consumable} place={place} />
+                </td>
+                <Expires stock={stock} holding={held} />
+                <td className={givesWay(GIVEN_WAY)}>
+                  {counted === null ? copy.neverCounted : listDate(indiaDate(counted), year)}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
+    </>
   );
-}
-
-/** The level an item is low at in the place, in its unit; a gap where none is set. */
-function ReorderAt({ stock, consumable, place }: { stock: Stock; consumable: Consumable; place: string }) {
-  const level = reorderAt(stock, consumable, place);
-  return <td className={FIGURE}>{level === null ? <NoValue /> : copy.level(level, consumable.unit)}</td>;
 }
 
 /** Every place side by side: each item's figure there. */

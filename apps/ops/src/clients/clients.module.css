@@ -103,6 +103,11 @@
   gap: var(--sp-8);
 }
 
+/* As far beneath the buttons as they are beneath the box. */
+.noteRefused {
+  margin: 0;
+}
+
 .panel {
   padding-top: var(--sp-20);
 }
@@ -348,25 +353,6 @@
 
 .visitState > * {
   margin-top: 0;
-}
-
-/* In a narrow panel a visit's time stands beneath its date, not in a column, so its row's buttons cover nothing. */
-.visitPanel {
-  container: client-visits / inline-size;
-}
-
-.timeBeneath {
-  display: none;
-}
-
-@container client-visits (width < 48rem) {
-  .timeColumn {
-    display: none;
-  }
-
-  .timeBeneath {
-    display: block;
-  }
 }
 
 /* A visit's own action, beneath where it stands in its row. */

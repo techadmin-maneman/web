@@ -140,3 +140,10 @@
   margin-right: var(--sp-4);
   vertical-align: middle;
 }
+
+/* Hindi's line is the longer: on the narrowest phone, or with its text at 130%, the words keep the icon's room. */
+@container drive (width < 12.5rem) {
+  .driveIcon:lang(hi) {
+    display: none;
+  }
+}

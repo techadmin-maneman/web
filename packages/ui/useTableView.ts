@@ -12,6 +12,12 @@ type Direction = "ascending" | "descending";
  */
 export type ColumnWidth = "count" | "short" | "amount" | "state" | "fit";
 
+/**
+ * When a column gives way as its table narrows, the first of them or a later (./Table.tsx's givesWay): its value then
+ * stands beneath another column's, so no row's buttons, kept at the table's edge, cover it.
+ */
+export type GivesWay = "first" | "second" | "third";
+
 /** A column of a table: its head, and what of a row it sorts and narrows by. */
 export interface Column<Row> {
   readonly label: string;
@@ -27,6 +33,8 @@ export interface Column<Row> {
   readonly width?: ColumnWidth;
   /** Drawn beneath another column's value, as a member's city is beneath their name: it narrows and sorts, with no head. */
   readonly beneath?: boolean;
+  /** When it gives way as the table narrows: its head goes, and the bar's list sorts by it. */
+  readonly givesWay?: GivesWay | undefined;
   /** The head's own class, where the table styles its columns. */
   readonly className?: string;
 }

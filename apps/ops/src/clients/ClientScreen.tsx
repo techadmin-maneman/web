@@ -195,19 +195,21 @@ function TabBody(props: TabProps) {
   };
   return (
     <div className={styles.main}>
-      <Tabs label={props.record.name}>
-        {clients.tabs.map((each) => (
-          <OpsLink
-            key={each.tab}
-            className={TAB}
-            to={clientPath(props.clientId, each.tab)}
-            current={each.tab === props.tab}
-          >
-            {each.label}
-            {counts[each.tab] !== undefined && <span className={TAB_COUNT}>{counts[each.tab]}</span>}
-          </OpsLink>
-        ))}
-      </Tabs>
+      <div className={styles.tabsRoom}>
+        <Tabs label={props.record.name} className={styles.tabs}>
+          {clients.tabs.map((each) => (
+            <OpsLink
+              key={each.tab}
+              className={TAB}
+              to={clientPath(props.clientId, each.tab)}
+              current={each.tab === props.tab}
+            >
+              {each.label}
+              {counts[each.tab] !== undefined && <span className={TAB_COUNT}>{counts[each.tab]}</span>}
+            </OpsLink>
+          ))}
+        </Tabs>
+      </div>
       <PageTitle.Provider value={label}>
         <Stack>
           <Tab {...props} />

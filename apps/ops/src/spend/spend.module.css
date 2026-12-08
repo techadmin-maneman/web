@@ -1,0 +1,6 @@
+/* On a narrow tablet a long channel takes a second line, so the row's button covers none of its note. */
+@container table (width < 40rem) {
+  .channel {
+    white-space: normal;
+  }
+}

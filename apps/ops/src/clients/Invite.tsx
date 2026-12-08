@@ -160,13 +160,13 @@ function AttachForm({
       }}
     >
       <InviteFields code={code} reason={reason} disabled={sending} onCode={setCode} onReason={setReason} />
-      {attaching.step === "failed" && (
-        <Refusal className={shared.error} said={errorText(copy.form.errors, { code: attaching.code })} />
-      )}
       <FormActions>
         <SubmitButton disabled={sending || !ready}>{sending ? copy.form.saving : copy.form.save}</SubmitButton>
         <CancelButton disabled={sending} onClick={onCancel} />
       </FormActions>
+      {attaching.step === "failed" && (
+        <Refusal className={form.error} said={errorText(copy.form.errors, { code: attaching.code })} />
+      )}
     </form>
   );
 }

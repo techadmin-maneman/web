@@ -9,6 +9,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Checkbox, ChoiceGroup, Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { microRupeesFromRupees, paiseFromRupees } from "@maneman/web-kit/money";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { notWhole } from "../lib/whole.ts";
@@ -32,8 +33,16 @@ interface LineDraft {
 
 const EMPTY_LINE: LineDraft = { received: "0", damaged: "0", failed: "0", points: [], lot: "", expires: "" };
 
-/** Whether a hair system's line has failed pieces, which name what they failed. */
-const namesPoints = (draft: LineDraft, hairSystem: boolean) => hairSystem && Number(draft.failed) > 0;
+/** A check ops make, as the order list names it. */
+type Check = Orders["receipt_checks"][number];
+
+/** Whether a line's failed pieces name what they failed: a hair system's do, while ops make any check. */
+const namesPoints = (draft: LineDraft, hairSystem: boolean, checks: readonly Check[]) =>
+  hairSystem && checks.length > 0 && Number(draft.failed) > 0;
+
+/** What a line's failed pieces are ticked as failing, of the checks ops still make. */
+const ticked = (draft: LineDraft, checks: readonly Check[]) =>
+  draft.points.filter((point) => checks.some((check) => check.id === point));
 
 const WHOLE = /^\d{1,7}$/;
 const RUPEES = /^\d{1,9}(?:\.\d{1,2})?$/;
@@ -78,11 +87,11 @@ const EXTRA_BOXES = {
   duty: "duty_paise",
   clearing: "clearing_paise",
 };
-/** Every box the form draws, each line's by its place in the list: lines.2.lot_code. `checking` as in receiptBody. */
-const boxesOf = (order: Order, checking: boolean): string[] => [
+/** Every box the form draws, each line's by its place in the list: lines.2.lot_code. */
+const boxesOf = (order: Order, checks: readonly Check[]): string[] => [
   ...order.lines.flatMap((line, index) =>
     Object.values(LINE_BOXES)
-      .filter((box) => box !== LINE_BOXES.points || (line.hair_system && checking))
+      .filter((box) => box !== LINE_BOXES.points || (line.hair_system && checks.length > 0))
       .map((box) => `lines.${String(index)}.${box}`),
   ),
   ...Object.values(EXTRA_BOXES).filter((box) => box !== EXTRA_BOXES.rate || order.currency !== "INR"),
@@ -90,9 +99,6 @@ const boxesOf = (order: Order, checking: boolean): string[] => [
 
 /** Words for the box the API refused, if it is this one. */
 type Refused = (box: string) => string | null;
-
-/** A check ops make, as the order list names it. */
-type Check = Orders["receipt_checks"][number];
 
 /** The checks a hair system's failed pieces failed, each ticked: those ops make, in their order. */
 function FailedPoints(props: {
@@ -106,7 +112,7 @@ function FailedPoints(props: {
     <ChoiceGroup
       legend={copy.receive.failedPoints}
       ruled
-      hint={draft.points.length === 0 ? copy.receive.tickOne : undefined}
+      hint={props.error === null && ticked(draft, props.checks).length === 0 ? copy.receive.tickOne : undefined}
       error={props.error}
     >
       {props.checks.map((point) => (
@@ -130,8 +136,9 @@ function LineFields(props: {
   name: string;
   sku: string;
   draft: LineDraft;
-  /** The checks ops make, for a hair system's line; null for any other. */
-  checks: readonly Check[] | null;
+  hairSystem: boolean;
+  /** The checks ops make of a hair system. */
+  checks: readonly Check[];
   onDraft: (draft: LineDraft) => void;
   refused: Refused;
 }) {
@@ -160,7 +167,7 @@ function LineFields(props: {
           onChange={set("failed")}
           error={refused(LINE_BOXES.failed) ?? notWhole(draft.failed)}
         />
-        {props.checks !== null && namesPoints(draft, true) && (
+        {namesPoints(draft, props.hairSystem, props.checks) && (
           <FailedPoints checks={props.checks} draft={draft} onDraft={onDraft} error={refused(LINE_BOXES.points)} />
         )}
         <ReceiptEntry
@@ -242,8 +249,8 @@ function ExtrasFields({
   );
 }
 
-/** The receipt as the API takes it, from what was typed; `checking` while ops check any point of a hair system. */
-function receiptBody(order: Order, lines: readonly LineDraft[], extras: Extras, checking: boolean) {
+/** The receipt as the API takes it, from what was typed, and the checks ops make of a hair system. */
+function receiptBody(order: Order, lines: readonly LineDraft[], extras: Extras, checks: readonly Check[]) {
   return {
     lines: order.lines.map((line, index) => {
       const draft = lines[index];
@@ -252,8 +259,8 @@ function receiptBody(order: Order, lines: readonly LineDraft[], extras: Extras, 
         received: Number(draft?.received ?? 0),
         damaged: Number(draft?.damaged ?? 0),
         qc_failed: Number(draft?.failed ?? 0),
-        ...(draft !== undefined && namesPoints(draft, line.hair_system && checking)
-          ? { qc_failed_points: [...draft.points] }
+        ...(draft !== undefined && namesPoints(draft, line.hair_system, checks)
+          ? { qc_failed_points: ticked(draft, checks) }
           : {}),
         lot_code: draft === undefined || draft.lot.trim() === "" ? null : draft.lot.trim(),
         expires_on: draft === undefined || draft.expires === "" ? null : draft.expires,
@@ -268,13 +275,67 @@ function receiptBody(order: Order, lines: readonly LineDraft[], extras: Extras, 
   };
 }
 
-export function ReceiveForm(props: {
-  orders: Orders;
-  order: Order;
-  onReceived: (orders: Orders, said: string) => void;
-  onCancel: () => void;
-}) {
+/** Whether the receipt names a check ops no longer make. */
+const namesOneGone = (body: ReturnType<typeof receiptBody>, checks: readonly Check[]): boolean =>
+  body.lines.some((line) => line.qc_failed_points?.some((point) => !checks.some((check) => check.id === point)));
+
+const ERRORS = copy.receive.errors;
+
+/** Whether everything typed can be sent: each figure one, and each failed piece saying what it failed. */
+const canSend = (order: Order, lines: readonly LineDraft[], extras: Extras, checks: readonly Check[]): boolean =>
+  lines.every((line) => [line.received, line.damaged, line.failed].every((figure) => WHOLE.test(figure.trim()))) &&
+  lines.every(
+    (line, index) =>
+      !namesPoints(line, order.lines[index]?.hair_system ?? false, checks) || ticked(line, checks).length > 0,
+  ) &&
+  [extras.freight, extras.duty, extras.clearing].every((amount) => RUPEES.test(amount.trim())) &&
+  (order.currency === "INR" || RUPEES.test(extras.rate.trim()));
+
+interface ReceiveProps {
+  readonly orders: Orders;
+  readonly order: Order;
+  readonly onReceived: (orders: Orders, said: string) => void;
+  /** The orders read again, as the checks ops make have changed; what is typed stays. */
+  readonly onRead: (orders: Orders) => void;
+  readonly onCancel: () => void;
+}
+
+/**
+ * Sends the receipt, and what it was refused for. The form asks for what failed as the page last read the checks, so a
+ * receipt refused for it finds them changed since: they are read again, and the form drawn with them. `sendsAs` says
+ * whether what is typed can be sent with the checks as they now are.
+ */
+function useReceipt(props: ReceiveProps) {
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [busy, once] = useOneAtATime();
+  const send = (body: ReturnType<typeof receiptBody>, sendsAs: (checks: readonly Check[]) => boolean) =>
+    once(async () => {
+      setFailure(null);
+      const answer = await purchasingApi.receive(props.order.id, body);
+      if (answer.ok) {
+        props.onReceived(answer.body, copy.receive.done);
+        return;
+      }
+      const refused = { code: answer.code, fields: answer.fields };
+      if (boxError(ERRORS, refused, LINE_BOXES.points) === null) {
+        setFailure(refused);
+        return;
+      }
+      const latest = await purchasingApi.orders();
+      if (!latest.ok) {
+        setFailure({ code: latest.code });
+        return;
+      }
+      props.onRead(latest.body);
+      const checks = latest.body.receipt_checks;
+      setFailure(namesOneGone(body, checks) && sendsAs(checks) ? { code: "checks_changed" } : refused);
+    });
+  return { failure, busy, send };
+}
+
+export function ReceiveForm(props: ReceiveProps) {
   const { orders, order } = props;
+  const checks = orders.receipt_checks;
   const [lines, setLines] = useState<readonly LineDraft[]>(() =>
     order.lines.map((line) => ({
       received: String(Math.max(0, line.quantity - line.received)),
@@ -286,24 +347,8 @@ export function ReceiveForm(props: {
     })),
   );
   const [extras, setExtras] = useState<Extras>({ invoice: "", rate: "", freight: "0", duty: "0", clearing: "0" });
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const foreign = order.currency !== "INR";
-  // A hair system's failed pieces name what they failed while ops check any point.
-  const checking = orders.receipt_checks.length > 0;
-  const ready =
-    lines.every((line) => [line.received, line.damaged, line.failed].every((figure) => WHOLE.test(figure.trim()))) &&
-    lines.every(
-      (line, index) =>
-        !namesPoints(line, (order.lines[index]?.hair_system ?? false) && checking) || line.points.length > 0,
-    ) &&
-    [extras.freight, extras.duty, extras.clearing].every((amount) => RUPEES.test(amount.trim())) &&
-    (!foreign || RUPEES.test(extras.rate.trim()));
-  const send = async () => {
-    const body = receiptBody(order, lines, extras, checking);
-    const answer = await purchasingApi.receive(order.id, body);
-    if (answer.ok) props.onReceived(answer.body, copy.receive.done);
-    else setFailure({ code: answer.code, fields: answer.fields });
-  };
+  const { failure, busy, send } = useReceipt(props);
+  const sendsAs = (made: readonly Check[]) => canSend(order, lines, extras, made);
   return (
     <div className={form.group} role="group" aria-label={copy.receive.title}>
       <div className={styles.lines}>
@@ -313,11 +358,12 @@ export function ReceiveForm(props: {
               name={lineName(orders, line)}
               sku={orders.consumables.find((each) => each.code === line.consumable_code)?.sku ?? ""}
               draft={lines[index] ?? EMPTY_LINE}
-              checks={line.hair_system && checking ? orders.receipt_checks : null}
+              hairSystem={line.hair_system}
+              checks={checks}
               onDraft={(draft) => {
                 setLines(lines.map((each, at) => (at === index ? draft : each)));
               }}
-              refused={(box) => boxError(copy.errors, failure, `lines.${String(index)}.${box}`)}
+              refused={(box) => boxError(ERRORS, failure, `lines.${String(index)}.${box}`)}
             />
           </div>
         ))}
@@ -326,7 +372,7 @@ export function ReceiveForm(props: {
             order={order}
             extras={extras}
             onExtras={setExtras}
-            refused={(box) => boxError(copy.errors, failure, box)}
+            refused={(box) => boxError(ERRORS, failure, box)}
           />
         </div>
       </div>
@@ -335,14 +381,15 @@ export function ReceiveForm(props: {
           icon={ACTION_ICONS.packageCheck}
           variant="primary"
           size="small"
-          disabled={!ready}
-          onClick={() => void send()}
+          busy={busy}
+          disabled={!sendsAs(checks)}
+          onClick={() => void send(receiptBody(order, lines, extras, checks), sendsAs)}
         >
-          {copy.receive.send}
+          {busy ? copy.receive.sending : copy.receive.send}
         </Button>
-        <CancelButton onClick={props.onCancel} />
+        <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={boxesOf(order, checking)} />
+      <FormRefusal className={form.error} errors={ERRORS} failure={failure} boxes={boxesOf(order, checks)} />
     </div>
   );
 }

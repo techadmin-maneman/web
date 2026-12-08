@@ -18,9 +18,9 @@ import { Toast } from "@maneman/ui/Toast";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { errorText } from "@maneman/web-kit/refusal";
+import type { Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useRef, useState } from "react";
-import { Refusal } from "@maneman/ui/Refusal";
+import { FormRefusal } from "@maneman/ui/Refusal";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
@@ -44,11 +44,11 @@ function NoteForm({
   onCancel,
 }: {
   initial: string;
-  onSave: (body: string) => Promise<string | null>;
+  onSave: (body: string) => Promise<Failure | null>;
   onCancel: () => void;
 }) {
   const [body, setBody] = useState(initial);
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
   const save = () =>
     once(async () => {
@@ -69,13 +69,13 @@ function NoteForm({
           />
         )}
       </Field>
-      {refused !== null && <Refusal said={refused} />}
       <div className={styles.noteActions}>
         <Button icon={ACTION_ICONS.check} variant="primary" size="small" busy={busy} onClick={() => void save()}>
           {busy ? copy.saving : copy.save}
         </Button>
         <CancelButton disabled={busy} onClick={onCancel} />
       </div>
+      <FormRefusal className={styles.noteRefused} errors={copy.errors} failure={refused} boxes={[]} />
     </div>
   );
 }
@@ -130,7 +130,7 @@ function NoteList(props: {
   const [open, setOpen] = useState<string | null>(null);
   const write = async (body: string, replaces: string | null) => {
     const answer = await clientsApi.writeStaffNote(clientId, body, replaces);
-    if (!answer.ok) return errorText(copy.errors, answer);
+    if (!answer.ok) return { code: answer.code, fields: answer.fields };
     setNotes(answer.body.notes);
     setOpen(null);
     return null;

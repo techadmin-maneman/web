@@ -11,8 +11,8 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
-import { ACTIONS, columnWidth, FIGURE, RowActions, Table, TableScroll } from "@maneman/ui/Table";
-import { SortHeads } from "@maneman/ui/TableTools";
+import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import { SortHeads, SortOnce } from "@maneman/ui/TableTools";
 import { useTableView } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
@@ -126,6 +126,10 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
   );
 }
 
+/** As the table narrows: when it was sent beneath the item, then where from beneath where to. */
+const SENT = "second";
+const FROM = "third";
+
 function TransferRow(props: { stock: Stock; transfer: Transfer; onReceive: () => void; onSendBack: () => void }) {
   const { stock, transfer } = props;
   const access = useAccess();
@@ -133,13 +137,24 @@ function TransferRow(props: { stock: Stock; transfer: Transfer; onReceive: () =>
     stock.consumables.find((each) => each.code === transfer.consumable_code)?.name ?? transfer.consumable_code;
   const from = placeName(stock, transfer.from);
   const to = placeName(stock, transfer.to);
+  const sent = shortDate(indiaDate(transfer.sent_at));
   return (
     <tr>
-      <RowHead>{keptWhole(what)}</RowHead>
+      <RowHead>
+        {keptWhole(what)}
+        <CellDetail once={SENT} name={copy.columns[4]}>
+          {sent}
+        </CellDetail>
+      </RowHead>
       <td className={FIGURE}>{words.held(transfer.quantity, skuOf(stock, transfer.consumable_code))}</td>
-      <td>{from}</td>
-      <td>{to}</td>
-      <td>{shortDate(indiaDate(transfer.sent_at))}</td>
+      <td className={givesWay(FROM)}>{from}</td>
+      <td>
+        {to}
+        <CellDetail once={FROM} name={copy.columns[2]}>
+          {from}
+        </CellDetail>
+      </td>
+      <td className={givesWay(SENT)}>{sent}</td>
       <td className={ACTIONS}>
         <RowActions>
           {access.mayCall("POST /api/stock/transfers/{id}/receive") && (
@@ -172,9 +187,9 @@ export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stoc
   const view = useTableView(stock.in_transit, [
     { label: item, sort: nameOf },
     { label: many, sort: (each: Transfer) => each.quantity, figure: true, width: "count" },
-    { label: from, sort: (each: Transfer) => placeName(stock, each.from), width: "amount" },
+    { label: from, sort: (each: Transfer) => placeName(stock, each.from), width: "amount", givesWay: FROM },
     { label: to, sort: (each: Transfer) => placeName(stock, each.to), width: "amount" },
-    { label: sent, sort: (each: Transfer) => each.sent_at, width: "short" },
+    { label: sent, sort: (each: Transfer) => each.sent_at, width: "short", givesWay: SENT },
   ]);
   const sendBack = async (id: string) => {
     setFailure(null);
@@ -185,6 +200,7 @@ export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stoc
   return (
     <Panel titleId="stock-in-transit" title={copy.title}>
       <TableScroll labelledBy="stock-in-transit">
+        <SortOnce view={view} />
         <Table controls>
           <thead>
             <tr>

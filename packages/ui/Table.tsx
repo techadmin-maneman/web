@@ -7,7 +7,7 @@ import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Checkbox } from "./Field.tsx";
 import styles from "./table.module.css";
-import type { ColumnWidth } from "./useTableView.ts";
+import type { ColumnWidth, GivesWay } from "./useTableView.ts";
 
 /** What a cell's head says aloud: its words, less any hidden from a screen reader, as a sort's arrow is. */
 function spokenText(node: Node): string {
@@ -156,9 +156,38 @@ export function RowOpener({
   );
 }
 
+const GIVES_WAY: Record<GivesWay, string | undefined> = {
+  first: styles.givesFirst,
+  second: styles.givesSecond,
+  third: styles.givesThird,
+};
+
+const BENEATH: Record<GivesWay, string | undefined> = {
+  first: styles.beneathFirst,
+  second: styles.beneathSecond,
+  third: styles.beneathThird,
+};
+
+/** The class of a column that gives way, on its head and on each of its cells, whose value CellDetail's `once` draws. */
+export const givesWay = (when: GivesWay | undefined): string | undefined =>
+  when === undefined ? undefined : GIVES_WAY[when];
+
+interface CellDetailProps {
+  /** The value of a column that gives way, drawn here once it has. */
+  readonly once?: GivesWay;
+  /** That column's name, where the value alone would not say what it is: "Refunded: Rs. 200". */
+  readonly name?: string;
+  readonly children: ReactNode;
+}
+
 /** A line of detail beneath a cell's value, as a row opener's beneath its name: a step below, smaller and muted. */
-export function CellDetail({ children }: { readonly children: ReactNode }) {
-  return <span className={styles.openerMeta}>{children}</span>;
+export function CellDetail({ once, name, children }: CellDetailProps) {
+  return (
+    <span className={classes(styles.openerMeta, once !== undefined && BENEATH[once])}>
+      {name !== undefined && `${name}: `}
+      {children}
+    </span>
+  );
 }
 
 /** A column of figures, right aligned, as every board sets a count or an amount. */
@@ -167,7 +196,7 @@ export const FIGURE = styles.figure;
 /** The cell of a row's own buttons, as a payment's Refund: as wide as they are; on a phone's card at the edge, unnamed. */
 export const ACTIONS = styles.actions;
 
-export type { ColumnWidth };
+export type { ColumnWidth, GivesWay };
 
 /**
  * A head's box that ticks every row shown. At a desk its column says what it ticks, so it is named aloud alone; on a

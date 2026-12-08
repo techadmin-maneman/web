@@ -26,12 +26,18 @@ export const MEDIA = {
 export const CONTAINER = {
   /** Under it a row of five short names, as the live card's stages, no longer fits at the scale's smallest size. */
   fiveNames: "(width < 13rem)",
+  /** Under it a drive's line in Hindi has no room for its icon. */
+  driveLine: "(width < 12.5rem)",
   /** Under it three times to a row leave a time too narrow for its note, as "Recommended": two to a row, then. */
   timeNote: "(width < 18.5rem)",
   /** Under it two figures to a row leave an amount in the lakhs too narrow for its tile: one to a row, then. */
   statPairs: "(width < 27rem)",
-  /** Under it a client's visits have no room for a column of times: a time stands beneath its date, then. */
-  visitTimes: "(width < 48rem)",
+  /** Under it a client's tabs stand closer together, to keep to one line beside the page's second column. */
+  clientTabs: "(width < 44rem)",
+  /** Under each, one more of a wide table's columns gives way, its value beneath another's (@maneman/ui/Table). */
+  tableFirst: "(width < 54rem)",
+  tableSecond: "(width < 48rem)",
+  tableThird: "(width < 40rem)",
   /** Under it the site's header no longer holds the lockup, Sign in and the free consultation side by side. */
   siteHeader: "(max-width: 328px)",
   /** Under it the site's header no longer holds the lockup and the free consultation, where there is no Sign in. */

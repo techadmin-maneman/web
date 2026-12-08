@@ -70,7 +70,6 @@ function Sending(props: {
       }}
     >
       <div className={form.fields}>{props.children}</div>
-      <Refused failed={props.failure} errors={copy.errors} boxes={BOXES} />
       <FormActions>
         <SubmitButton
           icon={ACTION_ICONS.plus}
@@ -83,6 +82,7 @@ function Sending(props: {
         <CancelButton disabled={props.busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="link-missing" what={props.missing} />
+      <Refused failed={props.failure} errors={copy.errors} boxes={BOXES} />
     </form>
   );
 }

@@ -152,6 +152,65 @@
     color: var(--ui-text-muted);
   }
 
+  /* A column's value beneath another's, once the column has given way (Table.tsx's givesWay). A phone's cards list every
+     column, so only a wider screen's table says how much room it has. */
+  :is(.beneathFirst, .beneathSecond, .beneathThird) {
+    display: none;
+    font-weight: var(--weight-regular);
+  }
+
+  @media (min-width: 601px) {
+    .scroll:has(.givesFirst, .givesSecond, .givesThird) {
+      container: table / inline-size;
+    }
+  }
+
+  @container table (width < 54rem) {
+    .givesFirst {
+      display: none;
+    }
+
+    .beneathFirst {
+      display: block;
+    }
+
+    .table :is(th, td):has(+ .givesFirst:last-child) {
+      padding-right: var(--sp-20);
+    }
+  }
+
+  @container table (width < 48rem) {
+    .givesSecond {
+      display: none;
+    }
+
+    .beneathSecond {
+      display: block;
+    }
+
+    .table :is(th, td):has(+ .givesSecond:last-child) {
+      padding-right: var(--sp-20);
+    }
+  }
+
+  @container table (width < 40rem) {
+    .givesThird {
+      display: none;
+    }
+
+    .beneathThird {
+      display: block;
+    }
+
+    .table :is(th, td):has(+ .givesThird:last-child) {
+      padding-right: var(--sp-20);
+    }
+
+    td > :is(.beneathFirst, .beneathSecond, .beneathThird) {
+      white-space: normal;
+    }
+  }
+
   .table tbody tr:is(.ruleAttention, .ruleWarning, .ruleError) > :first-child {
     box-shadow: inset var(--rule-strong) 0 0 0 var(--rule);
   }
@@ -307,6 +366,11 @@
   .controls td {
     padding: 0 var(--sp-8);
     vertical-align: middle;
+  }
+
+  /* A value over another's keeps a plain row's room above and beneath. */
+  .controls :is(th, td):has(> :is(.beneathFirst, .beneathSecond, .beneathThird)) {
+    padding-block: var(--sp-8);
   }
 
   .controls thead th {

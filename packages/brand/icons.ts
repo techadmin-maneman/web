@@ -1,16 +1,7 @@
-// The design's line icons, as path data in a 24 × 24 box, drawn with round caps at one of two strokes and one of
-// five sizes, and WhatsApp's own mark, drawn filled. All are drawn in currentColor, so a component sets their colour
-// through CSS. Every glyph a surface draws is here.
-//
-// Four glyphs are Lucide's, each joined into one path and drawn at the set's strokes: copy, flag, more and wrench
-// (docs/decisions/0369-glyphs-from-lucide.md).
-// Lucide 1.70.0. ISC License. Copyright (c) 2026 Lucide Icons and Contributors. Permission to use, copy, modify,
-// and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above
-// copyright notice and this permission notice appear in all copies. THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR
-// DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-// FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY
-// DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
-// OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+// Every glyph a surface draws, as path data in a 24 × 24 box, drawn in currentColor with round caps at one of two strokes
+// and one of five sizes. The glyphs are Lucide's, each joined into one path (docs/decisions/0382-every-icon-lucides.md;
+// its licence is ./lucide-licence.txt), all but the slider's handles and other companies' marks. The ops console's
+// actions are in ./action-icons.ts.
 
 /** The sizes an icon is drawn at, in pixels: a surface names one, and never a number of its own. */
 export const ICON_SIZES = { xs: 14, sm: 18, md: 21, lg: 24, xl: 28 } as const;
@@ -23,22 +14,18 @@ export type IconWeight = keyof typeof ICON_STROKES;
 /** The stroke the icon set is drawn at. */
 export const ICON_STROKE = ICON_STROKES.regular;
 
-/** The site's first icons. Frozen: the site's island bundles carry exactly these. */
+/** The site's first icons, which every surface draws. Frozen: the site's island bundles carry exactly these. */
 export const ICONS = {
-  tick: "M4 12.5 L9.5 18 L20 6",
-  cross: "M6 6 L18 18 M18 6 L6 18",
-  back: "M15 5 L8 12 L15 19",
+  tick: "M20 6 9 17l-5-5",
+  cross: "M18 6 6 18M6 6l12 12",
+  back: "M15 18l-6-6 6-6",
   handleLeft: "M14 8 L10 12 L14 16",
   handleRight: "M10 8 L14 12 L10 16",
-  plus: "M12 6 V18 M6 12 H18",
-  minus: "M6 12 H18",
-  selectArrow: "M6 10 L12 16 L18 10",
-  download: "M12 4 V15 M7.5 10.5 L12 15 L16.5 10.5 M5 19 H19",
-  whatsapp:
-    "M20 11.5 C20 16.2 16.2 20 11.5 20 C9.9 20 8.4 19.6 7.2 18.8 L3.5 19.5 L4.3 15.9 C3.5 14.6 3 13.1 3 11.5 C3 6.8 6.8 3 11.5 3 C16.2 3 20 6.8 20 11.5 Z M8.8 8.2 C8.4 9.2 9 10.6 10 11.8 C11 13 12.4 13.8 13.4 13.6 L14.6 12.4 L13 11.2 L12 12 C11.4 11.6 10.6 10.8 10.2 10 L11 9 L9.8 7.6 Z",
-  noPhoto:
-    "M3.5 8 H7 L8.5 5.5 H15.5 L17 8 H20.5 V19 H3.5 Z M12 9.7 A3.8 3.8 0 0 1 12 17.3 A3.8 3.8 0 0 1 12 9.7 M4 4 L20 20",
-  sending: "M12 3.5 A8.5 8.5 0 0 1 20.5 12",
+  plus: "M5 12h14M12 5v14",
+  minus: "M5 12h14",
+  selectArrow: "M6 9l6 6 6-6",
+  download: "M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5",
+  sending: "M21 12a9 9 0 1 1-6.219-8.56",
 } as const;
 
 /**
@@ -65,130 +52,102 @@ export const SOCIAL_ICONS = {
     "M7 3.5 H17 A3.5 3.5 0 0 1 20.5 7 V17 A3.5 3.5 0 0 1 17 20.5 H7 A3.5 3.5 0 0 1 3.5 17 V7 A3.5 3.5 0 0 1 7 3.5 Z M12 8 A4 4 0 0 1 12 16 A4 4 0 0 1 12 8 M17 6.9 V7",
 } as const;
 
-/** The nine glyphs the apps add (design/phase2/Client App.dc.html, the icons board). */
-export const APP_ICONS = {
-  visitCredit: "M12 3.5 A8.5 8.5 0 0 1 12 20.5 A8.5 8.5 0 0 1 12 3.5 M8 12 L11 15 L16.5 9",
-  holdTimer: "M9 3 H15 M12 3 V7 M12 7 A6.5 6.5 0 0 1 12 20 A6.5 6.5 0 0 1 12 7 M12 11 V14",
-  compare: "M12 4 V20 M4.5 8 H9 V16 H4.5 Z M15 8 H19.5 V16 H15 Z",
-  taxDocument: "M6 3.5 H14 L18 7.5 V20.5 H6 Z M14 3.5 V7.5 H18 M9 12 H15 M9 16 H13",
-  share: "M12 15 V4 M8 8 L12 4 L16 8 M5 14 V20 H19 V14",
-  referral:
-    "M9 8 A2.5 2.5 0 0 1 9 13 A2.5 2.5 0 0 1 9 8 M4 20 C4 16.6 6.2 15 9 15 C11.8 15 14 16.6 14 20 M16 6 L18 8 L16 10 M18 8 H13.5",
-  offline: "M4 8 C9 4 15 4 20 8 M7.5 12 C10.5 9.8 13.5 9.8 16.5 12 M12 16.5 V16.6 M3 3 L21 21",
-  uploadQueue: "M12 14 V5 M8.5 8.5 L12 5 L15.5 8.5 M4.5 15 V19.5 H19.5 V15 M8 17.2 H16",
-  pieceId: "M4 6 V18 M7 7 V17 M10 7 V17 M13.5 7 V17 M17 7 V17 M20 6 V18",
-} as const;
+/** The three glyphs that both sets below draw. */
+const CALENDAR = "M8 2v3M16 2v3M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM3 9h18";
+const USER = "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0";
+const BUBBLE =
+  "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719";
 
-/**
- * The glyphs the apps draw beyond the two sets, each declared once here
- * rather than once in each app. An app's own icons.ts keeps only
- * the glyphs no other app draws.
- */
+/** The glyphs more than one surface draws, or the technician app alone. */
 export const GLYPHS = {
   /** A row that opens its detail: a past visit in the client app, a job in the technician app. */
-  chevron: "M9 5 L16 12 L9 19",
-  /** Beside the client app's "Read automatically": the WhatsApp glyph's bubble without its handset. */
-  bubble:
-    "M20 11.5 C20 16.2 16.2 20 11.5 20 C9.9 20 8.4 19.6 7.2 18.8 L3.5 19.5 L4.3 15.9 C3.5 14.6 3 13.1 3 11.5 C3 6.8 6.8 3 11.5 3 C16.2 3 20 6.8 20 11.5 Z",
+  chevron: "M9 18l6-6-6-6",
+  /** A message: the client app's "Read automatically", and the technician's to the client. */
+  bubble: BUBBLE,
   /** Beside the pay step's "Slot held": a clock face. */
-  clock: "M12 3.5 A8.5 8.5 0 0 1 12 20.5 A8.5 8.5 0 0 1 12 3.5 M12 7.5 V12 L15 14.5",
+  clock: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M12 6v6l4 2",
   /** A referral card's two other ways to share: to another app, and by copying the link. */
-  otherApps:
-    "M8 7 H6 A2 2 0 0 0 4 9 V18 A2 2 0 0 0 6 20 H18 A2 2 0 0 0 20 18 V9 A2 2 0 0 0 18 7 H16 M12 3 V13 M8.5 6.5 L12 3 L15.5 6.5",
-  copyLink: "M9.5 13.5 L14.5 8.5 M8 11 L6 13 A3.5 3.5 0 0 0 11 18 L13 16 M11 8 L13 6 A3.5 3.5 0 0 1 18 11 L16 13",
-  /** Copy, beside the way in on a technician's job: one sheet over another (Lucide's copy). */
+  otherApps: "M12 2v13M16 6l-4-4-4 4M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8",
+  copyLink:
+    "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
+  /** Copy, beside the way in on a technician's job: one sheet over another. */
   copy: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
-  /** A label tied to a piece, beside the field it is typed in: typed, never scanned, so no barcode. */
-  tag: "M3.5 3.5 H12 L20.5 12 L12 20.5 L3.5 12 Z M8 6.8 A1.2 1.2 0 0 1 8 9.2 A1.2 1.2 0 0 1 8 6.8",
   /** Safety, in a visit's header: the SOS, ops' line and 112. */
-  shield: "M12 3 L19.5 6 V11.5 C19.5 16 16.3 19.7 12 21 C7.7 19.7 4.5 16 4.5 11.5 V6 Z",
+  shield:
+    "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
   /** Navigate, on the address. */
-  pin: "M12 21 C7 16 4.5 12.6 4.5 9.5 A7.5 7.5 0 0 1 19.5 9.5 C19.5 12.6 17 16 12 21 Z M12 7 A2.6 2.6 0 0 1 12 12.2 A2.6 2.6 0 0 1 12 7",
-  /** The technician's tabs: Me and Kit. The console draws Lucide's (./action-icons.ts). */
-  person: "M12 4 A4 4 0 0 1 12 12 A4 4 0 0 1 12 4 M4.5 20 C5.5 16.2 8.4 14.2 12 14.2 C15.6 14.2 18.5 16.2 19.5 20",
-  box: "M3.5 7.5 L12 3.5 L20.5 7.5 V16.5 L12 20.5 L3.5 16.5 Z M3.5 7.5 L12 11.5 L20.5 7.5 M12 11.5 V20.5",
+  pin: "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
+  /** The technician's tabs: Me, Kit, and Today. */
+  person: USER,
+  box: "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73zM12 22V12M3.29 7L12 12L20.71 7M7.5 4.27l9 5.15",
+  calendar: CALENDAR,
   /** A search, in the shared search box and menu. */
-  search: "M10.5 4 A6.5 6.5 0 0 1 10.5 17 A6.5 6.5 0 0 1 10.5 4 M15.3 15.3 L20 20",
-  /** Three dots (Lucide's ellipsis), each a ring that a stroke of 1.6 or 2 fills. */
+  search: "M21 21l-4.34-4.34M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0",
+  /** Three dots, each a ring that a stroke of 1.6 or 2 fills. */
   more: "M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0",
-  /** A value the console changes where it reads. */
-  edit: "M4.5 19.5 L5.5 15 L15.5 5 L19 8.5 L9 18.5 Z M13.5 7 L17 10.5",
   /** The technician's alerts, at the head of Today, with how many are new. */
-  bell: "M6 16.5 V11 A6 6 0 0 1 18 11 V16.5 L19.5 18.5 H4.5 Z M10 20.5 A2 2 0 0 0 14 20.5",
+  bell: "M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
   /** The technician's Navigate, on the next job: the arrow a map's directions draw. */
-  navigate: "M20 4 L3.5 11 L10.5 13.5 L13 20.5 Z",
+  navigate: "M3 11L22 2L13 21L11 13L3 11z",
   /** The technician's Scan, on a hair system arriving in the kit: a frame's four corners over a label's line. */
-  scan: "M4 8 V4 H8 M16 4 H20 V8 M20 16 V20 H16 M8 20 H4 V16 M7 12 H17",
+  scan: "M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10",
   /** The technician's day, saved and sent: a cloud. */
-  cloud: "M7 18.5 H17 A4 4 0 0 0 17.6 10.5 A6 6 0 0 0 6.1 12.1 A3.3 3.3 0 0 0 7 18.5 Z",
-  /** The technician's Schedule tab: a calendar with its days' lines. */
-  schedule: "M3.5 5.5 H20.5 V20.5 H3.5 Z M3.5 10 H20.5 M8 3.5 V7 M16 3.5 V7 M7.5 13.5 H16.5 M7.5 17 H12.5",
+  cloud: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z",
+  /** The technician's Schedule tab: a calendar with its days. */
+  schedule:
+    "M8 2v3M16 2v3M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM3 9h18M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01",
   /** A client's page's Call. */
   phone:
-    "M5 4.5 H8.5 L10 8.5 L8 10 C9 12.2 11.8 15 14 16 L15.5 14 L19.5 15.5 V19 C19.5 19.6 19 20 18.5 20 C10.5 19.5 4.5 13.5 4 5.5 C4 5 4.4 4.5 5 4.5 Z",
-  /** A notice's icon (packages/ui/Notice.tsx), the redesign's own: a ringed i, and a warning triangle. */
-  info: "M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 M12 11 V17 M12 7.5 V7.51",
-  warning: "M12 3 L2 20 H22 Z M12 10 V14 M12 17.5 V17.51",
+    "M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384",
+  /** A notice's icon (packages/ui/Notice.tsx): a ringed i, and a warning triangle. */
+  info: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M12 16v-4M12 8h.01",
+  warning: "M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01",
   /** The plus's upright alone (ICONS.plus less ICONS.minus): a disclosure's sign turns it away to leave the minus. */
-  upright: "M12 6 V18",
+  upright: "M12 5v14",
 } as const;
 
-/** The client app's tab bar (design/phase2/Client App, the tabs() data). */
-export const TAB_ICONS = {
-  home: "M3 11 L12 4 L21 11 M5.5 10 V20 H18.5 V10 M10 20 V14.5 H14 V20",
-  visits: "M3.5 5.5 H20.5 V20.5 H3.5 Z M3.5 10 H20.5 M8 3.5 V7 M16 3.5 V7",
-  photos: "M3.5 8 H7 L8.5 5.5 H15.5 L17 8 H20.5 V19 H3.5 Z M12 9.7 A3.8 3.8 0 0 1 12 17.3 A3.8 3.8 0 0 1 12 9.7",
-  payments: "M7 4 H16 M7 8.5 H16 M7 13 C12 13 14.5 11.5 14.5 8.5 C14.5 6 12.8 4 9.5 4 M7 13 H10.5 L17 20.5",
-  refer: APP_ICONS.share,
-} as const;
-
-/**
- * The client app's redesign (design/client-redesign/Client App.prototype.html, its icons), each written as one path:
- * the prototype's rectangles and circles drawn as the lines they are.
- */
+/** The client app's own; the site draws its camera and its person too. */
 export const CLIENT_ICONS = {
   /** The tabs: Home, Visits and Photos. */
-  home: "M3 10.5 L12 3 L21 10.5 V20 A1 1 0 0 1 20 21 H15 V15 H9 V21 H4 A1 1 0 0 1 3 20 Z",
-  calendar:
-    "M4.5 4.5 H19.5 A1.5 1.5 0 0 1 21 6 V19.5 A1.5 1.5 0 0 1 19.5 21 H4.5 A1.5 1.5 0 0 1 3 19.5 V6 A1.5 1.5 0 0 1 4.5 4.5 Z M3 9.5 H21 M8 2.5 V6.5 M16 2.5 V6.5",
+  home: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  calendar: CALENDAR,
   camera:
-    "M3 8 A1 1 0 0 1 4 7 H7 L9 4.5 H15 L17 7 H20 A1 1 0 0 1 21 8 V19 A1 1 0 0 1 20 20 H4 A1 1 0 0 1 3 19 Z M12 9.2 A3.8 3.8 0 0 1 12 16.8 A3.8 3.8 0 0 1 12 9.2",
+    "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4zM9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
   /** Rewards' tab, and Home's invite row. */
-  gift: "M3 8 H21 V12.5 H3 Z M5 12.5 V21 H19 V12.5 M12 8 V21 M12 8 S10.5 3.5 7.8 4.2 C5.6 4.8 7 8 12 8 Z M12 8 S13.5 3.5 16.2 4.2 C18.4 4.8 17 8 12 8 Z",
+  gift: "M12 7v14M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5M4 7h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z",
   /** The four hair systems compared. */
-  layers: "M12 3 L21 8 L12 13 L3 8 Z M3 13 L12 18 L21 13",
+  layers:
+    "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83zM2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17",
   /** A question for Care. */
-  help: "M12 3 A9 9 0 0 1 12 21 A9 9 0 0 1 12 3 M9.5 9.5 A2.5 2.5 0 1 1 13 11.8 C12.4 12.1 12 12.6 12 13.3 V14 M12 17 V17.3",
+  help: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01",
   /** Something that failed, or a missed visit. */
-  alert: "M12 3 A9 9 0 0 1 12 21 A9 9 0 0 1 12 3 M12 7.5 V13 M12 16.2 V16.5",
-  /** Reporting an issue (Lucide's wrench). */
+  alert: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M12 8v4M12 16h.01",
+  /** Reporting an issue. */
   wrench:
     "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z",
-  /** An issue raised (Lucide's flag). */
+  /** An issue raised. */
   flag: "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528",
   /** A rating's star. */
-  star: "M12 3 L14.7 8.6 L20.8 9.4 L16.3 13.6 L17.4 19.7 L12 16.8 L6.6 19.7 L7.7 13.6 L3.2 9.4 L9.3 8.6 Z",
+  star: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z",
   /** Only the client and their technician see a photograph. */
-  lock: "M6.5 10.5 H17.5 A1.5 1.5 0 0 1 19 12 V19 A1.5 1.5 0 0 1 17.5 20.5 H6.5 A1.5 1.5 0 0 1 5 19 V12 A1.5 1.5 0 0 1 6.5 10.5 Z M8 10.5 V7.5 A4 4 0 0 1 16 7.5 V10.5",
-  /** The before and after slider's knob. */
-  swap: "M9 6 L4 12 L9 18 M15 6 L20 12 L15 18",
+  lock: "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-7a2 2 0 0 1 2 -2zM7 11V7a5 5 0 0 1 10 0v4",
   /** An invoice or a receipt. */
-  receipt: "M6 3 H18 V21 L15 19 L12 21 L9 19 L6 21 Z M9 8 H15 M9 12 H15",
-  /** A card payment. */
-  card: "M4.5 5 H19.5 A1.5 1.5 0 0 1 21 6.5 V17.5 A1.5 1.5 0 0 1 19.5 19 H4.5 A1.5 1.5 0 0 1 3 17.5 V6.5 A1.5 1.5 0 0 1 4.5 5 Z M3 10 H21",
-  /** A bank transfer. */
-  bank: "M3 9 H21 L12 3 Z M5 9 V18 M10 9 V18 M14 9 V18 M19 9 V18 M3 21 H21",
+  receipt:
+    "M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1zM8 11h8M8 7h8M9 7a4 4 0 0 1 0 8H8l3 2",
   /** Signing out. */
-  logout: "M14 4 H19 V20 H14 M10 8 L6 12 L10 16 M6 12 H16",
-  /** Trying again. */
-  refresh: "M20 11 A8 8 0 1 0 17.7 16.7 M20 4 V11 H13",
+  logout: "M16 17l5-5-5-5M21 12H9M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4",
   /** A hair system on its way. */
   truck:
-    "M3 6 H14 V16 H3 Z M14 10 H18 L21 13 V16 H14 M7 17 A2 2 0 1 0 7 21 A2 2 0 1 0 7 17 M17 17 A2 2 0 1 0 17 21 A2 2 0 1 0 17 17",
+    "M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M5 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
   /** The client's account. */
-  user: "M12 4 A4 4 0 0 1 12 12 A4 4 0 0 1 12 4 M4 21 C5.2 17 8.3 15 12 15 S18.8 17 20 21",
+  user: USER,
   /** A conversation with Care. */
-  chat: "M4 20 L5.3 16.1 A8 8 0 1 1 8 19 Z",
+  chat: BUBBLE,
+  /** Sharing a referral card. */
+  share: "M12 3v12M17 8l-5-5-5 5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+  /** No signal. */
+  offline:
+    "M12 20h.01M8.5 16.429a5 5 0 0 1 7 0M5 12.859a10 10 0 0 1 5.17-2.69M19 12.859a10 10 0 0 0-2.007-1.523M2 8.82a15 15 0 0 1 4.177-2.643M22 8.82a15 15 0 0 0-11.288-3.764M2 2l20 20",
 } as const;
 
 /** The stage drawings' two lines: the head's outline, and the hair and the thinning zone within it. */
