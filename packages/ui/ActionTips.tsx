@@ -1,7 +1,7 @@
 // The words of an action drawn as its icon (./icon-actions.ts), shown above it as the pointer rests on it, the keyboard
 // comes to it or a finger presses and holds it, and gone on leaving, on Escape, on a scroll, as the window changes size
 // or on the next touch. One that cannot act yet says what it waits for beneath its name: the line its aria-describedby
-// names (./Missing.tsx).
+// names (./Missing.tsx). A list drawn as its icon says the choice in force.
 // One label serves the whole app: it stands in the browser's top layer, so a drawer or a dialog never covers it. It
 // is drawn for the eye alone; the button's own words are its name for a screen reader.
 
@@ -28,6 +28,10 @@ function waitsFor(at: HTMLElement): string {
     .filter((line) => line !== "")
     .join(" ");
 }
+
+/** Whether it is a list in plain sight, which shows its choice itself. */
+const saysItself = (at: HTMLElement): boolean =>
+  at instanceof HTMLSelectElement && getComputedStyle(at).opacity !== "0";
 
 /**
  * Places the words above the action, or beneath it where the window has no room above or something to read or press
@@ -57,7 +61,7 @@ function labelOf(element: HTMLElement) {
     },
     show(at: HTMLElement) {
       const words = at.dataset.tip ?? "";
-      if (words === "" || at.matches(":disabled")) return;
+      if (words === "" || at.matches(":disabled") || saysItself(at)) return;
       const lines = [words, waitsFor(at)].filter((line) => line !== "");
       element.replaceChildren(
         ...lines.map((line) => Object.assign(document.createElement("span"), { textContent: line })),
@@ -140,10 +144,19 @@ function otherHandlers(label: Label, hide: () => void): Handler[] {
   const key = (event: Event) => {
     if ((event as KeyboardEvent).key === "Escape") hide();
   };
+  // Another choice made in a list whose words show: its new words, once the page has drawn them.
+  const change = (event: Event) => {
+    const at = tipped(event.target);
+    if (at === null || !label.showing(at)) return;
+    requestAnimationFrame(() => {
+      if (label.showing(at)) label.show(at);
+    });
+  };
   return [
     [document, "focusin", focus, false],
     [document, "focusout", hide, false],
     [document, "keydown", key, false],
+    [document, "change", change, false],
     [window, "scroll", hide, true],
     [window, "resize", hide, false],
   ];

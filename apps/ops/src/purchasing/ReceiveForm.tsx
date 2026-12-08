@@ -322,9 +322,11 @@ function useReceipt(props: ReceiveProps) {
       const checks = latest.body.receipt_checks;
       setFailure(namesOneGone(body, checks) && sendsAs(checks) ? { code: "checks_changed" } : refused);
     });
-  /** What a box was refused for is given: its words go. */
+  /** What a box was refused for is given: its words go, and any other box's stay. */
   const given = (box: string) => {
-    if (boxError(ERRORS, failure, box) !== null) setFailure(null);
+    if (failure === null || boxError(ERRORS, failure, box) === null) return;
+    const fields = failure.fields?.filter((each) => each !== box) ?? [];
+    setFailure(fields.length === 0 ? null : { ...failure, fields });
   };
   return { failure, busy, send, given };
 }

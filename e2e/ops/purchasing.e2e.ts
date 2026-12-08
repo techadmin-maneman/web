@@ -568,6 +568,25 @@ test("says an invoice is received already, in its own words", async ({ page }) =
   await expect(form.getByLabel(copy.receive.invoice)).toHaveValue("INV-88");
 });
 
+test("a tick takes away what its line was refused for, and leaves the invoice's words", async ({ page }) => {
+  const form = await receivingHair(page, ["colour", "density"], {
+    "POST /api/purchase-orders/{id}/receipts": fails(400, "invalid_request", [
+      "supplier_invoice",
+      "lines.0.qc_failed_points",
+    ]),
+  });
+  const failed = form.getByRole("group", { name: copy.receive.failedPoints });
+  await failed.getByRole("checkbox", { name: "Hair density" }).check();
+  await form.getByRole("button", { name: copy.receive.send }).click();
+  const invoice = form.getByRole("paragraph").filter({ hasText: copy.receive.errors.supplier_invoice });
+  const points = failed.getByRole("paragraph").filter({ hasText: copy.errors.qc_failed_points });
+  await expect(invoice).toBeVisible();
+  await expect(points).toBeVisible();
+  await failed.getByRole("checkbox").first().check();
+  await expect(points).toHaveCount(0);
+  await expect(invoice).toBeVisible();
+});
+
 // With every check switched off, the form asked for a point there was none to tick, and held the receipt for good.
 test("asks nothing of a hair system's failed pieces while ops check none of the points", async ({ page }) => {
   const form = await receivingHair(page, []);

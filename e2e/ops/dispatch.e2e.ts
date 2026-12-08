@@ -410,6 +410,7 @@ test("sends a landed step back to the technician with what to fix, and says so b
   await story.getByRole("button", { name: words.action }).click();
   const confirm = story.getByRole("button", { name: words.confirm });
   await expect(confirm).toBeDisabled();
+  await expect(story.getByText(words.needsReason)).toHaveCount(1);
   // Beside its Cancel, not over it.
   const cancel = await story.getByRole("button", { name: DISMISS.cancel }).boundingBox();
   expect(cancel?.y).toBe((await confirm.boundingBox())?.y);

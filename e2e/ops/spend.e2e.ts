@@ -210,3 +210,35 @@ test("keeps the entries to the page on a narrow screen, what has no column benea
   const search = await page.getByRole("searchbox").boundingBox();
   expect((await sort.boundingBox())?.y).toBe(search?.y);
 });
+
+// The order's icon said "As listed" over a table sorted from the keyboard, until the focus left it.
+test("the order's icon says the order in force as it is chosen", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await open(page);
+  const sort = page.getByLabel(tables.sortBy);
+  await page.getByRole("searchbox").focus();
+  while (!(await sort.evaluate((list) => list === document.activeElement))) await page.keyboard.press("Tab");
+  const tip = page.locator("[popover]");
+  await expect(tip).toHaveText(tables.asListed);
+  const byCity = tables.sortedAs(copy.columns.city, true);
+  await sort.selectOption({ label: byCity });
+  await expect(tip).toHaveText(byCity);
+  await expect(tip).toBeVisible();
+
+  // A phone's list shows its choice itself.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await sort.blur();
+  await sort.focus();
+  await expect(tip).toBeHidden();
+});
+
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 1024, height: 900 } });
+
+  test("the order's icon is a finger's square", async ({ page }) => {
+    await open(page);
+    const sort = await page.getByLabel(tables.sortBy).boundingBox();
+    expect(sort?.width).toBeGreaterThanOrEqual(44);
+    expect(sort?.height).toBeGreaterThanOrEqual(44);
+  });
+});
