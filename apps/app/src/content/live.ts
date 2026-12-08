@@ -48,7 +48,7 @@ export const live = {
   closing: "Wrapping up",
   /** The technician marked the client not home. */
   notHome: "Missed visit",
-  notHomeLine: "We’ll decide on the missed-visit charge. If you were home, you can dispute it here.",
+  notHomeLine: "We’ll decide on the missed-visit charge. If we charge you, you can dispute it.",
   /** Past its window with nobody arriving. */
   missed: "We’ll be in touch about this visit",
   done: "Visit done",

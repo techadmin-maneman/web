@@ -165,7 +165,7 @@ export const alerts = {
   phone: {
     title: "Alerts on this phone",
     on: "On",
-    off: "As they happen",
+    off: "Off",
     blocked: "Turned off in this browser’s settings",
     failed: "That didn’t turn on. Try again.",
     turnOn: "Turn on",

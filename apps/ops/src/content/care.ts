@@ -238,7 +238,7 @@ export const care = {
   },
   /** A chat from a number we don't know (docs/decisions/0138-strangers-in-the-inbox.md). */
   stranger: {
-    title: "A number we don’t know",
+    title: "Link this number to a client, or save it as someone new.",
     find: "Find a client by name or number",
     search: "Search",
     noneFound: "No client matches.",
@@ -353,7 +353,7 @@ export const care = {
     failure_reason: changed("That reason is no longer listed, or they wear no hair system now."),
     unavailable: "Replies can’t go from the console yet. Reply on the office WhatsApp.",
     /** WhatsApp lets our own words through only within 24 hours of the client's last message. */
-    window_closed: "Over 24 hours since their last message. Call them instead.",
+    window_closed: "No WhatsApp from them in 24 hours. Call them instead.",
     not_found: changed("Not found."),
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,

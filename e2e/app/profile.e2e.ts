@@ -127,8 +127,10 @@ test("an address can still be typed when the search gives nothing", async ({ pag
 
   // The stub answers this query with a 503, as a spent quota or an outage would.
   const search = page.getByRole("combobox", { name: appCopy.profile.form.building.label });
+  await expect(search).not.toHaveAttribute("aria-describedby");
   await search.fill("mm-stub:down");
   await expect(page.getByText(appCopy.profile.form.building.unavailable)).toBeVisible();
+  await expect(search).toHaveAccessibleDescription(appCopy.profile.form.building.unavailable);
   await expect(page.getByRole("option")).toHaveCount(0);
 
   // Whatever is in the box stands as words: no suggestion was chosen, so no pin.

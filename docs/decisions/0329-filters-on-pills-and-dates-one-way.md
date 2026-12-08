@@ -11,10 +11,10 @@ X8, X10 and X11; [0328](0328-a-notice-in-its-own-wash.md) took the first part). 
 filter chips ("Status: all"), switches a period with a segmented control, picks a period on one range pill and a file
 from an upload box; the console drew full select boxes, two browser date boxes, Activity's filters folded behind an
 icon and the browser's "Choose File · No file chosen". The same range was written three ways, noon three ways, a
-client's visits without the weekday every other list gives, a technician's Hours rows without the notes every other
-setting row keeps, and cards the redesign sets side by side one above the other. A notice stood above a panel on some
-pages and inside one on others, Quality's Start a recall was missing while no lot was in stock, and an empty client
-list drew the magnifier of a search that found nothing even when nothing was searched.
+client's visits without the weekday every other list gives, a technician's radius without whose it was, and cards the
+redesign sets side by side one above the other. A notice stood above a panel on some pages and inside one on others,
+Quality's Start a recall was missing while no lot was in stock, and an empty client list drew the magnifier of a search
+that found nothing even when nothing was searched.
 
 ## Decision
 
@@ -40,9 +40,8 @@ list drew the magnifier of a search that found nothing even when nothing was sea
    clock writes it; a client's visits lead with the weekday, "Sat 25 Sep" (`plainDay`), as Tasks, Dispatch and Today.
    The booking windows' "9 am–12 noon" is the label the API writes for the client app and the messages too, so it is
    left.
-6. **Rows say what they are.** A technician's Hours rows keep a note each, as Settings' rows: whose working day, whose
-   radius, and where the first drive is measured from (`OpenRow` takes a `note` as `EditableRow` does). The radius set
-   for everyone reads as its distance, its note saying whose it is.
+6. **A radius says whose it is.** On a technician's Hours it reads as its distance, its note saying whether it is their
+   own or everyone's.
 7. **An action that waits stays in view.** `DrawerButton`'s `waitsFor` keeps it where it stands, saying beside its name
    what it waits for: Quality's Start a recall, while no lot is in stock.
 8. **Side by side as drawn.** Cities' zones and city prices, and Areas' reach and launches, sit side by side on a desk

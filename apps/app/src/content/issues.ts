@@ -29,7 +29,7 @@ export const issues = {
     keptWhole(reference === null ? `Raised ${date}` : `${reference} · raised ${date}`),
   none: {
     title: "No issues raised",
-    line: "Anything off with your hair system, a visit or a payment.",
+    line: "Tell us if anything is off.",
   },
   kept: "Every issue and our replies stay here.",
   report: "Report an issue",

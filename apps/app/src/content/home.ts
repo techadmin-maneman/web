@@ -207,7 +207,7 @@ export const home = {
     expect: [
       "Your scalp measured and your colour matched.",
       "Choose your hair system, fitted there and then.",
-      "Go ahead and pay once fitted, or decide against it and pay nothing.",
+      "Decide before it’s fitted: go ahead and pay once fitted, or pay nothing.",
     ],
     /** Where the client approves and pays for the fit in the app before it starts (ADR 0358). */
     paidInApp: "Pay in the app before your fit",

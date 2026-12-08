@@ -88,7 +88,7 @@ export const refer = {
   /** The invite as the friend sees it, beneath the ways to send it. */
   sees: {
     title: "What your friend sees",
-    note: "Your name and message go with it.",
+    note: "Your name and message go with it, never on it.",
     change: "Change the picture",
   },
   offerTerms: "Offer terms",

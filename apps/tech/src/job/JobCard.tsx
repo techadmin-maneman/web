@@ -47,7 +47,7 @@ function fitLines(fit: HairProfile["fit"]): (Line | null)[] {
 }
 
 /**
- * The profile's rows as the prototype lists them: on a first fit what the consultation chose and the Norwood stage,
+ * The profile's rows in the prototype's order: on a first fit what the consultation chose and the Norwood stage,
  * then the fit; on any other visit the hair system, the fit, and their skin and allergies.
  */
 function profileLines({ fit, history }: HairProfile, firstFit: boolean): Line[] {

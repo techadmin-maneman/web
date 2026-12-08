@@ -28,7 +28,7 @@ export const campaignLinks = {
     source: "Where it goes",
     medium: "How",
     campaign: "Campaign",
-    campaignHint: "gurgaon-diwali-offer",
+    campaignHint: "gurgaon-diwali-offer or national-diwali-offer",
     city: "City",
     national: "National",
   },

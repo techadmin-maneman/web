@@ -64,7 +64,7 @@ export const supplyPlan = {
     note: (days: number, ranOn: string) =>
       keptWhole(`Run ${ranOn}. Expected use in each ${String(days)}-day period, the high case beneath.`),
     /** Every period of the latest run is over: the hourly job runs the next. */
-    stale: (ranOn: string) => keptWhole(`Last run ${ranOn}. The next runs within the hour.`),
+    stale: (ranOn: string) => keptWhole(`Out of date: last run ${ranOn}. The next runs within the hour.`),
     item: "Item",
     /** "up to 7" */
     high: (figure: string) => keptWhole(`up to ${figure}`),

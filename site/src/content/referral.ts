@@ -268,7 +268,7 @@ export const referral = {
       ] satisfies readonly { id: OpenWindows["plan"]; label: string }[],
       // The first fit's three hours do not fit in the evening's half-slots, so the one visit starts earlier. A laptop
       // says so before how it is paid; a phone says only how it is paid.
-      note: "Starts in the morning or the afternoon. Choose your hair system with your technician and have it fitted there and then.",
+      note: "Starts in the morning or the afternoon. Choose your hair system and have it fitted there and then.",
       /** How the one visit is paid: through a Razorpay link once fitted (ADR 0257), in words ADR 0269 settles. */
       oneVisitNote: "Paid through a Razorpay link once you’re fitted. Decide against it and you pay nothing.",
       /** The same, where the client approves and pays for the fit in the app before it starts (ADR 0358). */

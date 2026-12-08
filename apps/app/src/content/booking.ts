@@ -335,7 +335,7 @@ export const booking = {
   },
   failedToStart: "That didn’t go through. Try again.",
   /** The times a client may hold in an hour are spent. */
-  heldTooOften: "Too many times held this hour. Try again later, or message us on WhatsApp.",
+  heldTooOften: "You’ve held too many times this hour. Try again later, or message us on WhatsApp.",
   creditGone: "Your free service visit is already used, so this visit is charged.",
   close: "Close",
 } as const;

@@ -1,7 +1,9 @@
 {
   "_note": "The technician app's own lines in Hindi, which the prototype's catalog (design/tech-redesign/strings-hi.json) does not word: states and refusals the prototype does not draw, and the words of the new parts. Read after the catalog, in the same way (apps/tech/src/lang/hindi.ts). Names, codes, product names, Rs. amounts and am/pm stay in English. Draft: have a native Hindi speaker review before launch.",
   "strings": {
+    "Close only if no one has answered.": "तभी बंद करें जब किसी ने जवाब न दिया हो।",
     "Next": "अगला",
+    "Nothing to pay now.": "अभी कोई पेमेंट नहीं।",
     "Prepaid": "पेमेंट हो चुका",
     "prepaid": "पेमेंट हो चुका",
     "Navigate": "रास्ता देखें",
@@ -11,6 +13,7 @@
     "Jobs come the evening before": "जॉब एक शाम पहले मिलते हैं",
     "Jobs come this evening": "जॉब आज शाम मिलेंगे",
     "No label on it": "इस पर लेबल नहीं है",
+    "Shown on this client’s next job.": "इस क्लाइंट के अगले जॉब पर दिखेगा।",
     "That hair system can’t be fitted from your kit. Pick another.": "उस हेयर सिस्टम को आपकी किट से फ़िट नहीं किया जा सकता। दूसरा चुनें।",
     "Pick the hair system": "हेयर सिस्टम चुनें",
     "Scan the label instead": "इसके बजाय लेबल स्कैन करें",
@@ -197,7 +200,6 @@
     "Note for ops (optional)": "ऑप्स के लिए नोट (ज़रूरी नहीं)",
     "Nothing asked for.": "कुछ नहीं माँगा।",
     "Nothing booked needs consumables.": "बुक हुए किसी जॉब के लिए सामान नहीं चाहिए।",
-    "Nothing to pay now.": "अभी कोई पेमेंट नहीं।",
     "Nothing is fitted. The visit ends as a free consultation.": "कुछ फ़िट नहीं हुआ। विज़िट फ़्री कंसल्टेशन के तौर पर बंद होगी।",
     "Nothing more can be sent for it.": "इसके लिए अब और कुछ नहीं भेजा जा सकता।",
     "Nothing on sale yet.": "अभी बिक्री के लिए कुछ नहीं।",
@@ -208,7 +210,6 @@
     "Offline": "ऑफ़लाइन",
     "Old hair system removed": "पुराना हेयर सिस्टम उतारा",
     "Opening the camera…": "कैमरा खुल रहा है…",
-    "Close only if no one has answered.": "तभी बंद करें जब किसी ने जवाब न दिया हो।",
     "Ops cancelled this job.": "ऑप्स ने यह जॉब रद्द किया।",
     "Ops cancelled this visit.": "ऑप्स ने यह विज़िट रद्द की।",
     "Ops changed this job.": "ऑप्स ने यह जॉब बदल दिया।",

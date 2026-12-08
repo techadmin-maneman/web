@@ -375,7 +375,7 @@ export const dispatch = {
      */
     soon: (hours: number) => keptWhole(`Less than ${String(hours)} hours away. No charge to the client.`),
     /** A move of a visit the technician had checked in at, chosen after the drawer's warning. */
-    checkInCleared: "Check-in cleared.",
+    checkInCleared: "This clears the check-in.",
     /** A move onto a day ops blacked out goes only with a reason, kept with the move. */
     blackout: (date: string) => keptWhole(`${date} is a closed day. Give a reason.`),
     blackoutReason: "Reason",

@@ -84,7 +84,7 @@ export const guides: readonly Guide[] = [
       {
         heading: "Which suits you",
         paragraphs: [
-          "If there’s little hair left to move, or you’d rather avoid surgery, choose a hair system. If you have the hair to move and want nothing to keep up, a transplant may suit you better: ask a surgeon.",
+          "If there’s little hair left to move, or you’d rather avoid surgery, choose a hair system. If you have the hair to move and want no upkeep, a transplant may suit you better: ask a surgeon.",
           "At the free consultation, your technician looks at your hair, tells you what a hair system will and won’t do, and quotes before anything is fitted.",
         ],
       },
