@@ -44,7 +44,7 @@ export const MEASUREMENTS = {
 export type Measurement = keyof typeof MEASUREMENTS;
 
 /**
- * What a profile no longer records (docs/decisions/0384-the-questions-before-a-visit.md). An old version keeps its own,
+ * What a profile no longer records (docs/decisions/0385-the-questions-before-a-visit.md). An old version keeps its own,
  * for the client's export, until an erasure blanks it.
  */
 export const RETIRED_FIELDS = [

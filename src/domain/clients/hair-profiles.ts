@@ -1,6 +1,6 @@
 // A client's hair profile (docs/decisions/0106-a-clients-hair-profile.md; src/policy/hair-profile.ts): every version
 // of the fit spec and the history, the technician's and ops', and the client's own answers to the questions before a
-// visit (docs/decisions/0384-the-questions-before-a-visit.md), which fill in what the version before them left out.
+// visit (docs/decisions/0385-the-questions-before-a-visit.md), which fill in what the version before them left out.
 //
 // A version is the whole profile as it stood when it was recorded: the phone and the console each start from the
 // latest and send it back whole, so the latest version is the profile, and a replacement is ordered to it. None is

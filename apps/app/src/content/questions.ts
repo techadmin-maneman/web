@@ -1,4 +1,4 @@
-// The questions before a visit (docs/decisions/0384-the-questions-before-a-visit.md): Home's line to them and their page.
+// The questions before a visit (docs/decisions/0385-the-questions-before-a-visit.md): Home's line to them and their page.
 // The stages are named as the site's scale names them.
 
 import { keptWhole } from "@maneman/web-kit/kept-whole";

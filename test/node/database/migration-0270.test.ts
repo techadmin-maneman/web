@@ -1,5 +1,5 @@
 // Migration 0270: a hair profile's version from the client's own answers
-// (docs/decisions/0384-the-questions-before-a-visit.md), applied to a table that already holds versions. Every name and
+// (docs/decisions/0385-the-questions-before-a-visit.md), applied to a table that already holds versions. Every name and
 // number is made up.
 
 import type { DatabaseSync } from "node:sqlite";

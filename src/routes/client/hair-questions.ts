@@ -1,4 +1,4 @@
-// The questions before a visit, answered in the app (docs/decisions/0384-the-questions-before-a-visit.md): what is left
+// The questions before a visit, answered in the app (docs/decisions/0385-the-questions-before-a-visit.md): what is left
 // to ask is GET /api/me's `questions`. The answers are health information and go to the client's hair profile alone: no
 // log, audit entry or queue carries a word of them.
 

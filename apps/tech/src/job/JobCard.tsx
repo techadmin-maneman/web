@@ -91,7 +91,7 @@ function blockOf(job: Job): Block | null {
 
 /**
  * What the client answered before a consultation or a fit, for the technician to prepare
- * (docs/decisions/0384-the-questions-before-a-visit.md); null where they have not, or it has been recorded since.
+ * (docs/decisions/0385-the-questions-before-a-visit.md); null where they have not, or it has been recorded since.
  */
 function answersOf({ type, profile }: Job): Block | null {
   if (profile === null || (type !== "consultation" && type !== "first_fit")) return null;

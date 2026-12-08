@@ -1,5 +1,5 @@
 -- Migration number: 0270
--- contract: docs/decisions/0384-the-questions-before-a-visit.md
+-- contract: docs/decisions/0385-the-questions-before-a-visit.md
 -- hair_profiles takes a version from the client's own answers, neither a technician's nor staff's: the table made again
 -- with the looser CHECK. Nothing points at it, and the Worker already deployed reads and writes the same columns.
 -- backfill: each hair_profiles row once, with its two indexes: a few hundred rows at most.

@@ -1,4 +1,4 @@
-// The questions before a visit in the app (docs/decisions/0384-the-questions-before-a-visit.md): GET /api/me says which to
+// The questions before a visit in the app (docs/decisions/0385-the-questions-before-a-visit.md): GET /api/me says which to
 // ask, from the reminder hour the evening before, and only what we do not have; POST /api/me/hair-questions keeps the
 // answers as a version of the hair profile. Every name is made up.
 

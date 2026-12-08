@@ -1,5 +1,5 @@
 // The questions a client is asked before a consultation, a consultation and fit or a first fit, where we do not have the
-// answers (docs/decisions/0384-the-questions-before-a-visit.md): their hair loss stage, the remedies they have tried, and
+// answers (docs/decisions/0385-the-questions-before-a-visit.md): their hair loss stage, the remedies they have tried, and
 // their skin conditions and allergies. They are asked from the reminder hour the evening before until the visit's start.
 // What is left to ask, and the answers, are src/domain/clients/hair-profiles.ts's.
 
