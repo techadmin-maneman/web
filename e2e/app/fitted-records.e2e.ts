@@ -1,4 +1,3 @@
-import type { Locator, Page } from "@playwright/test";
 import { fullDate, fullMonth } from "../../packages/web-kit/dates.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { assertInContract } from "../contract.ts";
@@ -6,22 +5,9 @@ import { expect, expectUsage, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fittedClient } from "./fitted.ts";
 import { logIn } from "./signed-in.ts";
-import { tab } from "./fitted-fixtures.ts";
+import { opensTheFile, tab } from "./fitted-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
 import { PRICE } from "../prices.ts";
-
-/**
- * Taps a document and answers the name of the file the tab it opened was given. Headless Chromium has no PDF viewer,
- * so the tab saves the file rather than showing it; a phone shows it.
- */
-async function opensTheFile(page: Page, document: Locator): Promise<string> {
-  const opened = page.waitForEvent("popup");
-  await document.click();
-  const tab = await opened;
-  const saved = await tab.waitForEvent("download");
-  await tab.close();
-  return saved.suggestedFilename();
-}
 
 // The invoice appears beside the visit, and a free visit says so
 // rather than promising a document that will never come (ADR 0056).

@@ -255,6 +255,11 @@
   border-top: 0;
 }
 
+/* An invoice that did not open, said close beneath its row. */
+.invoiceRefusal {
+  margin: calc(var(--sp-8) - var(--local-home-gap)) 0 0;
+}
+
 /* Each line beneath the card, ruled from what is above it, so together they read as a list of things to do. */
 .prompt {
   padding-top: var(--sp-16);

@@ -35,6 +35,12 @@ describe("what the client app’s service worker answers", () => {
     expect(answerFor(get("/api/me/export.html"), ORIGIN)).toBeNull();
   });
 
+  it("leaves a document opened as a page to the network, never answered with the app", () => {
+    expect(answerFor(get("/api/documents/a", "navigate"), ORIGIN)).toBeNull();
+    expect(answerFor(get("/api/payments/a/receipt", "navigate"), ORIGIN)).toBeNull();
+    expect(answerFor(get("/api/me/export.html", "navigate"), ORIGIN)).toBeNull();
+  });
+
   it("never touches a write, or another host’s request", () => {
     expect(answerFor({ method: "POST", mode: "cors", url: `${ORIGIN}/api/holds` }, ORIGIN)).toBeNull();
     const checkout = { method: "GET", mode: "no-cors", url: "https://checkout.razorpay.com/v1/checkout.js" };
