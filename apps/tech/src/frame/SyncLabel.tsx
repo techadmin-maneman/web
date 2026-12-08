@@ -34,7 +34,7 @@ export function SyncLabel({ wraps = false }: { readonly wraps?: boolean }) {
   else if (unsent > 0) words = copy.sync.sending(unsent);
   return (
     <p className={classes(styles.sync, wraps && styles.wraps, stopped > 0 && styles.stopped)} role="status">
-      <Icon d={GLYPHS.cloud} size="sm" />
+      <Icon d={offline ? GLYPHS.cloudOff : GLYPHS.cloud} size="sm" />
       <span>{words}</span>
     </p>
   );

@@ -72,7 +72,7 @@ export function CameraStorageFull({ className }: { readonly className: string | 
 export function NoSignal() {
   return (
     <p className={light.noSignal} role="status">
-      <Icon d={GLYPHS.cloud} size="sm" />
+      <Icon d={GLYPHS.cloudOff} size="sm" />
       <span>{todayCopy.offline.bar}</span>
     </p>
   );

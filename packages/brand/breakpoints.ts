@@ -36,7 +36,7 @@ export const CONTAINER = {
   clientTabs: "(width < 44rem)",
   /** Under each, one more of a wide table's columns gives way, its value beneath another's (@maneman/ui/Table). */
   tableFirst: "(width < 54rem)",
-  tableSecond: "(width < 48rem)",
+  tableSecond: "(width < 50rem)",
   tableThird: "(width < 40rem)",
   /** Under it the site's header no longer holds the lockup, Sign in and the free consultation side by side. */
   siteHeader: "(max-width: 328px)",

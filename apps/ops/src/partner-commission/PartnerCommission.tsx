@@ -192,7 +192,7 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
         <td className={styles.figure}>
           {amountOf(statement.earned)}
           {statement.taken_back_amount > 0 && (
-            <CellDetail once={TAKEN_BACK} name={columns.takenBack}>
+            <CellDetail once={TAKEN_BACK} name={columns.takenBack.replace(" ", "\u00a0")}>
               {keptWhole(rupees(statement.taken_back_amount))}
             </CellDetail>
           )}

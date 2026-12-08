@@ -48,11 +48,15 @@ const onStep = (minute: number) => Math.round(minute / DAY_STEP) * DAY_STEP;
 /** The rows a drive's one line needs: a drive shorter than it is drawn this tall, upward from the visit it leads to. */
 const DRIVE_LINE = 4 * DAY_STEP;
 
+/** The rows a visit's two lines need, which the drive after it leaves it. */
+const VISIT_LINES = 8 * DAY_STEP;
+
 type Stretch = Omit<Cell, "first" | "atNow" | "nowWithin">;
 
 /**
  * The day in stretches, gap or block, each block clipped to the hours and to the end of the one before it. A drive
- * too short for its line reaches up into the free time above it, never over the block before.
+ * too short for its line reaches up into the free time above it; where that is too little, over the end of the visit
+ * before, beneath its words.
  */
 function stretchesOf(from: number, to: number, blocks: readonly DayBlock[]): Stretch[] {
   const stretches: Stretch[] = [];
@@ -60,8 +64,16 @@ function stretchesOf(from: number, to: number, blocks: readonly DayBlock[]): Str
   for (const block of [...blocks].sort((one, other) => one.start - other.start)) {
     const end = Math.min(to, onStep(block.start + block.minutes));
     const drawnFrom = block.look === "drive" ? Math.min(onStep(block.start), end - DRIVE_LINE) : onStep(block.start);
+    let before = stretches.at(-1);
+    if (block.look === "drive" && before !== undefined && before.block !== null && at < end) {
+      const upTo = Math.max(before.from + VISIT_LINES, end - DRIVE_LINE);
+      if (upTo < at) {
+        before = { ...before, to: upTo };
+        stretches[stretches.length - 1] = before;
+        at = upTo;
+      }
+    }
     const start = Math.max(at, drawnFrom);
-    const before = stretches.at(-1);
     if (end <= start) {
       // Wholly inside the block before: listed in its cell. One outside the hours drawn is the caller's to widen.
       if (before !== undefined && before.block !== null && block.look !== "drive" && start < to) {

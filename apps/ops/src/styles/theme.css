@@ -73,6 +73,7 @@
   --pick-on-muted: var(--ink-500);
   --choice-on: var(--console-dark-ink);
   --choice-on-text: var(--ink);
+  --choice-rule-top: var(--hairline) solid var(--console-dark-ink);
   --strip-off-ground: var(--console-dark-line-2);
   --strip-off-text: var(--console-dark-muted);
   --time-taken-ground: var(--console-dark-line-2);
@@ -148,6 +149,7 @@
     --pick-on-muted: var(--ink-500);
     --choice-on: var(--console-dark-ink);
     --choice-on-text: var(--ink);
+    --choice-rule-top: var(--hairline) solid var(--console-dark-ink);
     --strip-off-ground: var(--console-dark-line-2);
     --strip-off-text: var(--console-dark-muted);
     --time-taken-ground: var(--console-dark-line-2);

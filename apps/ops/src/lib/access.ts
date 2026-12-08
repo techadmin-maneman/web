@@ -1,7 +1,7 @@
 // Who is signed in, and what they may do. The API keeps the rules and says which calls go ahead for them; the console
 // leaves out the sections and the buttons that would be refused. Asked once per load of the console.
 
-import { useLoad } from "@maneman/ui/useLoad";
+import { dataChanged, useLoad } from "@maneman/ui/useLoad";
 import { useMemo } from "react";
 import { NATIONAL, type CallerAccess, type Place } from "@rules/policy/access.ts";
 import type { RouteNeed } from "@rules/policy/console-routes.ts";
@@ -24,12 +24,20 @@ export {
 
 let asked: Promise<Answer<Whoami>> | null = null;
 let answered: Whoami | null = null;
+/** Whether the last one asked for did not come. */
+let missed = false;
 
-/** The one answer for this load of the console; a failed one is asked again on the next page. */
+/**
+ * The one answer for this load of the console; a failed one is asked again on the next page, or on Try again, and once
+ * it comes everything on the page drawn without it is drawn with it.
+ */
 export function whoami(): Promise<Answer<Whoami>> {
   asked ??= api.whoami().then((answer) => {
-    if (answer.ok) answered = answer.body;
-    else asked = null;
+    if (answer.ok) {
+      answered = answer.body;
+      if (missed) dataChanged();
+    } else asked = null;
+    missed = !answer.ok;
     return answer;
   });
   return asked;

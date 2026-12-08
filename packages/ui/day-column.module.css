@@ -121,7 +121,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
-    padding: var(--sp-4) var(--sp-8);
+    /* None beneath, so a block as short as its two lines cuts neither. */
+    padding: var(--sp-4) var(--sp-8) 0;
     /* Over the cells after it, so a short visit's reach is its own; a block after it, on the same layer, is over it. */
     z-index: var(--z-raised);
   }
@@ -161,8 +162,8 @@
     white-space: nowrap;
   }
 
-  /* A drive's line stays inside its hatching, cut on a drive shorter than the line: its way there never takes a tap
-     from the visit on either side of it. */
+  /* A drive's line stays inside its hatching, cut where a short visit before it leaves it too little: its way there never
+     takes a tap from the visit on either side of it. */
   .drive .words {
     overflow: hidden;
     padding-block: 0;

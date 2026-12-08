@@ -29,6 +29,9 @@
   --small-pad: var(--sp-12);
   --field-height: calc(var(--sp-32) + var(--sp-2));
   --field-text: var(--fs-14);
+  --area-pad: var(--sp-8);
+  --area-text: var(--field-text);
+  --time-text: var(--control-text);
   --mobile-text: var(--field-text);
   --mobile-pad: var(--sp-8);
   --filled-edge: var(--hairline);

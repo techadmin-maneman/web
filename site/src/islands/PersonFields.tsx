@@ -80,6 +80,7 @@ export function MobileField({ id, value, bad, words, onInk = false, onInput }: F
         {words.mobile}
       </Label>
       <MobileInput
+        className={styles.mobile}
         onInk={onInk}
         prefix="+91"
         id={id}

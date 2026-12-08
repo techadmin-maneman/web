@@ -2,7 +2,6 @@
 // (docs/decisions/0246-closed-and-sent-back.md). Their phone opens the step again and shows the reason. No board
 // draws it.
 
-import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
@@ -50,8 +49,7 @@ export function SendBackForm({
         void send();
       }}
     >
-      {/* Send back waits for what to fix, and says so beneath the field until there is some. */}
-      <Field className={styles.field} label={copy.reason} hint={reason.trim() === "" ? copy.needsReason : undefined}>
+      <Field className={styles.field} label={copy.reason}>
         {(control) => (
           <TextArea
             {...control}
@@ -73,9 +71,9 @@ export function SendBackForm({
         >
           {busy ? copy.sending : copy.confirm}
         </SubmitButton>
-        <CancelButton onClick={onCancel} />
+        <CancelButton disabled={busy} onClick={onCancel} />
       </FormActions>
-      <Missing id="send-back-waits" what={reason.trim() === "" ? WAITING_FOR.reason : null} />
+      <Missing id="send-back-waits" what={reason.trim() === "" ? copy.needsReason : null} />
       {failed !== null && <Refusal className={styles.error} said={failed} />}
     </form>
   );
