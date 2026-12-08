@@ -279,7 +279,7 @@ function receiptBody(order: Order, lines: readonly LineDraft[], extras: Extras, 
 const namesOneGone = (body: ReturnType<typeof receiptBody>, checks: readonly Check[]): boolean =>
   body.lines.some((line) => line.qc_failed_points?.some((point) => !checks.some((check) => check.id === point)));
 
-const ERRORS = { ...copy.errors, ...copy.receive.errors };
+const ERRORS = copy.receive.errors;
 
 /** Whether everything typed can be sent: each figure one, and each failed piece saying what it failed. */
 const canSend = (order: Order, lines: readonly LineDraft[], extras: Extras, checks: readonly Check[]): boolean =>

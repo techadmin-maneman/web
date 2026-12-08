@@ -117,8 +117,8 @@ interface Extras {
 }
 
 /** As the table narrows: a technician's grade beneath their city, then their leave beneath their state. */
-const GRADE: GivesWay = "second";
-const LEAVE: GivesWay = "third";
+const GRADE: GivesWay = "first";
+const LEAVE: GivesWay = "second";
 
 /** The roster's columns, each sorting its own; Grade only for those who may read grades. */
 function columnsOf(figures: ReadonlyMap<string, TechnicianWork>, extras: Extras): readonly Column<Listed>[] {

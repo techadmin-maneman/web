@@ -27,7 +27,8 @@ describe("icons", () => {
   it("is the one set: no app or island keeps a glyph of its own", () => {
     const sources = ["apps/app/src", "apps/ops/src", "apps/tech/src", "site/src"].flatMap(filesUnder);
     const glyphs = sources.filter(
-      (path) => /\.(tsx?|astro)$/.test(path) && /"M-?[\d.]+[ ,]?-?[\d.]+ ?[a-zA-Z]/.test(readFileSync(path, "utf8")),
+      (path) =>
+        /\.(tsx?|astro)$/.test(path) && /["'`][Mm]-?[\d.]+[ ,]?-?[\d.]+[ ,a-zA-Z-]/.test(readFileSync(path, "utf8")),
     );
     expect(
       glyphs.filter(

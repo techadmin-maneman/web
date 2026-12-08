@@ -12,6 +12,30 @@ const priceOfOne = (price: string, sku: string) =>
 /** "Quantity (bottles)"; of pieces, "Quantity". */
 const inSku = (label: string, sku: string) => keptWhole(sku === "piece" ? label : `${label} (${pluralOf(sku)})`);
 
+/** What anything on the page is refused for. */
+const ERRORS = {
+  supplier_id: changed("That supplier is retired or gone."),
+  lines: "Each item once, at least its minimum.",
+  rate_micro_rupees: "Give the rupee rate for this currency.",
+  qc_failed_points: "Tick what they failed.",
+  order_state: changed("That order has moved on."),
+  same_approver: "You gave its first approval. Another Operations manager gives the second.",
+  custom_order: "A client’s custom order is on this order. Cancel the custom order, which refunds them.",
+  claim_state: changed("That claim has moved on."),
+  return_settled: changed("That piece is settled already."),
+  out_of_warranty: "Its warranty has ended. Write it off instead.",
+  credit_amount: "Give the credit.",
+  photo_id: "Add a photo of the piece.",
+  photo_invalid_file: "That photo couldn’t be read. Try another.",
+  busy: "Photos are paused. Try again later.",
+  not_found: changed("That order is gone."),
+  invalid_request: "Each line needs an item, a quantity of 1 or more and a price.",
+  not_permitted: NOT_PERMITTED,
+  offline: OFFLINE,
+  unconfirmed: UNCONFIRMED,
+  unknown: FAILED,
+};
+
 export const purchasing = {
   title: "Purchasing",
   orders: "Orders",
@@ -183,8 +207,9 @@ export const purchasing = {
     done: "Received. Print the labels on the Stock page.",
     close: "Close short",
     closed: "Closed short.",
-    /** What a receipt alone is refused for, or in words of its own. */
+    /** What a receipt is refused for, some of it in words of its own. */
     errors: {
+      ...ERRORS,
       lines: "At least one, and no more than was ordered.",
       lot_code: "Up to 40 characters.",
       expires_on: "Give a date.",
@@ -297,26 +322,5 @@ export const purchasing = {
     storing: "Storing the photo…",
     view: "Photo",
   },
-  errors: {
-    supplier_id: changed("That supplier is retired or gone."),
-    lines: "Each item once, at least its minimum.",
-    rate_micro_rupees: "Give the rupee rate for this currency.",
-    qc_failed_points: "Tick what they failed.",
-    order_state: changed("That order has moved on."),
-    same_approver: "You gave its first approval. Another Operations manager gives the second.",
-    custom_order: "A client’s custom order is on this order. Cancel the custom order, which refunds them.",
-    claim_state: changed("That claim has moved on."),
-    return_settled: changed("That piece is settled already."),
-    out_of_warranty: "Its warranty has ended. Write it off instead.",
-    credit_amount: "Give the credit.",
-    photo_id: "Add a photo of the piece.",
-    photo_invalid_file: "That photo couldn’t be read. Try another.",
-    busy: "Photos are paused. Try again later.",
-    not_found: changed("That order is gone."),
-    invalid_request: "Each line needs an item, a quantity of 1 or more and a price.",
-    not_permitted: NOT_PERMITTED,
-    offline: OFFLINE,
-    unconfirmed: UNCONFIRMED,
-    unknown: FAILED,
-  },
+  errors: ERRORS,
 };

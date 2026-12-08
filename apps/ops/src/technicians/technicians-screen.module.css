@@ -107,8 +107,8 @@
   }
 }
 
-/* On a narrow tablet, Grade and Leave gone: a name keeps "Trained to fit" on one line, and a figure its head. */
-@container table (width < 40rem) {
+/* On a tablet, Grade and Leave gone: a name keeps "Trained to fit" on one line, and a figure its head. */
+@container table (width < 48rem) {
   .table th:nth-child(1) {
     width: 28%;
   }
