@@ -62,7 +62,7 @@ function warningOf(job: BlockJob): string | null {
 /** When the visit starts: "10:30 am". */
 const timeOf = ({ block }: BlockJob) => indiaClock(block.starts_at);
 
-/** The visit's facts, a line each: its kind and length, its service, where, how it stands, who referred, the note. */
+/** The visit's facts, a line each: its kind and length, service, where, the drive, how it stands, who referred, note. */
 function rowsOf(block: BlockJob["block"]) {
   const copy = dispatch.drawer;
   const referredBy = block.person === null ? null : block.person.referred_by;
@@ -72,6 +72,7 @@ function rowsOf(block: BlockJob["block"]) {
       : { key: copy.rows.type, value: copy.type(dispatch.typeNames[block.type], minutesOf(block.slots)) },
     ...(block.service === null ? [] : [{ key: copy.rows.service, value: block.service }]),
     { key: copy.rows.area, value: block.sector === null ? <NoValue /> : copy.area(block.sector, block.pincode) },
+    ...(block.drive_minutes === null ? [] : [{ key: copy.rows.drive, value: copy.drive(block.drive_minutes) }]),
     { key: copy.rows.state, value: stateOf(block) },
     ...(referredBy === null ? [] : [{ key: copy.rows.referred, value: referredBy }]),
     ...(block.client_note === null ? [] : [{ key: copy.rows.note, value: block.client_note }]),

@@ -892,7 +892,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The technician's own jobs over a past week: time, length, kind and how each closed, nothing of the client */
+        /** The technician's own jobs over a past week: time, length, kind, drive and how each closed, nothing of the client */
         get: {
             parameters: {
                 query: {
@@ -6155,11 +6155,11 @@ export interface components {
                  */
                 finish_by: string;
             } | null;
-            /** @description The drive to it by our estimate: from the job before, or from the technician's home for the day's first. Null for a job closed, and for the day's first where the technician's home has no pin. */
+            /** @description The drive to it by our estimate: from the job before, or from the technician's home for the day's first. Null for the day's first where the technician's home has no pin, and on a day gone by. */
             drive_minutes: number | null;
             /** @description How far that drive goes by road, in km to one decimal, by our estimate from the two pins. Null where either end has no pin, as for drive_minutes, and while the job is locked. */
             drive_km: number | null;
-            /** @description When to leave for it, to start on time. Null for a job closed, and for the day's first where the technician's home has no pin. */
+            /** @description When to leave for it, to start on time. Null for a job closed, and where drive_minutes is. */
             leave_by: string | null;
         };
         TechnicianService: {
@@ -6726,6 +6726,8 @@ export interface components {
              */
             status: "scheduled" | "dispatched" | "in_progress" | "completed" | "cancelled" | "terminated";
             progress: components["schemas"]["TechnicianJobState"];
+            /** @description The drive to it by our estimate, as the day's list gives it. */
+            drive_minutes: number | null;
         };
         CheckIn: {
             passed: boolean;

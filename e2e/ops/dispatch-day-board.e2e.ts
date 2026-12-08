@@ -34,6 +34,33 @@ test("opens on the day, a row of hours a technician, and places a job in hand at
   await expect(page.getByRole("table", { name: copy.day.label("Fri 19 Sep") })).toHaveCount(0);
 });
 
+// The day said nothing of the drive to a visit, which the technician's app did.
+test("says the drive to each visit, in its drawer too, and none to one with no drive known", async ({ page }) => {
+  const [imran, ...others] = BOARD.technicians;
+  const [friday, ...week] = imran?.days ?? [];
+  const [rohit, vikram] = friday?.blocks ?? [];
+  if (imran === undefined || friday === undefined || rohit === undefined || vikram === undefined)
+    throw new Error("the board has no visits");
+  const blocks = [rohit, { ...vikram, drive_minutes: 24 }];
+  const board = { ...BOARD, technicians: [{ ...imran, days: [{ ...friday, blocks }, ...week] }, ...others] };
+  await answer(page, { [READ_BOARD]: json(board), [READ_ROOM]: json(ROOM) });
+  await page.goto("/dispatch");
+  const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
+  const drive = copy.day.drive(24);
+  await expect(day.getByRole("cell").filter({ hasText: "Vikram S." })).toContainText(drive);
+  await expect(day.getByText(drive)).toHaveCount(1);
+  expect(await axeViolations(page)).toEqual([]);
+
+  await day.getByRole("button", { name: "Vikram S.", exact: true }).click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByText(copy.drawer.rows.drive, { exact: true })).toBeVisible();
+  await expect(drawer.getByText(copy.drawer.drive(24), { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await day.getByRole("button", { name: "Rohit M.", exact: true }).click();
+  await expect(drawer.getByText(copy.drawer.rows.area, { exact: true })).toBeVisible();
+  await expect(drawer.getByText(copy.drawer.rows.drive, { exact: true })).toHaveCount(0);
+});
+
 // A visit late in the day was pinned to the board's right edge, over the afternoon, as a table keeps its buttons in view.
 test("keeps the day's last hours where they fall when the hours scroll", async ({ page }) => {
   const [imran, ...others] = BOARD.technicians;
@@ -76,7 +103,10 @@ test("draws a proposed move on the day it would go to, dashed, opening the visit
   };
   const board = {
     ...BOARD,
-    technicians: [{ ...imran, days: [{ ...friday, blocks: [{ ...rohit, proposal }, ...rest] }, ...week] }, ...others],
+    technicians: [
+      { ...imran, days: [{ ...friday, blocks: [{ ...rohit, proposal, drive_minutes: 24 }, ...rest] }, ...week] },
+      ...others,
+    ],
   };
   await answer(page, { [READ_BOARD]: json(board), [READ_ROOM]: json(ROOM) });
   await page.goto("/dispatch");
@@ -86,6 +116,9 @@ test("draws a proposed move on the day it would go to, dashed, opening the visit
   const row = ghost.locator("xpath=ancestor::tr");
   await expect(row).toContainText("Sandeep Yadav");
   await expect(row).toContainText(`4 pm · ${copy.chips.proposed}`);
+  // The drive is to the visit as booked, so it is said there alone.
+  await expect(row).not.toContainText(copy.day.drive(24));
+  await expect(day.getByText(copy.day.drive(24))).toHaveCount(1);
   expect(await axeViolations(page)).toEqual([]);
   await ghost.click();
   await expect(page.getByRole("dialog", { name: "Rohit Malhotra" })).toBeVisible();

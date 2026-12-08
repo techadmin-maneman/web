@@ -62,7 +62,13 @@ describe("the drive to each job", () => {
     expect(third).toEqual({ drive_minutes: 10, drive_km: null, leave_by: at("15:50") });
   });
 
-  it("is nothing for a job already closed, nor for the day's first from a home with no pin", () => {
+  it("stays with a job already closed, which is left for no more", () => {
+    const [first, second] = drivesTo([job("10:00", 20, "completed"), job("13:00", 45, "terminated")], north(0), RULES);
+    expect(first).toEqual({ drive_minutes: 20, drive_km: 20, leave_by: null });
+    expect(second).toEqual({ drive_minutes: 25, drive_km: 25, leave_by: null });
+  });
+
+  it("is nothing for the day's first from a home with no pin", () => {
     const [first, second] = drivesTo([job("10:00", 0, "completed"), job("13:00", 25)], null, RULES);
     expect(first).toBeNull();
     expect(second?.drive_minutes).toBe(25);

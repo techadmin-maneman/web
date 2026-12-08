@@ -1,5 +1,5 @@
 // Schedule's weeks before this one (apps/tech/src/schedule/past-week.ts): seven days at a time back from today, each
-// past job by its kind, how it closed and its length, opening nothing.
+// past job by its kind, how it closed and its length, with the drive before it, opening nothing.
 
 import { describe, expect, it } from "vitest";
 import type { PastJob } from "../../../apps/tech/src/api.ts";
@@ -16,6 +16,7 @@ const job = (over: Partial<PastJob>): PastJob => ({
   one_visit: false,
   status: "completed",
   progress: { started_at: null, outcome: null },
+  drive_minutes: null,
   ...over,
 });
 
@@ -43,5 +44,16 @@ describe("Schedule's past weeks", () => {
     });
     expect(plain(open)).toMatchObject({ start: 15 * 60, look: "done", meta: "Not closed · 1 h 30 min" });
     expect(done).not.toHaveProperty("to");
+  });
+
+  it("draws the drive before a past job, up to its start, and none where its drive is not known", () => {
+    const [drive, visit, next] = pastBlocksOf([
+      job({ drive_minutes: 24 }),
+      job({ id: "22222222-2222-4222-8222-222222222232", starts_at: "2026-11-18T09:30:00.000Z" }),
+    ]);
+    expect(drive).toMatchObject({ start: 10 * 60 + 36, minutes: 24, look: "drive" });
+    expect(drive).not.toHaveProperty("to");
+    expect(visit).toMatchObject({ start: 11 * 60, look: "done" });
+    expect(next).toMatchObject({ start: 15 * 60, look: "done" });
   });
 });

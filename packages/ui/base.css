@@ -59,6 +59,9 @@
     /* A consultation and fit in one visit's edge (./DayTimeline.tsx): unset, so it is a consultation's, unless the
        app's look gives the kind its own. */
     --visit-one-visit-edge: initial;
+    /* A visit's words that keep their colour where its time takes the warning's (./day-timeline.module.css): unset, so
+       they are the page's muted words. */
+    --visit-aside: initial;
     /* A person's initials (./Initials.tsx): a square in the serif on the shade, unless the app's look draws a circle
        in its own type and colours. Unset where they read another role, so each takes the value where it stands. */
     --initials-radius: 0;

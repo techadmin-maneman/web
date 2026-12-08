@@ -84,6 +84,7 @@ const job = (
   begun: null,
   proposal: null,
   draft: false,
+  drive_minutes: null,
 });
 
 /** One technician's row: their seven days, from the blocks given against the day each falls on. */

@@ -18,6 +18,7 @@ import { refuse } from "../../http/errors.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { listableDate, pastWeekFrom } from "../../policy/job-visibility.ts";
+import { driveRulesOf } from "../../domain/dispatch/day-drives.ts";
 import { pastWeek } from "../../domain/field/past-jobs.ts";
 import { inputsIn, rulesOfVisit } from "../../domain/cities/city-rules.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
@@ -97,15 +98,9 @@ export function registerTechJobReads(app: App): void {
     // Nothing before yesterday: paging back through every date read every past client's card.
     if (!listableDate(date, now)) return refuse(c, "invalid_request", ["date"]);
     const inputs = await opsInputs(c);
-    const rules = {
-      booking: inputs.bookingRules,
-      drive: inputs.driveEstimate,
-      times: inputs.driveTimes,
-      learning: inputs.driveLearning,
-    };
     const unlockHour = inputs.addressUnlockHour;
     const [jobs, sentBack, settled] = await Promise.all([
-      jobsOn({ db: c.env.DB, technicianId, date, now, unlockHour, rules }),
+      jobsOn({ db: c.env.DB, technicianId, date, now, unlockHour, rules: driveRulesOf(inputs) }),
       visitsToFix(c.env.DB, { technicianId, now, unlockHour }),
       daySettled(c.env.DB, { technicianId, date, now, nationalHour: inputs.reminderHour }),
     ]);
@@ -180,7 +175,8 @@ function registerPastWeek(app: App): void {
     const { technicianId } = technicianOf(c);
     const { from } = c.req.valid("query");
     if (!pastWeekFrom(from, c.var.deps.now())) return refuse(c, "invalid_request", ["from"]);
-    return c.json({ from, days: await pastWeek(c.env.DB, { technicianId, from }) }, 200);
+    const rules = driveRulesOf(await opsInputs(c));
+    return c.json({ from, days: await pastWeek(c.env.DB, { technicianId, from, rules }) }, 200);
   });
 }
 

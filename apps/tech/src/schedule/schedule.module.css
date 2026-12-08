@@ -118,6 +118,11 @@
   text-decoration: none;
 }
 
+/* A drive behind the technician, in the words of a job done. */
+.driveBehind {
+  color: var(--ui-text-muted);
+}
+
 /* The way there takes the whole hatched block, edge to edge, so a tap anywhere on the drive opens it. */
 .drive[href]::after {
   content: "";

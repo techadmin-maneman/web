@@ -202,6 +202,8 @@
   .cell.late.oneVisit {
     border-left-color: var(--ui-on-strong-warning);
     --ui-text-muted: var(--ui-on-strong-warning);
+    /* Its other words, as on the strong fill of one not late. */
+    --visit-aside: var(--ui-on-strong-soft);
   }
 
   /* A visit nobody is on: dashed, in the warning's tone. */

@@ -51,6 +51,7 @@ const block = (overrides: Partial<Block> = {}): Block => ({
   begun: null,
   proposal: null,
   draft: false,
+  drive_minutes: null,
   ...overrides,
 });
 

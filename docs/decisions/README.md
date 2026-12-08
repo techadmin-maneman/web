@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0384. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0385. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -194,6 +194,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0349](0349-stock-movements-from-a-file.md) Stock movements from a file
 - [0372](0372-skus-and-supplier-gst.md) Consumables are bought and sent in SKUs, and supplier bills carry GST
 - [0378](0378-tools-and-kits.md) Technicians' tools, their kits, and what they ask for
+- [0384](0384-drives-on-past-days-and-the-console.md) The drive to a visit shows on past days, and on the console
 
 ### Money and Books
 
@@ -715,7 +716,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0295](0295-the-consoles-first-load.md) | The console's first load is held to 175 KB | 2026-11-23 | accepted |  |
 | [0296](0296-no-empty-reference-photograph.md) | A guided task draws no reference photograph until it has one | 2026-11-23 | accepted |  |
 | [0297](0297-drafts-off-a-day-that-no-longer-fits.md) | A draft its day no longer fits is moved, and two cities are checked a run | 2026-11-23 | accepted |  |
-| [0298](0298-past-weeks-on-schedule.md) | Schedule goes back to past weeks, and never past this one | 2026-11-23 | accepted |  |
+| [0298](0298-past-weeks-on-schedule.md) | Schedule goes back to past weeks, and never past this one | 2026-11-23 | accepted | [0384](0384-drives-on-past-days-and-the-console.md) |
 | [0299](0299-fit-today.md) | Fit today: a consultation becomes the fit at the door | 2026-11-23 | accepted |  |
 | [0300](0300-payment-links-on-whatsapp.md) | Payment links on WhatsApp, through our own address | 2026-11-23 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md), [0359](0359-reminder-and-nudges.md) |
 | [0301](0301-the-console-look-to-the-22-november-redesign.md) | The console's look, to the 22 November redesign | 2026-11-23 | accepted | [0304](0304-the-work-screens-to-the-22-november-redesign.md) |
@@ -800,3 +801,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0381](0381-a-photo-sent-in-the-chat.md) | A photo sent in the chat | 2026-12-08 | accepted, on the owner's ruling of 8 December 2026 |  |
 | [0382](0382-every-icon-lucides.md) | Every icon Lucide's | 2026-12-07 | accepted, on the owner's ruling of 7 December 2026, from a board of each icon beside Lucide's |  |
 | [0383](0383-an-address-with-no-place-on-the-map.md) | An address with no place on the map | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |
+| [0384](0384-drives-on-past-days-and-the-console.md) | The drive to a visit shows on past days, and on the console | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |

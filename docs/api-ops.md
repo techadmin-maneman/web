@@ -59292,6 +59292,17 @@ Request body:
     "draft": {
       "type": "boolean",
       "description": "Whether its technician is still a draft, which the evening's re-plan may change; fixed the evening before (ADR 0290)."
+    },
+    "drive_minutes": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The drive to it by our estimate, as its technician's app gives it: from their visit before, or from home for the day's first. Null for the day's first where the technician's home has no pin, or they are outside the caller's cities."
     }
   },
   "required": [
@@ -59314,7 +59325,8 @@ Request body:
     "untold",
     "proposal",
     "begun",
-    "draft"
+    "draft",
+    "drive_minutes"
   ],
   "additionalProperties": false
 }
