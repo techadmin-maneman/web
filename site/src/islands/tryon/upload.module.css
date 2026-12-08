@@ -60,6 +60,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: calc(var(--sp-8) + var(--sp-2));
+
+  /* Close enough for the two to share a row at 412 px, as wide as most Android phones. */
+  --action-pad: var(--sp-28);
 }
 
 /* Of one width where they share a row, room allowing. */
