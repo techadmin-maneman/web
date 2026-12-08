@@ -15,7 +15,7 @@ const copy = home.customOrder;
 
 type Order = CustomOrder;
 
-function Line({ order }: { order: Order }) {
+function Line({ order, fitBooked }: { order: Order; fitBooked: boolean }) {
   switch (order.status) {
     case "awaiting_payment":
       return (
@@ -38,18 +38,19 @@ function Line({ order }: { order: Order }) {
         </p>
       );
     case "arrived":
-      return <p className={styles.promptLine}>{copy.arrived}</p>;
+      return <p className={styles.promptLine}>{fitBooked ? copy.arrived : `${copy.arrived} ${copy.toBook}`}</p>;
   }
 }
 
-export function CustomOrderCard() {
+/** `fitBooked`: the visit it is fitted at is booked, so we are not to message them to book it. */
+export function CustomOrderCard({ fitBooked }: { readonly fitBooked: boolean }) {
   const [loaded] = useLoad(api.customOrders);
   if (loaded.state !== "loaded") return null;
   return (
     <>
       {loaded.value.orders.map((order) => (
         <div className={styles.prompt} key={order.number}>
-          <Line order={order} />
+          <Line order={order} fitBooked={fitBooked} />
         </div>
       ))}
     </>

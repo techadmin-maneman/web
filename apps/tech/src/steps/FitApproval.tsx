@@ -142,10 +142,13 @@ function Way({ onClick, children }: { onClick: () => void; children: ReactNode }
 }
 
 /** Where it stands, said as it changes: one region whose words change, so "Paid. Start the fit." is heard. */
-function StandingWords({ standing, unsent }: { standing: FitStanding; unsent: string | null }) {
+function StandingWords(props: { jobId: string; standing: FitStanding; unsent: string | null }) {
+  const { jobId, standing, unsent } = props;
   return (
     <div className={styles.status} role="status">
-      {standing === "asked" && <AskWaiting title={copy.waiting} line={copy.waitingLine} unsent={unsent} />}
+      {standing === "asked" && (
+        <AskWaiting jobId={jobId} title={copy.waiting} line={copy.waitingLine} unsent={unsent} />
+      )}
       {(standing === "paid" || standing === "free") && (
         <p className={styles.done}>{standing === "paid" ? copy.paid : copy.free}</p>
       )}
@@ -186,7 +189,7 @@ export function FitApproval(props: {
   const paidFor = job.products.find((one) => one.tier === job.fit_approval?.product)?.name ?? oneVisit.chosenProduct;
   return (
     <div className={styles.content}>
-      <StandingWords standing={standing} unsent={unsent} />
+      <StandingWords jobId={job.id} standing={standing} unsent={unsent} />
       {standing === "not_this_one" && <ProblemCard live className={styles.flag} title={copy.notThisOne} />}
       {standing === "other_paid" && <ProblemCard live className={styles.flag} title={copy.paidFor(paidFor)} />}
       <div className={styles.ways}>

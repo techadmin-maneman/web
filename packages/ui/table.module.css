@@ -115,8 +115,9 @@
     content: "";
   }
 
-  /* A drawer opened from a row stands inside its cell, so none of this reaches into a dialog. */
-  .table tbody td :is(a, button, input, select, textarea, label, summary):not(dialog *) {
+  /* A drawer opened from a row stands inside its cell, so none of this reaches into a dialog. A part that places its
+     own box, as a tick's does, keeps its place: no selector here outweighs it. */
+  :where(.table tbody td :is(a, button, input, select, textarea, label, summary):not(dialog *)) {
     position: relative;
     z-index: var(--z-raised);
   }

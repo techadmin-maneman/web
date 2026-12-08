@@ -84,7 +84,7 @@ export const dispatch = {
       started: (client: string | null) => keptWhole(client === null ? "Started" : `Started at ${client}`),
       closed: (client: string | null) => keptWhole(client === null ? "Done" : `Done at ${client}`),
     },
-    /** A start the job in hand could take, which places it there: "11:30 am", read as "Place at 11:30 am with Imran". */
+    /** A start the job in hand could take, which places it there: "Place at 11:30 am with Imran". */
     placeLabel: (time: string, technician: string) => keptWhole(`Place at ${time} with ${technician}`),
     /** Beneath a technician's name: where they work, their visits and the hours booked, "Sec 40–65 · 4 visits · 6 h booked". */
     rowMeta: (zone: string | null, visits: number, minutes: number) =>

@@ -74,6 +74,7 @@ const VISIT = {
     .openapi({ description: "A consultation and fit in one visit, its own kind on the board (ADR 0105)." }),
   badge: z.enum(PAYMENT_BADGES).openapi({ description: "Never an amount: prepaid, credit, or free." }),
   slots: z.number().openapi({ description: "Consultation 1, service 1, replacement 1.5, first fit 2." }),
+  minutes: z.number().openapi({ description: "How long it is booked for." }),
   client_note: z
     .union([z.string(), z.null()])
     .openapi({ description: "The client's note to the technician, as they last wrote it; null for none." }),

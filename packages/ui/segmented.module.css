@@ -11,6 +11,7 @@
     gap: var(--sp-2);
     padding: var(--sp-2);
     border: var(--hairline) solid var(--segmented-edge);
+    border-radius: var(--ui-radius-box);
     background: var(--segmented-track);
   }
 
@@ -24,6 +25,7 @@
     min-height: calc(var(--control-height) - 2 * var(--sp-2) - var(--segmented-edge-room));
     padding: 0 var(--segmented-pad);
     border: var(--hairline) solid transparent;
+    border-radius: calc(var(--ui-radius-box) - var(--sp-2));
     background: none;
     font: inherit;
     font-size: var(--fs-14);

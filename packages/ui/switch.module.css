@@ -13,6 +13,7 @@
     height: var(--sp-24);
     padding: var(--sp-2);
     border: var(--hairline) solid var(--ui-line-control);
+    border-radius: var(--ui-radius-box);
     background: var(--ui-box);
     cursor: pointer;
   }
@@ -28,6 +29,7 @@
   .knob {
     width: var(--sp-20);
     height: var(--sp-20);
+    border-radius: calc(var(--ui-radius-box) - var(--sp-2));
     background: var(--ui-line-control);
   }
 

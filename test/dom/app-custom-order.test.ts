@@ -25,13 +25,13 @@ const order = (over: Record<string, unknown>) => ({
   ...over,
 });
 
-async function show(answer: Response) {
+async function show(answer: Response, fitBooked = false) {
   vi.stubGlobal(
     "fetch",
     contractChecked("client", () => Promise.resolve(answer)),
   );
   act(() => {
-    root.render(createElement(CustomOrderCard));
+    root.render(createElement(CustomOrderCard, { fitBooked }));
   });
   await answered();
 }
@@ -69,7 +69,12 @@ describe("a custom order on Home", () => {
     expect(page.textContent).toContain(copy.paid);
     expect(page.textContent).toContain("Your hair system is being made, due by");
     expect(page.textContent).toContain(copy.ordered(null));
-    expect(page.textContent).toContain(copy.arrived);
+    expect(page.textContent).toContain(`${copy.arrived} ${copy.toBook}`);
+  });
+
+  it("does not say we’ll message to book the fitting once it is booked", async () => {
+    await show(Response.json({ orders: [order({ status: "arrived" })] }), true);
+    expect(page.textContent).toBe(copy.arrived);
   });
 
   it("shows nothing where its orders cannot be read", async () => {

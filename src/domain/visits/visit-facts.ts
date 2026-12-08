@@ -1,8 +1,15 @@
-// What more than one reader asks of a visit, as SQL fragments over an expression for the visit's ID.
+// What more than one reader asks of a visit, as SQL fragments.
 
 /**
- * A credit paid for the visit. The ledger is the record: booking on a credit writes its redeem row in the batch that
+ * A credit paid for the visit of this ID. The ledger is the record: booking on a credit writes its redeem row in the batch that
  * writes the visit, so a hold's own flag is never asked.
  */
 export const creditSpentOn = (visit: string): string =>
   `EXISTS (SELECT 1 FROM credit_ledger spent WHERE spent.kind = 'redeem' AND spent.source_id = ${visit})`;
+
+/**
+ * Where a drive to a visit is measured to, as two columns over its address `d` and its pincode's row `sp`: the address's
+ * place on the map, else its pincode's centre. Booking leaves time for that drive, so every screen says the same one.
+ */
+export const drivenTo = (lat = "lat", lng = "lng"): string =>
+  `COALESCE(d.lat, sp.centre_lat) AS ${lat}, COALESCE(d.lng, sp.centre_lng) AS ${lng}`;

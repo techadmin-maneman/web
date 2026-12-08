@@ -35203,6 +35203,8 @@ export interface components {
                 badge: "prepaid" | "credit" | "free" | "at_visit";
                 /** @description Consultation 1, service 1, replacement 1.5, first fit 2. */
                 slots: number;
+                /** @description How long it is booked for. */
+                minutes: number;
                 /** @description The client's note to the technician, as they last wrote it; null for none. */
                 client_note: string | null;
                 /** Format: date-time */
@@ -35260,6 +35262,8 @@ export interface components {
             badge: "prepaid" | "credit" | "free" | "at_visit";
             /** @description Consultation 1, service 1, replacement 1.5, first fit 2. */
             slots: number;
+            /** @description How long it is booked for. */
+            minutes: number;
             /** @description The client's note to the technician, as they last wrote it; null for none. */
             client_note: string | null;
             /** Format: date-time */
@@ -35377,7 +35381,7 @@ export interface components {
                     starts_at: string;
                     /**
                      * Format: date-time
-                     * @description When the visit's time on the board ends.
+                     * @description When the visit is booked to end.
                      */
                     ends_at: string;
                     /** @enum {string} */

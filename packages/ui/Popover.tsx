@@ -27,6 +27,7 @@ export function Popover({
   side = "below",
   icon,
   count,
+  busy = false,
   className,
   children,
 }: {
@@ -51,6 +52,8 @@ export function Popover({
   readonly icon?: string | undefined;
   /** How many are new, beside a box's words; none is drawn at nought. */
   readonly count?: number | undefined;
+  /** Working on what was last chosen in it: drawn dimmed, said to a screen reader, and a press does nothing. */
+  readonly busy?: boolean;
   readonly className?: string | undefined;
   readonly children: (close: () => void) => ReactNode;
 }) {
@@ -88,22 +91,15 @@ export function Popover({
         aria-label={label}
         aria-expanded={open}
         aria-controls={id}
+        aria-busy={busy ? true : undefined}
         onClick={() => {
-          setOpen((now) => !now);
+          if (!busy) setOpen((now) => !now);
         }}
       >
-        {look === "field" ? (
-          <>
-            {icon !== undefined && <Icon d={icon} size="xs" />}
-            <span className={styles.chosen}>{button}</span>
-            <Icon d={ICONS.selectArrow} size="xs" />
-          </>
-        ) : (
-          <>
-            {button}
-            {count !== undefined && count > 0 && <span className={styles.count}>{count}</span>}
-          </>
-        )}
+        {look === "field" && icon !== undefined && <Icon d={icon} size="xs" />}
+        {look === "field" ? <span className={styles.chosen}>{button}</span> : button}
+        {look === "field" && <Icon d={ICONS.selectArrow} size="xs" />}
+        {look !== "field" && count !== undefined && count > 0 && <span className={styles.count}>{count}</span>}
       </button>
       <div id={id} className={classes(styles.panel, styles[align], side === "above" && styles.above)} hidden={!open}>
         {open && children(close)}

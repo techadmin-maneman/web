@@ -2,13 +2,16 @@
 // picture of who was free when. The board now opens on the day: each technician's visits across the hours, a visit
 // opening its drawer, and, with a job in hand, each start it could take there a button that places it.
 
+import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { answer, BOARD, json, ROOM } from "./fixtures.ts";
+import { answer, BOARD, json, type OpsReply, ROOM } from "./fixtures.ts";
 import { press, READ_BOARD, READ_ROOM } from "./dispatch-fixtures.ts";
 import { axeViolations } from "../a11y.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
 const copy = opsCopy.dispatch;
+
+type Block = OpsReply<"/api/dispatch">["technicians"][number]["days"][number]["blocks"][number];
 
 test("opens on the day, a row of hours a technician, and places a job in hand at the start chosen", async ({
   page,
@@ -23,7 +26,9 @@ test("opens on the day, a row of hours a technician, and places a job in hand at
 
   await day.getByRole("button", { name: "Rohit M.", exact: true }).click();
   await press(page, "Move visit");
-  const place = day.getByRole("button", { name: `4 pm · ${copy.day.placeLabel("4 pm", "Sandeep Yadav")}` });
+  const place = day.getByRole("button", { name: copy.day.placeLabel("4 pm", "Sandeep Yadav") });
+  // The hour is said once, over the day.
+  await expect(day.getByText("4 pm", { exact: true })).toHaveCount(1);
   await place.click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByLabel(copy.move.start)).toHaveValue("2025-09-19T10:30:00.000Z");
@@ -61,6 +66,71 @@ test("says the drive to each visit, in its drawer too, and none to one with no d
   await expect(drawer.getByText(copy.drawer.rows.drive, { exact: true })).toHaveCount(0);
 });
 
+/** Imran's Friday holding what is made of two visits, opened on Dispatch's day at a desk. */
+async function openFriday(page: Page, made: (rohit: Block, vikram: Block) => Block[]) {
+  const [imran, ...others] = BOARD.technicians;
+  const [friday, ...week] = imran?.days ?? [];
+  const [rohit, vikram] = friday?.blocks ?? [];
+  if (imran === undefined || friday === undefined || rohit === undefined || vikram === undefined)
+    throw new Error("the board has no visits");
+  const days = [{ ...friday, blocks: made(rohit, vikram) }, ...week];
+  const board = { ...BOARD, technicians: [{ ...imran, days }, ...others] };
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await answer(page, { [READ_BOARD]: json(board), [READ_ROOM]: json(ROOM) });
+  await page.goto("/dispatch");
+  return page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
+}
+
+const minutesAfter = (iso: string, minutes: number) => new Date(Date.parse(iso) + minutes * 60_000).toISOString();
+
+// The day drew a drive as words alone, so a technician's time on the road read as free.
+test("hatches the drive before its visit, and calls out one longer than the gap", async ({ page }) => {
+  // The first is an hour's, though the board sizes it as a slot, an hour and a half; the next is ten minutes after it.
+  const day = await openFriday(page, (rohit, vikram) => [
+    { ...rohit, minutes: 60, drive_minutes: 30 },
+    { ...vikram, drive_minutes: 24, starts_at: minutesAfter(rohit.starts_at, 70) },
+  ]);
+  const first = day.getByRole("cell").filter({ hasText: "Rohit M." });
+  await expect(first).toContainText(copy.day.drive(30));
+  await expect(day.getByRole("cell").filter({ hasText: "Vikram S." })).toContainText(copy.routes.tight(24, 10));
+  // One hatch: the half hour up to the first visit, and none over it, though the next has too short a gap before it.
+  const hatch = day.locator('[data-line="drive"] > rect');
+  await expect(hatch).toHaveCount(1);
+  const drive = await hatch.boundingBox();
+  const visit = await first.boundingBox();
+  const halfHour = await day.getByRole("columnheader").nth(1).boundingBox();
+  if (drive === null || visit === null || halfHour === null) throw new Error("the day is not drawn");
+  expect(Math.abs(drive.x + drive.width - visit.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(drive.width - halfHour.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(visit.width - 2 * halfHour.width)).toBeLessThanOrEqual(1);
+  await expect(page.getByText(copy.drawer.rows.drive, { exact: true })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("says only the drive where it fits the gap, or the visit before is over", async ({ page }) => {
+  const said = async (made: (rohit: Block, vikram: Block) => Block[]) => {
+    const day = await openFriday(page, made);
+    const next = day.getByRole("cell").filter({ hasText: "Vikram S." });
+    await expect(next.getByText(copy.day.drive(24), { exact: true })).toBeVisible();
+  };
+  await said((rohit, vikram) => [
+    { ...rohit, minutes: 60 },
+    { ...vikram, drive_minutes: 24, starts_at: minutesAfter(rohit.starts_at, 90) },
+  ]);
+  await said((rohit, vikram) => [
+    { ...rohit, status: "terminated" },
+    { ...vikram, drive_minutes: 24, starts_at: minutesAfter(rohit.starts_at, 45) },
+  ]);
+});
+
+test("begins the day where its first drive does, and never before midnight", async ({ page }) => {
+  const opensAt = (hour: string) => expect(page.getByRole("table").getByRole("columnheader").first()).toHaveText(hour);
+  await openFriday(page, (rohit) => [{ ...rohit, drive_minutes: 120 }]);
+  await opensAt("7 am");
+  await openFriday(page, (rohit) => [{ ...rohit, drive_minutes: 700 }]);
+  await opensAt("12 am");
+});
+
 // A visit late in the day was pinned to the board's right edge, over the afternoon, as a table keeps its buttons in view.
 test("keeps the day's last hours where they fall when the hours scroll", async ({ page }) => {
   const [imran, ...others] = BOARD.technicians;
@@ -82,7 +152,7 @@ test("keeps the day's last hours where they fall when the hours scroll", async (
   const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
   await expect(day.getByRole("rowheader")).toHaveCount(BOARD.technicians.length);
   const last = day.getByRole("columnheader").last();
-  expect(await last.evaluate((head) => getComputedStyle(head).position)).not.toBe("sticky");
+  expect(await last.evaluate((head) => getComputedStyle(head).right)).toBe("auto");
 });
 
 // A proposed move left no mark on the day it would take the visit to.
@@ -143,8 +213,6 @@ test("pins the visits nobody is on at the top, and assigns one to a technician f
   await free.getByRole("button", { name: /^Assign / }).click();
   await expect(page.getByRole("dialog").getByLabel(copy.move.start)).toHaveValue(today.starts_at);
 });
-
-type Block = (typeof BOARD.technicians)[number]["days"][number]["blocks"][number];
 
 /** Friday with a first fit to come, a consultation and fit late, and a first fit late, each on its own row. */
 const FITS = {

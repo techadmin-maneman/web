@@ -93,6 +93,19 @@ describe("GET /api/dispatch/day", () => {
     expect(imran?.legs).toEqual([{ from: A, to: B, minutes: 25, km: 12.3, gap_minutes: 90, fits: true }]);
   });
 
+  it("counts the gap from when a visit is booked to end, though an hour's takes a slot on the board", async () => {
+    await env.DB.prepare("UPDATE appointments SET type = 'consultation', window_end = ?2 WHERE id = ?1")
+      .bind(A, "2026-09-22T04:30:00.000Z")
+      .run();
+    await pin(ROHIT, { lat: 28.4611, lng: 77.0311 });
+    await pin(VIKRAM, { lat: 28.4112, lng: 77.0443 });
+
+    const body = await (await dayOf(opsWith(drivingFor(100)))).json<DayBody>();
+    expect(body.technicians[0]?.legs).toEqual([
+      expect.objectContaining({ from: A, to: B, minutes: 100, gap_minutes: 120, fits: true }),
+    ]);
+  });
+
   it("says a drive does not fit when it is longer than the gap", async () => {
     await pin(ROHIT, { lat: 28.4601, lng: 77.0301 });
     await pin(VIKRAM, { lat: 28.4102, lng: 77.0433 });

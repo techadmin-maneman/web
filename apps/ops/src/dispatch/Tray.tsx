@@ -4,7 +4,6 @@
 // holds a job: an empty tray is not drawn.
 
 import { Tile } from "@maneman/ui/Tile";
-import { capsLook } from "@maneman/ui/Caps";
 import { shortDate } from "@maneman/web-kit/dates";
 import type { BookingWindow, Unassigned } from "../api.ts";
 import { dispatch } from "../content.ts";
@@ -33,9 +32,7 @@ function TrayLines({ each }: { each: Unassigned }) {
     <>
       <span className={styles.trayTop}>
         <span>{each.person?.name ?? nameOf({ kind: "unassigned", job: each })}</span>
-        <span className={capsLook(styles.trayType)}>
-          {each.type === null ? <NoValue /> : dispatch.typeNames[each.type]}
-        </span>
+        <span className={styles.trayType}>{each.type === null ? <NoValue /> : dispatch.typeNames[each.type]}</span>
       </span>
       <span className={styles.trayLine}>{askedWord(each)}</span>
       {offered !== null && (
@@ -79,7 +76,7 @@ export function Tray({ unassigned, onOpen }: Props) {
   return (
     <aside className={styles.tray} aria-labelledby="unassigned">
       <div className={styles.trayHead}>
-        <h2 className={capsLook(styles.trayTitle)} id="unassigned">
+        <h2 className={styles.trayTitle} id="unassigned">
           {dispatch.tray.title}
         </h2>
         <span className={styles.count}>{unassigned.length}</span>

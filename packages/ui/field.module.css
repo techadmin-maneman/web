@@ -302,13 +302,13 @@
     pointer-events: none;
   }
 
-  .tick:has(.tickInput:checked) {
+  .tick:has(.tickInput:is(:checked, :indeterminate)) {
     border-color: var(--ui-strong);
     background: var(--ui-strong);
     color: var(--ui-on-strong);
   }
 
-  .tick:has(.tickInput:checked) .tickMark {
+  .tick:has(.tickInput:is(:checked, :indeterminate)) .tickMark {
     visibility: visible;
   }
 

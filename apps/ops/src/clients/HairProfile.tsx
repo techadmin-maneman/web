@@ -45,9 +45,8 @@ const WORDS = { ...EDITING, save: copy.save };
 
 /** The fit spec under the design's headings, in the order the technician's phone takes it. */
 const FIT_GROUPS = [
-  { name: "head", rows: ["norwood_stage"] },
+  { name: "hair", rows: ["norwood_stage", "colour", "grey_percent", "density_percent"] },
   { name: "base", rows: ["base_width_in", "base_length_in"] },
-  { name: "hair", rows: ["colour", "grey_percent", "density_percent"] },
   { name: "product", rows: ["product", "attachment"] },
 ] as const satisfies readonly { readonly name: string; readonly rows: readonly (Code | FigureName)[] }[];
 

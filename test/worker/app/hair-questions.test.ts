@@ -221,6 +221,13 @@ describe("POST /api/me/hair-questions", () => {
     }
   });
 
+  it("is not kept where the client is erased as it is being written", async () => {
+    const raced = racedBy(() => eraseByMobile(OLD));
+    const answers = { stage: "V", remedies: ["minoxidil"], skinAndAllergies: "Latex" } as const;
+    await recordFromClient(raced, "p1", answers, EVENING_BEFORE);
+    expect(await versionsOf(env.DB, "p1")).toEqual([]);
+  });
+
   it("is blanked by an erasure", async () => {
     await answer();
     await eraseByMobile(OLD);

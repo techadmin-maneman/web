@@ -7,7 +7,7 @@
   flex-shrink: 0;
   max-height: var(--local-tray-max);
   overflow-y: auto;
-  border-top: var(--hairline) solid var(--ui-text);
+  border-top: var(--hairline) solid var(--ui-line);
   background: var(--ui-raised);
 }
 
@@ -23,7 +23,7 @@
 .trayTitle {
   margin: 0;
   font-size: var(--fs-15);
-  color: var(--ui-text-muted);
+  font-weight: var(--weight-semibold);
 }
 
 .count {
@@ -77,7 +77,6 @@
 }
 
 .trayType {
-  letter-spacing: var(--tracking-12);
   color: var(--ui-text-muted);
   white-space: nowrap;
 }

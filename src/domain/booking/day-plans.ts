@@ -16,6 +16,7 @@ import type { OpsInputs } from "../platform/ops-settings.ts";
 import { keepingItsTime, ownAtCheckout, ownUnpaid } from "./hold-stages.ts";
 import { bookedMinutes, bookingCity } from "./occupancy.ts";
 import { loadSlotSchedule } from "./slot-times.ts";
+import { drivenTo } from "../visits/visit-facts.ts";
 import { heldMinutes } from "../visits/visit-times.ts";
 
 /** A client and the service they are booking, whose own hold already at Checkout is theirs to take again. */
@@ -52,7 +53,6 @@ const VISIT_PLACE = `LEFT JOIN addresses d ON d.person_id = a.person_id AND d.re
 /** Where a hold's client is, as VISIT_PLACE. */
 const HOLD_PLACE = `LEFT JOIN addresses d ON d.person_id = h.person_id AND d.replaced_at IS NULL
   LEFT JOIN serviceable_pincodes sp ON sp.pincode = COALESCE(h.pincode, d.pincode)`;
-const PIN = "COALESCE(d.lat, sp.centre_lat) AS lat, COALESCE(d.lng, sp.centre_lng) AS lng";
 
 interface VisitRow extends Located {
   readonly technician_id: string;
@@ -137,7 +137,7 @@ function statements(
     // A visit is the standard tier's where it names no other (migration 0050).
     db
       .prepare(
-        `SELECT a.technician_id, a.type, a.window_start, a.window_end, s.minutes AS service_minutes, a.one_visit, ${PIN}
+        `SELECT a.technician_id, a.type, a.window_start, a.window_end, s.minutes AS service_minutes, a.one_visit, ${drivenTo()}
          FROM appointments a
          LEFT JOIN services s ON s.kind = a.type AND s.tier = ${tierOf("a.tier")} ${VISIT_PLACE}
          WHERE a.deleted_at IS NULL AND ${whoseRows("a.technician_id", whose)}
@@ -151,7 +151,7 @@ function statements(
       ),
     db
       .prepare(
-        `SELECT h.technician_id, h.date, h.type, h.minutes, h.start_unit, h.starts_at, ${PIN}
+        `SELECT h.technician_id, h.date, h.type, h.minutes, h.start_unit, h.starts_at, ${drivenTo()}
          FROM slot_holds h ${HOLD_PLACE}
          WHERE h.date BETWEEN ?2 AND ?3 AND ${whoseRows("h.technician_id", whose)}
            AND ${keepingItsTime("h", "?4")} AND h.id IS NOT ?5 AND NOT (?6 IS NOT NULL AND ${ownUnpaid("h", "?6")})

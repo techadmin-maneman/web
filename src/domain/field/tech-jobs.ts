@@ -50,7 +50,7 @@ import { MINUTE_MS } from "../../lib/durations.ts";
 import { drivesTo, nextJobs, type NextJob } from "../../policy/next-job.ts";
 import { drivingOf, pinOf, type JobRules } from "../dispatch/day-drives.ts";
 import { storedOutcomeOf } from "./job-event-bodies.ts";
-import { creditSpentOn } from "../visits/visit-facts.ts";
+import { creditSpentOn, drivenTo } from "../visits/visit-facts.ts";
 import { tierOf } from "../../config/visit-types.ts";
 
 /** The statuses of a job in the list: still live, or closed today so the technician can see what they did. */
@@ -98,7 +98,7 @@ export interface DayJob extends JobSummary {
    * technician's home has no pin, and on a day gone by.
    */
   readonly drive_minutes: number | null;
-  /** How far that drive goes by road, in km; null where it is not known from two pins. */
+  /** How far that drive goes by road, in km; null where either end is not known. */
   readonly drive_km: number | null;
   /** When to leave for it, to start on time; null where there is no drive to it, and for a job closed. */
   readonly leave_by: string | null;
@@ -163,6 +163,9 @@ export interface JobRow {
   access_notes: string | null;
   lat: number | null;
   lng: number | null;
+  /** Where its drive is measured to. */
+  drive_lat: number | null;
+  drive_lng: number | null;
   on_credit: number;
   /** 1 for a paid visit ops booked while online payment was off: paid by UPI at the visit. */
   pay_at_visit: number;
@@ -183,7 +186,7 @@ export const SELECT_JOB = `
     (SELECT cs.granted FROM consents cs WHERE cs.person_id = p.id AND cs.purpose = 'whatsapp_visits'
       ORDER BY cs.created_at DESC, cs.rowid DESC LIMIT 1) AS client_whatsapp,
     d.line1, d.line2, d.building, d.tower, d.floor, d.flat, d.landmark, d.locality, d.city, d.pincode,
-    d.access_notes, d.lat, d.lng, ${creditSpentOn("a.id")} AS on_credit, EXISTS (SELECT 1 FROM slot_holds h WHERE h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked') AS pay_at_visit,
+    d.access_notes, d.lat, d.lng, ${drivenTo("drive_lat", "drive_lng")}, ${creditSpentOn("a.id")} AS on_credit, EXISTS (SELECT 1 FROM slot_holds h WHERE h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked') AS pay_at_visit,
     COALESCE((SELECT b.amount_ex_gst = 0 FROM price_book b
               WHERE b.item = a.type AND a.type NOT IN ('first_fit', 'replacement') AND b.tier = ${tierOf("a.tier")}
                 AND b.valid_from <= ${indiaDateSql("a.window_start")}
@@ -246,7 +249,7 @@ export async function jobsOn({
     startsAt: row.window_start,
     minutes: listed[index]?.minutes ?? null,
     status: row.status,
-    pin: pinOf(row),
+    pin: pinOf({ lat: row.drive_lat, lng: row.drive_lng }),
   }));
   const nexts = nextJobs(day, driveRules);
   // A day gone by gives its drives in the past week alone, to where each visit was (./past-jobs.ts).

@@ -96,7 +96,12 @@ export function TaskTable({ rows, now, onOpen, onBooked, actingOn, selection = n
         <tr>
           {selection !== null && (
             <th scope="col" className={styles.choose}>
-              <ChooseAll label={tables.chooseAll} checked={selection.all} onChange={selection.toggleAll} />
+              <ChooseAll
+                label={tables.chooseAll}
+                checked={selection.all}
+                some={selection.selected.size > 0 && !selection.all}
+                onChange={selection.toggleAll}
+              />
             </th>
           )}
           <th scope="col">{columns.what}</th>

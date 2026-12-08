@@ -126,6 +126,15 @@ test("takes the tasks chosen, a run with Shift, each its own change, and keeps t
   await box(page, PEOPLE[0]).check();
   await box(page, PEOPLE[2]).click({ modifiers: ["Shift"] });
   await expect(page.getByText(tables.chosen(3))).toBeVisible();
+  // The tick stands inside its box, in the table's rows as anywhere (a row's own rule once pushed it out).
+  const mark = await box(page, PEOPLE[0]).evaluate((input) => {
+    const [outer, inner] = [input.parentElement, input.nextElementSibling].map((part) => part?.getBoundingClientRect());
+    if (outer === undefined || inner === undefined) throw new Error("the box has no tick");
+    return (
+      inner.left >= outer.left && inner.right <= outer.right && inner.top >= outer.top && inner.bottom <= outer.bottom
+    );
+  });
+  expect(mark).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
 
   await page.getByRole("button", { name: opsCopy.tasks.bulk.take(3) }).click();
@@ -206,11 +215,36 @@ test("says it could not confirm the changes whose answers never came, and keeps 
   await expect(page.getByText(tables.chosen(3))).toBeVisible();
 });
 
+test("shows it is assigning, takes no second press, and keeps the keyboard there where it is refused", async ({
+  page,
+}) => {
+  const { promise: held, resolve: answered } = Promise.withResolvers<undefined>();
+  await open(page, BOARD, undefined, {
+    "PUT /api/tasks/{group}/{id}/owner": async (route) => {
+      await held;
+      return fails(403, "not_permitted")(route);
+    },
+  });
+  await box(page, PEOPLE[0]).check();
+  const assign = page.getByRole("button", { name: opsCopy.tasks.bulk.assignTo });
+  await assign.click();
+  await page.getByRole("button", { name: "Anil", exact: true }).click();
+  for (const name of [opsCopy.tasks.bulk.assignTo, opsCopy.tasks.close.open])
+    await expect(page.getByRole("button", { name })).toHaveAttribute("aria-busy", "true");
+  await assign.press("Enter");
+  await expect(assign).toHaveAttribute("aria-expanded", "false");
+  await expect(assign).toBeFocused();
+  answered(undefined);
+  await expect(page.getByText(opsCopy.tasks.bulk.partly(0, 1, opsCopy.tasks.owner.errors.not_permitted))).toBeVisible();
+  await expect(assign).toBeFocused();
+  await expect(assign).not.toHaveAttribute("aria-busy");
+});
+
 test("offers no Close where the tasks chosen are not all of one group that closes", async ({ page }) => {
   await open(page);
   await page.getByRole("checkbox", { name: tables.chooseAll }).check();
-  await expect(page.getByRole("button", { name: /^Take \d+$|^Assign \d+$/ }).first()).toBeVisible();
-  await expect(page.getByLabel(opsCopy.tasks.close.label)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: opsCopy.tasks.bulk.assignTo })).toBeVisible();
+  await expect(page.getByRole("button", { name: opsCopy.tasks.close.open })).toHaveCount(0);
 });
 
 test("assigns every row shown to one person, and closes them all with one reason", async ({ page }) => {
@@ -228,8 +262,9 @@ test("assigns every row shown to one person, and closes them all with one reason
     },
   });
   await page.getByRole("checkbox", { name: tables.chooseAll }).check();
-  await page.getByLabel(opsCopy.tasks.bulk.assignTo).selectOption("anil@maneman.in");
-  await page.getByRole("button", { name: opsCopy.tasks.bulk.assign(3) }).click();
+  await page.getByRole("button", { name: opsCopy.tasks.bulk.assignTo }).click();
+  expect(await axeViolations(page)).toEqual([]);
+  await page.getByRole("button", { name: "Anil", exact: true }).click();
   await expect(page.getByText(opsCopy.tasks.bulk.done(3))).toBeVisible();
   expect(owners).toEqual(["anil@maneman.in", "anil@maneman.in", "anil@maneman.in"]);
   // A new choice lets the words go; clearing it does not bring them back.
@@ -238,10 +273,19 @@ test("assigns every row shown to one person, and closes them all with one reason
   await expect(page.getByText(opsCopy.tasks.bulk.done(3))).toHaveCount(0);
 
   await page.getByRole("checkbox", { name: tables.chooseAll }).check();
-  // Close waits for why, and says so.
+  // Close asks why in its panel, ready to type in, and waits for it.
+  await page.getByRole("button", { name: opsCopy.tasks.close.open }).click();
+  await expect(page.getByLabel(opsCopy.tasks.close.label)).toBeFocused();
   await expect(page.getByRole("button", { name: opsCopy.tasks.bulk.close(3) })).toBeDisabled();
-  await expect(page.getByText(opsCopy.tasks.bulk.whyFirst)).toBeVisible();
+  await expect(page.getByRole("button", { name: opsCopy.tasks.bulk.close(3) })).toHaveAccessibleDescription(
+    opsCopy.tasks.bulk.whyFirst,
+  );
+  expect(await axeViolations(page)).toEqual([]);
+  // Closed and opened again, it keeps what was typed.
   await page.getByLabel(opsCopy.tasks.close.label).fill("Moved away; no more visits.");
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel(opsCopy.tasks.close.label)).toHaveCount(0);
+  await page.getByRole("button", { name: opsCopy.tasks.close.open }).click();
   await page.getByRole("button", { name: opsCopy.tasks.bulk.close(3) }).click();
   await expect(rows(page)).toHaveCount(0);
   expect(reasons).toEqual(Array.from({ length: 3 }, () => ({ reason: "Moved away; no more visits." })));

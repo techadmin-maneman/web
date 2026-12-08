@@ -215,6 +215,7 @@
    shaded, as only the team sees it. */
 .composeBox {
   border: var(--hairline) solid var(--ui-line-control);
+  border-radius: var(--ui-radius-box);
   background: var(--ui-box);
 }
 

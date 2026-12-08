@@ -27,6 +27,7 @@ const block = (overrides: Partial<Block> = {}): Block => ({
   person: ROHIT,
   badge: "prepaid",
   slots: 1,
+  minutes: 90,
   client_note: null,
   starts_at: "2025-09-19T03:30:00.000Z",
   window: "morning",

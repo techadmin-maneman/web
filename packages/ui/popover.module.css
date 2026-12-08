@@ -17,11 +17,17 @@
     min-height: var(--small-height);
     padding: 0 var(--sp-8);
     border: var(--hairline) solid var(--ui-line);
+    border-radius: var(--ui-radius-button);
     background: transparent;
     color: var(--ui-text);
     font: inherit;
     font-size: var(--fs-13);
     cursor: pointer;
+  }
+
+  .root > [aria-busy="true"] {
+    cursor: progress;
+    opacity: var(--busy-opacity);
   }
 
   .trigger[aria-expanded="true"] {
@@ -39,6 +45,7 @@
     height: var(--field-height);
     padding: 0 var(--sp-12);
     border: var(--hairline) solid var(--ui-line-control);
+    border-radius: var(--ui-radius-box);
     background: var(--ui-box);
     color: var(--ui-text);
     font: inherit;
@@ -106,6 +113,7 @@
     min-width: var(--skeleton-card);
     padding: var(--sp-4) 0;
     border: var(--hairline) solid var(--ui-line-control);
+    border-radius: var(--ui-radius-box);
     background: var(--ui-raised);
     color: var(--ui-text);
   }
@@ -214,6 +222,13 @@
 
   .danger {
     color: var(--ui-error);
+  }
+
+  /* A finger's height under a finger. */
+  @media (pointer: coarse) {
+    .item {
+      min-height: var(--tap);
+    }
   }
 
   @media (hover: hover) {

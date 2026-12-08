@@ -8,6 +8,7 @@ import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import type { Learned } from "../../policy/learned-drives.ts";
 import { drivesTo } from "../../policy/next-job.ts";
 import { bookedMinutes } from "../booking/occupancy.ts";
+import { drivenTo } from "../visits/visit-facts.ts";
 import { addressThen, pinOf, rulesByDay, type JobRules } from "./day-drives.ts";
 
 interface DrivenVisit {
@@ -19,7 +20,7 @@ interface DrivenVisit {
   readonly one_visit: string | null;
   readonly status: string;
   readonly service_minutes: number | null;
-  /** Where its client's address is. */
+  /** Where its drive is measured to. */
   readonly lat: number | null;
   readonly lng: number | null;
 }
@@ -57,7 +58,8 @@ async function pastPlaces(db: D1Database, { from, to, now }: BoardTimes): Promis
   if (from >= today) return new Map();
   const { results } = await db
     .prepare(
-      `SELECT a.id, d.lat, d.lng FROM appointments a LEFT JOIN addresses d ON d.id = ${addressThen("a")}
+      `SELECT a.id, ${drivenTo()} FROM appointments a LEFT JOIN addresses d ON d.id = ${addressThen("a")}
+       LEFT JOIN serviceable_pincodes sp ON sp.pincode = a.service_pincode
        WHERE a.deleted_at IS NULL AND a.window_start >= ?1 AND a.window_start < ?2`,
     )
     .bind(from, to < today ? to : today)

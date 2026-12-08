@@ -20,6 +20,7 @@
     transform: translateY(-50%);
     padding: 0 var(--sp-4);
     border: var(--hairline) solid var(--ui-line);
+    border-radius: calc(var(--ui-radius-box) - var(--sp-2));
     font-family: inherit;
     font-size: var(--fs-13);
     line-height: var(--lh-145);
@@ -37,6 +38,7 @@
     overflow-y: auto;
     padding: var(--sp-4) 0;
     border: var(--hairline) solid var(--ui-line-control);
+    border-radius: var(--ui-radius-box);
     background: var(--ui-raised);
     color: var(--ui-text);
   }

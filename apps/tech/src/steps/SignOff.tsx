@@ -92,7 +92,7 @@ function StandingLine(props: {
   if (standing === "asked") {
     return (
       <div role="status">
-        <AskWaiting title={copy.waiting} line={copy.waitingLine} unsent={props.unsent} />
+        <AskWaiting jobId={job.id} title={copy.waiting} line={copy.waitingLine} unsent={props.unsent} />
       </div>
     );
   }

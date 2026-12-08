@@ -19,7 +19,7 @@ import { windowTimesOf, type WindowTimes } from "../../policy/slot-times.ts";
 import { reachBinding, visitCity, withinReach } from "../clients/places.ts";
 import { NO_VISITS_CONSENT } from "../messages/visit-message-text.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
-import { creditSpentOn } from "../visits/visit-facts.ts";
+import { creditSpentOn, drivenTo } from "../visits/visit-facts.ts";
 import type { AppointmentStatus } from "../visits/visit-status.ts";
 import { boardCities } from "../cities/cities.ts";
 import { boardDrives, driveFacts } from "./board-drives.ts";
@@ -62,6 +62,8 @@ interface Visit {
   readonly badge: PaymentBadge;
   /** The visit's size on the board, from its length: 1, 1, 1.5 and 2 for the kinds' own. */
   readonly slots: number;
+  /** How long it is booked for. */
+  readonly minutes: number;
   /** The client's note to the technician, as they last wrote it; null for none. */
   readonly client_note: string | null;
 }
@@ -183,7 +185,7 @@ const landed = (kind: string): string =>
 const BOARD_JOBS = `
   SELECT a.id, a.type, a.tier, a.one_visit, a.status, a.window_start, a.window_end, a.technician_id, a.service_city,
     a.technician_draft,
-    a.service_pincode, a.asked_window, a.person_id, a.client_note, d.locality, d.lat, d.lng, sp.area, s.minutes AS service_minutes,
+    a.service_pincode, a.asked_window, a.person_id, a.client_note, d.locality, ${drivenTo()}, sp.area, s.minutes AS service_minutes,
     s.name AS service_name,
     p.name AS client_name, p.mobile_e164 AS client_mobile, p.erased_at AS client_erased_at,
     t.name AS technician_name, t.active AS technician_active,
@@ -398,6 +400,7 @@ interface BoardJobRow {
 }
 
 function visitOf(job: BoardJobRow): Visit {
+  const minutes = bookedMinutes(job);
   return {
     appointment_id: job.id,
     type: job.type,
@@ -414,7 +417,8 @@ function visitOf(job: BoardJobRow): Visit {
       oneVisit: paidAtTheVisit(job.one_visit),
       payAtVisit: job.pay_at_visit === 1,
     }),
-    slots: slotsFor(unitsFor(bookedMinutes(job))),
+    slots: slotsFor(unitsFor(minutes)),
+    minutes,
     // An erased client's note went with them.
     client_note: job.client_erased_at === null ? job.client_note : null,
   };

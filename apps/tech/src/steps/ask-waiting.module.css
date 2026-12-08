@@ -28,6 +28,11 @@
   font-weight: var(--weight-semibold);
 }
 
+/* An upload the API stopped, as Today's own line says it (../frame/light.module.css). */
+.stopped {
+  color: var(--ui-error);
+}
+
 .line {
   margin: 0;
   font-size: var(--fs-16);

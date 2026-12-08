@@ -44,6 +44,45 @@
   width: 10%;
 }
 
+/* On a narrower window, when it is due keeps room for "12 days overdue" and whose for a name. */
+@media (max-width: 1279px) {
+  .table th:nth-child(1) {
+    width: 28%;
+  }
+
+  .table th:nth-child(2) {
+    width: 20%;
+  }
+
+  .table th:nth-child(3) {
+    width: 20%;
+  }
+
+  .table th:nth-child(4) {
+    width: 14%;
+  }
+
+  .chooses th:nth-child(1) {
+    width: var(--sp-48);
+  }
+
+  .chooses th:nth-child(2) {
+    width: 28%;
+  }
+
+  .chooses th:nth-child(3) {
+    width: 20%;
+  }
+
+  .chooses th:nth-child(4) {
+    width: 20%;
+  }
+
+  .chooses th:nth-child(5) {
+    width: 14%;
+  }
+}
+
 .choose {
   text-align: center;
 }

@@ -58838,6 +58838,10 @@ Request body:
             "type": "number",
             "description": "Consultation 1, service 1, replacement 1.5, first fit 2."
           },
+          "minutes": {
+            "type": "number",
+            "description": "How long it is booked for."
+          },
           "client_note": {
             "anyOf": [
               {
@@ -58932,6 +58936,7 @@ Request body:
           "one_visit",
           "badge",
           "slots",
+          "minutes",
           "client_note",
           "starts_at",
           "asked_window",
@@ -59138,6 +59143,10 @@ Request body:
       "type": "number",
       "description": "Consultation 1, service 1, replacement 1.5, first fit 2."
     },
+    "minutes": {
+      "type": "number",
+      "description": "How long it is booked for."
+    },
     "client_note": {
       "anyOf": [
         {
@@ -59268,6 +59277,7 @@ Request body:
     "one_visit",
     "badge",
     "slots",
+    "minutes",
     "client_note",
     "starts_at",
     "window",
@@ -59587,7 +59597,7 @@ Request body:
                 "ends_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "When the visit's time on the board ends."
+                  "description": "When the visit is booked to end."
                 },
                 "window": {
                   "type": "string",

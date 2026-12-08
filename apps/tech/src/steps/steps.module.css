@@ -70,6 +70,7 @@
 
 .stepper {
   display: flex;
+  gap: var(--sp-4);
   align-items: center;
 }
 

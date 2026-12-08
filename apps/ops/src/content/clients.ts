@@ -834,7 +834,7 @@ export const clients = {
     fit: "Fit spec",
     versions: "Every version",
     /** The headings the profile's rows stand under. */
-    groups: { head: "Head", base: "Base", hair: "Hair", product: "Product", history: "Health history" },
+    groups: { base: "Base", hair: "Hair", product: "Product", history: "Health history" },
     rows: {
       norwood_stage: "Norwood stage",
       base_width_in: "Base width, in",
