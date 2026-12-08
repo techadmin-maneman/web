@@ -161,8 +161,7 @@
     white-space: nowrap;
   }
 
-  /* A drive's line stays inside its hatching, cut on a drive shorter than the line: its way there never takes a tap
-     from the visit on either side of it. */
+  /* A drive's line stays inside its hatching, so its way there never takes a tap from the visit on either side of it. */
   .drive .words {
     overflow: hidden;
     padding-block: 0;
