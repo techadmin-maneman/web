@@ -2904,14 +2904,6 @@
     "reviewed": false
   },
   {
-    "key": "site:contact/call.display",
-    "surface": "site",
-    "group": "Contact",
-    "where": "call",
-    "text": "+91 90345 72990",
-    "reviewed": false
-  },
-  {
     "key": "site:contact/call.label",
     "surface": "site",
     "group": "Contact",
