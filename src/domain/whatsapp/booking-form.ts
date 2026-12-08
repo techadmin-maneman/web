@@ -200,7 +200,8 @@ async function takeVisit(context: BookingFormContext, asked: Of<"visit">): Promi
   const offer = await offerAt(context, asked.pincode);
   const problem = choiceProblem(context, offer, asked);
   if (problem === null && timesOn(offer.days, asked.plan, asked.date).includes(asked.time)) {
-    return { screen: "ADDRESS", data: { name: asked.name } };
+    // WhatsApp marks a name given as empty as one still to enter, so one we do not know is left out.
+    return { screen: "ADDRESS", data: asked.name === "" ? {} : { name: asked.name } };
   }
   return withError(
     visitScreen(context, offer.days, asked),

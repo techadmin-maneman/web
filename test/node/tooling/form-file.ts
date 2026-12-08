@@ -76,6 +76,14 @@ export function isOneWhatsAppTakes(form: Form, screens: readonly string[]): void
     }
   });
 
+  it("gives each field's shortest and longest as numbers", () => {
+    for (const { part } of partsOf(form)) {
+      for (const name of ["min-chars", "max-chars"]) {
+        if (name in part) expect({ [name]: typeof part[name] }).toEqual({ [name]: "number" });
+      }
+    }
+  });
+
   it("reads only what it has: what a screen is given, and the fields filled in by then", () => {
     for (const { screen, part } of partsOf(form)) {
       for (const path of readsOf(part)) {
@@ -111,6 +119,9 @@ export function isOneWhatsAppTakes(form: Form, screens: readonly string[]): void
     }
   });
 }
+
+/** The most a refusal may say: two lines of the bar WhatsApp says it in, which cuts off the rest. */
+export const LONGEST_REFUSAL = 84;
 
 /** The presses an endpoint reads, each with all it needs; `filled` is what stands in for each field, "x" where none. */
 export function sendsWhatIsRead(

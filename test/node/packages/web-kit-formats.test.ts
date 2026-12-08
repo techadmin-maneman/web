@@ -33,7 +33,7 @@ import {
   skuName,
   skusFor,
 } from "../../../packages/web-kit/figures.ts";
-import { areaWhole, dotsKept, dotted, keptWhole, plainSpaces } from "../../../packages/web-kit/kept-whole.ts";
+import { areaWhole, dotsKept, dotted, formLine, keptWhole, plainSpaces } from "../../../packages/web-kit/kept-whole.ts";
 import { roundRupees, rupees } from "../../../packages/web-kit/money.ts";
 import {
   CALL_DISPLAY,
@@ -382,6 +382,17 @@ describe("a line's values kept whole", () => {
     expect(dotted("Lead", null, "Gurgaon", undefined, "")).toBe(`Lead${NB}· Gurgaon`);
     expect(dotted("Lead")).toBe("Lead");
     expect(dotted(null)).toBe("");
+  });
+
+  it("keeps a form's line whole in WhatsApp, its last word never alone, in English and in Hindi", () => {
+    expect(formLine("That time isn’t available. Pick another.")).toBe(`That time isn’t available. Pick${NB}another.`);
+    expect(formLine("Booked: Thu 10 Dec, 11:30 am–12 noon.")).toBe(
+      `Booked: Thu${NB}10${NB}Dec, 11:30${NB}am–12${NB}noon.`,
+    );
+    expect(formLine("बुकिंग है: सुबह 11:30 से दोपहर 12। नहीं की।")).toBe(
+      `बुकिंग है: सुबह${NB}11:30${NB}से दोपहर${NB}12। नहीं${NB}की।`,
+    );
+    expect(formLine("${data.heading}")).toBe("${data.heading}");
   });
 
   it("gives a drawn line back its plain spaces as it leaves the page", () => {

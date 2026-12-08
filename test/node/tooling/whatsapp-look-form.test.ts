@@ -10,8 +10,8 @@ import { NOTICES } from "../../../src/config/notices.ts";
 import { PRESET_IDS, type PresetId } from "../../../src/config/presets.ts";
 import { FAILURE_CODES, FAILURE_REASONS } from "../../../src/config/tryon.ts";
 import { Asked } from "../../../src/domain/whatsapp/look-form.ts";
-import { failedWords } from "../../../src/policy/look-words.ts";
-import { formOf, isOneWhatsAppTakes, sendsWhatIsRead, sentBy, shapeOf } from "./form-file.ts";
+import { failedWords, onceEveryWords } from "../../../src/policy/look-words.ts";
+import { formOf, isOneWhatsAppTakes, LONGEST_REFUSAL, sendsWhatIsRead, sentBy, shapeOf } from "./form-file.ts";
 
 const LANGUAGES = ["en", "hi"] as const;
 const fileOf = (look: PresetId): string => `site/src/assets/look-${look}.jpg`;
@@ -26,6 +26,16 @@ describe.each(LANGUAGES)("the try-on form WhatsApp is given (%s)", (language) =>
     const lock = { encrypted_hash: "x", iv: "x", encryption_key: "x", hmac_key: "x", plaintext_hash: "x" };
     const photo = [{ cdn_url: "https://mmg.whatsapp.net/x", encryption_metadata: lock }];
     sendsWhatIsRead(form, Asked, { steps: ["photo", "look"], filled: { look: "quiff", photo } });
+  });
+
+  it("says why it refuses a press in as much as WhatsApp shows", () => {
+    const { way, looks: choose, tooMany, busy, failed } = LOOK_WORDS[language];
+    const refusals = [
+      ...[way.heading, choose.unread, tooMany, busy, failed.unavailable.join(" ")],
+      ...[1, 30].map((days) => onceEveryWords(days, language, " ")),
+    ];
+    for (const words of refusals)
+      expect({ words, long: words.length > LONGEST_REFUSAL }).toEqual({ words, long: false });
   });
 
   it("sends the photograph with Send my look alone", () => {

@@ -213,8 +213,9 @@ describe("the form's visit", () => {
     expect(data).toMatchObject({ times: FULL_DAY, error_message: "That day isn’t available. Pick another." });
   });
 
-  it("goes on to the address, with the name filled in", async () => {
+  it("goes on to the address, with the name filled in where we know one", async () => {
     expect(await pressed("visit", VISIT)).toEqual({ screen: "ADDRESS", data: { name: "Karan Bhatia" } });
+    expect(await pressed("visit", { ...VISIT, name: "" })).toEqual({ screen: "ADDRESS", data: {} });
   });
 
   it.each([
@@ -395,7 +396,7 @@ describe("Book, in the form", () => {
     ).run();
     const { screen, data } = await pressed("book", ADDRESS);
     expect(screen).toBe("CHECK");
-    expect(data.error_message).toBe("You’re already booked: Thu 24 Sep, 11:30 am–12 noon. We haven’t booked another.");
+    expect(data.error_message).toBe("You’re already booked: Thu 24 Sep, 11:30 am–12 noon.");
     expect(await rows("SELECT 1 FROM appointments")).toHaveLength(1);
   });
 
@@ -407,8 +408,8 @@ describe("Book, in the form", () => {
   });
 
   it.each([
-    ["en", "You’re already booked: Wed 23 Sep, 11:30 am–12 noon. We haven’t booked another."],
-    ["hi", "आपकी बुकिंग पहले से है: बुध 23 सितंबर, सुबह 11:30 से दोपहर 12। हमने दूसरी बुकिंग नहीं की।"],
+    ["en", "You’re already booked: Wed 23 Sep, 11:30 am–12 noon."],
+    ["hi", "आपकी बुकिंग पहले से है: बुध 23 सितंबर, सुबह 11:30 से दोपहर 12।"],
   ] as const)("says which visit a number has already, and books no other (%s)", async (language, error) => {
     await pressed("book", ADDRESS, { language });
     const { screen, data } = await pressed("book", { ...ADDRESS, date: "2026-09-24" }, { language });
@@ -427,7 +428,7 @@ describe("Book, in the form", () => {
     await aVisit({ id: "v1", person_id: "p1", type: "consultation", window_start: "2026-09-24T05:30:00.000Z" });
     const { screen, data } = await pressed("book", ADDRESS);
     expect(screen).toBe("CHECK");
-    expect(data.error_message).toBe("You’re already booked: Thu 24 Sep, 11–11:30 am. We haven’t booked another.");
+    expect(data.error_message).toBe("You’re already booked: Thu 24 Sep, 11–11:30 am.");
     // The same press books once that visit is cancelled: what it was refused is not kept.
     await env.DB.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = 'v1'").run();
     expect(await pressed("book", ADDRESS)).toMatchObject(DONE);
@@ -464,9 +465,7 @@ describe("Book, in the form", () => {
     await anAddress("p1", { city: "Faridabad", pincode: "121001" });
     const { screen, data } = await pressed("book", ADDRESS);
     expect(screen).toBe("CHECK");
-    expect(data.error_message).toBe(
-      "We don’t come to the address on your account yet. Moved? Message us in this chat.",
-    );
+    expect(data.error_message).toBe("We don’t come to the address on your account yet. Moved? Message us.");
     expect(await rows("SELECT 1 FROM slot_holds")).toEqual([]);
   });
 

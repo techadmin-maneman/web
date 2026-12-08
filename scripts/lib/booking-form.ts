@@ -64,8 +64,8 @@ const areaScreen = ({ area }: Words): Part =>
       name: "pincode",
       label: area.pincode,
       "input-type": "number",
-      "min-chars": "6",
-      "max-chars": "6",
+      "min-chars": 6,
+      "max-chars": 6,
       required: true,
     },
     button(area.check, sends("area", { pincode: "${form.pincode}", name: "${data.name}" })),
@@ -133,7 +133,7 @@ const field = ({ address }: Words, name: keyof typeof LONGEST, rest: Part = {}):
   type: "TextInput",
   name,
   label: address[name],
-  "max-chars": String(LONGEST[name]),
+  "max-chars": LONGEST[name],
   required: true,
   ...rest,
 });
@@ -144,7 +144,7 @@ const addressScreen = (words: Words): Part =>
     field(words, "flat"),
     field(words, "building", { "helper-text": words.address.buildingHelp }),
     field(words, "locality"),
-    field(words, "landmark", { required: false, "helper-text": words.address.optional }),
+    field(words, "landmark", { required: false }),
     button(words.next, sends("address", { ...VISIT, ...addressOn("form") })),
   ]);
 

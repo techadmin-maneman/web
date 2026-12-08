@@ -14,7 +14,7 @@ export type LookScreen = (typeof LOOK_SCREENS)[number];
 /** The form WhatsApp holds, by its ID; null until one is published, and See your new look opens the site's page instead. */
 export const LOOK_FORMS: Readonly<Record<EnvironmentName, Readonly<Record<ChatLanguage, string>> | null>> = {
   local: null,
-  staging: null,
+  staging: { en: "1947204113311492", hi: "1162435342865971" },
   production: null,
 };
 
@@ -59,6 +59,8 @@ interface LookWords {
   readonly sent: string;
   readonly oncePer: { readonly day: string; readonly days: string };
   readonly tooMany: string;
+  /** In the form, whose bar has no room for what the chat says of it. */
+  readonly busy: string;
   /** In the chat, with the look: "{look}" is its name. */
   readonly result: string;
   /** In the chat, where no look was made: what happened, then what to do. */
@@ -112,6 +114,7 @@ export const LOOK_WORDS: Readonly<Record<ChatLanguage, LookWords>> = {
     sent: "Your look has already been sent.",
     oncePer: { day: "One look a day.", days: "One look every {days} days." },
     tooMany: "This number is out of tries for today. Try again tomorrow.",
+    busy: "The try-on is busy just now. Try again in a few minutes.",
     result: "Here’s your new look: {look}.\nAn illustration, not a photo of a result.",
     failed: {
       photo_unreadable: UNUSABLE.en,
@@ -166,6 +169,7 @@ export const LOOK_WORDS: Readonly<Record<ChatLanguage, LookWords>> = {
     sent: "आपका लुक भेजा जा चुका है।",
     oncePer: { day: "दिन में एक ही लुक मिलता है।", days: "{days} दिन में एक ही लुक मिलता है।" },
     tooMany: "इस नंबर से आज की कोशिशें पूरी हो चुकी हैं। कल फिर कोशिश करें।",
+    busy: "ट्राई-ऑन अभी व्यस्त है। कुछ मिनट बाद फिर कोशिश करें।",
     result: "यह रहा आपका नया लुक: {look}।\nयह एक चित्रण है, नतीजे की फ़ोटो नहीं।",
     failed: {
       photo_unreadable: UNUSABLE.hi,
