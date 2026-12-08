@@ -6,15 +6,19 @@ import { plainSpaces } from "@maneman/web-kit/kept-whole";
 import { describe, expect, it } from "vitest";
 import { alertWords } from "../../../apps/app/src/content/alerts.ts";
 import { questions } from "../../../apps/app/src/content/questions.ts";
-import { questionsForm } from "../../../scripts/lib/questions-form.ts";
+import { questionsForm, type PictureOf } from "../../../scripts/lib/questions-form.ts";
 import { QUESTIONS_SCREENS, QUESTIONS_WORDS } from "../../../src/config/questions-form.ts";
 import { Asked } from "../../../src/domain/whatsapp/questions-form.ts";
-import { CLIENT_STAGES, REMEDIES, type ClientStage } from "../../../src/policy/hair-profile.ts";
+import { CLIENT_STAGES, REMEDIES } from "../../../src/policy/hair-profile.ts";
 import { formOf, isOneWhatsAppTakes, LONGEST_REFUSAL, sendsWhatIsRead, sentBy, shapeOf } from "./form-file.ts";
 
 const LANGUAGES = ["en", "hi"] as const;
-const pictureOf = (stage: ClientStage): string =>
-  readFileSync(`apps/app/src/questions/stage-${String(CLIENT_STAGES.indexOf(stage) + 3)}.jpg`).toString("base64");
+const pictureOf: PictureOf = (choice) =>
+  readFileSync(
+    choice === "not_sure"
+      ? "scripts/lib/not-sure.jpg"
+      : `apps/app/src/questions/stage-${String(CLIENT_STAGES.indexOf(choice) + 3)}.jpg`,
+  ).toString("base64");
 
 interface Choice {
   readonly id: string;
@@ -37,10 +41,10 @@ describe.each(LANGUAGES)("the questions WhatsApp is given (%s)", (language) => {
     expect(sentBy(form).at(-1)).toEqual({ name: "complete", payload: { mm_form: "questions" } });
   });
 
-  it("offers each stage by a photograph, and Not sure", () => {
+  it("offers each stage by a photograph, and Not sure, with no choice left without a picture", () => {
     const stages = choicesOf("stage");
     expect(stages.map(({ id }) => id)).toEqual([...CLIENT_STAGES, "not_sure"]);
-    for (const { image } of stages.slice(0, -1)) {
+    for (const { image } of stages) {
       expect(image?.startsWith("/9j/")).toBe(true);
       expect((image ?? "").length).toBeLessThan(100 * 1024);
     }

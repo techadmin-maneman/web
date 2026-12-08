@@ -10,8 +10,11 @@ import { button, FORM_VERSION, screenOf, sends, type Part, type ScreenOf } from 
 
 const screen: ScreenOf<QuestionsScreen> = screenOf;
 
-/** A stage's photograph, as the app's page shows it, in base64. */
-type PictureOf = (stage: ClientStage) => string;
+/**
+ * A stage's photograph, as the app's page shows it, in base64. Not sure has a picture too: WhatsApp draws a missing one
+ * beside a choice without.
+ */
+export type PictureOf = (choice: ClientStage | "not_sure") => string;
 
 const ASKED: Part = { type: "boolean", __example__: true };
 
@@ -28,7 +31,10 @@ function questionsScreen(language: ChatLanguage, pictureOf: PictureOf): Part {
       name: "stage",
       label: words.stage,
       "media-size": "large",
-      "data-source": [...stages, { id: "not_sure", title: words.notSure }],
+      "data-source": [
+        ...stages,
+        { id: "not_sure", title: words.notSure, image: pictureOf("not_sure"), "alt-text": words.notSure },
+      ],
       required: "${data.ask_stage}",
       visible: "${data.ask_stage}",
     },

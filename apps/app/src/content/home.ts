@@ -193,7 +193,7 @@ export const home = {
     /** A consultation and fit's, beneath its card. */
     labelOneVisit: "What happens at the visit",
     steps: [
-      "Before photos, then your scalp and hairline are mapped.",
+      "Before photos, then your scalp is measured.",
       "Your colour and style are matched, and the technician shows the hair systems that suit you.",
       "Fitted the same day if your hair system is in the technician’s kit.",
     ],

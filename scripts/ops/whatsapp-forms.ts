@@ -28,10 +28,10 @@ import { WHATSAPP_FORMS_PATH } from "../../src/config/whatsapp-forms.ts";
 import type { ChatLanguage } from "../../src/config/whatsapp-menu.ts";
 import { GRAPH_VERSION } from "../../src/providers/conversions/meta.ts";
 import type { WhatsappForm } from "../../src/domain/whatsapp/form-token.ts";
-import { CLIENT_STAGES, type ClientStage } from "../../src/policy/hair-profile.ts";
+import { CLIENT_STAGES } from "../../src/policy/hair-profile.ts";
 import { bookingForm } from "../lib/booking-form.ts";
 import { lookForm } from "../lib/look-form.ts";
-import { questionsForm } from "../lib/questions-form.ts";
+import { questionsForm, type PictureOf as StagePictureOf } from "../lib/questions-form.ts";
 import { requiredEnv } from "../lib/zoho-script-client.ts";
 
 const LANGUAGES: readonly ChatLanguage[] = ["en", "hi"];
@@ -39,8 +39,12 @@ const LANGUAGES: readonly ChatLanguage[] = ["en", "hi"];
 const pictureOf = (look: PresetId): string => readFileSync(`site/src/assets/look-${look}.jpg`).toString("base64");
 
 /** The app's own photographs, numbered as the scale counts: the first stage a client may choose is III. */
-const stagePictureOf = (stage: ClientStage): string =>
-  readFileSync(`apps/app/src/questions/stage-${String(CLIENT_STAGES.indexOf(stage) + 3)}.jpg`).toString("base64");
+const stagePictureOf: StagePictureOf = (choice) =>
+  readFileSync(
+    choice === "not_sure"
+      ? "scripts/lib/not-sure.jpg"
+      : `apps/app/src/questions/stage-${String(CLIENT_STAGES.indexOf(choice) + 3)}.jpg`,
+  ).toString("base64");
 
 /** Each form: its name and kind at WhatsApp, and its file. */
 const FORMS = {

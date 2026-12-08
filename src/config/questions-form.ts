@@ -13,7 +13,7 @@ export type QuestionsScreen = (typeof QUESTIONS_SCREENS)[number];
 /** The form WhatsApp holds, by its ID; null until one is published, and Answer here opens the app's page instead. */
 export const QUESTIONS_FORMS: Readonly<Record<EnvironmentName, Readonly<Record<ChatLanguage, string>> | null>> = {
   local: null,
-  staging: null,
+  staging: { en: "1048620364950368", hi: "1464009359224272" },
   production: null,
 };
 

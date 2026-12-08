@@ -181,7 +181,7 @@ export const guides: readonly Guide[] = [
         heading: "The hair",
         paragraphs: [
           "100% real human hair: cut, washed and styled like your own. It does not grow, so the hair system is renewed when it wears.",
-          "Matched to you: colour, grey and wave matched to your own hair in daylight, at the consultation.",
+          "Matched to you: colour and grey matched to your own hair in daylight, at the consultation.",
         ],
       },
       {

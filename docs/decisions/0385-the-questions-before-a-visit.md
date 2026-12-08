@@ -34,6 +34,7 @@ owner no longer wants recorded.
 
 ## Consequences
 
-- The message waits for WhatsApp's approval of its template. Until then none is written, and the app asks alone.
+- WhatsApp approved the message on 8 December 2026. An environment whose forms are not published answers Answer here with
+  the app's page.
 - A technician whose phone has not read the answers may record a profile without them. Ops are told it came from an
   older version, as for any other, and the client's answers stay among the versions.
