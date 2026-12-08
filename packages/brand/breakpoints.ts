@@ -40,8 +40,6 @@ export const CONTAINER = {
   tableFirst: "(width < 54rem)",
   tableSecond: "(width < 50rem)",
   tableThird: "(width < 40rem)",
-  /** Under it the site's header no longer holds the lockup, Sign in and the free consultation side by side. */
-  siteHeader: "(max-width: 328px)",
-  /** Under it the site's header no longer holds the lockup and the free consultation, where there is no Sign in. */
-  siteHeaderAlone: "(max-width: 250px)",
+  /** Under it the site's header no longer holds the lockup, the free consultation and the menu side by side. */
+  siteHeader: "(max-width: 300px)",
 } as const;

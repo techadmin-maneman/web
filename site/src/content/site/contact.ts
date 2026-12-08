@@ -9,6 +9,8 @@ export const whatsapp = {
   number: WHATSAPP_NUMBER,
   display: WHATSAPP_DISPLAY,
   label: `WhatsApp · ${WHATSAPP_DISPLAY}`,
+  /** Its name in the footer, beside the number to call. */
+  name: "WhatsApp",
   /** The words a chat begun from the site opens with, ahead of the visitor's reference ("(code M7K2Q9XP)"). */
   greeting: "Hi, I’d like to know more.",
 };
@@ -23,13 +25,23 @@ export const call = {
   action: "Call us",
 };
 
-/** The company's pages elsewhere, beside the number in the footer, and named to search engines as the company's. */
+/** The company's pages elsewhere, in the footer under Company, and named to search engines as the company's. */
 export const socialLinks = {
   publish: true,
   links: [
-    { icon: "linkedin", label: "Mane Man on LinkedIn", href: "https://www.linkedin.com/company/mane-man/" },
-    { icon: "instagram", label: "Mane Man on Instagram", href: "https://www.instagram.com/maneman.official" },
-  ] satisfies { icon: "linkedin" | "instagram"; label: string; href: string }[],
+    { label: "LinkedIn", href: "https://www.linkedin.com/company/mane-man/" },
+    { label: "Instagram", href: "https://www.instagram.com/maneman.official" },
+  ],
+};
+
+/** The company, as its home page must name it (the Companies (Incorporation) Rules, 2014, rule 26). */
+export const registered = {
+  name: "Mane Man Private Limited",
+  cin: "CIN U32904DC2026PTC475784",
+  office: "Registered office: D-13, Ground Floor, CC Colony, Malka Ganj, Delhi 110007",
+  grievances: "Grievances:",
+  officer: "Adwate Kumar,",
+  email: "grievance@maneman.in",
 };
 
 /**

@@ -210,6 +210,12 @@ export async function visit(page: Page, path: string): Promise<void> {
   await page.waitForFunction(() => document.querySelectorAll("astro-island[ssr]").length === 0);
 }
 
+/** Opens every group of the site's footer, which a phone folds and a laptop has open. */
+export async function openFooterGroups(page: Page): Promise<void> {
+  const folds = page.locator("footer summary").filter({ visible: true });
+  for (const fold of await folds.all()) await fold.click();
+}
+
 /** A drawn head with brown hair, as a JPEG for the try-on's file input: never a photograph of anyone. */
 export async function drawnHeadPhoto(hair: Rgb = [49, 37, 29]) {
   const raw = { width: HEAD_WIDTH, height: HEAD_HEIGHT, channels: 4 } as const;

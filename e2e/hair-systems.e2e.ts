@@ -14,26 +14,15 @@ async function structuredData(page: Page): Promise<Record<string, unknown>[]> {
   return blocks.map((block) => JSON.parse(block) as Record<string, unknown>);
 }
 
-test("the home page, the header and the footer lead to the range, and the range to each hair system", async ({
-  page,
-}) => {
+test("the home page leads to the range, and the range to each hair system", async ({ page }) => {
   await page.goto("/");
   await page.locator('[data-section="range"] .lead a').click();
   await expect(page).toHaveURL(/\/hair-systems#side-by-side$/);
   await expect(page.getByRole("heading", { name: rangePage.sideBySide })).toBeInViewport();
-  await page.goto("/");
-  await expect(page.locator("footer").getByRole("link", { name: siteCopy.range.title })).toHaveAttribute(
-    "href",
-    "/hair-systems",
-  );
-  await page
-    .locator(narrow(page) ? "footer" : "header")
-    .getByRole("link", { name: siteCopy.range.title })
-    .click();
-  await expect(page).toHaveURL(/\/hair-systems$/);
+  await page.goto("/hair-systems");
   await expect(page).toHaveTitle(rangePage.pageTitle);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(siteCopy.range.title);
-  const cards = page.locator(".cards a");
+  const cards = page.locator("main .cards a");
   expect(await cards.evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual(
     hairSystems.map((system) => `/hair-systems/${system.slug}`),
   );

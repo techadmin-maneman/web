@@ -1,7 +1,7 @@
 // The home page and the chrome every page shares (docs/archive/feature-inventory.md, items 1–21).
 
 import type { Page } from "@playwright/test";
-import { expect, test, visit } from "./support.ts";
+import { expect, openFooterGroups, test, visit } from "./support.ts";
 import { hairSystems } from "../site/src/content/hair-systems.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 
@@ -42,14 +42,6 @@ test.describe("header", () => {
     }
   });
 
-  test("hides the section links below 760 px, with no menu button", async ({ page }) => {
-    await page.goto("/");
-    const links = page.locator("header").getByRole("link", { name: siteCopy.range.title });
-    if (narrow(page.viewportSize()?.width)) await expect(links).toBeHidden();
-    else await expect(links).toBeVisible();
-    await expect(page.locator("header").getByRole("button")).toHaveCount(0);
-  });
-
   // The page's own filled button is the one on the screen (ADR 0266).
   test("draws its Book as an outline", async ({ page }) => {
     await page.goto("/");
@@ -59,9 +51,11 @@ test.describe("header", () => {
   });
 
   // The client app answers locally, so its sign-in is offered (site/src/lib/app-link.ts).
-  test("offers Sign in to the client app", async ({ page }) => {
+  test("offers Sign in to the client app, in a phone's menu", async ({ page }) => {
     await page.goto("/");
-    const signIn = page.locator("header").getByRole("link", { name: siteCopy.header.signIn });
+    const header = page.locator("header");
+    if (narrow(page.viewportSize()?.width)) await header.getByLabel(siteCopy.header.menu.label).click();
+    const signIn = header.getByRole("link", { name: siteCopy.header.signIn });
     await expect(signIn).toBeVisible();
     await expect(signIn).toHaveAttribute("href", /^http:\/\/app\.localhost:\d+$/);
   });
@@ -101,7 +95,7 @@ test.describe("the flow's bar", () => {
       } else {
         await expect(back).toHaveAttribute("href", "/");
         await expect(header.getByRole("link", { name: siteCopy.header.signIn })).toBeHidden();
-        await expect(header.getByRole("link", { name: siteCopy.range.title })).toBeHidden();
+        await expect(header.locator("summary").filter({ visible: true })).toHaveCount(0);
         await expect(page.locator("footer")).toBeHidden();
       }
     });
@@ -169,8 +163,8 @@ test.describe("sticky bar and footer", () => {
     });
     await expect(bar).toBeHidden();
     await expect(page.locator("footer")).toBeVisible();
-    await expect(page.locator("footer")).toContainText(siteCopy.footer.entity);
-    await expect(page.locator("footer")).toContainText(siteCopy.footer.area);
+    await expect(page.locator("footer")).toContainText(siteCopy.registered.name);
+    await openFooterGroups(page);
     await expect(page.locator("footer").getByRole("link", { name: siteCopy.faq.title, exact: true })).toHaveAttribute(
       "href",
       "/#faq",
@@ -188,17 +182,20 @@ test.describe("sticky bar and footer", () => {
       await expect(page.locator("footer")).toBeVisible();
       await expect(page.getByRole("link", { name: siteCopy.stickyBar.whatsappLabel })).toHaveCount(0);
       await expect(page.locator("footer")).toHaveCount(1);
-      await expect(page.locator("footer")).toContainText(siteCopy.footer.area);
-      await expect(page.locator("footer")).toContainText(siteCopy.footer.entity);
+      await expect(page.locator("footer")).toContainText(siteCopy.registered.name);
       await expect(page.locator('footer a[href="/terms"]')).toHaveCount(1);
     });
   }
 
   test("the foot leads to the other pages and to each city's, from a phone too", async ({ page }) => {
     await page.goto("/privacy");
+    await openFooterGroups(page);
     const pages = page.getByRole("navigation", { name: siteCopy.footer.pagesLabel });
-    const { service, areas } = siteCopy.footer.columns;
-    for (const link of service.links) {
+    const { explore, areas } = siteCopy.footer.columns;
+    for (const link of [
+      ...hairSystems.map(({ name, slug }) => ({ label: name, href: `/hair-systems/${slug}` })),
+      ...explore.links,
+    ]) {
       await expect(pages.getByRole("link", { name: link.label, exact: true })).toHaveAttribute("href", link.href);
     }
     await expect(pages.getByRole("link", { name: "Gurgaon", exact: true })).toHaveAttribute("href", "/areas/gurgaon");
@@ -248,7 +245,7 @@ test.describe("WhatsApp", () => {
   test("every touchpoint opens wa.me with the business number", async ({ page }) => {
     await page.goto("/");
     const links = page.locator('a[href^="https://wa.me/"]');
-    await expect(links).toHaveCount(3); // the sticky bar, the footer, the FAQ intro
+    await expect(links).toHaveCount(4); // the header's menu, the sticky bar, the footer, the FAQ intro
     for (const href of await links.evaluateAll((all) => all.map((link) => link.getAttribute("href")))) {
       expect(href).toBe("https://wa.me/919034572990");
     }
@@ -713,6 +710,7 @@ test.describe("WCAG on the home page", () => {
   // The fixed header and the sticky bar never cover what the keyboard has reached (WCAG 2.4.11).
   test("a focused link is never under the header or the sticky bar", async ({ page }) => {
     await page.goto("/");
+    await openFooterGroups(page);
     const height = page.viewportSize()?.height ?? 0;
     // The sticky bar is a phone's: a wider screen keeps no room for it at the foot.
     const bar = narrow(page.viewportSize()?.width) ? 64 : 0;
