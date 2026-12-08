@@ -269,7 +269,7 @@ export function DayTimeline({
                 >
                   <Lines at={hoursAt} of="hour" />
                   {driveAt !== null && <Hatch className={styles.drive} {...driveAt} />}
-                  {cell.children}
+                  {cell.look === "leave" ? <span className={styles.away}>{cell.children}</span> : cell.children}
                   <Lines at={nowAt === null ? [] : [nowAt]} of="now" />
                 </td>
               ))}

@@ -5,6 +5,8 @@
 
 @layer ui {
   .timeline {
+    /* Room for their initials beside their name and its line, as the redesign's lane draws them. */
+    --timeline-names: calc(var(--sp-64) * 3.25);
     width: 100%;
     /* Each cell draws its own edges, so none is left behind or shows through as the names stay put. */
     border-collapse: separate;
@@ -13,9 +15,8 @@
     font-size: var(--fs-13);
   }
 
-  /* Room for their initials beside their name and its line, as the redesign's lane draws them. */
   .names {
-    width: calc(var(--sp-64) * 3.25);
+    width: var(--timeline-names);
   }
 
   .hours {
@@ -236,11 +237,19 @@
     color: var(--status-warning);
   }
 
-  /* Leave, across the hours it takes: a hatched band, its word in the middle. */
+  /* Leave, across the hours it takes: a hatched band, its word held beside the names however far along the day is
+     scrolled, so the band is never read as a drive. */
   .leave {
     background: repeating-linear-gradient(-45deg, var(--ui-shade) 0 var(--sp-4), transparent var(--sp-4) var(--sp-8));
     color: var(--ui-text-muted);
-    text-align: center;
+  }
+
+  .away {
+    position: sticky;
+    left: calc(var(--timeline-names) + var(--sp-8));
+    display: inline-block;
+    padding: var(--sp-2) var(--sp-8);
+    background: var(--ui-raised);
   }
 
   /* A line down the day, over each row's rule so it runs unbroken: at each hour, as the rows are ruled; and in the

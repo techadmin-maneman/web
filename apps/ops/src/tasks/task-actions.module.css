@@ -20,6 +20,13 @@
   min-width: 0;
 }
 
+/* On a narrow window, the panel ends inside it. */
+@media (max-width: 760px) {
+  .closeAll > :first-child {
+    width: var(--ops-field);
+  }
+}
+
 .reason {
   min-height: var(--sp-48);
   resize: vertical;

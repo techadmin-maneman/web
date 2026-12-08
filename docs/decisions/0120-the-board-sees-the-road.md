@@ -10,7 +10,7 @@ The dispatch board was a week grid by technician (audit finding OPS-03). Nothing
 
 ## Decision
 
-1. **A day's routes**, from each column's head: a map of every technician's day in their colour, their visits numbered in order, and beneath it each one's visits with the drive between each two. A drive longer than the gap between the end of one visit's time on the board and the start of the next is called out (`GET /api/dispatch/day`, `GET /api/dispatch/day/map`).
+1. **A day's routes**, from each column's head: a map of every technician's day in their colour, their visits numbered in order, and beneath it each one's visits with the drive between each two. A drive longer than the gap between the time one visit is booked to end and the start of the next is called out (`GET /api/dispatch/day`, `GET /api/dispatch/day/map`).
 2. **A visit is where its client's address is pinned**, the coordinate the check-in's geofence measures against. A visit without one is listed with no drive to or from it.
 3. **Drives come from Google's Routes API, the map from its Maps Static API**, through mm-api: the console never holds the key. One call per technician's day, without traffic and with at most ten stops between its ends, so each stays on Compute Routes Essentials (70,000 a month free on the India price list, as is Static Maps). A drive is kept a day and a map 15 minutes, and daily ceilings of 1,000 drives and 300 maps keep a month far inside the free allowance (`src/policy/rate-limits.ts`).
 4. **Nearest first when moving.** The room route gives each technician's day the km, as the crow flies, from the job to their nearest other visit that day, and the move bar's list puts the nearest first. A straight line costs no call.
