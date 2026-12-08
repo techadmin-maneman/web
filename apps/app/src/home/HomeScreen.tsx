@@ -17,13 +17,15 @@ import { capsLook } from "@maneman/ui/Caps";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { ButtonLink } from "@maneman/ui/Button";
 import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { dayMonth, hourInIndia, monthInIndia, shortDate, todayInIndia, weekdayName } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { documentUrl, type Me, type OneVisitPrice, type VisitSummary } from "../api.ts";
-import { BOOKING_URL, home, messages, ONE_VISIT, VISIT_TYPES, visits, windowText } from "../content.ts";
+import { BOOKING_URL, home, messages, ONE_VISIT, payments, VISIT_TYPES, visits, windowText } from "../content.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { bookingName, oneVisitOf, visitName } from "../lib/visit.ts";
+import { useOpenDocument } from "../payments/index.ts";
 import { useSession } from "../session.ts";
 import { AppLink, Shell } from "../frame/Shell.tsx";
 import { nextVisitWords, replacementLine } from "./next-visit-words.ts";
@@ -374,17 +376,26 @@ function ReplacementPrompt({ prompt }: { prompt: PromptOf<"replacement_due"> }) 
 function InvoiceLine({ invoice }: { invoice: NonNullable<Me["invoice"]> }) {
   const copy = home.prompt;
   const meta = copy.invoiceFor(visitName(invoice.type), shortDate(invoice.date));
+  // It has been said to be ready, so one the API has not got yet is only one that did not open.
+  const { open, refusal } = useOpenDocument(documentUrl(invoice.visit_id), payments.notOpened);
   return (
-    <ListRows>
-      <ListRow
-        icon={CLIENT_ICONS.receipt}
-        title={copy.invoiceReady}
-        meta={meta}
-        href={documentUrl(invoice.visit_id)}
-        label={`${copy.invoiceReady}, ${meta}, ${visits.detail.invoice.newTab}`}
-        chevron
-      />
-    </ListRows>
+    <>
+      <ListRows>
+        <ListRow
+          icon={CLIENT_ICONS.receipt}
+          title={copy.invoiceReady}
+          meta={meta}
+          onClick={open}
+          label={`${copy.invoiceReady}, ${meta}, ${visits.detail.invoice.newTab}`}
+          chevron
+        />
+      </ListRows>
+      {refusal !== null && (
+        <InlineMessage tone="error" className={styles.invoiceRefusal}>
+          {refusal}
+        </InlineMessage>
+      )}
+    </>
   );
 }
 

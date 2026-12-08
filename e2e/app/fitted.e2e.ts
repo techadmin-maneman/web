@@ -3,7 +3,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fittedClient } from "./fitted.ts";
 import { logIn } from "./signed-in.ts";
-import { tab } from "./fitted-fixtures.ts";
+import { opensTheFile, tab } from "./fitted-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
 import { holdOpen } from "./one-tap.ts";
 
@@ -210,12 +210,21 @@ test("Home keeps a visit done but not yet closed, and shows the credit tile and 
   await expect(page.getByText(appCopy.home.prompt.addressMeta)).toBeVisible();
   const invoiceFor = appCopy.home.prompt.invoiceFor("Service visit", shortDate(client.service.date));
   await expect(page.getByText(invoiceFor)).toBeVisible();
-  await expect(
-    // The line's kept-whole spaces matched as any space, as a link's name may give them.
-    page.getByRole("link", {
-      name: new RegExp(`^${appCopy.home.prompt.invoiceReady}, ${invoiceFor.replaceAll(" ", "\\s")}`),
-    }),
-  ).toHaveAttribute("href", `/api/documents/${client.service.id}`);
+  // The line's kept-whole spaces matched as any space, as a button's name may give them.
+  const opens = page.getByRole("button", {
+    name: new RegExp(`^${appCopy.home.prompt.invoiceReady}, ${invoiceFor.replaceAll(" ", "\\s")}`),
+  });
+  // One that will not open is said on Home, and no longer once it opens.
+  const file = `**/api/documents/${client.service.id}`;
+  await page.route(file, (route) =>
+    route.fulfill({ status: 409, json: { error: { code: "not_ready", request_id: "test" } } }),
+  );
+  await opens.click();
+  await expect(page.getByRole("alert")).toHaveText(appCopy.payments.notOpened);
+  expect(await axeViolations(page)).toEqual([]);
+  await page.unroute(file);
+  expect(await opensTheFile(page, opens)).toMatch(/\.pdf$/);
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 // The client's own record, above their visits: a client's history belongs in

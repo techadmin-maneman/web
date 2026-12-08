@@ -24,7 +24,8 @@ export function answerFor<Kept extends string = never>(
   const url = new URL(request.url);
   if (url.origin !== origin || request.method !== "GET") return null;
   if (url.pathname === kept?.path) return kept.answer;
-  if (request.mode === "navigate") return url.searchParams.has(SIGN_IN_AGAIN) ? null : "shell";
+  // Before the pages: a document's own address is opened as one, and is the API's to answer.
   if (url.pathname.startsWith("/api/")) return null;
+  if (request.mode === "navigate") return url.searchParams.has(SIGN_IN_AGAIN) ? null : "shell";
   return "file";
 }

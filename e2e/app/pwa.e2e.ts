@@ -145,6 +145,14 @@ test("keeps no API answer but Home, and forgets Home at logout", async ({ page }
   await expect(page.getByRole("heading", { level: 1, name: appCopy.states.error.title })).toHaveCount(0);
 });
 
+test("leaves a document’s own address to the API, and never answers it with the app", async ({ page }) => {
+  await signIn(page);
+  await keepHome(page);
+  const answer = await page.goto("/api/documents/a0000000-0000-4000-8000-000000000001");
+  expect(answer?.status()).toBe(404);
+  expect(answer?.fromServiceWorker()).toBe(false);
+});
+
 test("offers a new build’s worker on Home, and loads the page on it at the tap", async ({ page }) => {
   await signIn(page);
   await keepHome(page);
