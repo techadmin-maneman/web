@@ -42,7 +42,7 @@ import {
 } from "./replay.ts";
 import { uuidv7 } from "./uuidv7.ts";
 import { sendFinishAsks } from "./finish-asks.ts";
-import { classify, type Verdict } from "./verdict.ts";
+import { classify, classifyUpload, type Verdict } from "./verdict.ts";
 
 export type { EventKind, Frame, JobAccount, Queued };
 export { account, checkInRefusedAsEarly, refusedAsEarly } from "./replay.ts";
@@ -350,8 +350,7 @@ const NO_SIGNAL_WAIT_MS = 30_000;
 async function wakeForNextTry(stopped: Stopped): Promise<void> {
   if (wake !== null) clearTimeout(wake);
   wake = null;
-  const failed = nextTryAt(await events());
-  const at = stopped === "offline" ? Math.min(failed ?? Infinity, Date.now() + NO_SIGNAL_WAIT_MS) : failed;
+  const at = stopped === "offline" ? Date.now() + NO_SIGNAL_WAIT_MS : nextTryAt(await events());
   if (at === null) return;
   wake = setTimeout(
     () => {
@@ -448,7 +447,7 @@ async function withDoorPhoto(event: Queued): Promise<{ readonly body: unknown } 
     const link = await api.doorUploadLink(event.job_id);
     const sent = link.ok ? await api.uploadDoor(link.body.upload_url, await fileOf(door)) : link;
     if (!sent.ok) {
-      const verdict = classify(sent);
+      const verdict = link.ok ? classifyUpload(sent) : classify(sent);
       if (verdict.kind !== "refused") return verdict;
       await remove("frames", door.id);
       return { body };
@@ -482,13 +481,16 @@ async function send(event: Queued): Promise<Verdict | null> {
 
 async function run(): Promise<Replayed> {
   const round = { sent: 0, superseded: 0, refused: 0 };
+  /** The jobs with a photograph that would not go up: they wait for the next round. */
+  const notUp = new Set<string>();
   for (;;) {
-    const event = nextToSend(await events());
-    if (event === null) return { ...round, stopped: null };
+    const event = nextToSend((await events()).filter((each) => !notUp.has(each.job_id)));
+    if (event === null) return { ...round, stopped: notUp.size > 0 ? "offline" : null };
 
     const verdict = await send(event);
     if (verdict === null) round.sent += 1;
     else if (verdict.kind === "retry_later") return { ...round, stopped: "offline" };
+    else if (verdict.kind === "not_up") notUp.add(event.job_id);
     else if (verdict.kind === "failed_there") await waitOrStick(event, verdict.answer);
     else if (verdict.kind === "signed_out") return { ...round, stopped: "signed-out" };
     else if (verdict.kind === "too_early") await keepEarly(event, verdict.code);

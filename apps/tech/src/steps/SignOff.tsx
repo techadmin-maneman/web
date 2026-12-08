@@ -15,6 +15,7 @@ import type { Job } from "../api.ts";
 import { signOff as copy, visit } from "../content.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
+import { useSyncWords } from "../frame/SyncLabel.tsx";
 import { stamp } from "../lib/when.ts";
 import { go, stepPath } from "../route.ts";
 import { queue, replay, type Queued } from "../store/outbox.ts";
@@ -132,6 +133,7 @@ function Signing({
 }) {
   const held = heldOf(job, queued);
   const standing = standingOf(job, held);
+  const sync = useSyncWords();
   const [busy, once] = useOneAtATime();
   const listening = standing === "asked" || standing === "flagged";
   useEffect(() => {
@@ -151,7 +153,7 @@ function Signing({
       title={visit.screens.sign_off}
       action={actionWords(standing)}
       ready={!busy && standing !== "asked"}
-      unfinished={copy.unfinished}
+      unfinished={held === undefined ? copy.unfinished : sync}
       onBack={back}
       onAction={() => {
         if (closes) go(stepPath(job.id, "outcome"));

@@ -24,14 +24,20 @@ export function useUnsent(): { readonly unsent: number; readonly stopped: number
   return { unsent: actions + photoSets(waiting.frames, waiting.events).length, stopped };
 }
 
+/** The label's words. */
+export function useSyncWords(): string {
+  const { offline } = useSession();
+  const { unsent, stopped } = useUnsent();
+  if (stopped > 0) return copy.sync.stopped(stopped);
+  if (offline) return copy.sync.offline(unsent);
+  return unsent > 0 ? copy.sync.sending(unsent) : copy.sync.synced;
+}
+
 /** `wraps`: beside the bell, the words wrap rather than push the bell off a narrow screen. */
 export function SyncLabel({ wraps = false }: { readonly wraps?: boolean }) {
   const { offline } = useSession();
-  const { unsent, stopped } = useUnsent();
-  let words: string = copy.sync.synced;
-  if (stopped > 0) words = copy.sync.stopped(stopped);
-  else if (offline) words = copy.sync.offline(unsent);
-  else if (unsent > 0) words = copy.sync.sending(unsent);
+  const { stopped } = useUnsent();
+  const words = useSyncWords();
   return (
     <p className={classes(styles.sync, wraps && styles.wraps, stopped > 0 && styles.stopped)} role="status">
       <Icon d={offline ? GLYPHS.cloudOff : GLYPHS.cloud} size="sm" />

@@ -3,7 +3,7 @@
 import { api } from "../api.ts";
 import { get, put } from "./db.ts";
 import type { Frame, SetFrame } from "./records.ts";
-import { classify, type Refused, type Verdict } from "./verdict.ts";
+import { classify, classifyUpload, type Refused, type Verdict } from "./verdict.ts";
 
 /**
  * The file of a frame, read into memory. One the phone has lost, read afresh from the store and still not there, is
@@ -39,7 +39,7 @@ export async function uploadFrame(frame: SetFrame): Promise<Verdict | null> {
       if (!link.ok) return classify(link);
       sent = await api.upload(link.body.upload_url, file);
     }
-    if (!sent.ok) return linkLapsed(sent) ? { kind: "retry_later" } : markIfRefused(frame, file, classify(sent));
+    if (!sent.ok) return linkLapsed(sent) ? { kind: "not_up" } : markIfRefused(frame, file, classifyUpload(sent));
     // An API from before thumbnails names no take: the photograph goes alone.
     take = sent.body?.take;
   }

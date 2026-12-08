@@ -188,20 +188,13 @@ export async function keepPhotographs(page: Page, phase: "before" | "after"): Pr
             else resolve(blob);
           }, "image/jpeg");
         });
-      const kept = [];
-      for (const [taken, angle] of angles.entries()) {
-        const frame = await drawn(700);
-        const small = await drawn(300);
-        kept.push({
-          id: `${job}:${set}:${angle}`,
-          job_id: job,
-          angle,
-          phase: set,
-          frame,
-          small,
-          kept_at: Date.now() + taken,
-        });
-      }
+      const kept = await Promise.all(
+        angles.map(async (angle, taken) => {
+          const [frame, small] = await Promise.all([drawn(700), drawn(300)]);
+          const id = `${job}:${set}:${angle}`;
+          return { id, job_id: job, angle, phase: set, frame, small, kept_at: Date.now() + taken };
+        }),
+      );
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         const request = indexedDB.open("mm-tech");
         request.onsuccess = () => {
@@ -281,4 +274,18 @@ export async function queuedOnPhone(page: Page, writes: readonly LeftWrite[]): P
 export async function atTheDoor(page: Page, lat = 28.39, lng = 77.07): Promise<void> {
   await page.context().grantPermissions(["geolocation"]);
   await page.context().setGeolocation({ latitude: lat, longitude: lng });
+}
+
+/** A set of the first job's photographs, kept and queued on the phone, that will not go up until what it answers is called. */
+export async function keepPhotographsThatWillNotGoUp(
+  page: Page,
+  phase: "before" | "after",
+): Promise<() => Promise<void>> {
+  const uploads = "**/api/tech/photos/**";
+  await page.route(uploads, (route) => route.abort());
+  await keepPhotographs(page, phase);
+  await queuedOnPhone(page, [
+    { id: "0198b1c2-5d3e-7a4f-8b6c-7d8e9f0a1b2c", kind: `${phase}_photos`, route: "photos", body: { phase } },
+  ]);
+  return () => page.unroute(uploads);
 }

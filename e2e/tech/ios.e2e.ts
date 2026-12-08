@@ -154,16 +154,31 @@ test("wipes everything the phone holds when the technician signs out", async ({ 
   expect(after).not.toContain("mm-tech");
 });
 
-/** The app in a browser whose profile is on disk, as a phone's is: WebKit's private one keeps no file in IndexedDB. */
-const onDisk = test.extend({
+/**
+ * The app opened again with a set of photographs to send, in a browser whose profile is on disk, as a phone's is:
+ * WebKit's private one keeps no file in IndexedDB, and only a browser opened again loses those of a record every time.
+ */
+const withPhotographs = test.extend({
   context: async ({ playwright, baseURL }, use) => {
     const profile = await mkdtemp(join(tmpdir(), "mm-tech-ios-"));
-    const context = await playwright.webkit.launchPersistentContext(profile, {
-      ...devices["iPhone 15"],
-      baseURL,
-      serviceWorkers: "block",
-      reducedMotion: "reduce",
-    });
+    const open = () =>
+      playwright.webkit.launchPersistentContext(profile, {
+        ...devices["iPhone 15"],
+        baseURL,
+        serviceWorkers: "block",
+        reducedMotion: "reduce",
+      });
+    const taking = await open();
+    const page = await taking.newPage();
+    await fakeTech(page);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
+    await keepPhotographs(page, "before");
+    await queuedOnPhone(page, [
+      { id: "0198b1c2-5d3e-7a4f-8b6c-7d8e9f0a1b2c", kind: "before_photos", route: "photos", body: { phase: "before" } },
+    ]);
+    await taking.close();
+    const context = await open();
     await use(context);
     await context.close();
     // Windows holds the profile's files a moment after the browser has gone.
@@ -183,19 +198,13 @@ async function readsWhatItSends(page: Page): Promise<void> {
 }
 
 // WebKit loses the files of a photograph's record kept a second time, and the app then read each as no signal.
-onDisk("sends every photograph of a set and its thumbnail, and the set after them", async ({ page }) => {
+withPhotographs("sends every photograph of a set and its thumbnail, and the set after them", async ({ page }) => {
   const fake = await fakeTech(page);
   const halfAnHourAgo = new Date(Date.now() - 30 * 60_000).toISOString();
   fake.progress = { ...fake.progress, checked_in_at: halfAnHourAgo, started_at: halfAnHourAgo };
   await readsWhatItSends(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
-  await keepPhotographs(page, "before");
-  await queuedOnPhone(page, [
-    { id: "0198b1c2-5d3e-7a4f-8b6c-7d8e9f0a1b2c", kind: "before_photos", route: "photos", body: { phase: "before" } },
-  ]);
-
-  await page.reload();
   await expect.poll(() => heldOnPhone(page), { timeout: 15_000 }).toMatchObject({ outbox: 0, frames: 0 });
   expect(fake.photos).toEqual(ANGLES.map((angle) => `before-${angle}`));
   expect(fake.thumbnails).toEqual(fake.photos);

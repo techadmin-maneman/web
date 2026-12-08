@@ -15,7 +15,7 @@ import { ScreenLoading } from "../frame/States.tsx";
 import type { Queued } from "../store/outbox.ts";
 import { CannotFit } from "./CannotFit.tsx";
 import { FitApproval, useFitAsk } from "./FitApproval.tsx";
-import { fitPaidFor, type FitStanding } from "./fit-approval-standing.ts";
+import { fitPaidFor } from "./fit-approval-standing.ts";
 import {
   choiceSent,
   DECLINED,
@@ -134,18 +134,19 @@ function OneVisitAsk(props: {
   readonly job: Job;
   readonly decided: Decision[0];
   readonly decide: Decision[1];
-  /** Where the hair system to be paid for first stands; null where the client pays once fitted, or none is fitted. */
-  readonly fit: FitStanding | null;
+  /** The ask for the hair system to be paid for first; no standing where the client pays once fitted, or none is. */
+  readonly ask: Pick<ReturnType<typeof useFitAsk>, "standing" | "held">;
   readonly listen: Listen;
 }) {
-  const { job, decide, fit: standing } = props;
+  const { job, decide, ask } = props;
   return (
     <>
       <Asked job={job} decided={props.decided} decide={decide} />
-      {standing !== null && (
+      {ask.standing !== null && (
         <FitApproval
           job={job}
-          standing={standing}
+          standing={ask.standing}
+          held={ask.held}
           readAgain={props.listen.readAgain}
           onChange={() => {
             decide.choice(null);
@@ -337,9 +338,7 @@ function Fitting({
         else onFinish({ piece: pieceBody(form, job) });
       }}
     >
-      {job.one_visit && (
-        <OneVisitAsk job={job} decided={{ choice, later }} decide={decide} fit={ask.standing} listen={listen} />
-      )}
+      {job.one_visit && <OneVisitAsk job={job} decided={{ choice, later }} decide={decide} ask={ask} listen={listen} />}
       {fitsToday && (
         <div className={styles.scan}>
           <Expected job={job} form={form} fit={matchTo?.fit ?? null} onFailure={setFailure} />

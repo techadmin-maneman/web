@@ -37,7 +37,7 @@ export function useSession(): Session {
 /**
  * Whether the phone can reach us. The phone's own word is a hint: it knows
  * whether there is a network, not whether anything answers on it. So every
- * call to the API corrects it, either way (./api.ts).
+ * call to the API but a photograph's upload corrects it, either way (./api.ts).
  */
 export function useOnline(): boolean {
   const [online, setOnline] = useState(() => navigator.onLine);

@@ -111,7 +111,7 @@ export function unreachable(answer: { readonly status: number; readonly code: st
 }
 
 /**
- * How long a call waits before the phone counts itself as having no signal. A
+ * How long a call waits before it counts as not having reached us. A
  * weak signal that never answers is worse than none: without a limit a screen
  * would wait on it for as long as the browser does, which is minutes.
  */
