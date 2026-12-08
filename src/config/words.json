@@ -20,8 +20,16 @@
     "surface": "site",
     "group": "Home",
     "where": "header",
-    "text": "Sections",
-    "reviewed": true
+    "text": "Main",
+    "reviewed": false
+  },
+  {
+    "key": "site:home/header.systems",
+    "surface": "site",
+    "group": "Home",
+    "where": "header",
+    "text": "Hair systems",
+    "reviewed": false
   },
   {
     "key": "site:home/header.nav.0.label",
@@ -36,8 +44,8 @@
     "surface": "site",
     "group": "Home",
     "where": "header",
-    "text": "The range",
-    "reviewed": true
+    "text": "Try-on",
+    "reviewed": false
   },
   {
     "key": "site:home/header.nav.2.label",
@@ -46,6 +54,38 @@
     "where": "header",
     "text": "Questions",
     "reviewed": true
+  },
+  {
+    "key": "site:home/header.menu.label",
+    "surface": "site",
+    "group": "Home",
+    "where": "header",
+    "text": "Menu",
+    "reviewed": false
+  },
+  {
+    "key": "site:home/header.menu.more.0.label",
+    "surface": "site",
+    "group": "Home",
+    "where": "header",
+    "text": "Guides",
+    "reviewed": false
+  },
+  {
+    "key": "site:home/header.menu.more.1.label",
+    "surface": "site",
+    "group": "Home",
+    "where": "header",
+    "text": "Areas we cover",
+    "reviewed": false
+  },
+  {
+    "key": "site:home/header.menu.more.2.label",
+    "surface": "site",
+    "group": "Home",
+    "where": "header",
+    "text": "Careers",
+    "reviewed": false
   },
   {
     "key": "site:home/header.signIn",
@@ -104,44 +144,44 @@
     "reviewed": false
   },
   {
-    "key": "site:home/footer.columns.service.title",
+    "key": "site:home/footer.columns.explore.title",
     "surface": "site",
     "group": "Home",
     "where": "footer",
-    "text": "Service",
-    "reviewed": true
+    "text": "Explore",
+    "reviewed": false
   },
   {
-    "key": "site:home/footer.columns.service.links.0.label",
+    "key": "site:home/footer.columns.explore.links.0.label",
     "surface": "site",
     "group": "Home",
     "where": "footer",
     "text": "What it is",
-    "reviewed": true
+    "reviewed": false
   },
   {
-    "key": "site:home/footer.columns.service.links.1.label",
-    "surface": "site",
-    "group": "Home",
-    "where": "footer",
-    "text": "The range",
-    "reviewed": true
-  },
-  {
-    "key": "site:home/footer.columns.service.links.2.label",
+    "key": "site:home/footer.columns.explore.links.1.label",
     "surface": "site",
     "group": "Home",
     "where": "footer",
     "text": "Try-on",
-    "reviewed": true
+    "reviewed": false
   },
   {
-    "key": "site:home/footer.columns.service.links.3.label",
+    "key": "site:home/footer.columns.explore.links.2.label",
+    "surface": "site",
+    "group": "Home",
+    "where": "footer",
+    "text": "Guides",
+    "reviewed": false
+  },
+  {
+    "key": "site:home/footer.columns.explore.links.3.label",
     "surface": "site",
     "group": "Home",
     "where": "footer",
     "text": "Questions",
-    "reviewed": true
+    "reviewed": false
   },
   {
     "key": "site:home/footer.columns.areas.title",
@@ -158,22 +198,6 @@
     "where": "footer",
     "text": "All areas",
     "reviewed": false
-  },
-  {
-    "key": "site:home/footer.columns.more.title",
-    "surface": "site",
-    "group": "Home",
-    "where": "footer",
-    "text": "Learn",
-    "reviewed": false
-  },
-  {
-    "key": "site:home/footer.columns.reach.title",
-    "surface": "site",
-    "group": "Home",
-    "where": "footer",
-    "text": "Reach us",
-    "reviewed": true
   },
   {
     "key": "site:home/footer.columns.company.title",
@@ -232,27 +256,19 @@
     "reviewed": false
   },
   {
+    "key": "site:home/footer.columns.legal.links.4.label",
+    "surface": "site",
+    "group": "Home",
+    "where": "footer",
+    "text": "Notices",
+    "reviewed": false
+  },
+  {
     "key": "site:home/footer.pagesLabel",
     "surface": "site",
     "group": "Home",
     "where": "footer",
     "text": "Pages",
-    "reviewed": true
-  },
-  {
-    "key": "site:home/footer.area",
-    "surface": "site",
-    "group": "Home",
-    "where": "footer",
-    "text": "Delhi NCR · home service only",
-    "reviewed": true
-  },
-  {
-    "key": "site:home/footer.entity",
-    "surface": "site",
-    "group": "Home",
-    "where": "footer",
-    "text": "Mane Man Private Limited",
     "reviewed": true
   },
   {
@@ -2880,6 +2896,14 @@
     "reviewed": false
   },
   {
+    "key": "site:contact/whatsapp.name",
+    "surface": "site",
+    "group": "Contact",
+    "where": "whatsapp",
+    "text": "WhatsApp",
+    "reviewed": false
+  },
+  {
     "key": "site:contact/whatsapp.greeting",
     "surface": "site",
     "group": "Contact",
@@ -2916,7 +2940,7 @@
     "surface": "site",
     "group": "Contact",
     "where": "socialLinks",
-    "text": "Mane Man on LinkedIn",
+    "text": "LinkedIn",
     "reviewed": false
   },
   {
@@ -2924,7 +2948,7 @@
     "surface": "site",
     "group": "Contact",
     "where": "socialLinks",
-    "text": "Mane Man on Instagram",
+    "text": "Instagram",
     "reviewed": false
   },
   {

@@ -40,7 +40,7 @@ test.describe("chrome", () => {
   for (const [screen, expected] of Object.entries(SCREENS) as [Screen, (typeof SCREENS)[Screen]][]) {
     test(`${screen}: "${expected.label}" and ${String(expected.steps)} of 3 steps reached`, async ({ page }) => {
       await open(page, screen);
-      await expect(page.getByText(expected.label, { exact: true })).toBeVisible();
+      await expect(page.locator("main").getByText(expected.label, { exact: true })).toBeVisible();
       await expect.poll(() => reached(page)).toBe(expected.steps);
     });
   }
@@ -158,8 +158,12 @@ test.describe("the first screen", () => {
     expect(await axeViolations(page)).toEqual([]);
   });
 
-  test("has the site's header, which the steps after it give up", async ({ page }) => {
-    const signIn = page.locator("header").getByRole("link", { name: siteCopy.header.signIn });
+  test("has the site's header, which the steps after it give up", async ({ page }, testInfo) => {
+    // On a phone, behind its menu button.
+    const signIn =
+      testInfo.project.name === "390"
+        ? page.locator("header").getByLabel(siteCopy.header.menu.label)
+        : page.locator("header").getByRole("link", { name: siteCopy.header.signIn });
     const backToSite = page.getByRole("link", { name: siteCopy.tryOn.backToSite }).filter({ visible: true });
     await open(page, "looks");
     await expect(signIn).toBeHidden();

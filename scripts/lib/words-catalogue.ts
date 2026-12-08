@@ -61,9 +61,13 @@ const PAGES: Readonly<Record<string, string>> = {
   "guides/areasPage": "Areas",
 };
 
-/** Exports that hold no copy to change: structured details, a city's other name, and the staging-only placeholder tag. */
+/**
+ * Exports that hold no copy to change: structured details, the company as the law has it named, a city's other name,
+ * and the staging-only placeholder tag.
+ */
 const LOCKED_EXPORTS: ReadonlySet<string> = new Set([
   "contact/business",
+  "contact/registered",
   "guides/cityOtherNames",
   "home/placeholderTag",
 ]);

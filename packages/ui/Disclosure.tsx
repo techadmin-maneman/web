@@ -1,7 +1,7 @@
 // More, folded until asked for: a question and its answer, or a section's detail. The browser's own details and
 // summary, in the apps' look, so the keyboard and a screen reader work as they expect. The ruled look draws a list's
 // entries each a row with a plus that turns to a minus when open; the site's Astro pages draw their own details element
-// in it, with its classes.
+// in it, with its classes. The panel look is the site's header's: a link or an icon that opens what lies under the bar.
 
 import { GLYPHS, ICON_STROKE, ICONS } from "@maneman/brand/icons";
 import type { ReactNode } from "react";
@@ -50,6 +50,9 @@ export const ruledDisclosureLook = {
   sign: styles.sign,
   upright: styles.upright,
 } as const;
+
+/** The panel look's class, for a details element whose summary has a link's look or an icon's, and no marker. */
+export const panelDisclosureLook = (className?: string): string => classes(styles.panel, className);
 
 /** The ruled look's sign: a plus whose upright stroke turns away as its details open, leaving a minus. */
 export function DisclosureSign({ size = 17 }: { readonly size?: number }) {

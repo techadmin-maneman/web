@@ -38,7 +38,6 @@ export const words = {
     bookShort: "Book button, short",
     whatsappLabel: "WhatsApp button",
     pagesLabel: "Pages heading",
-    entity: "Company name",
     sliderLabel: "Slider, read aloud",
     sliderValue: "Slider position, read aloud",
     eyebrow: "Small heading",

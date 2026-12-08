@@ -1,55 +1,109 @@
-// The footer's last line: the company's notices, then the area and the company's pages elsewhere, kept together at
-// its end however it wraps (site/src/components/Footer.astro).
-import { expect, test } from "./support.ts";
+// The footer (site/src/components/Footer.astro): its groups of links, the ways to reach us, and the company as the law has
+// it named.
+import { expect, openFooterGroups, test } from "./support.ts";
+import { axeViolations } from "./a11y.ts";
 import { BRAND_MARK_INSET } from "../packages/brand/icons.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 
-// At about 900 px the company's icons fell alone to the left of a second line.
-for (const width of [768, 900, 1024]) {
-  test(`keeps the area and the icons together at the foot's line end at ${String(width)} px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/guides");
-    const foot = page.locator("footer");
-    const box = async (selector: string) => {
-      const found = await foot.locator(selector).boundingBox();
-      if (found === null) throw new Error(`no ${selector} in the footer`);
-      return found;
-    };
-    const bottom = await box(".bottom");
-    const area = await box(".area");
-    const icons = await foot.locator(".social").evaluate((list) => {
-      const rect = list.getBoundingClientRect();
-      return {
-        right: rect.right + parseFloat(getComputedStyle(list).marginRight),
-        middle: rect.top + rect.height / 2,
-      };
-    });
-    expect(Math.round(icons.right)).toBe(Math.round(bottom.x + bottom.width));
-    expect(Math.abs(icons.middle - (area.y + area.height / 2))).toBeLessThan(area.height);
-  });
-}
+const GROUPS = [
+  siteCopy.header.systems,
+  siteCopy.footer.columns.explore.title,
+  siteCopy.footer.columns.areas.title,
+  siteCopy.footer.columns.company.title,
+];
 
-test("links the company's pages elsewhere, and draws WhatsApp's own mark beside the number", async ({ page }) => {
+test("draws WhatsApp's own mark beside its name, and the number to call beside it", async ({ page }) => {
   await page.goto("/guides");
   const foot = page.locator("footer");
-  for (const link of siteCopy.socialLinks.links) {
-    await expect(foot.getByRole("link", { name: link.label })).toHaveAttribute("href", link.href);
-  }
+  const chat = foot.getByRole("link", { name: siteCopy.whatsapp.label });
   // Filled, as WhatsApp draws it, not in the icon set's line.
-  const mark = foot.getByRole("link", { name: siteCopy.whatsapp.label }).locator("svg");
+  const mark = chat.locator("svg");
   await expect(mark).toHaveAttribute("fill", "currentColor");
   await expect(mark).toHaveAttribute("stroke", "none");
   // Drawn a little in from the box's edge, the same size as the line icons beside it.
   await expect(mark.locator("path")).toHaveAttribute("transform", BRAND_MARK_INSET);
+  const call = foot.getByRole("link", { name: siteCopy.call.label });
+  await expect(call).toHaveAttribute("href", siteCopy.call.href);
+  // The number, once, on WhatsApp's line.
+  await expect(foot.getByText(siteCopy.call.display)).toHaveCount(1);
+  expect((await call.boundingBox())?.y).toBe((await chat.boundingBox())?.y);
 });
 
-test("gives the number to call beneath WhatsApp's, and Careers, at the Frappe HR site's jobs page", async ({
-  page,
-}) => {
+test("leads to the company's jobs and its pages elsewhere", async ({ page }) => {
   await page.goto("/guides");
-  const foot = page.locator("footer");
-  await expect(foot.getByRole("link", { name: siteCopy.call.label })).toHaveAttribute("href", siteCopy.call.href);
-  for (const link of siteCopy.footer.columns.company.links) {
-    await expect(foot.getByRole("link", { name: link.label, exact: true })).toHaveAttribute("href", link.href);
+  await openFooterGroups(page);
+  for (const link of [...siteCopy.footer.columns.company.links, ...siteCopy.socialLinks.links]) {
+    await expect(page.locator("footer").getByRole("link", { name: link.label, exact: true })).toHaveAttribute(
+      "href",
+      link.href,
+    );
   }
+});
+
+test("folds its groups on a phone, each opening beneath its name, and sets them side by side on a laptop", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/guides");
+  const groups = page.getByRole("navigation", { name: siteCopy.footer.pagesLabel });
+  const folds = groups.locator("summary").filter({ visible: true });
+  if (testInfo.project.name !== "390") {
+    await expect(folds).toHaveCount(0);
+    const tops = await groups
+      .locator(".title")
+      .evaluateAll((all) => all.map((each) => each.getBoundingClientRect().top));
+    expect(tops).toHaveLength(GROUPS.length);
+    expect(new Set(tops).size).toBe(1);
+    return;
+  }
+  await expect(folds).toHaveText(GROUPS);
+  await expect(groups.getByRole("link")).toHaveCount(0);
+  await folds.first().focus();
+  await page.keyboard.press("Enter");
+  await expect(groups.getByRole("link").first()).toHaveAttribute("href", "/hair-systems/essential");
+  await page.keyboard.press("Tab");
+  await expect(groups.getByRole("link").first()).toBeFocused();
+  await folds.first().click();
+  await expect(groups.getByRole("link")).toHaveCount(0);
+});
+
+test("breaks no accessibility rule with its groups open", async ({ page }) => {
+  await page.goto("/guides");
+  await openFooterGroups(page);
+  expect(await axeViolations(page, (axe) => axe.include("footer"))).toEqual([]);
+});
+
+test.describe("without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("opens its groups all the same", async ({ page }) => {
+    await page.goto("/guides");
+    await openFooterGroups(page);
+    await expect(page.locator("footer").getByRole("link", { name: siteCopy.footer.columns.areas.all })).toBeVisible();
+  });
+});
+
+// The home page must name the company's number, its registered office and whom to complain to.
+test("names the company as the law has it", async ({ page }) => {
+  await page.goto("/");
+  const line = page.locator("footer .registered");
+  for (const words of [siteCopy.registered.name, siteCopy.registered.cin, siteCopy.registered.office])
+    await expect(line).toContainText(words);
+  await expect(line.getByRole("link", { name: siteCopy.registered.email })).toHaveAttribute(
+    "href",
+    `mailto:${siteCopy.registered.email}`,
+  );
+  // A person's name is never split between two lines.
+  await page.setViewportSize({ width: 360, height: 740 });
+  const officer = line.getByText(siteCopy.registered.officer);
+  expect(await officer.evaluate((name) => name.getClientRects().length)).toBe(1);
+  // The address then has a line to itself, pressed in a finger's height.
+  const email = line.getByRole("link");
+  await email.scrollIntoViewIfNeeded();
+  const presses = await email.evaluate((link) => {
+    const { left, top, width, height } = link.getBoundingClientRect();
+    return [-21, 0, 21].map((from) =>
+      link.contains(document.elementFromPoint(left + width / 2, top + height / 2 + from)),
+    );
+  });
+  expect(presses).toEqual([true, true, true]);
 });

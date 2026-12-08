@@ -103,10 +103,12 @@ test("a link tabbed to from below the foot of the screen keeps its ring in view"
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const privacy = page.locator("footer").getByRole("link", { name: "Privacy", exact: true });
-  // The link before it has the focus, and the page stands with Privacy half below the window or the sticky bar.
+  // The stop before it has the focus, and the page stands with Privacy half below the window or the sticky bar.
   const parked = await privacy.evaluate((link) => {
-    const links = [...document.querySelectorAll<HTMLElement>("footer a[href]")];
-    links[links.indexOf(link as HTMLElement) - 1]?.focus({ preventScroll: true });
+    const stops = [...document.querySelectorAll<HTMLElement>("footer :is(a[href], summary)")].filter((stop) =>
+      stop.checkVisibility(),
+    );
+    stops[stops.indexOf(link as HTMLElement) - 1]?.focus({ preventScroll: true });
     const bar = document.querySelector<HTMLElement>("[data-sticky-bar]");
     const foot = window.innerHeight - (bar?.offsetHeight ?? 0);
     const box = link.getBoundingClientRect();

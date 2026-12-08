@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0386. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0387. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -341,6 +341,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0371](0371-the-try-on-opens-on-one-screen.md) The try-on opens on one screen
 - [0373](0373-the-hair-system-pages.md) The hair systems' own pages
 - [0380](0380-the-ranges-cards-and-links.md) The range's cards on the home page, and links to it
+- [0386](0386-the-sites-header-menu-and-footer.md) The site's header, menu and footer
 
 ### The ops console
 
@@ -682,7 +683,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0260](0260-ratings.md) | Ratings | 2026-11-16 | accepted |  |
 | [0261](0261-razorpay-money-in-books.md) | Razorpay's money in Books, from payment to the bank | 2026-11-17 | accepted | [0274](0274-gst-on.md) |
 | [0262](0262-the-sites-typeface-and-palette.md) | The site's typeface and palette | 2026-11-17 | accepted | [0266](0266-the-sites-header-book-and-focus-ring.md) |
-| [0263](0263-the-home-pages-order-and-bands.md) | The home page's order and bands | 2026-11-17 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md), [0373](0373-the-hair-system-pages.md), [0380](0380-the-ranges-cards-and-links.md) |
+| [0263](0263-the-home-pages-order-and-bands.md) | The home page's order and bands | 2026-11-17 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md), [0373](0373-the-hair-system-pages.md), [0380](0380-the-ranges-cards-and-links.md), [0386](0386-the-sites-header-menu-and-footer.md) |
 | [0264](0264-the-hero-restyled.md) | The hero, restyled | 2026-11-17 | accepted | [0353](0353-the-gurgaon-heros-wide-cut.md) |
 | [0265](0265-book-and-try-on-the-client-apps-look.md) | `/book` and `/try` on the client app's look | 2026-11-17 | accepted | [0269](0269-the-one-visits-note-on-book.md), [0371](0371-the-try-on-opens-on-one-screen.md) |
 | [0266](0266-the-sites-header-book-and-focus-ring.md) | The site's header Book and focus ring | 2026-11-17 | accepted |  |
@@ -745,7 +746,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0323](0323-the-unanswered-lead-alert.md) | The unanswered-lead alert | 2026-11-25 | accepted |  |
 | [0324](0324-the-weekly-dashboard.md) | The weekly dashboard | 2026-11-25 | accepted |  |
 | [0325](0325-search-pages-and-opening-hours.md) | Search pages and the business's opening hours | 2026-11-25 | accepted | [0326](0326-one-page-per-city.md), [0346](0346-the-sites-visit-lengths.md) |
-| [0326](0326-one-page-per-city.md) | One page per city, and one footer | 2026-11-26 | accepted | [0327](0327-a-city-switched-off.md), [0344](0344-call-beside-whatsapp-and-careers.md), [0364](0364-the-form-in-the-city-hero.md) |
+| [0326](0326-one-page-per-city.md) | One page per city, and one footer | 2026-11-26 | accepted | [0327](0327-a-city-switched-off.md), [0344](0344-call-beside-whatsapp-and-careers.md), [0364](0364-the-form-in-the-city-hero.md), [0386](0386-the-sites-header-menu-and-footer.md) |
 | [0327](0327-a-city-switched-off.md) | A city switched off | 2026-11-26 | accepted |  |
 | [0328](0328-a-notice-in-its-own-wash.md) | A notice in its own wash, one empty state, and every option in view | 2026-11-29 | accepted |  |
 | [0329](0329-filters-on-pills-and-dates-one-way.md) | Filters on pills, a period on one pill, and dates written one way | 2026-11-29 | accepted |  |
@@ -763,7 +764,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0341](0341-payroll-through-frappe.md) | Payroll through Frappe HR: visit pay, expenses, Books and payslips | 2026-11-30 | accepted |  |
 | [0342](0342-grants-dropped-before-launch.md) | Grants dropped before launch | 2026-11-30 | accepted |  |
 | [0343](0343-each-route-names-its-area.md) | Each route names its area alone | 2026-11-30 | accepted |  |
-| [0344](0344-call-beside-whatsapp-and-careers.md) | Call beside WhatsApp, and Careers in the footer | 2026-11-30 | accepted |  |
+| [0344](0344-call-beside-whatsapp-and-careers.md) | Call beside WhatsApp, and Careers in the footer | 2026-11-30 | accepted | [0386](0386-the-sites-header-menu-and-footer.md) |
 | [0345](0345-click-to-whatsapp-conversions.md) | Click-to-WhatsApp ads' conversions | 2026-11-30 | accepted |  |
 | [0346](0346-the-sites-visit-lengths.md) | The site's visit lengths are its own | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
 | [0347](0347-a-pincodes-neighbourhoods.md) | A pincode's neighbourhoods | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
@@ -791,7 +792,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0370](0370-the-site-books-only-a-start-time.md) | The site books only a start time | 2026-12-07 | accepted, on the owner's approval of 6 December 2026 |  |
 | [0371](0371-the-try-on-opens-on-one-screen.md) | The try-on opens on one screen | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0372](0372-skus-and-supplier-gst.md) | Consumables are bought and sent in SKUs, and supplier bills carry GST | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
-| [0373](0373-the-hair-system-pages.md) | The hair systems' own pages | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0380](0380-the-ranges-cards-and-links.md) |
+| [0373](0373-the-hair-system-pages.md) | The hair systems' own pages | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0380](0380-the-ranges-cards-and-links.md), [0386](0386-the-sites-header-menu-and-footer.md) |
 | [0374](0374-the-consoles-phone-screens.md) | The console's phone screens | 2026-12-07 | accepted, on the owner's rulings of 7 December 2026 |  |
 | [0375](0375-the-whatsapp-menu.md) | The WhatsApp menu | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0376](0376-booking-inside-whatsapp.md), [0379](0379-the-try-on-inside-whatsapp.md) |
 | [0376](0376-booking-inside-whatsapp.md) | Booking inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0379](0379-the-try-on-inside-whatsapp.md), [0383](0383-an-address-with-no-place-on-the-map.md), [0385](0385-the-questions-before-a-visit.md) |
@@ -800,7 +801,8 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0379](0379-the-try-on-inside-whatsapp.md) | The try-on inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0380](0380-the-ranges-cards-and-links.md) | The range's cards on the home page, and links to it | 2026-12-08 | accepted, on the owner's rulings of 6 and 8 December 2026 |  |
 | [0381](0381-a-photo-sent-in-the-chat.md) | A photo sent in the chat | 2026-12-08 | accepted, on the owner's ruling of 8 December 2026 |  |
-| [0382](0382-every-icon-lucides.md) | Every icon Lucide's | 2026-12-07 | accepted, on the owner's ruling of 7 December 2026, from a board of each icon beside Lucide's |  |
+| [0382](0382-every-icon-lucides.md) | Every icon Lucide's | 2026-12-07 | accepted, on the owner's ruling of 7 December 2026, from a board of each icon beside Lucide's | [0386](0386-the-sites-header-menu-and-footer.md) |
 | [0383](0383-an-address-with-no-place-on-the-map.md) | An address with no place on the map | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |
 | [0384](0384-drives-on-past-days-and-the-console.md) | The drive to a visit shows on past days, and on the console | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |
 | [0385](0385-the-questions-before-a-visit.md) | The questions before a visit | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |
+| [0386](0386-the-sites-header-menu-and-footer.md) | The site's header, menu and footer | 2026-12-08 | accepted, on the owner's approval of 8 December 2026, from drawings of each beside the ones it replaces |  |

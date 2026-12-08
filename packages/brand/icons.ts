@@ -1,6 +1,6 @@
 // Every glyph a surface draws, as path data in a 24 × 24 box, drawn in currentColor with round caps at one of two strokes
 // and one of five sizes. The glyphs are Lucide's, each joined into one path (docs/decisions/0382-every-icon-lucides.md;
-// its licence is ./lucide-licence.txt), all but the slider's handles and other companies' marks. The ops console's
+// its licence is ./lucide-licence.txt), all but the slider's handles and WhatsApp's mark. The ops console's
 // actions are in ./action-icons.ts.
 
 /** The sizes an icon is drawn at, in pixels: a surface names one, and never a number of its own. */
@@ -30,8 +30,8 @@ export const ICONS = {
 
 /**
  * WhatsApp's mark, filled as WhatsApp draws it, where the set's line drew a bubble whose handset read as a smudge at a
- * footer's or a button's size. Every other glyph, LinkedIn's and Instagram's among them, keeps the set's line. The
- * glyph is Simple Icons' (CC0); it fills its whole box, so an icon draws it at BRAND_MARK_INSET.
+ * footer's or a button's size. Every other glyph keeps the set's line. The glyph is Simple Icons' (CC0); it fills its
+ * whole box, so an icon draws it at BRAND_MARK_INSET.
  */
 export const BRAND_MARKS = {
   whatsapp:
@@ -43,14 +43,6 @@ export const BRAND_MARK_INSET = "translate(3 3) scale(0.75)";
 
 /** Whether a path is one of BRAND_MARKS, which an icon draws filled rather than as a line. */
 export const isBrandMark = (d: string): boolean => (Object.values(BRAND_MARKS) as readonly string[]).includes(d);
-
-/** The company's pages elsewhere, in the site's footer, drawn in the set's own line. */
-export const SOCIAL_ICONS = {
-  linkedin:
-    "M7 3.5 H17 A3.5 3.5 0 0 1 20.5 7 V17 A3.5 3.5 0 0 1 17 20.5 H7 A3.5 3.5 0 0 1 3.5 17 V7 A3.5 3.5 0 0 1 7 3.5 Z M8 10.5 V16.5 M8 7.7 V7.8 M11.5 16.5 V10.5 M11.5 13.2 C11.5 11.4 12.6 10.4 14 10.4 C15.4 10.4 16.5 11.4 16.5 13.2 V16.5",
-  instagram:
-    "M7 3.5 H17 A3.5 3.5 0 0 1 20.5 7 V17 A3.5 3.5 0 0 1 17 20.5 H7 A3.5 3.5 0 0 1 3.5 17 V7 A3.5 3.5 0 0 1 7 3.5 Z M12 8 A4 4 0 0 1 12 16 A4 4 0 0 1 12 8 M17 6.9 V7",
-} as const;
 
 /** The three glyphs that both sets below draw. */
 const CALENDAR = "M8 2v3M16 2v3M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM3 9h18";
@@ -81,6 +73,8 @@ export const GLYPHS = {
   person: USER,
   box: "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73zM12 22V12M3.29 7L12 12L20.71 7M7.5 4.27l9 5.15",
   calendar: CALENDAR,
+  /** The site's menu, below a laptop's width. */
+  menu: "M4 5h16M4 12h16M4 19h16",
   /** A search, in the shared search box and menu. */
   search: "M21 21l-4.34-4.34M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0",
   /** Three dots, each a ring that a stroke of 1.6 or 2 fills. */
