@@ -47,10 +47,8 @@ import type { AppointmentStatus } from "../visits/visit-status.ts";
 import { bookedMinutes } from "../booking/occupancy.ts";
 import { isOneOf } from "../../lib/one-of.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
-import type { DriveEstimate } from "../../policy/drive-estimate.ts";
-import { dayKindOf, paceOf, type DriveLearning, type DriveTimes, type Learned } from "../../policy/learned-drives.ts";
 import { drivesTo, nextJobs, type NextJob } from "../../policy/next-job.ts";
-import type { BookingRules } from "../../policy/start-times.ts";
+import { drivingOf, pinOf, type JobRules } from "./day-drives.ts";
 import { storedOutcomeOf } from "./job-event-bodies.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
 import { tierOf } from "../../config/visit-types.ts";
@@ -96,13 +94,13 @@ export interface DayJob extends JobSummary {
   readonly address: JobAddress | null;
   readonly next: NextJob | null;
   /**
-   * The drive to it, from the job before or from home for the day's first; null for a job closed, and for the day's
-   * first where the technician's home has no pin.
+   * The drive to it, from the job before or from home for the day's first; null for the day's first where the
+   * technician's home has no pin.
    */
   readonly drive_minutes: number | null;
   /** How far that drive goes by road, in km; null where it is not known from two pins. */
   readonly drive_km: number | null;
-  /** When to leave for it, to start on time; null where there is no drive to it. */
+  /** When to leave for it, to start on time; null where there is no drive to it, and for a job closed. */
   readonly leave_by: string | null;
 }
 
@@ -207,14 +205,6 @@ export const SELECT_JOB = `
 export const sectorOf = (row: Pick<JobRow, "locality" | "pincode_area" | "service_city">): string | null =>
   row.locality ?? row.pincode_area ?? row.service_city;
 
-/** What the day's drives are reckoned with: the booking and drive rules, and whether and how drive times are learned. */
-export interface JobRules {
-  readonly booking: BookingRules;
-  readonly drive: DriveEstimate;
-  readonly times: DriveTimes;
-  readonly learning: DriveLearning;
-}
-
 /**
  * The jobs on one India date, in time order. Statuses the technician can still act on, and what they closed today;
  * each with its address once unlocked, the drive to the next job still to do, and the drive to it from the job before
@@ -237,44 +227,29 @@ export async function jobsOn({
 }): Promise<DayJob[]> {
   const from = indiaInstant(date, "00:00").toISOString();
   const to = indiaInstant(addDays(date, 1), "00:00").toISOString();
-  const [jobs, schedule, landed, home, learned] = await Promise.all([
+  const [jobs, schedule, landed, driving] = await Promise.all([
     db
       .prepare(`${SELECT_JOB} AND a.window_start >= ?2 AND a.window_start < ?3 ORDER BY a.window_start`)
       .bind(technicianId, from, to)
       .all<JobRow>(),
     loadSlotSchedule(db),
     startsAndOutcomesOn(db, technicianId, from, to),
-    db
-      .prepare("SELECT home_lat AS lat, home_lng AS lng FROM technicians WHERE id = ?1")
-      .bind(technicianId)
-      .first<{ lat: number | null; lng: number | null }>(),
-    db
-      .prepare(
-        `SELECT day_kind AS dayKind, hour, factor_pct AS factorPct, drives FROM drive_factors
-         WHERE city = (SELECT city FROM technicians WHERE id = ?1)`,
-      )
-      .bind(technicianId)
-      .all<Learned>(),
+    drivingOf(db, technicianId, rules),
   ]);
-  const learning = { use: rules.times.use, minDrives: rules.learning.min_drives };
-  const driving = { ...rules, pace: paceOf(learned.results, { dayKind: dayKindOf(date), ...learning }) };
+  const driveRules = driving.rulesOn(date);
   const shown = jobs.results.filter((row) => isOneOf(SHOWN, row.status));
   const arrivalMinutes = rules.booking.arrival;
   const listed = shown.map((row) =>
     listingOf({ row, now, unlockHour, arrivalMinutes, schedule, progress: stateOf(landed.get(row.id) ?? []) }),
   );
-  const pinOf = (row: JobRow) => (row.lat === null || row.lng === null ? null : { lat: row.lat, lng: row.lng });
   const day = shown.map((row, index) => ({
     startsAt: row.window_start,
     minutes: listed[index]?.minutes ?? null,
     status: row.status,
     pin: pinOf(row),
   }));
-  const nexts = nextJobs(day, driving);
-  const homeLat = home?.lat ?? null;
-  const homeLng = home?.lng ?? null;
-  const homePin = homeLat === null || homeLng === null ? null : { lat: homeLat, lng: homeLng };
-  const drives = drivesTo(day, homePin, driving);
+  const nexts = nextJobs(day, driveRules);
+  const drives = drivesTo(day, driving.home, driveRules);
   return listed.map((job, index) => {
     const row = shown[index];
     const drive = drives[index] ?? null;

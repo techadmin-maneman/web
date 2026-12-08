@@ -66,7 +66,8 @@ export const jobsRoute = techRoute({
 export const pastWeekRoute = techRoute({
   method: "get",
   path: "/api/tech/past-week",
-  summary: "The technician's own jobs over a past week: time, length, kind and how each closed, nothing of the client",
+  summary:
+    "The technician's own jobs over a past week: time, length, kind, drive and how each closed, nothing of the client",
   request: { query: z.object({ from: z.iso.date() }) },
   responses: {
     200: {

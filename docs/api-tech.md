@@ -1073,7 +1073,7 @@ The photograph an angle is compared with as it is taken, under the card's own un
 
 ### GET /api/tech/past-week
 
-The technician's own jobs over a past week: time, length, kind and how each closed, nothing of the client
+The technician's own jobs over a past week: time, length, kind, drive and how each closed, nothing of the client
 
 **200**: The week's seven days from `from`, each with its jobs in time order
 
@@ -8977,7 +8977,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
           "type": "null"
         }
       ],
-      "description": "The drive to it by our estimate: from the job before, or from the technician's home for the day's first. Null for a job closed, and for the day's first where the technician's home has no pin."
+      "description": "The drive to it by our estimate: from the job before, or from the technician's home for the day's first. Null for the day's first where the technician's home has no pin."
     },
     "drive_km": {
       "anyOf": [
@@ -11710,6 +11710,17 @@ One of the client's try-on looks, under the card's own unlock, never cached
     },
     "progress": {
       "$ref": "#/components/schemas/TechnicianJobState"
+    },
+    "drive_minutes": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The drive to it by our estimate, as the day's list gives it."
     }
   },
   "required": [
@@ -11719,7 +11730,8 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "type",
     "one_visit",
     "status",
-    "progress"
+    "progress",
+    "drive_minutes"
   ],
   "additionalProperties": false
 }

@@ -222,6 +222,7 @@ test("steps back to the week before, its jobs as they closed, and on again to th
                 one_visit: false,
                 status: "completed",
                 progress: { started_at: null, outcome: null },
+                drive_minutes: 24,
               },
             ]
           : [],
@@ -237,6 +238,9 @@ test("steps back to the week before, its jobs as they closed, and on again to th
   await expect(page.getByText(copy.noneThen)).toBeVisible();
   await page.getByRole("radio").nth(2).check();
   await expect(page.getByText("Done · 1 h 30 min")).toBeVisible();
+  // The drive to it, hatched before it, with no time to leave and no way there.
+  await expect(page.getByText(/^24\smin drive$/)).toBeVisible();
+  await expect(page.locator('main a[href*="google.com/maps"]')).toHaveCount(0);
   await expect(page.locator('main a[href^="/jobs/"], main a[href^="/week/"]')).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
   await later.click();

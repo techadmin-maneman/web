@@ -119,7 +119,7 @@ const DayJobSchema = JobSummarySchema.extend({
   drive_minutes: z.union([z.number().int(), z.null()]).openapi({
     description:
       "The drive to it by our estimate: from the job before, or from the technician's home for the day's first. " +
-      "Null for a job closed, and for the day's first where the technician's home has no pin.",
+      "Null for the day's first where the technician's home has no pin.",
   }),
   drive_km: z.union([z.number().nonnegative(), z.null()]).openapi({
     description:
@@ -133,7 +133,10 @@ const DayJobSchema = JobSummarySchema.extend({
   }),
 }).openapi("TechnicianDayJob");
 
-/** A job of a past week (src/domain/field/past-jobs.ts): what it was and how it closed, and nothing of its client. */
+/**
+ * A job of a past week (src/domain/field/past-jobs.ts): what it was, how it closed and the minutes of the drive to it,
+ * and nothing of its client.
+ */
 const PastJobSchema = z
   .object({
     id: z.uuid(),
@@ -143,6 +146,9 @@ const PastJobSchema = z
     one_visit: z.boolean(),
     status: z.enum(APPOINTMENT_STATUSES).openapi({ description: STATUS_MEANINGS }),
     progress: JobStateSchema,
+    drive_minutes: z.union([z.number().int(), z.null()]).openapi({
+      description: "The drive to it by our estimate, as the day's list gives it.",
+    }),
   })
   .strict()
   .openapi("TechnicianPastJob");

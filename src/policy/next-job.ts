@@ -64,19 +64,17 @@ export interface DriveTo {
   readonly drive_minutes: number;
   /** How far the drive goes by road, in km; null where either end has no pin and the least drive stands in. */
   readonly drive_km: number | null;
-  /** When to set off to reach it by its start. */
-  readonly leave_by: string;
+  /** When to set off to reach it by its start; null for a job closed, which is set off for no more. */
+  readonly leave_by: string | null;
 }
 
 /**
- * For each of the day's jobs, in time order: the drive to it and when to leave for it; null for a job closed, and for
- * the day's first where the technician's home has no pin, as booking counts no drive from nowhere. The drive from the
- * job before sets off once that job and its wrap-up are done, and the drive from home at the hour the shortest drive
- * would leave in.
+ * For each of the day's jobs, in time order: the drive to it and when to leave for it; null for the day's first where
+ * the technician's home has no pin, as booking counts no drive from nowhere. The drive from the job before sets off
+ * once that job and its wrap-up are done, and the drive from home at the hour the shortest drive would leave in.
  */
 export function drivesTo(jobs: readonly DayJob[], home: Pin | null, rules: DriveRules): (DriveTo | null)[] {
   return jobs.map((job, index) => {
-    if (!STILL_TO_DO.includes(job.status)) return null;
     const before = index === 0 ? undefined : jobs[index - 1];
     if (before === undefined && home === null) return null;
     const from = before === undefined ? home : before.pin;
@@ -89,7 +87,9 @@ export function drivesTo(jobs: readonly DayJob[], home: Pin | null, rules: Drive
     return {
       drive_minutes: drive,
       drive_km: km,
-      leave_by: new Date(Date.parse(job.startsAt) - drive * MINUTE_MS).toISOString(),
+      leave_by: STILL_TO_DO.includes(job.status)
+        ? new Date(Date.parse(job.startsAt) - drive * MINUTE_MS).toISOString()
+        : null,
     };
   });
 }

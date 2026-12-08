@@ -9,10 +9,9 @@ import { DateStrip, type StripDate } from "@maneman/ui/DateStrip";
 import { type DayBlock, DayColumn } from "@maneman/ui/DayColumn";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
 import { classes } from "@maneman/ui/classes";
-import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
 import { GLYPHS } from "@maneman/brand/icons";
-import { TextButton, TextLink } from "@maneman/ui/TextLink";
+import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { addDays, dayClock, indiaTimeOf, minutesBetween, weekdayName } from "@maneman/web-kit/dates";
 import { useCallback, useId, useRef } from "react";
@@ -29,11 +28,12 @@ import { useOutbox } from "../lib/useOutbox.ts";
 import { useRefreshTick } from "../lib/useRefreshTick.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { wayTo } from "../lib/navigate.ts";
-import { apiDate, clock, dayMonth, spanEnds, todayInIndia } from "../lib/when.ts";
+import { apiDate, dayMonth, spanEnds, todayInIndia } from "../lib/when.ts";
 import { redirect } from "../route.ts";
 import { useSession } from "../session.ts";
 import { keptDay, keptDaySettled } from "../store/jobs.ts";
 import type { Queued } from "../store/outbox.ts";
+import { driveBlock } from "./drive-block.tsx";
 import { pastBlocksOf, readPast, weekStartOf } from "./past-week.ts";
 import styles from "./schedule.module.css";
 
@@ -119,23 +119,6 @@ function metaOf(job: JobSummary, opens: boolean, closed: boolean, queued: readon
   return opens ? joined(kindName(job), job.sector) : joined(job.sector, jobCopy.minutes(lengthOf(job)));
 }
 
-/** The drive before a job, with the way there in Google Maps where the job's address is on the phone. */
-function DriveLine({ job, words }: { readonly job: JobSummary; readonly words: string }) {
-  const line = (
-    <>
-      <Icon className={styles.driveIcon} d={GLYPHS.navigate} size="sm" />
-      {words}
-    </>
-  );
-  if (job.address === null) return <span className={styles.drive}>{line}</span>;
-  // A new tab, so a technician who has taken the route back still has the app open behind it.
-  return (
-    <TextLink className={styles.drive} href={wayTo(job.address)} newTab>
-      {line}
-    </TextLink>
-  );
-}
-
 /** A day's heading: today's said as such, "Today, Thu 12 Nov"; any other plainly, "Fri, 13 Nov", as the prototype. */
 function dayTitle(date: string, today: string): string {
   const weekday = weekdayName(date).slice(0, 3);
@@ -158,14 +141,14 @@ function blocksOf(day: DayAhead, today: boolean, names: ReadonlyMap<string, stri
       meta: metaOf(job, opens, closed, queued),
       to: opens ? `/jobs/${job.id}` : `/week/${day.date}/${job.id}`,
     };
-    if (closed || job.drive_minutes === null || job.leave_by === null) return [visit];
-    const drive: DayBlock = {
-      key: `${job.id}/drive`,
-      start: start - job.drive_minutes,
+    if (job.drive_minutes === null) return [visit];
+    const drive = driveBlock({
+      jobId: job.id,
+      start,
       minutes: job.drive_minutes,
-      look: "drive",
-      title: <DriveLine job={job} words={copy.drive(job.drive_minutes, clock(job.leave_by))} />,
-    };
+      leaveBy: closed ? null : job.leave_by,
+      way: closed || job.address === null ? null : wayTo(job.address),
+    });
     return [drive, visit];
   });
 }
