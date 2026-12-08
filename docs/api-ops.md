@@ -49221,6 +49221,36 @@ Request body:
         }
       ],
       "description": "The product's name, never its price."
+    },
+    "head_circumference_in": {
+      "type": "null",
+      "deprecated": true,
+      "description": "Null, for one release."
+    },
+    "front_to_nape_in": {
+      "type": "null",
+      "deprecated": true,
+      "description": "Null, for one release."
+    },
+    "ear_to_ear_in": {
+      "type": "null",
+      "deprecated": true,
+      "description": "Null, for one release."
+    },
+    "temple_to_temple_in": {
+      "type": "null",
+      "deprecated": true,
+      "description": "Null, for one release."
+    },
+    "wave": {
+      "type": "null",
+      "deprecated": true,
+      "description": "Null, for one release."
+    },
+    "hairline": {
+      "type": "null",
+      "deprecated": true,
+      "description": "Null, for one release."
     }
   },
   "required": [
@@ -51252,6 +51282,11 @@ Request body:
           },
           "density_percent": {
             "type": "integer"
+          },
+          "wave": {
+            "type": "null",
+            "deprecated": true,
+            "description": "Null, for one release."
           },
           "note": {
             "type": [

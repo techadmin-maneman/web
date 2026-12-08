@@ -56,6 +56,16 @@ export const RETIRED_FIELDS = [
   "hairline",
 ] as const;
 
+/** Each, given as null for one release to a phone or console of the build before. */
+export const RETIRED_AS_READ = {
+  head_circumference_in: null,
+  front_to_nape_in: null,
+  ear_to_ear_in: null,
+  temple_to_temple_in: null,
+  wave: null,
+  hairline: null,
+} as const satisfies Record<(typeof RETIRED_FIELDS)[number], null>;
+
 /** The head's measurements in centimetres, which nothing reads or writes. An erasure blanks them until they are dropped. */
 export const RETIRED_CENTIMETRES = [
   "head_circumference_cm",

@@ -25,6 +25,7 @@ import {
   type NorwoodStage,
   type Remedy,
   REMEDIES,
+  RETIRED_AS_READ,
   RETIRED_CENTIMETRES,
   RETIRED_FIELDS,
 } from "../../policy/hair-profile.ts";
@@ -60,7 +61,7 @@ export interface HairProfile {
    * than recorded_at where the client has answered since.
    */
   readonly measured_at: string | null;
-  readonly fit: FitSpec & { readonly product_name: string | null };
+  readonly fit: FitSpec & typeof RETIRED_AS_READ & { readonly product_name: string | null };
   readonly history: History | null;
 }
 
@@ -247,7 +248,9 @@ export async function recordFromClient(
     transplant_year: kept?.transplant_year ?? null,
     skin_and_allergies: asked.skin ? answers.skinAndAllergies : (kept?.skin_and_allergies ?? null),
   };
-  const version = { id: crypto.randomUUID(), personId, recordedBy: "client" as const, fit, history, now };
+  // After the version it fills in, which may have been recorded since `now`, so it is the latest.
+  const at = latest === null ? now : new Date(Math.max(now.getTime(), Date.parse(latest.recorded_at) + 1));
+  const version = { id: crypto.randomUUID(), personId, recordedBy: "client" as const, fit, history, now: at };
   const written = await insertVersion(db, version, latest?.id ?? null).run();
   if (written.meta.changes === 0) await recordFromClient(db, personId, answers, now);
 }
@@ -473,6 +476,7 @@ function fitOf(row: VersionRow): HairProfile["fit"] {
     product: row.product,
     attachment: row.attachment,
     product_name: row.product_name,
+    ...RETIRED_AS_READ,
   };
 }
 

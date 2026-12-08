@@ -33190,6 +33190,36 @@ export interface components {
             attachment: "tape" | "glue" | "both" | null;
             /** @description The product's name, never its price. */
             product_name: string | null;
+            /**
+             * @deprecated
+             * @description Null, for one release.
+             */
+            head_circumference_in?: null;
+            /**
+             * @deprecated
+             * @description Null, for one release.
+             */
+            front_to_nape_in?: null;
+            /**
+             * @deprecated
+             * @description Null, for one release.
+             */
+            ear_to_ear_in?: null;
+            /**
+             * @deprecated
+             * @description Null, for one release.
+             */
+            temple_to_temple_in?: null;
+            /**
+             * @deprecated
+             * @description Null, for one release.
+             */
+            wave?: null;
+            /**
+             * @deprecated
+             * @description Null, for one release.
+             */
+            hairline?: null;
         };
         /** @description Every field is sent, null where it was not taken. */
         HairFitSpec: {
@@ -33606,6 +33636,11 @@ export interface components {
                 colour: string;
                 grey_percent: number;
                 density_percent: number;
+                /**
+                 * @deprecated
+                 * @description Null, for one release.
+                 */
+                wave?: null;
                 note: string | null;
                 supplier_id: string;
                 supplier_price: number;

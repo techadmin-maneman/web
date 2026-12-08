@@ -4,7 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { latestFits, latestProfile, versionsOf } from "../../../src/domain/clients/hair-profiles.ts";
+import { latestFits, latestProfile, recordFromClient, versionsOf } from "../../../src/domain/clients/hair-profiles.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { aHairProfile, aPerson, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, eraseByMobile, fakeDependencies, markDatabase, request } from "../helpers.ts";
@@ -54,6 +54,22 @@ async function asked(now: Date): Promise<unknown> {
 }
 
 const answer = (body: unknown = ANSWERS, now = EVENING_BEFORE) => send(now, "POST", "/api/me/hair-questions", body);
+
+/** The database, with `raced` done just before the client's answers are first written. */
+function racedBy(raced: () => Promise<unknown>): D1Database {
+  let done = false;
+  const prepare = (sql: string) => {
+    const statement = env.DB.prepare(sql);
+    if (done || !sql.startsWith("INSERT INTO hair_profiles")) return statement;
+    done = true;
+    const run = async (values: unknown[]) => {
+      await raced();
+      return statement.bind(...values).run();
+    };
+    return { bind: (...values: unknown[]) => ({ run: () => run(values) }) };
+  };
+  return { prepare } as unknown as D1Database;
+}
 
 describe("what the app asks", () => {
   it("asks from the reminder hour the evening before until the visit starts", async () => {
@@ -153,6 +169,20 @@ describe("POST /api/me/hair-questions", () => {
     const both = await Promise.all([answer(), answer()]);
     expect(both.map((each) => each.status)).toEqual([204, 204]);
     expect(await versionsOf(env.DB, "p1")).toHaveLength(1);
+  });
+
+  it("fills in a technician's version recorded as theirs was being written, and is the latest after it", async () => {
+    const meanwhile = new Date(EVENING_BEFORE.getTime() + 500).toISOString();
+    const db = racedBy(() => aHairProfile("p1", { norwood_stage: "VI", created_at: meanwhile }));
+    const answers = { stage: "V", remedies: ["minoxidil"], skinAndAllergies: null } as const;
+    await recordFromClient(db, "p1", answers, EVENING_BEFORE);
+    expect(await versionsOf(env.DB, "p1")).toHaveLength(2);
+    expect(await latestProfile(env.DB, "p1")).toMatchObject({
+      recorded_at: new Date(Date.parse(meanwhile) + 1).toISOString(),
+      measured_at: meanwhile,
+      fit: { norwood_stage: "VI", base_width_in: 8 },
+      history: { remedies: ["minoxidil"] },
+    });
   });
 
   it("takes a client not sure of their stage at their word, and does not ask again", async () => {

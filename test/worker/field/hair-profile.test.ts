@@ -28,8 +28,6 @@ const FIT = {
 const SKIN = "Dry at the crown, allergic to latex";
 const HISTORY = { remedies: ["minoxidil", "transplant"], transplant_year: 2019, skin_and_allergies: SKIN };
 
-const FIT_AS_READ = { ...FIT, product_name: "First fit" };
-
 /** What a phone or a console of the build before also sends, which a profile no longer records. */
 const RETIRED = {
   head_circumference_in: 22.6,
@@ -38,6 +36,13 @@ const RETIRED = {
   temple_to_temple_in: 13.4,
   wave: "slight_wave",
   hairline: "natural",
+};
+
+/** As the card and the console read it: what it no longer records null, for the build before. */
+const FIT_AS_READ = {
+  ...FIT,
+  product_name: "First fit",
+  ...Object.fromEntries(Object.keys(RETIRED).map((field) => [field, null])),
 };
 
 let logs: ReturnType<typeof captureLogs>;
@@ -113,14 +118,14 @@ describe("the technician's profile step", () => {
     expect(await card(job)).toMatchObject({ profile: { fit: FIT_AS_READ } });
   });
 
-  it("takes what a phone of the build before still sends, and keeps none of the fields taken off", async () => {
+  it("takes what a phone of the build before still sends, keeps none of the fields taken off, and gives each as null", async () => {
     const job = await consultation();
     const answer = await job.post(PROFILE, fromPhone({ ...FIT, ...RETIRED }, null), "event-profile-01");
 
     expect(answer.status).toBe(202);
     expect((await card(job)).profile).toMatchObject({ fit: FIT_AS_READ });
     const fit = ((await card(job)).profile as { fit: object }).fit;
-    for (const field of Object.keys(RETIRED)) expect(fit).not.toHaveProperty(field);
+    for (const field of Object.keys(RETIRED)) expect(fit).toHaveProperty(field, null);
     expect(await env.DB.prepare(`SELECT ${Object.keys(RETIRED).join(", ")} FROM hair_profiles`).first()).toEqual(
       Object.fromEntries(Object.keys(RETIRED).map((field) => [field, null])),
     );
@@ -135,9 +140,7 @@ describe("the technician's profile step", () => {
       .bind(PERSON, NOW.toISOString())
       .run();
     const fit = ((await card(job)).profile as { fit: object }).fit;
-    expect(fit).toMatchObject({ norwood_stage: "IV" });
-    expect(fit).not.toHaveProperty("head_circumference_in");
-    expect(fit).not.toHaveProperty("wave");
+    expect(fit).toMatchObject({ norwood_stage: "IV", head_circumference_in: null, wave: null });
   });
 
   it("is not a step of a service visit, and its card still carries the latest profile", async () => {

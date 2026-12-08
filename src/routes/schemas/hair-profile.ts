@@ -1,8 +1,8 @@
 // A client's hair profile as the API takes and gives it (docs/decisions/0106-a-clients-hair-profile.md): the fit
 // spec and the history the technician's profile step sends, which ops' correction sends too, and the profile the
 // technician's card and the client's page in the console read. The lists and ranges are src/policy/hair-profile.ts.
-// For one release a phone or console of the build before may still send what the profile no longer records
-// (docs/decisions/0385-the-questions-before-a-visit.md).
+// For one release a phone or console of the build before may still send what the profile no longer records, and is given
+// each as null (docs/decisions/0385-the-questions-before-a-visit.md).
 
 import { z } from "@hono/zod-openapi";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
@@ -99,9 +99,17 @@ export const HistorySchema = z
     description: "Health information the client told us: our records alone, never Zoho or a log.",
   });
 
+const retiredAsRead = z.null().optional().openapi({ deprecated: true, description: "Null, for one release." });
+
 const FitSpecReadSchema = FitSpecSchema.extend({
   product_name: z.union([z.string(), z.null()]).openapi({ description: "The product's name, never its price." }),
-}).openapi("HairFitSpecRead");
+  head_circumference_in: retiredAsRead,
+  front_to_nape_in: retiredAsRead,
+  ear_to_ear_in: retiredAsRead,
+  temple_to_temple_in: retiredAsRead,
+  wave: retiredAsRead,
+  hairline: retiredAsRead,
+} satisfies Record<(typeof RETIRED_FIELDS)[number] | "product_name", z.ZodType>).openapi("HairFitSpecRead");
 
 /** The version a write's form started from, so a write from an older copy is not taken for the latest silently. */
 export const BasedOnSchema = z.union([z.uuid(), z.null()]).openapi({
