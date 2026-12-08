@@ -19,6 +19,7 @@ import { meterDatabase, serverTiming, usageFields } from "./lib/d1-meter.ts";
 import { createLogger } from "./log.ts";
 import type { ErrorTracker } from "./providers/error-tracking.ts";
 import { registerClientAuth } from "./routes/client/auth.ts";
+import { registerClientHairQuestions } from "./routes/client/hair-questions.ts";
 import { registerClientMe } from "./routes/client/me.ts";
 import { registerClientDeletionRequest, registerClientProfile } from "./routes/client/profile.ts";
 import { registerClientAddress } from "./routes/client/address.ts";
@@ -156,6 +157,8 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     registerUsageForward,
     registerClientAuth,
     registerClientMe,
+    // The questions before a visit (docs/decisions/0385-the-questions-before-a-visit.md).
+    registerClientHairQuestions,
     registerClientProfile,
     registerClientAddress,
     registerClientConsents,

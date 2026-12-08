@@ -21,7 +21,7 @@ import styles from "./profile.module.css";
 const copy = clients.profile;
 
 /** The choices, each from its list. */
-const CODES = ["norwood_stage", "colour", "density_percent", "wave", "hairline", "product", "attachment"] as const;
+const CODES = ["norwood_stage", "colour", "density_percent", "product", "attachment"] as const;
 export type Code = (typeof CODES)[number];
 
 /** The history's rows: what the client has tried, a transplant's year, and their skin and allergies. */
@@ -38,8 +38,6 @@ export function listOf(field: Exclude<Code, "product">): { value: string; label:
     norwood_stage: copy.stages,
     colour: copy.colours,
     density_percent: copy.densities,
-    wave: copy.waves,
-    hairline: copy.hairlines,
     attachment: copy.attachments,
   }[field];
   return Object.entries(words).map(([value, label]) => ({ value, label }));

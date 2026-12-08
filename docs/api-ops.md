@@ -49046,6 +49046,18 @@ Request body:
       "type": "string",
       "format": "date-time"
     },
+    "measured_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When a technician or ops last recorded it: before recorded_at where the client has answered the questions before a visit since; null where those answers are all it holds."
+    },
     "fit": {
       "$ref": "#/components/schemas/HairFitSpecRead"
     },
@@ -49064,6 +49076,7 @@ Request body:
   "required": [
     "id",
     "recorded_at",
+    "measured_at",
     "fit",
     "history"
   ],
@@ -49093,42 +49106,6 @@ Request body:
         "VII",
         null
       ]
-    },
-    "head_circumference_in": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 15.5,
-      "maximum": 28,
-      "description": "In inches, 15.5 to 28, to one decimal."
-    },
-    "front_to_nape_in": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 7.5,
-      "maximum": 20,
-      "description": "In inches, 7.5 to 20, to one decimal."
-    },
-    "ear_to_ear_in": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 7.5,
-      "maximum": 20,
-      "description": "In inches, over the top, 7.5 to 20, to one decimal."
-    },
-    "temple_to_temple_in": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 7.5,
-      "maximum": 20,
-      "description": "In inches, 7.5 to 20, to one decimal."
     },
     "base_width_in": {
       "type": [
@@ -49212,32 +49189,6 @@ Request body:
         }
       ],
       "description": "In per cent."
-    },
-    "wave": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "enum": [
-        "straight",
-        "slight_wave",
-        "wavy",
-        "curly",
-        null
-      ]
-    },
-    "hairline": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "enum": [
-        "natural",
-        "receded",
-        "straight",
-        "widows_peak",
-        null
-      ]
     },
     "product": {
       "type": [
@@ -49271,52 +49222,44 @@ Request body:
       ],
       "description": "The product's name, never its price."
     },
-    "head_circumference_cm": {
-      "type": [
-        "number",
-        "null"
-      ],
+    "head_circumference_in": {
+      "type": "null",
       "deprecated": true,
-      "description": "head_circumference_in in centimetres, for one release."
+      "description": "Null, for one release."
     },
-    "front_to_nape_cm": {
-      "type": [
-        "number",
-        "null"
-      ],
+    "front_to_nape_in": {
+      "type": "null",
       "deprecated": true,
-      "description": "front_to_nape_in in centimetres, for one release."
+      "description": "Null, for one release."
     },
-    "ear_to_ear_cm": {
-      "type": [
-        "number",
-        "null"
-      ],
+    "ear_to_ear_in": {
+      "type": "null",
       "deprecated": true,
-      "description": "ear_to_ear_in in centimetres, for one release."
+      "description": "Null, for one release."
     },
-    "temple_to_temple_cm": {
-      "type": [
-        "number",
-        "null"
-      ],
+    "temple_to_temple_in": {
+      "type": "null",
       "deprecated": true,
-      "description": "temple_to_temple_in in centimetres, for one release."
+      "description": "Null, for one release."
+    },
+    "wave": {
+      "type": "null",
+      "deprecated": true,
+      "description": "Null, for one release."
+    },
+    "hairline": {
+      "type": "null",
+      "deprecated": true,
+      "description": "Null, for one release."
     }
   },
   "required": [
     "norwood_stage",
-    "head_circumference_in",
-    "front_to_nape_in",
-    "ear_to_ear_in",
-    "temple_to_temple_in",
     "base_width_in",
     "base_length_in",
     "colour",
     "grey_percent",
     "density_percent",
-    "wave",
-    "hairline",
     "product",
     "attachment",
     "product_name"
@@ -49346,42 +49289,6 @@ Request body:
         "VII",
         null
       ]
-    },
-    "head_circumference_in": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 15.5,
-      "maximum": 28,
-      "description": "In inches, 15.5 to 28, to one decimal."
-    },
-    "front_to_nape_in": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 7.5,
-      "maximum": 20,
-      "description": "In inches, 7.5 to 20, to one decimal."
-    },
-    "ear_to_ear_in": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 7.5,
-      "maximum": 20,
-      "description": "In inches, over the top, 7.5 to 20, to one decimal."
-    },
-    "temple_to_temple_in": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 7.5,
-      "maximum": 20,
-      "description": "In inches, 7.5 to 20, to one decimal."
     },
     "base_width_in": {
       "type": [
@@ -49466,32 +49373,6 @@ Request body:
       ],
       "description": "In per cent."
     },
-    "wave": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "enum": [
-        "straight",
-        "slight_wave",
-        "wavy",
-        "curly",
-        null
-      ]
-    },
-    "hairline": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "enum": [
-        "natural",
-        "receded",
-        "straight",
-        "widows_peak",
-        null
-      ]
-    },
     "product": {
       "type": [
         "string",
@@ -49516,17 +49397,11 @@ Request body:
   },
   "required": [
     "norwood_stage",
-    "head_circumference_in",
-    "front_to_nape_in",
-    "ear_to_ear_in",
-    "temple_to_temple_in",
     "base_width_in",
     "base_length_in",
     "colour",
     "grey_percent",
     "density_percent",
-    "wave",
-    "hairline",
     "product",
     "attachment"
   ],
@@ -49600,6 +49475,18 @@ Request body:
       "type": "string",
       "format": "date-time"
     },
+    "measured_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When a technician or ops last recorded it: before recorded_at where the client has answered the questions before a visit since; null where those answers are all it holds."
+    },
     "fit": {
       "$ref": "#/components/schemas/HairFitSpecRead"
     },
@@ -49662,6 +49549,22 @@ Request body:
           ],
           "additionalProperties": false,
           "description": "The Access e-mail of the member of staff who corrected it."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "client"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "The client, answering the questions before a visit."
         }
       ]
     },
@@ -49714,12 +49617,13 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The visit it was taken at; null for a correction."
+      "description": "The visit it was taken at; null for a correction, and for the client's answers."
     }
   },
   "required": [
     "id",
     "recorded_at",
+    "measured_at",
     "fit",
     "history",
     "recorded_by",
@@ -49792,42 +49696,6 @@ Request body:
         "VII",
         null
       ]
-    },
-    "head_circumference_in": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 15.5,
-      "maximum": 28,
-      "description": "In inches, 15.5 to 28, to one decimal."
-    },
-    "front_to_nape_in": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 7.5,
-      "maximum": 20,
-      "description": "In inches, 7.5 to 20, to one decimal."
-    },
-    "ear_to_ear_in": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 7.5,
-      "maximum": 20,
-      "description": "In inches, over the top, 7.5 to 20, to one decimal."
-    },
-    "temple_to_temple_in": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 7.5,
-      "maximum": 20,
-      "description": "In inches, 7.5 to 20, to one decimal."
     },
     "base_width_in": {
       "type": [
@@ -49912,32 +49780,6 @@ Request body:
       ],
       "description": "In per cent."
     },
-    "wave": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "enum": [
-        "straight",
-        "slight_wave",
-        "wavy",
-        "curly",
-        null
-      ]
-    },
-    "hairline": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "enum": [
-        "natural",
-        "receded",
-        "straight",
-        "widows_peak",
-        null
-      ]
-    },
     "product": {
       "type": [
         "string",
@@ -49959,37 +49801,155 @@ Request body:
       ],
       "description": "Tape, glue, or both."
     },
-    "head_circumference_cm": {
-      "type": [
-        "number",
-        "null"
+    "head_circumference_in": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
       ],
       "deprecated": true,
-      "description": "head_circumference_in in centimetres, for one release."
+      "description": "Taken and not kept, for one release."
+    },
+    "front_to_nape_in": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "deprecated": true,
+      "description": "Taken and not kept, for one release."
+    },
+    "ear_to_ear_in": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "deprecated": true,
+      "description": "Taken and not kept, for one release."
+    },
+    "temple_to_temple_in": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "deprecated": true,
+      "description": "Taken and not kept, for one release."
+    },
+    "wave": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "deprecated": true,
+      "description": "Taken and not kept, for one release."
+    },
+    "hairline": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "deprecated": true,
+      "description": "Taken and not kept, for one release."
+    },
+    "head_circumference_cm": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "deprecated": true,
+      "description": "Taken and not kept, for one release."
     },
     "front_to_nape_cm": {
-      "type": [
-        "number",
-        "null"
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
       ],
       "deprecated": true,
-      "description": "front_to_nape_in in centimetres, for one release."
+      "description": "Taken and not kept, for one release."
     },
     "ear_to_ear_cm": {
-      "type": [
-        "number",
-        "null"
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
       ],
       "deprecated": true,
-      "description": "ear_to_ear_in in centimetres, for one release."
+      "description": "Taken and not kept, for one release."
     },
     "temple_to_temple_cm": {
-      "type": [
-        "number",
-        "null"
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
       ],
       "deprecated": true,
-      "description": "temple_to_temple_in in centimetres, for one release."
+      "description": "Taken and not kept, for one release."
     }
   },
   "required": [
@@ -49999,13 +49959,11 @@ Request body:
     "colour",
     "grey_percent",
     "density_percent",
-    "wave",
-    "hairline",
     "product",
     "attachment"
   ],
   "additionalProperties": false,
-  "description": "Every field is sent, null where it was not taken; the head in inches, or in centimetres for one release."
+  "description": "Every field is sent, null where it was not taken."
 }
 ```
 
@@ -51326,10 +51284,9 @@ Request body:
             "type": "integer"
           },
           "wave": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "null",
+            "deprecated": true,
+            "description": "Null, for one release."
           },
           "note": {
             "type": [
@@ -51430,7 +51387,6 @@ Request body:
           "colour",
           "grey_percent",
           "density_percent",
-          "wave",
           "note",
           "supplier_id",
           "supplier_price",
@@ -51541,13 +51497,9 @@ Request body:
         "string",
         "null"
       ],
-      "enum": [
-        "straight",
-        "slight_wave",
-        "wavy",
-        "curly",
-        null
-      ]
+      "maxLength": 20,
+      "deprecated": true,
+      "description": "Taken and not kept, for one release."
     },
     "note": {
       "type": [
@@ -51564,7 +51516,6 @@ Request body:
     "supplier_price",
     "amount",
     "promised_on",
-    "wave",
     "note"
   ],
   "additionalProperties": false
@@ -54127,9 +54078,10 @@ Request body:
             "book",
             "look",
             "talk",
-            "language"
+            "language",
+            "questions"
           ],
-          "description": "The button of the WhatsApp menu they pressed."
+          "description": "The button they pressed: one of the WhatsApp menu's, or Answer here."
         }
       },
       "required": [

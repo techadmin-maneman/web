@@ -8,8 +8,10 @@ import {
   choicesWith,
   COLOURS,
   figureOf,
+  fitFilledIn,
   fitFormOf,
   fitOf,
+  historyFilledIn,
   historyOf,
   MEASUREMENTS,
   refusedFigures,
@@ -17,15 +19,15 @@ import {
   type FitForm,
 } from "../../../packages/web-kit/hair-profile.ts";
 
-const HEAD = MEASUREMENTS.head_circumference_in;
+const WIDTH = MEASUREMENTS.base_width_in;
 
 describe("the profile form", () => {
   it("takes a figure in the ranges the API takes, to one decimal", () => {
-    expect(figureOf("22.5", HEAD)).toBe(22.5);
-    expect(figureOf(" 22 ", HEAD)).toBe(22);
-    expect(figureOf("", HEAD)).toBeNull();
+    expect(figureOf("8.5", WIDTH)).toBe(8.5);
+    expect(figureOf(" 8 ", WIDTH)).toBe(8);
+    expect(figureOf("", WIDTH)).toBeNull();
     // Centimetres typed for inches are out of range.
-    for (const typed of ["22.55", "57.5", "2.2e1", "-22", "fifty"]) expect(figureOf(typed, HEAD)).toBe("invalid");
+    for (const typed of ["8.25", "20.3", "8e0", "-8", "eight"]) expect(figureOf(typed, WIDTH)).toBe("invalid");
   });
 
   it("sends the fit spec only once every figure is one the API takes", () => {
@@ -45,6 +47,31 @@ describe("the profile form", () => {
   // The chips ran #1 … #8, #1B, as an object's integer-like keys come first.
   it("offers the colours in the suppliers' order, #1B after #1", () => {
     expect(COLOURS.slice(0, 3)).toEqual(["1", "1B", "2"]);
+  });
+
+  // The client's answers, read once the technician had begun.
+  it("fills in what is blank from a profile, and nothing else", () => {
+    const form = fitFormOf(null);
+    const begun = {
+      choices: { ...form.choices, colour: "2" as const },
+      figures: { ...form.figures, base_width_in: "8" },
+    };
+    const read = fitOf({ ...form, choices: { ...form.choices, norwood_stage: "V", colour: "1B" } });
+    expect(fitFilledIn(begun, read)).toEqual({
+      choices: { ...form.choices, norwood_stage: "V", colour: "2" },
+      figures: begun.figures,
+    });
+    expect(fitFilledIn(begun, null)).toEqual(begun);
+
+    const answered = { remedies: ["none" as const], transplant_year: null, skin_and_allergies: "Dry" };
+    const blank = { remedies: [], year: "", skin: "" };
+    expect(historyFilledIn(blank, answered)).toEqual({ remedies: ["none"], year: "", skin: "Dry" });
+    expect(historyFilledIn({ ...blank, remedies: ["minoxidil"] }, answered)).toEqual({
+      remedies: ["minoxidil"],
+      year: "",
+      skin: "Dry",
+    });
+    expect(historyFilledIn(blank, null)).toEqual(blank);
   });
 
   it("takes none of the remedies alone", () => {
@@ -81,16 +108,17 @@ describe("the console's correction, on the same form", () => {
   // The console checked only that a figure was a number, and left its range to the API.
   it("names each figure typed that the API would refuse", () => {
     const { figures } = fitFormOf(null);
-    expect(
-      refusedFigures({ ...figures, head_circumference_in: "90", grey_percent: "50", base_width_in: "abc" }),
-    ).toEqual(["head_circumference_in", "base_width_in"]);
+    expect(refusedFigures({ ...figures, base_width_in: "abc", grey_percent: "50", base_length_in: "90" })).toEqual([
+      "base_width_in",
+      "base_length_in",
+    ]);
   });
 
   it("takes a choice from a list's control only as one of the list, and an empty one as none", () => {
     const { choices } = fitFormOf(null);
     expect(choicesWith(choices, "density_percent", "120").density_percent).toBe(120);
     expect(choicesWith(choices, "colour", "1B").colour).toBe("1B");
-    expect(choicesWith(choices, "wave", "frizzy").wave).toBeNull();
+    expect(choicesWith(choices, "attachment", "staples").attachment).toBeNull();
     expect(choicesWith(choices, "product", "").product).toBeNull();
     expect(choicesWith(choices, "product", "natural").product).toBe("natural");
   });

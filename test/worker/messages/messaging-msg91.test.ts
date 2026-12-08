@@ -110,6 +110,13 @@ describe("MSG91", () => {
     });
   });
 
+  it("sends nothing for a reply or the app's button, which the template holds whole", async () => {
+    const http = fakeFetch({ [SEND_URL]: accepted });
+    const msg91 = createMsg91Messaging(settings, { fetch: http.fetch, log });
+    await msg91.send({ to: "+919810000001", template: "hair_questions_v1", params: ["Arjun", "consultation"] });
+    expect(sent(http).components).toEqual({ body_1: { type: "text", value: "Arjun" } });
+  });
+
   it("refuses without calling out a send missing what its template takes", async () => {
     const http = fakeFetch({ [SEND_URL]: accepted });
     const msg91: MessagingProvider = createMsg91Messaging(settings, { fetch: http.fetch, log });

@@ -13,7 +13,7 @@ import { keepShortfall } from "../../domain/field/consumable-shortfalls.ts";
 import { needsReason, shortfallOf, type Shortfall } from "../../policy/consumable-shortfall.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { profileLanded, recordAtVisit } from "../../domain/clients/hair-profiles.ts";
-import { fitInInches } from "../schemas/hair-profile.ts";
+import { fitSent } from "../schemas/hair-profile.ts";
 import {
   answerBeforeLanding,
   kindsLanded,
@@ -372,7 +372,7 @@ function registerProfileAndOutcome(app: App): void {
       appointmentId: job.id,
       technicianId,
       eventId,
-      fit: fitInInches(fit),
+      fit: fitSent(fit),
       history,
       basedOn: based_on,
       now: deps.now(),

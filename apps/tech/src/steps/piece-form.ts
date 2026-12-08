@@ -82,14 +82,16 @@ type Matched = Omit<Pick<Job, "kit_hair_systems" | "service" | "one_visit" | "ty
 
 /**
  * The profile the kit is matched to (docs/decisions/0245-the-steps.md): the one the phone measured and still holds,
- * as with no signal, else the card's. The phone's is what was measured on the head today.
+ * as with no signal, else the card's. The phone's is what was measured on the head today. The client's own answers
+ * alone are nothing measured.
  */
 export function profileToMatch(job: Job, queued: readonly Queued[]): Matched["profile"] {
   const held = queued.filter(
     (event) => event.job_id === job.id && event.kind === "profile" && event.state !== "superseded",
   );
   const fit = (held.at(-1)?.body as { readonly fit?: MatchFit } | null | undefined)?.fit;
-  return fit === undefined ? job.profile : { fit };
+  if (fit !== undefined) return { fit };
+  return job.profile?.measured_at === null ? null : job.profile;
 }
 
 /** Whether a kit hair system is made to the profile's base, colour, grey and density exactly. */

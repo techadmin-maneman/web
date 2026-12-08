@@ -46,7 +46,6 @@ const raise = (over: Record<string, unknown> = {}) =>
     supplier_price: 15_000,
     amount: 4_500_000,
     promised_on: "2026-10-20",
-    wave: "slight_wave",
     note: null,
     ...over,
   });
@@ -116,6 +115,8 @@ describe("a custom order", () => {
     expect(raised.status).toBe(200);
     const [order] = (await raised.json<Orders>()).orders;
     expect(order).toMatchObject({ number: A_NUMBER, status: "awaiting_payment" });
+    // Which the console of the build before still reads.
+    expect(order).toHaveProperty("wave", null);
     expect(order?.short_url).toMatch(/^https:\/\/rzp\.io\//);
     expect(payments.made.links).toEqual([
       expect.objectContaining({
@@ -393,7 +394,6 @@ describe("a custom order's piece", () => {
       supplier_price: 15_000,
       amount: 4_500_000,
       promised_on: null,
-      wave: null,
       note: null,
     });
     const order = (await raised.json<Orders>()).orders[0]?.id ?? "";

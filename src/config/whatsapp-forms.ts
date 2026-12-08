@@ -28,6 +28,7 @@ export interface WhatsappFormSettings {
   readonly appSecret: string;
   readonly booking: Readonly<Record<ChatLanguage, string>> | null;
   readonly look: Readonly<Record<ChatLanguage, string>> | null;
+  readonly questions: Readonly<Record<ChatLanguage, string>> | null;
 }
 
 /** A finished form's answer carries this, so the chat's own report of it is told from a message. */

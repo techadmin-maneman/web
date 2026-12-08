@@ -24,7 +24,6 @@ export interface CustomOrder {
   readonly colour: string;
   readonly greyPercent: number;
   readonly densityPercent: number;
-  readonly wave: string | null;
   readonly note: string | null;
   readonly supplierId: string;
   readonly supplierPrice: number;
@@ -54,7 +53,6 @@ type OrderRow = {
   colour: string;
   grey_percent: number;
   density_percent: number;
-  wave: string | null;
   note: string | null;
   supplier_id: string;
   supplier_price: number;
@@ -75,7 +73,7 @@ type OrderRow = {
 };
 
 const ORDER_SQL = `SELECT k.id, k.number, k.person_id, k.product, k.base_width_in, k.base_length_in, k.colour,
-    k.grey_percent, k.density_percent, k.wave, k.note, k.supplier_id, k.supplier_price, s.currency, k.amount,
+    k.grey_percent, k.density_percent, k.note, k.supplier_id, k.supplier_price, s.currency, k.amount,
     k.promised_on, k.state, k.short_url, k.link_sent_at, k.paid_at, o.number AS po_number, o.id AS po_id,
     o.state AS po_state, k.refunded_at, k.refund_reason, k.raised_at,
     (SELECT COALESCE(sp.name, t.name, u.place) FROM stock_units u INDEXED BY stock_units_reserved
@@ -100,7 +98,6 @@ const orderOf = (row: OrderRow): CustomOrder => ({
   colour: row.colour,
   greyPercent: row.grey_percent,
   densityPercent: row.density_percent,
-  wave: row.wave,
   note: row.note,
   supplierId: row.supplier_id,
   supplierPrice: row.supplier_price,
@@ -139,7 +136,6 @@ export interface NewCustomOrder {
   readonly supplierPrice: number;
   readonly amount: number;
   readonly promisedOn: string | null;
-  readonly wave: string | null;
   readonly note: string | null;
 }
 
@@ -172,10 +168,10 @@ export async function raiseCustomOrder(
     db
       .prepare(
         `INSERT INTO custom_orders (id, number, person_id, product, base_width_in, base_length_in, colour, grey_percent,
-           density_percent, wave, note, supplier_id, supplier_price, amount, promised_on, state, raised_by, raised_at,
+           density_percent, note, supplier_id, supplier_price, amount, promised_on, state, raised_by, raised_at,
            updated_at)
-         SELECT ?1, ${freshNumber("custom_orders", "?17")}, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
-           'awaiting_payment', ?15, ?16, ?16`,
+         SELECT ?1, ${freshNumber("custom_orders", "?16")}, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13,
+           'awaiting_payment', ?14, ?15, ?15`,
       )
       .bind(
         id,
@@ -186,7 +182,6 @@ export async function raiseCustomOrder(
         spec.colour,
         spec.grey_percent,
         spec.density_percent,
-        raised.wave,
         raised.note,
         raised.supplierId,
         raised.supplierPrice,

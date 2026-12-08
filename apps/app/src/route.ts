@@ -11,6 +11,7 @@
 //   /alerts                    the alerts inbox, under the bell
 //   /hair-system               the hair system worn, and every one before it
 //   /hair-systems              the four hair systems compared
+//   /questions                 the questions before a visit
 //
 // The paths the five tabs had before keep working, so a link in a message already sent still opens: each is redirected
 // to its new place (`movedTo`).
@@ -35,7 +36,8 @@ export type Route =
   | { readonly page: "account" }
   | { readonly page: "alerts" }
   | { readonly page: "hairSystem" }
-  | { readonly page: "hairSystems" };
+  | { readonly page: "hairSystems" }
+  | { readonly page: "questions" };
 
 export type Tab = "/" | "/visits" | "/photos" | "/rewards";
 
@@ -60,6 +62,7 @@ const PATHS: ReadonlyMap<string, Route> = new Map<string, Route>([
   ["/alerts", { page: "alerts" }],
   ["/hair-system", { page: "hairSystem" }],
   ["/hair-systems", { page: "hairSystems" }],
+  ["/questions", { page: "questions" }],
 ]);
 
 /** The paths the app had before, and where each now is. */

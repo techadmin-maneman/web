@@ -38,6 +38,8 @@ export const VISIT_MESSAGE_KINDS = [
   "no_show_dispute_ruled",
   // Two hours before a consultation.
   "consultation_soon",
+  // The questions the evening before (src/domain/visits/hair-questions.ts).
+  "hair_questions",
 ] as const satisfies readonly MessageKind[];
 
 export type VisitMessageKind = (typeof VISIT_MESSAGE_KINDS)[number];
@@ -140,8 +142,8 @@ const MOVE_KINDS: readonly VisitMessageKind[] = ["reschedule_confirmation", "vis
 
 /**
  * Why a message about a booked visit is no longer worth sending, as after waiting out a bridge that was down; null
- * while it still is. An arrival notice says the technician is at the door, a reminder that the visit is tomorrow, and
- * a move the visit's new window, which a later move's message tells as well.
+ * while it still is. An arrival notice says the technician is at the door, a reminder and the questions that the visit is
+ * tomorrow, and a move the visit's new window, which a later move's message tells as well.
  */
 export async function isMessageStale({
   db,
@@ -157,7 +159,9 @@ export async function isMessageStale({
   now: Date;
 }): Promise<string | null> {
   if (kind === "arrival_notice") return arrivalTooLate(writtenAt, now, (await readOpsInputs(db, now)).arrivalNoticeMin);
-  if (kind === "visit_reminder") return reminderOutdated(db, appointmentId, writtenAt, now);
+  if (kind === "visit_reminder" || kind === "hair_questions") {
+    return reminderOutdated(db, appointmentId, writtenAt, now);
+  }
   if (kind === "consultation_soon") return notSoon(db, appointmentId, now);
   if (MOVE_KINDS.includes(kind)) return laterMoveTold(db, appointmentId, writtenAt);
   return null;

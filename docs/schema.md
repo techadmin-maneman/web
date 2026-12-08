@@ -128,7 +128,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [fsm_items](#fsm_items): FSM's catalogue, to read each appointment's visit type from its service item and to compare FSM's prices with the price book (ADR 0032, ADR 0073).
 - [grievances](#grievances): A client's grievance, and the answer ops recorded (ADR 0049, ADR 0078).
 - [gst_registrations](#gst_registrations): A state's own GST registration, which supplies the visits in it, and its Books branch (ADR 0198).
-- [hair_profiles](#hair_profiles): Every version of a client's hair profile, the fit spec and the history: the technician's at a visit, once for each of the phone's events, and ops' corrections. Never changed, only blanked (ADR 0106).
+- [hair_profiles](#hair_profiles): Every version of a client's hair profile, the fit spec and the history: the technician's at a visit, once for each of the phone's events, ops' corrections, and the client's own answers before a visit (ADR 0385). Never changed, only blanked (ADR 0106).
 - [hair_systems](#hair_systems): Each hair system kept in stock: its product, base size, colour, grey and density, matched exactly to a client's profile; its stock code is a row of `consumables`, counted in pieces (ADR 0156).
 - [handoff_notes](#handoff_notes): The note a technician leaves at a visit's close for whoever takes the client's next job, one a visit, shown as Handoff on that job (ADR 0242).
 - [hr_claims](#hr_claims): Payroll's sends and postings in flight, each claimed by the run doing it (docs/hr).
@@ -1706,9 +1706,9 @@ Indexes:
 
 ## hair_profiles
 
-Every version of a client's hair profile, the fit spec and the history: the technician's at a visit, once for each of the phone's events, and ops' corrections. Never changed, only blanked (ADR 0106).
+Every version of a client's hair profile, the fit spec and the history: the technician's at a visit, once for each of the phone's events, ops' corrections, and the client's own answers before a visit (ADR 0385). Never changed, only blanked (ADR 0106).
 
-Made by `0064_hair_profiles.sql`; changed by `0202_consultation_rules_and_inches.sql`.
+Made by `0064_hair_profiles.sql`; changed by `0202_consultation_rules_and_inches.sql`, `0270_a_profile_from_the_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1716,7 +1716,7 @@ Made by `0064_hair_profiles.sql`; changed by `0202_consultation_rules_and_inches
 | `person_id` | TEXT | no |  | → `people.id` |  |
 | `appointment_id` | TEXT | yes |  | → `appointments.id` |  |
 | `event_id` | TEXT | yes |  |  |  |
-| `technician_id` | TEXT | yes |  | → `technicians.id` |  |
+| `technician_id` | TEXT | yes |  | → `technicians.id` | Who recorded it: a technician at a visit, or a member of staff; the client's own answers name neither. |
 | `staff` | TEXT | yes |  |  |  |
 | `created_at` | TEXT | no |  |  |  |
 | `norwood_stage` | TEXT | yes |  |  | The fit spec. |
@@ -1733,7 +1733,7 @@ Made by `0064_hair_profiles.sql`; changed by `0202_consultation_rules_and_inches
 | `hairline` | TEXT | yes |  |  |  |
 | `product` | TEXT | yes |  |  |  |
 | `attachment` | TEXT | yes |  |  |  |
-| `remedies` | TEXT | yes |  |  | The history: remedies tried (a JSON array of codes), a transplant's year, skin conditions and allergies. |
+| `remedies` | TEXT | yes |  |  | A JSON array of codes. |
 | `transplant_year` | INTEGER | yes |  |  |  |
 | `skin_and_allergies` | TEXT | yes |  |  |  |
 | `head_circumference_in` | REAL | yes |  |  |  |

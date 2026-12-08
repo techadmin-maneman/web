@@ -243,6 +243,10 @@ describe("the kit’s hair systems", () => {
     expect(profileToMatch(card, [held("waiting")])).toEqual({ fit: measured });
     // A profile ops took the job from under does not count.
     expect(profileToMatch(card, [held("superseded")])).toBe(profile);
+    // Nor do the client's own answers, with nothing measured yet.
+    const answered = { id: "a", profile: { ...profile, measured_at: null } } as unknown as typeof card;
+    expect(profileToMatch(answered, [])).toBeNull();
+    expect(profileToMatch(answered, [held("waiting")])).toEqual({ fit: measured });
 
     const job = {
       kit_hair_systems: [kit("denser", { density_percent: 120 }), kit("exact", {})],

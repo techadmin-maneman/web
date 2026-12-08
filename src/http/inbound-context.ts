@@ -48,6 +48,10 @@ export function inboundContext(c: Context<AppEnv>): InboundContext {
       if (why === "unavailable") return null;
       return why === null ? sentForm(c, id, { form: "look", mobileE164, language }) : { noLook: why, days };
     },
+    questionsForm: async (mobileE164, language) => {
+      const id = c.var.config.settings.messaging.msg91?.forms?.questions?.[language];
+      return id === undefined ? null : sentForm(c, id, { form: "questions", mobileE164, language });
+    },
     queue: (messageId) => queueMessage(c, messageId),
     log: c.var.log,
   };

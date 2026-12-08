@@ -304,6 +304,7 @@ export const SESSION_CALLS: Readonly<Partial<Record<string, string>>> = {
   "POST /api/visits/{id}/fit-approval/discount-code": "applied a discount code",
   "DELETE /api/visits/{id}/fit-approval/discount-code": "took off a discount code",
   "POST /api/visits/{id}/rating": "rated their visit",
+  "POST /api/me/hair-questions": "answered the questions before their visit",
   "POST /api/me/made-to-order": "asked us to order their size",
   "PATCH /api/profile/address": "changed their address",
   "PATCH /api/consents/{purpose}": "changed a consent",

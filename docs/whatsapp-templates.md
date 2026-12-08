@@ -1,8 +1,9 @@
-# The reminder's, the nudges', a cohort's and the Hindi WhatsApp templates
+# The reminder's, the questions', the nudges', a cohort's and the Hindi WhatsApp templates
 
 The five templates of [ADR 0359](decisions/0359-reminder-and-nudges.md) (the reminder and four nudges), submitted to
 WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is sent
-([ADR 0367](decisions/0367-messaging-a-cohort.md)), approved on 7 December 2026. A template whose name is in `AWAITING_APPROVAL`
+([ADR 0367](decisions/0367-messaging-a-cohort.md)), approved on 7 December 2026; and the questions before a visit
+([ADR 0385](decisions/0385-the-questions-before-a-visit.md)), approved on 8 December 2026. A template whose name is in `AWAITING_APPROVAL`
 (`src/config/approved-templates.ts`) goes to no one through MSG91. Every other template we send is approved already;
 `scripts/ops/whatsapp-templates.ts` prints them all.
 
@@ -24,9 +25,9 @@ WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is 
 The texts of `src/config/hindi-templates.ts`, sent to someone who chose Hindi from the menu
 ([ADR 0377](decisions/0377-messages-in-hindi.md)).
 
-The owner read all 25 and approved them on 8 December 2026, and WhatsApp approved them that day. `tryon_result_v1` went in
-through Meta's own API: its header is a picture, whose sample MSG91's does not take. Words changed since go through the
-steps again.
+The owner read all 26 and approved them on 8 December 2026, and WhatsApp approved them that day. `tryon_result_v1` went
+in through Meta's own API: its header is a picture, whose sample MSG91's does not take. Words changed since go through
+the steps again.
 
 1. **Read:** someone who reads Hindi reads every one, as `node scripts/ops/whatsapp-templates.ts --language hi` prints
    them. None is submitted before that.
@@ -59,6 +60,19 @@ launch in my area"), and their stop button withdraws that alone, never a visit's
 - **Variables and samples:** `{{1}}` first name, Rohit; `{{2}}` the visit, consultation (or "consultation and fit");
   `{{3}}` the technician, Imran (or "our technician"); `{{4}}` the arrival window, 4–4:30 pm.
 - **Buttons:** Stop these messages.
+
+## `hair_questions_v1`: the evening before a consultation, a consultation and fit or a first fit
+
+- **Category:** Utility. It prepares a visit the client booked.
+- **Body:**
+
+  ```
+  Hi {{1}}, a few questions before tomorrow.
+  Your answers help your technician prepare.
+  ```
+
+- **Variables and samples:** `{{1}}` first name, Rohit.
+- **Buttons:** Answer here, a quick reply; Open the Mane Man app.
 
 ## `fit_nudge_v1`: two days after a consultation, no fit booked
 

@@ -36,7 +36,9 @@ describe("the hair profile's table", () => {
     // recommended alone (recommendedProduct), as do the package a client is on before they book one and a package
     // kept from deletion; and the stock demand, a client's match to stock, a custom order raised to it, the forecast,
     // the evening's kit check, the technician's week ahead on Kit and a first fit's price each client's latest fit spec
-    // (latestFits); and the client's live visit whether a profile was recorded on it (profiledVisitsStatement).
+    // (latestFits); and the client's live visit whether a profile was recorded on it (profiledVisitsStatement). The
+    // questions before a visit read which answers are missing, and write the client's, from the app and from the form
+    // inside WhatsApp, which no provider of ours reads.
     const users = naming(/from "(?:\.\.?\/)+(?:domain\/)?(?:[a-z-]+\/)?hair-profiles\.ts"/).sort();
     expect(users).toEqual(
       [
@@ -54,8 +56,12 @@ describe("the hair profile's table", () => {
         "src/domain/inventory/stock-gap.ts",
         "src/domain/inventory/stock-match.ts",
         "src/domain/visits/consultation-recap.ts",
+        "src/domain/visits/hair-questions.ts",
         "src/domain/visits/next-visit.ts",
         "src/domain/visits/live-visit.ts",
+        "src/domain/whatsapp/questions-in-chat.ts",
+        "src/http/whatsapp-form.ts",
+        "src/routes/client/hair-questions.ts",
         "src/routes/ops/hair-profile.ts",
         "src/routes/ops/visits.ts",
         "src/routes/tech/jobs.steps.ts",

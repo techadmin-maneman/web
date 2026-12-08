@@ -11,7 +11,6 @@ import { useState } from "react";
 import type { paths } from "../api-schema.ts";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
-import { clients } from "../content.ts";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import { paiseFromRupees } from "@maneman/web-kit/money";
 import { FormRefusal } from "@maneman/ui/Refusal";
@@ -19,8 +18,6 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { clientsApi } from "./clients-api.ts";
 
 export type CustomOrders = Success<paths["/api/clients/{id}/custom-orders"]["get"]>;
-
-const WAVES = ["straight", "slight_wave", "wavy", "curly"] as const;
 
 /** A figure typed in a currency's main unit, in its smallest: "150.50" is 15050. */
 const smallest = paiseFromRupees;
@@ -30,12 +27,11 @@ interface Draft {
   supplierPrice: string;
   amount: string;
   promised: string;
-  wave: string;
   note: string;
 }
 
 /** The order's boxes, by the names the API refuses them by. */
-const ORDER_BOXES = ["supplier_id", "supplier_price", "amount", "promised_on", "wave", "note"];
+const ORDER_BOXES = ["supplier_id", "supplier_price", "amount", "promised_on", "note"];
 
 function OrderEntry(props: {
   label: string;
@@ -110,24 +106,6 @@ function OrderBoxes({
         onChange={edit("promised")}
         error={refused("promised_on")}
       />
-      <Field label={copy.raise.wave} className={form.field} error={refused("wave")}>
-        {(control) => (
-          <Select
-            {...control}
-            value={draft.wave}
-            onChange={(event) => {
-              edit("wave")(event.target.value);
-            }}
-          >
-            <option value="">{copy.raise.noWave}</option>
-            {WAVES.map((each) => (
-              <option key={each} value={each}>
-                {clients.profile.waves[each]}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
       <OrderEntry label={copy.raise.note} wide value={draft.note} onChange={edit("note")} error={refused("note")} />
     </div>
   );
@@ -149,7 +127,6 @@ export function RaiseCustomOrder({
     supplierPrice: "",
     amount: "",
     promised: "",
-    wave: "",
     note: "",
   });
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -163,7 +140,6 @@ export function RaiseCustomOrder({
       supplier_price: smallest(draft.supplierPrice),
       amount: smallest(draft.amount),
       promised_on: draft.promised === "" ? null : draft.promised,
-      wave: WAVES.find((each) => each === draft.wave) ?? null,
       note: draft.note.trim() === "" ? null : draft.note.trim(),
     });
     if (answer.ok) onRaised(answer.body, copy.raise.raised);

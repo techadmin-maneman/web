@@ -28,8 +28,9 @@ export function refusalOf(lastError: string | null): { readonly code: string | n
 /**
  * The messages whose refusal Care do not chase: what offers rather than informs (the referral thanks, the launch,
  * the next visit's reminder, the waitlist's word), which stay marketing; the answer to a STOP; a move's word, which
- * Operations already chase as a move the client has not heard of or not answered; and a word for the moment, the
- * technician arriving or on the way, which is no use by the time Care could act.
+ * Operations already chase as a move the client has not heard of or not answered; a word for the moment, the technician
+ * arriving or on the way, which is no use by the time Care could act; and the questions before a visit, which the app and
+ * the technician ask too.
  */
 export const REFUSALS_NOT_CHASED = [
   "launch_alert",
@@ -42,6 +43,7 @@ export const REFUSALS_NOT_CHASED = [
   "move_proposed",
   "arrival_notice",
   "technician_update",
+  "hair_questions",
 ] as const satisfies readonly MessageKind[];
 
 export const REFUSED_MESSAGES_KEYS = ["share", "least"] as const;

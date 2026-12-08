@@ -255,6 +255,13 @@
   border-top: 0;
 }
 
+/* What to expect, or a line, straight under rows: their rule is the one between them. */
+.home > ul + .expect,
+.home > ul + .prompt {
+  padding-top: 0;
+  border-top: 0;
+}
+
 /* An invoice that did not open, said close beneath its row. */
 .invoiceRefusal {
   margin: calc(var(--sp-8) - var(--local-home-gap)) 0 0;

@@ -1,7 +1,7 @@
 // The alerts under the bell (design/client-redesign, the notifications screen; docs/decisions/0255-client-alerts-and-
 // push.md): one beside each message we send the client, and each time a technician asks for their sign-off. An alert
 // carries its kind, its visit and a technician's minutes, so each kind has its own words. It opens Home for the visit
-// under way, else its visit where it has one, else the page its kind belongs to.
+// under way, the questions before one, else its visit where it has one, else the page its kind belongs to.
 
 import { REFUND_TAKES } from "./payments.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -37,6 +37,11 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
     page: "/visits",
   },
   visit_reminder: { title: "Your visit is tomorrow", line: "See when your technician arrives.", page: "/visits" },
+  hair_questions: {
+    title: "A few questions before tomorrow",
+    line: "Your answers help your technician prepare.",
+    page: "/questions",
+  },
   payment_receipt: { title: "Payment received", line: "Your receipt is in Payments.", page: PAYMENTS },
   nothing_to_pay: { title: "Nothing to pay", line: "Your visit is covered.", page: "/visits" },
   link_paid: { title: "Payment received", line: "Thank you. Your receipt is in Payments.", page: PAYMENTS },
@@ -122,17 +127,21 @@ const UPDATES = {
   at_the_gate: { title: "Your technician is at the gate", line: () => "At your door in a minute or two." },
 } as const;
 
-/** About the visit under way: Home's card follows it and holds the sign-off, so these open Home, never its page. */
-const ON_HOME: ReadonlySet<string> = new Set([
+/**
+ * Open their own page, never their visit's: those about the visit under way, whose card on Home follows it and holds the
+ * sign-off, and the questions before one.
+ */
+const ON_THEIR_PAGE: ReadonlySet<string> = new Set([
   "technician_update",
   "arrival_notice",
   "sign_off_asked",
   "fit_approval_asked",
+  "hair_questions",
 ]);
 
 /** An alert's title and line, and the page it opens. */
 export function alertWords(alert: Alert): { title: string; line: string; to: string } {
-  const visit = alert.visit_id === null || ON_HOME.has(alert.kind) ? null : `/visits/${alert.visit_id}`;
+  const visit = alert.visit_id === null || ON_THEIR_PAGE.has(alert.kind) ? null : `/visits/${alert.visit_id}`;
   if (alert.kind === "technician_update") {
     const update = UPDATES[alert.update?.kind ?? "on_the_way"];
     return { title: update.title, line: update.line(alert.update?.minutes ?? null), to: "/" };

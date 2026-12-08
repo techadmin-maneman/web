@@ -1,6 +1,7 @@
-// Our forms inside WhatsApp, booking (docs/decisions/0376-booking-inside-whatsapp.md) and the try-on
-// (docs/decisions/0379-the-try-on-inside-whatsapp.md), given to WhatsApp (docs/provisioning.md, 12a): each step is run once,
-// with a Meta token that lasts an hour.
+// Our forms inside WhatsApp, booking (docs/decisions/0376-booking-inside-whatsapp.md), the try-on
+// (docs/decisions/0379-the-try-on-inside-whatsapp.md) and the questions before a visit
+// (docs/decisions/0385-the-questions-before-a-visit.md), given to WhatsApp (docs/provisioning.md, 12a): each step is run
+// once, with a Meta token that lasts an hour.
 //
 //   node scripts/ops/whatsapp-forms.ts --form look --print en
 //   node --env-file=.env.whatsapp-forms scripts/ops/whatsapp-forms.ts --key .env.whatsapp-form-key.pem
@@ -11,7 +12,8 @@
 // people fill in; the number has one key, so staging and production hold the same private one. --make makes a form for
 // an environment, in English and in Hindi, as drafts, and prints each one's ID, where to look at it, and anything
 // WhatsApp says is wrong with it. --publish publishes drafts; a published form never changes. The IDs then go in
-// BOOKING_FORMS (src/config/whatsapp-forms.ts) or LOOK_FORMS (src/config/look-form.ts).
+// BOOKING_FORMS (src/config/whatsapp-forms.ts), LOOK_FORMS (src/config/look-form.ts) or QUESTIONS_FORMS
+// (src/config/questions-form.ts).
 //
 // META_FORMS_TOKEN, META_APP_ID, WHATSAPP_ACCOUNT_ID and WHATSAPP_PHONE_ID are read from the env file, and neither the
 // token nor the key is ever printed.
@@ -26,18 +28,33 @@ import { WHATSAPP_FORMS_PATH } from "../../src/config/whatsapp-forms.ts";
 import type { ChatLanguage } from "../../src/config/whatsapp-menu.ts";
 import { GRAPH_VERSION } from "../../src/providers/conversions/meta.ts";
 import type { WhatsappForm } from "../../src/domain/whatsapp/form-token.ts";
+import { CLIENT_STAGES } from "../../src/policy/hair-profile.ts";
 import { bookingForm } from "../lib/booking-form.ts";
 import { lookForm } from "../lib/look-form.ts";
+import { questionsForm, type PictureOf as StagePictureOf } from "../lib/questions-form.ts";
 import { requiredEnv } from "../lib/zoho-script-client.ts";
 
 const LANGUAGES: readonly ChatLanguage[] = ["en", "hi"];
 
 const pictureOf = (look: PresetId): string => readFileSync(`site/src/assets/look-${look}.jpg`).toString("base64");
 
+/** The app's own photographs, numbered as the scale counts: the first stage a client may choose is III. */
+const stagePictureOf: StagePictureOf = (choice) =>
+  readFileSync(
+    choice === "not_sure"
+      ? "scripts/lib/not-sure.jpg"
+      : `apps/app/src/questions/stage-${String(CLIENT_STAGES.indexOf(choice) + 3)}.jpg`,
+  ).toString("base64");
+
 /** Each form: its name and kind at WhatsApp, and its file. */
 const FORMS = {
   book: { name: "Booking", category: "APPOINTMENT_BOOKING", file: bookingForm },
   look: { name: "Try-on", category: "OTHER", file: (language: ChatLanguage) => lookForm(language, pictureOf) },
+  questions: {
+    name: "Questions",
+    category: "OTHER",
+    file: (language: ChatLanguage) => questionsForm(language, stagePictureOf),
+  },
 } as const satisfies Readonly<Record<WhatsappForm, object>>;
 type Form = (typeof FORMS)[WhatsappForm];
 
@@ -109,7 +126,8 @@ async function publish(id: string): Promise<void> {
   console.log(`${id}: published`);
 }
 
-const form = values.form === "book" || values.form === "look" ? FORMS[values.form] : null;
+const isForm = (name: string | undefined): name is WhatsappForm => name !== undefined && Object.hasOwn(FORMS, name);
+const form = isForm(values.form) ? FORMS[values.form] : null;
 if (form !== null && (values.print === "en" || values.print === "hi")) {
   console.log(JSON.stringify(form.file(values.print), null, 2));
 } else if (values.key !== undefined) {
@@ -120,7 +138,7 @@ if (form !== null && (values.print === "en" || values.print === "hi")) {
   for (const id of values.publish) await publish(id);
 } else {
   console.error(
-    "--form book|look with --print en|hi or --make staging|production; or --key <file>, or --publish <form ID>",
+    "--form book|look|questions with --print en|hi or --make staging|production; or --key <file>, or --publish <form ID>",
   );
   process.exit(2);
 }

@@ -58,6 +58,26 @@ test.describe("the client’s hair profile", () => {
     expect(await axeViolations(page)).toEqual([]);
   });
 
+  // Their answers to the questions before a visit (docs/decisions/0385-the-questions-before-a-visit.md).
+  test("says which version is the client's own answers", async ({ page }) => {
+    const history = { remedies: ["none" as const], transplant_year: null, skin_and_allergies: "Allergic to latex" };
+    const answered = {
+      ...HAIR_PROFILE.latest,
+      id: "44000000-0000-4000-8000-000000000003",
+      recorded_at: "2027-09-28T13:00:00.000Z",
+      history,
+    };
+    const profile = {
+      ...HAIR_PROFILE,
+      latest: answered,
+      versions: [{ ...answered, recorded_by: { kind: "client" as const }, visit: null }, ...HAIR_PROFILE.versions],
+    };
+    await openClient(page, `/clients/${CLIENT.id}/pieces`, { [READ_HAIR_PROFILE]: json(profile) });
+    await expect(shown(page, words.rows.skin_and_allergies)).toContainText("Allergic to latex");
+    await expect(shown(page, words.rows.skin_and_allergies)).toContainText(words.was("Dry at the crown"));
+    await expect(section(page).getByRole("listitem").first()).toHaveText(/^28\sSep\s2027 · Client, before the visit/);
+  });
+
   // The custom range sells 130%: it read as a bare "130", and a correction could not keep it.
   test("reads a density of 130%, and its Change starts from it", async ({ page }) => {
     const at130 = {
@@ -414,7 +434,6 @@ test.describe("the client’s custom orders", () => {
           colour: "1B",
           grey_percent: 30,
           density_percent: 120,
-          wave: "slight_wave",
           note: null,
           supplier_id: "sup-1",
           supplier_price: 15000,
@@ -440,7 +459,6 @@ test.describe("the client’s custom orders", () => {
     await section.getByRole("button", { name: customCopy.raise.open }).click();
     await section.getByLabel(customCopy.raise.supplierPrice("USD")).fill("150");
     await section.getByLabel(customCopy.raise.amount).fill("45000");
-    await section.getByLabel(customCopy.raise.wave).selectOption("slight_wave");
     const sent = page.waitForRequest(
       (request) => request.method() === "POST" && request.url().endsWith("/custom-orders"),
     );
@@ -450,11 +468,10 @@ test.describe("the client’s custom orders", () => {
       supplier_price: 15000,
       amount: 4500000,
       promised_on: null,
-      wave: "slight_wave",
       note: null,
     });
     const row = section.getByRole("row").filter({ hasText: "CU-0001" });
-    await expect(row).toContainText("7.5×9 in, 1B, 30% grey, 120% density, slight wave");
+    await expect(row).toContainText("7.5×9 in, 1B, 30% grey, 120% density");
     await expect(row).toContainText(customCopy.statuses.awaiting_payment);
     await expect(row.getByRole("link", { name: customCopy.link })).toHaveAttribute("href", "https://rzp.io/i/abc");
     expect(await axeViolations(page)).toEqual([]);

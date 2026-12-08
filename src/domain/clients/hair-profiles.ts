@@ -1,5 +1,6 @@
 // A client's hair profile (docs/decisions/0106-a-clients-hair-profile.md; src/policy/hair-profile.ts): every version
-// of the fit spec and the history, the technician's and ops'.
+// of the fit spec and the history, the technician's and ops', and the client's own answers to the questions before a
+// visit (docs/decisions/0385-the-questions-before-a-visit.md), which fill in what the version before them left out.
 //
 // A version is the whole profile as it stood when it was recorded: the phone and the console each start from the
 // latest and send it back whole, so the latest version is the profile, and a replacement is ordered to it. None is
@@ -8,27 +9,25 @@
 // The history is health information, recorded with the fit spec. This file and the export are all
 // that read it; nothing here logs it, audits it or hands it to a queue, so it never reaches Zoho CRM or Books.
 //
-// The head is measured in inches (docs/decisions/0240-consultation-rules-and-inches.md). Until its centimetre columns
-// go, every version is written in both, so the release before still reads it right, and a version only that release
-// wrote is read in inches from its centimetres.
+// What a version no longer records is read for the export alone.
 
 import type { VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import {
-  CENTIMETRES,
-  centimetresOf,
   historyProblems,
-  inchesOf,
+  questionsLeft,
+  type ClientStage,
   type Attachment,
-  type Centimetre,
   type Colour,
   type Density,
-  type Hairline,
+  type HairQuestions,
   type NorwoodStage,
   type Remedy,
-  type Wave,
   REMEDIES,
+  RETIRED_AS_READ,
+  RETIRED_CENTIMETRES,
+  RETIRED_FIELDS,
 } from "../../policy/hair-profile.ts";
 import { auditStatementIfWritten, type AuditEntry } from "../platform/audit.ts";
 import { serviceOf } from "../booking/services.ts";
@@ -37,24 +36,15 @@ import { storedJson } from "../../lib/stored-json.ts";
 
 export interface FitSpec {
   readonly norwood_stage: NorwoodStage | null;
-  readonly head_circumference_in: number | null;
-  readonly front_to_nape_in: number | null;
-  readonly ear_to_ear_in: number | null;
-  readonly temple_to_temple_in: number | null;
   readonly base_width_in: number | null;
   readonly base_length_in: number | null;
   readonly colour: Colour | null;
   readonly grey_percent: number | null;
   readonly density_percent: Density | null;
-  readonly wave: Wave | null;
-  readonly hairline: Hairline | null;
   /** The product, by the tier of its first-fit service. */
   readonly product: string | null;
   readonly attachment: Attachment | null;
 }
-
-/** The head's measurements in centimetres too, which the release before reads; gone with their columns. */
-type InCentimetres = Record<Centimetre, number | null>;
 
 export interface History {
   readonly remedies: Remedy[];
@@ -66,14 +56,21 @@ export interface HairProfile {
   /** The version's own ID, which a write names as the one it started from. */
   readonly id: string;
   readonly recorded_at: string;
-  readonly fit: FitSpec & InCentimetres & { readonly product_name: string | null };
+  /**
+   * When a technician or ops last recorded the profile; null where all it holds is the client's own answers. Earlier
+   * than recorded_at where the client has answered since.
+   */
+  readonly measured_at: string | null;
+  readonly fit: FitSpec & typeof RETIRED_AS_READ & { readonly product_name: string | null };
   readonly history: History | null;
 }
 
 interface HairProfileVersion extends HairProfile {
   readonly recorded_by:
-    { readonly kind: "technician"; readonly name: string | null } | { readonly kind: "ops"; readonly staff: string };
-  /** The visit it was taken at, its day in India; null for a correction. */
+    | { readonly kind: "technician"; readonly name: string | null }
+    | { readonly kind: "ops"; readonly staff: string }
+    | { readonly kind: "client" };
+  /** The visit it was taken at, its day in India; null for a correction, and for the client's answers. */
   readonly visit: { readonly id: string; readonly date: string | null; readonly type: VisitType | null } | null;
 }
 
@@ -95,50 +92,54 @@ type Correction =
 /** The fit spec's columns, in the order the table and the API name them. */
 const FIT_COLUMNS = [
   "norwood_stage",
-  "head_circumference_in",
-  "front_to_nape_in",
-  "ear_to_ear_in",
-  "temple_to_temple_in",
   "base_width_in",
   "base_length_in",
   "colour",
   "grey_percent",
   "density_percent",
-  "wave",
-  "hairline",
   "product",
   "attachment",
 ] as const satisfies readonly (keyof FitSpec)[];
 
 const HISTORY_COLUMNS = ["remedies", "transplant_year", "skin_and_allergies"] as const;
 
-const CENTIMETRE_COLUMNS = Object.keys(CENTIMETRES) as Centimetre[];
+type VersionRow = FitSpec & {
+  id: string;
+  created_at: string;
+  measured_at: string | null;
+  appointment_id: string | null;
+  technician_id: string | null;
+  technician_name: string | null;
+  staff: string | null;
+  window_start: string | null;
+  visit_type: VisitType | null;
+  product_name: string | null;
+  /** A JSON array of codes. */
+  remedies: string | null;
+  transplant_year: number | null;
+  skin_and_allergies: string | null;
+};
 
-type VersionRow = FitSpec &
-  InCentimetres & {
-    id: string;
-    created_at: string;
-    appointment_id: string | null;
-    technician_name: string | null;
-    staff: string | null;
-    window_start: string | null;
-    visit_type: VisitType | null;
-    product_name: string | null;
-    /** A JSON array of codes. */
-    remedies: string | null;
-    transplant_year: number | null;
-    skin_and_allergies: string | null;
-  };
+/** In SQL, whether a version is one a technician or ops recorded, and not the client's own answers. */
+const OURS = "(technician_id IS NOT NULL OR staff IS NOT NULL)";
 
-const SELECT_VERSIONS = `
-  SELECT h.id, h.created_at, h.appointment_id, h.staff, t.name AS technician_name, a.window_start,
-    a.type AS visit_type, s.name AS product_name, ${[...FIT_COLUMNS, ...CENTIMETRE_COLUMNS, ...HISTORY_COLUMNS].map((column) => `h.${column}`).join(", ")}
-  FROM hair_profiles h
+const listed = (columns: readonly string[]): string => columns.map((column) => `h.${column}`).join(", ");
+
+/** What a version says besides its fit spec and history. */
+const ABOUT = `h.id, h.created_at, h.appointment_id, h.technician_id, h.staff, t.name AS technician_name, a.window_start,
+  a.type AS visit_type, s.name AS product_name,
+  (SELECT MAX(m.created_at) FROM hair_profiles m
+   WHERE m.person_id = h.person_id AND m.created_at <= h.created_at AND ${OURS}) AS measured_at`;
+
+/** The client's versions, newest first. */
+const VERSIONS = `FROM hair_profiles h
   LEFT JOIN technicians t ON t.id = h.technician_id
   LEFT JOIN appointments a ON a.id = h.appointment_id
   LEFT JOIN services s ON s.kind = 'first_fit' AND s.tier = h.product
   WHERE h.person_id = ?1
   ORDER BY h.created_at DESC, h.rowid DESC`;
+
+const SELECT_VERSIONS = `SELECT ${ABOUT}, ${listed([...FIT_COLUMNS, ...HISTORY_COLUMNS])} ${VERSIONS}`;
 
 /** Every version of the client's profile, newest first. */
 export async function versionsOf(db: D1Database, personId: string): Promise<HairProfileVersion[]> {
@@ -220,6 +221,65 @@ export async function correctByOps(
   return (written?.meta.changes ?? 0) > 0 ? { kind: "recorded" } : { kind: "moved" };
 }
 
+/**
+ * The client's own answers to the questions before a visit: a new version, the latest with what it left out filled in.
+ * What we have already is kept, and an answer to it dropped; the first time they answer is the only one that counts.
+ * One recorded by anyone meanwhile is read, and its blanks filled instead.
+ */
+export async function recordFromClient(
+  db: D1Database,
+  personId: string,
+  answers: {
+    /** Null where they are not sure. */
+    readonly stage: ClientStage | null;
+    readonly remedies: readonly Remedy[];
+    readonly skinAndAllergies: string | null;
+  },
+  now: Date,
+): Promise<void> {
+  const [latest, answered] = await Promise.all([latestProfile(db, personId), hasAnswered(db, personId)]);
+  const asked = questionsLeft(latest, answered);
+  if (asked === null) return;
+
+  const kept = latest?.history ?? null;
+  const fit = { ...latest?.fit, ...(asked.stage ? { norwood_stage: answers.stage } : {}) };
+  const history = {
+    remedies: asked.remedies ? [...answers.remedies] : (kept?.remedies ?? []),
+    transplant_year: kept?.transplant_year ?? null,
+    skin_and_allergies: asked.skin ? answers.skinAndAllergies : (kept?.skin_and_allergies ?? null),
+  };
+  // After the version it fills in, which may have been recorded since `now`, so it is the latest.
+  const at = latest === null ? now : new Date(Math.max(now.getTime(), Date.parse(latest.recorded_at) + 1));
+  const version = { id: crypto.randomUUID(), personId, recordedBy: "client" as const, fit, history, now: at };
+  const written = await insertVersion(db, version, latest?.id ?? null).run();
+  if (written.meta.changes === 0) await recordFromClient(db, personId, answers, now);
+}
+
+/** Whether the client has answered the questions before a visit. */
+async function hasAnswered(db: D1Database, personId: string): Promise<boolean> {
+  const row = await db
+    .prepare(`SELECT 1 FROM hair_profiles WHERE person_id = ?1 AND NOT ${OURS} LIMIT 1`)
+    .bind(personId)
+    .first();
+  return row !== null;
+}
+
+/** What the client is still to be asked before a visit; null for nothing. */
+export async function hairQuestionsFor(db: D1Database, personId: string): Promise<HairQuestions | null> {
+  return questionsLeft(...(await Promise.all([latestProfile(db, personId), hasAnswered(db, personId)])));
+}
+
+/** In SQL, whether `person` is still to be asked anything before a visit, as questionsLeft has it. */
+export const hasHairQuestionsSql = (person: string): string =>
+  `(NOT EXISTS (SELECT 1 FROM hair_profiles h WHERE h.person_id = ${person} AND NOT ${OURS})
+    AND COALESCE((SELECT h.norwood_stage IS NULL OR h.remedies IS NULL OR h.remedies = '[]' FROM hair_profiles h
+      WHERE h.person_id = ${person} ORDER BY h.created_at DESC, h.rowid DESC LIMIT 1), 1))`;
+
+/** Whether a technician or ops have recorded the client's profile, which a first fit is made to. */
+export async function isMeasured(db: D1Database, personId: string): Promise<boolean> {
+  return ((await latestProfile(db, personId))?.measured_at ?? null) !== null;
+}
+
 /** The client's latest version's ID, the person bound to the parameter named. */
 const latestIdQuery = (person: string): string =>
   `SELECT id FROM hair_profiles WHERE person_id = ${person} ORDER BY created_at DESC, rowid DESC LIMIT 1`;
@@ -236,13 +296,14 @@ export interface FitToMatch {
 
 /**
  * Each client's latest fit, of the clients named, for matching the hair system their fit needs (the stock demand,
- * src/domain/purchasing/stock-demand.ts): the spec alone, never the history or who took it.
+ * src/domain/purchasing/stock-demand.ts): the spec alone, never the history or who took it. The client's own answers
+ * change nothing a hair system is matched by, and alone are no fit.
  */
 export async function latestFits(db: D1Database, people: readonly string[]): Promise<Map<string, FitToMatch>> {
   const { results } = await db
     .prepare(
       `SELECT person_id, product, base_width_in, base_length_in, colour, grey_percent, density_percent
-       FROM hair_profiles WHERE person_id IN (SELECT value FROM json_each(?1))
+       FROM hair_profiles WHERE person_id IN (SELECT value FROM json_each(?1)) AND ${OURS}
        ORDER BY created_at DESC, rowid DESC`,
     )
     .bind(JSON.stringify(people))
@@ -280,21 +341,33 @@ async function latestIdOf(db: D1Database, personId: string): Promise<string | nu
 
 /** An erasure's: every version of the person's profile blanked, field by field, the record of who took each kept. */
 export function blankProfiles(db: D1Database, personId: string): D1PreparedStatement {
-  const blanked = [...FIT_COLUMNS, ...CENTIMETRE_COLUMNS, ...HISTORY_COLUMNS]
+  const blanked = [...FIT_COLUMNS, ...RETIRED_FIELDS, ...RETIRED_CENTIMETRES, ...HISTORY_COLUMNS]
     .map((column) => `${column} = NULL`)
     .join(", ");
   return db.prepare(`UPDATE hair_profiles SET ${blanked} WHERE person_id = ?1`).bind(personId);
 }
 
-/** Every version, oldest first, as the export a client asks for gives it: the history with it. */
+type ExportedRow = VersionRow & Record<(typeof RETIRED_FIELDS)[number], number | string | null>;
+
+/**
+ * Every version, oldest first, as the export a client asks for gives it: the history with it, and whatever it holds of
+ * what is no longer recorded.
+ */
 export async function exportedProfiles(db: D1Database, personId: string): Promise<Record<string, unknown>[]> {
-  const versions = await versionsOf(db, personId);
-  return versions.reverse().map((version) => ({
-    recorded_at: version.recorded_at,
-    recorded_by: version.recorded_by.kind,
-    ...Object.fromEntries(Object.entries(version.fit).filter(([field]) => !(field in CENTIMETRES))),
-    ...(version.history ?? {}),
-  }));
+  const { results } = await db
+    .prepare(`SELECT ${ABOUT}, ${listed([...FIT_COLUMNS, ...RETIRED_FIELDS, ...HISTORY_COLUMNS])} ${VERSIONS}`)
+    .bind(personId)
+    .all<ExportedRow>();
+  return results.reverse().map((row) => {
+    const version = versionOf(row);
+    return {
+      recorded_at: version.recorded_at,
+      recorded_by: version.recorded_by.kind,
+      ...version.fit,
+      ...Object.fromEntries(RETIRED_FIELDS.flatMap((field) => (row[field] === null ? [] : [[field, row[field]]]))),
+      ...(version.history ?? {}),
+    };
+  });
 }
 
 /** Whether the phone's event has already landed at the visit, so a replay of it is answered as the first. */
@@ -325,7 +398,8 @@ async function problemsOf(db: D1Database, fit: FitSpec, history: History | null,
 
 type RecordedBy =
   | { readonly appointmentId: string; readonly eventId: string; readonly technicianId: string }
-  | { readonly staff: string };
+  | { readonly staff: string }
+  | "client";
 
 /**
  * A version, written once: a second of the same event at a visit is ignored, for the unique index to settle. Given
@@ -337,14 +411,16 @@ function insertVersion(
     readonly id: string;
     readonly personId: string;
     readonly recordedBy: RecordedBy;
-    readonly fit: FitSpec;
+    /** What was not taken may be left out. */
+    readonly fit: Partial<FitSpec>;
     readonly history: History | null;
     readonly now: Date;
   },
   whileLatestIs?: string | null,
 ): D1PreparedStatement {
-  const atVisit = "technicianId" in version.recordedBy ? version.recordedBy : null;
-  const staff = "staff" in version.recordedBy ? version.recordedBy.staff : null;
+  const by = version.recordedBy;
+  const atVisit = by !== "client" && "technicianId" in by ? by : null;
+  const staff = by !== "client" && "staff" in by ? by.staff : null;
   const history = version.history;
   const columns = [
     "id",
@@ -355,7 +431,6 @@ function insertVersion(
     "staff",
     "created_at",
     ...FIT_COLUMNS,
-    ...CENTIMETRE_COLUMNS,
     ...HISTORY_COLUMNS,
   ];
   const values = [
@@ -366,11 +441,7 @@ function insertVersion(
     atVisit?.technicianId ?? null,
     staff,
     version.now.toISOString(),
-    ...FIT_COLUMNS.map((column) => version.fit[column]),
-    ...CENTIMETRE_COLUMNS.map((column) => {
-      const inches = version.fit[CENTIMETRES[column]];
-      return inches === null ? null : centimetresOf(inches);
-    }),
+    ...FIT_COLUMNS.map((column) => version.fit[column] ?? null),
     history === null ? null : JSON.stringify(history.remedies),
     history?.transplant_year ?? null,
     history?.skin_and_allergies ?? null,
@@ -394,31 +465,18 @@ function insertVersion(
     .bind(...values, whileLatestIs);
 }
 
-/** A head measurement in inches, from its centimetres where only the release before wrote it. */
-const inInches = (inches: number | null, cm: number | null): number | null =>
-  inches ?? (cm === null ? null : inchesOf(cm));
-
 function fitOf(row: VersionRow): HairProfile["fit"] {
   return {
     norwood_stage: row.norwood_stage,
-    head_circumference_in: inInches(row.head_circumference_in, row.head_circumference_cm),
-    front_to_nape_in: inInches(row.front_to_nape_in, row.front_to_nape_cm),
-    ear_to_ear_in: inInches(row.ear_to_ear_in, row.ear_to_ear_cm),
-    temple_to_temple_in: inInches(row.temple_to_temple_in, row.temple_to_temple_cm),
-    head_circumference_cm: row.head_circumference_cm,
-    front_to_nape_cm: row.front_to_nape_cm,
-    ear_to_ear_cm: row.ear_to_ear_cm,
-    temple_to_temple_cm: row.temple_to_temple_cm,
     base_width_in: row.base_width_in,
     base_length_in: row.base_length_in,
     colour: row.colour,
     grey_percent: row.grey_percent,
     density_percent: row.density_percent,
-    wave: row.wave,
-    hairline: row.hairline,
     product: row.product,
     attachment: row.attachment,
     product_name: row.product_name,
+    ...RETIRED_AS_READ,
   };
 }
 
@@ -436,16 +494,20 @@ function storedHistory(row: VersionRow): History | null {
 }
 
 function profileOf(row: VersionRow): HairProfile {
-  return { id: row.id, recorded_at: row.created_at, fit: fitOf(row), history: storedHistory(row) };
+  const { id, created_at: recorded_at, measured_at } = row;
+  return { id, recorded_at, measured_at, fit: fitOf(row), history: storedHistory(row) };
+}
+
+function recordedBy(row: VersionRow): HairProfileVersion["recorded_by"] {
+  if (row.staff !== null) return { kind: "ops", staff: row.staff };
+  if (row.technician_id === null) return { kind: "client" };
+  return { kind: "technician", name: row.technician_name === null ? null : firstNameOf(row.technician_name) };
 }
 
 function versionOf(row: VersionRow): HairProfileVersion {
   return {
     ...profileOf(row),
-    recorded_by:
-      row.staff === null
-        ? { kind: "technician", name: row.technician_name === null ? null : firstNameOf(row.technician_name) }
-        : { kind: "ops", staff: row.staff },
+    recorded_by: recordedBy(row),
     visit:
       row.appointment_id === null
         ? null

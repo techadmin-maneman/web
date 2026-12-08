@@ -24,6 +24,7 @@ import { toE164 } from "../lib/mobile.ts";
 import type { VapidKeys } from "./web-push.ts";
 import type { Msg91Settings, Msg91SmsSettings } from "./msg91.ts";
 import { LOOK_FORMS } from "./look-form.ts";
+import { QUESTIONS_FORMS } from "./questions-form.ts";
 import { BOOKING_FORMS, type WhatsappFormSettings } from "./whatsapp-forms.ts";
 
 /**
@@ -386,14 +387,20 @@ function readStagingPhones(read: Reader, environment: EnvironmentName | undefine
 }
 
 /**
- * The forms inside WhatsApp; null, so the menu opens the site's pages, while either secret is missing. Nothing wrong
+ * The forms inside WhatsApp; null, so the site's and the app's pages open instead, while either secret is missing. Nothing wrong
  * with them is a problem, which would stop production: a key that cannot be read fails the form alone.
  */
 function readWhatsappForms(read: Reader, environment: EnvironmentName | undefined): WhatsappFormSettings | null {
   const privateKey = read.optionalText("WHATSAPP_FORM_PRIVATE_KEY");
   const appSecret = read.optionalText("META_APP_SECRET");
   if (privateKey === null || appSecret === null || environment === undefined) return null;
-  return { privateKey, appSecret, booking: BOOKING_FORMS[environment], look: LOOK_FORMS[environment] };
+  return {
+    privateKey,
+    appSecret,
+    booking: BOOKING_FORMS[environment],
+    look: LOOK_FORMS[environment],
+    questions: QUESTIONS_FORMS[environment],
+  };
 }
 
 /** MSG91's WhatsApp Business Platform, when MESSAGING_PROVIDER is msg91. */
