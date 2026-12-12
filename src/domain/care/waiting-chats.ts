@@ -3,6 +3,7 @@
 // phones ring for them (./message-alerts.ts).
 
 import { addDays, indiaDateSql, indiaInstant } from "../../lib/india-time.ts";
+import { hasNumberSql } from "../../lib/mobile.ts";
 import { LIVE_VISIT_STATUSES } from "../../policy/account-deletion.ts";
 import type { PriorityFacts } from "../../policy/message-alerts.ts";
 import { idWithinReach } from "../clients/places.ts";
@@ -16,9 +17,12 @@ const ourReply = (c: string): string =>
 /** When we last replied in the chat `c`; null where we never have. */
 export const lastReplyAt = (c: string): string => `(SELECT MAX(m.sent_at) FROM chat_messages m WHERE ${ourReply(c)})`;
 
-/** That the chat `c` waits on us: open, with no reply gone since its client last wrote. */
+/**
+ * That the chat `c` waits on us: open, with no reply gone since its client last wrote. One whose client has been erased
+ * has no number left to answer, and does not.
+ */
 export const waitsOnUs = (c: string): string =>
-  `(${c}.state = 'open' AND ${c}.last_inbound_at IS NOT NULL
+  `(${c}.state = 'open' AND ${c}.last_inbound_at IS NOT NULL AND ${hasNumberSql(`${c}.mobile_e164`)}
      AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE ${ourReply(c)} AND m.sent_at >= ${c}.last_inbound_at))`;
 
 const LIVE = LIVE_VISIT_STATUSES.map((status) => `'${status}'`).join(", ");
@@ -76,8 +80,11 @@ export interface WaitingChat extends PriorityFacts {
 type WaitingRow = Omit<WaitingChat, keyof PriorityFacts | "first_waiting_at" | "within" | "technician"> &
   PriorityRow & { readonly first_waiting_at: string | null; readonly within: number; readonly technician: number };
 
+/** A button pressed before they wrote asked nothing of us, Talk to us apart (./chat-opened.ts). */
+const ASKED_OF_US = "COALESCE(f.menu, 'talk') = 'talk'";
+
 const WAITING = `SELECT c.id, c.person_id, p.name, c.mobile_e164 AS mobile, c.last_inbound_at AS waiting_since,
-    (SELECT MIN(f.sent_at) FROM chat_messages f WHERE f.conversation_id = c.id AND f.direction = 'in'
+    (SELECT MIN(f.sent_at) FROM chat_messages f WHERE f.conversation_id = c.id AND f.direction = 'in' AND ${ASKED_OF_US}
        AND f.sent_at > COALESCE(${lastReplyAt("c")}, '') AND f.sent_at >= c.opened_at) AS first_waiting_at,
     c.rang_at, c.rang_for, c.everyone_rang_at, ${priorityColumns("c", "?1", "?2")},
     ${idWithinReach("client", "c.person_id", "?3")} AS within,

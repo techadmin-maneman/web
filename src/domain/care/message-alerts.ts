@@ -1,7 +1,7 @@
 // Care told of the messages waiting on us (docs/decisions/0388-every-message-in-the-chat.md): the banner on every console
 // page, the count beside Messages, and the phones that ring, each minute, for what src/policy/message-alerts.ts says is
-// due. Those on shift are told first; nobody on, or no reply in 15 minutes, and all of Care and the admins are. A push
-// says why a chat waits and for how long, never whose it is.
+// due. Those on shift are told first; none of them with a phone to ring, or no reply in 15 minutes, and all of Care and
+// the admins are. A push says why a chat waits and for how long, never whose it is.
 
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -17,8 +17,15 @@ import type { Push, PushKeys } from "../../providers/web-push.ts";
 import { onCareTeam } from "./care-people.ts";
 import { waitingChats, type WaitingChat } from "./waiting-chats.ts";
 
-/** How long a push waits for a phone that is off: past it, the chat has rung again, or been answered. */
-const PUSH_TTL_SECONDS = 60 * 60;
+/**
+ * How long a push waits for a phone that is off: a priority one until the chat rings again, so a phone turned on hears
+ * of each chat once, and not of one answered since; any other, which may not ring again, an hour.
+ */
+const pushWaits = (ring: DueChat["ring"], hours: CareHours): number =>
+  (ring.reason === null ? 60 : hours.lead_alert) * 60;
+
+/** The outside calls the rings may take of a cron run's 40 (src/scheduled/schedule.ts): the jobs after them have the rest. */
+const RING_CALLS = 20;
 
 /** The phones one person's alerts go to: their newest. */
 const PHONES_EACH = 3;
@@ -100,14 +107,15 @@ export async function messagesWaiting(
     db
       .prepare(
         `SELECT (SELECT ${ON_SHIFT} FROM staff s WHERE s.email = ?1 AND ${TOLD}) AS on_shift,
-           EXISTS (SELECT 1 FROM staff s WHERE s.active = 1 AND ${ON_SHIFT}) AS anyone_on`,
+           EXISTS (SELECT 1 FROM staff s CROSS JOIN staff_push_subscriptions p ON p.email = s.email
+             WHERE s.active = 1 AND ${ON_SHIFT}) AS anyone_rung`,
       )
       .bind(me)
-      .first<{ on_shift: number | null; anyone_on: number }>(),
+      .first<{ on_shift: number | null; anyone_rung: number }>(),
   ]);
   const rings = mine !== null && mine.on_shift !== null;
   const told = (chat: WaitingForRing) =>
-    rings && (mine.on_shift === 1 || mine.anyone_on === 0 || everyoneIsTold(chat, true, now, hours));
+    rings && (mine.on_shift === 1 || mine.anyone_rung === 0 || everyoneIsTold(chat, true, now, hours));
   const priority = chats.flatMap((chat): PriorityChat[] => {
     const reason = priorityOn(today, chat);
     if (reason === null || !told(chat)) return [];
@@ -144,16 +152,22 @@ type DueChat = WaitingChat & { readonly ring: NonNullable<ReturnType<typeof ring
 const pushWords = ({ id, ring, waiting_since: since }: DueChat, now: Date): string =>
   JSON.stringify({ chat: id, reason: ring.reason, waited: Math.floor((now.getTime() - Date.parse(since)) / 60_000) });
 
+/** A chat's turn to ring: a priority one first, and one no phone has rung for yet before one ringing again. */
+const turnOf = ({ ring, rang_for: heard, waiting_since: since }: DueChat): number =>
+  (ring.reason === null ? 2 : 0) + (heard === since ? 1 : 0);
+
 /**
- * Rings the phones for every chat due it, priority first; the number of pushes sent. A phone the push service says is
- * gone is forgotten. A chat no push went for, the calls run out or the push service down, is due again the next minute.
+ * Rings the phones for the chats due it, in turn; the number of pushes sent. A phone the push service says is gone is
+ * forgotten, and one it did not answer for is left alone till the next minute. A chat no push went for, the calls run
+ * out or the push service down, is due again then.
  */
 export async function ringForMessages(db: D1Database, { push, budget, now, hours }: Alerting): Promise<number> {
   // The phones first, from the few rows of Care's team: with none taking alerts, no chat is read.
   const { results: phones } = await db
     .prepare(
       `SELECT p.endpoint, p.p256dh, p.auth, ${ON_SHIFT} AS on_shift
-       FROM staff s CROSS JOIN staff_push_subscriptions p ON p.email = s.email WHERE ${TOLD}`,
+       FROM staff s CROSS JOIN staff_push_subscriptions p ON p.email = s.email WHERE ${TOLD}
+       ORDER BY on_shift DESC, p.subscribed_at DESC`,
     )
     .all<Phone>();
   if (phones.length === 0) return 0;
@@ -164,21 +178,26 @@ export async function ringForMessages(db: D1Database, { push, budget, now, hours
       const ring = ringDue(chat, now, hours);
       return ring === null ? [] : [{ ...chat, ring }];
     })
-    .sort((one, other) => Number(one.ring.reason === null) - Number(other.ring.reason === null));
+    .sort((one, other) => turnOf(one) - turnOf(other));
   const gone = new Set<string>();
+  const silent = new Set<string>();
   const writes: D1PreparedStatement[] = [];
   let sent = 0;
+  let left = RING_CALLS;
   for (const chat of due) {
     const everyone = chat.ring.everyone || onShift.length === 0;
-    const to = (everyone ? phones : onShift).filter((phone) => !gone.has(phone.endpoint));
-    if (to.length === 0 || !budget.spend(to.length)) break;
+    const to = (everyone ? phones : onShift).filter((phone) => !silent.has(phone.endpoint)).slice(0, RING_CALLS);
+    if (to.length === 0) continue;
+    if (to.length > left || !budget.spend(to.length)) break;
+    left -= to.length;
     const answers = await Promise.all(
       to.map(async (phone) => {
-        const answer = await push(phone.endpoint, PUSH_TTL_SECONDS, {
+        const answer = await push(phone.endpoint, pushWaits(chat.ring, hours), {
           keys: keysOf(phone),
           text: pushWords(chat, now),
         });
         if (answer === "gone") gone.add(phone.endpoint);
+        if (answer !== "sent") silent.add(phone.endpoint);
         return answer;
       }),
     );

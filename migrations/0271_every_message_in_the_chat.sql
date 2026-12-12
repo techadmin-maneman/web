@@ -2,7 +2,7 @@
 -- Every message in the chat, and an alert for each that waits on us (docs/decisions/0388-every-message-in-the-chat.md).
 -- backfill: one conversations row for each client sent a message who has no chat, with six indexes: a few hundred.
 
--- The words as they went, without a link's address; NULL for one sent before they were kept, and after an erasure.
+-- The words as they went, never the address a button opens; NULL for one sent before they were kept, and once erased.
 ALTER TABLE outbound_messages ADD COLUMN text TEXT;
 -- The words on its buttons, a JSON array; NULL where it had none.
 ALTER TABLE outbound_messages ADD COLUMN buttons TEXT;

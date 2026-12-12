@@ -5,13 +5,14 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import type { ChatPress } from "../../../src/config/whatsapp-menu.ts";
 import { ringForMessages } from "../../../src/domain/care/message-alerts.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { indiaInstant } from "../../../src/lib/india-time.ts";
 import { CARE_HOURS } from "../../../src/policy/care-hours.ts";
 import type { Push } from "../../../src/providers/web-push.ts";
 import { anAddress, aTechnician, aVisit } from "../fixtures/index.ts";
-import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { appFor, captureLogs, eraseByMobile, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
@@ -23,14 +24,15 @@ const at = (time: string) => indiaInstant("2026-09-21", time).toISOString();
 
 interface Pushed {
   readonly endpoint: string;
+  readonly ttl: number;
   readonly says: unknown;
 }
 
 let pushed: Pushed[] = [];
 let gone = new Set<string>();
 let down = false;
-const push: Push = (endpoint, _ttl, words) => {
-  pushed.push({ endpoint, says: words === undefined ? null : JSON.parse(words.text) });
+const push: Push = (endpoint, ttl, words) => {
+  pushed.push({ endpoint, ttl, says: words === undefined ? null : JSON.parse(words.text) });
   if (down) return Promise.resolve("failed");
   return Promise.resolve(gone.has(endpoint) ? "gone" : "sent");
 };
@@ -63,11 +65,11 @@ async function chatFrom(id: string, time: string, who: { personId?: string; mobi
   ]);
 }
 
-const said = (conversationId: string, direction: "in" | "out", author: string, time: string) =>
+const said = (conversationId: string, direction: "in" | "out", author: string, time: string, menu?: ChatPress) =>
   env.DB.prepare(
-    `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at)
-     VALUES (?1, ?2, ?3, ?4, 'Hello', ?5, ?5)`,
-  ).bind(crypto.randomUUID(), conversationId, direction, author, at(time));
+    `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at, menu)
+     VALUES (?1, ?2, ?3, ?4, 'Hello', ?5, ?5, ?6)`,
+  ).bind(crypto.randomUUID(), conversationId, direction, author, at(time), menu ?? null);
 
 const subscriptions = async () =>
   (await env.DB.prepare("SELECT endpoint, email FROM staff_push_subscriptions ORDER BY endpoint").all()).results;
@@ -115,6 +117,28 @@ describe("a message waiting on us", () => {
     expect(await ring()).toBe(1);
     await said("cv1", "out", ASHA, "12:01").run();
     expect(await ring("12:10")).toBe(0);
+  });
+
+  it("counts the 15 minutes from their words, not from a button pressed before them, Talk to us apart", async () => {
+    await onShift(ASHA);
+    await chatFrom("cv1", "11:59");
+    await said("cv1", "in", "client", "11:30", "questions").run();
+    await ring();
+    expect(rungAt()).toEqual([phoneOf(ASHA)]);
+    await chatFrom("cv2", "11:59", { asked: true });
+    await said("cv2", "in", "client", "11:30", "talk").run();
+    await env.DB.prepare("UPDATE conversations SET opened_at = ?1 WHERE id = 'cv2'").bind(at("11:30")).run();
+    await ring();
+    expect(rungAt()).toEqual([phoneOf(ASHA), phoneOf(OWNER), phoneOf(RAVI)]);
+  });
+
+  it("is nobody's to answer once its client is erased", async () => {
+    await chatFrom("cv1", "11:50", { personId: "p1", mobile: "+919810000001" });
+    await said("cv1", "in", "app", "11:51").run();
+    await eraseByMobile("+919810000001");
+    expect(await ring()).toBe(0);
+    const alerts = await request(opsAs(person(ASHA)), "/api/message-alerts");
+    expect(await alerts.json()).toMatchObject({ rings: true, priority: [], waiting: 0 });
   });
 
   it("is never a technician's, which Operations answer", async () => {
@@ -183,6 +207,44 @@ describe("a phone that cannot be reached", () => {
   });
 });
 
+describe("the calls a minute's rings take", () => {
+  it("are twenty at most, those on shift first, and a chat left over rings the next minute", async () => {
+    await onShift(ASHA);
+    for (let n = 0; n < 24; n += 1) await phone(OWNER, `${phoneOf(OWNER)}-${String(n)}`);
+    await chatFrom("cv1", "11:40");
+    await chatFrom("cv2", "11:41");
+    expect(await ring("12:00", 40)).toBe(20);
+    expect(rungAt()).toContain(phoneOf(ASHA));
+    expect(pushed.every(({ says }) => (says as { chat: string }).chat === "cv1")).toBe(true);
+    expect(await ring("12:01", 40)).toBe(20);
+    expect(pushed.every(({ says }) => (says as { chat: string }).chat === "cv2")).toBe(true);
+  });
+
+  it("are one to a phone its push service does not answer for", async () => {
+    down = true;
+    for (const n of [1, 2, 3, 4]) await chatFrom(`cv${String(n)}`, "11:59");
+    expect(await ring("12:00", 40)).toBe(0);
+    expect(rungAt()).toEqual([phoneOf(ASHA), phoneOf(OWNER), phoneOf(RAVI)]);
+  });
+
+  it("go to a chat no phone has rung for before one ringing again", async () => {
+    await onShift(ASHA);
+    await chatFrom("cv1", "11:50", { asked: true });
+    await ring("11:50");
+    await chatFrom("cv2", "11:55", { asked: true });
+    await ring("11:55");
+    expect(pushed.map(({ says }) => (says as { chat: string }).chat)).toEqual(["cv2", "cv1"]);
+  });
+
+  it("wait for a phone that is off until a priority chat rings again, and an hour for any other", async () => {
+    await onShift(ASHA);
+    await chatFrom("cv1", "11:59", { asked: true });
+    await chatFrom("cv2", "11:59");
+    await ring();
+    expect(pushed.map(({ ttl }) => ttl)).toEqual([5 * 60, 60 * 60]);
+  });
+});
+
 describe("what every console page says", () => {
   const asked = async (email: string, query = "") =>
     (await request(opsAs(person(email)), `/api/message-alerts${query}`)).json();
@@ -208,6 +270,16 @@ describe("what every console page says", () => {
     ]);
     expect(await asked(ASHA)).toMatchObject({ priority: [first] });
     expect(await asked(OWNER)).toMatchObject({ priority: [first] });
+  });
+
+  it("names them to everyone at once, as the phones ring, where nobody on shift has a phone to ring", async () => {
+    await onShift(RAVI);
+    await env.DB.prepare("DELETE FROM staff_push_subscriptions WHERE email = ?1").bind(RAVI).run();
+    await chatFrom("cv1", "11:59", { asked: true });
+    await ring();
+    expect(rungAt()).toEqual([phoneOf(ASHA), phoneOf(OWNER)]);
+    for (const email of [ASHA, RAVI, OWNER])
+      expect(await asked(email)).toMatchObject({ priority: [{ conversation_id: "cv1" }] });
   });
 
   it("is no priority to someone who only reads the chats, whose phone never rings", async () => {

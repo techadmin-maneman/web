@@ -12,8 +12,8 @@ const MENU_MESSAGES = ["language", "menu", "book", "look", "talk"] as const;
 export type MenuMessage = (typeof MENU_MESSAGES)[number];
 
 /**
- * Our messages a chat names rather than quotes: the menu's, the one that asks for a client's building, and what Answer here
- * on the questions before a visit is answered with.
+ * Our messages a chat keeps by name beside their words: the menu's, the one that asks for a client's building, and what
+ * Answer here on the questions before a visit is answered with.
  */
 export const NAMED_MESSAGES = [...MENU_MESSAGES, "building", "questions", "no_questions"] as const;
 export type NamedMessage = (typeof NAMED_MESSAGES)[number];
@@ -22,7 +22,7 @@ export type NamedMessage = (typeof NAMED_MESSAGES)[number];
 export const MENU_PRESSES = ["english", "hindi", "book", "look", "talk", "language"] as const;
 export type MenuPress = (typeof MENU_PRESSES)[number];
 
-/** What a chat names rather than quotes of theirs: a press of the menu's, or of Answer here. */
+/** What a chat keeps by name of theirs: a press of the menu's, or of Answer here. */
 export const CHAT_PRESSES = [...MENU_PRESSES, "questions"] as const;
 export type ChatPress = (typeof CHAT_PRESSES)[number];
 

@@ -240,10 +240,13 @@ interface InboxPage {
 /** A thread's place in the list: when it last moved, then its id, for two that moved at the same moment. */
 const placeOf = (row: ChatRow) => `${row.last_message_at}_${row.id}`;
 
-/** That a chat is in the view ?5; a client we only ever wrote to leaves the list with their erasure. */
+/**
+ * That a chat is in the view ?5. One nobody has written in is listed only while its number is its client's: not once
+ * they are erased, nor once a change of number has left it behind (chatsFollowNumber, ./automatic-messages.ts).
+ */
 const IN_VIEW = `(?5 = 'all' OR c.state = ?5
     OR (?5 = 'mine' AND o.email IN (SELECT value FROM json_each(?1)) AND c.state <> 'closed'))
-  AND (p.erased_at IS NULL OR NOT ${neverWrittenIn("c")})`;
+  AND (p.id IS NULL OR c.mobile_e164 = p.mobile_e164 OR NOT ${neverWrittenIn("c")})`;
 
 const WAITING_ON_US = `SELECT ${CHAT_COLUMNS}, ${LAST_LINE}, ${priorityColumns("c", "?6", "?7")}
   FROM ${CHATS} WHERE ${waitsOnUs("c")} AND ${IN_VIEW} AND ${FOUND} ORDER BY c.last_inbound_at, c.id`;

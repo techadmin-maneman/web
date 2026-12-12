@@ -259,9 +259,12 @@ export async function erasePerson({
          WHERE person_id = ?1 AND state IN ('waiting', 'queued') RETURNING id`,
       )
       .bind(personId),
-    // That each message went stays, and its words go.
+    // That each message went stays, and its words go; so do those that told whoever invited them of them, by name.
     db
-      .prepare("UPDATE outbound_messages SET text = NULL, buttons = NULL WHERE person_id = ?1 AND text IS NOT NULL")
+      .prepare(
+        `UPDATE outbound_messages SET text = NULL, buttons = NULL WHERE text IS NOT NULL AND (person_id = ?1
+           OR subject_id IN (SELECT id FROM referral_attributions WHERE referred_person_id = ?1))`,
+      )
       .bind(personId),
     ...letGoOfBookings(db, personId, at),
     ...(await personalDataStatements(db, personId, at)),

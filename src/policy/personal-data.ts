@@ -468,7 +468,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "Our and WhatsApp's keys, how each message was sent, and the words on its buttons, the same for everyone.",
     erasure: {
       blanks: ["text", "buttons"],
-      why: "The words go; that each was sent stays, its kind and dates. Any not yet sent is cancelled.",
+      why: "The words go, and those of a message that names them to whoever invited them; that each was sent stays, its kind and dates. Any not yet sent is cancelled.",
     },
   },
   payments: {

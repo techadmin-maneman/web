@@ -8,7 +8,7 @@ import { buttonWords } from "../domain/care/automatic-messages.ts";
 import type { SendResult } from "../providers/messaging/index.ts";
 import type { Sendable } from "./messaging.ts";
 
-/** A message in the words the client reads: no link's address, and none of the keys one carries. */
+/** A message in the words the client reads, its buttons by their names: no address one opens, nor a key it carries. */
 export interface Said {
   readonly text: string;
   readonly buttons: readonly string[];

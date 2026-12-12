@@ -329,9 +329,11 @@ async function markSent(
 ): Promise<void> {
   const at = sent.at.toISOString();
   const { said } = sent;
-  // None of it for a record erased as it went.
+  // None of it where its reader, or the friend it names to whoever invited them, was erased as it went.
   const unlessErased = (words: string) =>
-    `(SELECT ${words} FROM people p WHERE p.id = outbound_messages.person_id AND p.erased_at IS NULL)`;
+    `(SELECT ${words} FROM people p WHERE p.id = outbound_messages.person_id AND p.erased_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM referral_attributions r JOIN people f ON f.id = r.referred_person_id
+          WHERE r.id = outbound_messages.subject_id AND f.erased_at IS NOT NULL))`;
   const marked = db
     .prepare(
       `UPDATE outbound_messages SET state = 'sent', provider_message_id = ?2, sent_at = ?3, last_error = NULL,

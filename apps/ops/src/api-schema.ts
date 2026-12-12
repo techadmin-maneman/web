@@ -34964,7 +34964,7 @@ export interface components {
         MessageAlerts: {
             /** @description Whether messages ring the caller's phones: they are on the Care team, or an admin. */
             rings: boolean;
-            /** @description The priority chats the caller is told of now, the longest waiting first: while on shift, or with nobody on, at once; else after 15 minutes with no reply. */
+            /** @description The priority chats the caller is told of now, the longest waiting first: while on shift, or with no phone of anyone on shift to ring, at once; else after 15 minutes with no reply. */
             priority: components["schemas"]["PriorityMessage"][];
             /** @description How many chats wait on us in the cities the caller's roles reach. */
             waiting: number;

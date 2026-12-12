@@ -2424,7 +2424,7 @@ Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand
 | `delivered_at` | TEXT | yes |  |  | When WhatsApp reported the message delivered to the phone, and read. The first report wins. |
 | `read_at` | TEXT | yes |  |  |  |
 | `due_at` | TEXT | yes |  |  |  |
-| `text` | TEXT | yes |  |  | The words as they went, without a link's address; NULL for one sent before they were kept, and after an erasure. |
+| `text` | TEXT | yes |  |  | The words as they went, never the address a button opens; NULL for one sent before they were kept, and once erased. |
 | `buttons` | TEXT | yes |  |  | The words on its buttons, a JSON array; NULL where it had none. |
 
 Indexes:

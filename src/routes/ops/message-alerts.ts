@@ -44,7 +44,7 @@ const waitingRoute = opsRoute({
             priority: z.array(PrioritySchema).openapi({
               description:
                 "The priority chats the caller is told of now, the longest waiting first: while on shift, or with " +
-                "nobody on, at once; else after 15 minutes with no reply.",
+                "no phone of anyone on shift to ring, at once; else after 15 minutes with no reply.",
             }),
             waiting: z
               .number()

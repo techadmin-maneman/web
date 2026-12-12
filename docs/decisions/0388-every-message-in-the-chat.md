@@ -18,7 +18,7 @@ out every client already fitted. The owner asked for every message in the chat, 
 ## Decision
 
 1. **Every message in full.** An automatic message keeps its words and its buttons as it went (`outbound_messages.text`,
-   `buttons`), and a menu message its buttons (`chat_messages.buttons`). A link's address is never among the words, since
+   `buttons`), and a menu message its buttons (`chat_messages.buttons`). The address a button opens is never kept, since
    some sign a client in. A login code shows as "Login code sent", never the code. Messages sent before this show by name.
 2. **A chat for every client written to.** Our first message to a client opens a closed chat on their number, and 0271
    opened one for each client already written to. Care can search it and read it; with nothing from the client, WhatsApp
@@ -29,8 +29,9 @@ out every client already fitted. The owner asked for every message in the chat, 
    24 hours at most, when WhatsApp stops letting a reply through. The minutes are `care_times.lead_alert`, five by default.
    Outside Care's hours only a priority rings, and a visit counts there only if it did when they wrote, so midnight makes
    no phone ring.
-5. **Who.** Those on Care shift first. With nobody on, or no reply in 15 minutes, all of Care and the admins. The banner on
-   every console page names the priority chats to the same people, by the same rule.
+5. **Who.** Those on Care shift first. With no phone of theirs to ring, or no reply in 15 minutes, all of Care and the
+   admins. The banner on every console page names the priority chats to the same people, by the same rule. The 15 minutes
+   run from what the client first wrote, not from a menu button pressed before it.
 6. **A push says why a chat waits and for how long, never whose it is.** Its words are sealed for the one phone
    (RFC 8291), so the push service cannot read them, and it opens the chat. A phone turned on before this has given no
    keys, and gets "New message" alone until its console is opened again.
@@ -46,8 +47,11 @@ out every client already fitted. The owner asked for every message in the chat, 
 - `GET /api/message-alerts` and `POST /api/message-alerts/phone` replace `GET /api/leads/waiting` and
   `POST /api/leads/alerts-phone`. A console page open since the release before keeps its last banner until it is loaded
   again.
-- An erasure blanks an automatic message's words and buttons with the rest, and a client's export carries its words.
+- An erasure blanks an automatic message's words and buttons with the rest, and those of a message that names the client
+  to whoever invited them. An erased client's chat waits on nobody. A client's export carries the words.
+- The rings take half of a cron run's outside calls at most, so the jobs after them keep theirs; a chat left over rings the
+  next minute.
 - The Funnel's first reply (ADR 0324) is as it was.
 - Tests: `test/node/policy/message-alerts.test.ts`, `test/worker/care/message-alerts.test.ts`,
   `test/worker/care/automatic-messages.test.ts`, `test/worker/care/inbox.test.ts`, `test/node/api/push-payload.test.ts`,
-  `test/node/database/migration-0271.test.ts`.
+  `test/node/database/migration-0271.test.ts`, `test/worker/messages/message-words.test.ts`.

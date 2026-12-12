@@ -239,6 +239,23 @@ describe("a change of number", () => {
     ]);
   });
 
+  it("makes theirs a chat at the new number that was nobody's, and leaves the old number to whoever has it next", async () => {
+    await env.DB.prepare(
+      `INSERT INTO conversations (id, mobile_e164, state, opened_at, last_message_at, last_inbound_at, created_at,
+         updated_at) VALUES ('cv-new', ?1, 'open', ?2, ?2, ?2, ?2, ?2)`,
+    )
+      .bind(NEW_NUMBER, later(-30).toISOString())
+      .run();
+    await sendResult("m1");
+    await confirmed();
+    expect(await listed()).toMatchObject([{ id: "cv-new", mobile: NEW_NUMBER, person: { id: "p1" } }]);
+
+    await insertPerson("p3", VIVEK, "Rohan Das");
+    await writes("Do you come to Noida?", later(60));
+    const theirs = (await listed("open")).find((chat) => chat.mobile === VIVEK);
+    expect(theirs).toMatchObject({ person: { id: "p3" }, last_line: "Do you come to Noida?" });
+  });
+
   it("makes theirs a chat waiting at the new number that nobody wrote in", async () => {
     await insertPerson("p2", NEW_NUMBER, "Vivek");
     await env.DB.prepare(
@@ -249,8 +266,6 @@ describe("a change of number", () => {
       .run();
     await sendResult("m1");
     await confirmed();
-    expect(await env.DB.prepare("SELECT person_id FROM conversations WHERE id = 'cv-new'").first()).toEqual({
-      person_id: "p1",
-    });
+    expect(await listed()).toMatchObject([{ id: "cv-new", mobile: NEW_NUMBER, person: { id: "p1" } }]);
   });
 });

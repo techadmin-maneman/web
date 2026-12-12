@@ -1,6 +1,7 @@
 // Our automatic messages in a client's chat (docs/decisions/0388-every-message-in-the-chat.md): a client we have written
 // to has a chat before they write, closed until they do, and a login code's going is a line of it, never the code.
 
+import { goneNumberSql } from "../../lib/mobile.ts";
 import type { ButtonsMessage } from "../../providers/messaging/index.ts";
 import { AUTO_REPLY } from "./after-hours.ts";
 
@@ -36,7 +37,10 @@ export const messageInChat = (db: D1Database, personId: string, at: string): D1P
     )
     .bind(crypto.randomUUID(), personId, at);
 
-/** A chat the client has never written in goes with them to a new number, and one waiting there is theirs. */
+/**
+ * A chat the client has never written in goes with them to a new number. Where one is there already, that is theirs if
+ * nobody wrote in it, and their old one is let go: whoever has the old number next gets a chat of their own.
+ */
 export const chatsFollowNumber = (
   db: D1Database,
   change: { readonly personId: string; readonly newMobileE164: string },
@@ -46,9 +50,9 @@ export const chatsFollowNumber = (
     .bind(change.personId, change.newMobileE164),
   db
     .prepare(
-      `UPDATE conversations AS c SET mobile_e164 = ?2
-       WHERE c.mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?1) AND c.person_id = ?1 AND ${neverWrittenIn("c")}
-         AND NOT EXISTS (SELECT 1 FROM conversations taken WHERE taken.mobile_e164 = ?2)`,
+      `UPDATE conversations AS c SET mobile_e164 = iif(
+         EXISTS (SELECT 1 FROM conversations taken WHERE taken.mobile_e164 = ?2), ${goneNumberSql("released", "c.id")}, ?2)
+       WHERE c.mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?1) AND c.person_id = ?1 AND ${neverWrittenIn("c")}`,
     )
     .bind(change.personId, change.newMobileE164),
 ];
