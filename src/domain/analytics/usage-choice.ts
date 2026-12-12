@@ -11,6 +11,16 @@ export function usageMeasuredSql(personColumn: string): string {
     ORDER BY created_at DESC, rowid DESC LIMIT 1), 1)`;
 }
 
+/**
+ * An SQL expression, 1 or 0: 1 for a lead who has booked nothing and whose last answer to the site's cookie bar was a
+ * Decline, of whom PostHog is told nothing (ADR 0390).
+ */
+export function cookiesDeclinedSql(personColumn: string): string {
+  return `(COALESCE((SELECT t.ad_consent FROM touches t WHERE t.person_id = ${personColumn} AND t.ad_consent IS NOT NULL
+      ORDER BY t.at DESC LIMIT 1), '') = 'denied'
+    AND NOT EXISTS (SELECT 1 FROM appointments b WHERE b.person_id = ${personColumn}))`;
+}
+
 export async function usageMeasured(db: D1Database, personId: string): Promise<boolean> {
   const row = await db
     .prepare(`SELECT ${usageMeasuredSql("?1")} AS measured`)

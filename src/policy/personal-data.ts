@@ -170,7 +170,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     leftOut: ["person_id", "facts_sent", "facts_sent_at", "forget_from"],
     whyLeftOut:
       "Our key to the record, what PostHog was last told of them and when to forget them: from rows given already.",
-    erasure: { why: "Kept until PostHog is told to forget them, which only the key can do; it names nobody." },
+    erasure: { blanks: ["facts_sent"], why: "What PostHog was told goes; the key waits until it forgets them." },
   },
   usage_cohort_members: {
     leftOut: ["cohort_id", "person_id"],

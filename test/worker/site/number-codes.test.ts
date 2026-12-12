@@ -7,6 +7,7 @@ import type { Settings } from "../../../src/config/settings.ts";
 import type { App } from "../../../src/http/context.ts";
 import { ceilingReached } from "../../../src/domain/platform/ceilings.ts";
 import { mobileHashOf, numberProved } from "../../../src/domain/clients/number-codes.ts";
+import { clientKeys } from "../../../src/domain/analytics/client-key.ts";
 import {
   appFor,
   fakeDependencies,
@@ -19,6 +20,7 @@ import {
   TURNSTILE_URL,
   type TestDependencies,
 } from "../helpers.ts";
+import { aPerson } from "../fixtures/index.ts";
 
 const MOBILE = "+919810000001";
 const MINUTE = 60_000;
@@ -162,6 +164,36 @@ describe("POST /api/number-code/verify", () => {
     expect(closed.status).toBe(410);
     expect(await closed.json()).toMatchObject({ error: { code: "code_expired" } });
     expect(await proved(body.code_id)).toBe(false);
+  });
+
+  // The code proved the number, so one who stops at the pincode is still known to PostHog (ADR 0390).
+  describe("asked for the key of whoever holds the number", () => {
+    /** What the right code answers, its number asked for with it as `mobile`. */
+    async function answeredWith(mobile: string, wrong = false) {
+      const { body } = await ask();
+      const code = wrong ? (received() === "000000" ? "111111" : "000000") : received();
+      return (await post("/api/number-code/verify", { code_id: body.code_id, code, mobile })).json();
+    }
+    const keysKept = async () => (await env.DB.prepare("SELECT person_id FROM usage_keys").all()).results;
+
+    it("answers it with the right code, for the number the code went to alone", async () => {
+      const { id = "" } = await aPerson({ mobile_e164: MOBILE });
+      await aPerson({ mobile_e164: "+919810000002" });
+      const key = (await clientKeys(LOCAL_SETTINGS.analytics.clientKeySecret ?? "", [id])).get(id);
+
+      expect(await answeredWith("98100 00001", true)).toEqual({ verified: false, attempts_left: 4 });
+      expect(await answeredWith("98100 00002")).toEqual({ verified: true });
+      expect(await keysKept()).toEqual([]);
+      expect(await answeredWith("98100 00001")).toEqual({ verified: true, person_key: key });
+      expect(await keysKept()).toEqual([{ person_id: id }]);
+    });
+
+    it("answers none for a number nobody holds, and a null one for a test record", async () => {
+      expect(await answeredWith("98100 00001")).toEqual({ verified: true });
+      await aPerson({ mobile_e164: MOBILE, test_record: 1 });
+      expect(await answeredWith("98100 00001")).toEqual({ verified: true, person_key: null });
+      expect(await keysKept()).toEqual([]);
+    });
   });
 
   it("works for ten minutes", async () => {

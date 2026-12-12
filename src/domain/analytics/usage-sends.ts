@@ -1,8 +1,9 @@
 // Sending the milestones waiting in usage_events to PostHog (docs/posthog/DESIGN.md), each cron run, in one batch: each
-// under the client's key, with their facts, never their name, number or address. A batch is tried again after a
-// failure, a minute on and then longer each time, and given up once the waits run out. None is sent of a test record,
-// of a client erased, who asked that nothing of theirs be shared or who turned measurement off, nor one recorded long
-// after it happened. While PostHog refuses the token every milestone waits an hour, and ops are told once.
+// under the client's key, with their facts, never their address. A batch is tried again after a failure, a minute on and
+// then longer each time, and given up once the waits run out. None is sent of a test record, of a client erased, who
+// asked that nothing of theirs be shared or who turned measurement off, of a lead who declined cookies and has booked
+// nothing, nor one recorded long after it happened. While PostHog refuses the token every milestone waits an hour, and
+// ops are told once.
 
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
@@ -12,7 +13,7 @@ import type { UsageEventToSend, UsagePlatform, UsageSendOutcome } from "../../pr
 import type { ServerUsageEvent } from "../../config/usage-events.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
 import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
-import { usageMeasuredSql } from "./usage-choice.ts";
+import { cookiesDeclinedSql, usageMeasuredSql } from "./usage-choice.ts";
 import { usageFacts } from "./usage-facts.ts";
 import { keyPeople } from "./usage-key.ts";
 
@@ -43,10 +44,12 @@ interface Due {
   readonly erased_at: string | null;
   readonly sharing_stopped_at: string | null;
   readonly measured: number;
+  readonly declined: number;
 }
 
 const DUE = `SELECT e.id, e.event, e.person_id, e.occurred_at, e.by_link, s.template, e.created_at, e.tries,
-    p.test_record, p.erased_at, pa.sharing_stopped_at, ${usageMeasuredSql("p.id")} AS measured
+    p.test_record, p.erased_at, pa.sharing_stopped_at, ${usageMeasuredSql("p.id")} AS measured,
+    ${cookiesDeclinedSql("p.id")} AS declined
   FROM usage_events e JOIN people p ON p.id = e.person_id
   LEFT JOIN person_attribution pa ON pa.person_id = e.person_id
   LEFT JOIN cohort_sends s ON e.event = 'cohort_message_sent' AND s.id = e.subject_id
@@ -65,6 +68,7 @@ function notFor(due: Due): string | null {
   if (due.erased_at !== null) return "erased";
   if (due.sharing_stopped_at !== null) return "sharing_stopped";
   if (due.measured === 0) return "not_measured";
+  if (due.declined === 1) return "cookies_declined";
   if (Date.parse(due.created_at) - Date.parse(due.occurred_at) > RECORDED_LATE_DAYS * DAY_MS) return "recorded_late";
   return null;
 }

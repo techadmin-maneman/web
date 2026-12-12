@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0390. 0090 and 0091 and 0356 and 0387 and 0388 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0391. 0090 and 0091 and 0356 and 0387 and 0388 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -65,6 +65,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0369](0369-glyphs-from-lucide.md) Glyphs from Lucide: four in the house set, and the console's navigation
 - [0382](0382-every-icon-lucides.md) Every icon Lucide's
 - [0389](0389-how-they-heard-of-us-from-the-channel.md) How they heard of us, from the channel
+- [0390](0390-a-clients-name-and-number-in-posthog.md) A client's name and number in PostHog
 
 ### Booking and visits
 
@@ -785,7 +786,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0362](0362-tryon-look-shared.md) | A try-on look shared, a retargeting signal and never a lead | 2026-12-03 | accepted, on the owner's rulings of 3 December 2026 |  |
 | [0363](0363-the-number-proved-and-the-area-first.md) | The number proved and the area on /book's first page | 2026-12-06 | accepted, on the owner's approval of 4 December 2026 | [0364](0364-the-form-in-the-city-hero.md) |
 | [0364](0364-the-form-in-the-city-hero.md) | The booking form in a city page's hero | 2026-12-06 | accepted, on the owner's approval of 6 December 2026 | [0371](0371-the-try-on-opens-on-one-screen.md) |
-| [0365](0365-posthog.md) | PostHog measures the site and the client app | 2026-12-06 | accepted, on the owner's rulings of 6 December 2026 |  |
+| [0365](0365-posthog.md) | PostHog measures the site and the client app | 2026-12-06 | accepted, on the owner's rulings of 6 December 2026 | [0390](0390-a-clients-name-and-number-in-posthog.md) |
 | [0366](0366-posthog-cohorts-in-the-console.md) | PostHog's cohorts in the console | 2026-12-06 | accepted, on the owner's rulings of 6 December 2026 |  |
 | [0367](0367-messaging-a-cohort.md) | Messaging a cohort | 2026-12-07 | accepted, on the owner's rulings of 6 December 2026 |  |
 | [0368](0368-console-columns-by-what-they-hold.md) | The console's table columns, as wide as what they hold | 2026-12-06 | accepted, on the owner's ruling of 6 December 2026 |  |
@@ -808,3 +809,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0385](0385-the-questions-before-a-visit.md) | The questions before a visit | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |
 | [0386](0386-the-sites-header-menu-and-footer.md) | The site's header, menu and footer | 2026-12-08 | accepted, on the owner's approval of 8 December 2026, from drawings of each beside the ones it replaces |  |
 | [0389](0389-how-they-heard-of-us-from-the-channel.md) | How they heard of us, from the channel | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
+| [0390](0390-a-clients-name-and-number-in-posthog.md) | A client's name and number in PostHog | 2026-12-13 | accepted, on the owner's ruling of 13 December 2026 |  |

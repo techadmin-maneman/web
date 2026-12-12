@@ -42,8 +42,9 @@ Non-goals (not in these three PRs; each can come later as its own request):
 
 Anti-goals (would make this a failure even if it works):
 
-- **A name, number, address, pincode, photo, invite code or stop token reaching PostHog**, in an event, a property,
-  a page address or a recording.
+- **An address, pincode, photo, invite code or stop token reaching PostHog**, in an event, a property, a page address
+  or a recording; or a name or number in anything but the one property our own server sets
+  ([ADR 0390](../decisions/0390-a-clients-name-and-number-in-posthog.md)).
 - The site or app getting slower on a phone: the first view's budgets (site 60 KB home page, app 200 KB first load,
   Lighthouse) must not move.
 - A visitor who declined cookies still being measured on the site.
@@ -103,7 +104,7 @@ Anti-goals (would make this a failure even if it works):
 - The personal key in the git-ignored `.env.posthog` has every scope and no project limit: it is for setup from the
   development PC only and never becomes a Worker secret.
 - Care and Growth people get PostHog logins (no seat charge). PostHog has no city scoping: anyone with a login sees
-  every city's (masked, nameless) data.
+  every city's data: the recordings masked, and each client by name and number.
 - The project token (`phc_…`) is public and goes in code per environment, as the GA4 IDs do
   (`site/src/lib/analytics-ids.ts`), plus an app equivalent. The Worker's own personal API key, made for it alone,
   scoped to the one project, with `query:read`, `cohort:read` and `person:write` (for deletion) only, is a Worker
@@ -141,7 +142,8 @@ Anti-goals (would make this a failure even if it works):
   secret in staging too; the API must be able to go from key back to person without recomputing every key (a lookup
   table written when a key is first handed out is the expected way; the builder decides).
 - The API returns the key **only where the number has been proved** with a WhatsApp code, or in a signed-in session:
-  - the site: `/api/tryon/claim`; a booking (`/api/consultation`, `/api/r/{code}/consultation`) that carries a valid
+  - the site: `/api/number-code/verify`, on /book and a city page's hero, which keep the person before their code;
+    `/api/tryon/claim`; a booking (`/api/consultation`, `/api/r/{code}/consultation`) that carries a valid
     `number_code_id`; and the new /book's proved step (`/api/lead/served`) once that branch lands;
   - the app: `/api/me`.
 - **Never from `/api/lead`, the waitlist or a booking without a proved number.** Those forms take any number
@@ -182,11 +184,13 @@ The actions are written in one file in the repo and **created in each PostHog pr
 PostHog's API, so they are reviewed in a PR and the same in staging and production. Raw autocapture events stay
 available but are not what the teams are taught to pick.
 
-**Facts about each client** (person properties), from our records, never names or numbers: city, stage
+**Facts about each client** (person properties), from our records, never an address: their name and number in `name`,
+as PostHog's search of people reads that and no other property of ours (ADR 0390); city, stage
 (`src/domain/clients/client-stage.ts`), standing (active, lapsed, lost: `src/policy/client-standing.ts`), the
 channel that brought them (`person_attribution.attributed_channel`), hair system package, whether they hold
-`whatsapp_launches` and `whatsapp_visits`, and the month they became a lead. Sent with each server event and by a
-nightly pass for clients whose facts changed.
+`whatsapp_launches` and `whatsapp_visits`, and the month they became a lead. Sent with each server event, within five
+minutes of a client's key being made, and by a nightly pass for clients whose facts changed. A lead who declined
+cookies and has not booked is left out.
 
 **Server milestones** go through an **outbox like `conversions`** (`migrations/0227_attribution.sql`): a row written
 beside the write that causes it (the places `conversionUpkeep` is spread, plus refunds, visit completion and issue
