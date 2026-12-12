@@ -46,16 +46,19 @@ async function expectNames(links: Locator, names: readonly string[]): Promise<vo
 
 test("opens on Today, the work an entry a job by kind, Settings last, and what waits in each", async ({ page }) => {
   await page.clock.setFixedTime(TASKS_READ_ON);
-  await answer(page, { "GET /api/tasks": json(TASKS) });
+  await answer(page, {
+    "GET /api/tasks": json(TASKS),
+    "GET /api/message-alerts": json({ rings: false, priority: [], waiting: 3, urgent: true, push_key: null }),
+  });
   await page.goto("/");
   await expect(onToday(page)).toBeVisible();
   await expect(page).toHaveURL(/\/today$/);
-  const { nav, settings, waiting } = opsCopy.shell;
+  const { nav, settings, waiting, chatsWaiting } = opsCopy.shell;
   await expectNames(navigation(page).getByRole("link"), [
     nav.today,
     waiting(nav.tasks, 8, true),
     nav.dispatch,
-    nav.messages,
+    chatsWaiting(nav.messages, 3, true),
     nav.clients,
     nav.technicians,
     nav.inventory,

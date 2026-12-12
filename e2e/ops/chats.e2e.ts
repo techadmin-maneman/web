@@ -7,6 +7,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
 import { ARJUN, automatic, chats, threadOf, wrote, type Conversation } from "./fixtures/chats.ts";
+import { signedInLocally } from "./fixtures/whoami.ts";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
@@ -63,6 +64,7 @@ async function openMessages(page: Page, size: { width: number; height: number },
   await page.clock.install({ time: NOW });
   await page.setViewportSize(size);
   await answer(page, {
+    "GET /api/whoami": signedInLocally(["Gurgaon"]),
     "GET /api/message-alerts": json(ALERTS),
     "GET /api/conversations": json(chats(list, { open: list.length, mine: 0, waiting: 0 })),
     "GET /api/conversations/{id}": (route) => {
