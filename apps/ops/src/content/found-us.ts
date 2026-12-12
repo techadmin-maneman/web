@@ -20,6 +20,8 @@ export const foundUs = {
   /** "Society activation: Green Valley Towers" */
   link: (name: string) => keptWhole(`Link: ${name}`),
   notAsked: "Not asked yet",
+  /** "Instagram or Facebook · not asked": their channel says it, and nobody has asked them. */
+  byChannel: (answer: string) => keptWhole(`${answer} · not asked`),
   other: "In their words",
   sharing: "Shared, hashed",
   stopped: (day: string) => keptWhole(`Stopped ${day}`),

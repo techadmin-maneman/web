@@ -555,6 +555,33 @@ describe("the Tasks board", () => {
     expect(await heardTasks()).toEqual([]);
   });
 
+  it("does not ask a client whose channel already says it", async () => {
+    await env.DB.prepare(
+      `INSERT INTO conversions (event_id, event, subject_id, person_id, occurred_at, attributed_channel,
+         last_touch_channel, meta_state, google_state, created_at)
+       VALUES ('e4', 'consult_done', 'a1', ?1, '2026-09-20T05:00:00.000Z', 'direct', 'direct', 'pending', 'pending',
+         '2026-09-20T05:00:00.000Z')`,
+    )
+      .bind(KNOWN)
+      .run();
+    const putUnder = (channel: string) =>
+      env.DB.prepare(
+        `INSERT INTO person_attribution (person_id, attributed_channel, last_touch_channel, updated_at)
+         VALUES (?1, ?2, ?2, ?3) ON CONFLICT (person_id) DO UPDATE SET attributed_channel = excluded.attributed_channel`,
+      )
+        .bind(KNOWN, channel, NOW.toISOString())
+        .run();
+
+    for (const channel of ["meta_ads", "society", "partner"]) {
+      await putUnder(channel);
+      expect(await heardTasks(), channel).toEqual([]);
+    }
+    for (const channel of ["direct", "whatsapp", "organic_social"]) {
+      await putUnder(channel);
+      expect(await heardTasks(), channel).toEqual([expect.objectContaining({ id: KNOWN })]);
+    }
+  });
+
   it("asks no further back than the days ops set tasks to lapse after", async () => {
     await env.DB.prepare(
       `INSERT INTO conversions (event_id, event, subject_id, person_id, occurred_at, attributed_channel,

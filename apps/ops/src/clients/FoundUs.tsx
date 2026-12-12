@@ -14,7 +14,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { channelNamed } from "@rules/policy/channels.ts";
-import { HEARD_FROM } from "@rules/policy/heard-from.ts";
+import { HEARD_FROM, heardByChannel, type HeardFrom } from "@rules/policy/heard-from.ts";
 import { useCallback } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { foundUs as copy } from "../content/found-us.ts";
@@ -38,11 +38,25 @@ const touchWords = (touch: Touch | null) =>
 
 const HEARD = HEARD_FROM.map((each) => [each.code, each.label] as const);
 
-/** The answers to pick from: "Not asked yet" only while none is kept, since an answer is changed, never taken back. */
-const heardChoices = (kept: string | null) => (kept === null ? [["", copy.notAsked] as const, ...HEARD] : HEARD);
+/** What they told us: the answer ops kept or, where the call that brought them gave their channel, what they said on it. */
+function toldUs(found: ClientAttribution): HeardFrom | null {
+  const onCall = found.first_touch?.via === "call" && found.first_touch.channel === found.attributed_channel;
+  return found.heard_from ?? (onCall ? heardByChannel(found.attributed_channel) : null);
+}
+
+/**
+ * The answers to pick from. Before any is told, the first is what their channel says, or "Not asked yet"; after, there
+ * is neither, since an answer is changed, never taken back.
+ */
+function heardChoices(told: HeardFrom | null, byChannel: HeardFrom | null) {
+  if (told !== null) return HEARD;
+  const answer = HEARD.find(([code]) => code === byChannel)?.[1];
+  return [["", answer === undefined ? copy.notAsked : copy.byChannel(answer)] as const, ...HEARD];
+}
 
 function Rows(props: { clientId: string; name: string; found: ClientAttribution; onChanged: () => void }) {
   const { found, clientId } = props;
+  const told = toldUs(found);
   const access = useAccess();
   const mayTell = access.mayCall("POST /api/clients/{id}/heard-from");
   const save = async (heardFrom: string, other: string | null) => {
@@ -72,8 +86,8 @@ function Rows(props: { clientId: string; name: string; found: ClientAttribution;
         <ChoiceRow
           label={copy.rows.heardFrom}
           mayChange={mayTell}
-          value={found.heard_from ?? ""}
-          choices={heardChoices(found.heard_from)}
+          value={told ?? ""}
+          choices={heardChoices(told, heardByChannel(found.attributed_channel))}
           save={(chosen) => save(chosen, chosen === "other" ? found.heard_from_other : null)}
         />
         {found.heard_from === "other" && (

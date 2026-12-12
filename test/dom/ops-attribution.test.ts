@@ -404,9 +404,45 @@ describe("How they found us", () => {
     expect(sent.at(-1)).toEqual({ path: `/api/clients/${PERSON}/stop-sharing`, body: null });
   });
 
+  /** The row of how they heard of us, as it reads before Change. */
+  const heardRow = async (over: object) => {
+    answers.set(`GET /api/clients/${PERSON}/attribution`, () => Response.json({ ...FOUND, ...over }));
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(page);
+    await show(createElement(FoundUs, { clientId: PERSON, name: "Rohit Malhotra" }));
+    const label = [...page.querySelectorAll("span")].find((each) => each.textContent === copy.rows.heardFrom);
+    return label?.parentElement?.textContent ?? "";
+  };
+
+  it("fills how they heard of us from their channel until ops ask, and never over an answer kept", async () => {
+    expect(await heardRow({})).toContain(copy.byChannel("Society event"));
+    expect(await heardRow({ attributed_channel: "meta_ads" })).toContain(copy.byChannel("Instagram or Facebook"));
+    for (const attributed_channel of ["direct", "whatsapp", null]) {
+      expect(await heardRow({ attributed_channel })).toContain(copy.notAsked);
+    }
+    const kept = await heardRow({ heard_from: "friend", heard_from_at: "2026-09-21T06:30:00.000Z" });
+    expect(kept).toContain("Friend or family");
+    expect(kept).not.toContain("not asked");
+  });
+
+  it("reads as their answer where they gave it on the call that brought them", async () => {
+    const called = { ...FOUND.first_touch, via: "call", link_name: null };
+    const told = await heardRow({ first_touch: called });
+    expect(told).toContain("Society event");
+    expect(told).not.toContain("not asked");
+    // A friend's invite settled their channel after the call, so nobody has asked them that.
+    expect(await heardRow({ first_touch: called, attributed_channel: "referral" })).toContain(
+      copy.byChannel("Friend or family"),
+    );
+  });
+
   it("offers Not asked yet only while no answer is kept", async () => {
     const choices = () => [...(box(copy.rows.heardFrom) as HTMLSelectElement).options].map((each) => each.text);
-    answers.set(`GET /api/clients/${PERSON}/attribution`, () => Response.json(FOUND));
+    answers.set(`GET /api/clients/${PERSON}/attribution`, () =>
+      Response.json({ ...FOUND, attributed_channel: "direct" }),
+    );
     await show(createElement(FoundUs, { clientId: PERSON, name: "Rohit Malhotra" }));
     await click(`Change ${copy.rows.heardFrom}`);
     expect(choices()).toContain(copy.notAsked);
