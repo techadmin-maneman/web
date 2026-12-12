@@ -329,13 +329,14 @@ async function markSent(
 ): Promise<void> {
   const at = sent.at.toISOString();
   const { said } = sent;
+  // None of it for a record erased as it went.
+  const unlessErased = (words: string) =>
+    `(SELECT ${words} FROM people p WHERE p.id = outbound_messages.person_id AND p.erased_at IS NULL)`;
   const marked = db
     .prepare(
       `UPDATE outbound_messages SET state = 'sent', provider_message_id = ?2, sent_at = ?3, last_error = NULL,
          sending_at = NULL,
-         -- None of it for a record erased as it went.
-         text = (SELECT ?4 FROM people p WHERE p.id = outbound_messages.person_id AND p.erased_at IS NULL),
-         buttons = ?5
+         text = ${unlessErased("?4")}, buttons = ${unlessErased("?5")}
        WHERE id = ?1`,
     )
     .bind(

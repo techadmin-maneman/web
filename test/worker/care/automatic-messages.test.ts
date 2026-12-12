@@ -7,6 +7,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { approvedTemplate } from "../../../src/config/approved-templates.ts";
 import { fileInbound } from "../../../src/domain/care/inbox.ts";
+import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import type { App } from "../../../src/http/context.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
@@ -50,8 +51,8 @@ const listed = async (view = "all") =>
 const opened = async (id: string) =>
   (await (await request(ops, `/api/conversations/${id}`)).json<{ items: Record<string, unknown>[] }>()).items;
 
-/** A try-on's result, queued and sent at `at` as the queue's consumer sends it. */
-async function sendResult(id: string, at = NOW) {
+/** A try-on's result, queued and sent at `at` as the queue's consumer sends it; `during` happens as it goes. */
+async function sendResult(id: string, at = NOW, during: () => Promise<unknown> = () => Promise.resolve()) {
   await insertJob({ id: `job-${id}`, state: "ready", result_key: "results/job.png" });
   await env.DB.prepare(
     `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_id, state, queued_at)
@@ -60,7 +61,10 @@ async function sendResult(id: string, at = NOW) {
     .bind(id, at.toISOString(), `job-${id}`)
     .run();
   const messaging: MessagingProvider = {
-    send: () => Promise.resolve({ ok: true, providerMessageId: `wa-${id}` }),
+    send: async () => {
+      await during();
+      return { ok: true, providerMessageId: `wa-${id}` };
+    },
     connection: () => Promise.resolve({ open: true }),
   };
   const deps = fakeDependencies({ now: () => at, messaging });
@@ -137,6 +141,23 @@ describe("a client who has never written to us", () => {
       text: null,
       buttons: null,
     });
+  });
+
+  it("keeps no words of one that went as they were erased", async () => {
+    await sendResult("m1", NOW, () => eraseByMobile(VIVEK));
+    expect(await env.DB.prepare("SELECT state, text, buttons FROM outbound_messages").first()).toEqual({
+      state: "sent",
+      text: null,
+      buttons: null,
+    });
+    expect(await listed()).toEqual([]);
+  });
+
+  it("is given what each said with their data, and no chat of their own", async () => {
+    await sendResult("m1");
+    const held = (await readPersonData(env.DB, env.BACKUPS, "p1")) as Record<"messages" | "chats", { text: string }[]>;
+    expect(held.messages).toMatchObject([{ kind: "tryon_result", text: expect.stringContaining("Vivek") as string }]);
+    expect(held.chats).toEqual([]);
   });
 });
 
