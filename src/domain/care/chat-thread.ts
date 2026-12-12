@@ -166,7 +166,7 @@ export async function conversationThread(
           `SELECT id, direction AS kind, sent_at AS at, author, text, delivery, delivered_at, read_at, failure, menu,
              buttons
          FROM chat_messages WHERE conversation_id = ?1
-         ORDER BY sent_at DESC LIMIT ?2`,
+         ORDER BY sent_at DESC, rowid DESC LIMIT ?2`,
         )
         .bind(id, THREAD_ITEMS),
     ),
@@ -199,7 +199,8 @@ export async function conversationThread(
         buttons,
       }),
     );
-  const said = chat.map(({ id: _id, ...message }) => itemOf(message));
+  // Turned to the order they were kept in: their message and our answer to it share an instant, theirs first.
+  const said = chat.map(({ id: _id, ...message }) => itemOf(message)).reverse();
   const automatic = auto.map((message): AutoItem => ({ ...message, buttons: buttonsOf(message.buttons) }));
   const items = [...archived, ...said, ...automatic]
     .sort((one, other) => one.at.localeCompare(other.at))

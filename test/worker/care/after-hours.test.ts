@@ -72,6 +72,17 @@ describe("the after-hours answer", () => {
     expect(results).toEqual([{ direction: "out", author: "auto", text: ANSWER, delivery: "sent" }]);
   });
 
+  it("stands beneath the message it answers, though both carry the same instant", async () => {
+    await written("Is tomorrow still on?", "2026-10-12", "22:10");
+    const chat = await env.DB.prepare("SELECT id FROM conversations").first<{ id: string }>();
+    const ops = appFor("local", fakeDependencies(), {}, "ops");
+    const { items } = await (
+      await request(ops, `/api/conversations/${chat?.id ?? ""}`)
+    ).json<{ items: { kind: string; at: string }[] }>();
+    expect(items.map((item) => item.kind)).toEqual(["in", "auto"]);
+    expect(items[0]?.at).toBe(items[1]?.at);
+  });
+
   it("leaves the chat waiting on us, with the client's last message its last line", async () => {
     await written("Is tomorrow still on?", "2026-10-12", "22:10");
     const row = await env.DB.prepare("SELECT state FROM conversations").first();
