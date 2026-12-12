@@ -13,13 +13,13 @@ export const VISIT_PHOTOS =
 
 /** The profile's list, under the client's initials (design/client-redesign, the profile screen). */
 export const profileMenu = {
-  hairSystem: "Your hair system",
+  hairSystem: "Your hair patch",
   hairSystemMeta: (name: string) => keptWhole(`${name} · every one you’ve worn`),
   payments: "Payments and invoices",
   paymentsMeta: "Receipts and refunds",
   issues: "Issues",
   issuesMeta: (open: number) => keptWhole(`${String(open)} open`),
-  issuesNone: "Anything off with a visit, your hair system or a payment",
+  issuesNone: "Anything off with a visit, your hair patch or a payment",
   address: "Address and access notes",
   addressNone: "Add your address",
   privacy: "Privacy and messages",

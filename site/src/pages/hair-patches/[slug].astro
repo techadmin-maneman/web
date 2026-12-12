@@ -1,5 +1,5 @@
 ---
-// A hair system's page (src/content/hair-systems.ts), at /hair-systems/<slug>: what it is, how it's made, what a poor one
+// A hair system's page (src/content/hair-systems.ts), at /hair-patches/<slug>: what it is, how it's made, what a poor one
 // gives away against it, its details, who it is for, the other three and its questions, with the home page's own
 // sections between (docs/decisions/0373-the-hair-system-pages.md).
 import { getImage } from "astro:assets";
@@ -32,7 +32,7 @@ interface Props {
 const { system } = Astro.props;
 const trail = [
   { name: guidesPage.home, path: "/" },
-  { name: range.title, path: "/hair-systems" },
+  { name: range.title, path: "/hair-patches" },
   { name: fullName(system), path: hairSystemPath(system.slug) },
 ];
 const picture = await getImage({ src: designImage(system.picture.file), format: "jpeg" });

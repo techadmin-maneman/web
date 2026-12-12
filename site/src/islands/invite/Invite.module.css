@@ -45,6 +45,11 @@
   color: var(--site-navy);
 }
 
+/* An invite's title, two short sentences: no word of it is left on a line alone, as "free." was on a narrow phone. */
+.arrivalTitle {
+  text-wrap: balance;
+}
+
 .offer {
   order: 4;
   margin-bottom: calc(var(--sp-12) + var(--sp-2));

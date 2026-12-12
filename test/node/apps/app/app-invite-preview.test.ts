@@ -32,7 +32,7 @@ describe("the app’s preview of an invite", () => {
   // A Home the phone kept from before mm-api answered the reward carries none (apps/app/src/refer/reward.ts).
   it("gives no count where the reward is not known, as the landing gives none", () => {
     expect(refer.preview.body(null)).toBe(inviteDescription(VALID, null));
-    expect(refer.preview.body(null)).toBe("Home-fitted hair systems across Delhi NCR.");
+    expect(refer.preview.body(null)).toBe("Home-fitted hair patches across Delhi NCR.");
   });
 });
 

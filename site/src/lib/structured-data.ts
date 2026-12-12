@@ -138,7 +138,7 @@ export function hairSystemProduct(system: HairSystem, image: string): object {
     "@type": "Product",
     name: fullName(system),
     description: system.description,
-    category: "Hair system",
+    category: "Hair patch",
     material: system.parts[0]?.title,
     brand: { "@type": "Brand", name: business.name },
     image: new URL(image, SITE_ORIGIN).href,

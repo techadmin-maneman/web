@@ -133,7 +133,7 @@ describe("a custom order", () => {
       .bind(order?.id ?? "")
       .all<{ amount: number; what: string; kind: string }>();
     expect(whatsApp.results.map((row) => [row.amount, row.kind])).toEqual([[4_500_000, "payment_link"]]);
-    expect(whatsApp.results[0]?.what).toMatch(/^custom hair system, order /);
+    expect(whatsApp.results[0]?.what).toMatch(/^custom hair patch, order /);
   });
 
   // Razorpay made and texted the link: a message we could not queue beside it is ours, and fails nothing.

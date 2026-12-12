@@ -130,8 +130,8 @@ export const refer = {
       keptWhole(name === null ? "You have a Mane Man invite" : `${name} sent you a Mane Man invite`),
     body: (reward: Reward | null) => {
       const friend = reward?.friend_visits ?? 0;
-      if (friend === 0) return `Home-fitted hair systems across ${SERVICE_AREA}.`;
-      return `Home-fitted hair systems across ${SERVICE_AREA}. ${serviceVisits(friend)} free when you’re fitted.`;
+      if (friend === 0) return `Home-fitted hair patches across ${SERVICE_AREA}.`;
+      return `Home-fitted hair patches across ${SERVICE_AREA}. ${serviceVisits(friend)} free when you’re fitted.`;
     },
     domain: "maneman.in",
     // A first line that says nothing of the sender's own hair: the landing page says what Mane Man does. What the

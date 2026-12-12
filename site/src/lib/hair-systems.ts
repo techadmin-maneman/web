@@ -4,7 +4,7 @@
 import { givesAway, hairSystemPage, hairSystems, type Detail, type HairSystem } from "../content/hair-systems.ts";
 import { business, range } from "../content/site.ts";
 
-export const hairSystemPath = (slug: HairSystem["slug"]): string => `/hair-systems/${slug}`;
+export const hairSystemPath = (slug: HairSystem["slug"]): string => `/hair-patches/${slug}`;
 
 /** "Mane Man Active". */
 export const fullName = (system: HairSystem): string => `${business.name} ${system.name}`;

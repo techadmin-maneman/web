@@ -135,10 +135,10 @@ export async function priceRefusal(
   const figures = checkPrice(price, firstPriceDay(today, priced !== null));
   if (figures !== null) return figures;
   if (price.item === "first_fit") {
-    return { field: "item", says: "A first fit costs its hair system and its service visit. Price those." };
+    return { field: "item", says: "A first fit costs its hair patch and its service visit. Price those." };
   }
   if (price.item === "replacement") {
-    return { field: "item", says: "A replacement costs a new hair system and its service visit. Price those." };
+    return { field: "item", says: "A replacement costs a new hair patch and its service visit. Price those." };
   }
   if (price.item === "hair_system") return hairSystemRefusal(db, price);
   if (!isVisit(price.item)) {
@@ -159,9 +159,9 @@ async function hairSystemRefusal(db: D1Database, price: PriceChange): Promise<Pr
     .prepare("SELECT c.retired_date FROM hair_systems h JOIN consumables c ON c.code = h.code WHERE h.code = ?1")
     .bind(price.tier)
     .first<{ retired_date: string | null }>();
-  if (held === null) return { field: "tier", says: "No hair system has that code." };
+  if (held === null) return { field: "tier", says: "No hair patch has that code." };
   if (!isOffered(held.retired_date, price.valid_from)) {
-    return { field: "valid_from", says: "The hair system is retired by that day.", retired: true };
+    return { field: "valid_from", says: "The hair patch is retired by that day.", retired: true };
   }
   return null;
 }

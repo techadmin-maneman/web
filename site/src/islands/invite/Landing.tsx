@@ -90,7 +90,7 @@ function LandingPage(props: Props) {
           {words.from}
         </div>
       )}
-      <h1 ref={page.heading} tabIndex={-1} class={styles.title}>
+      <h1 ref={page.heading} tabIndex={-1} class={`${styles.title ?? ""} ${styles.arrivalTitle ?? ""}`}>
         {words.heading}
       </h1>
       <div class={styles.offer} data-invite-offer="">

@@ -67,7 +67,7 @@ test("a campaign's lead reaches GA4, the Pixel and the server under one event ID
     utm_medium: "cpc",
     utm_campaign: "gurgaon-lead-proof",
     utm_content: "hero-a",
-    utm_term: "hair system gurgaon",
+    utm_term: "hair patch gurgaon",
     gclid,
     gbraid: `GB-${gclid}`,
     wbraid: `WB-${gclid}`,

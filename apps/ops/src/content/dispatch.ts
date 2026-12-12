@@ -193,7 +193,7 @@ export const dispatch = {
         check_in: "Arrived",
         start: "Started",
         before_photos: "Before photos taken",
-        piece: "Hair system recorded",
+        piece: "Hair patch recorded",
         checklist: "Checklist ticked",
         consumables: "What was used recorded",
         after_photos: "After photos taken",
@@ -216,7 +216,7 @@ export const dispatch = {
       fitApproval: {
         /** "Sent to the client to approve: Mane Man Natural". */
         sent: (product: string) => keptWhole(`Sent to the client to approve: ${product}`),
-        notThisOne: "Client wants another hair system",
+        notThisOne: "Client wants another hair patch",
         /** "Paid 1:42 pm". */
         paid: (time: string | null) => keptWhole(time === null ? "Paid" : `Paid ${time}`),
         refunded: "Refunded: not fitted",

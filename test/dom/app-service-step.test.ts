@@ -60,7 +60,7 @@ describe("the hair systems a first fit is booked as", () => {
 
   it("gives each price with its hair system and service visit beneath it, and no GST beside it", () => {
     for (const row of rows()) {
-      expect(plain(row)).toContain("Rs. 26,200Hair system Rs. 25,000Service visit Rs. 1,200");
+      expect(plain(row)).toContain("Rs. 26,200Hair patch Rs. 25,000Service visit Rs. 1,200");
       expect(row).not.toContain("GST");
     }
   });

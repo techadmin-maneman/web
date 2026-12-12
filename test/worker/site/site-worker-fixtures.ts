@@ -7,9 +7,9 @@ import { type SiteEnv } from "../../../site/src/worker.ts";
 /** The landing's head as the build writes it (site/src/layouts/Site.astro): the house card is its image. */
 export const PAGE = `<!doctype html><html><head>
 <title>You have a Mane Man invite</title>
-<meta name="description" content="Home-fitted hair systems.">
+<meta name="description" content="Home-fitted hair patches.">
 <meta property="og:title" content="You have a Mane Man invite">
-<meta property="og:description" content="Home-fitted hair systems.">
+<meta property="og:description" content="Home-fitted hair patches.">
 <meta property="og:url" content="https://maneman.in/r">
 <meta property="og:image" content="https://maneman.in${HOUSE_CARD}">
 <meta property="og:image:secure_url" content="https://maneman.in${HOUSE_CARD}">

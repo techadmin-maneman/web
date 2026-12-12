@@ -178,7 +178,7 @@ export async function composeNudge(
       .prepare(`SELECT ${ON_ORDER("?1")} AS ordered`)
       .bind(message.personId)
       .first<number>("ordered");
-    if (ordered === 1) return { skip: "a hair system is on order" };
+    if (ordered === 1) return { skip: "a hair patch is on order" };
   }
   if (message.kind === "review_request" && reviewLink === null) return { skip: "no review link is set" };
   if (!(await consentGiven(db, message.personId, "whatsapp_launches"))) return { skip: NO_LAUNCHES_CONSENT };

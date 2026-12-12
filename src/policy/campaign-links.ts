@@ -50,18 +50,18 @@ export const areasSlug = (city: string): string =>
  * A landing as mm-api answers it and the site's Worker redirects to: one of these pages of our own, with or without a
  * query, and never another host's, so a link can send no visitor off the site.
  */
-export const LANDING_PAGE = /^\/(?:book|try|hair-systems(?:\/[a-z]+)?|areas\/[a-z0-9-]+)?(?:\?|$)/;
+export const LANDING_PAGE = /^\/(?:book|try|hair-(?:patches|systems)(?:\/[a-z]+)?|areas\/[a-z0-9-]+)?(?:\?|$)/;
 
 /** Each page's path, but an Areas page's, which is its city's. */
 const PATHS: Readonly<Record<Exclude<Landing, "areas">, string>> = {
   book: "/book",
   home: "/",
   try: "/try",
-  range: "/hair-systems",
-  essential: "/hair-systems/essential",
-  active: "/hair-systems/active",
-  natural: "/hair-systems/natural",
-  celebrity: "/hair-systems/celebrity",
+  range: "/hair-patches",
+  essential: "/hair-patches/essential",
+  active: "/hair-patches/active",
+  natural: "/hair-patches/natural",
+  celebrity: "/hair-patches/celebrity",
 };
 
 /** The page itself, with nothing on it: an Areas page needs the link's city, which a link that names none lacks. */

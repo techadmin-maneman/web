@@ -135,7 +135,7 @@ beforeEach(async () => {
 });
 
 const WELCOME = "Welcome to Mane Man. Choose your language.";
-const MENU = "Hair systems of 100% real human hair, fitted at home in Gurgaon.";
+const MENU = "Hair patches of 100% real human hair, fitted at home in Gurgaon.";
 
 describe("the WhatsApp menu", () => {
   it("asks someone new for their language, then shows the menu in it", async () => {
@@ -183,7 +183,7 @@ describe("the WhatsApp menu", () => {
     await presses("11:07", "menu_english", "English");
     expect(texts()).toEqual([
       WELCOME,
-      "100% असली इंसानी बालों से बना हेयर सिस्टम, गुड़गांव में आपके घर पर फ़िट।",
+      "100% असली इंसानी बालों से बना हेयर पैच, गुड़गांव में आपके घर पर फ़िट।",
       "आपके घर पर 60 मिनट, बिल्कुल मुफ़्त।",
       "खुद को घने बालों के साथ देखें।",
       "अपना सवाल लिखें। हमारी टीम यहीं जवाब देगी, सुबह 9:30 से शाम 7 बजे तक।",

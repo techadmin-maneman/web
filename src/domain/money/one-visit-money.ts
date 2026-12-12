@@ -93,7 +93,7 @@ interface OwedPayment {
   readonly date: string;
   /** In paise, GST included, after any code: what the link asks for. */
   readonly amount: number;
-  /** The hair system fitted: "Mane Man Natural hair system". */
+  /** The hair system fitted: "Mane Man Natural hair patch". */
   readonly product: string;
   /** The link Razorpay texted; null until it has made one. */
   readonly url: string | null;

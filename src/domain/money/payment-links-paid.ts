@@ -189,7 +189,7 @@ export async function composeLinkPaid(db: D1Database, appointmentId: string, per
   if (paid === null) return { skip: "no captured payment for the link" };
   if (paid.reference === null) return { skip: "the payment has no reference yet" };
   const product = await serviceOf(db, "first_fit", paid.tier);
-  const hairSystem = product === null ? "hair system" : hairSystemName(product.name);
+  const hairSystem = product === null ? "hair patch" : hairSystemName(product.name);
   return {
     template: "link_paid_v1",
     params: [firstNameOf(paid.name), hairSystem, "", "", "", rupees(paid.amount), paid.reference],

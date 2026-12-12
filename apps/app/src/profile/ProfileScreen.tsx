@@ -63,7 +63,7 @@ function ProfileRows({ now }: { now: Profile | null }) {
           icon={CLIENT_ICONS.layers}
           title={profileMenu.hairSystem}
           meta={profileMenu.hairSystemMeta(worn.name)}
-          to="/hair-system"
+          to="/hair-patch"
           chevron
         />
       )}

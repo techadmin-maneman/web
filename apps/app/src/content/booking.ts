@@ -20,12 +20,12 @@ export const booking = {
   service: {
     title: "Pick a visit",
     /** A first fit's choice, which is only ever one of the hair systems ops offer. */
-    titleFirstFit: "Choose your hair system",
+    titleFirstFit: "Choose your hair patch",
     free: "Free",
     /** The consultation and fit in one visit, offered beside the consultation: the line the site's form says. */
-    oneVisitLine: "Choose your hair system and have it fitted there and then.",
-    /** A first fit's or a replacement's parts, beneath its price: "Hair system Rs. 25,000", "Service visit Rs. 1,200". */
-    hairSystemPart: (amount: string) => keptWhole(`Hair system ${amount}`),
+    oneVisitLine: "Choose your hair patch and have it fitted there and then.",
+    /** A first fit's or a replacement's parts, beneath its price: "Hair patch Rs. 25,000", "Service visit Rs. 1,200". */
+    hairSystemPart: (amount: string) => keptWhole(`Hair patch ${amount}`),
     serviceVisitPart: (amount: string) => keptWhole(`Service visit ${amount}`),
     continue: "Continue",
   },
@@ -35,13 +35,13 @@ export const booking = {
    */
   tier: {
     head: "Book your replacement",
-    title: "Choose your next hair system",
-    /** "Your Mane Man Active hair system is due on 6 Dec." */
-    due: (worn: string, date: string) => keptWhole(`Your ${worn} hair system is due on ${date}.`),
+    title: "Choose your next hair patch",
+    /** "Your Mane Man Active hair patch is due on 6 Dec." */
+    due: (worn: string, date: string) => keptWhole(`Your ${worn} hair patch is due on ${date}.`),
     /** Once its day has passed: a replacement may still be booked. */
-    wasDue: (worn: string, date: string) => keptWhole(`Your ${worn} hair system was due on ${date}.`),
+    wasDue: (worn: string, date: string) => keptWhole(`Your ${worn} hair patch was due on ${date}.`),
     /** Under Choose a date, until one is chosen. */
-    missing: "Choose a hair system first.",
+    missing: "Choose a hair patch first.",
     keep: "Keep it",
     upgrade: "Upgrade",
     downgrade: "Downgrade",
@@ -55,11 +55,11 @@ export const booking = {
     serviceChanges: (was: string, wasEvery: string, now: string, nowEvery: string) =>
       keptWhole(`Service changes from ${was} ${wasEvery} to ${now} ${nowEvery} after the fitting.`),
     /** The old package's hair system is stock, for any client it fits, and nobody pays for it. */
-    oldBack: (worn: string) => keptWhole(`Any ${worn} hair system already ordered costs you nothing.`),
+    oldBack: (worn: string) => keptWhole(`Any ${worn} hair patch already ordered costs you nothing.`),
     carries: "Your colour and density carry over.",
     ask: "Not sure? Ask us",
     /** The WhatsApp message "Ask us" opens with. */
-    asking: "I’d like help choosing my next hair system.",
+    asking: "I’d like help choosing my next hair patch.",
     next: "Choose a date",
   },
   /** A first fit while ops offer no hair system in the console. */
@@ -118,9 +118,9 @@ export const booking = {
     done: "Done",
     questions: "Questions? Ask us",
     /** The WhatsApp message "Ask us" opens with: "Please order my Mane Man Essential replacement in my size." */
-    asking: (visit: string | null) => `Please order my ${visit ?? "hair system"} in my size.`,
+    asking: (visit: string | null) => `Please order my ${visit ?? "hair patch"} in my size.`,
     /** The WhatsApp message "Questions? Ask us" opens with, once ops have the ask. */
-    about: (visit: string | null) => `About my ${visit ?? "hair system"} made to order: `,
+    about: (visit: string | null) => `About my ${visit ?? "hair patch"} made to order: `,
   },
   /**
    * The day and the time on it, on one screen (design/client-redesign, "Pick a time"): the earliest open time to take
@@ -162,7 +162,7 @@ export const booking = {
     offeredFullPickAnother: (day: string) => keptWhole(`${day} is full. Pick another day.`),
     /** A replacement's hair system not held in the client's size: its days open once one can be there. */
     notInStock: (date: string) =>
-      keptWhole(`Your next hair system isn’t in stock in your size yet. The earliest fitting is ${date}.`),
+      keptWhole(`Your next hair patch isn’t in stock in your size yet. The earliest fitting is ${date}.`),
     later: "Later dates",
     laterFailed: "Those dates didn’t load. Try again.",
   },

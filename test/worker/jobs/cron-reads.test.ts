@@ -376,7 +376,7 @@ const HISTORY = [
   // Hair systems ordered from suppliers, received and billed in Books long ago: the Books pass reads only receipts
   // still to bill.
   `INSERT INTO consumables (code, name, unit, unit_cost, reorder_kit, created_at, updated_at)
-   SELECT 'hs-' || i, 'Hair system ' || i, 'piece', 1200000, 0, '${AGO}', '${AGO}' FROM n`,
+   SELECT 'hs-' || i, 'Hair patch ' || i, 'piece', 1200000, 0, '${AGO}', '${AGO}' FROM n`,
   `INSERT INTO hair_systems (code, product, base_width_in, base_length_in, colour, grey_percent, density_percent)
    SELECT 'hs-' || i, 'essential', i, 10, '1B', 20, 100 FROM n`,
   `INSERT INTO suppliers (id, name, country, currency, payment_terms_days, warranty_days, created_at, updated_at,

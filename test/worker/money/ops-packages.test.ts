@@ -179,7 +179,7 @@ describe("changing a package", () => {
   it.each([
     ["a length under half an hour", { service_minutes: 20 }, "service_minutes"],
     ["a service visit due past how far ahead clients may book", { service_every_days: 60 }, "service_every_days"],
-    ["a hair system worn for more than three years", { replace_after_months: 40 }, "replace_after_months"],
+    ["a hair patch worn for more than three years", { replace_after_months: 40 }, "replace_after_months"],
     ["a description with a line break", { description: "One\nTwo" }, "description"],
   ])("refuses %s, naming the box, and records nothing", async (_, change, field) => {
     const answer = await send("PATCH", "/api/packages/essential", change);

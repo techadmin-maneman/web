@@ -102,14 +102,14 @@ export const STOCK_SETTINGS = [
     // Tomorrow's kits (docs/decisions/0181-tomorrows-kits.md, 0184-the-one-visit-range.md).
     name: "kit_check",
     title: "Tomorrow's kits",
-    note: "When the evening's kit check starts, how many hair systems a kit with a one visit tomorrow carries, and the evening it tops each kit up for the week.",
+    note: "When the evening's kit check starts, how many hair patches a kit with a one visit tomorrow carries, and the evening it tops each kit up for the week.",
     unit: HOUR_OF_DAY,
     min: 0,
     max: 22,
     keys: KIT_CHECK_KEYS,
     bounds: {
       from_hour: { min: 12, max: 22 },
-      one_visit_range: { min: 0, max: 20, unit: "hair systems" },
+      one_visit_range: { min: 0, max: 20, unit: "hair patches" },
       top_up_weekday: { min: 0, max: 6, unit: DAY_OF_WEEK },
     },
     fallback: KIT_CHECK,

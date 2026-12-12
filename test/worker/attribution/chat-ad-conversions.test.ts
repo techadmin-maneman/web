@@ -58,7 +58,7 @@ const FROM_AD = {
       id: "wamid.HBgMOTE5ODExMTEyMjIyFQIAEhggQUQxMjM0NTY3ODkw",
       timestamp: "1790000000",
       type: "text",
-      text: { body: "Hi, I'd like to know more about hair systems." },
+      text: { body: "Hi, I'd like to know more about hair patches." },
       referral: {
         source_url: "https://fb.me/2aBcDeFgH",
         source_id: "120262136366100371",

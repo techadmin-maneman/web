@@ -79,10 +79,10 @@ describe("what a visit message says", () => {
     };
     const booked = "Hi Rohit, you're booked.\nYour consultation and fit is Thu 24 Sep, 9–9:30 am, at home. ";
     expect(await confirmed(false)).toBe(
-      `${booked}Choose your hair system with your technician, and pay only once you're fitted.`,
+      `${booked}Choose your hair patch with your technician, and pay only once you're fitted.`,
     );
     expect(await confirmed(true)).toBe(
-      `${booked}Choose your hair system with your technician, then approve and pay in the Mane Man app before it's fitted.`,
+      `${booked}Choose your hair patch with your technician, then approve and pay in the Mane Man app before it's fitted.`,
     );
   });
 

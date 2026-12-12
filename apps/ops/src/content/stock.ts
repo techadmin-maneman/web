@@ -161,7 +161,7 @@ export const stock = {
     whys: {
       movement: "Movement must be delivery, transfer, count or write-off.",
       item: "Unknown item code.",
-      hairSystem: "Record hair systems one at a time.",
+      hairSystem: "Record hair patches one at a time.",
       place: "Unknown place.",
       notYours: "Not a place you can record at.",
       toNotYours: "Not a place you can transfer to.",

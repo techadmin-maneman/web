@@ -139,7 +139,7 @@ describe("the readable copy of a client's data", () => {
 
   it("names a hair system by its name, leaving its code to the file", () => {
     const page = read(myDataPage(held, EXPORTED));
-    expect(page).toContain("Hair system\n Mane Man Active");
+    expect(page).toContain("Hair patch\n Mane Man Active");
     expect(page).not.toContain("mane_man_active");
     expect(page).not.toContain("Mane man active");
   });

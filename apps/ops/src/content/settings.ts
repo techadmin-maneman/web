@@ -9,8 +9,8 @@ import { tasks } from "./tasks.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { CONSUMABLE_BOUNDS } from "@rules/config/consumables.ts";
 
-/** A unit's noun for one of it: "1 visit", not "1 visits". */
-const ONE_OF = /\b(visits|days|hours|minutes|periods|cases|fits|systems|write-offs|metres|codes)\b/;
+/** A unit's noun in the plural, its end left out of the groups: one of it is "1 visit", "1 hair patch". */
+const PLURAL = /\b(visit|day|hour|minute|period|case|fit|write-off|metre|code|message|rating|time)s\b|\b(patch)es\b/;
 
 /**
  * A rule's figure as a row reads it: rupees as the house writes an amount, a share with its sign, hours that make
@@ -21,7 +21,7 @@ function figureWords(value: number, unit: string): string {
   if (unit === "per cent") return `${quantity(value)}%`;
   if (unit.startsWith("% ")) return `${quantity(value)}${unit}`;
   if (unit === "hours" && value > 24 && value % 24 === 0) return `${quantity(value / 24)} days`;
-  const noun = value === 1 ? unit.replace(ONE_OF, (word) => word.slice(0, -1)) : unit;
+  const noun = value === 1 ? unit.replace(PLURAL, "$1$2") : unit;
   return `${quantity(value)} ${noun}`;
 }
 
@@ -406,7 +406,7 @@ export const settings = {
       },
       kit_check: {
         from_hour: "Evening kit check from",
-        one_visit_range: "Hair systems for a one-visit fit",
+        one_visit_range: "Hair patches for a one-visit fit",
         top_up_weekday: "Week’s top-up on",
       },
       forecast_assumptions: {
@@ -738,8 +738,8 @@ export const settings = {
     find: "Find an item",
     title: "Consumables",
     /** The hair systems in stock, each a stock code of its own, apart from what a visit uses up. */
-    hairSystems: "Hair systems",
-    noHairSystems: "No hair systems in stock yet.",
+    hairSystems: "Hair patches",
+    noHairSystems: "No hair patches in stock yet.",
     /** What a technician's kit holds and no visit uses up (docs/decisions/0378-tools-and-kits.md). */
     tools: "Tools",
     noTools: "No tools yet.",
@@ -747,14 +747,14 @@ export const settings = {
     noCost: "Not set",
     add: "Add a consumable",
     consumableColumn: "Consumable",
-    hairSystemColumn: "Hair system",
+    hairSystemColumn: "Hair patch",
     toolColumn: "Tool",
     costColumn: "Cost each",
     skuColumn: "SKU",
     none: "No consumables yet.",
     /** Items no longer offered, folded beneath those in use, each list's own. */
     retiredConsumables: "Retired consumables",
-    retiredHairSystems: "Retired hair systems",
+    retiredHairSystems: "Retired hair patches",
     retiredTools: "Retired tools",
     states: {
       offered: "In use",
@@ -860,7 +860,7 @@ export const settings = {
     /** Why a hair system could not be fitted today (docs/decisions/0270-the-design-checks-api-side.md). */
     notFittedReasons: "Reasons not fitted",
     /** Why a hair system failed (docs/decisions/0273-why-a-hair-system-failed.md). */
-    failureReasons: "Reasons a hair system failed",
+    failureReasons: "Reasons a hair patch failed",
     item: (position: number) => keptWhole(`Item ${String(position)}`),
     clientWords: (position: number) => keptWhole(`Item ${String(position)}, as the client reads it`),
     clientNote: "Beneath each item, what the client’s record says. Leave it empty to show them nothing.",

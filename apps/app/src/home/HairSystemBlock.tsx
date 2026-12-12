@@ -33,7 +33,7 @@ export function HairSystemBlock({ me }: { me: Me }) {
         <h2 className={styles.title} id="hair-system">
           {copy.title}
         </h2>
-        <AppLink className={textLinkLook({ className: styles.history })} to="/hair-system">
+        <AppLink className={textLinkLook({ className: styles.history })} to="/hair-patch">
           {copy.history}
         </AppLink>
       </div>

@@ -170,7 +170,7 @@ owner confirms the plain names):
 | Site        | Opened an invite link; Tapped WhatsApp; Tapped call                           |
 | Site        | Opened a payment link; Paid by link                                           |
 | App         | Opened the app; Opened a visit; Rescheduled; Cancelled a visit                |
-| App         | Compared hair systems; Opened the fit quote; Approved the fit; Started paying |
+| App         | Compared hair patches; Opened the fit quote; Approved the fit; Started paying |
 | App         | Paid in the app; Payment failed                                               |
 | App         | Opened photos; Opened before and after; Opened rewards; Shared an invite      |
 | App         | Raised an issue; Opened an alert; Changed a privacy choice                    |

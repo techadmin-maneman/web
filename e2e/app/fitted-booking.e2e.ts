@@ -155,7 +155,7 @@ test("Home and Visits name a consultation and fit, that it is paid only if the c
   await expect(card).toContainText("Code TENPC applied");
   await expect(card).toContainText(appCopy.home.oneVisit.paidBy);
   await expect(page.getByRole("region", { name: appCopy.home.expect.labelOneVisit })).toContainText(
-    "Choose your hair system, fitted there and then.",
+    "Choose your hair patch, fitted there and then.",
   );
   expect(await axeViolations(page)).toEqual([]);
   await card.getByRole("button", { name: appCopy.home.reschedule }).click();
@@ -214,7 +214,7 @@ test("Home and Payments show a payment owed once fitted, with the link to pay by
     visit_id: client.firstFit.id,
     date: client.firstFit.date,
     amount: 4_500_000,
-    product: "Mane Man Natural hair system",
+    product: "Mane Man Natural hair patch",
     url: "https://rzp.io/i/natural",
   };
   await page.route("**/api/me", (route) => route.fulfill({ json: { ...me, payment_owed: owed } }));
@@ -222,7 +222,7 @@ test("Home and Payments show a payment owed once fitted, with the link to pay by
 
   const home = page.getByRole("region", { name: appCopy.home.owed.label });
   await expect(
-    home.getByText(appCopy.home.owed.line("Mane Man Natural hair system", "Rs. 45,000"), { exact: true }),
+    home.getByText(appCopy.home.owed.line("Mane Man Natural hair patch", "Rs. 45,000"), { exact: true }),
   ).toBeVisible();
   await expect(home.getByRole("link", { name: /^Pay now ?, opens in a new tab$/ })).toHaveAttribute("href", owed.url);
 

@@ -345,7 +345,7 @@ describe("GET /api/clients/{id}, its payment links and invoices", () => {
     await record();
     await env.DB.prepare(
       `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
-       VALUES ('first_fit', 'natural', 'Natural hair system', 180, 1, 'ops@localhost', ?1)`,
+       VALUES ('first_fit', 'natural', 'Natural hair patch', 180, 1, 'ops@localhost', ?1)`,
     )
       .bind(NOW.toISOString())
       .run();
@@ -387,7 +387,7 @@ describe("GET /api/clients/{id}, its payment links and invoices", () => {
       },
       {
         id: ONE_VISIT_LINK,
-        product: "Natural hair system",
+        product: "Natural hair patch",
         visit_date: "2026-09-18",
         amount: 3540000,
         reference: "MM-2026-0901",

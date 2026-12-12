@@ -50,10 +50,10 @@ export const home = {
   technicianPending: "Technician confirmed the day before",
   /** Home's hair system: how far through its months it is, and when its replacement may be booked (ADR 0253). */
   hairSystem: {
-    title: "Your hair system",
+    title: "Your hair patch",
     history: "History",
     month: (month: number, of: number) => keptWhole(`Month ${String(month)} of ${String(of)}`),
-    age: "Hair system age",
+    age: "Hair patch age",
     booked: (date: string) => keptWhole(`Replacement booked for ${date}.`),
     bookNow: (ends: string) => keptWhole(`Ends ${ends}. Book its replacement now.`),
     bookFrom: (fitted: string, opens: string) => keptWhole(`Fitted ${fitted}. Book its replacement from ${opens}.`),
@@ -120,13 +120,13 @@ export const home = {
   },
   /** A hair system made to their profile, as it comes to them (docs/decisions/0177-custom-orders-in-the-app.md). */
   customOrder: {
-    awaitingPayment: "Your hair system, made to your profile, is ready to order.",
+    awaitingPayment: "Your hair patch, made to your profile, is ready to order.",
     pay: (amount: string) => keptWhole(`Pay ${amount}`),
     newTab: "opens in a new tab",
     paid: "Paid in full. We’re placing your order.",
     ordered: (date: string | null) =>
-      keptWhole(date === null ? "Your hair system is being made." : `Your hair system is being made, due by ${date}.`),
-    arrived: "Your hair system has arrived.",
+      keptWhole(date === null ? "Your hair patch is being made." : `Your hair patch is being made, due by ${date}.`),
+    arrived: "Your hair patch has arrived.",
     /** Beside it, until the visit it is fitted at is booked. */
     toBook: "We’ll message you to book your fitting.",
   },
@@ -193,7 +193,7 @@ export const home = {
     labelOneVisit: "What happens at the visit",
     steps: [
       "Before photos, then your scalp is measured.",
-      "Your colour and style are matched to a hair system.",
+      "Your colour and style are matched to a hair patch.",
       "Fitted the same day if the technician has it with them.",
     ],
   },
@@ -206,14 +206,14 @@ export const home = {
     paidBy: "Paid once fitted",
     expect: [
       "Your scalp measured and your colour matched.",
-      "Choose your hair system, fitted there and then.",
+      "Choose your hair patch, fitted there and then.",
       "Decide before it’s fitted: go ahead and pay once fitted, or pay nothing.",
     ],
     /** Where the client approves and pays for the fit in the app before it starts (ADR 0358). */
     paidInApp: "Pay in the app before your fit",
     expectInApp: [
       "Your scalp measured and your colour matched.",
-      "Choose your hair system, fitted there and then.",
+      "Choose your hair patch, fitted there and then.",
       "Pay in the app before it’s fitted, or decide against it and pay nothing.",
     ],
   },
@@ -259,7 +259,7 @@ export const home = {
   remake: {
     label: { first_fit: "Your first fit", replacement: "Your replacement" },
     partial: "We’ll call you to set a new day.",
-    recall: "We’re replacing your hair system, at no cost. We’ll call you to set a day.",
+    recall: "We’re replacing your hair patch, at no cost. We’ll call you to set a day.",
   },
   nothing: {
     title: "Nothing booked",
@@ -274,7 +274,7 @@ export const home = {
 export const replacement = {
   title: "What a replacement involves",
   lines: [
-    "Your current hair system comes off and a new one is fitted, at home.",
+    "Your current hair patch comes off and a new one is fitted, at home.",
     "Cut in and styled to match.",
     "Book and pay here.",
   ],

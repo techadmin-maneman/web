@@ -5,8 +5,8 @@ import { longestOf, wordRefusal } from "../../../src/policy/word-checks.ts";
 
 describe("a changed line of the site", () => {
   it("keeps every hole the page fills, and no other", () => {
-    expect(wordRefusal("Fitted at home in {city}.", "A hair system, fitted in {city}.", "site")).toBeNull();
-    expect(wordRefusal("Fitted at home.", "A hair system, fitted in {city}.", "site")).toBe("holes");
+    expect(wordRefusal("Fitted at home in {city}.", "A hair patch, fitted in {city}.", "site")).toBeNull();
+    expect(wordRefusal("Fitted at home.", "A hair patch, fitted in {city}.", "site")).toBe("holes");
     expect(wordRefusal("Fitted in {city} by {name}.", "Fitted in {city}.", "site")).toBe("holes");
   });
 

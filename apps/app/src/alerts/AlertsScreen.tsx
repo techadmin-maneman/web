@@ -28,6 +28,23 @@ import styles from "./alerts.module.css";
 const stamp = (at: string, today: string) =>
   indiaDate(at) === today ? indiaClock(at) : `${dayMonth(indiaDate(at))}, ${indiaClock(at)}`;
 
+/** What an alert is about, a new one's mark held to its last word: on a narrow phone it never stands on a line alone. */
+function Title({ words, read }: { words: string; read: boolean }) {
+  if (read) return words;
+  const last = words.lastIndexOf(" ") + 1;
+  return (
+    <>
+      {words.slice(0, last)}
+      <span className={styles.marked}>
+        {words.slice(last)}
+        <span className={styles.unread}>
+          <VisuallyHidden>{`, ${alerts.unread}`}</VisuallyHidden>
+        </span>
+      </span>
+    </>
+  );
+}
+
 function Group({ label, list, today }: { label: string; list: readonly Alert[]; today: string }) {
   if (list.length === 0) return null;
   return (
@@ -44,16 +61,7 @@ function Group({ label, list, today }: { label: string; list: readonly Alert[]; 
                   <Icon d={alertIcon(alert.kind)} size="sm" />
                 </span>
               }
-              title={
-                <>
-                  {words.title}
-                  {!alert.read && (
-                    <span className={styles.unread}>
-                      <VisuallyHidden>{`, ${alerts.unread}`}</VisuallyHidden>
-                    </span>
-                  )}
-                </>
-              }
+              title={<Title words={words.title} read={alert.read} />}
               meta={
                 <>
                   {words.line}

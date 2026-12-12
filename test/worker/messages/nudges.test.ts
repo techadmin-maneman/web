@@ -156,7 +156,7 @@ describe("the nudges to book the fit, for a client whose hair system is on order
       .run();
     await queueNudges(env.DB, EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([]);
-    expect(await compose("fit_nudge", consulted)).toEqual({ skip: "a hair system is on order" });
+    expect(await compose("fit_nudge", consulted)).toEqual({ skip: "a hair patch is on order" });
 
     await env.DB.prepare("UPDATE made_to_order_asks SET settled_at = '2026-09-20T06:30:00.000Z'").run();
     await env.DB.batch([

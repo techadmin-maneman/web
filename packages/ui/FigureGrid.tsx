@@ -15,7 +15,7 @@ export interface Figure {
   /** Null for a value not there to give, drawn as every gap is (./NoValue.tsx). */
   readonly value: string | null;
   readonly tone?: FigureTone;
-  /** A value that is words, not a figure, as "No hair system fitted": set at the text's size, so it keeps its line. */
+  /** A value that is words, not a figure, as "No hair patch fitted": set at the text's size, so it keeps its line. */
   readonly words?: boolean;
 }
 

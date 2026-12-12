@@ -28,7 +28,7 @@ const checklist = (page: Page) => page.getByRole("region", { name: "Service visi
 
 /** The service checklist as it stands, each item under its code with the client's words. */
 const SERVICE = [
-  { code: "piece_removed", label: "Piece removed", client: "Hair system removed" },
+  { code: "piece_removed", label: "Piece removed", client: "Hair patch removed" },
   { code: "scalp_cleaned", label: "Scalp cleaned", client: "Scalp cleaned" },
   { code: "piece_refitted", label: "Piece refitted", client: "Refitted" },
 ];
@@ -40,7 +40,7 @@ test("shows a kind’s checklist in its order, who set it, and what was taken of
   const list = checklist(page);
   const first = list.getByRole("button", { name: `${EDITING.change} ${copy.item(1)}` });
   await expect(first.locator("..")).toContainText("Piece removed");
-  await expect(first.locator("..")).toContainText("Hair system removed");
+  await expect(first.locator("..")).toContainText("Hair patch removed");
   await expect(list.getByRole("button", { name: `${EDITING.change} ${copy.item(2)}` })).toHaveAccessibleDescription(
     "Scalp cleaned",
   );
@@ -113,7 +113,7 @@ test("adds an item, a step with no client's words being the technician's alone",
   // An item reads as the checklist itself, its name above its words, as the redesign draws it; a new one is asked for
   // from the list's head, above the items.
   const name = await list.getByText(copy.item(1), { exact: true }).boundingBox();
-  const words = await list.getByText("Hair system removed", { exact: true }).boundingBox();
+  const words = await list.getByText("Hair patch removed", { exact: true }).boundingBox();
   expect(words?.y).toBeGreaterThan((name?.y ?? 0) + (name?.height ?? 0) - 1);
   expect(Math.abs((words?.x ?? 0) - (name?.x ?? 0))).toBeLessThan(2);
   // At a desk too, the item's words start at the list's edge.
