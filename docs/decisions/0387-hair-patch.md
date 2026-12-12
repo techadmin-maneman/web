@@ -30,8 +30,8 @@ client agrees to the terms again at their next booking.
    `/hair-patch` and `/hair-patches`, and the old ones open the new.
 5. **The legal pages are new versions:** terms 1.03, privacy 1.04, aftercare 1.01. Nothing in them changes but the words.
 6. **WhatsApp's approved texts are new templates**, since an approved one cannot change: `one_visit_booked_v3` and `_v4`,
-   `visit_fitted_code_v4` and `recall_notice_v2`, the first two's Hindi with them. They are approved before this is
-   released, so no message waits. The questions' form is published again for the same reason.
+   `visit_fitted_code_v4` and `recall_notice_v2`, with `one_visit_booked_v4` in Hindi too. WhatsApp approved all five on
+   13 December, before this is released, so no message waits. The questions' form is published again for the same reason.
 
 ## Consequences
 
