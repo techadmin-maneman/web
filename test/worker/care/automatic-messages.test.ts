@@ -1,0 +1,235 @@
+// Our automatic messages in a client's chat (src/domain/care/automatic-messages.ts, src/domain/care/chat-thread.ts;
+// docs/decisions/0388-every-message-in-the-chat.md): each is kept in the words it went in, a client who has never
+// written has a chat to read them in, a login code shows that it went and never the code, and the chat goes with the
+// client to a new number. Every name and number is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { approvedTemplate } from "../../../src/config/approved-templates.ts";
+import { fileInbound } from "../../../src/domain/care/inbox.ts";
+import type { App } from "../../../src/http/context.ts";
+import { createLogger } from "../../../src/log.ts";
+import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
+import { sendMessage } from "../../../src/queues/messaging.ts";
+import { build, lastCode, start, useClock } from "../app/client-auth-fixtures.ts";
+import { aVisit } from "../fixtures/index.ts";
+import {
+  appFor,
+  captureLogs,
+  eraseByMobile,
+  fakeDependencies,
+  fakeQueue,
+  LOCAL_CONFIG,
+  markDatabase,
+  NOW,
+  request,
+} from "../helpers.ts";
+import { insertJob, insertPerson } from "../tryon-fixtures.ts";
+
+const VIVEK = "+919810000001";
+const NEW_NUMBER = "+919810000007";
+const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+
+interface Listed {
+  readonly id: string;
+  readonly person: { readonly id: string; readonly name: string } | null;
+  readonly mobile: string;
+  readonly state: string;
+  readonly never_wrote: boolean;
+  readonly last_line: string | null;
+  readonly last_message: string | null;
+  readonly last_message_at: string;
+  readonly waiting_since: string | null;
+}
+
+let ops: App;
+
+const listed = async (view = "all") =>
+  (await (await request(ops, `/api/conversations?view=${view}`)).json<{ conversations: Listed[] }>()).conversations;
+
+const opened = async (id: string) =>
+  (await (await request(ops, `/api/conversations/${id}`)).json<{ items: Record<string, unknown>[] }>()).items;
+
+/** A try-on's result, queued and sent at `at` as the queue's consumer sends it. */
+async function sendResult(id: string, at = NOW) {
+  await insertJob({ id: `job-${id}`, state: "ready", result_key: "results/job.png" });
+  await env.DB.prepare(
+    `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_id, state, queued_at)
+     VALUES (?1, ?2, 'p1', 'tryon_result', ?3, 'queued', ?2)`,
+  )
+    .bind(id, at.toISOString(), `job-${id}`)
+    .run();
+  const messaging: MessagingProvider = {
+    send: () => Promise.resolve({ ok: true, providerMessageId: `wa-${id}` }),
+    connection: () => Promise.resolve({ open: true }),
+  };
+  const deps = fakeDependencies({ now: () => at, messaging });
+  await sendMessage({ db: env.DB, config: LOCAL_CONFIG, deps, log: createLogger(), messageId: id });
+}
+
+const writes = (text: string, at: Date) =>
+  fileInbound(env.DB, { mobileE164: VIVEK, text, providerMessageId: null, at });
+
+beforeEach(async () => {
+  captureLogs();
+  await markDatabase();
+  ops = appFor("local", fakeDependencies(), {}, "ops");
+  await insertPerson("p1", VIVEK, "Vivek Nair");
+});
+
+describe("a client who has never written to us", () => {
+  it("has a chat, closed, with each message of ours in full and its buttons, and waits on nobody", async () => {
+    await sendResult("m1");
+    const [chat] = await listed();
+    expect(chat).toMatchObject({
+      person: { id: "p1", name: "Vivek Nair" },
+      mobile: VIVEK,
+      state: "closed",
+      never_wrote: true,
+      waiting_since: null,
+    });
+    expect(await listed("open")).toEqual([]);
+
+    const [item] = await opened(chat?.id ?? "");
+    expect(item).toMatchObject({ kind: "auto", message: "tryon_result", state: "sent" });
+    expect(item?.text).toEqual(expect.stringContaining("Vivek"));
+    expect(item?.text).not.toContain("{{");
+    expect(chat?.last_line).toBe(item?.text);
+    const labels = (approvedTemplate("tryon_result_v1")?.buttons ?? []).flatMap((button) =>
+      "label" in button ? [button.label] : [],
+    );
+    expect(item?.buttons).toEqual(labels);
+  });
+
+  it("moves up the list with each message, and once they write is like any other", async () => {
+    await sendResult("m1");
+    await sendResult("m2", later(5));
+    expect(await listed()).toMatchObject([{ last_message_at: later(5).toISOString() }]);
+
+    await writes("Can I book again?", later(10));
+    expect(await listed("open")).toMatchObject([
+      { state: "open", never_wrote: false, last_line: "Can I book again?", waiting_since: later(10).toISOString() },
+    ]);
+    // A message of ours after theirs leaves the chat where their words put it.
+    await sendResult("m3", later(20));
+    expect(await listed()).toMatchObject([
+      {
+        last_message_at: later(10).toISOString(),
+        last_line: "Can I book again?",
+        waiting_since: later(10).toISOString(),
+      },
+    ]);
+  });
+
+  it("is named by its kind where the words were not kept", async () => {
+    await sendResult("m1");
+    await env.DB.prepare("UPDATE outbound_messages SET text = NULL, buttons = NULL").run();
+    const [chat] = await listed();
+    expect(chat).toMatchObject({ last_line: null, last_message: "tryon_result" });
+    expect(await opened(chat?.id ?? "")).toMatchObject([{ message: "tryon_result", text: null, buttons: [] }]);
+  });
+
+  it("leaves the list, and their messages their words, with their erasure", async () => {
+    await sendResult("m1");
+    await eraseByMobile(VIVEK);
+    expect(await listed()).toEqual([]);
+    expect(await env.DB.prepare("SELECT text, buttons FROM outbound_messages").first()).toEqual({
+      text: null,
+      buttons: null,
+    });
+  });
+});
+
+describe("a login code", () => {
+  const items = async () => {
+    const [chat] = await listed();
+    return chat === undefined ? [] : opened(chat.id);
+  };
+
+  beforeEach(async () => {
+    useClock(NOW);
+    build();
+    // Only someone who has booked is sent one.
+    await aVisit({ person_id: "p1" });
+  });
+
+  it("shows in the chat that it went, and never the code", async () => {
+    await start("98100 00001");
+    expect(lastCode()).toMatch(/^\d{6}$/);
+    expect(await items()).toMatchObject([
+      { kind: "auto", message: "login_code", text: "Login code sent", buttons: [] },
+    ]);
+    const { results } = await env.DB.prepare("SELECT * FROM chat_messages").all();
+    expect(JSON.stringify(results)).not.toContain(lastCode());
+    expect(await listed()).toMatchObject([{ never_wrote: true, last_line: "Login code sent" }]);
+  });
+
+  it("leaves nothing for a number of no client's", async () => {
+    await start("98100 00007");
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM conversations").first()).toEqual({ n: 0 });
+  });
+
+  it("is no word of ours that answers the client", async () => {
+    await writes("Where is my technician?", later(-30));
+    await start("98100 00001");
+    expect(lastCode()).not.toBe("");
+    expect(await listed("open")).toMatchObject([
+      { last_line: "Where is my technician?", waiting_since: later(-30).toISOString() },
+    ]);
+  });
+});
+
+describe("a change of number", () => {
+  const confirmed = async () => {
+    await env.DB.prepare(
+      `INSERT INTO number_change_requests (id, person_id, created_at, new_mobile_e164, state, old_verified_at,
+         new_verified_at)
+       VALUES ('9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d', 'p1', ?1, ?2, 'awaiting_ops', ?1, ?1)`,
+    )
+      .bind(NOW.toISOString(), NEW_NUMBER)
+      .run();
+    const answer = await request(
+      ops,
+      "/api/number-changes/9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d/decision",
+      {
+        method: "POST",
+        headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+        body: JSON.stringify({ decision: "confirm", reason: null }),
+      },
+      { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() },
+    );
+    expect(answer.status).toBe(200);
+  };
+
+  it("takes a chat they never wrote in to the new number", async () => {
+    await sendResult("m1");
+    await confirmed();
+    expect(await listed()).toMatchObject([{ mobile: NEW_NUMBER, person: { id: "p1" }, never_wrote: true }]);
+  });
+
+  it("leaves what they wrote on the old number, our next message opening their new one's", async () => {
+    await writes("Hello", later(-30));
+    await confirmed();
+    expect(await listed()).toMatchObject([{ mobile: VIVEK, never_wrote: false }]);
+    await sendResult("m1", later(5));
+    expect((await listed()).map((chat) => [chat.mobile, chat.never_wrote])).toEqual([
+      [VIVEK, false],
+      [NEW_NUMBER, true],
+    ]);
+  });
+
+  it("makes theirs a chat waiting at the new number that nobody wrote in", async () => {
+    await insertPerson("p2", NEW_NUMBER, "Vivek");
+    await env.DB.prepare(
+      `INSERT INTO conversations (id, person_id, mobile_e164, state, opened_at, last_message_at, created_at, updated_at)
+       VALUES ('cv-new', 'p2', ?1, 'closed', ?2, ?2, ?2, ?2)`,
+    )
+      .bind(NEW_NUMBER, NOW.toISOString())
+      .run();
+    await sendResult("m1");
+    await confirmed();
+    expect(await env.DB.prepare("SELECT person_id FROM conversations WHERE id = 'cv-new'").first()).toEqual({
+      person_id: "p1",
+    });
+  });
+});

@@ -1,53 +1,27 @@
-// The signed-in Care person's unanswered-lead alerts on the device they are on
-// (docs/decisions/0323-the-unanswered-lead-alert.md): offered where the device can show them, they are not on yet, and
-// the API can push; asked for only when they tap. The answer is said where the button was, and focus stays there.
+// Care team's words on the message alerts (docs/decisions/0388-every-message-in-the-chat.md): each member's devices
+// that ring, and that the browser in hand blocks them.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { Button } from "@maneman/ui/Button";
+import { Badge } from "@maneman/ui/Badge";
 import { Note } from "@maneman/ui/Note";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { useEffect, useRef, useState } from "react";
-import { api } from "../api.ts";
 import { care } from "../content/care.ts";
-import { notificationsHere, turnOnLeadAlerts, type OnThisPhone } from "../lib/lead-push.ts";
-import styles from "./care.module.css";
+import { shell } from "../content/shell.ts";
+import { useMessageAlerts } from "../lib/message-alerts.tsx";
+import type { CareMember } from "./care-api.ts";
 
 const copy = care.team.alerts;
 
+/** How many of their devices ring for a message waiting on us; none is red for someone whose turn can come. */
+export function AlertsOf({ member }: { readonly member: CareMember }) {
+  if (member.alert_devices > 0) return copy.devices(member.alert_devices);
+  return member.on_team ? <Badge tone="error">{copy.off}</Badge> : copy.off;
+}
+
+/**
+ * Said to someone whose phones ring for as long as the browser blocks them. As they are turned down the banner over the
+ * page says it (../frame/MessageBanner.tsx), so this does not.
+ */
 export function PhoneAlerts() {
-  const [here, setHere] = useState<OnThisPhone>(notificationsHere);
-  const [key, setKey] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
-  const spot = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (here === "unsupported") return;
-    api
-      .waitingLeads()
-      .then((answer) => {
-        if (answer.ok) setKey(answer.body.push_key);
-      })
-      .catch(() => undefined);
-  }, [here]);
-  if (here === "unsupported" || key === null) return null;
-  return (
-    <div ref={spot} tabIndex={-1} className={styles.alerts}>
-      {here === "on" || here === "blocked" || here === "failed" ? <Note role="status">{copy[here]}</Note> : null}
-      {(here === "off" || here === "failed") && (
-        <Button
-          variant="outline"
-          size="small"
-          icon={ACTION_ICONS.bell}
-          disabled={busy}
-          onClick={() =>
-            void once(async () => {
-              setHere(await turnOnLeadAlerts(key));
-              spot.current?.focus();
-            })
-          }
-        >
-          {copy.turnOn}
-        </Button>
-      )}
-    </div>
-  );
+  const { device } = useMessageAlerts();
+  if (device?.state !== "blocked" || device.asked) return null;
+  return <Note>{shell.messages.alerts.blocked}</Note>;
 }

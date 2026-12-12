@@ -32,6 +32,7 @@ import {
 import { DAY_MS } from "../../lib/durations.ts";
 import type { ButtonsMessage, MessagingProvider, SendResult } from "../../providers/messaging/index.ts";
 import { keepAutoReply } from "../care/after-hours.ts";
+import { buttonWords, LOGIN_CODE } from "../care/automatic-messages.ts";
 import { careHaveIt } from "../care/chat-opened.ts";
 import { bookingFormOpens } from "./booking-form.ts";
 import { lookFormOpens } from "./look-form.ts";
@@ -194,7 +195,10 @@ export async function sayInChat(context: MenuContext, mobileE164: string, text: 
 }
 
 /** One of the menu's messages sent: as a form inside WhatsApp, or, where WhatsApp refuses that, as the site's page. */
-async function send(context: MenuContext, menu: MenuSend): Promise<{ text: string; result: SendResult | undefined }> {
+async function send(
+  context: MenuContext,
+  menu: MenuSend,
+): Promise<{ text: string; buttons: string[]; result: SendResult | undefined }> {
   const { messaging } = context;
   const { mobileE164, answer, language } = menu;
   const opensForm = answer === "book" || answer === "look";
@@ -202,14 +206,14 @@ async function send(context: MenuContext, menu: MenuSend): Promise<{ text: strin
   const sent = inside === null ? undefined : await messaging.buttons?.(mobileE164, inside);
   // One that may have gone is not followed by the page.
   if (inside !== null && sent !== undefined && (sent.ok || sent.unconfirmed === true)) {
-    return { text: inside.text, result: sent };
+    return { text: inside.text, buttons: buttonWords(inside), result: sent };
   }
   const { text, picture, buttons } = await messageOf(context, answer, language);
   const result =
     buttons === undefined
       ? await messaging.reply?.(mobileE164, text)
       : await messaging.buttons?.(mobileE164, { text, buttons, ...(picture === undefined ? {} : { picture }) });
-  return { text, result };
+  return { text, buttons: buttons === undefined ? [] : buttonWords({ buttons }), result };
 }
 
 /** One of the menu's messages, to send: to whom, and in which language. */
@@ -233,7 +237,7 @@ export async function sendMenu(context: MenuContext, menu: MenuSend): Promise<vo
       `UPDATE conversations SET menu_sent = ?2, menu_sent_at = ?3
        WHERE mobile_e164 = ?1 AND (menu_sent IS NOT ?2 OR menu_sent_at <= ?4)
          AND (SELECT COUNT(*) FROM chat_messages m WHERE m.conversation_id = conversations.id AND m.sent_at > ?5
-                AND m.direction = 'out' AND m.menu IS NOT NULL) < ?6
+                AND m.direction = 'out' AND m.menu <> '${LOGIN_CODE}') < ?6
        RETURNING id`,
     )
     .bind(
@@ -246,9 +250,9 @@ export async function sendMenu(context: MenuContext, menu: MenuSend): Promise<vo
     )
     .first<{ id: string }>();
   if (chat === null) return;
-  const { text, result } = await send(context, menu);
+  const { text, buttons, result } = await send(context, menu);
   if (result === undefined) return;
   // A moment after what it answers, so the chat reads in order.
   const at = new Date(now.getTime() + 1);
-  await keepAutoReply(db, { conversationId: chat.id, text, result, at, menu: answer });
+  await keepAutoReply(db, { conversationId: chat.id, text, buttons, result, at, menu: answer });
 }

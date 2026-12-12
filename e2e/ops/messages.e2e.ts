@@ -5,28 +5,11 @@ import type { Page } from "@playwright/test";
 import { indiaClock, indiaDate, shortDate } from "../../packages/web-kit/dates.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, json, type OpsReply } from "./answer.ts";
+import { answer, json } from "./answer.ts";
+import { ARJUN, automatic, pressed, wrote, type Conversation } from "./fixtures/chats.ts";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
 import { LEAVE_KINDS } from "../../apps/ops/src/content/common.ts";
-
-type Conversation = OpsReply<"/api/conversations">["conversations"][number];
-
-const ARJUN: Conversation = {
-  id: "8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d8e",
-  person: { id: "11111111-1111-4111-8111-111111111111", name: "Arjun Mehta" },
-  mobile: "+919810000001",
-  state: "open",
-  care_person: "asha@maneman.test",
-  care_name: null,
-  covered_by: null,
-  technician: null,
-  last_message_at: "2026-09-21T05:12:00.000Z",
-  asked_for_person: false,
-  last_line: "Can I move tomorrow’s visit to the evening?",
-  waiting_since: "2026-09-21T05:12:00.000Z",
-  reply_by: "2026-09-21T06:12:00.000Z",
-};
 
 /** What the head of a chat says while it waits on us, before how long it has waited. */
 const WAITING = copy.thread.waiting("");
@@ -60,6 +43,7 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
           on_shift_since: "2026-09-21T03:30:00.000Z",
           day_off: false,
           open_chats: 1,
+          alert_devices: 1,
         },
       ],
       me: "asha@maneman.test",
@@ -67,14 +51,7 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
     "GET /api/conversations/{id}": json({
       conversation: ARJUN,
       items: [
-        {
-          kind: "auto",
-          at: "2026-09-20T04:00:01.000Z",
-          message: "visit_reminder",
-          state: "sent",
-          delivered_at: "2026-09-20T04:00:05.000Z",
-          read_at: "2026-09-20T05:00:00.000Z",
-        },
+        automatic("2026-09-20T04:00:01.000Z", "visit_reminder", "Hi Arjun, see you tomorrow.", ["I’ll be home"]),
         // Our replies as WhatsApp reported them: one refused, one delivered and read.
         {
           kind: "out",
@@ -96,21 +73,10 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
           read_at: "2026-09-20T05:41:00.000Z",
           refusal: null,
         },
-        {
-          kind: "in",
-          at: ARJUN.last_message_at,
-          author: "client",
-          text: ARJUN.last_line,
-          delivery: null,
-          delivered_at: null,
-          read_at: null,
-          refusal: null,
-        },
+        wrote(ARJUN.last_message_at, ARJUN.last_line ?? ""),
         // One WhatsApp refused after it was sent (docs/decisions/0276-a-message-whatsapp-refuses.md).
         {
-          kind: "auto",
-          at: "2026-09-21T06:00:01.000Z",
-          message: "visit_cancelled",
+          ...automatic("2026-09-21T06:00:01.000Z", "visit_cancelled", "Your visit is cancelled."),
           state: "failed",
           delivered_at: null,
           read_at: null,
@@ -141,15 +107,16 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
       .getByRole("link", { name: "Arjun Mehta" }),
   ).toHaveAttribute("href", "/clients/11111111-1111-4111-8111-111111111111/visits");
   expect(await axeViolations(page)).toEqual([]);
-  await expect(
-    page.getByText(copy.thread.auto("Visit reminder", [copy.thread.delivered, copy.thread.read])),
-  ).toBeVisible();
   const replies = page.getByRole("region", { name: copy.thread.title("Arjun Mehta") }).getByRole("listitem");
   await expect(replies.filter({ hasText: "Your visit is at 6 pm." })).toContainText(copy.thread.refused("131047"));
   await expect(replies.filter({ hasText: "See you at 6 pm." })).toContainText(
     ` · ${copy.thread.delivered} · ${copy.thread.read}`,
   );
-  await expect(page.getByText(copy.thread.auto("Visit cancelled", [copy.thread.notDelivered]))).toBeVisible();
+  const ours = [copy.thread.automatic, "Visit reminder", "9:30 am", copy.thread.delivered, copy.thread.read];
+  const reminder = replies.filter({ hasText: "Hi Arjun, see you tomorrow." });
+  await expect(reminder).toContainText(ours.join(" · "));
+  await expect(reminder).toContainText("I’ll be home");
+  await expect(replies.filter({ hasText: "Your visit is cancelled." })).toContainText(copy.thread.notDelivered);
   await expect(page.getByRole("link", { name: copy.panel.links.visits })).toHaveAttribute(
     "href",
     `/clients/${ARJUN.person?.id ?? ""}/visits`,
@@ -161,9 +128,7 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
 test("shows what the WhatsApp menu said to someone new, what they pressed, and that they asked for a person", async ({
   page,
 }) => {
-  const menu = (at: string, message: string) =>
-    ({ kind: "auto", at, message, state: "sent", delivered_at: at, read_at: at }) as const;
-  const stranger: Conversation = { ...ARJUN, person: null, care_person: null, asked_for_person: true };
+  const stranger: Conversation = { ...ARJUN, person: null, care_person: null, priority: "asked_for_person" };
   await answer(page, {
     "GET /api/conversations": json({
       conversations: [stranger],
@@ -173,21 +138,12 @@ test("shows what the WhatsApp menu said to someone new, what they pressed, and t
     "GET /api/conversations/{id}": json({
       conversation: stranger,
       items: [
-        {
-          kind: "in",
-          at: "2026-09-21T05:00:00.000Z",
-          author: "client",
-          text: "Hi",
-          delivery: null,
-          delivered_at: null,
-          read_at: null,
-          refusal: null,
-        },
-        menu("2026-09-21T05:00:00.001Z", "language_buttons"),
-        { kind: "press", at: "2026-09-21T05:01:00.000Z", button: "english" },
-        menu("2026-09-21T05:01:00.001Z", "menu"),
-        { kind: "press", at: "2026-09-21T05:02:00.000Z", button: "talk" },
-        menu("2026-09-21T05:02:00.001Z", "talk_to_us"),
+        wrote("2026-09-21T05:00:00.000Z", "Hi"),
+        automatic("2026-09-21T05:00:00.001Z", "language_buttons", "Which language?", ["English", "हिन्दी"]),
+        pressed("2026-09-21T05:01:00.000Z", "english", "English"),
+        automatic("2026-09-21T05:01:00.001Z", "menu", "How can we help?", ["Book consultation", "Talk to us"]),
+        pressed("2026-09-21T05:02:00.000Z", "talk", "Talk to us"),
+        automatic("2026-09-21T05:02:00.001Z", "talk_to_us", "Someone will reply here."),
       ],
       close_reason: null,
       piece_report: null,
@@ -196,23 +152,17 @@ test("shows what the WhatsApp menu said to someone new, what they pressed, and t
   await page.goto("/messages");
   await page.getByRole("list", { name: copy.chats }).getByRole("button").click();
   const chat = page.getByRole("region", { name: copy.thread.title("+91 98100 00001") });
-  await expect(chat).toContainText(`${copy.thread.askedForPerson} · ${WAITING}`);
-  const seen = [copy.thread.delivered, copy.thread.read];
-  for (const [at, line] of [
-    copy.thread.auto("Language buttons", seen),
-    copy.thread.presses.english,
-    copy.thread.auto("Menu", seen),
-    copy.thread.presses.talk,
-    copy.thread.auto("Talk to us", seen),
-  ].entries())
-    await expect(chat.getByRole("listitem").nth(at + 1)).toContainText(line);
+  await expect(chat.getByRole("heading")).toContainText(copy.why.asked_for_person);
+  await expect(chat).toContainText(WAITING);
+  const day = "Mon 21 Sep";
+  const said = [day, "Hi", "Which language?", "English", "How can we help?", "Talk to us", "Someone will reply here."];
+  for (const [at, line] of said.entries()) await expect(chat.getByRole("listitem").nth(at)).toContainText(line);
+  await expect(chat.getByRole("listitem").nth(3)).toContainText(`${copy.thread.button} · 10:31 am`);
   expect(await axeViolations(page)).toEqual([]);
 });
 
 // docs/decisions/0385-the-questions-before-a-visit.md.
 test("shows the questions before a visit, Answer here pressed, and what it was answered with", async ({ page }) => {
-  const ours = (at: string, message: string) =>
-    ({ kind: "auto", at, message, state: "sent", delivered_at: at, read_at: at }) as const;
   await answer(page, {
     "GET /api/conversations": json({
       conversations: [ARJUN],
@@ -222,11 +172,13 @@ test("shows the questions before a visit, Answer here pressed, and what it was a
     "GET /api/conversations/{id}": json({
       conversation: ARJUN,
       items: [
-        ours("2026-09-20T12:30:00.000Z", "hair_questions"),
-        { kind: "press", at: "2026-09-20T12:40:00.000Z", button: "questions" },
-        ours("2026-09-20T12:40:00.001Z", "questions_to_answer"),
-        { kind: "press", at: "2026-09-20T12:50:00.000Z", button: "questions" },
-        ours("2026-09-20T12:50:00.001Z", "no_questions_left"),
+        automatic("2026-09-20T12:30:00.000Z", "hair_questions", "A few questions, so your technician can prepare.", [
+          "Answer here",
+        ]),
+        pressed("2026-09-20T12:40:00.000Z", "questions", "Answer here"),
+        automatic("2026-09-20T12:40:00.001Z", "questions_to_answer", "Tap to answer.", ["Answer"]),
+        pressed("2026-09-20T12:50:00.000Z", "questions", "Answer here"),
+        automatic("2026-09-20T12:50:00.001Z", "no_questions_left", "Nothing left to answer."),
       ],
       close_reason: null,
       piece_report: null,
@@ -235,15 +187,9 @@ test("shows the questions before a visit, Answer here pressed, and what it was a
   await page.goto("/messages");
   await chatRow(page, "Arjun Mehta").click();
   const chat = page.getByRole("region", { name: copy.thread.title("Arjun Mehta") });
-  const seen = [copy.thread.delivered, copy.thread.read];
-  for (const [at, line] of [
-    copy.thread.auto("Hair questions", seen),
-    copy.thread.presses.questions,
-    copy.thread.auto("Questions to answer", seen),
-    copy.thread.presses.questions,
-    copy.thread.auto("No questions left", seen),
-  ].entries())
-    await expect(chat.getByRole("listitem").nth(at)).toContainText(line);
+  const said = ["Hair questions", copy.thread.button, "Questions to answer", copy.thread.button, "No questions left"];
+  // The first line is the day's.
+  for (const [at, line] of said.entries()) await expect(chat.getByRole("listitem").nth(at + 1)).toContainText(line);
 });
 
 test("names a Care person by the name clients know them by, once a manager has set one", async ({ page }) => {
@@ -321,6 +267,7 @@ test("opens the Care team beside the chats, where a member goes on shift without
           on_shift_since: null,
           day_off: false,
           open_chats: 1,
+          alert_devices: 1,
         },
       ],
       me: "asha@maneman.test",
@@ -358,6 +305,7 @@ test("adds leave for a Care member of the kind chosen", async ({ page }) => {
     on_shift_since: null,
     day_off: false,
     open_chats: 1,
+    alert_devices: 1,
   };
   await answer(page, {
     "GET /api/care-team": json({ team: [asha], me: "ops@maneman.test" }),
@@ -445,18 +393,7 @@ test("holds the first chat it opened when a later read puts another chat first",
     "GET /api/care-team": json({ team: [], me: null }),
     "GET /api/conversations/{id}": json({
       conversation: ARJUN,
-      items: [
-        {
-          kind: "in",
-          at: ARJUN.last_message_at,
-          author: "client",
-          text: ARJUN.last_line,
-          delivery: null,
-          delivered_at: null,
-          read_at: null,
-          refusal: null,
-        },
-      ],
+      items: [wrote(ARJUN.last_message_at, ARJUN.last_line ?? "")],
       close_reason: null,
       piece_report: null,
     }),
@@ -476,13 +413,13 @@ test("holds the first chat it opened when a later read puts another chat first",
 // list.
 test("says in the open chat's head whether it waits on us now, whatever list it is in", async ({ page }) => {
   await page.clock.install();
-  const waits: Conversation = { ...ARJUN, person: null, care_person: null, asked_for_person: true };
+  const waits: Conversation = { ...ARJUN, person: null, care_person: null, priority: "asked_for_person" };
   const answered: Conversation = {
     ...waits,
     state: "waiting",
     waiting_since: null,
     reply_by: null,
-    asked_for_person: false,
+    priority: null,
   };
   let chat = waits;
   const thread = () => ({ conversation: chat, items: [], close_reason: null, piece_report: null });
@@ -503,12 +440,14 @@ test("says in the open chat's head whether it waits on us now, whatever list it 
   await page.goto("/messages");
   await page.getByRole("list", { name: copy.chats }).getByRole("button").click();
   const opened = page.getByRole("region", { name: copy.thread.title("+91 98100 00001") });
-  const asked = `${copy.thread.askedForPerson} · ${WAITING}`;
+  const asked = copy.why.asked_for_person;
   await expect(opened).toContainText(asked);
+  await expect(opened).toContainText(WAITING);
 
   await opened.getByRole("textbox").fill("Yes, we do.");
   await opened.getByRole("button", { name: copy.compose.send, exact: true }).click();
   await expect(opened).not.toContainText(WAITING);
+  await expect(opened).not.toContainText(asked);
 
   // They write again, and someone else in Care replies.
   for (const pressed of [waits, answered]) {
@@ -530,18 +469,7 @@ test("keeps a chat open when, read again, the list it was opened from no longer 
     "GET /api/care-team": json({ team: [], me: null }),
     "GET /api/conversations/{id}": json({
       conversation: ARJUN,
-      items: [
-        {
-          kind: "in",
-          at: ARJUN.last_message_at,
-          author: "client",
-          text: ARJUN.last_line,
-          delivery: null,
-          delivered_at: null,
-          read_at: null,
-          refusal: null,
-        },
-      ],
+      items: [wrote(ARJUN.last_message_at, ARJUN.last_line ?? "")],
       close_reason: null,
       piece_report: null,
     }),

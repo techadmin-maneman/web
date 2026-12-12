@@ -1,7 +1,7 @@
 // The ops console's build (docs/decisions/0026-hosts-and-surfaces.md), as every front end's is built
 // (scripts/build/app-vite-config.ts). The console is a desk tool behind Cloudflare Access, and nothing about a client
-// belongs on a laptop's disk: its service worker only shows a Care person's lead push on their phone, keeping nothing
-// (docs/decisions/0323-the-unanswered-lead-alert.md), with the manifest an iPhone needs to show one.
+// belongs on a laptop's disk: its service worker only shows that a message waits on us, keeping nothing
+// (docs/decisions/0388-every-message-in-the-chat.md), with the manifest an iPhone needs to show one.
 
 import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";

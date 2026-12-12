@@ -1,23 +1,20 @@
 // Customer Care · Messages (docs/decisions/0129-the-care-inbox.md): the chats on our WhatsApp number, a view at a
-// time, the longest-waiting first, as a list beside the chat open, with our automatic messages and the client in it.
+// time, the priority ones and then the longest-waiting first, as a list beside the chat open and who it is with.
 // The list and the chat read themselves again while in view, and a chat new to the list is said as it comes.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
-import { Initials } from "@maneman/ui/Initials";
-import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import type { RuleTone } from "@maneman/ui/Table";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
 import { useLiveLoad } from "@maneman/ui/useLoad";
-import { indiaDate, minutesBetween, shortDate } from "@maneman/web-kit/dates";
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { careApi, type Conversation, type ConversationCounts, type ConversationView } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
-import { today } from "../content/today.ts";
 import { ChatClient } from "./ChatClient.tsx";
+import { ChatList } from "./ChatList.tsx";
+import { useFirstChat, useLinkedChat, useOpenChat } from "./open-chat.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { CareTeam } from "./CareTeam.tsx";
 import { QuickRepliesPanel } from "./QuickReplies.tsx";
@@ -26,9 +23,6 @@ import { Thread, whoOf } from "./Thread.tsx";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./messages-screen.module.css";
 import { SearchInput } from "@maneman/ui/SearchInput";
-import { apiNow } from "@maneman/web-kit/clock";
-import { phoneWords } from "../lib/phone.ts";
-import { useIsPhone } from "../lib/media.ts";
 
 const VIEWS: readonly ConversationView[] = ["open", "mine", "waiting", "closed", "all"];
 
@@ -104,55 +98,19 @@ function Search({ search, onSearch }: { search: string; onSearch: (search: strin
   );
 }
 
-/** Who the chat is with, as the list names them: the client, one of our technicians, or, not one we know, the number. */
-const nameOf = (conversation: Conversation): string =>
-  conversation.technician === null
-    ? (conversation.person?.name ?? phoneWords(conversation.mobile))
-    : copy.technicianName(conversation.technician.name);
-
-/** How long the chat has waited on us, "38 min"; one not waiting on us, the day it last moved. */
-function endOf(conversation: Conversation, now: string): string {
-  if (conversation.waiting_since === null) return shortDate(indiaDate(conversation.last_message_at));
-  return today.waited(minutesBetween(conversation.waiting_since, now));
-}
-
-/** Past the time our reply was due, in the error's red; waiting on us, in brass; else no rule. */
-function ruleOf(conversation: Conversation, now: string): RuleTone | undefined {
-  if (conversation.reply_by !== null && conversation.reply_by < now) return "error";
-  return conversation.waiting_since === null ? undefined : "attention";
-}
-
-/** One chat in the list: who, what they last said, and how long it has waited on us; it opens beside. */
-function ConversationRow(props: { conversation: Conversation; open: boolean; onOpen: (id: string) => void }) {
-  const { conversation } = props;
-  const now = new Date(apiNow()).toISOString();
-  const name = nameOf(conversation);
-  const rule = ruleOf(conversation, now);
-  return (
-    <ListRow
-      mark={<Initials name={conversation.person === null && conversation.technician === null ? "#" : name} small />}
-      title={name}
-      meta={conversation.last_line ?? copy.noLine}
-      end={endOf(conversation, now)}
-      endTone={rule === "error" ? "error" : "muted"}
-      rule={rule}
-      current={props.open}
-      onClick={() => {
-        props.onOpen(conversation.id);
-      }}
-    />
-  );
-}
-
-/** Says a chat the list had not shown before has come in, once the list has been read at least once. */
+/**
+ * Says a chat the list had not shown before has come in, once the list has been read at least once; not a client we
+ * have only written to, whose chat is there for our own messages.
+ */
 function useNewChats(conversations: readonly Conversation[] | null): string | null {
   const seen = useRef<ReadonlySet<string> | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   useEffect(() => {
     if (conversations === null) return;
+    const written = conversations.filter((each) => !each.never_wrote);
     const before = seen.current;
-    seen.current = new Set(conversations.map((each) => each.id));
-    const arrived = before === null ? undefined : conversations.find((each) => !before.has(each.id));
+    seen.current = new Set(written.map((each) => each.id));
+    const arrived = before === null ? undefined : written.find((each) => !before.has(each.id));
     if (arrived !== undefined) setSaid(copy.newChat(whoOf(arrived)));
   }, [conversations]);
   return said;
@@ -167,33 +125,6 @@ interface Older {
 function shownOf(latest: readonly Conversation[], older: Older | null): Conversation[] {
   const seen = new Set(latest.map((conversation) => conversation.id));
   return [...latest, ...(older?.conversations ?? []).filter((conversation) => !seen.has(conversation.id))];
-}
-
-/**
- * The chat a task's link names, as "/messages#chat-…": opened beside the list once read, whichever view it is in, and
- * brought into view, as one pressed is, once both it and the pane it opens in are drawn, whichever came first.
- */
-function useLinkedChat(
-  open: (conversation: Conversation) => void,
-  pane: RefObject<HTMLDivElement | null>,
-  drawn: boolean,
-): void {
-  const [linked, setLinked] = useState<string | null>(null);
-  useEffect(() => {
-    const named = /^chat-(.+)$/.exec(window.location.hash.slice(1))?.[1];
-    if (named === undefined) return;
-    window.history.replaceState(window.history.state, "", window.location.pathname);
-    void careApi.conversation(named).then((answer) => {
-      if (!answer.ok) return;
-      open(answer.body.conversation);
-      setLinked(answer.body.conversation.id);
-    });
-  }, [open]);
-  useEffect(() => {
-    if (linked === null || !drawn || pane.current === null) return;
-    pane.current.scrollIntoView({ block: "nearest" });
-    setLinked(null);
-  }, [linked, drawn, pane]);
 }
 
 /** The view's older pages, read beneath the latest on asking. */
@@ -220,24 +151,6 @@ function useCounted(counts: ConversationCounts | null, onCounts: (counts: Conver
   }, [counts, onCounts]);
 }
 
-/**
- * At a desk, the first chat of the first read opened as though chosen, as the redesign draws it, and held as a chosen
- * one is: a read that puts another first, or a reply that moves it out of the view, leaves it open. A phone lists.
- */
-function useFirstChat(
-  conversations: readonly Conversation[] | null,
-  on: { opened: Conversation | null; setOpened: (chat: Conversation) => void; phone: boolean },
-) {
-  const { opened, setOpened, phone } = on;
-  const done = useRef(false);
-  useEffect(() => {
-    if (done.current || conversations === null) return;
-    done.current = true;
-    const first = conversations[0];
-    if (!phone && opened === null && first !== undefined) setOpened(first);
-  }, [conversations, opened, setOpened, phone]);
-}
-
 /** The view's chats, the latest page kept current while it is in view, and older pages added beneath on asking. */
 function Conversations(props: {
   view: ConversationView;
@@ -249,14 +162,11 @@ function Conversations(props: {
   const { view, search, tools, onCounts } = props;
   const load = useCallback(() => careApi.conversations(view, search), [view, search]);
   const { loaded, refresh, retry } = useLiveLoad(load, LIST_EVERY_MS, `conversations ${view} ${search}`);
-  // The chat open beside the list, held by itself: a reply that moves it out of this view, as a sent reply moves it
-  // from waiting on us to waiting on the client, leaves it open until Care close it or open another.
-  const [opened, setOpened] = useState<Conversation | null>(null);
   const { older, loadingOlder, showOlder } = useOlder(view, search);
   const pane = useRef<HTMLDivElement>(null);
-  const phone = useIsPhone();
-  useLinkedChat(setOpened, pane, loaded.state === "loaded");
-  useFirstChat(loaded.state === "loaded" ? loaded.value.conversations : null, { opened, setOpened, phone });
+  const { opened, open: openChat, close, filling } = useOpenChat(pane, loaded.state === "loaded");
+  useLinkedChat(openChat, pane, loaded.state === "loaded");
+  useFirstChat(loaded.state === "loaded" ? loaded.value.conversations : null, { opened, open: openChat });
   useCounted(loaded.state === "loaded" ? loaded.value.counts : null, onCounts);
   const arrived = useNewChats(loaded.state === "loaded" ? loaded.value.conversations : null);
   if (loaded.state !== "loaded")
@@ -273,25 +183,21 @@ function Conversations(props: {
   // At a desk the first chat opens beside the list until another is chosen, as the redesign draws it; a phone lists.
   const open = conversations.find((each) => each.id === opened?.id) ?? opened;
   return (
-    <div className={styles.inbox}>
+    <div className={styles.inbox} data-open={filling ? "" : undefined}>
       <div className={styles.list}>
         {tools}
         {conversations.length === 0 ? (
           <Note>{copy.none}</Note>
         ) : (
-          <ListRows label={copy.chats} inPanel>
-            {conversations.map((conversation) => (
-              <ConversationRow
-                key={conversation.id}
-                conversation={conversation}
-                open={conversation.id === open?.id}
-                onOpen={(id) => {
-                  setOpened(conversations.find((each) => each.id === id) ?? null);
-                  pane.current?.scrollIntoView({ block: "nearest" });
-                }}
-              />
-            ))}
-          </ListRows>
+          <ChatList
+            conversations={conversations}
+            openId={open?.id ?? null}
+            more={next !== null}
+            onOpen={(chat) => {
+              openChat(chat);
+              pane.current?.scrollIntoView({ block: "nearest" });
+            }}
+          />
         )}
         {next !== null && (
           <div className={styles.more}>
@@ -310,7 +216,11 @@ function Conversations(props: {
       </div>
       {/* The chat names itself; the box only holds it. */}
       <div className={styles.pane} ref={pane}>
-        {open === null ? <Note>{copy.choose}</Note> : <Thread key={open.id} conversation={open} onChanged={refresh} />}
+        {open === null ? (
+          <Note>{copy.choose}</Note>
+        ) : (
+          <Thread key={open.id} conversation={open} onChanged={refresh} onBack={filling ? close : undefined} />
+        )}
       </div>
       {open !== null && <ChatClient key={open.id} conversation={open} onChanged={refresh} />}
       {arrived !== null && <Toast key={arrived}>{arrived}</Toast>}

@@ -344,6 +344,7 @@ export const MY_DATA = {
       title: "WhatsApp messages we sent you",
       fields: {
         kind: words("Message"),
+        text: text("What it said"),
         state: words("Status"),
         created_at: time("Written"),
         sent_at: time("Sent"),

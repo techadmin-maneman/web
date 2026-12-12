@@ -1,10 +1,15 @@
 /* What ./MessagesScreen.tsx alone places: the inbox in one box, the chats, the chat open and who it is with side by
    side at a desk; the one with them beneath the chat short of a desk's width; and one beneath another on a phone. */
 
+/* The box fills the page's own height, which is the window's less whatever news stands over the page. */
+:global(#content):has(.inbox) {
+  container-type: size;
+}
+
 .inbox {
   --local-list: 22rem; /* the column of chats: its five views on two lines */
   --local-client: 16rem; /* the column of who the chat is with */
-  --local-room-above: 11rem; /* the frame's head and the page's above the box, which it leaves in view */
+  --local-room-above: 3rem; /* the page's head above the box, which it leaves in view */
 
   /* The chats loading or failed, in line with their views and search. */
   --state-inset: var(--sp-16);
@@ -59,6 +64,41 @@
   gap: var(--sp-8);
 }
 
+/* The priority chats, then the others, each under its title; the title stands over the rows' words. */
+.part {
+  --row-inset: var(--sp-16);
+}
+
+.part + .part,
+.part ul {
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+/* A name, and why its chat comes first beside it, beneath it where the row is too short for both; a name too long for
+   the row ends in an ellipsis where the row keeps to one line. */
+.named {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-8);
+}
+
+.named > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* What was last said, where a narrow row runs it on: two lines of it, the chat holding the rest. */
+@media (max-width: 600px), (pointer: coarse) {
+  .said {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
 /* Past the latest page: how many are shown, and the older ones on asking. */
 .more {
   display: flex;
@@ -94,13 +134,13 @@
 @media (min-width: 1024px) {
   .inbox {
     grid-template-columns: var(--local-list) minmax(0, 1fr) var(--local-client);
-    height: calc(100dvh - var(--local-room-above));
+    height: calc(100cqh - var(--local-room-above));
   }
 
   /* With the navigation folded, Messages' pages stand as tabs above the box (../frame/group-tabs.module.css), and it
      leaves their row in view as well, so the reply box stays above the window's foot. */
   :global(body:has(#console-nav[data-folded="true"])) .inbox {
-    --local-room-above: 15rem;
+    --local-room-above: 7rem;
   }
 
   .list {
@@ -127,7 +167,7 @@
 
   /* The chat keeps a screen's room, the box growing beneath it for who it is with. */
   .pane {
-    height: calc(100dvh - var(--local-room-above));
+    height: calc(100cqh - var(--local-room-above));
   }
 }
 
@@ -148,5 +188,19 @@
 
   .pane {
     height: auto;
+  }
+}
+
+/* On a phone the chat open stands in the list's place, its reply box in view above the tab bar; no shorter than leaves
+   room to read it in, the page then scrolling. */
+@media (max-width: 600px) {
+  .inbox[data-open] .list {
+    display: none;
+  }
+
+  .inbox[data-open] .pane {
+    height: calc(100cqh - 7rem);
+    min-height: 28rem;
+    border-top: 0;
   }
 }

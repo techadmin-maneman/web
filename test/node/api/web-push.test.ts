@@ -1,6 +1,6 @@
-// A push to a technician's phone (src/providers/web-push.ts), against a fake push service: each is signed with our
-// VAPID key for that service alone and carries no payload; a gone subscription is told apart from a failure; and no
-// push goes anywhere but a push service. The keys are made for the test; every endpoint is made up.
+// A push to a phone (src/providers/web-push.ts), against a fake push service: each is signed with our VAPID key for that
+// service alone, and carries nothing, or its words sealed (./push-payload.test.ts); a gone subscription is told apart
+// from a failure; and no push goes anywhere but a push service. The keys are made for the test; every endpoint is made up.
 
 import { describe, expect, it } from "vitest";
 import { fromBase64Url, toBase64Url } from "../../../src/lib/base64url.ts";
@@ -87,6 +87,27 @@ describe("a push to a phone", () => {
       exp: NOW.getTime() / 1000 + 12 * 60 * 60,
       sub: keys.subject,
     });
+  });
+
+  it("carries its words sealed for the phone, and nothing to one that gave no keys or bad ones", async () => {
+    const service = pushService(201);
+    const keys = await makeKeys();
+    const push = createPush({ keys, fetch: service.fetch, log: createLogger(), now: () => NOW });
+    // Any P-256 point is a phone's public key.
+    const phone = { p256dh: (await makeKeys()).publicKey, auth: toBase64Url(new Uint8Array(16)) };
+
+    expect(await push(ENDPOINT, 600, { keys: phone, text: "asked for a person" })).toBe("sent");
+    expect(await push(ENDPOINT, 600, { keys: null, text: "asked for a person" })).toBe("sent");
+    expect(await push(ENDPOINT, 600, { keys: { ...phone, auth: "" }, text: "asked for a person" })).toBe("sent");
+
+    const [sealed, ...bare] = service.received;
+    expect(sealed?.headers.get("Content-Encoding")).toBe("aes128gcm");
+    if (!(sealed?.body instanceof Uint8Array)) throw new Error("the words go as bytes");
+    expect(new TextDecoder().decode(sealed.body)).not.toContain("person");
+    for (const each of bare) {
+      expect(each.body ?? null).toBeNull();
+      expect(each.headers.get("Content-Encoding")).toBeNull();
+    }
   });
 
   it("says a subscription the push service no longer has is gone, and any other failure failed", async () => {

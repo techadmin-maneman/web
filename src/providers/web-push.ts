@@ -1,12 +1,16 @@
-// Web push to a technician's phone: a push with no payload, signed with the server's VAPID key (RFC 8292), which wakes
-// the app's service worker to read its alerts from us and show the newest. Nothing about a client goes through the
-// browser's push service, so there is nothing to encrypt. A subscription the push service says is gone comes back as
-// `gone`, for the caller to delete; any other failure is left, since the alert waits in the inbox either way.
+// Web push, signed with the server's VAPID key (RFC 8292). To the apps it carries nothing: it wakes the service worker,
+// which reads the alerts from us and shows the newest. To the console it says why a chat waits and for how long, sealed
+// for the phone alone (./push-payload.ts). Nothing that names a client goes through the browser's push service. A
+// subscription the push service says is gone comes back as `gone`, for the caller to delete; any other failure is left,
+// since the alert waits for them either way.
 
 import type { VapidKeys } from "../config/web-push.ts";
 import { fromBase64Url, toBase64Url } from "../lib/base64url.ts";
 import type { Logger } from "../log.ts";
+import { sealedPush, type PushKeys } from "./push-payload.ts";
 import { vendorFetch, VendorUnreachable } from "./vendor-fetch.ts";
+
+export type { PushKeys } from "./push-payload.ts";
 
 const TIMEOUT_MS = 5_000;
 /** How long a signature holds: half the standard's ceiling of a day. */
@@ -30,8 +34,14 @@ export function isPushEndpoint(endpoint: string): boolean {
 
 type PushAnswer = "sent" | "gone" | "failed";
 
+/** What a push says, and the keys it is sealed for; with none, the push carries nothing. */
+interface PushWords {
+  readonly keys: PushKeys | null;
+  readonly text: string;
+}
+
 /** Wakes the phone behind a subscription; `ttlSeconds` is how long the push service keeps it for a phone that is off. */
-export type Push = (endpoint: string, ttlSeconds: number) => Promise<PushAnswer>;
+export type Push = (endpoint: string, ttlSeconds: number, words?: PushWords) => Promise<PushAnswer>;
 
 interface PushOptions {
   /** Null where no keys are set, as in local work: the push is logged and not sent. */
@@ -70,7 +80,7 @@ export function createPush(options: PushOptions): Push {
   const { keys, fetch, log, now } = options;
   let key: Promise<CryptoKey> | undefined;
 
-  return async (endpoint, ttlSeconds) => {
+  return async (endpoint, ttlSeconds, words) => {
     if (!isPushEndpoint(endpoint)) return "gone";
     if (keys === null) {
       log.info("push_not_sent", { reason: "no_keys" });
@@ -79,6 +89,7 @@ export function createPush(options: PushOptions): Push {
     key ??= signingKey(keys);
     const audience = new URL(endpoint).origin;
     const token = await vapidToken(await key, audience, keys.subject, now());
+    const body = words?.keys ? await sealedPush(words.text, words.keys) : null;
     const answer = await vendorFetch(
       { fetch, log },
       { vendor: "web-push", step: "push", timeoutMs: TIMEOUT_MS },
@@ -89,8 +100,11 @@ export function createPush(options: PushOptions): Push {
           Authorization: `vapid t=${token}, k=${keys.publicKey}`,
           TTL: String(ttlSeconds),
           Urgency: "high",
-          "Content-Length": "0",
+          ...(body === null
+            ? { "Content-Length": "0" }
+            : { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream" }),
         },
+        ...(body === null ? {} : { body }),
         // A push service answers itself; a redirect would carry the signed request elsewhere.
         redirect: "manual",
       },

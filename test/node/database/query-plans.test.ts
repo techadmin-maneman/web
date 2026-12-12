@@ -30,7 +30,8 @@ import { isAskedBefore } from "../../../src/domain/visits/hair-questions.ts";
 import { creditSpentOn } from "../../../src/domain/visits/visit-facts.ts";
 import { missedDayOver } from "../../../src/domain/visits/visit-begun.ts";
 import { wroteSince } from "../../../src/domain/care/chat-opened.ts";
-import { visitCity } from "../../../src/domain/clients/places.ts";
+import { lastReplyAt, priorityColumns, waitsOnUs } from "../../../src/domain/care/waiting-chats.ts";
+import { idWithinReach, visitCity } from "../../../src/domain/clients/places.ts";
 import { addressThen } from "../../../src/domain/dispatch/day-drives.ts";
 import { tierOf } from "../../../src/config/visit-types.ts";
 import { indiaDateSql } from "../../../src/lib/india-time.ts";
@@ -287,16 +288,20 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   graceEnds,
   hasHairQuestionsSql,
   heldOnLink,
+  idWithinReach,
   indiaDateSql,
   isAskedBefore,
   keepingItsTime,
+  lastReplyAt,
   missedDayOver,
   ownUnpaid,
   paidNotBooked,
+  priorityColumns,
   statusIn: STATUSES.statusIn,
   statusNotIn: STATUSES.statusNotIn,
   tierOf,
   visitCity,
+  waitsOnUs,
   wroteSince,
 };
 

@@ -35,7 +35,7 @@ import form from "@maneman/ui/forms.module.css";
 import styles from "./care.module.css";
 import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { PhoneAlerts } from "./PhoneAlerts.tsx";
+import { AlertsOf, PhoneAlerts } from "./PhoneAlerts.tsx";
 
 const copy = care.team;
 
@@ -277,6 +277,9 @@ function MemberRow({ member, onOpen }: { member: CareMember; onOpen: () => void 
       <td>{days === "" ? copy.noDaysOff : days}</td>
       <td>{member.leave.length === 0 ? copy.noLeave : member.leave.map(periodOf).join(", ")}</td>
       <td>{todayOf(member)}</td>
+      <td>
+        <AlertsOf member={member} />
+      </td>
     </tr>
   );
 }
@@ -288,6 +291,7 @@ const COLUMNS: readonly Column<CareMember>[] = [
   { label: copy.columns.daysOff, sort: (member) => member.weekly_off.length, width: "short" },
   { label: copy.columns.leave, sort: (member) => member.leave[0]?.from ?? "", width: "amount" },
   { label: copy.columns.today, sort: (member) => todayOf(member), choice: (member) => todayOf(member) },
+  { label: copy.columns.alerts, sort: (member) => member.alert_devices, width: "amount" },
 ];
 
 /** The team a member a row, each column sorting, narrowed by where each is today. */
@@ -352,6 +356,7 @@ function MemberRecord(props: {
           value={<LeaveList leave={member.leave} mayManage={mayManage} onChanged={() => void reread()} />}
         />
         <ReadRow label={copy.columns.today} value={todayOf(member)} />
+        <ReadRow label={copy.columns.alerts} value={<AlertsOf member={member} />} />
       </div>
       {mayChange && adding && (
         <AddLeave

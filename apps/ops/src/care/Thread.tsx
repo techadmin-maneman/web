@@ -1,28 +1,30 @@
-// One chat in the Care inbox (docs/decisions/0129-the-care-inbox.md): its head with how long it has waited and Close
-// chat; what the client wrote, our replies and notes, and our automatic messages with how far each got, a row of them
-// folded into one line; the buttons they pressed on the WhatsApp menu (docs/decisions/0375-the-whatsapp-menu.md); and
-// the reply box at its foot. Who it is with is beside it (./ChatClient.tsx).
+// One chat in the Care inbox (docs/decisions/0129-the-care-inbox.md): its head with why it comes first, how long it has
+// waited and Close chat; what was said (./ThreadItems.tsx); and at its foot the reply box, or, for a client who has
+// never written, the way to call them (docs/decisions/0388-every-message-in-the-chat.md). Who it is with is beside it
+// (./ChatClient.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { clientPath } from "../route.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { messageKindName } from "../lib/message-kind.ts";
+import { Badge } from "@maneman/ui/Badge";
+import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Toast } from "@maneman/ui/Toast";
-import { classes } from "@maneman/ui/classes";
-import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import { Note } from "@maneman/ui/Note";
 import { typeLook } from "@maneman/ui/type";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
-import { indiaClock, indiaDate, minutesBetween, shortDate } from "@maneman/web-kit/dates";
+import { indiaClock, indiaDate, minutesBetween, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { useCallback, useEffect, useState } from "react";
-import { careApi, type ChatThread, type Conversation, type ThreadItem } from "./care-api.ts";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { careApi, type ChatThread, type Conversation } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
+import { clients } from "../content/clients.ts";
 import { today } from "../content/today.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { CloseChat, Composer } from "./Composer.tsx";
+import { ThreadItems } from "./ThreadItems.tsx";
 import styles from "./thread.module.css";
 import { phoneWords } from "../lib/phone.ts";
 import { useSaid } from "../lib/said.ts";
@@ -45,169 +47,91 @@ const themOf = (conversation: Conversation): string => {
   return named === undefined ? thread.client : (named.split(" ")[0] ?? named);
 };
 
-/** "21 Sep, 11:42 am", the date and the time each on one line. */
-const whenOf = (at: string): string => keptWhole(`${shortDate(indiaDate(at))}, ${indiaClock(at)}`);
-
-/** Who said it: the person the chat is with, our automatic reply, or the member of staff who wrote it. */
-function fromOf(item: Extract<ThreadItem, { kind: "in" | "out" | "note" }>, them: string): string {
-  if (item.kind === "in") return them;
-  return item.author === "auto" ? thread.autoReply : item.author;
+/** When our reply is due: "12:31 pm" today, else "21 Sep, 11:42 am", the date and the time each on one line. */
+function dueOf(at: string): string {
+  const day = indiaDate(at);
+  const time = indiaClock(at);
+  return keptWhole(day === todayInIndia(apiNow()) ? time : `${shortDate(day)}, ${time}`);
 }
 
-function Item({ item, them }: { item: ThreadItem; them: string }) {
-  if (item.kind === "press")
-    return (
-      <li className={styles.auto}>
-        <span className={styles.when}>{whenOf(item.at)}</span>{" "}
-        <span className={styles.autoWords}>{thread.presses[item.button]}</span>
-      </li>
-    );
-  if (item.kind === "auto") {
-    const seen = [
-      item.state === "queued" ? thread.queued : null,
-      // Taken by the provider, then refused by WhatsApp (docs/decisions/0276-a-message-whatsapp-refuses.md).
-      item.state === "failed" ? thread.notDelivered : null,
-      item.delivered_at === null ? null : thread.delivered,
-      item.read_at === null ? null : thread.read,
-    ].filter((each) => each !== null);
-    return (
-      <li className={styles.auto}>
-        <span className={styles.when}>{whenOf(item.at)}</span>{" "}
-        <span className={styles.autoWords}>{thread.auto(messageKindName(item.message), seen)}</span>
-      </li>
-    );
-  }
-  // How far a reply got, as WhatsApp reported it.
-  const seen =
-    item.kind === "out"
-      ? [item.delivered_at === null ? null : thread.delivered, item.read_at === null ? null : thread.read]
-      : [];
-  const said = [fromOf(item, them), whenOf(item.at), ...seen.filter((each) => each !== null)].join(" · ");
-  if (item.kind === "note")
-    return (
-      <li className={styles.note}>
-        <span className={styles.when}>
-          {thread.note} · {said}
-        </span>
-        <span className={styles.text}>{item.text === null ? thread.erased : keptWhole(item.text)}</span>
-      </li>
-    );
-  return (
-    <li className={item.kind === "in" ? styles.theirs : styles.ours}>
-      <span className={classes(styles.bubble, styles.text)}>{item.text ?? thread.erased}</span>
-      <span className={styles.when}>{said}</span>
-      {item.kind === "out" && item.delivery === "failed" && (
-        <span className={styles.failed}>
-          {item.refusal === null ? thread.notSent : thread.refused(item.refusal.code)}
-        </span>
-      )}
-    </li>
-  );
-}
-
-/** Our automatic messages in a row: one line saying how many, and each of them once asked for. */
-function AutoRun({ items, them }: { items: readonly ThreadItem[]; them: string }) {
-  const [shown, setShown] = useState(false);
-  if (items.length === 1 || shown)
-    return (
-      <>
-        {items.map((item) => (
-          <Item key={keyOf(item)} item={item} them={them} />
-        ))}
-        {items.length > 1 && (
-          <li className={styles.autoRun}>
-            <TextButton
-              icon={ACTION_ICONS.eyeOff}
-              compact
-              onClick={() => {
-                setShown(false);
-              }}
-            >
-              {thread.hideAutos}
-            </TextButton>
-          </li>
-        )}
-      </>
-    );
-  return (
-    <li className={styles.autoRun}>
-      {thread.autos(items.length)}{" "}
-      <TextButton
-        icon={ACTION_ICONS.eye}
-        compact
-        onClick={() => {
-          setShown(true);
-        }}
-      >
-        {thread.showAutos}
-      </TextButton>
-    </li>
-  );
-}
-
-/** What tells an item from another of its kind at the same moment. */
-function wordsOf(item: ThreadItem): string {
-  if (item.kind === "auto") return item.message;
-  return item.kind === "press" ? item.button : (item.text ?? "");
-}
-
-const keyOf = (item: ThreadItem): string => `${item.kind}-${item.at}-${wordsOf(item)}`;
-
-/** The chat's items with each row of our automatic messages folded into one line. */
-function Items({ items, them, who }: { items: readonly ThreadItem[]; them: string; who: string }) {
-  const runs: ThreadItem[][] = [];
-  for (const item of items) {
-    const last = runs.at(-1);
-    if (item.kind === "auto" && last?.[0]?.kind === "auto") last.push(item);
-    else runs.push([item]);
-  }
-  return (
-    // A box the keyboard must reach to scroll the chat (WCAG 2.1.1), as a table's is: most chats hold no control.
-    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex
-    <div className={styles.scroll} tabIndex={0} role="group" aria-label={thread.title(who)}>
-      <ol className={styles.items}>
-        {runs.map((run) =>
-          run[0]?.kind === "auto" ? (
-            <AutoRun key={keyOf(run[0])} items={run} them={them} />
-          ) : (
-            run.map((item) => <Item key={keyOf(item)} item={item} them={them} />)
-          ),
-        )}
-      </ol>
-    </div>
-  );
-}
-
-/**
- * Beneath the name: that they asked for a person, how long the chat has waited on us, and when our reply is due, in red
- * once it has passed.
- */
+/** Beneath the name: how long the chat has waited on us, and when our reply is due, in red once it has passed. */
 function StateLine({ conversation }: { conversation: Conversation }) {
   const now = new Date(apiNow()).toISOString();
-  const waiting =
-    conversation.waiting_since === null
-      ? null
-      : thread.waiting(today.waited(minutesBetween(conversation.waiting_since, now)));
-  const due = conversation.reply_by;
+  const { waiting_since: since, reply_by: due } = conversation;
+  const waiting = since === null ? null : thread.waiting(today.waited(minutesBetween(since, now)));
   const late = due !== null && due < now;
   if (waiting === null && due === null) return null;
   return (
     <p className={styles.state}>
-      {conversation.asked_for_person && `${thread.askedForPerson}\u00a0· `}
       {waiting}
       {waiting !== null && due !== null && "\u00a0· "}
-      {due !== null && <span className={late ? styles.late : undefined}>{thread.replyBy(whenOf(due))}</span>}
+      {due !== null && <span className={late ? styles.late : undefined}>{thread.replyBy(dueOf(due))}</span>}
     </p>
+  );
+}
+
+/** The chat's head: the way back to the list on a phone, who it is with, where it stands, and Close once it is read. */
+function Head(props: {
+  readonly conversation: Conversation;
+  readonly onBack: (() => void) | undefined;
+  readonly close: ReactNode;
+}) {
+  const { conversation, onBack } = props;
+  const who = whoOf(conversation);
+  return (
+    <header className={styles.head}>
+      {onBack !== undefined && (
+        <Button icon={ACTION_ICONS.chevronLeft} variant="outline" size="small" onClick={onBack}>
+          {copy.chats}
+        </Button>
+      )}
+      <div className={styles.headWords}>
+        <h3 className={typeLook("title-4", styles.name)}>
+          {/* A client's name opens their page; a technician's or a stranger's is words alone. */}
+          {conversation.person !== null && conversation.technician === null ? (
+            <OpsLink className={textLinkLook({ tight: true })} to={clientPath(conversation.person.id, "visits")}>
+              {who}
+            </OpsLink>
+          ) : (
+            <span>{who}</span>
+          )}
+          {conversation.priority !== null && (
+            <>
+              {" "}
+              <Badge tone="error">{copy.why[conversation.priority]}</Badge>
+            </>
+          )}
+        </h3>
+        <StateLine conversation={conversation} />
+      </div>
+      {props.close}
+    </header>
+  );
+}
+
+/** At the foot of a chat with a client who has never written: a reply would not reach them, so the way to call. */
+function CallInstead({ conversation }: { readonly conversation: Conversation }) {
+  const { mobile } = conversation;
+  return (
+    <div className={styles.never}>
+      <Note>{thread.notWritten}</Note>
+      <ButtonLink icon={ACTION_ICONS.phone} variant="outline" size="small" href={`tel:${mobile}`}>
+        {clients.callLabel(whoOf(conversation), phoneWords(mobile))}
+      </ButtonLink>
+    </div>
   );
 }
 
 export function Thread({
   conversation,
   onChanged,
+  onBack,
 }: {
   conversation: Conversation;
   /** The chat became a client's: the list is read again. */
   onChanged: () => void;
+  /** Where the chat stands in the list's place, on a phone: the way back to it. */
+  onBack?: (() => void) | undefined;
 }) {
   const load = useCallback(() => careApi.conversation(conversation.id), [conversation.id]);
   const { loaded, refresh, retry } = useLiveLoad(load, THREAD_EVERY_MS);
@@ -218,15 +142,21 @@ export function Thread({
   }, [loaded]);
   const [said, say] = useSaid();
   const mayAct = useAccess().mayCall("POST /api/conversations/{id}/replies");
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  const who = whoOf(conversation);
+  const label = thread.title(who);
+  if (loaded.state !== "loaded")
+    return (
+      <section className={styles.chat} aria-label={label}>
+        <Head conversation={conversation} onBack={onBack} close={mayAct && <span className={styles.closeRoom} />} />
+        {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      </section>
+    );
   const {
     conversation: asItStands,
     items,
     close_reason: closeReason,
     piece_report: pieceReport,
   } = changed ?? loaded.value;
-  const who = whoOf(conversation);
   const applied = (next: ChatThread, words: string) => {
     setChanged(next);
     say(words);
@@ -235,39 +165,31 @@ export function Thread({
     onChanged();
   };
   return (
-    <section className={styles.chat} aria-label={thread.title(who)}>
-      <header className={styles.head}>
-        <div className={styles.headWords}>
-          <h3 className={typeLook("title-4", styles.name)}>
-            {/* A client's name opens their page; a technician's or a stranger's is words alone. */}
-            {conversation.person !== null && conversation.technician === null ? (
-              <OpsLink className={textLinkLook({ tight: true })} to={clientPath(conversation.person.id, "visits")}>
-                {who}
-              </OpsLink>
-            ) : (
-              who
-            )}
-          </h3>
-          <StateLine conversation={asItStands} />
-        </div>
-        {mayAct && (
-          <CloseChat
-            conversationId={conversation.id}
-            suggested={closeReason}
-            pieceOf={pieceReport === null ? null : (conversation.person?.id ?? null)}
-            onThread={applied}
-          />
-        )}
-      </header>
+    <section className={styles.chat} aria-label={label}>
+      <Head
+        conversation={asItStands}
+        onBack={onBack}
+        close={
+          mayAct && (
+            <CloseChat
+              conversationId={conversation.id}
+              suggested={closeReason}
+              pieceOf={pieceReport === null ? null : (conversation.person?.id ?? null)}
+              onThread={applied}
+            />
+          )
+        }
+      />
       {items.length === 0 ? (
         <div className={styles.none}>
           <Note>{thread.empty}</Note>
         </div>
       ) : (
-        <Items items={items} them={themOf(conversation)} who={who} />
+        <ThreadItems items={items} them={themOf(conversation)} label={label} />
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      {mayAct && (
+      {mayAct && asItStands.never_wrote && <CallInstead conversation={asItStands} />}
+      {mayAct && !asItStands.never_wrote && (
         <Composer
           conversationId={conversation.id}
           client={{ name: conversation.person?.name ?? null, personId: conversation.person?.id ?? null }}

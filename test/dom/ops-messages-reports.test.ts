@@ -30,6 +30,7 @@ const TEAM = {
       on_shift_since: "2026-09-21T03:30:00.000Z",
       day_off: false,
       open_chats: 1,
+      alert_devices: 1,
     },
   ],
   me: "ravi@maneman.test",

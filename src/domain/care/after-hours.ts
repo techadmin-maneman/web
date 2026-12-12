@@ -44,7 +44,7 @@ async function answerWords(
   return renderMessage(TEMPLATE, [backWords(at, hours), timeWords(hours.answered_by)], wording?.text) ?? "";
 }
 
-/** Keeps an automatic message of ours in its chat, sent or failed with why; `menu` names one the chat does not quote. */
+/** Keeps an automatic message of ours in its chat, sent or failed with why; `menu` names it, where it is the menu's. */
 export async function keepAutoReply(
   db: D1Database,
   kept: {
@@ -53,16 +53,19 @@ export async function keepAutoReply(
     readonly result: SendResult;
     readonly at: Date;
     readonly menu?: NamedMessage;
+    /** The words on its buttons. */
+    readonly buttons?: readonly string[];
   },
 ): Promise<void> {
   const { conversationId, text, result } = kept;
+  const { buttons = [] } = kept;
   const sentAt = kept.at.toISOString();
   await db.batch([
     db
       .prepare(
         `INSERT INTO chat_messages (id, conversation_id, direction, author, text, provider_message_id, sent_at,
-           created_at, delivery, failure, menu)
-         VALUES (?1, ?2, 'out', ?3, ?4, ?5, ?6, ?6, ?7, ?8, ?9)`,
+           created_at, delivery, failure, menu, buttons)
+         VALUES (?1, ?2, 'out', ?3, ?4, ?5, ?6, ?6, ?7, ?8, ?9, ?10)`,
       )
       .bind(
         crypto.randomUUID(),
@@ -74,6 +77,7 @@ export async function keepAutoReply(
         result.ok ? "sent" : "failed",
         result.ok ? null : result.detail.slice(0, 200),
         kept.menu ?? null,
+        buttons.length === 0 ? null : JSON.stringify(buttons),
       ),
     db
       .prepare("UPDATE conversations SET last_message_at = MAX(last_message_at, ?2) WHERE id = ?1")

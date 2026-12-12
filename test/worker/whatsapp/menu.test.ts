@@ -468,7 +468,7 @@ describe("the WhatsApp menu in the Care inbox", () => {
   const opened = async () => {
     const { id } = (await chat()) ?? { id: "" };
     return (await request(ops, `/api/conversations/${id}`)).json<{
-      conversation: { asked_for_person: boolean; waiting_since: string | null; last_line: string | null };
+      conversation: { priority: string | null; waiting_since: string | null };
       items: Record<string, unknown>[];
     }>();
   };
@@ -476,7 +476,7 @@ describe("the WhatsApp menu in the Care inbox", () => {
     (
       await (
         await request(ops, "/api/conversations?view=all")
-      ).json<{ conversations: { asked_for_person: boolean; last_line: string | null }[] }>()
+      ).json<{ conversations: { priority: string | null; last_line: string | null }[] }>()
     ).conversations;
 
   it("shows what the menu sent and what they pressed, in order, and that they asked for a person", async () => {
@@ -485,7 +485,7 @@ describe("the WhatsApp menu in the Care inbox", () => {
     await presses("11:02", "menu_talk", "Talk to us");
     await writes("11:03", "Do you do grey hair too?");
     const { conversation, items } = await opened();
-    expect(items.map(({ kind, text, message, button }) => [kind, text ?? message ?? button])).toEqual([
+    expect(items.map(({ kind, message, button, text }) => [kind, message ?? button ?? text])).toEqual([
       ["in", "Hi"],
       ["auto", "language_buttons"],
       ["press", "english"],
@@ -494,22 +494,33 @@ describe("the WhatsApp menu in the Care inbox", () => {
       ["auto", "talk_to_us"],
       ["in", "Do you do grey hair too?"],
     ]);
-    expect(conversation.asked_for_person).toBe(true);
-    expect(await listed()).toMatchObject([{ asked_for_person: true, last_line: "Do you do grey hair too?" }]);
+    expect(conversation.priority).toBe("asked_for_person");
+    expect(await listed()).toMatchObject([{ priority: "asked_for_person", last_line: "Do you do grey hair too?" }]);
     await careReplies("11:10");
-    expect(await listed()).toMatchObject([{ asked_for_person: false, last_line: "Hello" }]);
+    expect(await listed()).toMatchObject([{ priority: null, last_line: "Hello" }]);
+  });
+
+  it("shows each of them in full, with its buttons", async () => {
+    await writes("11:00", "Hi");
+    await presses("11:01", "menu_english", "English");
+    const { items } = await opened();
+    const [, language, pressed, menu] = items;
+    expect(language?.buttons).toEqual(["English", "हिंदी"]);
+    expect(pressed).toMatchObject({ kind: "press", text: "English" });
+    expect(menu?.buttons).toEqual(["Book consultation", "See your new look", "Talk to us"]);
+    for (const ours of [language, menu]) expect(ours?.text).toEqual(expect.stringMatching(/\S/));
   });
 
   it("shows their words before any button as the chat's last line", async () => {
     await writes("11:00", "Hi");
     await presses("11:01", "menu_english", "English");
     await presses("11:02", "menu_book", "Book consultation");
-    expect(await listed()).toMatchObject([{ last_line: "Hi", asked_for_person: false }]);
+    expect(await listed()).toMatchObject([{ last_line: "Hi", priority: null }]);
   });
 
-  it("shows no words as the last line of a chat of buttons alone", async () => {
+  it("shows the last button pressed as the last line of a chat of buttons alone", async () => {
     await presses("11:00", "menu_talk", "Talk to us");
-    expect(await listed()).toMatchObject([{ last_line: null, asked_for_person: true }]);
+    expect(await listed()).toMatchObject([{ last_line: "Talk to us", priority: "asked_for_person" }]);
   });
 
   it("keeps nothing of what someone erased pressed, or the language they chose", async () => {

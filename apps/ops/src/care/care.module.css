@@ -12,18 +12,9 @@
 }
 
 /* Its notes level with the buttons beside them. */
-.tools > p,
-.alerts > p {
+.tools > p {
   align-self: center;
   margin: 0;
-}
-
-/* The lead alerts beside the shift switch (./PhoneAlerts.tsx): what was answered, where the button was. */
-.alerts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--sp-12) var(--sp-24);
 }
 
 .table {
@@ -229,6 +220,13 @@
   border: 0;
   background: transparent;
   resize: vertical;
+}
+
+/* Shorter on a phone, so more of the chat is read over it. */
+@media (max-width: 600px) {
+  .composeBox textarea {
+    height: 3.5rem;
+  }
 }
 
 /* A chat's foot (./Composer.tsx): quick replies, a chip each, running on to a second line rather than out of sight,

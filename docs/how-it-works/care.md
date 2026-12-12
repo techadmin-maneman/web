@@ -4,7 +4,7 @@ How a client's word reaches us and is answered. One central Care team answers ev
 
 ## The inbox
 
-Every number that writes to our WhatsApp number has one thread, matched to its client where we know the number (`src/domain/care/inbox.ts`). A client who writes again reopens their thread. A photo, a voice note or another file they send shows as a line saying it came, with its caption, and not the file itself (ADR 0381). A number we do not know is a stranger until Care link it to the client writing from another phone, or save them by the name they gave (`src/domain/care/strangers.ts`). A client's word from the app that something is wrong with their hair system or a visit lands in the same thread (`src/domain/care/app-reports.ts`).
+Every number that writes to our WhatsApp number, and every client we have written to, has one thread, matched to its client where we know the number (`src/domain/care/inbox.ts`). It holds every message in full, the automatic ones too, a login code only as having gone (`src/domain/care/chat-thread.ts`). A client who writes again reopens their thread. A photo, a voice note or another file they send shows as a line saying it came, with its caption, and not the file itself (ADR 0381). A number we do not know is a stranger until Care link it to the client writing from another phone, or save them by the name they gave (`src/domain/care/strangers.ts`). A client's word from the app that something is wrong with their hair system or a visit lands in the same thread (`src/domain/care/app-reports.ts`).
 
 Care answer in their own words, from our number, and every reply is kept in the thread whether it went or not; a note only staff see; a thread closed when it is done (`src/domain/care/replies.ts`). Saved answers fill in the client's name and next visit (`src/domain/care/quick-replies.ts`). A Care reply goes to whoever wrote; only one to a test record off the allowlist is kept unsent. The after-hours answer, being automatic, goes only where every automatic message may (`src/policy/staging-test-records.ts`).
 
@@ -12,7 +12,7 @@ Care answer in their own words, from our number, and every reply is kept in the 
 
 Each client has a named Care person, given at their first chat to the one with the fewest (`src/domain/care/care-people.ts`). Each member goes on and off shift, and a Customer Care manager sets days off and leave and moves every client of one member to another, on Care team beside Messages, also in Settings · Care; who covers whom follows from them, worked out as it is read (`src/domain/care/cover.ts`).
 
-The reply clock counts in Care's hours, set in Settings · Rules (`care_times`): a chat past its reply-by time becomes a task on the Tasks board (`src/domain/care/chat-tasks.ts`). A lead who wrote and waits on Care's first reply, once it has waited the alert minutes in Care hours, puts a banner on every screen of whoever is on Care shift and a push on their phones (`src/domain/leads/waiting-leads.ts`, `src/domain/leads/lead-alerts.ts`). A message outside Care's hours gets, once a night, a word on when Care are back (`src/domain/care/after-hours.ts`), unless the menu answers it. The Care numbers say whether the same-day promise held over a period (`src/domain/care/care-numbers.ts`).
+The reply clock counts in Care's hours, set in Settings · Rules (`care_times`): a chat past its reply-by time becomes a task on the Tasks board (`src/domain/care/chat-tasks.ts`). Every message that waits on us rings Care's phones once, and a priority one (they asked for a person, reported a problem, or have a visit today or tomorrow) every few minutes until it is answered, with a banner on every console page: those on shift first, then all of Care and the admins (`src/policy/message-alerts.ts`, `src/domain/care/message-alerts.ts`). A message outside Care's hours gets, once a night, a word on when Care are back (`src/domain/care/after-hours.ts`), unless the menu answers it. The Care numbers say whether the same-day promise held over a period (`src/domain/care/care-numbers.ts`).
 
 ## The WhatsApp menu
 
@@ -34,4 +34,5 @@ What ops still have to do is read from the queues themselves, never kept as a ta
 - [0132, the reply clock](../decisions/0132-the-reply-clock.md) and [0135, city matters](../decisions/0135-city-matters.md).
 - [0143, remedies](../decisions/0143-remedies.md).
 - [0375, the WhatsApp menu](../decisions/0375-the-whatsapp-menu.md).
+- [0388, every message in the chat, and its alert](../decisions/0388-every-message-in-the-chat.md).
 - [0092, task owners](../decisions/0092-task-owners.md), for whose each task is and which close.

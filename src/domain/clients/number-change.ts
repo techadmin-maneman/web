@@ -4,6 +4,7 @@
 import type { PlacesReached } from "../../policy/access.ts";
 import { DECISION_SHOWN_DAYS } from "../../policy/decision-reasons.ts";
 import { newLoginCode } from "../../policy/one-time-code.ts";
+import { chatsFollowNumber } from "../care/automatic-messages.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { verifyCode, type Verification } from "../sign-in/login.ts";
 import { createChallenge, type Challenge, type ChallengePurpose } from "../sign-in/one-time-codes.ts";
@@ -331,6 +332,7 @@ export async function decideNumberChange(
           "UPDATE number_change_requests SET replaced_mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?2) WHERE id = ?1",
         )
         .bind(change.id, change.personId),
+      ...chatsFollowNumber(db, change),
       db.prepare("UPDATE people SET mobile_e164 = ?2 WHERE id = ?1").bind(change.personId, change.newMobileE164),
       revokeOthersStatement(db, client, change.sessionId, options.now),
       decision,

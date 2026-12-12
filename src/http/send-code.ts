@@ -17,10 +17,14 @@
 // of our own scripts made, marked on the person (people.test_record), which is messaged only on the allowlist like
 // any other (src/policy/staging-test-records.ts). Production's allowlist is empty, and production marks no test
 // record, so neither changes anything there.
+//
+// A code that reached WhatsApp leaves a line in the client's chat that one went, never the code
+// (docs/decisions/0388-every-message-in-the-chat.md). A technician's leaves none.
 
 import type { Context } from "hono";
 import type { AppEnv } from "./context.ts";
 import type { LoginSettings } from "../config/settings.ts";
+import { keepLoginCode } from "../domain/care/automatic-messages.ts";
 import { alertCeilingReached, ceilingReached, withinCeiling, type Ceiling } from "../domain/platform/ceilings.ts";
 import { countOne, takeOne, type CountedAt } from "../domain/sign-in/rate-limit.ts";
 import { scrubString } from "../log.ts";
@@ -147,7 +151,8 @@ export async function sendCodeAfterResponse({
       log.info("login_code_not_sent", { channel, reason: "the day's codes are spent" });
       return;
     }
-    const failed = await sendOne(c, { channel, to: mobileE164, code });
+    const inChat = surface !== "tech";
+    const failed = await sendOne(c, { channel, to: mobileE164, code, inChat });
     if (failed === null) return;
     // A number not on WhatsApp, or the bridge down: the same code goes by SMS, where there is SMS.
     if (channel === "whatsapp" && deps.codes.smsAvailable) {
@@ -163,13 +168,23 @@ export async function sendCodeAfterResponse({
 /** Sends the code one way: null once it has gone, else what the provider said, as it is logged. */
 async function sendOne(
   c: Context<AppEnv>,
-  { channel, to, code, fallback = false }: { channel: CodeChannel; to: string; code: string; fallback?: boolean },
+  {
+    channel,
+    to,
+    code,
+    inChat = false,
+    fallback = false,
+  }: { channel: CodeChannel; to: string; code: string; inChat?: boolean; fallback?: boolean },
 ): Promise<string | null> {
   const { log, deps } = c.var;
   const result = await deps.codes.send(channel, to, code);
   if (result.ok) {
     log.info("login_code_sent", fallback ? { channel, fallback } : { channel });
     await deps.resolveAlert("login_codes_failing");
+    if (inChat && channel === "whatsapp") {
+      const { providerMessageId } = result;
+      await keepLoginCode(c.env.DB, { mobileE164: to, providerMessageId, at: deps.now() });
+    }
     return null;
   }
   const detail = scrubString(result.detail).slice(0, 200);

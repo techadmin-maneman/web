@@ -1,0 +1,109 @@
+// The chats of a view, a row each (docs/decisions/0388-every-message-in-the-chat.md): who, what was last said, and how
+// long it has waited on us. The priority ones come first, each with why beside the name, apart from the others.
+
+import { Badge } from "@maneman/ui/Badge";
+import { Initials } from "@maneman/ui/Initials";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
+import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
+import type { RuleTone } from "@maneman/ui/Table";
+import { rowId } from "@maneman/ui/target";
+import { apiNow } from "@maneman/web-kit/clock";
+import { indiaDate, minutesBetween, shortDate } from "@maneman/web-kit/dates";
+import { care as copy } from "../content/care.ts";
+import { today } from "../content/today.ts";
+import { messageKindName } from "../lib/message-kind.ts";
+import { phoneWords } from "../lib/phone.ts";
+import type { Conversation } from "./care-api.ts";
+import styles from "./messages-screen.module.css";
+
+/** Who the chat is with, as the list names them: the client, one of our technicians, or, not one we know, the number. */
+const nameOf = (conversation: Conversation): string =>
+  conversation.technician === null
+    ? (conversation.person?.name ?? phoneWords(conversation.mobile))
+    : copy.technicianName(conversation.technician.name);
+
+/** What was last said; where only we have written and the words were never kept, the message's name. */
+function lineOf({ last_line: line, last_message: kind }: Conversation): string {
+  return line ?? (kind === null ? copy.noLine : messageKindName(kind));
+}
+
+/** How long the chat has waited on us, "38 min"; one not waiting on us, the day it last moved. */
+function endOf(conversation: Conversation, now: string): string {
+  if (conversation.waiting_since === null) return shortDate(indiaDate(conversation.last_message_at));
+  return today.waited(minutesBetween(conversation.waiting_since, now));
+}
+
+/** Past the time our reply was due, in the error's red; waiting on us, in brass; else no rule. */
+function ruleOf(conversation: Conversation, now: string): RuleTone | undefined {
+  if (conversation.reply_by !== null && conversation.reply_by < now) return "error";
+  return conversation.waiting_since === null ? undefined : "attention";
+}
+
+interface RowProps {
+  readonly conversation: Conversation;
+  readonly open: boolean;
+  readonly onOpen: (conversation: Conversation) => void;
+}
+
+function ChatRow({ conversation, open, onOpen }: RowProps) {
+  const now = new Date(apiNow()).toISOString();
+  const name = nameOf(conversation);
+  const rule = ruleOf(conversation, now);
+  const { priority } = conversation;
+  return (
+    <ListRow
+      id={rowId("chat", conversation.id)}
+      mark={<Initials name={conversation.person === null && conversation.technician === null ? "#" : name} small />}
+      title={
+        priority === null ? (
+          name
+        ) : (
+          <span className={styles.named}>
+            <span>{name}</span> <Badge tone="error">{copy.why[priority]}</Badge>
+          </span>
+        )
+      }
+      meta={<span className={styles.said}>{lineOf(conversation)}</span>}
+      end={endOf(conversation, now)}
+      endTone={rule === "error" ? "error" : "muted"}
+      rule={rule}
+      current={open}
+      onClick={() => {
+        onOpen(conversation);
+      }}
+    />
+  );
+}
+
+export function ChatList(props: {
+  readonly conversations: readonly Conversation[];
+  /** The chat open beside the list. */
+  readonly openId: string | null;
+  /** Whether the view holds more than is shown: the others are then not counted. */
+  readonly more: boolean;
+  readonly onOpen: (conversation: Conversation) => void;
+}) {
+  const { conversations, openId, more, onOpen } = props;
+  const priority = conversations.filter((each) => each.priority !== null);
+  const others = conversations.filter((each) => each.priority === null);
+  const rows = (part: readonly Conversation[], label: string) => (
+    <ListRows label={label} inPanel>
+      {part.map((each) => (
+        <ChatRow key={each.id} conversation={each} open={each.id === openId} onOpen={onOpen} />
+      ))}
+    </ListRows>
+  );
+  if (priority.length === 0 || others.length === 0) return rows(conversations, copy.chats);
+  return (
+    <>
+      <div className={styles.part}>
+        <RowGroupTitle>{copy.part(copy.parts.priority, priority.length)}</RowGroupTitle>
+        {rows(priority, copy.parts.priority)}
+      </div>
+      <div className={styles.part}>
+        <RowGroupTitle>{more ? copy.parts.others : copy.part(copy.parts.others, others.length)}</RowGroupTitle>
+        {rows(others, copy.parts.others)}
+      </div>
+    </>
+  );
+}

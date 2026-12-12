@@ -49,9 +49,6 @@ const EVENING = new Date(NOW.getTime() + 6.5 * 60 * 60 * 1000);
 /** A visit 25 days ago, whose next service falls due within the reminder's week (ADR 0086), and an hour later. */
 const DUE_SOON = new Date(NOW.getTime() - 25 * DAY_MS).toISOString();
 
-/** A day before the runs measured. */
-const YESTERDAY = new Date(NOW.getTime() - DAY_MS).toISOString();
-
 const DUE_SOON_PLUS_HOUR = new Date(NOW.getTime() - 25 * DAY_MS + 60 * 60 * 1000).toISOString();
 
 /** Every tenth person was erased, everywhere, long ago. */
@@ -128,9 +125,6 @@ const HISTORY = [
    SELECT 'kd-' || i, 't-history', 'items', 'central', 'ops@maneman.in', '${AGO}', '' FROM n`,
   `INSERT INTO reschedule_requests (id, appointment_id, technician_id, reason, requested_at, settled_at)
    SELECT 'rr-' || i, 'a-' || i, 't-history', 'client_asked', '${AGO}', '${AGO}' FROM n`,
-  // Each person's chat, pushed to Care on shift yesterday, within the week the sweeper keeps
-  // (docs/decisions/0323-the-unanswered-lead-alert.md).
-  `INSERT INTO lead_alert_pushes (lead, pushed_at) SELECT 'cv-' || i || ':${YESTERDAY}', '${YESTERDAY}' FROM n`,
   // Each client's last visit, as a visit's write keeps it (src/domain/visits/visit-upkeep.ts).
   `INSERT OR REPLACE INTO last_visits (person_id, visit_id, visit_start, consulted_start)
    SELECT 'p-' || i, 'a-' || i, '${AGO}', NULL FROM n`,
@@ -214,6 +208,13 @@ const HISTORY = [
      '${AGO}', '${AGO}' FROM n`,
   `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at)
    SELECT 'cm-' || i, 'cv-' || i, 'in', 'client', 'Hello', '${AGO}', '${AGO}' FROM n`,
+  // Care on shift with a phone that rings, so the minute's look at the chats waiting on us is measured too.
+  `INSERT OR IGNORE INTO staff (email, active, added_by, added_at, on_shift_since)
+   SELECT 'care-0@maneman.in', 1, 'history', '${AGO}', '${AGO}' FROM n LIMIT 1`,
+  `INSERT OR IGNORE INTO staff_roles (email, role, geography, place, given_by, given_at)
+   SELECT 'care-0@maneman.in', 'care_agent', 'national', NULL, 'history', '${AGO}' FROM n LIMIT 1`,
+  `INSERT OR IGNORE INTO staff_push_subscriptions (endpoint, email, subscribed_at)
+   SELECT 'https://fcm.googleapis.com/fcm/send/care-0', 'care-0@maneman.in', '${AGO}' FROM n LIMIT 1`,
   `INSERT INTO city_matters (id, person_id, conversation_id, city, note, raised_by, raised_at)
    SELECT 'cmt-' || i, 'p-' || i, 'cv-' || i, 'Gurgaon', 'Needs a re-fit.', 'care@maneman.in', '${AGO}' FROM n`,
   `INSERT INTO technician_updates (id, appointment_id, technician_id, preset, minutes, written_at, created_at)

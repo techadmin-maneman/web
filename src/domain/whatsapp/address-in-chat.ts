@@ -9,6 +9,7 @@ import { DAY_MS } from "../../lib/durations.ts";
 import type { Logger } from "../../log.ts";
 import type { MessagingProvider } from "../../providers/messaging/index.ts";
 import { keepAutoReply } from "../care/after-hours.ts";
+import { buttonWords } from "../care/automatic-messages.ts";
 import { wroteSince } from "../care/chat-opened.ts";
 import { currentAddress } from "../clients/profile.ts";
 
@@ -38,7 +39,15 @@ export async function askForBuilding(
   if (address === null || address.pinned) return;
   const { text, find } = FORM_WORDS[chat.language].noPlace;
   const url = `${CLIENT_ORIGIN[environment]}/profile/address`;
-  const result = await messaging.buttons(chat.mobile_e164, { text, buttons: { kind: "link", title: find, url } });
+  const message = { text, buttons: { kind: "link", title: find, url } } as const;
+  const result = await messaging.buttons(chat.mobile_e164, message);
   if (!result.ok) log.warn("building_not_asked_for", { detail: result.detail });
-  await keepAutoReply(db, { conversationId: chat.id, text, result, at: now, menu: "building" });
+  await keepAutoReply(db, {
+    conversationId: chat.id,
+    text,
+    result,
+    at: now,
+    menu: "building",
+    buttons: buttonWords(message),
+  });
 }
