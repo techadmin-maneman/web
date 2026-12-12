@@ -5,7 +5,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { noticeOf } from "../../../../apps/ops/sw/notice.ts";
+import { noticeOf, pageOf } from "../../../../apps/ops/sw/notice.ts";
 import { PRIORITY_REASONS } from "../../../../src/policy/message-alerts.ts";
 
 const CHAT = "8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d8e";
@@ -47,6 +47,11 @@ describe("a push on the lock screen", () => {
       { chat: "../../clients", reason: null, waited: 1 },
     ])
       expect(noticeOf(said)).toEqual(unread);
+  });
+
+  it("opens its chat from a tap, and the chats from one the worker before this showed, which kept no page", () => {
+    expect(pageOf(pushed(null, 1))).toBe(OPENS.open);
+    expect(pageOf(null)).toBe("/messages");
   });
 });
 

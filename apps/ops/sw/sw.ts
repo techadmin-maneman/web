@@ -3,7 +3,7 @@
 // nothing and answers no request, so the console is read from the network as ever and nothing about a client reaches
 // the device's disk.
 
-import { noticeOf, type Notice } from "./notice.ts";
+import { noticeOf, pageOf, type Notice } from "./notice.ts";
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -57,5 +57,5 @@ async function openConsole(path: string): Promise<void> {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(openConsole((event.notification.data as { open: string }).open));
+  event.waitUntil(openConsole(pageOf(event.notification.data as Partial<Notice> | null)));
 });

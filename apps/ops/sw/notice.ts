@@ -56,3 +56,6 @@ export function noticeOf(said: unknown): Notice {
   const body = waited < 1 ? REASONS[reason] : `${REASONS[reason]} Waiting ${lasted(waited)}.`;
   return { title: "Priority message", body, ...at };
 }
+
+/** The page a tap opens; the chats, where the worker before this one showed the notification and kept none with it. */
+export const pageOf = (kept: Partial<Pick<Notice, "open">> | null): string => kept?.open ?? UNREAD.open;
