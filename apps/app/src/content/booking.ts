@@ -24,7 +24,7 @@ export const booking = {
     free: "Free",
     /** The consultation and fit in one visit, offered beside the consultation: the line the site's form says. */
     oneVisitLine: "Choose your hair patch and have it fitted there and then.",
-    /** A first fit's or a replacement's parts, beneath its price: "Hair system Rs. 25,000", "Service visit Rs. 1,200". */
+    /** A first fit's or a replacement's parts, beneath its price: "Hair patch Rs. 25,000", "Service visit Rs. 1,200". */
     hairSystemPart: (amount: string) => keptWhole(`Hair patch ${amount}`),
     serviceVisitPart: (amount: string) => keptWhole(`Service visit ${amount}`),
     continue: "Continue",
@@ -36,7 +36,7 @@ export const booking = {
   tier: {
     head: "Book your replacement",
     title: "Choose your next hair patch",
-    /** "Your Mane Man Active hair system is due on 6 Dec." */
+    /** "Your Mane Man Active hair patch is due on 6 Dec." */
     due: (worn: string, date: string) => keptWhole(`Your ${worn} hair patch is due on ${date}.`),
     /** Once its day has passed: a replacement may still be booked. */
     wasDue: (worn: string, date: string) => keptWhole(`Your ${worn} hair patch was due on ${date}.`),

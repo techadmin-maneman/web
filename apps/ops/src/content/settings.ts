@@ -9,8 +9,8 @@ import { tasks } from "./tasks.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { CONSUMABLE_BOUNDS } from "@rules/config/consumables.ts";
 
-/** A unit's noun for one of it: "1 visit", not "1 visits". */
-const ONE_OF = /\b(visits|days|hours|minutes|periods|cases|fits|systems|write-offs|metres|codes)\b/;
+/** A unit's noun in the plural, its end left out of the groups: one of it is "1 visit", "1 hair patch". */
+const PLURAL = /\b(visit|day|hour|minute|period|case|fit|write-off|metre|code|message|rating|time)s\b|\b(patch)es\b/;
 
 /**
  * A rule's figure as a row reads it: rupees as the house writes an amount, a share with its sign, hours that make
@@ -21,7 +21,7 @@ function figureWords(value: number, unit: string): string {
   if (unit === "per cent") return `${quantity(value)}%`;
   if (unit.startsWith("% ")) return `${quantity(value)}${unit}`;
   if (unit === "hours" && value > 24 && value % 24 === 0) return `${quantity(value / 24)} days`;
-  const noun = value === 1 ? unit.replace(ONE_OF, (word) => word.slice(0, -1)) : unit;
+  const noun = value === 1 ? unit.replace(PLURAL, "$1$2") : unit;
   return `${quantity(value)} ${noun}`;
 }
 

@@ -127,7 +127,7 @@ function needsOf(board: Tasks | null): Needs {
   return needs;
 }
 
-/** Their stage, and the package they are on beside it: "Active · Natural hair system". */
+/** Their stage, and the package they are on beside it: "Active · Natural hair patch". */
 const stageOf = (client: Listed["clients"][number]): string => dotted(clients.stages[client.stage], client.package);
 
 /** Their stage as a pill, and the package they are on beneath it. */

@@ -188,7 +188,7 @@ export const technicians = {
       }
       return [quantity(by), ...words, by === 1 ? sku : skus].join(" ");
     },
-    /** Hair systems short, together, as the redesign counts them: "1 hair system". Each is named in its row. */
+    /** Hair systems short, together, as the redesign counts them: "1 hair patch". Each is named in its row. */
     shortSystems: (count: number) => keptWhole(`${quantity(count)} ${count === 1 ? "hair patch" : "hair patches"}`),
     shortNotice: (items: readonly string[]) => keptWhole(`Short for the visits already allotted: ${items.join("; ")}.`),
     shortUnread: "Couldn’t read what the visits allotted need.",

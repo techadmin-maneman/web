@@ -17,7 +17,9 @@ import { GRIEVANCE_ANSWERED_WITHIN_DAYS } from "../../../../src/policy/grievance
 import { renderMessage } from "../../../../src/config/message-templates.ts";
 import { HOSTNAME } from "../../../../src/config/environments.ts";
 import { BOOKING_WINDOWS } from "../../../../src/config/scheduling.ts";
+import { DAY_OF_WEEK, HOUR_OF_DAY, MINUTE_OF_DAY } from "../../../../src/config/setting-units.ts";
 import { MOVE_REASONS } from "../../../../src/policy/dispatch.ts";
+import { boundsOf, isChoice, OPS_SETTINGS, type NumberSetting } from "../../../../src/policy/ops-settings.ts";
 import { VISIT_TYPES } from "../../../../src/config/visit-types.ts";
 import { DENSITIES } from "../../../../src/policy/hair-profile.ts";
 import { plain } from "../../front-ends/plain-text.ts";
@@ -141,6 +143,9 @@ describe("the console’s label maps", () => {
   });
 });
 
+/** Units read as a time or a day, "6 pm" and "Monday", never as a count. */
+const READ_AS_WORDS: ReadonlySet<string> = new Set([HOUR_OF_DAY, MINUTE_OF_DAY, DAY_OF_WEEK]);
+
 // A rule's figure reads as the house writes it: "500000 rupees", "720 hours" and "1 service visits" did not.
 describe("a rule's figure", () => {
   it.each([
@@ -150,9 +155,28 @@ describe("a rule's figure", () => {
     [20, "per cent", "20%"],
     [140, "% of the straight line", "140% of the straight line"],
     [1, "service visits", "1 service visit"],
+    [1, "hair patches", "1 hair patch"],
+    [2, "hair patches", "2 hair patches"],
+    [1, "times a day", "1 time a day"],
     [1000, "a day", "1,000 a day"],
   ])("writes %i %s as %s", (value, unit, written) => {
     expect(settings.rules.confirm.figure(value, unit)).toBe(written);
+  });
+
+  it("writes one of every unit a setting can be set to 1 in, in the singular", () => {
+    const numbers = OPS_SETTINGS.filter(
+      (setting): setting is (typeof OPS_SETTINGS)[number] & NumberSetting => !isChoice(setting),
+    );
+    const units = numbers
+      .flatMap((setting) => [
+        boundsOf(setting),
+        ...Object.keys(setting.bounds ?? {}).map((key) => boundsOf(setting, key)),
+      ])
+      .filter((bounds) => bounds.min <= 1 && bounds.max >= 1 && !READ_AS_WORDS.has(bounds.unit))
+      .map((bounds) => bounds.unit);
+    expect(units).toContain("hair patches");
+    const written = [...new Set(units)].map((unit) => settings.rules.confirm.figure(1, unit));
+    expect(written.filter((words) => /^1 (?:[a-z-]+ )*?[a-z-]+s\b/.test(words))).toEqual([]);
   });
 });
 

@@ -11830,7 +11830,7 @@ Request body:
     },
     "product": {
       "type": "string",
-      "description": "The hair system fitted: \"Mane Man Natural hair system\"."
+      "description": "The hair system fitted: \"Mane Man Natural hair patch\"."
     },
     "url": {
       "anyOf": [

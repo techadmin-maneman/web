@@ -639,7 +639,7 @@ export const clients = {
     columns: { sent: "Sent", for: "For", amount: "Amount", state: "Status" },
     none: "No payment links yet.",
     unsent: "Not sent",
-    /** "Natural hair system, visit of 25 Sep 2027". */
+    /** "Natural hair patch, visit of 25 Sep 2027". */
     what: (product: string, day: string | null) => keptWhole(day === null ? product : `${product}, visit of ${day}`),
     states: {
       making: "Creating…",

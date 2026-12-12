@@ -1704,7 +1704,7 @@ export const kit = localised({
   },
   returned: {
     title: "Return to ops",
-    /** "Old hair system, removed 7 Nov" */
+    /** "Old hair patch, removed 7 Nov" */
     line: (date: string) => `Old hair patch, removed ${date}`,
     handBack: (count: number) => `Hand back ${String(count)} ${count === 1 ? "hair patch" : "hair patches"}`,
   },

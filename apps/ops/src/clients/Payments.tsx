@@ -136,7 +136,7 @@ function PaymentTable({ payments }: { payments: readonly ClientPayment[] }) {
   );
 }
 
-/** "Natural hair system, visit of 25 Sep 2027". */
+/** "Natural hair patch, visit of 25 Sep 2027". */
 const linkWhatOf = (link: ClientPaymentLink): string =>
   linkCopy.what(link.product, link.visit_date === null ? null : plainDate(link.visit_date));
 

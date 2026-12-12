@@ -49,7 +49,7 @@ export const hairSystems = {
   everyAlone: (days: number) => capitalised(every(days)),
   /** Before the consultation, when no price is given. */
   ledeUnpriced: "Your technician recommends one at your consultation and quotes its price.",
-  /** A first fit's or a replacement's price in its parts: "Hair system Rs. 25,000 + service visit Rs. 1,200". */
+  /** A first fit's or a replacement's price in its parts: "Hair patch Rs. 25,000 + service visit Rs. 1,200". */
   parts: (hairSystem: string, serviceVisit: string) =>
     keptWhole(`Hair patch ${hairSystem} + service visit ${serviceVisit}`),
   /** Each hair system's three points, the range's facts: "Made for everyday wear", "Fine mono base", "Good hairline". */

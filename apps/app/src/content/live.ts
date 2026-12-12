@@ -29,7 +29,7 @@ export const live = {
   aboutToday: (what: string) => `About my ${what.toLowerCase()} today: `,
   waits: (until: string) => keptWhole(`They wait until ${until}. If nobody answers, the visit is marked missed.`),
   inProgress: "Visit in progress",
-  /** "Step 2 of 5: Hair system". */
+  /** "Step 2 of 5: Hair patch". */
   step: (index: number, of: number, name: string) => keptWhole(`Step ${String(index)} of ${String(of)}: ${name}`),
   steps: {
     before_photos: "Before photos",

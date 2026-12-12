@@ -79,7 +79,7 @@ function ConsumableRow({ consumable, onOpen }: { consumable: Consumable; onOpen:
 
 function ConsumableTable(props: {
   rows: readonly Consumable[];
-  /** The first column's name: "Consumable", "Hair system", "Tool". */
+  /** The first column's name: "Consumable", "Hair patch", "Tool". */
   first: string;
   none: string;
   onOpen: (code: string) => void;

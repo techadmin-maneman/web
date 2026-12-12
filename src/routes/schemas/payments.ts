@@ -11,7 +11,7 @@ export const OwedPaymentSchema = z
       .number()
       .int()
       .openapi({ description: "In paise, GST included, after any code: what the link asks for." }),
-    product: z.string().openapi({ description: 'The hair system fitted: "Mane Man Natural hair system".' }),
+    product: z.string().openapi({ description: 'The hair system fitted: "Mane Man Natural hair patch".' }),
     url: z.union([z.string(), z.null()]).openapi({
       description: "The payment link Razorpay texted the client; null until it has made one.",
     }),

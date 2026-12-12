@@ -21,7 +21,14 @@ const LEGAL = new Set(
 const HAIR_SYSTEM = /\bhair\s+systems?\b|हेयर\s*सिस्टम/i;
 
 /** What else a person reads: the console, the technician app, and the API's own words. */
-const STAFF_ROOTS = ["apps/ops/src", "apps/tech/src", "src/config"];
+const STAFF_ROOTS = ["apps/ops/src", "apps/tech/src", "src/config", "src/domain", "src/policy", "src/queues"];
+
+/** Whose prose only developers read: the API's descriptions, a comment within a query, the register of personal data. */
+const DEVELOPERS_READ = new Set([
+  "src/domain/field/job-event-bodies.ts",
+  "src/domain/ops/task-queues.ts",
+  "src/policy/personal-data.ts",
+]);
 
 /** Each word the client never reads, with the one they do. */
 const NOT_SAID: readonly { readonly word: RegExp; readonly say: string; readonly legalMay?: true }[] = [
@@ -81,7 +88,7 @@ describe("the client's words", () => {
 describe("the staff's words", () => {
   it("say hair patch, in the console, the technician app and what the API says", () => {
     const said = STAFF_ROOTS.flatMap(filesUnder)
-      .filter((path) => !path.endsWith("/api-schema.ts"))
+      .filter((path) => !path.endsWith("/api-schema.ts") && !DEVELOPERS_READ.has(path))
       .flatMap((path) => proseOf(path).map((each) => ({ ...each, path })))
       .filter((each) => HAIR_SYSTEM.test(each.text));
     expect(said.map((each) => `${each.path}:${String(each.line)} ${each.text.slice(0, 80)}`)).toEqual([]);
