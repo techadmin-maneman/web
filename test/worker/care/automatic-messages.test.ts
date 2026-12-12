@@ -283,6 +283,14 @@ describe("a change of number", () => {
     expect((await opened((await listed())[0]?.id ?? "")).map((item) => item.kind)).toEqual(["in", "auto"]);
   });
 
+  it("keeps the chat there that Care have linked to them, alone", async () => {
+    await writes("This is my new number", days(2), NEW_NUMBER);
+    await env.DB.prepare("UPDATE conversations SET person_id = 'p1'").run();
+    await sendResult("m1");
+    await confirmed();
+    expect(await listed()).toMatchObject([{ mobile: NEW_NUMBER, person: { id: "p1" }, state: "open" }]);
+  });
+
   it.each([
     ["by a record that gave the number up, longer ago than a number rests", "p2", NEW_NUMBER, 100],
     ["by another client, who has since left the number", "p3", "+919810000009", 2],
