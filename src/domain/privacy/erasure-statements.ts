@@ -129,10 +129,6 @@ function careRecords(db: D1Database, personId: string): D1PreparedStatement[] {
          WHERE conversation_id IN (SELECT id FROM conversations WHERE person_id = ?1)`,
       )
       .bind(personId),
-    // The same for what we sent them: that each went stays, and its words go.
-    db
-      .prepare("UPDATE outbound_messages SET text = NULL, buttons = NULL WHERE person_id = ?1 AND text IS NOT NULL")
-      .bind(personId),
     db
       .prepare(
         `UPDATE conversations SET mobile_e164 = ${goneNumberSql("erased")}, language = NULL, menu_sent = NULL,

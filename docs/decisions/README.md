@@ -809,4 +809,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0385](0385-the-questions-before-a-visit.md) | The questions before a visit | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |
 | [0386](0386-the-sites-header-menu-and-footer.md) | The site's header, menu and footer | 2026-12-08 | accepted, on the owner's approval of 8 December 2026, from drawings of each beside the ones it replaces |  |
 | [0387](0387-hair-patch.md) | "Hair patch", everywhere a person reads it | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
-| [0388](0388-every-message-in-the-chat.md) | Every message in the chat, and an alert for each that waits | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
+| [0388](0388-every-message-in-the-chat.md) | Every message in the chat, and an alert for each that waits | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |

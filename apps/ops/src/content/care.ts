@@ -310,7 +310,7 @@ export const care = {
     you: { on: (since: string) => keptWhole(`On shift since ${since}.`), off: "Off shift." },
     goOn: "Go on shift",
     goOff: "Go off shift",
-    /** The devices that ring for each member (ADR 0388). */
+    /** The devices that ring for each member. */
     alerts: {
       devices: (count: number) => keptWhole(count === 1 ? "On 1 device" : `On ${String(count)} devices`),
       off: "Off",

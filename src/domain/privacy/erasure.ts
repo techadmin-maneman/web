@@ -259,6 +259,10 @@ export async function erasePerson({
          WHERE person_id = ?1 AND state IN ('waiting', 'queued') RETURNING id`,
       )
       .bind(personId),
+    // That each message went stays, and its words go.
+    db
+      .prepare("UPDATE outbound_messages SET text = NULL, buttons = NULL WHERE person_id = ?1 AND text IS NOT NULL")
+      .bind(personId),
     ...letGoOfBookings(db, personId, at),
     ...(await personalDataStatements(db, personId, at)),
     // After the blanking, so a grievance the caller closes keeps the words it is closed with.

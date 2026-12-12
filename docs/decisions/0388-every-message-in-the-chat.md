@@ -1,7 +1,7 @@
 # 0388. Every message in the chat, and an alert for each that waits
 
-- Status: accepted, on the owner's approval of 14 December 2026
-- Date: 2026-12-14
+- Status: accepted, on the owner's approval of 13 December 2026
+- Date: 2026-12-13
 - Topic: Messages and the CRM
 - Supersedes [0323](0323-the-unanswered-lead-alert.md): every message that waits on us rings, not a new lead's alone
 - Amends [0129](0129-the-care-inbox.md): a client we have written to has a chat before they write, and our automatic

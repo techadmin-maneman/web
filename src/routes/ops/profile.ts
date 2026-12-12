@@ -16,6 +16,7 @@ import {
   deletionsWaiting,
   type ErasedContact,
 } from "../../domain/privacy/deletion.ts";
+import { chatsFollowNumber } from "../../domain/care/automatic-messages.ts";
 import { changesAwaitingOps, decideNumberChange, type NumberHolder } from "../../domain/clients/number-change.ts";
 import { NUMBER_CHANGE_WAITING_SINCE } from "../../domain/ops/task-queues.ts";
 import { queueContactSync } from "../../http/contact-sync.ts";
@@ -221,6 +222,7 @@ export function registerOpsProfile(app: App): void {
       staff: actorOf(c).id,
       reason,
       audit: decisionAudit(c, "number_change.decide", { kind: "number_change", id }, decision),
+      alongside: (change) => chatsFollowNumber(c.env.DB, change),
       now: c.var.deps.now(),
     });
     if (outcome === "not_waiting") return refuse(c, "not_found");
