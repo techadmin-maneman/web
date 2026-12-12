@@ -18,7 +18,7 @@ const ROHIT = {
   city: "Gurgaon",
   next_visit: "2027-09-25T05:00:00.000Z",
   under_way: false,
-  package: "Natural hair system",
+  package: "Natural hair patch",
   paid: 3540000,
 };
 const KABIR = {
@@ -59,7 +59,7 @@ test("lists every client beneath the search, narrowed to a view and the header's
   // Their stage, as a pill with their package beneath it, and what they have paid.
   const stage = list.getByRole("row").nth(1).getByRole("cell").nth(1);
   await expect(stage).toContainText(opsCopy.clients.stages.active);
-  await expect(stage).toContainText("Natural hair system");
+  await expect(stage).toContainText("Natural hair patch");
   await expect(list.getByRole("row").nth(1)).toContainText("Rs. 35,400");
   await expect(list.getByRole("row").nth(2).getByRole("cell").nth(1)).toContainText(opsCopy.clients.stages.consulted);
   // No city and no visit booked: each a gap, said aloud as None, never words of the list's own.

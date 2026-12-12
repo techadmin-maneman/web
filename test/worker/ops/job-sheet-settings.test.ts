@@ -140,13 +140,13 @@ describe("a checklist ops save", () => {
   it("keeps what the client reads apart from the technician's words, and nothing for an item only they need", async () => {
     const answer = await job.opsPost("/api/job-sheet/checklists/service", {
       items: [
-        { code: "piece_removed", label: "Piece removed", client: "Hair system removed" },
+        { code: "piece_removed", label: "Piece removed", client: "Hair patch removed" },
         { label: "Base checked against its label", client: null },
       ],
     });
 
     expect(serviceList(await answer.json<Sheet>())?.items).toEqual([
-      { code: "piece_removed", label: "Piece removed", client: "Hair system removed" },
+      { code: "piece_removed", label: "Piece removed", client: "Hair patch removed" },
       { code: "base_checked_against_its_label", label: "Base checked against its label", client: null },
     ]);
     const card = await (await job.get(`/api/tech/jobs/${JOB}`)).json<{ checklist: unknown }>();
@@ -179,7 +179,7 @@ describe("a checklist ops save", () => {
   });
 
   it("refuses words left to be written later, for the technician or the client", async () => {
-    const items = [{ label: "PLACEHOLDER Old hair system removed" }, { label: "Scalp cleaned", client: "TBD" }];
+    const items = [{ label: "PLACEHOLDER Old hair patch removed" }, { label: "Scalp cleaned", client: "TBD" }];
     const answer = await job.opsPost("/api/job-sheet/checklists/replacement", { items });
 
     expect(answer.status).toBe(400);
@@ -431,7 +431,7 @@ describe("the partial reasons ops save", () => {
     await closed("piece_not_ready");
     expect(await partialTask()).toMatchObject({
       person: { id: PERSON },
-      detail: "service Hair system not ready",
+      detail: "service Hair patch not ready",
     });
 
     await job.opsPost("/api/job-sheet/partial-reasons", { items: REASONS });

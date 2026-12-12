@@ -87,10 +87,10 @@ const LINK_COLUMNS = "id, amount, reference, sent_at, refused_at";
 /** The link's reference at Razorpay: its payment's, or the visit's ID on a link written before links had one. */
 const referenceOf = (link: LinkRow, visit: FittedVisit) => link.reference ?? visit.appointmentId;
 
-/** What the client reads they are paying for: "Mane Man Natural hair system". */
+/** What the client reads they are paying for: "Mane Man Natural hair patch". */
 export function hairSystemName(product: string | undefined): string {
-  if (product === undefined) return "Hair system";
-  return /hair system$/i.test(product) ? product : `${product} hair system`;
+  if (product === undefined) return "Hair patch";
+  return /hair patch$/i.test(product) ? product : `${product} hair patch`;
 }
 
 /** What the visit's link came to: the row, nothing to pay, no price in the book, or a code changing as it was made. */

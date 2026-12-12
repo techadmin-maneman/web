@@ -55,11 +55,11 @@ describe("a campaign link's landing", () => {
   it("sends the visitor to the range, or to the hair system it is for", async () => {
     const tags = "utm_source=meta&utm_medium=paid_social&utm_campaign=gurgaon-diwali";
     const range = await made(offer("range", null));
-    expect(await landingOf("o", range.slug)).toBe(`/hair-systems?${tags}&offer=${range.code}`);
+    expect(await landingOf("o", range.slug)).toBe(`/hair-patches?${tags}&offer=${range.code}`);
     for (const system of ["essential", "active", "natural", "celebrity"] as const) {
       const link = await made(offer(system, null));
       expect(link.landing).toBe(system);
-      expect(await landingOf("o", link.slug)).toBe(`/hair-systems/${system}?${tags}&offer=${link.code}`);
+      expect(await landingOf("o", link.slug)).toBe(`/hair-patches/${system}?${tags}&offer=${link.code}`);
     }
   });
 
@@ -79,7 +79,7 @@ describe("a campaign link's landing", () => {
 
     expect(await landingOf("s", book.slug)).toContain("&pincode=122002");
     expect(await landingOf("s", home.slug)).not.toContain("pincode");
-    expect(await landingOf("s", active.slug)).toMatch(/^\/hair-systems\/active\?(?!.*pincode)/);
+    expect(await landingOf("s", active.slug)).toMatch(/^\/hair-patches\/active\?(?!.*pincode)/);
   });
 
   it("sends a retired link's visitor to its page alone", async () => {

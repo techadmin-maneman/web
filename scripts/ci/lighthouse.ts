@@ -79,15 +79,15 @@ const PAGES: readonly { name: string; url: string; budget: Budget }[] = [
   // A city's page, where its search and its paid ads land: a 4G phone's largest paint within the site's budget
   // (docs/decisions/0326-one-page-per-city.md).
   { name: "gurgaon", url: `${SITE}/areas/gurgaon`, budget: SITE_BUDGET },
-  { name: "hair-systems", url: `${SITE}/hair-systems`, budget: SITE_BUDGET },
-  { name: "hair-system", url: `${SITE}/hair-systems/natural`, budget: SITE_BUDGET },
+  { name: "hair-patches", url: `${SITE}/hair-patches`, budget: SITE_BUDGET },
+  { name: "hair-patch", url: `${SITE}/hair-patches/natural`, budget: SITE_BUDGET },
   { name: "try", url: `${SITE}/try`, budget: SITE_BUDGET },
   { name: "book", url: `${SITE}/book`, budget: SITE_BUDGET },
   // Every invite is the same page (docs/decisions/0027-referral-landing.md); the local API does not know this
   // code, so the page shows its unknown-invite state.
   { name: "invite", url: `${SITE}/r/PREVIEW1`, budget: SITE_BUDGET },
   // The pages search engines are meant to find, and the one they are not.
-  { name: "guide", url: `${SITE}/guides/what-is-a-hair-system`, budget: SITE_BUDGET },
+  { name: "guide", url: `${SITE}/guides/what-is-a-hair-patch`, budget: SITE_BUDGET },
   { name: "areas", url: `${SITE}/areas`, budget: SITE_BUDGET },
   { name: "privacy", url: `${SITE}/privacy`, budget: SITE_BUDGET },
   // Lighthouse audits no page that answers 404, so the 404's own file, which answers 200.

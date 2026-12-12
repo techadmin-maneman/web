@@ -175,9 +175,9 @@ describe("the sitemap", () => {
 
   // Each guide is built as guides/<slug>.html, a folder down.
   it("lists a page a folder down by its address, as the guides are", () => {
-    expect(pagePath("guides/hair-system-or-transplant.html")).toBe("/guides/hair-system-or-transplant");
-    expect(sitemapFile(["/guides/hair-system-or-transplant"])).toContain(
-      "<loc>https://maneman.in/guides/hair-system-or-transplant</loc>",
+    expect(pagePath("guides/hair-patch-or-transplant.html")).toBe("/guides/hair-patch-or-transplant");
+    expect(sitemapFile(["/guides/hair-patch-or-transplant"])).toContain(
+      "<loc>https://maneman.in/guides/hair-patch-or-transplant</loc>",
     );
   });
 });

@@ -17,6 +17,19 @@ const LEGAL = new Set(
   ),
 );
 
+/** The product's name until docs/decisions/0387-hair-patch.md, in English and in Hindi. */
+const HAIR_SYSTEM = /\bhair\s+systems?\b|हेयर\s*सिस्टम/i;
+
+/** What else a person reads: the console, the technician app, and the API's own words. */
+const STAFF_ROOTS = ["apps/ops/src", "apps/tech/src", "src/config", "src/domain", "src/policy", "src/queues"];
+
+/** Whose prose only developers read: the API's descriptions, a comment within a query, the register of personal data. */
+const DEVELOPERS_READ = new Set([
+  "src/domain/field/job-event-bodies.ts",
+  "src/domain/ops/task-queues.ts",
+  "src/policy/personal-data.ts",
+]);
+
 /** Each word the client never reads, with the one they do. */
 const NOT_SAID: readonly { readonly word: RegExp; readonly say: string; readonly legalMay?: true }[] = [
   { word: /\bcredits?\b/i, say: "free service visit", legalMay: true },
@@ -26,6 +39,7 @@ const NOT_SAID: readonly { readonly word: RegExp; readonly say: string; readonly
   { word: /\bmonthly (service|visit)/i, say: "service visit, every month" },
   { word: /\bphotograph/i, say: "photo", legalMay: true },
   { word: /\bsimulation/i, say: "look", legalMay: true },
+  { word: HAIR_SYSTEM, say: "hair patch" },
 ];
 
 const noticeLines = new Set(NOTICES.flatMap((notice) => notice.text));
@@ -68,5 +82,16 @@ describe("the client's words", () => {
   it.each(NOT_SAID.map((rule) => [rule.say, rule] as const))("say %s", (_, rule) => {
     const said = prose.filter((each) => rule.word.test(each.text) && !(rule.legalMay === true && LEGAL.has(each.path)));
     expect(said.map((each) => `${each.path}:${String(each.line)} ${each.text.slice(0, 80)}`)).toEqual([]);
+  });
+});
+
+describe("the staff's words", () => {
+  it("say hair patch, in the console, the technician app and what the API says", () => {
+    const said = STAFF_ROOTS.flatMap(filesUnder)
+      .filter((path) => !path.endsWith("/api-schema.ts") && !DEVELOPERS_READ.has(path))
+      .flatMap((path) => proseOf(path).map((each) => ({ ...each, path })))
+      .filter((each) => HAIR_SYSTEM.test(each.text));
+    expect(said.map((each) => `${each.path}:${String(each.line)} ${each.text.slice(0, 80)}`)).toEqual([]);
+    expect(readFileSync("apps/tech/src/lang/app-hi.json", "utf8")).not.toMatch(HAIR_SYSTEM);
   });
 });

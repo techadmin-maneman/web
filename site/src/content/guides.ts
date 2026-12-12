@@ -34,9 +34,9 @@ export interface Guide {
 
 export const guidesPage = {
   title: "Guides",
-  pageTitle: "Hair system guides — Mane Man",
+  pageTitle: "Hair patch guides — Mane Man",
   description:
-    "Straight answers on hair systems: how they compare with a transplant, and how they’re fitted, cared for and priced.",
+    "Straight answers on hair patches: how they compare with a transplant, and how they’re fitted, cared for and priced.",
   lead: "Straight answers, before you book anything.",
   book: "Book a free consultation",
   /** Beneath each guide: the others, and the range, the try-on and the home page's questions. */
@@ -51,58 +51,58 @@ export const guidesPage = {
 
 export const guides: readonly Guide[] = [
   {
-    slug: "hair-system-or-transplant",
+    slug: "hair-patch-or-transplant",
     publish: true,
     published: "2026-10-11",
-    updated: "2026-10-13",
-    title: "Hair system or hair transplant",
-    searchTitle: "Hair system vs hair transplant — Mane Man",
-    description: "Hair system or transplant: what each involves, how soon you see a result, and who each suits.",
+    updated: "2026-12-13",
+    title: "Hair patch or hair transplant",
+    searchTitle: "Hair patch vs hair transplant — Mane Man",
+    description: "Hair patch or transplant: what each involves, how soon you see a result, and who each suits.",
     lead: "Two ways back to a full head of hair. Here’s how they differ.",
     sections: [
       {
         heading: "What each one is",
         paragraphs: [
           "A transplant moves hair you still have, usually from the back of your head, to where it has thinned. It is surgery, and the moved hair grows in over the months that follow.",
-          "A hair system is 100% real human hair on a fine base, shaped to your scalp and bonded over the area you’ve lost. Nothing is cut or moved, and you leave the visit with the look you chose.",
+          "A hair patch is 100% real human hair on a fine base, shaped to your scalp and bonded over the area you’ve lost. Nothing is cut or moved, and you leave the visit with the look you chose.",
         ],
       },
       {
         heading: "When you see it",
         paragraphs: [
           "A transplant takes months to show, and how full it ends up depends on how much hair you have to move.",
-          "A hair system shows the day it’s fitted, its density matched to the hair at your sides.",
+          "A hair patch shows the day it’s fitted, its density matched to the hair at your sides.",
         ],
       },
       {
         heading: "What it asks of you",
         paragraphs: [
           "A transplant asks for recovery time, and patience while the hair grows.",
-          "A hair system asks for a visit about once a month: your technician lifts it, cleans the base, bonds it again and keeps the cut sharp. The base wears in months, not years, and is renewed when it does.",
+          "A hair patch asks for a visit about once a month: your technician lifts it, cleans the base, bonds it again and keeps the cut sharp. The base wears in months, not years, and is renewed when it does.",
         ],
       },
       {
         heading: "Which suits you",
         paragraphs: [
-          "If there’s little hair left to move, or you’d rather avoid surgery, choose a hair system. If you have the hair to move and want no upkeep, a transplant may suit you better: ask a surgeon.",
-          "At the free consultation, your technician looks at your hair, tells you what a hair system will and won’t do, and quotes before anything is fitted.",
+          "If there’s little hair left to move, or you’d rather avoid surgery, choose a hair patch. If you have the hair to move and want no upkeep, a transplant may suit you better: ask a surgeon.",
+          "At the free consultation, your technician looks at your hair, tells you what a hair patch will and won’t do, and quotes before anything is fitted.",
         ],
       },
     ],
   },
   {
-    slug: "what-is-a-hair-system",
+    slug: "what-is-a-hair-patch",
     picture: {
       file: "guide-what-is-a-hair-system.jpg",
-      alt: "A hair system turned over: its fine base, lace at the front, the hair around it",
+      alt: "A hair patch turned over: its fine base, lace at the front, the hair around it",
     },
     publish: true,
     published: "2026-10-11",
-    updated: "2026-10-13",
-    title: "What a hair system is",
-    searchTitle: "What is a hair system? Non-surgical hair replacement",
+    updated: "2026-12-13",
+    title: "What a hair patch is",
+    searchTitle: "What is a hair patch? Non-surgical hair replacement",
     description:
-      "100% real human hair on a fine base, bonded to the skin. What a hair system is made of, and how it stays on for weeks.",
+      "100% real human hair on a fine base, bonded to the skin. What a hair patch is made of, and how it stays on for weeks.",
     lead: "100% real human hair, a fine base, and a hairline that passes a close look.",
     sections: [
       {
@@ -121,21 +121,21 @@ export const guides: readonly Guide[] = [
       {
         heading: "Why it isn’t a wig",
         paragraphs: [
-          "A wig covers the whole head, is held by tension or clips and comes off at night. A hair system covers only the area you’ve lost, is bonded to the skin, is cut into your own hair and stays on for weeks at a time. You shower, swim and sleep in it.",
+          "A wig covers the whole head, is held by tension or clips and comes off at night. A hair patch covers only the area you’ve lost, is bonded to the skin, is cut into your own hair and stays on for weeks at a time. You shower, swim and sleep in it.",
         ],
       },
     ],
   },
   {
-    slug: "hair-system-materials",
+    slug: "hair-patch-materials",
     picture: { file: "guide-materials.jpg", alt: "A mono base with a lace border, seen from the inside" },
     publish: true,
     published: "2026-10-19",
-    updated: "2026-12-07",
+    updated: "2026-12-13",
     title: "Materials and construction",
-    searchTitle: "Hair system bases: lace, mono, skin and silk — Mane Man",
-    description: "Lace, mono, skin and silk; knots, loops and density. What each hair system is made of, and why.",
-    lead: "What each hair system is made of, and what that means for how it looks, breathes and lasts.",
+    searchTitle: "Hair patch bases: lace, mono, skin and silk — Mane Man",
+    description: "Lace, mono, skin and silk; knots, loops and density. What each hair patch is made of, and why.",
+    lead: "What each hair patch is made of, and what that means for how it looks, breathes and lasts.",
     sections: [
       {
         heading: "The base: lace, mono, skin and silk",
@@ -161,16 +161,16 @@ export const guides: readonly Guide[] = [
       {
         heading: "The rim and the hairline",
         paragraphs: [
-          "The edges are where a hair system is held, and where it is seen.",
+          "The edges are where a hair patch is held, and where it is seen.",
           "Clear PU rim: a thin, transparent polyurethane edge. The tape grips it, never the mesh, and it disappears at the temples.",
           "NPU rim: polyurethane reinforced with mesh. Stronger and slightly thicker, so it is kept to the sides and back, where nobody looks.",
-          "Lace front: up to an inch of lace along the hairline, its knots bleached until they disappear. It is what lets a hairline pass a close look, and every hair system we fit has one.",
+          "Lace front: up to an inch of lace along the hairline, its knots bleached until they disappear. It is what lets a hairline pass a close look, and every hair patch we fit has one.",
         ],
       },
       {
         heading: "How much hair: density",
         paragraphs: [
-          "Density is how much hair is tied in, against a full natural head. More is not better: too much hair is what gives a hair system away. We match yours to the hair you still have at the sides, not the hair you had at twenty.",
+          "Density is how much hair is tied in, against a full natural head. More is not better: too much hair is what gives a hair patch away. We match yours to the hair you still have at the sides, not the hair you had at twenty.",
           "80%, light: the scalp shows at a parting. For men over sixty.",
           "100%, medium light: natural, without much volume. Most men’s choice, and ours over forty.",
           "120%, medium: visibly fuller, and holds a style. For younger men, and men whose own hair is thick.",
@@ -180,7 +180,7 @@ export const guides: readonly Guide[] = [
       {
         heading: "The hair",
         paragraphs: [
-          "100% real human hair: cut, washed and styled like your own. It does not grow, so the hair system is renewed when it wears.",
+          "100% real human hair: cut, washed and styled like your own. It does not grow, so the hair patch is renewed when it wears.",
           "Matched to you: colour and grey matched to your own hair in daylight, at the consultation.",
         ],
       },
@@ -190,24 +190,24 @@ export const guides: readonly Guide[] = [
           "Ultra-thin skin, 0.03\u00a0mm: the most invisible base made, and it lasts about a month.",
           "Full Swiss lace: the most fragile base there is, lasting one to two months.",
           "Lace with no rim: it must be glued along its whole edge every few weeks. A salon job, not a home service.",
-          "140% and denser, as standard: too much hair is what makes a hair system obvious.",
+          "140% and denser, as standard: too much hair is what makes a hair patch obvious.",
           "European hair: finer, dearer, and a poor match for Indian hair.",
         ],
       },
     ],
   },
   {
-    slug: "how-a-hair-system-is-fitted",
+    slug: "how-a-hair-patch-is-fitted",
     picture: {
       file: "guide-fitted.jpg",
-      alt: "A fitted hair system from the side, blended into the client’s own hair",
+      alt: "A fitted hair patch from the side, blended into the client’s own hair",
     },
     publish: true,
     published: "2026-10-11",
-    updated: "2026-10-13",
-    title: "How a hair system is fitted at home",
+    updated: "2026-12-13",
+    title: "How a hair patch is fitted at home",
     description:
-      "What happens when a technician fits a hair system at your home: the consultation, the colour match, the fit and the cut.",
+      "What happens when a technician fits a hair patch at your home: the consultation, the colour match, the fit and the cut.",
     lead: "Your technician comes to you. No one sees you walk in anywhere.",
     sections: [
       {
@@ -219,7 +219,7 @@ export const guides: readonly Guide[] = [
       {
         heading: "The fit",
         paragraphs: [
-          "At the same visit or a later one, as you prefer, the hair under the base is trimmed short, not shaved. The hair system is bonded to the skin, then cut into your own hair and styled. You see the result in the mirror before your technician leaves.",
+          "At the same visit or a later one, as you prefer, the hair under the base is trimmed short, not shaved. The hair patch is bonded to the skin, then cut into your own hair and styled. You see the result in the mirror before your technician leaves.",
         ],
       },
       {
@@ -231,14 +231,14 @@ export const guides: readonly Guide[] = [
     ],
   },
   {
-    slug: "looking-after-a-hair-system",
-    picture: { file: "guide-care.jpg", alt: "A hair system brushed gently with a wide paddle brush" },
+    slug: "looking-after-a-hair-patch",
+    picture: { file: "guide-care.jpg", alt: "A hair patch brushed gently with a wide paddle brush" },
     publish: true,
     published: "2026-10-11",
-    updated: "2026-10-13",
-    title: "Looking after a hair system",
-    searchTitle: "Hair system care: every day and at service visits — Mane Man",
-    description: "Daily care for a hair system, what to do after a swim, and what happens at a service visit.",
+    updated: "2026-12-13",
+    title: "Looking after a hair patch",
+    searchTitle: "Hair patch care: every day and at service visits — Mane Man",
+    description: "Daily care for a hair patch, what to do after a swim, and what happens at a service visit.",
     lead: "A few habits at home, and a visit about once a month.",
     sections: [
       {
@@ -251,27 +251,27 @@ export const guides: readonly Guide[] = [
       {
         heading: "The service visit",
         paragraphs: [
-          `About once a month, your technician comes back to lift the hair system, clean the base and your scalp, bond it again and refresh the cut. It takes ${visitLength.service}, and keeps it looking like the day it was fitted.`,
+          `About once a month, your technician comes back to lift the hair patch, clean the base and your scalp, bond it again and refresh the cut. It takes ${visitLength.service}, and keeps it looking like the day it was fitted.`,
         ],
       },
       {
         heading: "When it’s time for a new one",
         paragraphs: [
-          "The base wears before the hair does. When it does, your technician tells you, and your new hair system is matched to the last, so no one notices the change.",
+          "The base wears before the hair does. When it does, your technician tells you, and your new hair patch is matched to the last, so no one notices the change.",
         ],
       },
     ],
   },
   {
-    slug: "how-long-a-hair-system-lasts",
+    slug: "how-long-a-hair-patch-lasts",
     picture: { file: "guide-lasts.jpg", alt: "A thin skin base, the film that wears first" },
     publish: true,
     published: "2026-10-11",
-    updated: "2026-10-13",
-    title: "How long a hair system lasts",
-    searchTitle: "How long does a hair system last? — Mane Man",
+    updated: "2026-12-13",
+    title: "How long a hair patch lasts",
+    searchTitle: "How long does a hair patch last? — Mane Man",
     description:
-      "A hair system lasts months, not years. What decides how long yours lasts, and how to make it last longer.",
+      "A hair patch lasts months, not years. What decides how long yours lasts, and how to make it last longer.",
     lead: "Months, not years: the base wears before the hair does.",
     sections: [
       {
@@ -295,20 +295,20 @@ export const guides: readonly Guide[] = [
     ],
   },
   {
-    slug: "what-a-hair-system-costs",
+    slug: "what-a-hair-patch-costs",
     publish: true,
     published: "2026-10-11",
-    updated: "2026-10-13",
-    title: "What decides the cost of a hair system",
-    searchTitle: "Hair system cost: what decides the price — Mane Man",
+    updated: "2026-12-13",
+    title: "What decides the cost of a hair patch",
+    searchTitle: "Hair patch cost: what decides the price — Mane Man",
     description:
-      "What decides the price of a hair system, what you pay for and when, and why you hear the price before anything is fitted.",
+      "What decides the price of a hair patch, what you pay for and when, and why you hear the price before anything is fitted.",
     lead: "You hear the price at a free consultation, before anything is fitted or paid.",
     sections: [
       {
         heading: "What you pay for",
         paragraphs: [
-          "The hair system itself, and the visits: the first fit, then a service visit about once a month. No consultation fee, no deposit, no package.",
+          "The hair patch itself, and the visits: the first fit, then a service visit about once a month. No consultation fee, no deposit, no package.",
         ],
       },
       {
@@ -330,9 +330,9 @@ export const guides: readonly Guide[] = [
 /** The cities we come to, as the home page's questions name them; the served pincodes decide the streets. */
 export const areasPage = {
   publish: true,
-  pageTitle: "Hair systems at home: areas we cover — Mane Man",
+  pageTitle: "Hair patches at home: areas we cover — Mane Man",
   description:
-    "The cities where a Mane Man technician fits hair systems at home. Not served yet? Leave your number and we’ll tell you when we arrive.",
+    "The cities where a Mane Man technician fits hair patches at home. Not served yet? Leave your number and we’ll tell you when we arrive.",
   title: "Areas we cover",
   // As built, naming no city; the site's Worker writes in the cities ops serve (site/src/lib/cities.ts).
   lead: "Your technician comes to your home, wherever we serve.",
@@ -356,10 +356,10 @@ export const cityPage = {
   publish: true,
   pageTitle: "Non-surgical hair replacement in {city}, at home — Mane Man",
   /** The page's name in its breadcrumbs for search engines, and in the list of cities on /areas. */
-  title: "Hair systems in {city}",
+  title: "Hair patches in {city}",
   /** "{searchCity}" is the city plus its other name, as in "Gurgaon (Gurugram)". */
   description:
-    "Hair systems in 100% real human hair, fitted at your home in {searchCity} by a trained technician. No surgery, no salon. The consultation is free.",
+    "Hair patches in 100% real human hair, fitted at your home in {searchCity} by a trained technician. No surgery, no salon. The consultation is free.",
   /** Over the hero's footage, at its top left. */
   area: "{city} · home service",
   areas: "Areas we cover in {city}",

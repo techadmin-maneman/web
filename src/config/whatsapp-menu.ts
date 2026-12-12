@@ -60,7 +60,7 @@ interface MenuWords {
 
 export const MENU_WORDS: Readonly<Record<ChatLanguage, MenuWords>> = {
   en: {
-    menu: "Hair systems of 100% real human hair, fitted at home in Gurgaon.\n\nWhat would you like to do?",
+    menu: "Hair patches of 100% real human hair, fitted at home in Gurgaon.\n\nWhat would you like to do?",
     buttons: { book: "Book consultation", look: "See your new look", talk: "Talk to us" },
     book: "60 minutes at your home, completely free.",
     onComputer: "On a computer? {page}",
@@ -68,7 +68,7 @@ export const MENU_WORDS: Readonly<Record<ChatLanguage, MenuWords>> = {
     talk: "Ask away. Our team replies here, {hours}.",
   },
   hi: {
-    menu: "100% असली इंसानी बालों से बना हेयर सिस्टम, गुड़गांव में आपके घर पर फ़िट।\n\nआप क्या करना चाहेंगे?",
+    menu: "100% असली इंसानी बालों से बना हेयर पैच, गुड़गांव में आपके घर पर फ़िट।\n\nआप क्या करना चाहेंगे?",
     buttons: { book: "कंसल्टेशन बुक करें", look: "अपना नया लुक देखें", talk: "हमसे बात करें" },
     book: "आपके घर पर 60 मिनट, बिल्कुल मुफ़्त।",
     onComputer: "कंप्यूटर पर हैं? {page}",

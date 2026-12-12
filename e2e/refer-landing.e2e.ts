@@ -789,6 +789,28 @@ test("the form fits a 320 px screen", async ({ page }) => {
   expect((lastDay?.x ?? 0) + (lastDay?.width ?? 0)).toBeLessThanOrEqual(320);
 });
 
+// "free." stood alone under the title on a narrow phone.
+test("the title leaves no word on a line alone", async ({ page }) => {
+  await mockApi(page);
+  await visit(page, `/r/${CODE}`);
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText(referralCopy.referral.arrival.title);
+  for (const width of [320, 340, 360, 375, 390, 412, 430, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const wordsOnLine = await title.evaluate((heading) => {
+      const words = heading.firstChild as Text;
+      const range = document.createRange();
+      const tops = [...words.data.matchAll(/\S+/g)].map(({ index }) => {
+        range.setStart(words, index);
+        range.setEnd(words, index + 1);
+        return Math.round(range.getBoundingClientRect().top);
+      });
+      return tops.map((top) => tops.filter((other) => other === top).length);
+    });
+    expect(Math.min(...wordsOnLine), `at ${String(width)} px`).toBeGreaterThan(1);
+  }
+});
+
 // A partner's code (docs/decisions/0123-partner-referral-channels.md): the page names the partner, and offers the
 // friend the partner's own visits, never the reward clients' invites give.
 test("names a partner whose code it is, and offers the partner’s own visits to the friend", async ({ page }) => {

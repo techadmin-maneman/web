@@ -91,7 +91,7 @@ test("a lead compares the four with no price, quoted at the consultation, each w
   };
   assertInContract("client", "GET", "/api/packages", 200, ranged);
   await page.route("**/api/packages", (route) => route.fulfill({ json: ranged }));
-  await page.goto("/hair-systems");
+  await page.goto("/hair-patches");
   await expect(page.getByText(`${copy.lede} ${copy.ledeUnpriced}`, { exact: true })).toBeVisible();
   await expect(page.getByText(/Rs\./)).toHaveCount(0);
   await expect(page.getByText(appCopy.pricesIncludeGst)).toHaveCount(0);
@@ -120,7 +120,7 @@ test("Your hair system gives its service visit's price", async ({ page }) => {
   assertInContract("client", "GET", "/api/me", 200, body);
   await page.unroute("**/api/me");
   await page.route("**/api/me", (route) => route.fulfill({ json: body }));
-  await page.goto("/hair-system");
+  await page.goto("/hair-patch");
   await expect(page.getByText(appCopy.hairSystems.perVisit(rupees(236_000)), { exact: true })).toBeVisible();
 });
 
@@ -153,4 +153,46 @@ test("the bell counts the alerts unread, and the inbox opens what each is about,
   await today.getByRole("link").first().click();
   await expect(page).toHaveURL(new RegExp(`/visits/${next}$`));
   await expectUsage(usage, ["alert_opened"]);
+});
+
+// "Caring for your hair patch" filled its line on a narrow phone, and its mark stood alone on the next.
+test("keeps an unread alert's mark beside its title's last word, at any width", async ({ page }) => {
+  await wearing(page);
+  const kinds = ["recall_notice", "fit_aftercare", "first_check_in"] as const;
+  const alerts = kinds.map((kind) => ({
+    id: kind,
+    kind,
+    visit_id: null,
+    update: null,
+    at: new Date().toISOString(),
+    read: false,
+  }));
+  await page.route("**/api/me/alerts", (route) => route.fulfill({ json: { alerts, push_key: null } }));
+  await page.route("**/api/me/alerts/read", (route) => route.fulfill({ status: 204 }));
+  await page.getByRole("link", { name: appCopy.shell.alerts(1) }).click();
+  const today = page.getByRole("region", { name: appCopy.alerts.today });
+  await expect(today.getByRole("listitem")).toHaveCount(kinds.length);
+
+  for (let width = 200; width <= 420; width += 4) {
+    await page.setViewportSize({ width, height: 844 });
+    const alone = await today.getByText(appCopy.alerts.unread).evaluateAll((hidden) =>
+      hidden.flatMap((words) => {
+        const mark = words.parentElement?.getBoundingClientRect();
+        const title = words.closest("li")?.querySelector("a span span") ?? null;
+        if (mark === undefined || title === null) return ["not drawn"];
+        const texts = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+        const beside = [];
+        while (texts.nextNode() !== null) {
+          if (words.contains(texts.currentNode)) continue;
+          const range = document.createRange();
+          range.selectNodeContents(texts.currentNode);
+          beside.push(
+            ...[...range.getClientRects()].filter((line) => line.top < mark.bottom && line.bottom > mark.top),
+          );
+        }
+        return beside.length === 0 ? [title.textContent] : [];
+      }),
+    );
+    expect(alone, `at ${String(width)} px`).toEqual([]);
+  }
 });

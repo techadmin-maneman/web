@@ -14,7 +14,7 @@ export const header = {
   /** What a screen reader calls the header's links. */
   navLabel: "Main",
   /** A laptop's panel of the four, and a phone's menu's way to them all. */
-  systems: "Hair systems",
+  systems: "Hair patches",
   nav: [
     { label: "What it is", href: "/#what" },
     { label: "Try-on", href: "/try" },
@@ -100,7 +100,7 @@ export const hero = {
     "Be the Main Man, again!",
   ],
   title: "A full head of hair, matched to your own.",
-  body: "Your technician comes when it suits you, matches a hair system to your hair and fits it.",
+  body: "Your technician comes when it suits you, matches a hair patch to your hair and fits it.",
   tryOn: "See your new look",
   book: "Book a free consultation",
   // The footage and the opening line loop, so both can be stopped (WCAG 2.2.2).
@@ -172,9 +172,9 @@ export const norwood = {
 export type ComparisonCell = string | boolean;
 
 export const comparison = {
-  title: "Why choose a hair system",
-  intro: "How a hair system compares.",
-  columns: ["Transplant", "Medication", "Hair system"],
+  title: "Why choose a hair patch",
+  intro: "How a hair patch compares.",
+  columns: ["Transplant", "Medication", "Hair patch"],
   yes: "Yes",
   no: "No",
   rows: [
@@ -227,7 +227,7 @@ export const howItWorks = {
     {
       number: "01",
       title: "Consultation at home",
-      body: "Your scalp measured, your colour matched in daylight, and your hair system chosen with you. Then see how one looks on you, for real.",
+      body: "Your scalp measured, your colour matched in daylight, and your hair patch chosen with you. Then see how one looks on you, for real.",
       meta: `${capitalised(visitLength.consultation)} · free`,
     },
     {
@@ -257,7 +257,7 @@ const rangeCells = (fact: keyof RangeFacts): [string, string, string, string] =>
  */
 export const range = {
   title: "The range",
-  intro: "Four hair systems, every one 100% real human hair. Your technician helps you choose.",
+  intro: "Four hair patches, every one 100% real human hair. Your technician helps you choose.",
   /** To the table of these rows, on the range's own page. */
   more: "See them side by side",
   rows: [
@@ -281,15 +281,15 @@ export const faq = {
   items: [
     {
       q: "Will anyone be able to tell?",
-      a: "Not at conversational distance: every hair system we fit has a lace front that melts into the skin. Under a shower, or with a hand run back through the hair, someone could tell.",
+      a: "Not at conversational distance: every hair patch we fit has a lace front that melts into the skin. Under a shower, or with a hand run back through the hair, someone could tell.",
     },
     {
-      q: "How long does a hair system last?",
+      q: "How long does a hair patch last?",
       a: "Months, not years: the base wears out before the hair does. Your technician tells you what to expect from yours. A service visit every two to four weeks keeps it at its best.",
     },
     {
       q: "What happens at a service visit?",
-      a: `The technician lifts the hair system, cleans the adhesive off the base and your scalp, checks the knots, re-bonds it and trims the hair to match your own growth. About ${visitLength.service}, at your home.`,
+      a: `The technician lifts the hair patch, cleans the adhesive off the base and your scalp, checks the knots, re-bonds it and trims the hair to match your own growth. About ${visitLength.service}, at your home.`,
     },
     {
       q: "Can I swim, shower and exercise with it?",
@@ -316,7 +316,7 @@ export const faq = {
     },
     {
       q: "What does it cost?",
-      a: "It depends on the hair system you choose. Your technician quotes it at the free consultation, before anything is fitted. No deposit, no package.",
+      a: "It depends on the hair patch you choose. Your technician quotes it at the free consultation, before anything is fitted. No deposit, no package.",
     },
     {
       q: "Is this the same thing as a wig?",

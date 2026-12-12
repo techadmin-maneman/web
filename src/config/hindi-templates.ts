@@ -9,8 +9,8 @@ export const HINDI_TEXTS: Partial<Record<TemplateName, string>> = {
   tryon_result_v1: "नमस्ते {{1}}, यह रहा आपका नया लुक।\nयह एक चित्रण है। असली लुक मुफ़्त कंसल्टेशन में देखें।",
   consultation_booked_v1:
     "नमस्ते {{1}}, आपकी बुकिंग हो गई।\nआपका मुफ़्त कंसल्टेशन {{3}}, {{4}} बजे के बीच, आपके घर पर है। बदलने के लिए Mane Man ऐप खोलें।",
-  one_visit_booked_v2:
-    "नमस्ते {{1}}, आपकी बुकिंग हो गई।\nआपका कंसल्टेशन और फ़िट {{3}}, {{4}} बजे के बीच, आपके घर पर है। टेक्नीशियन के साथ अपना हेयर सिस्टम चुनें, फिर फ़िट से पहले Mane Man ऐप में मंज़ूरी दें और पेमेंट करें।",
+  one_visit_booked_v4:
+    "नमस्ते {{1}}, आपकी बुकिंग हो गई।\nआपका कंसल्टेशन और फ़िट {{3}}, {{4}} बजे के बीच, आपके घर पर है। टेक्नीशियन के साथ अपना हेयर पैच चुनें, फिर फ़िट से पहले Mane Man ऐप में मंज़ूरी दें और पेमेंट करें।",
   consultation_exists_v2:
     "नमस्ते {{1}}, आपकी बुकिंग पहले से है, इसलिए दोबारा बुक नहीं किया।\n{{3}} को {{4}} बजे के बीच आपका {{2}} है। देखने या बदलने के लिए Mane Man ऐप खोलें।",
   consultation_soon_v1:
@@ -64,7 +64,7 @@ export const HINDI_BUTTONS = {
 export const HINDI_APPROVED: ReadonlySet<TemplateName> = new Set<TemplateName>([
   "tryon_result_v1",
   "consultation_booked_v1",
-  "one_visit_booked_v2",
+  "one_visit_booked_v4",
   "consultation_exists_v2",
   "consultation_soon_v1",
   "visit_reminder_v1",

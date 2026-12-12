@@ -68,9 +68,9 @@ test("Visits lists what is coming and what is done, and a past visit opens with 
   await expect(page.getByText("85 minutes")).toBeVisible();
   // The visit's "What was done": the checklist the technician ticked, from their phone.
   await expect(page.getByRole("region", { name: appCopy.visits.detail.done }).getByRole("listitem")).toHaveText([
-    "Hair system removed",
+    "Hair patch removed",
     "Scalp cleaned",
-    "Hair system cleaned",
+    "Hair patch cleaned",
   ]);
   // The row shows the thumbnail the technician's phone made, not the whole photograph (ADR 0093).
   const front = page.getByRole("button", { name: `Front, after the visit, ${fullDate(client.service.date)}` });
@@ -194,7 +194,7 @@ test("Home keeps a visit done but not yet closed, and shows the credit tile and 
   await expect(page.getByText(`Your replacement is due in ${month}.`)).toBeVisible();
   // The API prompts the replacement only once its month may be booked, so the prompt always offers it, beside the
   // app's own page on what a replacement involves.
-  await expect(page.getByRole("link", { name: appCopy.home.prompt.involves })).toHaveAttribute("href", "/hair-system");
+  await expect(page.getByRole("link", { name: appCopy.home.prompt.involves })).toHaveAttribute("href", "/hair-patch");
   await expect(page.getByRole("button", { name: appCopy.home.prompt.bookReplacement })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 

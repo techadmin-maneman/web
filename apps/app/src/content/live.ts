@@ -29,14 +29,14 @@ export const live = {
   aboutToday: (what: string) => `About my ${what.toLowerCase()} today: `,
   waits: (until: string) => keptWhole(`They wait until ${until}. If nobody answers, the visit is marked missed.`),
   inProgress: "Visit in progress",
-  /** "Step 2 of 5: Hair system". */
+  /** "Step 2 of 5: Hair patch". */
   step: (index: number, of: number, name: string) => keptWhole(`Step ${String(index)} of ${String(of)}: ${name}`),
   steps: {
     before_photos: "Before photos",
     service: "Service",
     scalp: "Scalp and hairline",
     hair_profile: "Hair profile",
-    hair_system: "Hair system",
+    hair_system: "Hair patch",
     fitting: "Fitting",
     after_photos: "After photos",
     sign_off: "Your sign-off",
@@ -59,7 +59,7 @@ export const live = {
    * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
    */
   fitApproval: {
-    title: "Your hair system",
+    title: "Your hair patch",
     /** "Mane Man Natural, chosen with Imran". */
     line: (product: string, technician: string) => keptWhole(`${product}, chosen with ${technician}`),
     /** "Approve and pay Rs. 26,200". */

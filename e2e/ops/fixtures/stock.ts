@@ -139,7 +139,7 @@ export const JOB_SHEET = {
       visit_type: "service",
       ...checklist(
         [
-          ["piece_removed", "Piece removed", "Hair system removed"],
+          ["piece_removed", "Piece removed", "Hair patch removed"],
           ["scalp_cleaned", "Scalp cleaned"],
           ["piece_refitted", "Piece refitted", "Refitted"],
         ],

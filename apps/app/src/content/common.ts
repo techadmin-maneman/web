@@ -33,8 +33,8 @@ export const titles = {
   privacy: "Privacy",
   account: "Account",
   alerts: "Notifications",
-  hairSystem: "Your hair system",
-  hairSystems: "The four hair systems",
+  hairSystem: "Your hair patch",
+  hairSystems: "The four hair patches",
   questions: "A few questions",
 } as const;
 
@@ -237,7 +237,7 @@ export const states = {
 export const missing = {
   pickDate: "Pick a date first.",
   pickVisit: "Choose a visit first.",
-  pickHairSystem: "Choose your hair system first.",
+  pickHairSystem: "Choose your hair patch first.",
   pickTime: "Pick a start time first.",
   agreeTerms: "Tick the box to agree to the terms first.",
   disputeWhy: "Say why the charge is wrong first.",

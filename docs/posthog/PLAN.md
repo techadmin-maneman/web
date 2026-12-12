@@ -685,7 +685,7 @@ Watched the hero film, Started a try-on, Uploaded a photo (`try_on_gate_shown`),
 (`try_on_claimed`), Made a try-on look, Try-on failed, Gave name and number (`generate_lead` page book), Entered a
 pincode (`booking_step` form served true), Area not served (served false), Picked a consultation time (`booking_step`
 address), Booked a consultation, Joined the waitlist, Tapped WhatsApp, Tapped call. App pageviews: Opened the app (any),
-Opened a visit `^/visits/:id$`, Compared hair systems, Opened photos, Opened rewards; app events: the eleven in
+Opened a visit `^/visits/:id$`, Compared hair patches, Opened photos, Opened rewards; app events: the eleven in
 `AppUsageEvent`. Server: the nine in `SERVER_USAGE_EVENTS`, plus "Paid by link" (`first_fit_paid` or `service_paid`
 with `by_link` true).
 

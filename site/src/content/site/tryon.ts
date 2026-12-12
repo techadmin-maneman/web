@@ -113,7 +113,7 @@ export const tryOn = {
     // Production's RESULT_RETENTION_DAYS, as the privacy notice gives it.
     privacy: "We delete it after 14\u00a0days.",
     disclaimer:
-      "An illustration, not a photo of a result. Your hair system is matched to your own hair colour, density and growth pattern.",
+      "An illustration, not a photo of a result. Your hair patch is matched to your own hair colour, density and growth pattern.",
     book: "Book a free consultation",
     home: "Back to the site",
     /** A visitor who has had their look, back again, whose number the page does not know. */

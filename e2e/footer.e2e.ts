@@ -72,7 +72,7 @@ test("folds its groups on a phone, each opening beneath its name, and sets them 
   await expect(groups.getByRole("link")).toHaveCount(0);
   await folds.first().focus();
   await page.keyboard.press("Enter");
-  await expect(groups.getByRole("link").first()).toHaveAttribute("href", "/hair-systems/essential");
+  await expect(groups.getByRole("link").first()).toHaveAttribute("href", "/hair-patches/essential");
   await page.keyboard.press("Tab");
   await expect(groups.getByRole("link").first()).toBeFocused();
   await folds.first().click();

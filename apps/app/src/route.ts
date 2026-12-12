@@ -9,8 +9,8 @@
 //   /rewards                   free service visits and the invite; /rewards/invited, who has been invited
 //   /profile                   the profile; its pages /profile/payments (and /:id), /address, /privacy, /account
 //   /alerts                    the alerts inbox, under the bell
-//   /hair-system               the hair system worn, and every one before it
-//   /hair-systems              the four hair systems compared
+//   /hair-patch                the hair system worn, and every one before it
+//   /hair-patches              the four hair systems compared
 //   /questions                 the questions before a visit
 //
 // The paths the five tabs had before keep working, so a link in a message already sent still opens: each is redirected
@@ -60,8 +60,8 @@ const PATHS: ReadonlyMap<string, Route> = new Map<string, Route>([
   ["/profile/privacy", { page: "privacy" }],
   ["/profile/account", { page: "account" }],
   ["/alerts", { page: "alerts" }],
-  ["/hair-system", { page: "hairSystem" }],
-  ["/hair-systems", { page: "hairSystems" }],
+  ["/hair-patch", { page: "hairSystem" }],
+  ["/hair-patches", { page: "hairSystems" }],
   ["/questions", { page: "questions" }],
 ]);
 
@@ -70,7 +70,9 @@ const MOVED: ReadonlyMap<string, string> = new Map([
   ["/payments", "/profile/payments"],
   ["/refer", "/rewards"],
   ["/refer/fitted", "/rewards/invited"],
-  ["/replacement", "/hair-system"],
+  ["/replacement", "/hair-patch"],
+  ["/hair-system", "/hair-patch"],
+  ["/hair-systems", "/hair-patches"],
   ["/photos/compare", "/photos"],
 ]);
 
@@ -133,7 +135,7 @@ const BACK: ReadonlyMap<Route["page"], string> = new Map<Route["page"], string>(
   ["address", "/profile"],
   ["privacy", "/profile"],
   ["account", "/profile"],
-  ["hairSystems", "/hair-system"],
+  ["hairSystems", "/hair-patch"],
 ]);
 
 export const backOf = (route: Route): string => BACK.get(route.page) ?? "/";

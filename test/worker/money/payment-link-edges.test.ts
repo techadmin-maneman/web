@@ -69,9 +69,9 @@ async function link(state: { refusedAt?: string; sentAt?: string; razorpayLinkId
 
 describe("the hair system a link names", () => {
   it("is a hair system when the product has no name, and is not named twice", () => {
-    expect(hairSystemName(undefined)).toBe("Hair system");
-    expect(hairSystemName("Mane Man Natural hair system")).toBe("Mane Man Natural hair system");
-    expect(hairSystemName("Mane Man Natural")).toBe("Mane Man Natural hair system");
+    expect(hairSystemName(undefined)).toBe("Hair patch");
+    expect(hairSystemName("Mane Man Natural hair patch")).toBe("Mane Man Natural hair patch");
+    expect(hairSystemName("Mane Man Natural")).toBe("Mane Man Natural hair patch");
   });
 });
 
@@ -174,7 +174,7 @@ describe("the receipt for a paid link", () => {
 
     expect(await composeLinkPaid(env.DB, VISIT, PERSON)).toMatchObject({
       template: "link_paid_v1",
-      params: ["Rohit", "hair system", "", "", "", "Rs. 30,000", "MM-2026-0001"],
+      params: ["Rohit", "hair patch", "", "", "", "Rs. 30,000", "MM-2026-0001"],
     });
   });
 });

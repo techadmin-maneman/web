@@ -420,7 +420,7 @@ test("a step the API refused can be corrected where it stands in the queue, not 
   ]);
 
   await page.goto("/waiting");
-  await expect(page.getByText("The hair system’s label wasn’t accepted.")).toBeVisible();
+  await expect(page.getByText("The hair patch’s label wasn’t accepted.")).toBeVisible();
   await page.getByRole("button", { name: techCopy.queue.correct }).click();
 
   // The step opens as it was sent, so only the label is typed again.
@@ -515,7 +515,7 @@ test("guides each task with its words, what to watch for, and the client's alert
   await page.goto(`/jobs/${JOB_ID}/checklist`);
 
   await expect(page.getByText(techCopy.visit.task(1, 3))).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Remove the hair system" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Remove the hair patch" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Spray solvent along the front edge." })).toBeVisible();
   await expect(page.getByText(techCopy.visit.watchFor)).toBeVisible();
   await expect(page.getByText("Allergic to latex.")).toBeVisible();

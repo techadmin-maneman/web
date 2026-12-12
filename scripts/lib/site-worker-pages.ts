@@ -14,6 +14,9 @@ export const SITE_WORKER_PAGES = [
   // Where Gurgaon's paid ads first landed, sent on to the city's page (docs/decisions/0326-one-page-per-city.md).
   "/gurgaon",
   "/gurgaon/",
+  "/hair-patches",
+  "/hair-patches/*",
+  // Where the hair patches' pages were, sent on (docs/decisions/0387-hair-patch.md).
   "/hair-systems",
   "/hair-systems/*",
   "/privacy",

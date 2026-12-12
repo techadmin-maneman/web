@@ -70,7 +70,7 @@ export function HairSystemsScreen() {
   const { me } = useSession();
   const [loaded, retry] = useLoad(api.packages);
   return (
-    <Shell header={{ kind: "back", title: titles.hairSystems, to: "/hair-system", label: profile.back }} tab={null}>
+    <Shell header={{ kind: "back", title: titles.hairSystems, to: "/hair-patch", label: profile.back }} tab={null}>
       <div className={styles.page}>
         {whenLoaded(loaded, {
           loading: <Loading />,

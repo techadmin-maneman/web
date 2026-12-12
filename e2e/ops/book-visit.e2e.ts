@@ -362,11 +362,11 @@ test("books a first fit left partly done again, free, from its Tasks row, and th
               group: "partial_visit",
               kind: "first_fit",
               reason_code: "piece_not_ready",
-              reason: "Hair system not ready",
+              reason: "Hair patch not ready",
               not_fitted: null,
               ask: null,
             },
-            detail: "first_fit Hair system not ready",
+            detail: "first_fit Hair patch not ready",
             since: "2027-09-19T06:00:00.000Z",
             due: "2027-09-21T06:00:00.000Z",
             owner: null,
@@ -406,7 +406,7 @@ test("books a first fit left partly done again, free, from its Tasks row, and th
   });
   await page.goto("/tasks");
   const tasks = page.getByRole("region", { name: opsCopy.tasks.title });
-  await expect(tasks).toContainText("Hair system not ready");
+  await expect(tasks).toContainText("Hair patch not ready");
   await tasks.getByRole("button", { name: `${opsCopy.tasks.bookFree} · ${CLIENT.name}` }).click();
   const booking = panel(page);
   const book = opsCopy.clients.visits.book;

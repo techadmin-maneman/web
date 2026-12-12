@@ -7665,7 +7665,7 @@ export interface components {
             date: string;
             /** @description In paise, GST included, after any code: what the link asks for. */
             amount: number;
-            /** @description The hair system fitted: "Mane Man Natural hair system". */
+            /** @description The hair system fitted: "Mane Man Natural hair patch". */
             product: string;
             /** @description The payment link Razorpay texted the client; null until it has made one. */
             url: string | null;

@@ -45,8 +45,8 @@ test.describe(() => {
 });
 
 const ROUTES = [
-  { path: "/", title: "Hair systems, fitted at home in Gurgaon — Mane Man" },
-  { path: "/try", title: "Try on a hair system with one photo — Mane Man" },
+  { path: "/", title: "Hair patches, fitted at home in Gurgaon — Mane Man" },
+  { path: "/try", title: "Try on a hair patch with one photo — Mane Man" },
   { path: "/book", title: "Book a free home consultation — Mane Man" },
   { path: "/privacy", title: "Privacy — Mane Man" },
   { path: "/terms", title: "Terms — Mane Man" },
@@ -92,7 +92,7 @@ test("the home page describes the business and its FAQ as structured data", asyn
 });
 
 test("a page has one stylesheet, so nothing waits on a second to paint", async ({ request }) => {
-  for (const path of ["/", "/areas/gurgaon", "/hair-systems", "/hair-systems/natural", "/try", "/book", "/privacy"]) {
+  for (const path of ["/", "/areas/gurgaon", "/hair-patches", "/hair-patches/natural", "/try", "/book", "/privacy"]) {
     const html = await (await request.get(path)).text();
     expect(html.match(/<link rel="stylesheet"/g), path).toHaveLength(1);
   }
@@ -116,11 +116,11 @@ test("the sitemap lists the pages, a folder down too, and robots.txt keeps this 
     "/privacy",
     "/terms",
     "/guides",
-    "/guides/what-is-a-hair-system",
+    "/guides/what-is-a-hair-patch",
     "/areas",
     "/areas/gurgaon",
-    "/hair-systems",
-    "/hair-systems/active",
+    "/hair-patches",
+    "/hair-patches/active",
   ]) {
     expect(sitemap).toContain(`<loc>https://maneman.in${path}</loc>`);
   }
