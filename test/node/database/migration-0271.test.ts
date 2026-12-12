@@ -81,6 +81,17 @@ describe("migration 0271", () => {
     db.close();
   });
 
+  it("closes a chat an erasure left open, and no other", () => {
+    const db = withClients();
+    db.prepare("UPDATE conversations SET person_id = 'p4', mobile_e164 = 'erased:cv2' WHERE id = 'cv2'").run();
+    apply(db, THIS);
+    expect(db.prepare("SELECT id, state, closed_at FROM conversations WHERE id IN ('cv2', 'cv6')").all()).toEqual([
+      { id: "cv2", state: "closed", closed_at: LAST },
+      { id: "cv6", state: "open", closed_at: null },
+    ]);
+    db.close();
+  });
+
   it("gives it an ID as the console's routes take one", () => {
     const db = withClients();
     apply(db, THIS);

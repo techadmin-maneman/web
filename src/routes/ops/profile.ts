@@ -216,14 +216,15 @@ export function registerOpsProfile(app: App): void {
       return refuse(c, "invalid_request", ["reason"]);
     }
     if (!(await withinRouteReach(c, "number_change", id))) return refuse(c, "not_found");
+    const now = c.var.deps.now();
     const outcome = await decideNumberChange(c.env.DB, {
       id,
       decision,
       staff: actorOf(c).id,
       reason,
       audit: decisionAudit(c, "number_change.decide", { kind: "number_change", id }, decision),
-      alongside: (change) => chatsFollowNumber(c.env.DB, change),
-      now: c.var.deps.now(),
+      alongside: (change) => chatsFollowNumber(c.env.DB, change, now),
+      now,
     });
     if (outcome === "not_waiting") return refuse(c, "not_found");
     if (outcome === "number_in_use") return refuse(c, "number_in_use");

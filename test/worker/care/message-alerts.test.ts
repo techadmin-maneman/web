@@ -139,6 +139,8 @@ describe("a message waiting on us", () => {
     expect(await ring()).toBe(0);
     const alerts = await request(opsAs(person(ASHA)), "/api/message-alerts");
     expect(await alerts.json()).toMatchObject({ rings: true, priority: [], waiting: 0 });
+    const chat = await env.DB.prepare("SELECT state, closed_at FROM conversations WHERE id = 'cv1'").first();
+    expect(chat).toEqual({ state: "closed", closed_at: NOW.toISOString() });
   });
 
   it("is never a technician's, which Operations answer", async () => {
@@ -209,12 +211,13 @@ describe("a phone that cannot be reached", () => {
 
 describe("the calls a minute's rings take", () => {
   it("are twenty at most, those on shift first, and a chat left over rings the next minute", async () => {
-    await onShift(ASHA);
-    for (let n = 0; n < 24; n += 1) await phone(OWNER, `${phoneOf(OWNER)}-${String(n)}`);
+    await onShift(RAVI);
+    for (let n = 0; n < 24; n += 1) await phone(ASHA, `${phoneOf(ASHA)}-${String(n)}`);
     await chatFrom("cv1", "11:40");
     await chatFrom("cv2", "11:41");
     expect(await ring("12:00", 40)).toBe(20);
-    expect(rungAt()).toContain(phoneOf(ASHA));
+    expect(pushed[0]?.endpoint).toBe(phoneOf(RAVI));
+    expect(rungAt()).toContain(phoneOf(OWNER));
     expect(pushed.every(({ says }) => (says as { chat: string }).chat === "cv1")).toBe(true);
     expect(await ring("12:01", 40)).toBe(20);
     expect(pushed.every(({ says }) => (says as { chat: string }).chat === "cv2")).toBe(true);
@@ -234,6 +237,20 @@ describe("the calls a minute's rings take", () => {
     await chatFrom("cv2", "11:55", { asked: true });
     await ring("11:55");
     expect(pushed.map(({ says }) => (says as { chat: string }).chat)).toEqual(["cv2", "cv1"]);
+  });
+
+  it("go to every chat in its turn, however many priority ones ring again", async () => {
+    for (const n of [1, 2, 3]) await chatFrom(`cv${String(n)}`, `11:0${String(n)}`, { asked: true });
+    const rang: string[] = [];
+    // Calls for one chat a minute: everyone's three phones.
+    const ringOne = async (time: string) => {
+      await ring(time, 3);
+      rang.push(...new Set(pushed.map(({ says }) => (says as { chat: string }).chat)));
+    };
+    for (const time of ["11:20", "11:21", "11:22"]) await ringOne(time);
+    await chatFrom("cv4", "11:29");
+    for (const time of ["11:30", "11:31", "11:32", "11:33"]) await ringOne(time);
+    expect(rang).toEqual(["cv1", "cv2", "cv3", "cv4", "cv1", "cv2", "cv3"]);
   });
 
   it("wait for a phone that is off until a priority chat rings again, and an hour for any other", async () => {

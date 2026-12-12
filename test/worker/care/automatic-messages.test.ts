@@ -71,8 +71,8 @@ async function sendResult(id: string, at = NOW, during: () => Promise<unknown> =
   await sendMessage({ db: env.DB, config: LOCAL_CONFIG, deps, log: createLogger(), messageId: id });
 }
 
-const writes = (text: string, at: Date) =>
-  fileInbound(env.DB, { mobileE164: VIVEK, text, providerMessageId: null, at });
+const writes = (text: string, at: Date, mobileE164 = VIVEK) =>
+  fileInbound(env.DB, { mobileE164, text, providerMessageId: null, at });
 
 beforeEach(async () => {
   captureLogs();
@@ -267,5 +267,38 @@ describe("a change of number", () => {
     await sendResult("m1");
     await confirmed();
     expect(await listed()).toMatchObject([{ id: "cv-new", mobile: NEW_NUMBER, person: { id: "p1" } }]);
+  });
+
+  const days = (n: number) => later(-n * 24 * 60);
+
+  it("makes theirs what they wrote from it before, saved as someone new, and it still waits on us", async () => {
+    await insertPerson("p2", NEW_NUMBER, "Vivek N");
+    await writes("This is my new number", days(2), NEW_NUMBER);
+    await sendResult("m1");
+    await confirmed();
+    expect(await listed()).toMatchObject([
+      { mobile: NEW_NUMBER, person: { id: "p1" }, last_line: "This is my new number", state: "open" },
+    ]);
+    expect((await listed())[0]?.waiting_since).toBe(days(2).toISOString());
+    expect((await opened((await listed())[0]?.id ?? "")).map((item) => item.kind)).toEqual(["in", "auto"]);
+  });
+
+  it.each([
+    ["by a record that gave the number up, longer ago than a number rests", "p2", NEW_NUMBER, 100],
+    ["by another client, who has since left the number", "p3", "+919810000009", 2],
+  ])("keeps to whoever wrote it a chat there %s, and gives the client theirs", async (_, id, theirNumber, ago) => {
+    await insertPerson(id, theirNumber, "Rohan Das");
+    await writes("What does it cost?", days(ago), NEW_NUMBER);
+    await env.DB.prepare("UPDATE conversations SET person_id = ?1").bind(id).run();
+    await sendResult("m1");
+    await confirmed();
+    expect(await listed("open")).toEqual([]);
+    expect(await listed()).toMatchObject([
+      { mobile: NEW_NUMBER, person: { id: "p1" }, never_wrote: true },
+      { person: { id }, state: "closed", last_line: "What does it cost?", waiting_since: null },
+    ]);
+
+    await writes("Hello", later(5), NEW_NUMBER);
+    expect(await listed("open")).toMatchObject([{ person: { id: "p1" }, last_line: "Hello" }]);
   });
 });

@@ -152,9 +152,14 @@ type DueChat = WaitingChat & { readonly ring: NonNullable<ReturnType<typeof ring
 const pushWords = ({ id, ring, waiting_since: since }: DueChat, now: Date): string =>
   JSON.stringify({ chat: id, reason: ring.reason, waited: Math.floor((now.getTime() - Date.parse(since)) / 60_000) });
 
-/** A chat's turn to ring: a priority one first, and one no phone has rung for yet before one ringing again. */
-const turnOf = ({ ring, rang_for: heard, waiting_since: since }: DueChat): number =>
-  (ring.reason === null ? 2 : 0) + (heard === since ? 1 : 0);
+/**
+ * A chat's turn to ring: one no phone has rung for yet, priority first and the longest waiting; then one ringing again,
+ * the longest since it last did.
+ */
+const turnOf = ({ ring, rang_for: heard, rang_at: last, waiting_since: since }: DueChat): string => {
+  if (heard === since) return `3 ${last ?? ""}`;
+  return `${ring.reason === null ? "2" : "1"} ${since}`;
+};
 
 /**
  * Rings the phones for the chats due it, in turn; the number of pushes sent. A phone the push service says is gone is
@@ -162,12 +167,13 @@ const turnOf = ({ ring, rang_for: heard, waiting_since: since }: DueChat): numbe
  * out or the push service down, is due again then.
  */
 export async function ringForMessages(db: D1Database, { push, budget, now, hours }: Alerting): Promise<number> {
-  // The phones first, from the few rows of Care's team: with none taking alerts, no chat is read.
+  // The phones first, from the few rows of Care's team: with none taking alerts, no chat is read. In the order they
+  // ring: those on shift, and each person's newest before anyone's second.
   const { results: phones } = await db
     .prepare(
       `SELECT p.endpoint, p.p256dh, p.auth, ${ON_SHIFT} AS on_shift
        FROM staff s CROSS JOIN staff_push_subscriptions p ON p.email = s.email WHERE ${TOLD}
-       ORDER BY on_shift DESC, p.subscribed_at DESC`,
+       ORDER BY on_shift DESC, ROW_NUMBER() OVER (PARTITION BY p.email ORDER BY p.subscribed_at DESC), p.email`,
     )
     .all<Phone>();
   if (phones.length === 0) return 0;
@@ -178,7 +184,7 @@ export async function ringForMessages(db: D1Database, { push, budget, now, hours
       const ring = ringDue(chat, now, hours);
       return ring === null ? [] : [{ ...chat, ring }];
     })
-    .sort((one, other) => turnOf(one) - turnOf(other));
+    .sort((one, other) => turnOf(one).localeCompare(turnOf(other)));
   const gone = new Set<string>();
   const silent = new Set<string>();
   const writes: D1PreparedStatement[] = [];

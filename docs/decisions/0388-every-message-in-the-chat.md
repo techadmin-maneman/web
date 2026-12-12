@@ -48,9 +48,13 @@ out every client already fitted. The owner asked for every message in the chat, 
   `POST /api/leads/alerts-phone`. A console page open since the release before keeps its last banner until it is loaded
   again.
 - An erasure blanks an automatic message's words and buttons with the rest, and those of a message that names the client
-  to whoever invited them. An erased client's chat waits on nobody. A client's export carries the words.
-- The rings take half of a cron run's outside calls at most, so the jobs after them keep theirs; a chat left over rings the
-  next minute.
+  to whoever invited them, and closes their chats. A client's export carries the words.
+- A client who moves to a number takes the chat there where nobody wrote in it, or where a record that gave the number up
+  wrote all of it in the last 90 days: a number rests that long before anyone new has it, so the words are theirs. Any
+  other is closed, keeps its words under whoever wrote them, and lets the number go.
+- The rings take half of a cron run's outside calls at most, so the jobs after them keep theirs, and each
+  person's newest phone rings before anyone's second. A chat left over rings the next minute, those that have never rung
+  first.
 - The Funnel's first reply (ADR 0324) is as it was.
 - Tests: `test/node/policy/message-alerts.test.ts`, `test/worker/care/message-alerts.test.ts`,
   `test/worker/care/automatic-messages.test.ts`, `test/worker/care/inbox.test.ts`, `test/node/api/push-payload.test.ts`,

@@ -3,7 +3,6 @@
 // phones ring for them (./message-alerts.ts).
 
 import { addDays, indiaDateSql, indiaInstant } from "../../lib/india-time.ts";
-import { hasNumberSql } from "../../lib/mobile.ts";
 import { LIVE_VISIT_STATUSES } from "../../policy/account-deletion.ts";
 import type { PriorityFacts } from "../../policy/message-alerts.ts";
 import { idWithinReach } from "../clients/places.ts";
@@ -17,12 +16,9 @@ const ourReply = (c: string): string =>
 /** When we last replied in the chat `c`; null where we never have. */
 export const lastReplyAt = (c: string): string => `(SELECT MAX(m.sent_at) FROM chat_messages m WHERE ${ourReply(c)})`;
 
-/**
- * That the chat `c` waits on us: open, with no reply gone since its client last wrote. One whose client has been erased
- * has no number left to answer, and does not.
- */
+/** That the chat `c` waits on us: open, with no reply gone since its client last wrote. */
 export const waitsOnUs = (c: string): string =>
-  `(${c}.state = 'open' AND ${c}.last_inbound_at IS NOT NULL AND ${hasNumberSql(`${c}.mobile_e164`)}
+  `(${c}.state = 'open' AND ${c}.last_inbound_at IS NOT NULL
      AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE ${ourReply(c)} AND m.sent_at >= ${c}.last_inbound_at))`;
 
 const LIVE = LIVE_VISIT_STATUSES.map((status) => `'${status}'`).join(", ");

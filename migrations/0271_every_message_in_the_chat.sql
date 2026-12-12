@@ -1,6 +1,7 @@
 -- Migration number: 0271
 -- Every message in the chat, and an alert for each that waits on us (docs/decisions/0388-every-message-in-the-chat.md).
--- backfill: one conversations row for each client sent a message who has no chat, with six indexes: a few hundred.
+-- backfill: one conversations row for each client sent a message who has no chat, with six indexes: a few hundred; and
+-- the chats left open by an erasure, a handful.
 
 -- The words as they went, never the address a button opens; NULL for one sent before they were kept, and once erased.
 ALTER TABLE outbound_messages ADD COLUMN text TEXT;
@@ -26,6 +27,11 @@ ALTER TABLE conversations ADD COLUMN everyone_rang_at TEXT;
 CREATE INDEX outbound_messages_by_person ON outbound_messages (person_id, sent_at);
 -- Every chat, the latest first, read a page at a time.
 CREATE INDEX conversations_by_last_message ON conversations (last_message_at, id);
+
+-- An erasure closes the chat from now on; those it left open close too.
+UPDATE conversations
+SET state = 'closed', closed_at = (SELECT p.erased_at FROM people p WHERE p.id = conversations.person_id)
+WHERE state IN ('open', 'waiting') AND mobile_e164 LIKE 'erased:%';
 
 -- A version 4 UUID, as the Worker makes them; with nothing said in it yet, there is nothing to archive.
 INSERT INTO conversations (id, person_id, mobile_e164, state, opened_at, last_message_at, archived_through,

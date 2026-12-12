@@ -1,6 +1,7 @@
 // Our automatic messages in a client's chat (docs/decisions/0388-every-message-in-the-chat.md): a client we have written
 // to has a chat before they write, closed until they do, and a login code's going is a line of it, never the code.
 
+import { DAY_MS } from "../../lib/durations.ts";
 import { goneNumberSql } from "../../lib/mobile.ts";
 import type { ButtonsMessage } from "../../providers/messaging/index.ts";
 import { AUTO_REPLY } from "./after-hours.ts";
@@ -37,17 +38,42 @@ export const messageInChat = (db: D1Database, personId: string, at: string): D1P
     )
     .bind(crypto.randomUUID(), personId, at);
 
+/** How many days a number given up rests before anyone new has it, by TRAI's rule. */
+const NUMBER_RESTS_DAYS = 90;
+
+/** That the chat `c` is with a record that gave its number up, and all said in it came since `since`. */
+const givenUpSince = (c: string, since: string): string =>
+  `(${c}.archive_key IS NULL
+     AND EXISTS (SELECT 1 FROM people gave WHERE gave.id = ${c}.person_id
+       AND gave.mobile_e164 = ${goneNumberSql("released", "gave.id")})
+     AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = ${c}.id AND m.direction = 'in'
+       AND m.sent_at < ${since}))`;
+
 /**
- * A chat the client has never written in goes with them to a new number. Where one is there already, that is theirs if
- * nobody wrote in it, and their old one is let go: whoever has the old number next gets a chat of their own.
+ * The chats of a client who moves to a new number, written once a record that held it has given it up and while they
+ * still have the old one. The chat there is theirs where nobody wrote in it, or where what was written is recent enough
+ * to be their own. Any other is closed, lets the number go and keeps its words, under whoever wrote them. Their own
+ * chat, where they never wrote in it, moves there, or is let go for the one they found: whoever has the old number next
+ * gets a chat of their own.
  */
 export const chatsFollowNumber = (
   db: D1Database,
   change: { readonly personId: string; readonly newMobileE164: string },
+  now: Date,
 ): D1PreparedStatement[] => [
   db
-    .prepare(`UPDATE conversations AS c SET person_id = ?1 WHERE c.mobile_e164 = ?2 AND ${neverWrittenIn("c")}`)
-    .bind(change.personId, change.newMobileE164),
+    .prepare(
+      `UPDATE conversations AS c SET person_id = ?1
+       WHERE c.mobile_e164 = ?2 AND (${neverWrittenIn("c")} OR ${givenUpSince("c", "?3")})`,
+    )
+    .bind(change.personId, change.newMobileE164, new Date(now.getTime() - NUMBER_RESTS_DAYS * DAY_MS).toISOString()),
+  db
+    .prepare(
+      `UPDATE conversations SET mobile_e164 = ${goneNumberSql("released")}, state = 'closed',
+         closed_at = COALESCE(closed_at, ?3), updated_at = ?3
+       WHERE mobile_e164 = ?2 AND person_id <> ?1`,
+    )
+    .bind(change.personId, change.newMobileE164, now.toISOString()),
   db
     .prepare(
       `UPDATE conversations AS c SET mobile_e164 = iif(

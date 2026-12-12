@@ -78,7 +78,7 @@ export async function personalDataStatements(
     db
       .prepare("UPDATE referral_attributions SET friend_first_name = NULL WHERE referred_person_id = ?1")
       .bind(personId),
-    ...careRecords(db, personId),
+    ...careRecords(db, personId, at),
     // And the client's own words to the technician on a visit (src/domain/clients/client-notes.ts), and why they disputed a
     // no-show's charge (src/domain/no-shows/no-show-disputes.ts).
     db.prepare("UPDATE appointments SET client_note = NULL, client_note_at = NULL WHERE person_id = ?1").bind(personId),
@@ -112,9 +112,9 @@ export async function personalDataStatements(
 }
 
 /** What Care hold about them: their chats, who looks after them, and Care's and staff's words about them. */
-function careRecords(db: D1Database, personId: string): D1PreparedStatement[] {
+function careRecords(db: D1Database, personId: string, at: string): D1PreparedStatement[] {
   return [
-    // Their chats with the Care team: the words go, and the thread's number becomes nobody's
+    // Their chats with the Care team: the words go, and the thread closes, its number nobody's
     // (docs/decisions/0129-the-care-inbox.md). A thread from their number not yet theirs, begun before they were a
     // client, is made theirs first, while the person's row still holds the number.
     db
@@ -132,10 +132,10 @@ function careRecords(db: D1Database, personId: string): D1PreparedStatement[] {
     db
       .prepare(
         `UPDATE conversations SET mobile_e164 = ${goneNumberSql("erased")}, language = NULL, menu_sent = NULL,
-           asked_for_person_at = NULL
+           asked_for_person_at = NULL, state = 'closed', closed_at = COALESCE(closed_at, ?2)
          WHERE person_id = ?1`,
       )
-      .bind(personId),
+      .bind(personId, at),
     // Nobody looks after an erased record, so it counts towards no one's clients (docs/decisions/0131-care-people.md).
     db.prepare("DELETE FROM care_owners WHERE person_id = ?1").bind(personId),
     // Nothing goes to an erased record's CRM lead but its erasure (docs/decisions/0203-a-vendor-down-is-held-off.md).
