@@ -97,7 +97,7 @@ test("lists the tasks ops set for the visit, as its checklist step asks for them
   await page.goto("/guides/service");
   await expect(page.getByRole("link", { name: "Clean the scalp" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Photograph the scalp" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Remove the hair system" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Remove the hair patch" })).toHaveCount(0);
 });
 
 test("opens from a job, and goes back to it", async ({ page }) => {

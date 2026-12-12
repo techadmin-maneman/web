@@ -96,7 +96,7 @@ describe("a line in Hindi", () => {
 describe("a line ops wrote in the console", () => {
   it("is in Hindi where a catalog holds the whole of it, and as written otherwise, never in part", () => {
     speak("hi");
-    expect(sayKnown("Hair system removed")).toBe("हेयर सिस्टम उतारा");
+    expect(sayKnown("Hair patch removed")).toBe("हेयर पैच उतारा");
     expect(sayKnown("Lace and skin remover")).toBe("Lace and skin remover");
     expect(sayKnown("Moved to another city")).toBe("Moved to another city");
     expect(sayKnown("Open the template box")).toBe("Open the template box");

@@ -5,7 +5,7 @@
 export const comingSoon = {
   title: "Mane Man",
   heading: "A full head of hair, matched to your own.",
-  body: "Hair systems, fitted at home by a trained technician. Opening soon.",
+  body: "Hair patches, fitted at home by a trained technician. Opening soon.",
   waitlist: "Tell me when you open",
   /** What the visitor's WhatsApp writes for them, ready to send. */
   waitlistMessage: "Hello, please tell me when Mane Man opens.",

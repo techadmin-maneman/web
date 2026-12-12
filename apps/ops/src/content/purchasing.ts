@@ -161,7 +161,7 @@ export const purchasing = {
    * off, or deleted while no claim names it. A receipt and a claim name each by the name ops gave it.
    */
   points: {
-    panel: "Checks on a hair system that arrives",
+    panel: "Checks on a hair patch that arrives",
     columns: { name: "Check", checked: "Checked" },
     name: "Name",
     checked: "Checked on arrival",

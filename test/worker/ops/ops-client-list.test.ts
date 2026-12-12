@@ -84,7 +84,7 @@ beforeEach(async () => {
     await person(id, name, mobile);
   }
   for (const id of [ROHIT, VIKRAM, KABIR, ARJUN]) await savedAddress(id);
-  await aPackage({ code: "natural", name: "Natural hair system", firstFit: 3_000_000, everyDays: 30 });
+  await aPackage({ code: "natural", name: "Natural hair patch", firstFit: 3_000_000, everyDays: 30 });
   await env.DB.prepare("UPDATE people SET package = 'natural' WHERE id IN (?1, ?2)").bind(ROHIT, ARJUN).run();
   await visit(ROHIT, "first_fit", "completed", "2026-08-20T04:30:00.000Z");
   await visit(ROHIT, "service", "scheduled", "2026-09-30T04:30:00.000Z");
@@ -191,7 +191,7 @@ describe("GET /api/clients", () => {
       }>()
     ).clients;
     expect(rows.find((row) => row.name === "Rohit Malhotra")).toMatchObject({
-      package: "Natural hair system",
+      package: "Natural hair patch",
       paid: 230_000,
     });
     expect(rows.find((row) => row.name === "Kabir Suri")).toMatchObject({ package: null, paid: 0 });

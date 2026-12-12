@@ -116,7 +116,7 @@ describe("a recall", () => {
       { person_id: PERSON, kind: "recall_notice", subject_kind: "recall", subject_id: raised.id },
     ]);
     expect(await composeRecallNotice(env.DB, raised.id, PERSON)).toEqual({
-      template: "recall_notice_v1",
+      template: "recall_notice_v2",
       params: ["Rohit"],
     });
 

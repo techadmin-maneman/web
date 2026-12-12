@@ -49,7 +49,8 @@ export const USAGE_ACTIONS: readonly UsageAction[] = [
 
   // A visit's ID never reaches PostHog: every visit is /visits/:id.
   { name: "Opened a visit", where: "app", pageview: `^/visits/:id${END}` },
-  { name: "Compared hair systems", where: "app", pageview: `^/hair-systems${END}` },
+  // The page was /hair-systems until the app said "hair patch" (docs/decisions/0387-hair-patch.md).
+  { name: "Compared hair patches", where: "app", pageview: `^/hair-(patches|systems)${END}` },
   { name: "Opened photos", where: "app", pageview: `^/photos${END}` },
   { name: "Opened rewards", where: "app", pageview: "^/rewards" },
   { name: "Opened the app", where: "app", pageview: "^/" },

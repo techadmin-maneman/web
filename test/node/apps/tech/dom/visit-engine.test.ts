@@ -31,7 +31,7 @@ describe("each visit type's screens", () => {
   it("puts a replacement's hair system before its fitting", () => {
     expect(order(jobOf("replacement"))).toEqual([
       "Before photos → before_photos",
-      "Hair system → piece",
+      "Hair patch → piece",
       "Fitting → checklist",
       "Consumables → consumables",
       "After photos → after_photos",
@@ -44,7 +44,7 @@ describe("each visit type's screens", () => {
     expect(order(jobOf("first_fit"))).toEqual([
       "Before photos → before_photos",
       "Hair profile → profile",
-      "Hair system → piece",
+      "Hair patch → piece",
       "Fitting → checklist",
       "Consumables → consumables",
       "After photos → after_photos",
@@ -66,7 +66,7 @@ describe("each visit type's screens", () => {
     expect(order(jobOf("consultation", true))).toEqual([
       "Before photos → before_photos",
       "Hair profile → profile",
-      "Hair system → piece",
+      "Hair patch → piece",
       "Fitting → checklist",
       "Consumables → consumables",
       "After photos → after_photos",

@@ -1,5 +1,5 @@
-// The hair systems' pages (docs/decisions/0373-the-hair-system-pages.md): /hair-systems, the range, and
-// /hair-systems/<slug>, a page for each of the four. What the range's table says of each (its base, how long it lasts
+// The hair systems' pages (docs/decisions/0373-the-hair-system-pages.md): /hair-patches, the range, and
+// /hair-patches/<slug>, a page for each of the four. What the range's table says of each (its base, how long it lasts
 // and how often it is serviced) is read from the table (src/lib/hair-systems.ts), but a few questions and reasons say it
 // again, as Celebrity's "Why four months?" does: when the table changes, change those here by hand.
 //
@@ -28,7 +28,7 @@ export type Detail =
   "base" | "hairline" | "knots" | "rim" | "density" | "hair" | "tied" | "colour" | "length" | "wave" | "weight";
 
 export interface HairSystem {
-  /** Its address under /hair-systems/. */
+  /** Its address under /hair-patches/. */
   readonly slug: HairSystemSlug;
   /** Its name in the range, after "Mane Man". */
   readonly name: string;
@@ -54,9 +54,9 @@ export interface HairSystem {
 }
 
 export const rangePage = {
-  pageTitle: "Four hair systems, side by side — Mane Man",
+  pageTitle: "Four hair patches, side by side — Mane Man",
   description:
-    "Essential, Active, Natural and Celebrity: four hair systems in 100% real human hair, compared by base, hairline, airflow and life.",
+    "Essential, Active, Natural and Celebrity: four hair patches in 100% real human hair, compared by base, hairline, airflow and life.",
   sideBySide: "Side by side",
   which: {
     title: "Which one is for you?",
@@ -98,8 +98,8 @@ export const hairSystemPage = {
 };
 
 export const givesAway = {
-  title: "What gives a hair system away",
-  lead: "Check any hair system for these.",
+  title: "What gives a hair patch away",
+  lead: "Check any hair patch for these.",
   poor: "A poor one",
   hairline: {
     label: "The hairline",
@@ -144,9 +144,9 @@ export const hairSystems: readonly HairSystem[] = [
   {
     slug: "essential",
     name: "Essential",
-    pageTitle: "Essential: fine mono hair system — Mane Man",
+    pageTitle: "Essential: fine mono hair patch — Mane Man",
     description:
-      "Mane Man Essential: a fine mono hair system with a bleached lace front, made for everyday wear. 100% real human hair, fitted at your home.",
+      "Mane Man Essential: a fine mono hair patch with a bleached lace front, made for everyday wear. 100% real human hair, fitted at your home.",
     madeFor: "Made for everyday wear",
     lead: "The strongest base we fit, and the one that lasts longest.",
     picture: {
@@ -170,7 +170,7 @@ export const hairSystems: readonly HairSystem[] = [
         file: "hair-system-essential-knots.jpg",
         alt: "The knots on the inside of a mono base, up close",
         title: "Double-knotted",
-        body: "Each hair tied twice at the sides and back, where a hair system works hardest.",
+        body: "Each hair tied twice at the sides and back, where a hair patch works hardest.",
         meta: "The knots",
       },
     ],
@@ -185,7 +185,7 @@ export const hairSystems: readonly HairSystem[] = [
       weight: "From 43\u00a0g",
     },
     short: { knots: "Double", rim: "PU", density: "100% or 120%" },
-    chooseIf: ["It’s your first hair system.", "You want the one that lasts longest.", "You wear your hair forward."],
+    chooseIf: ["It’s your first hair patch.", "You want the one that lasts longest.", "You wear your hair forward."],
     lookAt: [
       { slug: "active", reason: "You train, play or work outdoors." },
       { slug: "celebrity", reason: "Your hairline is seen up close." },
@@ -208,9 +208,9 @@ export const hairSystems: readonly HairSystem[] = [
   {
     slug: "active",
     name: "Active",
-    pageTitle: "Active: French lace hair system — Mane Man",
+    pageTitle: "Active: French lace hair patch — Mane Man",
     description:
-      "Mane Man Active: a French lace hair system, single-knotted, made for the gym and sport. 100% real human hair, fitted at your home.",
+      "Mane Man Active: a French lace hair patch, single-knotted, made for the gym and sport. 100% real human hair, fitted at your home.",
     madeFor: "Made for the gym and sport",
     lead: "A French lace top. Nothing we fit breathes better.",
     picture: {
@@ -277,9 +277,9 @@ export const hairSystems: readonly HairSystem[] = [
   {
     slug: "natural",
     name: "Natural",
-    pageTitle: "Natural: silk over lace hair system — Mane Man",
+    pageTitle: "Natural: silk over lace hair patch — Mane Man",
     description:
-      "Mane Man Natural: a silk over lace hair system with every knot hidden, so a parting shows scalp. 100% real human hair, fitted at your home.",
+      "Mane Man Natural: a silk over lace hair patch with every knot hidden, so a parting shows scalp. 100% real human hair, fitted at your home.",
     madeFor: "Made for a visible parting",
     lead: "Silk over lace, every knot hidden. Part it, and you see scalp.",
     picture: {
@@ -340,9 +340,9 @@ export const hairSystems: readonly HairSystem[] = [
   {
     slug: "celebrity",
     name: "Celebrity",
-    pageTitle: "Celebrity: thin skin hair system — Mane Man",
+    pageTitle: "Celebrity: thin skin hair patch — Mane Man",
     description:
-      "Mane Man Celebrity: a thin skin hair system with a bleached lace front, made for a close look. 100% real human hair, fitted at your home.",
+      "Mane Man Celebrity: a thin skin hair patch with a bleached lace front, made for a close look. 100% real human hair, fitted at your home.",
     madeFor: "Made for a close look",
     lead: "A base so thin, the hair seems to grow from your scalp.",
     picture: {

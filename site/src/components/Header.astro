@@ -50,14 +50,14 @@ const current = (href: string) => {
   {!booking && (
     <nav class="sections" aria-label={header.navLabel}>
       <details class={panelDisclosureLook()} data-header-panel>
-        <summary class={textLinkLook({ quiet: true, className: "section" })} aria-current={current("/hair-systems")}>
+        <summary class={textLinkLook({ quiet: true, className: "section" })} aria-current={current("/hair-patches")}>
           {header.systems}
           <Icon name="selectArrow" size="xs" weight="heavy" class="turn" />
         </summary>
         <div class="systems">
           <div class="systems-inner">
             <Cards />
-            <a class={textLinkLook({ className: "side-by-side" })} href="/hair-systems#side-by-side">
+            <a class={textLinkLook({ className: "side-by-side" })} href="/hair-patches#side-by-side">
               {range.more}
             </a>
           </div>
@@ -94,7 +94,7 @@ const current = (href: string) => {
       </summary>
       <div class="menu-panel">
         <nav class="menu-links" aria-label={header.navLabel}>
-          {[{ label: header.systems, href: "/hair-systems" }, ...links].map((link) => (
+          {[{ label: header.systems, href: "/hair-patches" }, ...links].map((link) => (
             <a
               class={textLinkLook({ quiet: true, className: "menu-link" })}
               href={link.href}

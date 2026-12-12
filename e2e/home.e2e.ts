@@ -193,7 +193,7 @@ test.describe("sticky bar and footer", () => {
     const pages = page.getByRole("navigation", { name: siteCopy.footer.pagesLabel });
     const { explore, areas } = siteCopy.footer.columns;
     for (const link of [
-      ...hairSystems.map(({ name, slug }) => ({ label: name, href: `/hair-systems/${slug}` })),
+      ...hairSystems.map(({ name, slug }) => ({ label: name, href: `/hair-patches/${slug}` })),
       ...explore.links,
     ]) {
       await expect(pages.getByRole("link", { name: link.label, exact: true })).toHaveAttribute("href", link.href);
@@ -555,7 +555,7 @@ test.describe("home sections", () => {
     await expect(steps.locator("h3")).toHaveText(["Consultation at home", "The first fit", "Regular service visits"]);
   });
 
-  // The table is on /hair-systems alone (ADR 0380).
+  // The table is on /hair-patches alone (ADR 0380).
   test("the range: a photo card for each of the four, opening its page, two across on a phone", async ({ page }) => {
     await page.goto("/");
     const range = page.locator('[data-section="range"]');
@@ -570,7 +570,7 @@ test.describe("home sections", () => {
     const tops = await cards.evaluateAll((all) => all.map((card) => Math.round(card.getBoundingClientRect().top)));
     expect(new Set(tops).size).toBe(narrow(page.viewportSize()?.width) ? 2 : 1);
     await cards.filter({ hasText: "Natural" }).click();
-    await expect(page).toHaveURL(/\/hair-systems\/natural$/);
+    await expect(page).toHaveURL(/\/hair-patches\/natural$/);
   });
 
   // The site gives no prices (ADR 0103).

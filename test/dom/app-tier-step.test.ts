@@ -161,7 +161,7 @@ describe("a replacement's choice of hair system", () => {
     });
     const cards = [...page.querySelectorAll('input[type="radio"]')].map((radio) => radio.closest("label")?.textContent);
     expect(cards[1]).toContain(hairSystems.parts("Rs. 15,500", "Rs. 2,500"));
-    expect(cards[0]).not.toContain("Hair system Rs.");
+    expect(cards[0]).not.toContain("Hair patch Rs.");
   });
 
   it("says it was due, once its day has passed", () => {

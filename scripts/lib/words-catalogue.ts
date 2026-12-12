@@ -46,7 +46,7 @@ const MODULES: readonly (readonly [string, string, Readonly<Record<string, unkno
   ["tryon", "Try-on", tryon],
   ["contact", "Contact", contact],
   ["guides", "Guides", guides],
-  ["hairSystems", "Hair systems", hairSystems],
+  ["hairSystems", "Hair patches", hairSystems],
   ["referral", "Invite page", referral],
   ["service", "Every page", service],
 ];

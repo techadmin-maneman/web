@@ -30,13 +30,13 @@ export const packagesCopy = {
   /** Beneath the list: packages not yet sold for want of a priced hair system, named. */
   unsellable: (names: readonly string[]) =>
     keptWhole(
-      `${names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`} can’t be sold until ${names.length === 1 ? "it has" : "they have"} a priced hair system.`,
+      `${names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`} can’t be sold until ${names.length === 1 ? "it has" : "they have"} a priced hair patch.`,
     ),
   /** The list's columns: each part's price, what a first fit comes to for the client, and what it leaves us. */
   columns: {
     name: "Package",
     clients: "Active clients",
-    hairSystem: "Hair system from",
+    hairSystem: "Hair patch from",
     service: "Service visit",
     firstFit: "First fit, client pays",
     replacement: "Replacement",
@@ -67,7 +67,7 @@ export const packagesCopy = {
     firstFit: "First fit",
     service: "Service visit",
     replacement: "Replacement",
-    hairSystems: "Hair systems",
+    hairSystems: "Hair patches",
   },
   rows: {
     name: "Name",
@@ -83,9 +83,9 @@ export const packagesCopy = {
   units: { minutes: "min", days: "days", months: "months" },
   /** A hair system's table and its record. */
   hairSystems: {
-    columns: { spec: "Hair system", price: "Price", cost: "Cost", status: "Status" },
-    add: "Add a hair system",
-    addTitle: "Add a hair system",
+    columns: { spec: "Hair patch", price: "Price", cost: "Cost", status: "Status" },
+    add: "Add a hair patch",
+    addTitle: "Add a hair patch",
     width: "Base width, in",
     length: "Base length, in",
     colour: "Colour",
@@ -115,11 +115,11 @@ export const packagesCopy = {
       keptWhole(`${String(spec.grey_percent)}% grey · ${String(spec.density_percent)}% density`),
     offered: "On sale",
     retired: "Retired",
-    none: "No hair systems yet.",
+    none: "No hair patches yet.",
     retire: "Retire",
     restore: "Sell again",
     delete: "Delete",
-    deleteAsk: "Delete this hair system? It was never stocked.",
+    deleteAsk: "Delete this hair patch? It was never stocked.",
     retireAsk: "Retire from today? Its stock is still counted.",
     close: "Close",
   },
@@ -161,7 +161,7 @@ export const packagesCopy = {
     amount: "A whole number of rupees.",
     gst_percent: "A whole percentage.",
     valid_from: "Too early. Pick a later day.",
-    hair_system: "Another hair system has that spec.",
+    hair_system: "Another hair patch has that spec.",
     service_exists: "Another package or service has that name.",
     in_use: "Sold before, so it can be retired but not deleted.",
     not_found: "This package is gone. Here’s the latest.",

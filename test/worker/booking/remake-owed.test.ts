@@ -54,7 +54,7 @@ describe("a fit left partly done", () => {
     const fit = await fitLeftPartly(lead.id);
     await env.DB.prepare(
       `INSERT INTO task_closures (id, task_group, subject_id, reason, closed_by, closed_at)
-       VALUES (?1, 'partial_visit', ?2, 'Client chose another hair system', 'ops@maneman.test', ?3)`,
+       VALUES (?1, 'partial_visit', ?2, 'Client chose another hair patch', 'ops@maneman.test', ?3)`,
     )
       .bind(crypto.randomUUID(), fit, NOW.toISOString())
       .run();

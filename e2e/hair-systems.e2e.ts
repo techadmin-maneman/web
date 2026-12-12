@@ -1,4 +1,4 @@
-// The hair systems' pages (docs/decisions/0373-the-hair-system-pages.md): the range at /hair-systems, and a page each.
+// The hair systems' pages (docs/decisions/0373-the-hair-system-pages.md): the range at /hair-patches, and a page each.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support.ts";
@@ -17,25 +17,25 @@ async function structuredData(page: Page): Promise<Record<string, unknown>[]> {
 test("the home page leads to the range, and the range to each hair system", async ({ page }) => {
   await page.goto("/");
   await page.locator('[data-section="range"] .lead a').click();
-  await expect(page).toHaveURL(/\/hair-systems#side-by-side$/);
+  await expect(page).toHaveURL(/\/hair-patches#side-by-side$/);
   await expect(page.getByRole("heading", { name: rangePage.sideBySide })).toBeInViewport();
-  await page.goto("/hair-systems");
+  await page.goto("/hair-patches");
   await expect(page).toHaveTitle(rangePage.pageTitle);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(siteCopy.range.title);
   const cards = page.locator("main .cards a");
   expect(await cards.evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual(
-    hairSystems.map((system) => `/hair-systems/${system.slug}`),
+    hairSystems.map((system) => `/hair-patches/${system.slug}`),
   );
   // Which one is for you: an answer for each of the four.
   const answers = page.locator('[data-section="which"]').getByRole("link");
   await expect(answers).toHaveCount(4);
   await answers.filter({ hasText: hairSystems[1]?.pick ?? "" }).click();
-  await expect(page).toHaveURL(/\/hair-systems\/active$/);
+  await expect(page).toHaveURL(/\/hair-patches\/active$/);
 });
 
 test("a laptop's page made as narrow as a phone's wakes its toggles then, and not before", async ({ page }) => {
   test.skip(narrow(page), "a phone has the toggles from the start");
-  await page.goto("/hair-systems");
+  await page.goto("/hair-patches");
   const table = page.locator('[data-section="side-by-side"]');
   await table.scrollIntoViewIfNeeded();
   await page.waitForLoadState("networkidle");
@@ -49,7 +49,7 @@ test("a laptop's page made as narrow as a phone's wakes its toggles then, and no
 for (const system of hairSystems) {
   test.describe(fullName(system), () => {
     test.beforeEach(async ({ page }) => {
-      await page.goto(`/hair-systems/${system.slug}`);
+      await page.goto(`/hair-patches/${system.slug}`);
     });
 
     test("says what it is, how it's made, its details and who it is for, and books or tries on", async ({ page }) => {
@@ -66,13 +66,13 @@ for (const system of hairSystems) {
       await expect(details.locator("dd")).toHaveText(detailsOf(system).map((each) => each.value));
       await expect(details.getByRole("link", { name: hairSystemPage.details.more })).toHaveAttribute(
         "href",
-        "/guides/hair-system-materials",
+        "/guides/hair-patch-materials",
       );
       const whoFor = page.locator('[data-section="who-for"]');
       for (const reason of system.chooseIf) await expect(whoFor.getByText(reason, { exact: true })).toBeVisible();
       expect(
         await whoFor.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
-      ).toEqual(system.lookAt.map((other) => `/hair-systems/${other.slug}`));
+      ).toEqual(system.lookAt.map((other) => `/hair-patches/${other.slug}`));
       // No price before the consultation, and no Remy hair.
       await expect(page.locator("main")).not.toContainText(/\bRs\.|₹|\b[Rr]emy\b/);
     });
@@ -108,7 +108,7 @@ for (const system of hairSystems) {
       }
       expect(
         await others.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
-      ).toEqual(hairSystems.filter((each) => each !== system).map((each) => `/hair-systems/${each.slug}`));
+      ).toEqual(hairSystems.filter((each) => each !== system).map((each) => `/hair-patches/${each.slug}`));
     });
 
     test("tells search engines it is a product, with no price, its own questions and the way back", async ({
@@ -121,7 +121,7 @@ for (const system of hairSystems) {
         description: system.description,
         material: system.parts[0]?.title,
         brand: { "@type": "Brand", name: "Mane Man" },
-        url: `https://maneman.in/hair-systems/${system.slug}`,
+        url: `https://maneman.in/hair-patches/${system.slug}`,
       });
       for (const key of ["offers", "review", "aggregateRating", "manufacturer"])
         expect(data[0]).not.toHaveProperty(key);
@@ -139,7 +139,7 @@ for (const system of hairSystems) {
 
 // Every row is ruled, as the rest of the site's are (docs/decisions/0373-the-hair-system-pages.md).
 test.describe("every row stands between two lines", () => {
-  for (const path of ["/hair-systems", ...hairSystems.map((system) => `/hair-systems/${system.slug}`)]) {
+  for (const path of ["/hair-patches", ...hairSystems.map((system) => `/hair-patches/${system.slug}`)]) {
     test(`on ${path}`, async ({ page }) => {
       await page.goto(path);
       const unruled = await page.evaluate(() => {
@@ -177,7 +177,7 @@ test.describe("without scripts", () => {
 
   test("a phone's range gives every hair system's rows, the first with a line above it", async ({ page }) => {
     test.skip(!narrow(page), "a laptop draws a table");
-    await page.goto("/hair-systems");
+    await page.goto("/hair-patches");
     const lists = page.locator('[data-section="side-by-side"] dl');
     await expect(lists).toHaveCount(hairSystems.length);
     for (const list of await lists.all()) {
@@ -191,7 +191,7 @@ test.describe("on a first visit", () => {
   test.use({ consentBarAsks: true });
 
   // On a small phone the bar would cover Book, or two of the range's hair systems.
-  for (const path of ["/hair-systems", "/hair-systems/active"]) {
+  for (const path of ["/hair-patches", "/hair-patches/active"]) {
     test(`asks about cookies on ${path} once the hero has scrolled away, never over it`, async ({ page }) => {
       const bar = page.locator("[data-consent-bar]");
       await page.goto("/");
@@ -210,7 +210,7 @@ test.describe("on a first visit", () => {
 
 test("a phone's bar waits for the top to go by, and gives way to a section's own button", async ({ page }) => {
   test.skip(!narrow(page), "the bar is a phone's");
-  for (const path of ["/hair-systems", "/hair-systems/natural"]) {
+  for (const path of ["/hair-patches", "/hair-patches/natural"]) {
     await page.goto(path);
     const bar = page.getByRole("navigation", { name: siteCopy.stickyBar.label });
     await expect(bar).toBeHidden();

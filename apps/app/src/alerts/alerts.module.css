@@ -35,6 +35,11 @@
   color: var(--navy-900);
 }
 
+/* A new alert's last word and its mark, on one line. */
+.marked {
+  white-space: nowrap;
+}
+
 /* A new alert: a small brass square after its title. */
 .unread {
   display: inline-block;

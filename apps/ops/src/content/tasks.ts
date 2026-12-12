@@ -176,7 +176,7 @@ export const tasks = {
     visit_not_begun: "Past its start, no check-in",
     visit_left_open: "Started, never closed",
     unassigned_visit: "Booked with no technician",
-    recall_call: "Wearing a recalled hair system",
+    recall_call: "Wearing a recalled hair patch",
     unanswered_chat: "Past its reply-by time",
     message_undelivered: "WhatsApp refused a message",
     erasure_follow_up: "Erased here, still in Zoho",
@@ -386,7 +386,7 @@ export const tasks = {
     visit_left_open: (when: string, begun: boolean) => keptWhole(`${when} · ${begun ? "not closed" : "nobody came"}`),
     /** "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density · none in their city", or the profile that matches none yet. */
     stock_at_risk: (hairSystem: string) =>
-      keptWhole(hairSystem === "" ? "No hair system matched to their profile" : `${hairSystem} · none in their city`),
+      keptWhole(hairSystem === "" ? "No hair patch matched to their profile" : `${hairSystem} · none in their city`),
     /**
      * "9 weeks since the last visit · due Sat 19 Sep", as the Tasks design writes "9 weeks since service": the day the next
      * service fell due, from the cadence ops set. The task goes when the client books.
@@ -603,7 +603,7 @@ export const tasks = {
       not_permitted: NOT_PERMITTED,
       not_found: changed("Already booked or closed."),
       invalid_request: "Give a reason.",
-      failure_reason: changed("That reason is no longer listed, or no hair system of the fit is on record."),
+      failure_reason: changed("That reason is no longer listed, or no hair patch of the fit is on record."),
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,

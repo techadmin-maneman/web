@@ -167,7 +167,7 @@ describe("content", () => {
     expect(terms).not.toMatch(/show it to you again|optional|AILabTools/);
     expect(site.tryOnTeaser.body).toContain("sent privately to your WhatsApp");
     const words = JSON.stringify({ tryOn: site.tryOn, notices: [site.notices.photo, site.notices.gate] });
-    expect(words).not.toMatch(/next screen|Download|Drag the handle|hair patch/i);
+    expect(words).not.toMatch(/next screen|Download|Drag the handle|hair system/i);
   });
 
   it("makes the small copy the size the API keeps, as the technician’s camera makes a visit photograph", () => {
@@ -206,10 +206,10 @@ describe("content", () => {
     expect(plain(site.norwood.restored)).toBe("From these to this in 90 minutes.");
   });
 
-  // The home page's copy (ADR 0103): "hair system, not hair patch", and "100% real human hair".
-  it("says hair system, never hair patch, and calls the hair 100% real human hair", () => {
+  // ADR 0387: "hair patch", where ADR 0103 had "hair system"; and its "100% real human hair".
+  it("says hair patch, never hair system, and calls the hair 100% real human hair", () => {
     const pages = JSON.stringify([site, referral, guides, hairSystems]);
-    expect(pages).not.toMatch(/hair patch/i);
+    expect(pages).not.toMatch(/hair system/i);
     // Nowhere is it Remy hair (ADR 0373).
     expect(pages).not.toMatch(/\bremy\b/i);
     expect(site.whatItIs.body).toContain("100% real human hair");
@@ -234,7 +234,7 @@ describe("content", () => {
   // The range table gives the guide's own figures (ADR 0215), and so does each hair system's page (ADR 0373); nowhere
   // else says one.
   it("promises no life in months for a base we fit, outside the range table and the hair systems' pages", () => {
-    const materials = guides.find((guide) => guide.slug === "hair-system-materials");
+    const materials = guides.find((guide) => guide.slug === "hair-patch-materials");
     const fitted = materials?.sections.filter((section) => section.heading !== "What we do not fit, and why");
     expect(fitted).toHaveLength(5);
     const said = JSON.stringify({ fitted, faq: site.faq });
@@ -249,7 +249,7 @@ describe("content", () => {
     expect(site.pageTitles.home).toContain("in Gurgaon");
     expect(site.pageDescriptions.home).toContain("Gurgaon (Gurugram)");
     expect(referral.waitlist.body).toBe("Delhi NCR only, for now.");
-    expect(referral.preview.description).toMatch(/^Home-fitted hair systems across Delhi NCR\./);
+    expect(referral.preview.description).toMatch(/^Home-fitted hair patches across Delhi NCR\./);
   });
 
   // The company's number, office and Grievance Officer, on every page's foot (ADR 0386), are those its legal pages name.
@@ -299,7 +299,7 @@ describe("the second copy round", () => {
     expect(site.hero.sequence).toContain("100% real human hair.");
     expect(pages).not.toMatch(/undetectable/i);
     expect(site.pageDescriptions.home).toContain("100% real human hair");
-    expect(referral.arrival.title).toBe("A hair system, fitted at home. The consultation is free.");
+    expect(referral.arrival.title).toBe("A hair patch, fitted at home. The consultation is free.");
   });
 
   // The brand's tagline, written as the brand writes it, ends the hero's turning line (ADR 0279).
@@ -362,7 +362,7 @@ describe("the second copy round", () => {
 
   // "for just" sneered. The table gives a transplant's and medication's typical costs, never ours (ADR 0213).
   it("compares without a sneer, and gives no price of ours", () => {
-    expect(site.comparison.intro).toBe("How a hair system compares.");
+    expect(site.comparison.intro).toBe("How a hair patch compares.");
     expect(JSON.stringify(site.comparison)).not.toMatch(/\bjust\b/);
     expect(site.comparison.rows[0]?.cells.map((cell) => plain(String(cell)))).toEqual([
       "Rs. 1.2–3 lakh, very often repeated",

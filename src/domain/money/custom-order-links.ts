@@ -47,7 +47,7 @@ async function keep(
     )
     .bind(order.id, made.id, made.shortUrl, now.toISOString())
     .run();
-  const what = `custom hair system, order ${numberOf(order.number)}`;
+  const what = `custom hair patch, order ${numberOf(order.number)}`;
   const subject = { kind: "custom_order", id: order.id } as const;
   const paidFor = { personId: order.person_id, subject, amount: order.amount };
   await queuePayLink(db, { ...paidFor, url: made.shortUrl, what, openUntil: kept.closesAt }, now, log);

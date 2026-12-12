@@ -240,9 +240,9 @@ export function jobsYesterday(today: string): Job[] {
 }
 
 export const CHECKLIST: Card["checklist"] = [
-  { id: "piece_removed", label: "Hair system removed" },
+  { id: "piece_removed", label: "Hair patch removed" },
   { id: "scalp_cleaned", label: "Scalp cleaned" },
-  { id: "piece_cleaned", label: "Hair system cleaned" },
+  { id: "piece_cleaned", label: "Hair patch cleaned" },
 ];
 
 /** A consultation's checklist, which a one visit runs alone once the client decides against the fit. */
@@ -258,7 +258,7 @@ export const ONE_VISIT_CHECKLIST: Card["checklist"] = [
   { id: "template_checked", label: "Template checked against the head" },
   { id: "base_trimmed", label: "Base trimmed and shaped" },
   { id: "adhesive_applied", label: "Adhesive applied" },
-  { id: "piece_set", label: "Hair system set and pressed" },
+  { id: "piece_set", label: "Hair patch set and pressed" },
   { id: "cut_and_styled", label: "Cut and styled" },
   { id: "aftercare_explained", label: "Aftercare explained" },
 ];
@@ -287,14 +287,14 @@ const LOST_REASONS: Card["lost_reasons"] = [
   { id: "not_ready", label: "Not ready yet" },
   { id: "thinking_it_over", label: "Thinking it over" },
   { id: "chose_another_option", label: "Chose another option" },
-  { id: "not_suited", label: "Not suited to a hair system" },
+  { id: "not_suited", label: "Not suited to a hair patch" },
   { id: "other", label: "Other" },
 ];
 
 /** The reasons as the console set them: the committed four, in src/config/job-sheet.ts's words. */
 const PARTIAL_REASONS: Card["partial_reasons"] = [
   { id: "client_stopped_it", label: "Client stopped it partway" },
-  { id: "piece_not_ready", label: "Hair system not ready" },
+  { id: "piece_not_ready", label: "Hair patch not ready" },
   { id: "client_unwell", label: "Client unwell" },
   { id: "more_time_needed", label: "More time needed" },
 ];

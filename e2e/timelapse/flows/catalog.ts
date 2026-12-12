@@ -105,7 +105,7 @@ export async function setUpCatalogue(sim: Sim, wave: string): Promise<void> {
   await steps.run(
     {
       wave,
-      workflow: "Hair systems & prices",
+      workflow: "Hair patches & prices",
       app: "ops",
       screen: "/settings/packages",
       action: "a package, four stock codes, each priced from tomorrow",

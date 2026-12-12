@@ -34,8 +34,8 @@ const PAGES = [
   "/profile/privacy",
   "/profile/account",
   "/alerts",
-  "/hair-system",
-  "/hair-systems",
+  "/hair-patch",
+  "/hair-patches",
 ] as const;
 
 /** A report the client raised, answered by Care, its words long enough to wrap: the issue log's one entry. */

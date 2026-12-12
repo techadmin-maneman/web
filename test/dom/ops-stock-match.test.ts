@@ -68,7 +68,7 @@ describe("the client’s match to stock", () => {
 
   // With no hair profile it said "nothing to match" beneath the profile's own panel, which says there is none.
   it("says when none is held yet, what the profile lacks, or that theirs is a custom order; with no profile, nothing", async () => {
-    await show({ ...NONE, kind: "stocked", code: "hs_1", name: "A hair system" });
+    await show({ ...NONE, kind: "stocked", code: "hs_1", name: "A hair patch" });
     expect(page.textContent).toContain(copy.noneHeld);
     await show({ ...NONE, kind: "incomplete", missing: ["colour", "grey_percent", "density_percent"] });
     expect(page.textContent).toContain("The profile needs colour, grey and density to match stock.");

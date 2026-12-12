@@ -448,7 +448,7 @@ test("says what ops set each side gets, and beside each friend what the client e
   await sheet.getByRole("button", { name: appCopy.refer.card.next }).click();
   const preview = page.getByRole("dialog", { name: appCopy.refer.preview.title });
   await expect(
-    preview.getByText("Home-fitted hair systems across Delhi NCR. 4 service visits free when you’re fitted."),
+    preview.getByText("Home-fitted hair patches across Delhi NCR. 4 service visits free when you’re fitted."),
   ).toBeVisible();
   // The message says it too, since a card sent as a photograph comes without the link's preview.
   const message =
@@ -496,7 +496,7 @@ test("draws Refer, its preview and its tracker, with no count, where the answers
   await sheet.getByRole("radio", { name: /The Mane Man example card/ }).click();
   await sheet.getByRole("button", { name: appCopy.refer.card.next }).click();
   const preview = page.getByRole("dialog", { name: appCopy.refer.preview.title });
-  await expect(preview.getByText("Home-fitted hair systems across Delhi NCR.", { exact: true })).toBeVisible();
+  await expect(preview.getByText("Home-fitted hair patches across Delhi NCR.", { exact: true })).toBeVisible();
   await expect(preview.getByText(/^Thought you’d like this: Mane Man, at home\. \S+\/r\/[A-Z0-9]{8}$/)).toBeVisible();
   await preview.getByRole("button", { name: appCopy.refer.close }).click();
 

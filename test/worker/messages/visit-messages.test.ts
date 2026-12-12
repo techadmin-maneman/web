@@ -102,8 +102,8 @@ describe("sending a visit message", () => {
       await sendMessage({ db: env.DB, config: { ...base, settings }, deps, log, messageId: message.id });
       return sent.map((one) => one.template);
     };
-    expect(await confirmed(false)).toEqual(["one_visit_booked_v1"]);
-    expect(await confirmed(true)).toEqual(["one_visit_booked_v2"]);
+    expect(await confirmed(false)).toEqual(["one_visit_booked_v3"]);
+    expect(await confirmed(true)).toEqual(["one_visit_booked_v4"]);
   });
 
   it("does not send a day-before reminder once the visit's day has come", async () => {

@@ -37,8 +37,8 @@ test.describe("a laptop's hair systems", () => {
     });
     expect(line).toBe(words);
     expect(await addresses(panel.getByRole("link"))).toEqual([
-      ...hairSystems.map(({ slug }) => `/hair-systems/${slug}`),
-      "/hair-systems#side-by-side",
+      ...hairSystems.map(({ slug }) => `/hair-patches/${slug}`),
+      "/hair-patches#side-by-side",
     ]);
     const bar = await page.locator("header").boundingBox();
     const drawn = await panel.boundingBox();
@@ -90,7 +90,7 @@ test.describe("a laptop's hair systems", () => {
   });
 
   test("shut on a link to a part of the page they are on", async ({ page }) => {
-    await page.goto("/hair-systems");
+    await page.goto("/hair-patches");
     await systemsButton(page).click();
     await page.locator("header .systems").getByRole("link", { name: siteCopy.range.more }).click();
     await expect(page.locator("header .systems")).toBeHidden();
@@ -110,8 +110,8 @@ test.describe("a laptop's hair systems", () => {
 test("marks the page a visitor is on", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "1440", "a laptop draws the links");
   for (const [path, marked] of [
-    ["/hair-systems", header.systems],
-    ["/hair-systems/active", header.systems],
+    ["/hair-patches", header.systems],
+    ["/hair-patches/active", header.systems],
     ["/try", "Try-on"],
   ] as const) {
     await page.goto(path);
@@ -133,7 +133,7 @@ test.describe("the menu", () => {
     await expect(menuPanel(page)).toBeHidden();
     await menuButton(page).click();
     expect(await addresses(menuPanel(page).getByRole("navigation").getByRole("link"))).toEqual([
-      "/hair-systems",
+      "/hair-patches",
       ...header.nav.map(({ href }) => href),
       ...header.menu.more.map(({ href }) => href),
     ]);
@@ -194,7 +194,7 @@ test.describe("the menu", () => {
   test("marks the page a visitor is on", async ({ page }) => {
     await menuButton(page).click();
     await expect(menuPanel(page).locator("[aria-current]")).toHaveText(guidesPage.title);
-    await page.goto("/hair-systems/active");
+    await page.goto("/hair-patches/active");
     await menuButton(page).click();
     await expect(menuPanel(page).locator("[aria-current]")).toHaveText(header.systems);
   });
