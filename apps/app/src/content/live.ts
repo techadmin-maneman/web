@@ -36,7 +36,7 @@ export const live = {
     service: "Service",
     scalp: "Scalp and hairline",
     hair_profile: "Hair profile",
-    hair_system: "Hair system",
+    hair_system: "Hair patch",
     fitting: "Fitting",
     after_photos: "After photos",
     sign_off: "Your sign-off",
@@ -59,7 +59,7 @@ export const live = {
    * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
    */
   fitApproval: {
-    title: "Your hair system",
+    title: "Your hair patch",
     /** "Mane Man Natural, chosen with Imran". */
     line: (product: string, technician: string) => keptWhole(`${product}, chosen with ${technician}`),
     /** "Approve and pay Rs. 26,200". */

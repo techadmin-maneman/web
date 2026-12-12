@@ -23,7 +23,7 @@ export const questions = {
     minoxidil: "Minoxidil",
     finasteride: "Finasteride",
     transplant: "Transplant",
-    other_systems: "Other hair systems",
+    other_systems: "Other hair patches",
     other: "Other",
   },
   skin: "Skin conditions and allergies (optional)",

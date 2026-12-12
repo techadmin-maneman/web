@@ -406,7 +406,7 @@ export const settings = {
       },
       kit_check: {
         from_hour: "Evening kit check from",
-        one_visit_range: "Hair systems for a one-visit fit",
+        one_visit_range: "Hair patches for a one-visit fit",
         top_up_weekday: "Week’s top-up on",
       },
       forecast_assumptions: {
@@ -738,8 +738,8 @@ export const settings = {
     find: "Find an item",
     title: "Consumables",
     /** The hair systems in stock, each a stock code of its own, apart from what a visit uses up. */
-    hairSystems: "Hair systems",
-    noHairSystems: "No hair systems in stock yet.",
+    hairSystems: "Hair patches",
+    noHairSystems: "No hair patches in stock yet.",
     /** What a technician's kit holds and no visit uses up (docs/decisions/0378-tools-and-kits.md). */
     tools: "Tools",
     noTools: "No tools yet.",
@@ -747,14 +747,14 @@ export const settings = {
     noCost: "Not set",
     add: "Add a consumable",
     consumableColumn: "Consumable",
-    hairSystemColumn: "Hair system",
+    hairSystemColumn: "Hair patch",
     toolColumn: "Tool",
     costColumn: "Cost each",
     skuColumn: "SKU",
     none: "No consumables yet.",
     /** Items no longer offered, folded beneath those in use, each list's own. */
     retiredConsumables: "Retired consumables",
-    retiredHairSystems: "Retired hair systems",
+    retiredHairSystems: "Retired hair patches",
     retiredTools: "Retired tools",
     states: {
       offered: "In use",
@@ -860,7 +860,7 @@ export const settings = {
     /** Why a hair system could not be fitted today (docs/decisions/0270-the-design-checks-api-side.md). */
     notFittedReasons: "Reasons not fitted",
     /** Why a hair system failed (docs/decisions/0273-why-a-hair-system-failed.md). */
-    failureReasons: "Reasons a hair system failed",
+    failureReasons: "Reasons a hair patch failed",
     item: (position: number) => keptWhole(`Item ${String(position)}`),
     clientWords: (position: number) => keptWhole(`Item ${String(position)}, as the client reads it`),
     clientNote: "Beneath each item, what the client’s record says. Leave it empty to show them nothing.",

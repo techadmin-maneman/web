@@ -121,7 +121,7 @@ export const clients = {
   /** A client's page's tabs, in the design's order: their visits first, what was done on the record last. */
   tabs: [
     { tab: "visits", label: "Visits" },
-    { tab: "pieces", label: "Hair systems" },
+    { tab: "pieces", label: "Hair patches" },
     { tab: "payments", label: "Payments" },
     { tab: "messages", label: "Messages" },
     { tab: "referrals", label: "How they found us" },
@@ -143,7 +143,7 @@ export const clients = {
     paid: "Paid to date",
     /** The visits done, apart from the Visits tab's count of those to come as well. */
     visits: "Visits done",
-    hairSystem: "Hair system",
+    hairSystem: "Hair patch",
     replaceBy: "Replace by",
     freeVisits: "Free visits left",
   },
@@ -357,7 +357,7 @@ export const clients = {
         replacement: "Replacement",
       },
       service: "Service",
-      hairSystem: "Hair system",
+      hairSystem: "Hair patch",
       /** A first fit booked as other than the client's profile recommends. */
       notRecommended: (name: string) => keptWhole(`Their hair profile recommends ${name}.`),
       day: "Day",
@@ -380,8 +380,8 @@ export const clients = {
       chargeAsUsual: "Nothing: charge as usual",
       owed: {
         partial: (date: string) => keptWhole(`Left partly done ${date}`),
-        recall: (piece: string | null) => keptWhole(`${piece ?? "Hair system"}, recalled`),
-        failed: (piece: string | null, date: string) => keptWhole(`${piece ?? "Hair system"}, failed ${date}`),
+        recall: (piece: string | null) => keptWhole(`${piece ?? "Hair patch"}, recalled`),
+        failed: (piece: string | null, date: string) => keptWhole(`${piece ?? "Hair patch"}, failed ${date}`),
       },
       /** "Replaces MM-ESS-0000061-R." */
       replaces: (piece: string) => keptWhole(`Replaces ${piece}.`),
@@ -457,8 +457,8 @@ export const clients = {
         taken: "That time isn’t free any more. Choose another.",
         already_booked: "Already booked, or a payment link is open for one.",
         not_bookable: "That day or service can’t be booked.",
-        no_product: "No hair system on sale that day.",
-        no_profile: "Record their hair profile first, under Hair systems.",
+        no_product: "No hair patch on sale that day.",
+        no_profile: "Record their hair profile first, under Hair patches.",
         code_not_applicable: "That code doesn’t apply to this visit.",
         invalid_request: "Already made good, or not owed. Close and look again.",
         code_off: "That code is switched off.",
@@ -764,16 +764,16 @@ export const clients = {
    * (docs/decisions/0273-why-a-hair-system-failed.md): No, or Yes with why. Our words.
    */
   atFault: {
-    label: "Was the hair system at fault?",
+    label: "Was the hair patch at fault?",
     no: "No",
     yes: (reason: string) => keptWhole(`Yes · ${reason}`),
   },
   /** Every piece the client has been fitted with. */
   pieces: {
-    title: "Hair systems",
+    title: "Hair patches",
     /** The board's six columns. */
     columns: {
-      code: "Hair system",
+      code: "Hair patch",
       base: "Base",
       fitted: "Fitted",
       lot: "Supplier lot",
@@ -810,7 +810,7 @@ export const clients = {
       },
     },
     // The board draws no client without a piece, and every client has none until they are fitted.
-    empty: "No hair system fitted yet.",
+    empty: "No hair patch fitted yet.",
   },
   /*
    * Our words, all of them: no board draws the client's hair profile (docs/decisions/0106-a-clients-hair-profile.md).
@@ -858,11 +858,11 @@ export const clients = {
       minoxidil: "Minoxidil",
       finasteride: "Finasteride",
       transplant: "Transplant",
-      other_systems: "Other hair systems",
+      other_systems: "Other hair patches",
       other: "Other",
     },
     notRecorded: "Not recorded",
-    product: "Hair system",
+    product: "Hair patch",
     invalid: "Check this field.",
     /** A value already recorded in another row, which the API would not take: "Check Base width, in." */
     invalidIn: (rows: readonly string[]) => keptWhole(`Check ${rows.join(" and ")}.`),

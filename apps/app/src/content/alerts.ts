@@ -78,7 +78,7 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
   },
   concern_answered: { title: "Your concern has an answer", line: "See it in your issues.", page: "/visits/issues" },
   recall_notice: {
-    title: "We’re replacing your hair system",
+    title: "We’re replacing your hair patch",
     line: "At no cost. We’ll call you to set a day.",
     page: "/",
   },
@@ -87,14 +87,14 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
     line: "Book your first fit when you’re ready.",
     page: "/",
   },
-  fit_aftercare: { title: "Caring for your hair system", line: "What to do in the first days.", page: "/" },
+  fit_aftercare: { title: "Caring for your hair patch", line: "What to do in the first days.", page: "/" },
   first_check_in: {
-    title: "How is your hair system?",
+    title: "How is your hair patch?",
     line: "Tell us if anything is off.",
     page: "/visits/issues/new",
   },
   second_check_in: {
-    title: "How is your hair system?",
+    title: "How is your hair patch?",
     line: "Tell us if anything is off.",
     page: "/visits/issues/new",
   },
@@ -104,7 +104,7 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
     page: "/",
   },
   fit_approval_asked: {
-    title: "Approve your hair system",
+    title: "Approve your hair patch",
     line: "Approve and pay before it’s fitted.",
     page: "/",
   },

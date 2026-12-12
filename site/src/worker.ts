@@ -70,6 +70,13 @@ async function toGurgaon(visit: Request, env: SiteEnv, url: URL): Promise<Respon
     : Response.redirect(`${url.origin}/areas${url.search}`, 302);
 }
 
+/** The hair patches' pages and guides at the addresses they had as hair systems (docs/decisions/0387-hair-patch.md). */
+const HAIR_SYSTEM = /^\/(?:hair-systems(?:\/|$)|guides\/[a-z-]*hair-system)/;
+
+/** An old address as it is now: /hair-systems/active is /hair-patches/active. */
+const asHairPatch = (path: string): string =>
+  path.replace("hair-systems", "hair-patches").replace("hair-system", "hair-patch").replace(/\/$/, "");
+
 /** A city's own page. */
 const CITY_PAGE = /^\/areas\/[a-z0-9-]+$/;
 
@@ -487,6 +494,9 @@ export function createSiteWorker({ clock = Date.now }: SiteWorkerOptions = {}) {
     if (FILM.test(url.pathname)) return partOf(request, await env.ASSETS.fetch(request));
     if (NO_CODE.test(url.pathname)) return Response.redirect(`${url.origin}/book${url.search}`, 301);
     if (GURGAON.from.test(url.pathname)) return toGurgaon(request, env, url);
+    if (HAIR_SYSTEM.test(url.pathname)) {
+      return Response.redirect(`${url.origin}${asHairPatch(url.pathname)}${url.search}`, 301);
+    }
     const token = PAY_LINK.exec(url.pathname)?.[1];
     if (token !== undefined) return payLink(env, request, url.origin, token);
     const link = CAMPAIGN_LINK.exec(url.pathname);

@@ -332,7 +332,7 @@ export async function priceChange(sim: Sim, wave: string, step: number): Promise
       workflow: "Price & rule change",
       app: "ops",
       screen: "/settings/services, /settings/cities",
-      action: `service and hair systems up ${String(step * 5)}% from tomorrow; Gurgaon's own service price`,
+      action: `service and hair patches up ${String(step * 5)}% from tomorrow; Gurgaon's own service price`,
       mode: "api",
     },
     async () => {

@@ -153,8 +153,8 @@ export async function composeVisitMessage(
  * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md); any other message as it is.
  */
 export const paidInApp = (composed: Composed, paysInApp: boolean): Composed =>
-  paysInApp && "template" in composed && composed.template === "one_visit_booked_v1"
-    ? { ...composed, template: "one_visit_booked_v2" }
+  paysInApp && "template" in composed && composed.template === "one_visit_booked_v3"
+    ? { ...composed, template: "one_visit_booked_v4" }
     : composed;
 
 async function composeVisitText(
@@ -220,9 +220,9 @@ async function textOf(
   const { id: appointmentId, start } = visit;
   if (kind === "consultation_confirmation") {
     // A one visit's paid in the app instead where PAY_BEFORE_FIT is on: paidInApp.
-    return { template: visit.one_visit === null ? "consultation_booked_v1" : "one_visit_booked_v1", params };
+    return { template: visit.one_visit === null ? "consultation_booked_v1" : "one_visit_booked_v3", params };
   }
-  if (kind === "nothing_to_pay") return { template: "visit_fitted_code_v3", params };
+  if (kind === "nothing_to_pay") return { template: "visit_fitted_code_v4", params };
   if (kind === "visit_reminder") return { template: "visit_reminder_v1", params };
   if (kind === "consultation_soon") return { template: "consultation_soon_v1", params };
   if (kind === "hair_questions") return questionsMessage(db, visit.personId, params);

@@ -165,7 +165,7 @@ describe("a month's progress towards its targets", () => {
 
   it("counts active clients as Cities does for this month alone, and nothing for a month still to come", async () => {
     // Fitted in Gurgaon ten days ago on a 30-day package: active, in their pincode's city. One never fitted is not.
-    await aPackage({ code: "natural", name: "Natural hair system", firstFit: 3_000_000, everyDays: 30 });
+    await aPackage({ code: "natural", name: "Natural hair patch", firstFit: 3_000_000, everyDays: 30 });
     await env.DB.prepare(
       "INSERT OR IGNORE INTO serviceable_pincodes (pincode, area, city, served) VALUES ('122018', 'Sector 65', 'Gurgaon', 1)",
     ).run();

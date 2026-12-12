@@ -306,7 +306,7 @@ describe("what the app offers next (GET /api/me)", () => {
 
   // The hair profile taken at the consultation names the hair system recommended (ADR 0106).
   it("offers it as the hair system recommended at the consultation, and recaps the consultation", async () => {
-    await aPackage({ code: "premium", name: "Premium hair system", firstFit: 3_000_000, gstPercent: 18 });
+    await aPackage({ code: "premium", name: "Premium hair patch", firstFit: 3_000_000, gstPercent: 18 });
     const consultation = await visit("consultation", "2026-09-18T04:30:00.000Z");
     await env.DB.prepare(
       `INSERT INTO hair_profiles (id, person_id, appointment_id, event_id, technician_id, created_at, product)

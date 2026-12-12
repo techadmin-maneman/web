@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0387. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0388. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -342,6 +342,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0373](0373-the-hair-system-pages.md) The hair systems' own pages
 - [0380](0380-the-ranges-cards-and-links.md) The range's cards on the home page, and links to it
 - [0386](0386-the-sites-header-menu-and-footer.md) The site's header, menu and footer
+- [0387](0387-hair-patch.md) "Hair patch", everywhere a person reads it
 
 ### The ops console
 
@@ -523,7 +524,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0100](0100-a-refund-is-made-once.md) | A refund is made once, however often it is asked for | 2026-10-01 | accepted |  |
 | [0101](0101-phase-1s-path-into-fsm-removed.md) | Phase 1's path into FSM is removed, and no booking carries a Request | 2026-10-01 | superseded by 0110 on 4 October 2026: with FSM gone there is no path into it to remove | [0110](0110-field-work-without-fsm.md) |
 | [0102](0102-window-times.md) | The window times in the console | 2026-10-01 | accepted, on the owner's rulings of 30 September and 1 October 2026 | [0210](0210-booking-by-start-time.md), [0346](0346-the-sites-visit-lengths.md) |
-| [0103](0103-the-home-pages-first-copy-round.md) | The home page's first copy round | 2026-10-01 | accepted | [0213](0213-the-sites-second-copy-round.md), [0215](0215-the-range-as-a-table.md) |
+| [0103](0103-the-home-pages-first-copy-round.md) | The home page's first copy round | 2026-10-01 | accepted | [0213](0213-the-sites-second-copy-round.md), [0215](0215-the-range-as-a-table.md), [0387](0387-hair-patch.md) |
 | [0104](0104-the-try-ons-look-on-whatsapp-only.md) | The try-on's look on WhatsApp only | 2026-10-01 | accepted, on the owner's ruling D3 of 1 October 2026 | [0214](0214-from-the-site-into-the-app.md), [0217](0217-the-try-ons-photo-taken-and-looked-at.md), [0219](0219-one-line-consents.md), [0276](0276-a-message-whatsapp-refuses.md), [0379](0379-the-try-on-inside-whatsapp.md) |
 | [0105](0105-a-consultation-and-fit-in-one-visit.md) | A consultation and fit in one visit | 2026-10-01 | accepted, on the owner's ruling D2 of 1 October 2026 and the rulings of the same day on the piece, the payment and the length | [0299](0299-fit-today.md), [0358](0358-the-fit-is-paid-before-it-starts.md) |
 | [0106](0106-a-clients-hair-profile.md) | A client's hair profile: the fit spec and their history | 2026-10-01 | accepted, on the owner's rulings of 1 October 2026 | [0240](0240-consultation-rules-and-inches.md), [0270](0270-the-design-checks-api-side.md), [0385](0385-the-questions-before-a-visit.md) |
@@ -745,7 +746,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0322](0322-care-times.md) | Customer Care's times, to the minute | 2026-11-25 | accepted |  |
 | [0323](0323-the-unanswered-lead-alert.md) | The unanswered-lead alert | 2026-11-25 | accepted |  |
 | [0324](0324-the-weekly-dashboard.md) | The weekly dashboard | 2026-11-25 | accepted |  |
-| [0325](0325-search-pages-and-opening-hours.md) | Search pages and the business's opening hours | 2026-11-25 | accepted | [0326](0326-one-page-per-city.md), [0346](0346-the-sites-visit-lengths.md) |
+| [0325](0325-search-pages-and-opening-hours.md) | Search pages and the business's opening hours | 2026-11-25 | accepted | [0326](0326-one-page-per-city.md), [0346](0346-the-sites-visit-lengths.md), [0387](0387-hair-patch.md) |
 | [0326](0326-one-page-per-city.md) | One page per city, and one footer | 2026-11-26 | accepted | [0327](0327-a-city-switched-off.md), [0344](0344-call-beside-whatsapp-and-careers.md), [0364](0364-the-form-in-the-city-hero.md), [0386](0386-the-sites-header-menu-and-footer.md) |
 | [0327](0327-a-city-switched-off.md) | A city switched off | 2026-11-26 | accepted |  |
 | [0328](0328-a-notice-in-its-own-wash.md) | A notice in its own wash, one empty state, and every option in view | 2026-11-29 | accepted |  |
@@ -771,7 +772,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0348](0348-a-replacement-is-a-new-hair-system.md) | A replacement is priced as a new hair system | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 | [0361](0361-prices-after-the-consultation.md) |
 | [0349](0349-stock-movements-from-a-file.md) | Stock movements from a file | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 | [0372](0372-skus-and-supplier-gst.md) |
 | [0350](0350-the-consoles-speed.md) | The console's speed | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
-| [0351](0351-a-campaign-links-landing.md) | A campaign link's landing | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 | [0380](0380-the-ranges-cards-and-links.md) |
+| [0351](0351-a-campaign-links-landing.md) | A campaign link's landing | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 | [0380](0380-the-ranges-cards-and-links.md), [0387](0387-hair-patch.md) |
 | [0352](0352-metas-cookies-as-sent.md) | Meta's cookies when sent, and what Google Ads imports | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
 | [0353](0353-the-gurgaon-heros-wide-cut.md) | The Gurgaon hero's wide cut, and "See your new look" | 2026-12-02 | accepted, on the owner's feedback of 2 December 2026 | [0360](0360-the-gurgaon-hero-shows-transformations.md) |
 | [0354](0354-deleting-links-that-converted-no-one.md) | Deleting a campaign link that converted no one | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
@@ -792,7 +793,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0370](0370-the-site-books-only-a-start-time.md) | The site books only a start time | 2026-12-07 | accepted, on the owner's approval of 6 December 2026 |  |
 | [0371](0371-the-try-on-opens-on-one-screen.md) | The try-on opens on one screen | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0372](0372-skus-and-supplier-gst.md) | Consumables are bought and sent in SKUs, and supplier bills carry GST | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
-| [0373](0373-the-hair-system-pages.md) | The hair systems' own pages | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0380](0380-the-ranges-cards-and-links.md), [0386](0386-the-sites-header-menu-and-footer.md) |
+| [0373](0373-the-hair-system-pages.md) | The hair systems' own pages | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0380](0380-the-ranges-cards-and-links.md), [0386](0386-the-sites-header-menu-and-footer.md), [0387](0387-hair-patch.md) |
 | [0374](0374-the-consoles-phone-screens.md) | The console's phone screens | 2026-12-07 | accepted, on the owner's rulings of 7 December 2026 |  |
 | [0375](0375-the-whatsapp-menu.md) | The WhatsApp menu | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0376](0376-booking-inside-whatsapp.md), [0379](0379-the-try-on-inside-whatsapp.md) |
 | [0376](0376-booking-inside-whatsapp.md) | Booking inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0379](0379-the-try-on-inside-whatsapp.md), [0383](0383-an-address-with-no-place-on-the-map.md), [0385](0385-the-questions-before-a-visit.md) |
@@ -806,3 +807,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0384](0384-drives-on-past-days-and-the-console.md) | The drive to a visit shows on past days, and on the console | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |
 | [0385](0385-the-questions-before-a-visit.md) | The questions before a visit | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |
 | [0386](0386-the-sites-header-menu-and-footer.md) | The site's header, menu and footer | 2026-12-08 | accepted, on the owner's approval of 8 December 2026, from drawings of each beside the ones it replaces |  |
+| [0387](0387-hair-patch.md) | "Hair patch", everywhere a person reads it | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |

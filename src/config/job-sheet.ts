@@ -32,24 +32,24 @@ export const CHECKLIST: Readonly<Record<VisitType, readonly JobSheetItem[]>> = {
     { id: "template_checked", label: "Template checked against the head", client: null },
     { id: "base_trimmed", label: "Base trimmed and shaped", client: "Base trimmed and shaped" },
     { id: "adhesive_applied", label: "Adhesive applied", client: "Adhesive applied" },
-    { id: "piece_set", label: "Hair system set and pressed", client: "Hair system set and pressed" },
+    { id: "piece_set", label: "Hair patch set and pressed", client: "Hair patch set and pressed" },
     { id: "cut_and_styled", label: "Cut and styled", client: "Cut and styled" },
     { id: "aftercare_explained", label: "Aftercare explained", client: "Aftercare explained" },
   ],
   service: [
-    { id: "piece_removed", label: "Hair system removed", client: "Hair system removed" },
+    { id: "piece_removed", label: "Hair patch removed", client: "Hair patch removed" },
     { id: "scalp_cleaned", label: "Scalp cleaned", client: "Scalp cleaned" },
-    { id: "piece_cleaned", label: "Hair system cleaned", client: "Hair system cleaned" },
+    { id: "piece_cleaned", label: "Hair patch cleaned", client: "Hair patch cleaned" },
     { id: "adhesive_renewed", label: "Adhesive renewed", client: "Adhesive renewed" },
-    { id: "piece_refitted", label: "Hair system refitted", client: "Refitted" },
+    { id: "piece_refitted", label: "Hair patch refitted", client: "Refitted" },
     { id: "cut_and_styled", label: "Cut and styled", client: "Cut and styled" },
   ],
   replacement: [
-    { id: "old_piece_removed", label: "Old hair system removed", client: "Old hair system removed" },
+    { id: "old_piece_removed", label: "Old hair patch removed", client: "Old hair patch removed" },
     { id: "scalp_cleaned", label: "Scalp cleaned", client: "Scalp cleaned" },
-    { id: "new_piece_checked", label: "New hair system checked against its label", client: null },
+    { id: "new_piece_checked", label: "New hair patch checked against its label", client: null },
     { id: "adhesive_applied", label: "Adhesive applied", client: "Adhesive applied" },
-    { id: "piece_set", label: "Hair system set and pressed", client: "New hair system set and pressed" },
+    { id: "piece_set", label: "Hair patch set and pressed", client: "New hair patch set and pressed" },
     { id: "cut_and_styled", label: "Cut and styled", client: "Cut and styled" },
   ],
 };
@@ -61,7 +61,7 @@ export const CHECKLIST: Readonly<Record<VisitType, readonly JobSheetItem[]>> = {
  */
 export const PARTIAL_REASONS: readonly JobSheetItem[] = [
   { id: "client_stopped_it", label: "Client stopped it partway" },
-  { id: "piece_not_ready", label: "Hair system not ready" },
+  { id: "piece_not_ready", label: "Hair patch not ready" },
   { id: "client_unwell", label: "Client unwell" },
   { id: "more_time_needed", label: "More time needed" },
   // The commonest clinical stops, which a technician must be able to give.
@@ -79,7 +79,7 @@ export const LOST_REASONS: readonly JobSheetItem[] = [
   { id: "not_ready", label: "Not ready yet" },
   { id: "thinking_it_over", label: "Thinking it over" },
   { id: "chose_another_option", label: "Chose another option" },
-  { id: "not_suited", label: "Not suited to a hair system" },
+  { id: "not_suited", label: "Not suited to a hair patch" },
   { id: "other", label: "Other" },
 ];
 

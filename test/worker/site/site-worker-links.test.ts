@@ -42,7 +42,8 @@ describe("a campaign link", () => {
     expect(areas.response.headers.get("Location")).toBe(
       "https://maneman.in/areas/gurgaon?utm_source=meta&offer=DW7K3P&gclid=Cj0_test",
     );
-    for (const page of ["/try", "/hair-systems", "/hair-systems/natural"]) {
+    // An mm-api from before the pages were /hair-patches (ADR 0387) answers with the address they had.
+    for (const page of ["/try", "/hair-patches", "/hair-patches/natural", "/hair-systems/natural"]) {
       const { response } = await open("/o/diwali", `${page}?utm_source=meta&offer=DW7K3P`);
       expect(response.headers.get("Location")).toBe(`https://maneman.in${page}?utm_source=meta&offer=DW7K3P`);
     }
@@ -59,8 +60,8 @@ describe("a campaign link", () => {
       "https://evil.example/",
       "/pay/abc?x=1",
       "/book.evil",
-      "/hair-systems.evil",
-      "/hair-systems//evil.example",
+      "/hair-patches.evil",
+      "/hair-patches//evil.example",
     ]) {
       const { response } = await open("/o/diwali", landing);
       expect(response.headers.get("Location")).toBe("https://maneman.in/book");

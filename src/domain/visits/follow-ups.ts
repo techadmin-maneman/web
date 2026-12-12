@@ -23,7 +23,7 @@ export type FollowUpKind = (typeof FOLLOW_UP_KINDS)[number];
 const PER_PASS = 20;
 
 /** The guide a client is sent after a fit, on our site. */
-const CARE_GUIDE = "/guides/looking-after-a-hair-system";
+const CARE_GUIDE = "/guides/looking-after-a-hair-patch";
 
 const DONE = (types: string) =>
   `a.status = 'completed' AND a.type IN (${types}) AND a.deleted_at IS NULL AND p.erased_at IS NULL

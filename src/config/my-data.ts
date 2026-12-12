@@ -58,7 +58,7 @@ export const MY_DATA = {
       title: "Your visits",
       fields: {
         type: words("Visit"),
-        hair_system: text("Hair system"),
+        hair_system: text("Hair patch"),
         window_start: time("From"),
         window_end: time("Until"),
         status: words("Status"),
@@ -90,7 +90,7 @@ export const MY_DATA = {
       fields: {
         reference: text("Reference"),
         type: words("Visit"),
-        hair_system: text("Hair system"),
+        hair_system: text("Hair patch"),
         minutes: text("Minutes"),
         date: day("Day"),
         window_label: words("Window"),
@@ -130,8 +130,8 @@ export const MY_DATA = {
         density_percent: text("Density, %"),
         wave: words("Wave"),
         hairline: words("Hairline"),
-        product: code("Hair system, as a code"),
-        product_name: text("Hair system"),
+        product: code("Hair patch, as a code"),
+        product_name: text("Hair patch"),
         attachment: words("Attachment"),
         remedies: words("Tried before"),
         transplant_year: text("Transplant year"),
@@ -139,9 +139,9 @@ export const MY_DATA = {
       },
     },
     hair_systems: {
-      title: "Your hair systems",
+      title: "Your hair patches",
       fields: {
-        piece_code: text("Hair system"),
+        piece_code: text("Hair patch"),
         base: words("Base"),
         fitted_at: day("Fitted"),
         replacement_due_at: day("Replacement due"),

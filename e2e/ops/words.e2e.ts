@@ -27,7 +27,7 @@ const HERO: Word = {
   surface: "site",
   group: "Home",
   where: "hero",
-  text: "A hair system, fitted at home.",
+  text: "A hair patch, fitted at home.",
   reviewed: false,
   now: "Hair, fitted at home.",
   changed: { by: "growth@maneman.test", at: "2026-10-05T06:30:00.000Z" },
@@ -172,7 +172,7 @@ test("names each hair system's lines by it, and opens the page that shows each",
   const line = (key: string, text: string) => ({
     ...FAQ,
     key,
-    group: "Hair systems",
+    group: "Hair patches",
     where: "hairSystems",
     text,
     now: text,
@@ -190,12 +190,12 @@ test("names each hair system's lines by it, and opens the page that shows each",
   await open(page, { "GET /api/words": json({ words: lines, published: null, messages: "at_once" }) });
   const shownOn = [
     ...hairSystems.flatMap(({ name, slug }) => [
-      [`${name}, parts 2, title`, `/hair-systems/${slug}`],
-      [`${name}, pick`, "/hair-systems"],
-      [`${name}, short, knots`, "/hair-systems"],
+      [`${name}, parts 2, title`, `/hair-patches/${slug}`],
+      [`${name}, pick`, "/hair-patches"],
+      [`${name}, short, knots`, "/hair-patches"],
     ]),
-    ["Gives away, edge", "/hair-systems/essential"],
-    ["Gives away, fit", "/hair-systems"],
+    ["Gives away, edge", "/hair-patches/essential"],
+    ["Gives away, fit", "/hair-patches"],
   ] as const;
   for (const [place = "", path = ""] of shownOn) {
     const record = await recordOf(page, place);

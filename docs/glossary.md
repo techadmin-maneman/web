@@ -97,7 +97,7 @@ What the site, the app and the WhatsApp messages call these things, one word eac
 | **first fit**                              | the fit, for the visit                   | The visit that fits a hair system. "Fit" alone is how it fits, as in the guarantee; "Consultation and fit" stays the one-visit name. |
 | **time**, with Morning, Afternoon, Evening | window, hour                             | The part of the day a visit is booked for.                                                                                           |
 | **visit**                                  | booking                                  | What the client has. "Booking" only opens a message about one: "your booking has moved".                                             |
-| **hair system**                            | system, piece, patch                     | The product, always both words.                                                                                                      |
+| **hair patch**                             | hair system, system, piece, patch        | The product, always both words. The code still names it `hair system` (ADR 0387).                                                    |
 
 ## Names left from FSM
 

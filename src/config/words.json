@@ -28,7 +28,7 @@
     "surface": "site",
     "group": "Home",
     "where": "header",
-    "text": "Hair systems",
+    "text": "Hair patches",
     "reviewed": false
   },
   {
@@ -340,7 +340,7 @@
     "surface": "site",
     "group": "Home",
     "where": "hero",
-    "text": "Your technician comes when it suits you, matches a hair system to your hair and fits it.",
+    "text": "Your technician comes when it suits you, matches a hair patch to your hair and fits it.",
     "reviewed": false
   },
   {
@@ -644,7 +644,7 @@
     "surface": "site",
     "group": "Home",
     "where": "comparison",
-    "text": "Why choose a hair system",
+    "text": "Why choose a hair patch",
     "reviewed": true
   },
   {
@@ -652,7 +652,7 @@
     "surface": "site",
     "group": "Home",
     "where": "comparison",
-    "text": "How a hair system compares.",
+    "text": "How a hair patch compares.",
     "reviewed": true
   },
   {
@@ -676,7 +676,7 @@
     "surface": "site",
     "group": "Home",
     "where": "comparison",
-    "text": "Hair system",
+    "text": "Hair patch",
     "reviewed": true
   },
   {
@@ -940,7 +940,7 @@
     "surface": "site",
     "group": "Home",
     "where": "howItWorks",
-    "text": "Your scalp measured, your colour matched in daylight, and your hair system chosen with you. Then see how one looks on you, for real.",
+    "text": "Your scalp measured, your colour matched in daylight, and your hair patch chosen with you. Then see how one looks on you, for real.",
     "reviewed": false
   },
   {
@@ -1012,7 +1012,7 @@
     "surface": "site",
     "group": "Home",
     "where": "range",
-    "text": "Four hair systems, every one 100% real human hair. Your technician helps you choose.",
+    "text": "Four hair patches, every one 100% real human hair. Your technician helps you choose.",
     "reviewed": false
   },
   {
@@ -1324,7 +1324,7 @@
     "surface": "site",
     "group": "Home",
     "where": "faq",
-    "text": "Not at conversational distance: every hair system we fit has a lace front that melts into the skin. Under a shower, or with a hand run back through the hair, someone could tell.",
+    "text": "Not at conversational distance: every hair patch we fit has a lace front that melts into the skin. Under a shower, or with a hand run back through the hair, someone could tell.",
     "reviewed": false
   },
   {
@@ -1332,7 +1332,7 @@
     "surface": "site",
     "group": "Home",
     "where": "faq",
-    "text": "How long does a hair system last?",
+    "text": "How long does a hair patch last?",
     "reviewed": true
   },
   {
@@ -1356,7 +1356,7 @@
     "surface": "site",
     "group": "Home",
     "where": "faq",
-    "text": "The technician lifts the hair system, cleans the adhesive off the base and your scalp, checks the knots, re-bonds it and trims the hair to match your own growth. About 60 minutes, at your home.",
+    "text": "The technician lifts the hair patch, cleans the adhesive off the base and your scalp, checks the knots, re-bonds it and trims the hair to match your own growth. About 60 minutes, at your home.",
     "reviewed": false
   },
   {
@@ -1452,7 +1452,7 @@
     "surface": "site",
     "group": "Home",
     "where": "faq",
-    "text": "It depends on the hair system you choose. Your technician quotes it at the free consultation, before anything is fitted. No deposit, no package.",
+    "text": "It depends on the hair patch you choose. Your technician quotes it at the free consultation, before anything is fitted. No deposit, no package.",
     "reviewed": true
   },
   {
@@ -1516,7 +1516,7 @@
     "surface": "site",
     "group": "Book",
     "where": "booking",
-    "text": "In just 60 minutes, a specialist measures, colour-matches and custom-maps your hairline at your home, completely free. And you get to see a demo of how your hairline would look with the right system in place.",
+    "text": "In just 60 minutes, a specialist measures, colour-matches and custom-maps your hairline at your home, completely free. And you get to see a demo of how your hairline would look with the right hair patch in place.",
     "reviewed": false
   },
   {
@@ -1844,7 +1844,7 @@
     "surface": "site",
     "group": "Page titles",
     "where": "pageTitles",
-    "text": "Hair systems, fitted at home in Gurgaon — Mane Man",
+    "text": "Hair patches, fitted at home in Gurgaon — Mane Man",
     "reviewed": false
   },
   {
@@ -1852,7 +1852,7 @@
     "surface": "site",
     "group": "Page titles",
     "where": "pageTitles",
-    "text": "Try on a hair system with one photo — Mane Man",
+    "text": "Try on a hair patch with one photo — Mane Man",
     "reviewed": false
   },
   {
@@ -1940,7 +1940,7 @@
     "surface": "site",
     "group": "Page titles",
     "where": "pageDescriptions",
-    "text": "Non-surgical hair replacement in Gurgaon (Gurugram). A hair system in 100% real human hair, fitted at your home by a trained technician. Free consultation.",
+    "text": "Non-surgical hair replacement in Gurgaon (Gurugram). A hair patch in 100% real human hair, fitted at your home by a trained technician. Free consultation.",
     "reviewed": false
   },
   {
@@ -1948,7 +1948,7 @@
     "surface": "site",
     "group": "Page titles",
     "where": "pageDescriptions",
-    "text": "See a hair system on your own photo before you book. One photo, one look from six, sent privately to your WhatsApp. No visit needed.",
+    "text": "See a hair patch on your own photo before you book. One photo, one look from six, sent privately to your WhatsApp. No visit needed.",
     "reviewed": false
   },
   {
@@ -1972,7 +1972,7 @@
     "surface": "site",
     "group": "Page titles",
     "where": "pageDescriptions",
-    "text": "The terms of Mane Man’s hair system service.",
+    "text": "The terms of Mane Man’s hair patch service.",
     "reviewed": true
   },
   {
@@ -1980,7 +1980,7 @@
     "surface": "site",
     "group": "Page titles",
     "where": "pageDescriptions",
-    "text": "How to look after a Mane Man hair system between visits, and what the fitting guarantee asks of you.",
+    "text": "How to look after a Mane Man hair patch between visits, and what the fitting guarantee asks of you.",
     "reviewed": false
   },
   {
@@ -2516,7 +2516,7 @@
     "surface": "site",
     "group": "Try-on",
     "where": "tryOn",
-    "text": "An illustration, not a photo of a result. Your hair system is matched to your own hair colour, density and growth pattern.",
+    "text": "An illustration, not a photo of a result. Your hair patch is matched to your own hair colour, density and growth pattern.",
     "reviewed": true
   },
   {
@@ -3028,7 +3028,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guidesPage",
-    "text": "Hair system guides — Mane Man",
+    "text": "Hair patch guides — Mane Man",
     "reviewed": true
   },
   {
@@ -3036,7 +3036,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guidesPage",
-    "text": "Straight answers on hair systems: how they compare with a transplant, and how they’re fitted, cared for and priced.",
+    "text": "Straight answers on hair patches: how they compare with a transplant, and how they’re fitted, cared for and priced.",
     "reviewed": true
   },
   {
@@ -3100,7 +3100,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Hair system or hair transplant",
+    "text": "Hair patch or hair transplant",
     "reviewed": true
   },
   {
@@ -3108,7 +3108,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Hair system vs hair transplant — Mane Man",
+    "text": "Hair patch vs hair transplant — Mane Man",
     "reviewed": false
   },
   {
@@ -3116,7 +3116,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Hair system or transplant: what each involves, how soon you see a result, and who each suits.",
+    "text": "Hair patch or transplant: what each involves, how soon you see a result, and who each suits.",
     "reviewed": true
   },
   {
@@ -3148,7 +3148,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "A hair system is 100% real human hair on a fine base, shaped to your scalp and bonded over the area you’ve lost. Nothing is cut or moved, and you leave the visit with the look you chose.",
+    "text": "A hair patch is 100% real human hair on a fine base, shaped to your scalp and bonded over the area you’ve lost. Nothing is cut or moved, and you leave the visit with the look you chose.",
     "reviewed": true
   },
   {
@@ -3172,7 +3172,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "A hair system shows the day it’s fitted, its density matched to the hair at your sides.",
+    "text": "A hair patch shows the day it’s fitted, its density matched to the hair at your sides.",
     "reviewed": false
   },
   {
@@ -3196,7 +3196,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "A hair system asks for a visit about once a month: your technician lifts it, cleans the base, bonds it again and keeps the cut sharp. The base wears in months, not years, and is renewed when it does.",
+    "text": "A hair patch asks for a visit about once a month: your technician lifts it, cleans the base, bonds it again and keeps the cut sharp. The base wears in months, not years, and is renewed when it does.",
     "reviewed": true
   },
   {
@@ -3212,7 +3212,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "If there’s little hair left to move, or you’d rather avoid surgery, choose a hair system. If you have the hair to move and want no upkeep, a transplant may suit you better: ask a surgeon.",
+    "text": "If there’s little hair left to move, or you’d rather avoid surgery, choose a hair patch. If you have the hair to move and want no upkeep, a transplant may suit you better: ask a surgeon.",
     "reviewed": false
   },
   {
@@ -3220,7 +3220,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "At the free consultation, your technician looks at your hair, tells you what a hair system will and won’t do, and quotes before anything is fitted.",
+    "text": "At the free consultation, your technician looks at your hair, tells you what a hair patch will and won’t do, and quotes before anything is fitted.",
     "reviewed": false
   },
   {
@@ -3228,7 +3228,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "A hair system turned over: its fine base, lace at the front, the hair around it",
+    "text": "A hair patch turned over: its fine base, lace at the front, the hair around it",
     "reviewed": false
   },
   {
@@ -3236,7 +3236,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "What a hair system is",
+    "text": "What a hair patch is",
     "reviewed": true
   },
   {
@@ -3244,7 +3244,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "What is a hair system? Non-surgical hair replacement",
+    "text": "What is a hair patch? Non-surgical hair replacement",
     "reviewed": false
   },
   {
@@ -3252,7 +3252,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "100% real human hair on a fine base, bonded to the skin. What a hair system is made of, and how it stays on for weeks.",
+    "text": "100% real human hair on a fine base, bonded to the skin. What a hair patch is made of, and how it stays on for weeks.",
     "reviewed": false
   },
   {
@@ -3316,7 +3316,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "A wig covers the whole head, is held by tension or clips and comes off at night. A hair system covers only the area you’ve lost, is bonded to the skin, is cut into your own hair and stays on for weeks at a time. You shower, swim and sleep in it.",
+    "text": "A wig covers the whole head, is held by tension or clips and comes off at night. A hair patch covers only the area you’ve lost, is bonded to the skin, is cut into your own hair and stays on for weeks at a time. You shower, swim and sleep in it.",
     "reviewed": true
   },
   {
@@ -3340,7 +3340,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Hair system bases: lace, mono, skin and silk — Mane Man",
+    "text": "Hair patch bases: lace, mono, skin and silk — Mane Man",
     "reviewed": false
   },
   {
@@ -3348,7 +3348,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Lace, mono, skin and silk; knots, loops and density. What each hair system is made of, and why.",
+    "text": "Lace, mono, skin and silk; knots, loops and density. What each hair patch is made of, and why.",
     "reviewed": false
   },
   {
@@ -3356,7 +3356,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "What each hair system is made of, and what that means for how it looks, breathes and lasts.",
+    "text": "What each hair patch is made of, and what that means for how it looks, breathes and lasts.",
     "reviewed": false
   },
   {
@@ -3476,7 +3476,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "The edges are where a hair system is held, and where it is seen.",
+    "text": "The edges are where a hair patch is held, and where it is seen.",
     "reviewed": false
   },
   {
@@ -3500,7 +3500,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Lace front: up to an inch of lace along the hairline, its knots bleached until they disappear. It is what lets a hairline pass a close look, and every hair system we fit has one.",
+    "text": "Lace front: up to an inch of lace along the hairline, its knots bleached until they disappear. It is what lets a hairline pass a close look, and every hair patch we fit has one.",
     "reviewed": false
   },
   {
@@ -3516,7 +3516,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Density is how much hair is tied in, against a full natural head. More is not better: too much hair is what gives a hair system away. We match yours to the hair you still have at the sides, not the hair you had at twenty.",
+    "text": "Density is how much hair is tied in, against a full natural head. More is not better: too much hair is what gives a hair patch away. We match yours to the hair you still have at the sides, not the hair you had at twenty.",
     "reviewed": false
   },
   {
@@ -3564,7 +3564,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "100% real human hair: cut, washed and styled like your own. It does not grow, so the hair system is renewed when it wears.",
+    "text": "100% real human hair: cut, washed and styled like your own. It does not grow, so the hair patch is renewed when it wears.",
     "reviewed": false
   },
   {
@@ -3612,7 +3612,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "140% and denser, as standard: too much hair is what makes a hair system obvious.",
+    "text": "140% and denser, as standard: too much hair is what makes a hair patch obvious.",
     "reviewed": false
   },
   {
@@ -3628,7 +3628,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "A fitted hair system from the side, blended into the client’s own hair",
+    "text": "A fitted hair patch from the side, blended into the client’s own hair",
     "reviewed": false
   },
   {
@@ -3636,7 +3636,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "How a hair system is fitted at home",
+    "text": "How a hair patch is fitted at home",
     "reviewed": false
   },
   {
@@ -3644,7 +3644,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "What happens when a technician fits a hair system at your home: the consultation, the colour match, the fit and the cut.",
+    "text": "What happens when a technician fits a hair patch at your home: the consultation, the colour match, the fit and the cut.",
     "reviewed": false
   },
   {
@@ -3684,7 +3684,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "At the same visit or a later one, as you prefer, the hair under the base is trimmed short, not shaved. The hair system is bonded to the skin, then cut into your own hair and styled. You see the result in the mirror before your technician leaves.",
+    "text": "At the same visit or a later one, as you prefer, the hair under the base is trimmed short, not shaved. The hair patch is bonded to the skin, then cut into your own hair and styled. You see the result in the mirror before your technician leaves.",
     "reviewed": false
   },
   {
@@ -3708,7 +3708,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "A hair system brushed gently with a wide paddle brush",
+    "text": "A hair patch brushed gently with a wide paddle brush",
     "reviewed": false
   },
   {
@@ -3716,7 +3716,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Looking after a hair system",
+    "text": "Looking after a hair patch",
     "reviewed": false
   },
   {
@@ -3724,7 +3724,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Hair system care: every day and at service visits — Mane Man",
+    "text": "Hair patch care: every day and at service visits — Mane Man",
     "reviewed": false
   },
   {
@@ -3732,7 +3732,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Daily care for a hair system, what to do after a swim, and what happens at a service visit.",
+    "text": "Daily care for a hair patch, what to do after a swim, and what happens at a service visit.",
     "reviewed": false
   },
   {
@@ -3780,7 +3780,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "About once a month, your technician comes back to lift the hair system, clean the base and your scalp, bond it again and refresh the cut. It takes 60 minutes, and keeps it looking like the day it was fitted.",
+    "text": "About once a month, your technician comes back to lift the hair patch, clean the base and your scalp, bond it again and refresh the cut. It takes 60 minutes, and keeps it looking like the day it was fitted.",
     "reviewed": false
   },
   {
@@ -3796,7 +3796,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "The base wears before the hair does. When it does, your technician tells you, and your new hair system is matched to the last, so no one notices the change.",
+    "text": "The base wears before the hair does. When it does, your technician tells you, and your new hair patch is matched to the last, so no one notices the change.",
     "reviewed": false
   },
   {
@@ -3812,7 +3812,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "How long a hair system lasts",
+    "text": "How long a hair patch lasts",
     "reviewed": false
   },
   {
@@ -3820,7 +3820,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "How long does a hair system last? — Mane Man",
+    "text": "How long does a hair patch last? — Mane Man",
     "reviewed": false
   },
   {
@@ -3828,7 +3828,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "A hair system lasts months, not years. What decides how long yours lasts, and how to make it last longer.",
+    "text": "A hair patch lasts months, not years. What decides how long yours lasts, and how to make it last longer.",
     "reviewed": false
   },
   {
@@ -3892,7 +3892,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "What decides the cost of a hair system",
+    "text": "What decides the cost of a hair patch",
     "reviewed": false
   },
   {
@@ -3900,7 +3900,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Hair system cost: what decides the price — Mane Man",
+    "text": "Hair patch cost: what decides the price — Mane Man",
     "reviewed": false
   },
   {
@@ -3908,7 +3908,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "What decides the price of a hair system, what you pay for and when, and why you hear the price before anything is fitted.",
+    "text": "What decides the price of a hair patch, what you pay for and when, and why you hear the price before anything is fitted.",
     "reviewed": false
   },
   {
@@ -3932,7 +3932,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "The hair system itself, and the visits: the first fit, then a service visit about once a month. No consultation fee, no deposit, no package.",
+    "text": "The hair patch itself, and the visits: the first fit, then a service visit about once a month. No consultation fee, no deposit, no package.",
     "reviewed": false
   },
   {
@@ -3972,7 +3972,7 @@
     "surface": "site",
     "group": "Areas",
     "where": "areasPage",
-    "text": "Hair systems at home: areas we cover — Mane Man",
+    "text": "Hair patches at home: areas we cover — Mane Man",
     "reviewed": false
   },
   {
@@ -3980,7 +3980,7 @@
     "surface": "site",
     "group": "Areas",
     "where": "areasPage",
-    "text": "The cities where a Mane Man technician fits hair systems at home. Not served yet? Leave your number and we’ll tell you when we arrive.",
+    "text": "The cities where a Mane Man technician fits hair patches at home. Not served yet? Leave your number and we’ll tell you when we arrive.",
     "reviewed": false
   },
   {
@@ -4036,7 +4036,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "cityPage",
-    "text": "Hair systems in {city}",
+    "text": "Hair patches in {city}",
     "reviewed": true
   },
   {
@@ -4044,7 +4044,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "cityPage",
-    "text": "Hair systems in 100% real human hair, fitted at your home in {searchCity} by a trained technician. No surgery, no salon. The consultation is free.",
+    "text": "Hair patches in 100% real human hair, fitted at your home in {searchCity} by a trained technician. No surgery, no salon. The consultation is free.",
     "reviewed": false
   },
   {
@@ -4074,23 +4074,23 @@
   {
     "key": "site:hairSystems/rangePage.pageTitle",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "rangePage",
-    "text": "Four hair systems, side by side — Mane Man",
+    "text": "Four hair patches, side by side — Mane Man",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/rangePage.description",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "rangePage",
-    "text": "Essential, Active, Natural and Celebrity: four hair systems in 100% real human hair, compared by base, hairline, airflow and life.",
+    "text": "Essential, Active, Natural and Celebrity: four hair patches in 100% real human hair, compared by base, hairline, airflow and life.",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/rangePage.sideBySide",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "rangePage",
     "text": "Side by side",
     "reviewed": false
@@ -4098,7 +4098,7 @@
   {
     "key": "site:hairSystems/rangePage.which.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "rangePage",
     "text": "Which one is for you?",
     "reviewed": false
@@ -4106,7 +4106,7 @@
   {
     "key": "site:hairSystems/rangePage.which.lead",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "rangePage",
     "text": "Confirmed with your technician at the consultation.",
     "reviewed": false
@@ -4114,7 +4114,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.made",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "How it’s made",
     "reviewed": false
@@ -4122,7 +4122,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "The details",
     "reviewed": false
@@ -4130,7 +4130,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.more",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "What each part means",
     "reviewed": false
@@ -4138,7 +4138,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.labels.base",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Base",
     "reviewed": false
@@ -4146,7 +4146,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.labels.hairline",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Hairline",
     "reviewed": false
@@ -4154,7 +4154,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.labels.knots",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Knots",
     "reviewed": false
@@ -4162,7 +4162,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.labels.rim",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Rim",
     "reviewed": false
@@ -4170,7 +4170,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.labels.density",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Density",
     "reviewed": false
@@ -4178,7 +4178,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.labels.hair",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Hair",
     "reviewed": false
@@ -4186,7 +4186,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.labels.tied",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Tied",
     "reviewed": false
@@ -4194,7 +4194,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.labels.colour",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Colour",
     "reviewed": false
@@ -4202,7 +4202,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.labels.length",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Length",
     "reviewed": false
@@ -4210,7 +4210,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.labels.wave",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Wave",
     "reviewed": false
@@ -4218,7 +4218,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.labels.weight",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Weight",
     "reviewed": false
@@ -4226,7 +4226,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.everyOne.hairline",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Lace front, knots bleached",
     "reviewed": false
@@ -4234,7 +4234,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.everyOne.hair",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "100% real human hair",
     "reviewed": false
@@ -4242,7 +4242,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.everyOne.tied",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "By hand",
     "reviewed": false
@@ -4250,7 +4250,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.everyOne.colour",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Matched to forty samples, grey included",
     "reviewed": false
@@ -4258,7 +4258,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.everyOne.length",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "5 to 6 inches, cut to you",
     "reviewed": false
@@ -4266,7 +4266,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.details.everyOne.wave",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Slight and natural",
     "reviewed": false
@@ -4274,7 +4274,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.chooseIf",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Choose it if",
     "reviewed": false
@@ -4282,7 +4282,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.lookAt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Look at another if",
     "reviewed": false
@@ -4290,7 +4290,7 @@
   {
     "key": "site:hairSystems/hairSystemPage.others",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystemPage",
     "text": "Against the others",
     "reviewed": false
@@ -4298,23 +4298,23 @@
   {
     "key": "site:hairSystems/givesAway.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
-    "text": "What gives a hair system away",
+    "text": "What gives a hair patch away",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/givesAway.lead",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
-    "text": "Check any hair system for these.",
+    "text": "Check any hair patch for these.",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/givesAway.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "A poor one",
     "reviewed": false
@@ -4322,7 +4322,7 @@
   {
     "key": "site:hairSystems/givesAway.hairline.label",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "The hairline",
     "reviewed": false
@@ -4330,7 +4330,7 @@
   {
     "key": "site:hairSystems/givesAway.hairline.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "A hard edge, or a row of dark dots",
     "reviewed": false
@@ -4338,7 +4338,7 @@
   {
     "key": "site:hairSystems/givesAway.hairline.ours",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "Lace, its knots bleached until they disappear",
     "reviewed": false
@@ -4346,7 +4346,7 @@
   {
     "key": "site:hairSystems/givesAway.knots.label",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "The knots",
     "reviewed": false
@@ -4354,7 +4354,7 @@
   {
     "key": "site:hairSystems/givesAway.knots.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "Thick at the root, or loose enough to shed",
     "reviewed": false
@@ -4362,7 +4362,7 @@
   {
     "key": "site:hairSystems/givesAway.knots.ours",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "Every hair tied in by hand",
     "reviewed": false
@@ -4370,7 +4370,7 @@
   {
     "key": "site:hairSystems/givesAway.hair.label",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "The hair",
     "reviewed": false
@@ -4378,7 +4378,7 @@
   {
     "key": "site:hairSystems/givesAway.hair.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "Synthetic, with a shine in sunlight",
     "reviewed": false
@@ -4386,7 +4386,7 @@
   {
     "key": "site:hairSystems/givesAway.hair.ours",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "100% real human hair",
     "reviewed": false
@@ -4394,7 +4394,7 @@
   {
     "key": "site:hairSystems/givesAway.density.label",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "How much of it",
     "reviewed": false
@@ -4402,7 +4402,7 @@
   {
     "key": "site:hairSystems/givesAway.density.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "Too much for a man’s age",
     "reviewed": false
@@ -4410,7 +4410,7 @@
   {
     "key": "site:hairSystems/givesAway.density.ours",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "Matched to the hair at your sides",
     "reviewed": false
@@ -4418,7 +4418,7 @@
   {
     "key": "site:hairSystems/givesAway.edge.label",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "The edge",
     "reviewed": false
@@ -4426,7 +4426,7 @@
   {
     "key": "site:hairSystems/givesAway.fit.label",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "The fit",
     "reviewed": false
@@ -4434,7 +4434,7 @@
   {
     "key": "site:hairSystems/givesAway.fit.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "One size, posted in a box",
     "reviewed": false
@@ -4442,7 +4442,7 @@
   {
     "key": "site:hairSystems/givesAway.fit.ours",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "givesAway",
     "text": "Measured, cut and fitted at your home",
     "reviewed": false
@@ -4450,7 +4450,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.name",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Essential",
     "reviewed": false
@@ -4458,23 +4458,23 @@
   {
     "key": "site:hairSystems/hairSystems.0.pageTitle",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
-    "text": "Essential: fine mono hair system — Mane Man",
+    "text": "Essential: fine mono hair patch — Mane Man",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/hairSystems.0.description",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
-    "text": "Mane Man Essential: a fine mono hair system with a bleached lace front, made for everyday wear. 100% real human hair, fitted at your home.",
+    "text": "Mane Man Essential: a fine mono hair patch with a bleached lace front, made for everyday wear. 100% real human hair, fitted at your home.",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/hairSystems.0.madeFor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Made for everyday wear",
     "reviewed": false
@@ -4482,7 +4482,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.lead",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The strongest base we fit, and the one that lasts longest.",
     "reviewed": false
@@ -4490,7 +4490,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.picture.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The base of Mane Man Essential: a fine mono top, a clear rim and a lace front",
     "reviewed": false
@@ -4498,7 +4498,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.parts.0.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A mono base stretched between two hands",
     "reviewed": false
@@ -4506,7 +4506,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.parts.0.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Fine mono",
     "reviewed": false
@@ -4514,7 +4514,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.parts.0.body",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A fine, tough mesh. It breathes, takes the most hair, and outlasts every other base.",
     "reviewed": false
@@ -4522,7 +4522,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.parts.0.meta",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The base",
     "reviewed": false
@@ -4530,7 +4530,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.parts.1.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A lace hairline laid along a finger, the hair starting from the skin",
     "reviewed": false
@@ -4538,7 +4538,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.parts.1.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A bleached lace front",
     "reviewed": false
@@ -4546,7 +4546,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.parts.1.body",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Up to an inch of lace along the hairline, its knots lightened until they disappear.",
     "reviewed": false
@@ -4554,7 +4554,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.parts.1.meta",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The hairline",
     "reviewed": false
@@ -4562,7 +4562,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.parts.2.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The knots on the inside of a mono base, up close",
     "reviewed": false
@@ -4570,7 +4570,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.parts.2.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Double-knotted",
     "reviewed": false
@@ -4578,15 +4578,15 @@
   {
     "key": "site:hairSystems/hairSystems.0.parts.2.body",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
-    "text": "Each hair tied twice at the sides and back, where a hair system works hardest.",
+    "text": "Each hair tied twice at the sides and back, where a hair patch works hardest.",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/hairSystems.0.parts.2.meta",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The knots",
     "reviewed": false
@@ -4594,7 +4594,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.against.knots.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Loose, so the hair sheds",
     "reviewed": false
@@ -4602,7 +4602,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.against.knots.ours",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Tied by hand, twice at the sides and back",
     "reviewed": false
@@ -4610,7 +4610,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.against.edge.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Glue on the mesh itself",
     "reviewed": false
@@ -4618,7 +4618,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.against.edge.ours",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A PU rim, so tape never touches the mesh",
     "reviewed": false
@@ -4626,7 +4626,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.details.knots",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Double, at the sides and back",
     "reviewed": false
@@ -4634,7 +4634,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.details.rim",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "PU, where the tape holds",
     "reviewed": false
@@ -4642,7 +4642,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.details.density",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "100% or 120%, to match yours",
     "reviewed": false
@@ -4650,7 +4650,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.details.weight",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "From 43 g",
     "reviewed": false
@@ -4658,7 +4658,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.short.knots",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Double",
     "reviewed": false
@@ -4666,7 +4666,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.short.rim",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "PU",
     "reviewed": false
@@ -4674,7 +4674,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.short.density",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "100% or 120%",
     "reviewed": false
@@ -4682,15 +4682,15 @@
   {
     "key": "site:hairSystems/hairSystems.0.chooseIf.0",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
-    "text": "It’s your first hair system.",
+    "text": "It’s your first hair patch.",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/hairSystems.0.chooseIf.1",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You want the one that lasts longest.",
     "reviewed": false
@@ -4698,7 +4698,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.chooseIf.2",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You wear your hair forward.",
     "reviewed": false
@@ -4706,7 +4706,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.lookAt.0.reason",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You train, play or work outdoors.",
     "reviewed": false
@@ -4714,7 +4714,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.lookAt.1.reason",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Your hairline is seen up close.",
     "reviewed": false
@@ -4722,7 +4722,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.pick",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Everyday wear that lasts",
     "reviewed": false
@@ -4730,7 +4730,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.questions.0.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "What does Essential give up?",
     "reviewed": false
@@ -4738,7 +4738,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.questions.0.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Airflow, against Active. A parting that shows scalp, against Natural and Celebrity.",
     "reviewed": false
@@ -4746,7 +4746,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.questions.1.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Why double knots?",
     "reviewed": false
@@ -4754,7 +4754,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.questions.1.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "They hold harder, so the hair sheds less. At the hairline, the knots are bleached until they disappear.",
     "reviewed": false
@@ -4762,7 +4762,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.questions.2.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Can I part my hair?",
     "reviewed": false
@@ -4770,7 +4770,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.questions.2.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Yes, but up close a parting can show the mesh. Natural and Celebrity show scalp.",
     "reviewed": false
@@ -4778,7 +4778,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.questions.3.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Can I swim, shower and sleep in it?",
     "reviewed": false
@@ -4786,7 +4786,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.questions.3.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Yes to all three. Chlorine and sea salt shorten its life, so rinse it in fresh water after a swim.",
     "reviewed": false
@@ -4794,7 +4794,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.questions.4.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "When do I hear the price?",
     "reviewed": false
@@ -4802,7 +4802,7 @@
   {
     "key": "site:hairSystems/hairSystems.0.questions.4.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "At the free consultation, before anything is fitted.",
     "reviewed": false
@@ -4810,7 +4810,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.name",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Active",
     "reviewed": false
@@ -4818,23 +4818,23 @@
   {
     "key": "site:hairSystems/hairSystems.1.pageTitle",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
-    "text": "Active: French lace hair system — Mane Man",
+    "text": "Active: French lace hair patch — Mane Man",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/hairSystems.1.description",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
-    "text": "Mane Man Active: a French lace hair system, single-knotted, made for the gym and sport. 100% real human hair, fitted at your home.",
+    "text": "Mane Man Active: a French lace hair patch, single-knotted, made for the gym and sport. 100% real human hair, fitted at your home.",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/hairSystems.1.madeFor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Made for the gym and sport",
     "reviewed": false
@@ -4842,7 +4842,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.lead",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A French lace top. Nothing we fit breathes better.",
     "reviewed": false
@@ -4850,7 +4850,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.picture.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The base of Mane Man Active: a French lace top, a lace front and a clear rim",
     "reviewed": false
@@ -4858,7 +4858,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.parts.0.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Steam passing through a French lace base",
     "reviewed": false
@@ -4866,7 +4866,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.parts.0.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "French lace",
     "reviewed": false
@@ -4874,7 +4874,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.parts.0.body",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The finest, softest mesh, and the most breathable. Air passes straight through.",
     "reviewed": false
@@ -4882,7 +4882,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.parts.0.meta",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The base",
     "reviewed": false
@@ -4890,7 +4890,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.parts.1.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A lace hairline against the skin, up close",
     "reviewed": false
@@ -4898,7 +4898,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.parts.1.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A bleached lace front",
     "reviewed": false
@@ -4906,7 +4906,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.parts.1.body",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Up to an inch of lace along the hairline, its knots lightened until they disappear.",
     "reviewed": false
@@ -4914,7 +4914,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.parts.1.meta",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The hairline",
     "reviewed": false
@@ -4922,7 +4922,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.parts.2.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The mesh of a lace base, up close",
     "reviewed": false
@@ -4930,7 +4930,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.parts.2.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Single-knotted",
     "reviewed": false
@@ -4938,7 +4938,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.parts.2.body",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "One small knot for each hair. Fine and flat, so the lace stays soft.",
     "reviewed": false
@@ -4946,7 +4946,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.parts.2.meta",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The knots",
     "reviewed": false
@@ -4954,7 +4954,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.against.knots.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Thick, and dark at the root",
     "reviewed": false
@@ -4962,7 +4962,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.against.knots.ours",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "One small knot for each hair, tied by hand",
     "reviewed": false
@@ -4970,7 +4970,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.against.edge.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Glue on the mesh itself",
     "reviewed": false
@@ -4978,7 +4978,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.against.edge.ours",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A clear PU rim, so tape never touches the mesh",
     "reviewed": false
@@ -4986,7 +4986,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.details.knots",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Single",
     "reviewed": false
@@ -4994,7 +4994,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.details.rim",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Clear PU, unseen at the temples",
     "reviewed": false
@@ -5002,7 +5002,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.details.density",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "100% or 120%, to match yours",
     "reviewed": false
@@ -5010,7 +5010,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.details.weight",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "From 42 g",
     "reviewed": false
@@ -5018,7 +5018,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.short.knots",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Single",
     "reviewed": false
@@ -5026,7 +5026,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.short.rim",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Clear PU",
     "reviewed": false
@@ -5034,7 +5034,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.short.density",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "100% or 120%",
     "reviewed": false
@@ -5042,7 +5042,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.chooseIf.0",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You train, play or work outdoors.",
     "reviewed": false
@@ -5050,7 +5050,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.chooseIf.1",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You feel the Delhi summer.",
     "reviewed": false
@@ -5058,7 +5058,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.chooseIf.2",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You want a natural hairline on one visit a month.",
     "reviewed": false
@@ -5066,7 +5066,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.lookAt.0.reason",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You wear a parting.",
     "reviewed": false
@@ -5074,7 +5074,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.lookAt.1.reason",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Your hairline is seen up close.",
     "reviewed": false
@@ -5082,7 +5082,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.pick",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "I train, swim or sweat",
     "reviewed": false
@@ -5090,7 +5090,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.questions.0.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Can I train in it every day?",
     "reviewed": false
@@ -5098,7 +5098,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.questions.0.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Yes. Lace lets the most air through, and the tape holds the rim, never the mesh.",
     "reviewed": false
@@ -5106,7 +5106,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.questions.1.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "What is single knotting?",
     "reviewed": false
@@ -5114,7 +5114,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.questions.1.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Each hair is tied into the base by hand, with one small knot. It lies finer and flatter than a double knot.",
     "reviewed": false
@@ -5122,7 +5122,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.questions.2.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Can I swim, shower and sleep in it?",
     "reviewed": false
@@ -5130,7 +5130,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.questions.2.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Yes to all three. Chlorine and sea salt shorten its life, so rinse it in fresh water after a swim.",
     "reviewed": false
@@ -5138,7 +5138,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.questions.3.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Can I part my hair?",
     "reviewed": false
@@ -5146,7 +5146,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.questions.3.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Yes, but up close a parting can show the mesh. Natural and Celebrity show scalp.",
     "reviewed": false
@@ -5154,7 +5154,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.questions.4.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Is lace delicate?",
     "reviewed": false
@@ -5162,7 +5162,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.questions.4.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "It wants a gentle wash and no rubbing. Your technician does the rest at each visit.",
     "reviewed": false
@@ -5170,7 +5170,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.questions.5.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "When do I hear the price?",
     "reviewed": false
@@ -5178,7 +5178,7 @@
   {
     "key": "site:hairSystems/hairSystems.1.questions.5.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "At the free consultation, before anything is fitted.",
     "reviewed": false
@@ -5186,7 +5186,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.name",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Natural",
     "reviewed": false
@@ -5194,23 +5194,23 @@
   {
     "key": "site:hairSystems/hairSystems.2.pageTitle",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
-    "text": "Natural: silk over lace hair system — Mane Man",
+    "text": "Natural: silk over lace hair patch — Mane Man",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/hairSystems.2.description",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
-    "text": "Mane Man Natural: a silk over lace hair system with every knot hidden, so a parting shows scalp. 100% real human hair, fitted at your home.",
+    "text": "Mane Man Natural: a silk over lace hair patch with every knot hidden, so a parting shows scalp. 100% real human hair, fitted at your home.",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/hairSystems.2.madeFor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Made for a visible parting",
     "reviewed": false
@@ -5218,7 +5218,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.lead",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Silk over lace, every knot hidden. Part it, and you see scalp.",
     "reviewed": false
@@ -5226,7 +5226,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.picture.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The inside of Mane Man Natural: a silk top, a lace front and a rim at the sides",
     "reviewed": false
@@ -5234,7 +5234,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.parts.0.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The inside of a silk over lace base, up close",
     "reviewed": false
@@ -5242,7 +5242,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.parts.0.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Silk over lace",
     "reviewed": false
@@ -5250,7 +5250,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.parts.0.body",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Hair is knotted onto lace, then drawn up through silk, so every knot sits hidden.",
     "reviewed": false
@@ -5258,7 +5258,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.parts.0.meta",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The base and the knots",
     "reviewed": false
@@ -5266,7 +5266,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.parts.1.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A lace front lifted over a finger, the hairline along its edge",
     "reviewed": false
@@ -5274,7 +5274,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.parts.1.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A bleached lace front",
     "reviewed": false
@@ -5282,7 +5282,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.parts.1.body",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Up to an inch of lace along the hairline, its knots lightened until they disappear.",
     "reviewed": false
@@ -5290,7 +5290,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.parts.1.meta",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The hairline",
     "reviewed": false
@@ -5298,7 +5298,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.parts.2.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A parting up close, with scalp between the hairs",
     "reviewed": false
@@ -5306,7 +5306,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.parts.2.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A parting like your own",
     "reviewed": false
@@ -5314,7 +5314,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.parts.2.body",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Part it across the silk, and it shows scalp, not mesh.",
     "reviewed": false
@@ -5322,7 +5322,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.parts.2.meta",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The parting",
     "reviewed": false
@@ -5330,7 +5330,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.against.knots.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "On show at every parting",
     "reviewed": false
@@ -5338,7 +5338,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.against.knots.ours",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Hidden between two layers",
     "reviewed": false
@@ -5346,7 +5346,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.against.edge.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Glue on the mesh itself",
     "reviewed": false
@@ -5354,7 +5354,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.against.edge.ours",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "An NPU rim, so tape never touches the mesh",
     "reviewed": false
@@ -5362,7 +5362,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.details.knots",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Hidden between the layers",
     "reviewed": false
@@ -5370,7 +5370,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.details.rim",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "NPU, reinforced with mesh",
     "reviewed": false
@@ -5378,7 +5378,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.details.density",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "100%",
     "reviewed": false
@@ -5386,7 +5386,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.short.knots",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Hidden",
     "reviewed": false
@@ -5394,7 +5394,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.short.rim",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "NPU",
     "reviewed": false
@@ -5402,7 +5402,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.short.density",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "100%",
     "reviewed": false
@@ -5410,7 +5410,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.chooseIf.0",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You wear a parting.",
     "reviewed": false
@@ -5418,7 +5418,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.chooseIf.1",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You want it to last longer than Celebrity.",
     "reviewed": false
@@ -5426,7 +5426,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.chooseIf.2",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You want one visit a month.",
     "reviewed": false
@@ -5434,7 +5434,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.lookAt.0.reason",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You sweat most days.",
     "reviewed": false
@@ -5442,7 +5442,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.lookAt.1.reason",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Your hairline is seen up close.",
     "reviewed": false
@@ -5450,7 +5450,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.pick",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "I wear a parting",
     "reviewed": false
@@ -5458,7 +5458,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.questions.0.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Does the parting look real?",
     "reviewed": false
@@ -5466,7 +5466,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.questions.0.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Yes. The knots sit between two layers, so a parting shows scalp, not mesh.",
     "reviewed": false
@@ -5474,7 +5474,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.questions.1.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Natural or Celebrity?",
     "reviewed": false
@@ -5482,7 +5482,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.questions.1.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Natural lasts longer, on one visit a month. Celebrity has the better hairline.",
     "reviewed": false
@@ -5490,7 +5490,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.questions.2.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Will it be hot?",
     "reviewed": false
@@ -5498,7 +5498,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.questions.2.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "It breathes as well as Essential, and less than Active.",
     "reviewed": false
@@ -5506,7 +5506,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.questions.3.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Can I swim, shower and sleep in it?",
     "reviewed": false
@@ -5514,7 +5514,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.questions.3.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Yes to all three. Chlorine and sea salt shorten its life, so rinse it in fresh water after a swim.",
     "reviewed": false
@@ -5522,7 +5522,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.questions.4.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "When do I hear the price?",
     "reviewed": false
@@ -5530,7 +5530,7 @@
   {
     "key": "site:hairSystems/hairSystems.2.questions.4.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "At the free consultation, before anything is fitted.",
     "reviewed": false
@@ -5538,7 +5538,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.name",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Celebrity",
     "reviewed": false
@@ -5546,23 +5546,23 @@
   {
     "key": "site:hairSystems/hairSystems.3.pageTitle",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
-    "text": "Celebrity: thin skin hair system — Mane Man",
+    "text": "Celebrity: thin skin hair patch — Mane Man",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/hairSystems.3.description",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
-    "text": "Mane Man Celebrity: a thin skin hair system with a bleached lace front, made for a close look. 100% real human hair, fitted at your home.",
+    "text": "Mane Man Celebrity: a thin skin hair patch with a bleached lace front, made for a close look. 100% real human hair, fitted at your home.",
     "reviewed": false
   },
   {
     "key": "site:hairSystems/hairSystems.3.madeFor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Made for a close look",
     "reviewed": false
@@ -5570,7 +5570,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.lead",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A base so thin, the hair seems to grow from your scalp.",
     "reviewed": false
@@ -5578,7 +5578,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.picture.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The base of Mane Man Celebrity: a clear, thin skin top and a lace front",
     "reviewed": false
@@ -5586,7 +5586,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.parts.0.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A clear, thin skin base held in two hands",
     "reviewed": false
@@ -5594,7 +5594,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.parts.0.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Thin skin",
     "reviewed": false
@@ -5602,7 +5602,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.parts.0.body",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A clear film, 0.08 to 0.10 mm thin: about the width of a hair. No mesh to see.",
     "reviewed": false
@@ -5610,7 +5610,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.parts.0.meta",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The base",
     "reviewed": false
@@ -5618,7 +5618,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.parts.1.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A lace hairline laid along two fingers, the hair starting from the skin",
     "reviewed": false
@@ -5626,7 +5626,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.parts.1.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A bleached lace front",
     "reviewed": false
@@ -5634,7 +5634,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.parts.1.body",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Up to an inch of lace along the hairline, its knots lightened until they disappear.",
     "reviewed": false
@@ -5642,7 +5642,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.parts.1.meta",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The hairline",
     "reviewed": false
@@ -5650,7 +5650,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.parts.2.alt",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Hair rising from a thin skin base, up close",
     "reviewed": false
@@ -5658,7 +5658,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.parts.2.title",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Single-knotted",
     "reviewed": false
@@ -5666,7 +5666,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.parts.2.body",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "One small knot for each hair, so it seems to grow from the scalp.",
     "reviewed": false
@@ -5674,7 +5674,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.parts.2.meta",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The knots",
     "reviewed": false
@@ -5682,7 +5682,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.against.knots.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Thick, and dark at the root",
     "reviewed": false
@@ -5690,7 +5690,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.against.knots.ours",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "One small knot for each hair, tied by hand",
     "reviewed": false
@@ -5698,7 +5698,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.against.edge.poor",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Thick, with a shine",
     "reviewed": false
@@ -5706,7 +5706,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.against.edge.ours",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "A clear film, 0.08 to 0.10 mm thin",
     "reviewed": false
@@ -5714,7 +5714,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.details.base",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Thin skin, 0.08 to 0.10 mm",
     "reviewed": false
@@ -5722,7 +5722,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.details.knots",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Single",
     "reviewed": false
@@ -5730,7 +5730,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.details.density",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "100%",
     "reviewed": false
@@ -5738,7 +5738,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.details.weight",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "About 52 g",
     "reviewed": false
@@ -5746,7 +5746,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.short.knots",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Single",
     "reviewed": false
@@ -5754,7 +5754,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.short.rim",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "None",
     "reviewed": false
@@ -5762,7 +5762,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.short.density",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "100%",
     "reviewed": false
@@ -5770,7 +5770,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.chooseIf.0",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Your hairline is seen up close, or on camera.",
     "reviewed": false
@@ -5778,7 +5778,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.chooseIf.1",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You want our best hairline.",
     "reviewed": false
@@ -5786,7 +5786,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.chooseIf.2",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Two visits a month suit you.",
     "reviewed": false
@@ -5794,7 +5794,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.lookAt.0.reason",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You wear a parting, and want it to last longer.",
     "reviewed": false
@@ -5802,7 +5802,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.lookAt.1.reason",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "You sweat most days.",
     "reviewed": false
@@ -5810,7 +5810,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.pick",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "My hairline is seen up close",
     "reviewed": false
@@ -5818,7 +5818,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.questions.0.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Why two visits a month?",
     "reviewed": false
@@ -5826,7 +5826,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.questions.0.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Skin holds oil against the scalp, so the bond lifts sooner. Two visits keep it flat.",
     "reviewed": false
@@ -5834,7 +5834,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.questions.1.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "What is single knotting?",
     "reviewed": false
@@ -5842,7 +5842,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.questions.1.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Each hair is tied into the base by hand, with one small knot. It lies finer and flatter than a double knot.",
     "reviewed": false
@@ -5850,7 +5850,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.questions.2.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Why four months?",
     "reviewed": false
@@ -5858,7 +5858,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.questions.2.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "The thinner the base, the better it looks and the sooner it wears.",
     "reviewed": false
@@ -5866,7 +5866,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.questions.3.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Can I train in it?",
     "reviewed": false
@@ -5874,7 +5874,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.questions.3.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Yes, but it breathes the least of the four. If you train most days, look at Active.",
     "reviewed": false
@@ -5882,7 +5882,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.questions.4.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Can I swim, shower and sleep in it?",
     "reviewed": false
@@ -5890,7 +5890,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.questions.4.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "Yes to all three. Chlorine and sea salt shorten its life, so rinse it in fresh water after a swim.",
     "reviewed": false
@@ -5898,7 +5898,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.questions.5.q",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "When do I hear the price?",
     "reviewed": false
@@ -5906,7 +5906,7 @@
   {
     "key": "site:hairSystems/hairSystems.3.questions.5.a",
     "surface": "site",
-    "group": "Hair systems",
+    "group": "Hair patches",
     "where": "hairSystems",
     "text": "At the free consultation, before anything is fitted.",
     "reviewed": false
@@ -6148,7 +6148,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "A hair system, fitted at home. The consultation is free.",
+    "text": "A hair patch, fitted at home. The consultation is free.",
     "reviewed": true
   },
   {
@@ -6508,7 +6508,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Starts in the morning or the afternoon. Choose your hair system and have it fitted there and then.",
+    "text": "Starts in the morning or the afternoon. Choose your hair patch and have it fitted there and then.",
     "reviewed": false
   },
   {
@@ -6540,7 +6540,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "It comes off the price of your hair system when you pay.",
+    "text": "It comes off the price of your hair patch when you pay.",
     "reviewed": true
   },
   {
@@ -7028,7 +7028,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "60 minutes at home, and free. Fitted the same day if your hair system is in the technician’s kit.",
+    "text": "60 minutes at home, and free. Fitted the same day if your hair patch is in the technician’s kit.",
     "reviewed": false
   },
   {
@@ -7484,7 +7484,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Home-fitted hair systems across Delhi NCR. {visits} free when you’re fitted.",
+    "text": "Home-fitted hair patches across Delhi NCR. {visits} free when you’re fitted.",
     "reviewed": true
   },
   {
@@ -7492,7 +7492,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Home-fitted hair systems across Delhi NCR.",
+    "text": "Home-fitted hair patches across Delhi NCR.",
     "reviewed": true
   },
   {
@@ -7536,19 +7536,19 @@
     "reviewed": true
   },
   {
-    "key": "message:one_visit_booked_v1",
+    "key": "message:one_visit_booked_v3",
     "surface": "message",
     "group": "Messages",
-    "where": "one_visit_booked_v1",
-    "text": "Hi {{1}}, you're booked.\nYour consultation and fit is {{3}}, {{4}}, at home. Choose your hair system with your technician, and pay only once you're fitted.",
+    "where": "one_visit_booked_v3",
+    "text": "Hi {{1}}, you're booked.\nYour consultation and fit is {{3}}, {{4}}, at home. Choose your hair patch with your technician, and pay only once you're fitted.",
     "reviewed": true
   },
   {
-    "key": "message:one_visit_booked_v2",
+    "key": "message:one_visit_booked_v4",
     "surface": "message",
     "group": "Messages",
-    "where": "one_visit_booked_v2",
-    "text": "Hi {{1}}, you're booked.\nYour consultation and fit is {{3}}, {{4}}, at home. Choose your hair system with your technician, then approve and pay in the Mane Man app before it's fitted.",
+    "where": "one_visit_booked_v4",
+    "text": "Hi {{1}}, you're booked.\nYour consultation and fit is {{3}}, {{4}}, at home. Choose your hair patch with your technician, then approve and pay in the Mane Man app before it's fitted.",
     "reviewed": false
   },
   {
@@ -7616,11 +7616,11 @@
     "reviewed": true
   },
   {
-    "key": "message:visit_fitted_code_v3",
+    "key": "message:visit_fitted_code_v4",
     "surface": "message",
     "group": "Messages",
-    "where": "visit_fitted_code_v3",
-    "text": "Hi {{1}}, your visit is done.\nYour discount code covers your hair system: nothing to pay.",
+    "where": "visit_fitted_code_v4",
+    "text": "Hi {{1}}, your visit is done.\nYour discount code covers your hair patch: nothing to pay.",
     "reviewed": false
   },
   {
@@ -8056,11 +8056,11 @@
     "reviewed": false
   },
   {
-    "key": "message:recall_notice_v1",
+    "key": "message:recall_notice_v2",
     "surface": "message",
     "group": "Messages",
-    "where": "recall_notice_v1",
-    "text": "Hi {{1}}, we're recalling a batch we supplied, and yours is one of them.\nWe'll replace your hair system free, at a time that suits you. Book it in the Mane Man app, or reply here and we'll arrange it.",
+    "where": "recall_notice_v2",
+    "text": "Hi {{1}}, we're recalling a batch we supplied, and yours is one of them.\nWe'll replace your hair patch free, at a time that suits you. Book it in the Mane Man app, or reply here and we'll arrange it.",
     "reviewed": true
   },
   {

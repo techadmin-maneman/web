@@ -472,7 +472,7 @@ describe("a visit that fitted nothing", () => {
     expect(told.results).toHaveLength(1);
     const composed = await composeFitRefunded(env.DB, JOB, PERSON);
     expect("template" in composed && renderMessage(composed.template, composed.params)).toBe(
-      "Hi Rohit, your refund is on its way.\nWe've refunded Rs. 45,000 for your Mane Man Natural hair system to your UPI (5 to 7 working days).",
+      "Hi Rohit, your refund is on its way.\nWe've refunded Rs. 45,000 for your Mane Man Natural hair patch to your UPI (5 to 7 working days).",
     );
   });
 
@@ -494,7 +494,7 @@ describe("a visit that fitted nothing", () => {
     expect(told.results).toHaveLength(1);
     const composed = await composeFitRefunded(env.DB, JOB, PERSON);
     expect("template" in composed && renderMessage(composed.template, composed.params)).toContain(
-      "We've refunded Rs. 45,000 for your Mane Man Natural hair system",
+      "We've refunded Rs. 45,000 for your Mane Man Natural hair patch",
     );
   });
 

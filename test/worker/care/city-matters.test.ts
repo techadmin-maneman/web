@@ -56,10 +56,10 @@ beforeEach(async () => {
 
 describe("a City matter", () => {
   it("goes from a chat to the client's city, onto its Tasks, audited by the city alone", async () => {
-    const answer = await send("Hair system lifting at the front; needs a technician this week.");
+    const answer = await send("Hair patch lifting at the front; needs a technician this week.");
     expect(await answer.json()).toEqual({ city: "Gurgaon" });
     expect(await matters()).toMatchObject([
-      { person: { name: "Arjun Mehta" }, detail: "Hair system lifting at the front; needs a technician this week." },
+      { person: { name: "Arjun Mehta" }, detail: "Hair patch lifting at the front; needs a technician this week." },
     ]);
     const { results } = await env.DB.prepare(
       "SELECT action, subject_id, detail FROM audit_log WHERE action = 'city_matter.raise'",

@@ -101,13 +101,13 @@ describe("a phone's push subscription", () => {
 describe("the checklists for Guides", () => {
   it("are each kind's as ops set them in the console, in their order, in the technician's words", async () => {
     const saved = await job.opsPost("/api/job-sheet/checklists/service", {
-      items: [{ code: "piece_removed", label: "Hair system off" }, { label: "Photograph the scalp" }],
+      items: [{ code: "piece_removed", label: "Hair patch off" }, { label: "Photograph the scalp" }],
     });
     expect(saved.status).toBe(200);
     const { checklists } = await (
       await job.get("/api/tech/checklists")
     ).json<{ checklists: Record<string, { id: string; label: string }[]> }>();
-    expect(checklists.service?.map((item) => item.label)).toEqual(["Hair system off", "Photograph the scalp"]);
+    expect(checklists.service?.map((item) => item.label)).toEqual(["Hair patch off", "Photograph the scalp"]);
     expect(checklists.service?.[0]?.id).toBe("piece_removed");
     expect(Object.keys(checklists)).toEqual(["consultation", "first_fit", "service", "replacement"]);
   });

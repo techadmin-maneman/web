@@ -13,7 +13,7 @@ export type QuestionsScreen = (typeof QUESTIONS_SCREENS)[number];
 /** The form WhatsApp holds, by its ID; null until one is published, and Answer here opens the app's page instead. */
 export const QUESTIONS_FORMS: Readonly<Record<EnvironmentName, Readonly<Record<ChatLanguage, string>> | null>> = {
   local: null,
-  staging: { en: "1048620364950368", hi: "1464009359224272" },
+  staging: { en: "1151303781142628", hi: "3568527196658363" },
   production: null,
 };
 
@@ -72,7 +72,7 @@ export const QUESTIONS_WORDS: Readonly<Record<ChatLanguage, QuestionsWords>> = {
       minoxidil: "Minoxidil",
       finasteride: "Finasteride",
       transplant: "Transplant",
-      other_systems: "Other hair systems",
+      other_systems: "Other hair patches",
       other: "Other",
     },
     noneAlone: "Choose None on its own, or the remedies you’ve tried.",
@@ -105,7 +105,7 @@ export const QUESTIONS_WORDS: Readonly<Record<ChatLanguage, QuestionsWords>> = {
       minoxidil: "मिनोक्सिडिल",
       finasteride: "फ़िनास्टेराइड",
       transplant: "ट्रांसप्लांट",
-      other_systems: "दूसरे हेयर सिस्टम",
+      other_systems: "दूसरे हेयर पैच",
       other: "कुछ और",
     },
     noneAlone: "या तो सिर्फ़ “कोई नहीं” चुनें, या जो इलाज किए हैं।",

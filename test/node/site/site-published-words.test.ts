@@ -9,7 +9,7 @@ import { publishedWordsPlugin } from "../../../site/src/lib/published-words.ts";
 
 describe("a copy module’s published lines", () => {
   it("set the words in place, in objects and in lists", () => {
-    const hero = { title: "A hair system, fitted at home.", sequence: ["Natural up close.", "Fitted at home."] };
+    const hero = { title: "A hair patch, fitted at home.", sequence: ["Natural up close.", "Fitted at home."] };
     applyWords(
       "home",
       { hero },
@@ -19,10 +19,10 @@ describe("a copy module’s published lines", () => {
   });
 
   it("leave another module’s lines, and a place that no longer holds words, as the code has them", () => {
-    const hero = { title: "A hair system.", steps: { count: 3 } };
+    const hero = { title: "A hair patch.", steps: { count: 3 } };
     applyWords("home", { hero }, { "site:pages/hero.title": "Elsewhere", "site:home/hero.steps.count": "4" });
     applyWords("home", { hero }, { "site:home/hero.gone.title": "Moved", "site:home/missing.title": "Gone" });
-    expect(hero).toEqual({ title: "A hair system.", steps: { count: 3 } });
+    expect(hero).toEqual({ title: "A hair patch.", steps: { count: 3 } });
   });
 });
 

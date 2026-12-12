@@ -89,8 +89,8 @@ const referenceOf = (link: LinkRow, visit: FittedVisit) => link.reference ?? vis
 
 /** What the client reads they are paying for: "Mane Man Natural hair system". */
 export function hairSystemName(product: string | undefined): string {
-  if (product === undefined) return "Hair system";
-  return /hair system$/i.test(product) ? product : `${product} hair system`;
+  if (product === undefined) return "Hair patch";
+  return /hair patch$/i.test(product) ? product : `${product} hair patch`;
 }
 
 /** What the visit's link came to: the row, nothing to pay, no price in the book, or a code changing as it was made. */

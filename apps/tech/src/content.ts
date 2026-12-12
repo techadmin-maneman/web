@@ -345,8 +345,8 @@ const stopped: Readonly<Record<string, string>> = {
   stuck: "This couldn’t reach us after several tries. Send it again.",
   not_found: "This job is no longer on your list.",
   already_closed: "This job is closed.",
-  piece_code: "The hair system’s label wasn’t accepted.",
-  old_piece: "The label of the hair system that came off wasn’t accepted.",
+  piece_code: "The hair patch’s label wasn’t accepted.",
+  old_piece: "The label of the hair patch that came off wasn’t accepted.",
   // A one visit's product, no longer offered when the step reached us (ADR 0105).
   product: "That product isn’t offered that day.",
   done: "This job’s checklist changed. Open the job again.",
@@ -681,7 +681,7 @@ export const visit = localised({
     fitting: "Fitting",
     scalp: "Scalp and hairline",
     hair_profile: "Hair profile",
-    hair_system: "Hair system",
+    hair_system: "Hair patch",
     consumables: "Consumables",
     after_photos: "After photos",
     sign_off: "Client sign-off",
@@ -791,7 +791,7 @@ export const steps = localised({
     before_photos: "Before photos",
     checklist: "Service",
     consumables: "Consumables",
-    piece: "Hair system",
+    piece: "Hair patch",
     // No board draws the hair profile (ADR 0106).
     profile: "Hair profile",
     after_photos: "After photos",
@@ -811,7 +811,7 @@ export const steps = localised({
     piece: "We couldn’t record the label you gave. Correct it and tap Next.",
     other: "We couldn’t record this step as it was. Correct it and tap Next.",
     // Our words: a hair system picked with no label, none of whose pieces the kit may give.
-    noneToFit: "That hair system can’t be fitted from your kit. Pick another.",
+    noneToFit: "That hair patch can’t be fitted from your kit. Pick another.",
     // Our words: as above, with nothing left in the kit to pick without a label.
     noneLeft: "Nothing in your kit can be fitted without a label now. Scan the piece’s label.",
   },
@@ -849,7 +849,7 @@ export const steps = localised({
   piece: {
     // Scan-first, as the prototype draws it (docs/decisions/0270-the-design-checks-api-side.md): a label is read by its
     // QR code, or typed (docs/decisions/0163-pieces-scanned-from-the-kit.md).
-    scanTitle: "Scan the hair system",
+    scanTitle: "Scan the hair patch",
     expected: { chosen: "Chosen", newPiece: "New piece", spec: "Spec", replacing: "Replacing" },
     /** "120% density", the last of the spec. */
     density: (percent: number) => `${String(percent)}% density`,
@@ -857,9 +857,9 @@ export const steps = localised({
     typeCode: "Type the code",
     // Our words: the prototype draws no piece without a label.
     noLabel: "No label on it",
-    pickTitle: "Pick the hair system",
+    pickTitle: "Pick the hair patch",
     scanInstead: "Scan the label instead",
-    pickFromKit: "Pick the hair system from your kit",
+    pickFromKit: "Pick the hair patch from your kit",
     typedLabel: "Code on the label",
     cannotFit: {
       action: "Can’t fit today",
@@ -892,9 +892,9 @@ export const steps = localised({
       rescan: "Rescan",
     },
     camera: { opening: "Opening the camera…", refused: "No camera. Type the code instead." },
-    expired: "This hair system has expired. Hand it in and use another.",
-    otherThanFitted: "Not the hair system this fit is for. Check with ops before you fit.",
-    expiredAction: "That hair system has expired",
+    expired: "This hair patch has expired. Hand it in and use another.",
+    otherThanFitted: "Not the hair patch this fit is for. Check with ops before you fit.",
+    expiredAction: "That hair patch has expired",
     placeholder: "MM-ESS-0000000-X",
     // The board draws no label typed wrong.
     malformed: "Type it as on the label, like MM-ESS-0000123-K.",
@@ -907,8 +907,8 @@ export const steps = localised({
     uncheckedAction: "Waiting for the label check",
     // The board draws no lookup with no signal.
     offline: "No signal. Saved as typed, not checked.",
-    notThisClient: "That hair system isn’t this client’s.",
-    notThisClientAction: "That hair system isn’t this client’s",
+    notThisClient: "That hair patch isn’t this client’s.",
+    notThisClientAction: "That hair patch isn’t this client’s",
     // "MM-ESS-0000451-D · fitted 10 May": the piece a replacement takes off.
     listed: (code: string, fitted: string | null) => (fitted === null ? code : `${code} · fitted ${fitted}`),
     // The board draws no kit stock without labels: a hair system the kit took in before its pieces carried labels is
@@ -1060,7 +1060,7 @@ export const closeOut = localised({
     tomorrow: (time: string) => `Tomorrow · ${time}`,
   },
   /** The piece fitted at the visit, by its label. */
-  hairSystem: "Hair system",
+  hairSystem: "Hair patch",
   // The board draws the next job; the day ends without one.
   lastJob: "Back to today",
   // The evidence chain's close: the evidence summary, and what happens to it.
@@ -1128,8 +1128,8 @@ export const oneVisit = localised({
   choice: "The client’s choice",
   declined: "Decided against it",
   // Ops offer no hair system for the visit's day, so there is nothing to choose from.
-  noProducts: "No hair system offered for this visit. Speak to ops.",
-  chooseFirst: "Choose the hair system, or mark it declined",
+  noProducts: "No hair patch offered for this visit. Speak to ops.",
+  chooseFirst: "Choose the hair patch, or mark it declined",
   declinedNote: "Nothing is fitted. The visit ends as a free consultation.",
   /** When the chosen hair system is fitted: today, or another day ops book (docs/decisions/0247-the-steps-left.md). */
   when: "When",
@@ -1151,7 +1151,7 @@ export const oneVisit = localised({
   /** Closing as done, once the client chose a hair system: by its name in the console. */
   linkFor: (product: string) => `Closing sends the client a payment link for ${product}.`,
   /** A product the card no longer names, for linkFor. */
-  chosenProduct: "the hair system they chose",
+  chosenProduct: "the hair patch they chose",
   /** Closing as done on a phone that does not know the client's choice, from a card kept by an earlier build. */
   closeNote: "Closing sends the payment link, or ends a declined visit as a free consultation.",
   payment: "Payment",
@@ -1215,7 +1215,7 @@ export const profile = localised({
     minoxidil: "Minoxidil",
     finasteride: "Finasteride",
     transplant: "Transplant",
-    other_systems: "Other hair systems",
+    other_systems: "Other hair patches",
     other: "Other",
   } satisfies Record<History["remedies"][number], string>,
   /** "2–12 in" */
@@ -1243,7 +1243,7 @@ export const profile = localised({
   },
   // The card's rows from the profile, as the prototype names them.
   card: {
-    tier: "Hair system",
+    tier: "Hair patch",
     chose: "Chose",
     norwood: "Norwood stage",
     base: "Base",
@@ -1468,9 +1468,9 @@ export const fitApproval = localised({
     rate_limited: "Checked as often as this hour allows. Try again later.",
     unknown: "Couldn’t check. Try again.",
   },
-  change: "Change hair system",
+  change: "Change hair patch",
   cannotPay: "Can’t pay in the app",
-  notThisOne: "The client wants another hair system",
+  notThisOne: "The client wants another hair patch",
   paid: "Paid. Start the fit.",
   free: "Nothing to pay. Start the fit.",
   /** "Paid for Mane Man Natural. Ops refund it before another is sent." */
@@ -1705,8 +1705,8 @@ export const kit = localised({
   returned: {
     title: "Return to ops",
     /** "Old hair system, removed 7 Nov" */
-    line: (date: string) => `Old hair system, removed ${date}`,
-    handBack: (count: number) => `Hand back ${String(count)} ${count === 1 ? "hair system" : "hair systems"}`,
+    line: (date: string) => `Old hair patch, removed ${date}`,
+    handBack: (count: number) => `Hand back ${String(count)} ${count === 1 ? "hair patch" : "hair patches"}`,
   },
   expired: { handBack: "Hand back expired stock", word: "Expired", recalledWord: "Recalled" },
   handedBack: "Handed back. Ops receive it from you.",

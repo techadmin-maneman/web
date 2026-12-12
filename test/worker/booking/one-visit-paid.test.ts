@@ -121,10 +121,10 @@ describe("Razorpay's word that a one visit's link is paid", () => {
     const composed = await composeLinkPaid(env.DB, JOB, PERSON);
     expect(composed).toEqual({
       template: "link_paid_v1",
-      params: ["Rohit", "Mane Man Natural hair system", "", "", "", "Rs. 45,000", reference],
+      params: ["Rohit", "Mane Man Natural hair patch", "", "", "", "Rs. 45,000", reference],
     });
     expect("template" in composed && renderMessage(composed.template, composed.params)).toBe(
-      "Hi Rohit, thank you: payment received.\nRs. 45,000 for your Mane Man Natural hair system " +
+      "Hi Rohit, thank you: payment received.\nRs. 45,000 for your Mane Man Natural hair patch " +
         `(ref ${reference}). Welcome to Mane Man. Your receipt will be in the app shortly.`,
     );
   });

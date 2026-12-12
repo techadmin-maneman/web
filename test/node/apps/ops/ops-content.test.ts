@@ -193,10 +193,10 @@ describe("what a technician's kit is short of, in words", () => {
   });
 
   it("counts hair systems together, their names being a product's whole spec", () => {
-    expect(plain(kit.shortSystems(1))).toBe("1 hair system");
-    expect(plain(kit.shortSystems(2))).toBe("2 hair systems");
-    expect(plain(kit.shortNotice(["14 tape strips", "1 hair system"]))).toBe(
-      "Short for the visits already allotted: 14 tape strips; 1 hair system.",
+    expect(plain(kit.shortSystems(1))).toBe("1 hair patch");
+    expect(plain(kit.shortSystems(2))).toBe("2 hair patches");
+    expect(plain(kit.shortNotice(["14 tape strips", "1 hair patch"]))).toBe(
+      "Short for the visits already allotted: 14 tape strips; 1 hair patch.",
     );
   });
 });

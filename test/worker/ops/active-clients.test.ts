@@ -24,7 +24,7 @@ beforeEach(async () => {
   // Rohit, fitted on 20 August on a 30-day package, is active; Arjun, fitted in March, is long past it.
   await person(ROHIT, "Rohit Malhotra", "+919810000001");
   await person(ARJUN, "Arjun Shah", "+919810000005");
-  await aPackage({ code: "natural", name: "Natural hair system", firstFit: 3_000_000, everyDays: 30 });
+  await aPackage({ code: "natural", name: "Natural hair patch", firstFit: 3_000_000, everyDays: 30 });
   await env.DB.prepare("INSERT OR IGNORE INTO cities (name, served, active, sort) VALUES ('Gurgaon', 1, 1, 1)").run();
   await env.DB.prepare(
     "INSERT OR IGNORE INTO serviceable_pincodes (pincode, area, city, served) VALUES ('122018', 'Sector 65', 'Gurgaon', 1)",

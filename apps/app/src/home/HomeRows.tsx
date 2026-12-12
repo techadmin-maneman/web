@@ -72,7 +72,7 @@ function LeadRows({ me }: { me: Me }) {
         icon={CLIENT_ICONS.layers}
         title={hairSystems.compare}
         meta={copy.compareMeta}
-        to="/hair-systems"
+        to="/hair-patches"
         chevron
       />
       {me.consulted === null && (

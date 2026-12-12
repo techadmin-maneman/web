@@ -151,7 +151,7 @@ export const ALERT_WORDS = {
     `Call visit ${a.visit}'s technician, or the client: ${a.product} went to the client to approve and pay ` +
     `${String(a.minutes)} minutes ago and is not paid yet.`,
   fit_paid_off_order: (a: { readonly visit: string; readonly payment: string }) =>
-    `Refund payment ${a.payment} in full: it was made on visit ${a.visit}'s order after its hair system or code ` +
+    `Refund payment ${a.payment} in full: it was made on visit ${a.visit}'s order after its hair patch or code ` +
     `changed, or the visit closed, so it paid for nothing.`,
 
   // Payment links.
@@ -212,7 +212,7 @@ export const ALERT_WORDS = {
   invoice_unpriced: (a: { readonly visit: string }) =>
     `Raise visit ${a.visit}'s invoice in Books by hand: the price book has no price for its day.`,
   invoice_untaxed: (a: { readonly visit: string }) =>
-    `Set the price of visit ${a.visit} with its GST in Settings (a first fit's hair system, a replacement's ` +
+    `Set the price of visit ${a.visit} with its GST in Settings (a first fit's hair patch, a replacement's ` +
     `replacement): the price book has it with none. The visit is invoiced at that GST, at what it was sold for, ` +
     `from the day the price applies.`,
   invoice_refused: (a: { readonly visit: string; readonly said: string }) =>
@@ -259,7 +259,7 @@ export const ALERT_WORDS = {
   sos_safe: (a: { readonly technician: string }) =>
     `${a.technician} says they are safe after their SOS. Mark it handled on the console once you have spoken to them.`,
   fit_undone: (a: { readonly visit: string }) =>
-    `Check visit ${a.visit}: its hair system was recorded as fitted, then changed to no fit today before the close. ` +
+    `Check visit ${a.visit}: its hair patch was recorded as fitted, then changed to no fit today before the close. ` +
     `Nothing will be charged; check the piece is back in the kit.`,
   fit_without_piece: (a: {
     readonly day: string;

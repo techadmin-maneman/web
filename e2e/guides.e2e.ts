@@ -49,7 +49,7 @@ test("a long guide's contents: each link a finger's height, between two rules, o
 });
 
 // The chevron stood at the row's top, above the name's line.
-for (const path of ["/guides", "/hair-systems"]) {
+for (const path of ["/guides", "/hair-patches"]) {
   test(`${path}: each row's chevron is level with its name`, async ({ page }) => {
     await page.goto(path);
     const rows = page.locator(".guides .row");
@@ -69,7 +69,7 @@ for (const path of ["/guides", "/hair-systems"]) {
 
 // A term with a figure in it, or of four words, was left plain beside its neighbours.
 test("sets each term a guide explains in bold, and no sentence", async ({ page }) => {
-  const guide = guideCopy.guides.find((each) => each.slug === "hair-system-materials");
+  const guide = guideCopy.guides.find((each) => each.slug === "hair-patch-materials");
   const [first] = guide?.sections ?? [];
   const last = guide?.sections.at(-1);
   if (guide === undefined || first === undefined || last === undefined) throw new Error("the materials guide is gone");
@@ -123,7 +123,7 @@ test("a guide tells search engines it is an article, dated, by the company, with
 
   const related = page.getByRole("navigation", { name: guideCopy.guidesPage.related });
   await expect(related.getByRole("link", { name: second.title })).toHaveAttribute("href", `/guides/${second.slug}`);
-  await expect(related.getByRole("link", { name: siteCopy.range.title })).toHaveAttribute("href", "/hair-systems");
+  await expect(related.getByRole("link", { name: siteCopy.range.title })).toHaveAttribute("href", "/hair-patches");
   await expect(related.getByRole("link", { name: guideCopy.guidesPage.tryOn })).toHaveAttribute("href", "/try");
   await expect(related.getByRole("link", { name: guideCopy.guidesPage.questions })).toHaveAttribute("href", "/#faq");
 });

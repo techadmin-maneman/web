@@ -30,7 +30,7 @@ describe("the client app’s routes", () => {
     expect(backOf({ page: "entry", id: VISIT })).toBe("/profile/payments");
     expect(backOf({ page: "visit", id: VISIT })).toBe("/visits");
     expect(backOf({ page: "issue", id: VISIT })).toBe("/visits/issues");
-    expect(backOf({ page: "hairSystems" })).toBe("/hair-system");
+    expect(backOf({ page: "hairSystems" })).toBe("/hair-patch");
     expect(backOf({ page: "profile" })).toBe("/");
     expect(tabOf({ page: "visit", id: VISIT })).toBeNull();
     expect(tabOf({ page: "payments" })).toBeNull();
@@ -45,8 +45,8 @@ describe("the client app’s routes", () => {
     expect(routeOf("/visits/issues/new")).toEqual({ page: "raise" });
     expect(routeOf("/rewards/invited")).toEqual({ page: "invited" });
     expect(routeOf("/alerts")).toEqual({ page: "alerts" });
-    expect(routeOf("/hair-system")).toEqual({ page: "hairSystem" });
-    expect(routeOf("/hair-systems")).toEqual({ page: "hairSystems" });
+    expect(routeOf("/hair-patch")).toEqual({ page: "hairSystem" });
+    expect(routeOf("/hair-patches")).toEqual({ page: "hairSystems" });
   });
 
   it("moves each path the app had before to its new place, so a link in a message already sent still opens", () => {
@@ -54,7 +54,9 @@ describe("the client app’s routes", () => {
     expect(movedTo(`/payments/${VISIT}/`)).toBe(`/profile/payments/${VISIT}`);
     expect(movedTo("/refer")).toBe("/rewards");
     expect(movedTo("/refer/fitted")).toBe("/rewards/invited");
-    expect(movedTo("/replacement")).toBe("/hair-system");
+    expect(movedTo("/replacement")).toBe("/hair-patch");
+    expect(movedTo("/hair-system")).toBe("/hair-patch");
+    expect(movedTo("/hair-systems/")).toBe("/hair-patches");
     expect(movedTo("/photos/compare")).toBe("/photos");
     expect(movedTo("/visits")).toBeNull();
     expect(movedTo("/payments/not-an-entry")).toBeNull();

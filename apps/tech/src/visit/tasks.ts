@@ -14,7 +14,7 @@ export interface TaskWords {
 }
 
 const REMOVE: TaskWords = {
-  title: "Remove the hair system",
+  title: "Remove the hair patch",
   reference: "Solvent along the front edge",
   how: ["Spray solvent along the front edge.", "Wait for the tape to release.", "Lift front to back."],
   watch: "Pulling or pain: stop and add solvent.",
@@ -29,7 +29,7 @@ const SET: TaskWords = {
 
 const TASKS: Readonly<Record<string, TaskWords>> = localised({
   piece_removed: REMOVE,
-  old_piece_removed: { ...REMOVE, title: "Remove the old hair system" },
+  old_piece_removed: { ...REMOVE, title: "Remove the old hair patch" },
   scalp_cleaned: {
     title: "Clean the scalp",
     reference: "Bonding area, cleaned",
@@ -37,7 +37,7 @@ const TASKS: Readonly<Record<string, TaskWords>> = localised({
     watch: "Redness or cuts: note it and tell ops.",
   },
   piece_cleaned: {
-    title: "Clean the hair system",
+    title: "Clean the hair patch",
     reference: "Base with old tape removed",
     how: [
       "Take old tape and adhesive off the base with solvent.",
@@ -47,7 +47,7 @@ const TASKS: Readonly<Record<string, TaskWords>> = localised({
     watch: "Torn base: don’t refit. Call ops.",
   },
   piece_refitted: {
-    title: "Refit the hair system",
+    title: "Refit the hair patch",
     reference: "Hairline aligned",
     how: [
       "Tape the base: front, sides, back.",
@@ -82,7 +82,7 @@ const TASKS: Readonly<Record<string, TaskWords>> = localised({
     how: [
       "Wipe the bonding area with alcohol.",
       "Tape the base: front, sides, back.",
-      "Peel the liners once the system is in position.",
+      "Peel the liners once the hair patch is in position.",
     ],
     watch: null,
   },

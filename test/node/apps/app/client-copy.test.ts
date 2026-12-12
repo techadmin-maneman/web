@@ -32,7 +32,7 @@ describe("the client app’s copy", () => {
   it.each([
     ["a slot, or a hold that runs out", /\bslots?\b|\bhold (expired|ran out|has run out)\b/i],
     ["a session", /\bsession\b/i],
-    ["a piece, which is a hair system", /\bpieces?\b/i],
+    ["a piece, which is a hair patch", /\bpieces?\b/i],
     ["“just now”", /\bjust now\b/i],
     ["“Please try again”", /Please try again/],
     ["“You are offline”", /You are offline/],

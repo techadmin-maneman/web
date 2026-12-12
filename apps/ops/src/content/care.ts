@@ -223,7 +223,7 @@ export const care = {
     links: {
       visits: "Book or move a visit",
       payments: "Payments and links",
-      pieces: "Hair system",
+      pieces: "Hair patch",
       consents: "Consents",
     },
   },
@@ -350,7 +350,7 @@ export const care = {
   },
   errors: {
     text: "Write something first.",
-    failure_reason: changed("That reason is no longer listed, or they wear no hair system now."),
+    failure_reason: changed("That reason is no longer listed, or they wear no hair patch now."),
     unavailable: "Replies can’t go from the console yet. Reply on the office WhatsApp.",
     /** WhatsApp lets our own words through only within 24 hours of the client's last message. */
     window_closed: "No WhatsApp from them in 24 hours. Call them instead.",

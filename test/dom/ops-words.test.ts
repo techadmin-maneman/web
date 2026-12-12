@@ -33,7 +33,7 @@ const HERO: Word = {
   surface: "site",
   group: "Home",
   where: "hero",
-  text: "A hair system, fitted at home.",
+  text: "A hair patch, fitted at home.",
   reviewed: false,
   now: "Hair, fitted at home.",
   changed: { by: "growth@maneman.test", at: "2026-10-05T06:30:00.000Z" },

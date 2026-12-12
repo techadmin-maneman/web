@@ -91,7 +91,7 @@ test("a lead compares the four with no price, quoted at the consultation, each w
   };
   assertInContract("client", "GET", "/api/packages", 200, ranged);
   await page.route("**/api/packages", (route) => route.fulfill({ json: ranged }));
-  await page.goto("/hair-systems");
+  await page.goto("/hair-patches");
   await expect(page.getByText(`${copy.lede} ${copy.ledeUnpriced}`, { exact: true })).toBeVisible();
   await expect(page.getByText(/Rs\./)).toHaveCount(0);
   await expect(page.getByText(appCopy.pricesIncludeGst)).toHaveCount(0);
@@ -120,7 +120,7 @@ test("Your hair system gives its service visit's price", async ({ page }) => {
   assertInContract("client", "GET", "/api/me", 200, body);
   await page.unroute("**/api/me");
   await page.route("**/api/me", (route) => route.fulfill({ json: body }));
-  await page.goto("/hair-system");
+  await page.goto("/hair-patch");
   await expect(page.getByText(appCopy.hairSystems.perVisit(rupees(236_000)), { exact: true })).toBeVisible();
 });
 

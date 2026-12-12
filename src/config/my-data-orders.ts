@@ -3,11 +3,11 @@
 import { code, day, money, named, text, time, words, type Part } from "./my-data-fields.ts";
 
 export const CUSTOM_ORDERS_PART: Part = {
-  title: "Hair systems made for you",
+  title: "Hair patches made for you",
   fields: {
     number: text("Order"),
-    product: code("Hair system, as a code"),
-    product_name: text("Hair system"),
+    product: code("Hair patch, as a code"),
+    product_name: text("Hair patch"),
     base_width_in: text("Base width, inches"),
     base_length_in: text("Base length, inches"),
     colour: text("Colour"),
@@ -29,10 +29,10 @@ export const CUSTOM_ORDERS_PART: Part = {
 
 /** Their asks for a hair system made to their size, which ops order (docs/decisions/0253-replacement-when-due-and-change-of-hair-system.md). */
 export const MADE_TO_ORDER_PART: Part = {
-  title: "Your asks for a hair system made to your size",
+  title: "Your asks for a hair patch made to your size",
   fields: {
     kind: named("For", { first_fit: "First fit", replacement: "Replacement" }),
-    tier: text("Hair system"),
+    tier: text("Hair patch"),
     requested_at: time("Asked"),
   },
 };

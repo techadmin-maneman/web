@@ -347,7 +347,7 @@ describe("what was done on a visit", () => {
     await event("e-1", { done: ["piece_refitted", "piece_removed"] });
 
     const visit = await (await get(`/api/visits/${visitId}`)).json<{ what_was_done: string[] | null }>();
-    expect(visit.what_was_done).toEqual(["Hair system removed", "Refitted"]);
+    expect(visit.what_was_done).toEqual(["Hair patch removed", "Refitted"]);
   });
 
   it("is in the client's words ops gave the checklist, an item since taken off still named, one for the technician not", async () => {

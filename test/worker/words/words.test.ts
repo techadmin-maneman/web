@@ -96,7 +96,7 @@ describe("the Words page", () => {
     expect(await dropped.json()).toMatchObject({ error: { code: "invalid_request", fields: ["text.holes"] } });
     const named = await set(
       REMINDER,
-      "Hi {{1}}, your hair system visit is tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}. Open the Mane Man app.",
+      "Hi {{1}}, your hair patch visit is tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}. Open the Mane Man app.",
     );
     expect(await named.json()).toMatchObject({ error: { fields: ["text.first_line"] } });
     const site = (await words()).find((word) => word.surface === "site" && !/[{]/.test(word.text));

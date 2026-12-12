@@ -114,7 +114,7 @@ export const founderFilm = {
   publish: true,
   video: "gurgaon-founder-film.mp4",
   poster: "gurgaon-founder-film-poster.jpg",
-  name: "Rishabh’s own hair system fitted, step by step",
+  name: "Rishabh’s own hair patch fitted, step by step",
   caption: "Rishabh wears one too.",
   play: "Play Rishabh’s fit",
 } satisfies Film & { readonly publish: boolean };
@@ -142,7 +142,7 @@ export const resultPairs = {
     {
       // Nitin, front-facing: the after matched in colour and exposure only, then set level with the before's eyes at
       // the same size, with no reshaping, and both cut to the same 4:5 from the top.
-      before: { file: "result-1-before.jpg", alt: "Nitin before a hair system, thinning on top" },
+      before: { file: "result-1-before.jpg", alt: "Nitin before a hair patch, thinning on top" },
       after: { file: "result-1-after.jpg", alt: "Nitin after the first fit, a full head of hair" },
       caption: "It looks very natural.",
     },

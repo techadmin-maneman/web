@@ -172,7 +172,7 @@ export const referral = {
       personal: "{name}’s before and after with Mane Man",
       house: "A Mane Man before and after",
     },
-    title: "A hair system, fitted at home. The consultation is free.",
+    title: "A hair patch, fitted at home. The consultation is free.",
     offer: inviteOffer,
     discount: discountOffer,
     /**
@@ -268,7 +268,7 @@ export const referral = {
       ] satisfies readonly { id: OpenWindows["plan"]; label: string }[],
       // The first fit's three hours do not fit in the evening's half-slots, so the one visit starts earlier. A laptop
       // says so before how it is paid; a phone says only how it is paid.
-      note: "Starts in the morning or the afternoon. Choose your hair system and have it fitted there and then.",
+      note: "Starts in the morning or the afternoon. Choose your hair patch and have it fitted there and then.",
       /** How the one visit is paid: through a Razorpay link once fitted (ADR 0257), in words ADR 0269 settles. */
       oneVisitNote: "Paid through a Razorpay link once you’re fitted. Decide against it and you pay nothing.",
       /** The same, where the client approves and pays for the fit in the app before it starts (ADR 0358). */
@@ -280,7 +280,7 @@ export const referral = {
      */
     code: {
       label: "Discount code (optional)",
-      hint: "It comes off the price of your hair system when you pay.",
+      hint: "It comes off the price of your hair patch when you pay.",
     },
     consent: lineOf(notices.consultation),
     submit: "Book the consultation",
@@ -386,7 +386,7 @@ export const referral = {
     when: "{day}, {hours}",
     body: "Your technician arrives in those hours. Details are on WhatsApp at +91 {mobile}.",
     ready: {
-      consultation: `${capitalised(visitLength.consultation)} at home, and free. Fitted the same day if your hair system is in the technician’s kit.`,
+      consultation: `${capitalised(visitLength.consultation)} at home, and free. Fitted the same day if your hair patch is in the technician’s kit.`,
       oneVisit: "Consultation and fit at home. Paid through a Razorpay link once you’re fitted.",
       oneVisitInApp: "Consultation and fit at home. Pay in the app before your fit.",
     },
@@ -493,8 +493,8 @@ export const referral = {
     title: "{name} sent you a Mane Man invite",
     titleUnnamed: "You have a Mane Man invite",
     titlePartner: "Mane Man, recommended by {partner}",
-    description: `Home-fitted hair systems across ${serviceArea}. {visits} free when you’re fitted.`,
-    descriptionWithout: `Home-fitted hair systems across ${serviceArea}.`,
+    description: `Home-fitted hair patches across ${serviceArea}. {visits} free when you’re fitted.`,
+    descriptionWithout: `Home-fitted hair patches across ${serviceArea}.`,
   },
 };
 
