@@ -115,6 +115,18 @@ function AddNoteForm(props: { clientId: string; onAdded: (notes: readonly Note[]
   );
 }
 
+/** The note being changed, as its box opened on it, and how far down the list it stood. */
+interface Changing {
+  readonly note: Note;
+  readonly at: number;
+}
+
+/** The notes with the one being changed among them where a colleague's change has taken it off: its box keeps its words. */
+function withChanging(notes: readonly Note[], changing: Changing | null): readonly Note[] {
+  if (changing === null || notes.some((note) => note.id === changing.note.id)) return notes;
+  return notes.toSpliced(changing.at, 0, changing.note);
+}
+
 /** The notes, the one being changed if any, and the box to add one. */
 function NoteList(props: {
   clientId: string;
@@ -127,13 +139,12 @@ function NoteList(props: {
   onCancel: () => void;
 }) {
   const { clientId, notes, onNotes, mayWrite } = props;
-  /** The note being changed, by its ID, or none. */
-  const [open, setOpen] = useState<string | null>(null);
+  const [changing, setChanging] = useState<Changing | null>(null);
   const write = async (body: string, replaces: string | null) => {
     const answer = await clientsApi.writeStaffNote(clientId, body, replaces);
     if (!answer.ok) return { code: answer.code, fields: answer.fields };
     onNotes(answer.body.notes);
-    setOpen(null);
+    setChanging(null);
     return null;
   };
   const takeOff = async (note: string) => {
@@ -141,14 +152,15 @@ function NoteList(props: {
     if (answer.ok) onNotes(answer.body.notes);
   };
   const close = () => {
-    setOpen(null);
+    setChanging(null);
   };
+  const listed = withChanging(notes, changing);
   return (
     <>
-      {notes.length === 0 && <EmptyState look="line" line={copy.none} />}
+      {listed.length === 0 && <EmptyState look="line" line={copy.none} />}
       <ul className={styles.notes}>
-        {notes.map((note) =>
-          open === note.id ? (
+        {listed.map((note, at) =>
+          changing?.note.id === note.id ? (
             <li key={note.id}>
               <NoteForm initial={note.body} onSave={(body) => write(body, note.id)} onCancel={close} />
             </li>
@@ -163,7 +175,7 @@ function NoteList(props: {
                   <RowButton
                     icon={ACTION_ICONS.pencil}
                     onClick={() => {
-                      setOpen(note.id);
+                      setChanging({ note, at });
                     }}
                   >
                     {copy.change}

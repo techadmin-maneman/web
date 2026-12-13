@@ -1,12 +1,22 @@
 // A change made on a client's page shows at once, and gives way to the page as it is next read: a colleague's change
-// since would otherwise stay hidden until the page was left (packages/ui/useLoad.ts, useLoad's third;
-// apps/ops/src/lib/useLatest.ts).
+// since would otherwise stay hidden until the page was left (packages/ui/useLoad.ts, useLoad's third).
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
 import { expect, test } from "../support.ts";
 import { glanceFigure, openClient, READ_RECORD, RECORD_PATH, visitRow } from "./clients-fixtures.ts";
-import { changedBy, CLIENT, empty, json, RECORD, signedInLocally, TASKS_READ_ON, type OpsReply } from "./fixtures.ts";
+import {
+  changedBy,
+  CLIENT,
+  empty,
+  fails,
+  json,
+  keeping,
+  RECORD,
+  signedInLocally,
+  TASKS_READ_ON,
+  type OpsReply,
+} from "./fixtures.ts";
 import { PLAIN } from "./tasks-fixtures.ts";
 
 const strip = (page: Page, title: string) => page.getByRole("region", { name: title });
@@ -65,6 +75,37 @@ test("shows the notes as next read, after one was taken off here", async ({ page
   await expect(listed.getByRole("listitem")).toHaveText([/^Call before coming\./]);
 });
 
+// Read again while a note was being written over, the list lost the note and the box what was typed in it.
+test("keeps the box a note is being changed in, as typed, once a colleague has changed the note", async ({ page }) => {
+  const note = (nth: number, body: string) => ({
+    id: `5a000000-0000-4000-8000-00000000000${String(nth)}`,
+    body,
+    written_by: "priya@maneman.in",
+    written_at: "2027-09-20T05:00:00.000Z",
+  });
+  const [ours, other] = [note(1, "Prefers mornings."), note(2, "Call before coming.")];
+  const theirs = note(3, "Prefers mornings, after ten.");
+  const notes = changedBy({ notes: [ours, other] }, { notes: [theirs] }, json({ notes: [ours] }));
+  const { label, change, takeOff, save, errors } = clients.notes;
+  await openClient(page, `/clients/${CLIENT.id}`, {
+    "GET /api/clients/{id}/notes": notes.read,
+    "POST /api/clients/{id}/notes/{note_id}/take-off": notes.write,
+    "POST /api/clients/{id}/notes": fails(409, "superseded"),
+  });
+  const listed = strip(page, clients.notes.title);
+  const row = (body: string) => listed.getByRole("listitem").filter({ hasText: body });
+  await row(ours.body).getByRole("button", { name: change }).click();
+  const box = listed.getByLabel(label, { exact: true });
+  await box.fill("Prefers evenings now.");
+  await row(other.body).getByRole("button", { name: takeOff }).click();
+  await expect(row(theirs.body)).toBeVisible();
+  await expect(box).toHaveValue("Prefers evenings now.");
+  // Saved, it says why it did not go, and shows the note as it stands.
+  await listed.getByRole("button", { name: save }).click();
+  await expect(page.getByText(errors.superseded)).toBeVisible();
+  await expect(box).toHaveCount(0);
+});
+
 test("shows a visit's discount code as next read, after one was taken off here", async ({ page }) => {
   const [coming] = RECORD.visits.upcoming;
   if (coming === undefined) throw new Error("the record has no visit to come");
@@ -92,6 +133,42 @@ test("shows a visit's discount code as next read, after one was taken off here",
   await expect(row).toContainText("WEDDNG25");
   await row.getByRole("button", { name: "Take the discount code off the visit of 25 Sep 2027" }).click();
   await expect(row).toContainText("DIWALI26");
+});
+
+// A code taken off was laid over the record as it was read when the press was made, and went with the next read.
+test("shows each of two codes taken off, the record read again between the two answers", async ({ page }) => {
+  const [coming] = RECORD.visits.upcoming;
+  if (coming === undefined) throw new Error("the record has no visit to come");
+  const visit = (nth: number, code: string | null) => ({
+    ...coming,
+    id: `4f00000${String(nth)}-0000-4000-8000-000000000001`,
+    date: `2027-09-2${String(nth)}`,
+    prepaid: false,
+    price_open: true,
+    discount_code: code === null ? null : { code, amount_off: 50_000, given_by: "ops" as const },
+  });
+  const withCodes = (first: string | null, second: string | null) => ({
+    ...RECORD,
+    visits: { ...RECORD.visits, upcoming: [visit(5, first), visit(6, second)] },
+  });
+  const record = keeping(withCodes("WEDDNG25", "DIWALI26"));
+  let reads = 0;
+  await openClient(page, `/clients/${CLIENT.id}/visits`, {
+    // Not read again after the last, so what the page made of the writes stays on it.
+    [READ_RECORD]: (route) => ((reads += 1) > 2 ? fails(503, "unavailable") : record.read)(route),
+    [`POST /api/visits/${visit(5, null).id}/discount-code/remove`]: async (route: Route) => {
+      await expect.poll(() => reads).toBe(2);
+      await record.to(withCodes(null, null), empty())(route);
+    },
+    [`POST /api/visits/${visit(6, null).id}/discount-code/remove`]: record.to(withCodes("WEDDNG25", null), empty()),
+  });
+  const takeOff = (row: Locator) => row.getByRole("button", { name: /^Take the discount code off/ }).click();
+  const [first, second] = [visitRow(page, "25 Sep"), visitRow(page, "26 Sep")];
+  await takeOff(first);
+  await takeOff(second);
+  await expect(second).not.toContainText("DIWALI26");
+  await expect(first).not.toContainText("WEDDNG25");
+  await expect(second).not.toContainText("DIWALI26");
 });
 
 test("shows whose their tasks are as next read, after one was taken here", async ({ page }) => {
