@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QualityScreen } from "../../apps/ops/src/quality/QualityScreen.tsx";
 import { quality as copy } from "../../apps/ops/src/content/quality.ts";
+import { dataChanged } from "../../packages/ui/useLoad.ts";
 import { answered } from "./render-hook.ts";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { contractChecked } from "./contract-fetch.ts";
@@ -75,6 +76,8 @@ let page: HTMLDivElement;
 let root: Root;
 let posted: { path: string; body: unknown }[];
 let answers: unknown[];
+/** Each recall as it now stands, by its ID. */
+let recalls: Record<string, typeof DETAIL | (Omit<typeof DETAIL, "closed_at"> & { closed_at: string })>;
 
 // Start a recall opens its form in a drawer, drawn over the page: buttons are looked for in the document.
 const button = (text: string) =>
@@ -100,6 +103,7 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   posted = [];
   answers = [];
+  recalls = { "rc-1": DETAIL };
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
@@ -109,7 +113,8 @@ beforeEach(() => {
         return Promise.resolve(Response.json(answers.shift() ?? DETAIL));
       }
       if (address.pathname === "/api/recalls") return Promise.resolve(Response.json(BOOK));
-      if (address.pathname === "/api/recalls/rc-1") return Promise.resolve(Response.json(DETAIL));
+      const recall = recalls[address.pathname.replace("/api/recalls/", "")];
+      if (recall !== undefined) return Promise.resolve(Response.json(recall));
       if (address.pathname === "/api/quality/failures") return Promise.resolve(Response.json(RATES));
       if (address.pathname === "/api/stock/expiry-risk") return Promise.resolve(Response.json(RISK));
       return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
@@ -161,11 +166,27 @@ describe("the Quality page", () => {
     expect(button(copy.close)).toBeUndefined();
   });
 
+  it("shows the recall open as it now stands once something is written: closed by a colleague since", async () => {
+    await show();
+    await press(page.querySelector(`button[aria-label="${copy.view(copy.number(1))}"]`));
+    expect(button(copy.close)).toBeDefined();
+    recalls["rc-1"] = { ...DETAIL, closed_at: "2026-09-22T06:30:00.000Z" };
+    act(() => {
+      dataChanged();
+    });
+    await vi.waitFor(async () => {
+      await answered();
+      expect(button(copy.close)).toBeUndefined();
+    });
+    expect(page.textContent).toContain("Rohit Malhotra");
+  });
+
   it("recalls a lot with why", async () => {
     await show();
     await press(button(copy.raise));
     type(document.body.querySelector<HTMLInputElement>('input[maxlength="200"]'), "Supplier warned of shedding");
-    answers = [{ ...DETAIL, id: "rc-2", number: 2, lot_id: "lot-2", lot_code: "OK-1" }];
+    recalls["rc-2"] = { ...DETAIL, id: "rc-2", number: 2, lot_id: "lot-2", lot_code: "OK-1" };
+    answers = [recalls["rc-2"]];
     await press(button(copy.confirmRaise));
     expect(posted).toEqual([
       { path: "/api/recalls", body: { lot_id: "lot-2", reason: "Supplier warned of shedding" } },

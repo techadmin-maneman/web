@@ -15,10 +15,10 @@ import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { useLoad } from "@maneman/ui/useLoad";
+import { keepBody, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useRowPanel, type RowOpener } from "@maneman/ui/useRowPanel";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { quality as copy } from "../content/quality.ts";
 import { useAccess } from "../lib/access.ts";
@@ -28,7 +28,7 @@ import { ExpiryRiskPanel } from "./ExpiryRisk.tsx";
 import { FailuresPanel } from "./Failures.tsx";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { PageActions } from "../frame/PageHead.tsx";
-import { RaiseRecall, RecallDetail, type Answer, type Quality, type Detail } from "./Recall.tsx";
+import { RaiseRecall, RecallDetail, type Answer, type Quality } from "./Recall.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { dotted } from "@maneman/web-kit/kept-whole";
@@ -96,13 +96,7 @@ function Recalls({ quality, opener, onOpen }: { quality: Quality; opener: RowOpe
           {view.shown.map((recall) => (
             <tr key={recall.id}>
               <RowHead>
-                <TextButton
-                  compact
-                  aria-label={copy.view(copy.number(recall.number))}
-                  {...opener(recall.id, () => {
-                    onOpen(recall.id);
-                  })}
-                >
+                <TextButton compact aria-label={copy.view(copy.number(recall.number))} {...opener(recall.id)}>
                   {copy.number(recall.number)}
                 </TextButton>
               </RowHead>
@@ -125,34 +119,43 @@ function Recalls({ quality, opener, onOpen }: { quality: Quality; opener: RowOpe
   );
 }
 
+/** One recall's own read, kept for the page opened on it again. */
+const keyOf = (id: string) => `recall ${id}`;
+
+/** The recall opened: where its lot is and who wears it, as it now stands. */
+function OpenRecall(props: { id: string; panelId: string; onAnswer: (answer: Answer, words: string) => void }) {
+  const { id, panelId, onAnswer } = props;
+  const load = useCallback(() => qualityApi.recall(id), [id]);
+  const [loaded, retry, change] = useLoad(load, keyOf(id));
+  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  return (
+    <RecallDetail
+      id={panelId}
+      recall={loaded.value}
+      onAnswer={(answer, words) => {
+        if (answer.ok) change(answer.body);
+        onAnswer(answer, words);
+      }}
+    />
+  );
+}
+
 export function QualityScreen() {
-  const [loaded, retry, setQuality] = useLoad(loadRecalls);
-  const [opened, setOpened] = useState<Detail | null>(null);
+  const [loaded, retry, , reread] = useLoad(loadRecalls);
   const { open: openId, setOpen, panelId, opener } = useRowPanel();
   const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const access = useAccess();
-  const current = loaded.state === "loaded" ? loaded.value : null;
-  const reload = () => {
-    void loadRecalls().then((answer) => {
-      if (answer.ok) setQuality(answer.body);
-    });
-  };
+  const current = valueOfLoad(loaded);
   const answered = (answer: Answer, words: string) => {
     if (!answer.ok) {
       setFailure({ code: answer.code, fields: answer.fields });
       return;
     }
-    setOpened(answer.body);
-    setOpen(answer.body.id);
     say(words);
     setFailure(null);
-    reload();
-  };
-  const open = (id: string) => {
-    void qualityApi.recall(id).then((answer) => {
-      if (answer.ok) setOpened(answer.body);
-    });
+    void reread();
   };
   return (
     <>
@@ -171,6 +174,10 @@ export function QualityScreen() {
                   <RaiseRecall
                     quality={current}
                     onAnswer={(answer, words) => {
+                      if (answer.ok) {
+                        keepBody(keyOf(answer.body.id), answer.body);
+                        setOpen(answer.body.id);
+                      }
                       answered(answer, words);
                       close();
                     }}
@@ -180,15 +187,13 @@ export function QualityScreen() {
             </PageActions>
           )}
           <Panel titleId="quality-recalls" title={copy.recalls}>
-            <Recalls quality={current} opener={opener} onOpen={open} />
+            <Recalls quality={current} opener={opener} onOpen={setOpen} />
             {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
           </Panel>
           <FailuresPanel />
           {access.mayCall("GET /api/stock/expiry-risk") && <ExpiryRiskPanel />}
           {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-          {opened !== null && opened.id === openId && (
-            <RecallDetail key={opened.id} id={panelId} recall={opened} onAnswer={answered} />
-          )}
+          {openId !== null && <OpenRecall key={openId} id={openId} panelId={panelId} onAnswer={answered} />}
         </div>
       )}
     </>

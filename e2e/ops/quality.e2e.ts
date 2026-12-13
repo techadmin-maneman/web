@@ -95,6 +95,7 @@ test("recalls a lot with why, and shows where it is and who wears it", async ({ 
   await answer(page, {
     "GET /api/recalls": json(BOOK),
     "POST /api/recalls": json(DETAIL),
+    "GET /api/recalls/{id}": json(DETAIL),
     "GET /api/quality/failures": json(RATES),
     "GET /api/stock/expiry-risk": json(RISK),
   });
@@ -117,6 +118,22 @@ test("recalls a lot with why, and shows where it is and who wears it", async ({ 
   await expect(page.getByRole("region", { name: copy.failures })).toContainText(copy.rate(12.5));
   await expect(page.getByRole("region", { name: copy.risk })).toContainText(copy.moveTo("Imran Qureshi"));
   expect(await axeViolations(page)).toEqual([]);
+});
+
+// Pressed on a phone, a recall opened nothing: its row asked for the recall, and never said which was open.
+test("opens a recall from its row on a phone", async ({ page }) => {
+  const { held: _held, worn: _worn, ...recall } = DETAIL;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await answer(page, {
+    "GET /api/recalls": json({ ...BOOK, recalls: [recall] }),
+    "GET /api/recalls/{id}": json(DETAIL),
+    "GET /api/quality/failures": json(RATES),
+    "GET /api/stock/expiry-risk": json(RISK),
+  });
+  await page.goto("/quality");
+  await page.getByRole("button", { name: copy.view(copy.number(1)) }).click();
+  const title = `${copy.number(1)} · ${copy.lotLabel("Essential 8x10", "BAD-0921")}`;
+  await expect(page.getByRole("region", { name: title })).toContainText("Rohit Malhotra");
 });
 
 // "100%" stood at a line's end on a small phone, "density" alone beneath it.
