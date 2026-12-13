@@ -8,6 +8,7 @@
 // rule gives. Records marked as tests are left out.
 
 import { CHANNELS, type ChannelCode } from "../../policy/channels.ts";
+import { heardOnCallSql } from "../../policy/heard-from.ts";
 import { netOf } from "../money/net-revenue.ts";
 import { CREDITS_USED } from "./spend.ts";
 
@@ -182,13 +183,18 @@ async function cohortsIn(db: D1Database, range: Range, by: ChannelBy) {
   return results;
 }
 
-/** What the clients consulted in the range told ops, against their channel by the rule. */
+/**
+ * What the clients consulted in the range told ops, when asked or on the call that brought them, against their channel
+ * by the rule.
+ */
 async function heardIn(db: D1Database, range: Range) {
   const { results } = await db
     .prepare(
-      `SELECT COALESCE(a.heard_from, 'not_asked') AS heard_from, COALESCE(a.attributed_channel, 'direct') AS channel,
+      `SELECT COALESCE(a.heard_from, ${heardOnCallSql("a", "ft")}, 'not_asked') AS heard_from,
+         COALESCE(a.attributed_channel, 'direct') AS channel,
          COUNT(DISTINCT c.person_id) AS clients
        FROM conversions c JOIN people p ON p.id = c.person_id LEFT JOIN person_attribution a ON a.person_id = c.person_id
+         LEFT JOIN touches ft ON ft.id = a.first_touch_id
        WHERE p.test_record = 0 AND c.event = 'consult_done' AND c.occurred_at >= ?1 AND c.occurred_at < ?2
        GROUP BY 1, 2`,
     )

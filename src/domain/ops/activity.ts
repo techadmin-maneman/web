@@ -9,6 +9,7 @@ import { AUDIT_ACTIONS, type AuditAction, type AuditActor } from "../platform/au
 import { z } from "zod";
 import { channelNamed } from "../../policy/channels.ts";
 import { storedJson } from "../../lib/stored-json.ts";
+import { leadGroupNameSql } from "../../policy/lead-groups.ts";
 import { OPS_SETTINGS } from "../../policy/ops-settings.ts";
 import { VISIT_TYPE_NAMES, type VisitType } from "../../config/visit-types.ts";
 import { wordLine } from "../words/catalogue.ts";
@@ -205,6 +206,7 @@ const ACTIVITY_SQL = `
       WHEN 'leave_request' THEN (SELECT t.name FROM leave_requests l JOIN technicians t ON t.id = l.technician_id
                                   WHERE l.id = a.subject_id)
       WHEN 'cohort' THEN (SELECT name FROM usage_cohorts WHERE posthog_id = CAST(a.subject_id AS INTEGER))
+      WHEN 'lead_group' THEN ${leadGroupNameSql("a.subject_id")}
       ${clientsName}
     END AS subject_label
   FROM audit_log a

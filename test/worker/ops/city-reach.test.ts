@@ -29,9 +29,16 @@ const PAYMENT = "88888888-8888-4888-8888-888888884411";
 const ELSEWHERE_ID = "99999999-9999-4999-8999-999999999999";
 /** A PostHog cohort the Gurgaon client is in. */
 const COHORT = 41;
+/** Someone in Gurgaon who saw the times and has not booked. */
+const LEAD = "11111111-1111-4111-8111-111111114422";
+const LEAD_NAME = "Yusuf Merchant";
+const LEAD_MOBILE = "+919660004422";
 
 /** What would show a Gurgaon record leaked into an answer. */
-const MARKERS = [CLIENT, CLIENT_NAME, CLIENT_MOBILE.slice(3), VISIT, TECHNICIAN, TECHNICIAN_NAME, STOCKROOM, TASK];
+const MARKERS = [
+  ...[CLIENT, CLIENT_NAME, CLIENT_MOBILE.slice(3), LEAD, LEAD_NAME, LEAD_MOBILE.slice(3)],
+  ...[VISIT, TECHNICIAN, TECHNICIAN_NAME, STOCKROOM, TASK],
+];
 
 /** The query each read needs to answer at all, where it needs one. */
 const QUERIES: Readonly<Record<string, string>> = {
@@ -57,6 +64,7 @@ function pathOf(route: string): string {
     .replace(/^\/api\/technicians\/\{id\}/, `/api/technicians/${TECHNICIAN}`)
     .replace(/^\/api\/count-tasks\/\{id\}/, `/api/count-tasks/${TASK}`)
     .replace(/^\/api\/cohorts\/\{id\}/, `/api/cohorts/${String(COHORT)}`)
+    .replace(/^\/api\/lead-groups\/\{id\}/, "/api/lead-groups/times")
     .replace("{code}", "tape_strips")
     .replace(/\{[a-z_]+\}/g, ELSEWHERE_ID);
   return filled + (QUERIES[route] ?? "");
@@ -95,6 +103,12 @@ beforeEach(async () => {
   await aVisit({ id: VISIT, person_id: CLIENT, technician_id: TECHNICIAN });
   await writeRow("usage_cohorts", { posthog_id: COHORT, name: "Booked, never paid", synced_at: AT }, {});
   await writeRow("usage_cohort_members", { cohort_id: COHORT, person_id: CLIENT, joined_at: AT }, {});
+  await aPerson({ id: LEAD, name: LEAD_NAME, mobile_e164: LEAD_MOBILE, contactable: 1 });
+  await writeRow(
+    "leads",
+    { id: crypto.randomUUID(), person_id: LEAD, created_at: AT, source: "form", request_id: "r", city: "Gurgaon" },
+    {},
+  );
   await aPayment({ id: PAYMENT, person_id: CLIENT, appointment_id: VISIT, method: "card" });
   await writeRow("sos_alerts", { id: SOS, technician_id: TECHNICIAN, sent_at: AT }, {});
   await writeRow(
@@ -192,14 +206,21 @@ describe("a grant of one city", () => {
   it("is shown the same records where they are in its city", async () => {
     const app = await staffIn("Gurgaon");
     const bodies = await Promise.all(
-      ["GET /api/clients/{id}", "GET /api/technicians", "GET /api/stock", "GET /api/count-tasks"].map(async (route) =>
-        (await read(app, route)).text(),
-      ),
+      [
+        "GET /api/clients/{id}",
+        "GET /api/technicians",
+        "GET /api/stock",
+        "GET /api/count-tasks",
+        "GET /api/lead-groups/{id}",
+        "GET /api/lead-groups/{id}/calls",
+      ].map(async (route) => (await read(app, route)).text()),
     );
     expect(bodies[0]).toContain(CLIENT_NAME);
     expect(bodies[1]).toContain(TECHNICIAN);
     expect(bodies[2]).toContain(STOCKROOM);
     expect(bodies[3]).toContain(TASK);
+    expect(bodies[4]).toContain(LEAD_NAME);
+    expect(bodies[5]).toContain(LEAD_MOBILE);
   });
 });
 

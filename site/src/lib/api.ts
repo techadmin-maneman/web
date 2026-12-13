@@ -42,6 +42,7 @@ type PublicConsultationRequest = Body<"/api/consultation">;
 type PublicWaitlistRequest = Body<"/api/waitlist">;
 type LeadRequest = Body<"/api/lead">;
 type LeadLeft = Schemas["LeadLeft"];
+type LeadPincodeRequest = Schemas["LeadPincodeRequest"];
 type LeadServedRequest = Body<"/api/lead/served">;
 type LeadServed = Schemas["LeadServed"];
 type ConsultationRequest = Body<"/api/r/{code}/consultation">;
@@ -116,9 +117,17 @@ export function askForNumberCode(request: NumberCodeRequest): Promise<Answer<Num
   return post<NumberCode>("/api/number-code", request);
 }
 
-/** With the number, the answer carries the key whoever holds it is measured under. */
-export function verifyNumberCode(codeId: string, code: string, mobile?: string): Promise<Answer<NumberCodeVerify>> {
-  return post<NumberCodeVerify>("/api/number-code/verify", { code_id: codeId, code, ...(mobile && { mobile }) });
+/**
+ * Checks a code. `left` is the number whose holder the page has kept as a lead: the lead is marked as proved, and the
+ * answer carries the key they are measured under where they may be.
+ */
+export function verifyNumberCode(
+  codeId: string,
+  code: string,
+  left?: { readonly mobile: string; readonly measured: boolean },
+): Promise<Answer<NumberCodeVerify>> {
+  const whose = left === undefined ? {} : { mobile: left.mobile, ...(left.measured ? {} : { measured: false }) };
+  return post<NumberCodeVerify>("/api/number-code/verify", { code_id: codeId, code, ...whose });
 }
 
 /** A sign-in to the client app for a number proved here that a booking holds, which the app finishes. */
@@ -257,6 +266,14 @@ export function bookPublicConsultation(
 /** /book's first step: the name and number, kept as a lead before the visit is chosen. */
 export function leaveLead(request: LeadRequest, idempotencyKey: string): Promise<Answer<LeadLeft>> {
   return post<LeadLeft>("/api/lead", request, idempotencyKey);
+}
+
+/**
+ * A pincode given at /book's first step, kept with the lead so we know where someone stopped (ADR 0391). The page waits
+ * for no answer, and says nothing where it is lost.
+ */
+export function keepLeadPincode(request: LeadPincodeRequest): void {
+  void post<null>("/api/lead/pincode", request);
 }
 
 /** /book's Book, for a proved number in a pincode we serve: the lead's Lead (ADR 0363). */

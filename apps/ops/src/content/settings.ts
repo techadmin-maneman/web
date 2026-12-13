@@ -233,7 +233,7 @@ export const settings = {
       reminders: "Reminders and replacements",
       referrals: "Referrals",
       tryon: "Try-on",
-      cohorts: "Cohort messages",
+      cohorts: "Cohorts",
       care: "Customer Care",
       reports: "Reports",
       stock: "Stock",

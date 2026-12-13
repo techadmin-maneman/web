@@ -1,11 +1,13 @@
-// Growth › Cohorts and a client's use of the site and the app (ADR 0366), at a desk and on a phone: a cohort's name
-// opens its members beside the list, each a way to their page and how they are reached, with a WhatsApp message to
-// those who take one and the list of those to call (ADR 0367); the client's page gives their cohorts and newest
+// Growth › Cohorts and a client's use of the site and the app (ADR 0366), at a desk and on a phone: the people who have
+// not booked yet, by how far they got (ADR 0391), and the PostHog cohorts beneath; a cohort's name opens its people
+// beside the list, each a way to their page and how they are reached, with a WhatsApp message to those who take one and
+// the list of those to call (ADR 0367); the client's page gives their cohorts and newest
 // actions, a recording and their PostHog page opening beside it; and Care's panel beside their chat gives them under its
 // own title.
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { allBut } from "./fixtures/whoami.ts";
 import { answer, CLIENT, fails, json, type Answer, type OpsReply } from "./fixtures.ts";
 import { clientRoutes, openClient } from "./clients-fixtures.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
@@ -14,6 +16,8 @@ import { siteUse } from "../../apps/ops/src/content/site-use.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
 import { leadStages } from "../../apps/ops/src/content/lead-stages.ts";
 import { CLOSE, DISMISS, review } from "../../packages/ui/words.ts";
+import { channelNamed } from "../../src/policy/channels.ts";
+import { LEAD_GROUPS } from "../../src/policy/lead-groups.ts";
 
 const ASHA = "11111111-1111-4111-8111-111111111111";
 const SYNCED = "2026-09-21T05:41:00.000Z";
@@ -26,6 +30,58 @@ const COHORTS = {
     { id: 42, name: "Paid, never fitted", posthog_count: 3, synced_at: null, members: 0, joined_today: 0 },
   ],
 } satisfies OpsReply<"/api/cohorts">;
+
+/** The people who have not booked yet: three saw the times, and five live where we do not go. */
+const NOT_BOOKED = {
+  groups: [
+    { id: "times", leads: 3, joined_today: 1, newest_at: SYNCED },
+    { id: "pincode", leads: 0, joined_today: 0, newest_at: null },
+    { id: "code", leads: 0, joined_today: 0, newest_at: null },
+    { id: "outside", leads: 5, joined_today: 0, newest_at: "2026-09-18T05:41:00.000Z" },
+    { id: "look", leads: 0, joined_today: 0, newest_at: null },
+    { id: "wrote", leads: 0, joined_today: 0, newest_at: null },
+    { id: "met", leads: 0, joined_today: 0, newest_at: null },
+  ],
+} satisfies OpsReply<"/api/lead-groups">;
+const SAW_TIMES = "Saw the times, picked none";
+
+const LEADS = {
+  leads: [
+    {
+      id: ASHA,
+      name: "Asha Rao",
+      mobile: "+919810000001",
+      place: "Gurgaon",
+      channel: "meta_ads",
+      at: SYNCED,
+      reach: "whatsapp",
+    },
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      name: "",
+      mobile: "+919810000002",
+      place: "Gurgaon",
+      channel: "whatsapp",
+      at: "2026-09-18T05:41:00.000Z",
+      reach: "call",
+    },
+    {
+      id: "33333333-3333-4333-8333-333333333333",
+      name: "Meera Shah",
+      mobile: "+919810000003",
+      place: "Delhi",
+      channel: "organic_search",
+      at: "2026-09-17T05:41:00.000Z",
+      reach: "none",
+    },
+  ],
+} satisfies OpsReply<"/api/lead-groups/{id}">;
+
+const LEAD_CALLS = {
+  calls: [{ id: "22222222-2222-4222-8222-222222222222", name: "", city: "Gurgaon", mobile: "+919810000002" }],
+} satisfies OpsReply<"/api/lead-groups/{id}/calls">;
+
+const BOTH = { "GET /api/lead-groups": json(NOT_BOOKED), "GET /api/cohorts": json(COHORTS) };
 
 const MEMBERS = {
   cohort: { id: 41, name: "Booked, never paid", posthog_count: 14, synced_at: SYNCED },
@@ -117,9 +173,8 @@ for (const size of [
     page,
   }) => {
     await page.setViewportSize(size);
-    await answer(page, { "GET /api/cohorts": json(COHORTS), "GET /api/cohorts/{id}": json(MEMBERS) });
+    await answer(page, { ...BOTH, "GET /api/cohorts/{id}": json(MEMBERS) });
     await page.goto("/cohorts");
-    await expect(page.getByRole("main").getByText(copy.count(2), { exact: true })).toBeVisible();
     await expect(page.getByRole("row").filter({ hasText: "Booked, never paid" })).toContainText("14");
 
     await page.getByRole("button", { name: copy.open("Booked, never paid") }).click();
@@ -148,7 +203,7 @@ for (const size of [
   }) => {
     await page.setViewportSize(size);
     await answer(page, {
-      "GET /api/cohorts": json(COHORTS),
+      ...BOTH,
       "GET /api/cohorts/{id}": json(MEMBERS),
       "POST /api/cohorts/{id}/sends": sending,
       "GET /api/cohorts/{id}/calls": json(CALLS),
@@ -194,6 +249,62 @@ for (const size of [
     await expect(calls).toBeFocused();
   });
 
+  test(`lists the people who have not booked yet, and opens those who stopped at a step, at ${String(size.width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await answer(page, {
+      ...BOTH,
+      "GET /api/lead-groups/{id}": json(LEADS),
+      "POST /api/lead-groups/{id}/sends": sending,
+      "GET /api/lead-groups/{id}/calls": json(LEAD_CALLS),
+    });
+    await page.goto("/cohorts");
+    await expect(page.getByRole("main").getByText(copy.leads.count(8), { exact: true })).toBeVisible();
+    const notBooked = page.getByRole("region", { name: copy.leads.title });
+    await expect(notBooked.getByRole("rowheader")).toHaveText(LEAD_GROUPS.map((group) => group.name));
+    await expect(page.getByRole("region", { name: copy.title })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+
+    await page.getByRole("button", { name: copy.open(SAW_TIMES) }).click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer.getByRole("heading", { name: SAW_TIMES })).toBeVisible();
+    const asha = drawer.getByRole("link", { name: "Asha Rao" });
+    await expect(asha).toHaveAttribute("href", `/clients/${ASHA}/visits`);
+    await expect(drawer.getByRole("row").filter({ hasText: "Asha Rao" })).toContainText(channelNamed("meta_ads"));
+    // Someone who has given no name goes by their number.
+    await expect(drawer.getByRole("link", { name: "+91 98100 00002" })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+    await drawer.getByRole("combobox", { name: copy.leads.people.source }).selectOption(channelNamed("whatsapp"));
+    await expect(asha).toHaveCount(0);
+
+    // One message, so nothing to choose; the people come back as they were narrowed.
+    const message = drawer.getByRole("button", { name: copy.send.open });
+    await message.click();
+    const check = drawer.getByRole("group", { name: copy.send.question });
+    await expect(check).toBeFocused();
+    await expect(check).toContainText("Hi {first name}, still thinking it over?");
+    await expect(check.getByRole("radio")).toHaveCount(0);
+    expect(await axeViolations(page)).toEqual([]);
+    const confirmed = page.waitForRequest((request) => request.method() === "POST");
+    await check.getByRole("button", { name: review.send }).click();
+    expect((await confirmed).postDataJSON()).toEqual({ template: "cohort_consultation_v1", confirm: true });
+    await expect(drawer.getByRole("status")).toHaveText(copy.send.done(1));
+    await expect(message).toBeFocused();
+    await expect(asha).toHaveCount(0);
+
+    const calls = drawer.getByRole("button", { name: copy.calls.open });
+    await calls.click();
+    await expect(drawer.getByRole("heading", { name: copy.calls.open })).toBeFocused();
+    await expect(drawer.getByRole("link", { name: copy.calls.call("+91 98100 00002") })).toHaveAttribute(
+      "href",
+      "tel:+919810000002",
+    );
+    expect(await axeViolations(page)).toEqual([]);
+    await drawer.getByRole("button", { name: DISMISS.back }).click();
+    await expect(calls).toBeFocused();
+  });
+
   test(`keeps a full cohort's message, its call list and the way back in view, at ${String(size.width)}`, async ({
     page,
   }) => {
@@ -202,7 +313,7 @@ for (const size of [
     const members = ids.map((id) => ({ ...MEMBERS.members[0], id }));
     const calls = ids.map((id) => ({ ...CALLS.calls[0], id }));
     await answer(page, {
-      "GET /api/cohorts": json(COHORTS),
+      ...BOTH,
       "GET /api/cohorts/{id}": json({ ...MEMBERS, members }),
       "GET /api/cohorts/{id}/calls": json({ calls }),
     });
@@ -221,7 +332,7 @@ for (const size of [
     await page.setViewportSize(size);
     const { promise: sent, resolve: letGo } = Promise.withResolvers<undefined>();
     await answer(page, {
-      "GET /api/cohorts": json(COHORTS),
+      ...BOTH,
       "GET /api/cohorts/{id}": json(MEMBERS),
       "POST /api/cohorts/{id}/sends": async (route) => {
         if ((route.request().postDataJSON() as { confirm: boolean }).confirm) await sent;
@@ -320,16 +431,36 @@ for (const size of [
   });
 }
 
-test("says there is no cohort yet, and how Growth bring one in", async ({ page }) => {
-  await answer(page, { "GET /api/cohorts": json({ cohorts: [] }) });
+test("draws no PostHog cohorts while none is marked for the console", async ({ page }) => {
+  await answer(page, { ...BOTH, "GET /api/cohorts": json({ cohorts: [] }) });
+  const read = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/cohorts");
   await page.goto("/cohorts");
-  await expect(page.getByText(copy.none, { exact: true })).toBeVisible();
-  await expect(page.getByText(copy.noneHow)).toBeVisible();
+  await read;
+  await expect(page.getByRole("button", { name: copy.open(SAW_TIMES) })).toBeVisible();
+  await expect(page.getByRole("region", { name: copy.title })).toHaveCount(0);
 });
+
+for (const [who, cohort, refused] of [
+  ["those outside our area", "Outside our area", ""],
+  ["the rest by someone who may only look", SAW_TIMES, "POST /api/lead-groups/{id}/sends"],
+] as const) {
+  test(`offers no message to ${who}, only the call list`, async ({ page }) => {
+    await answer(page, {
+      ...BOTH,
+      "GET /api/lead-groups/{id}": json(LEADS),
+      "GET /api/whoami": allBut((call) => call === refused),
+    });
+    await page.goto("/cohorts");
+    await page.getByRole("button", { name: copy.open(cohort) }).click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer.getByRole("button", { name: copy.calls.open })).toBeVisible();
+    await expect(drawer.getByRole("button", { name: copy.send.open })).toHaveCount(0);
+  });
+}
 
 test("says a template WhatsApp has not approved cannot go yet", async ({ page }) => {
   await answer(page, {
-    "GET /api/cohorts": json(COHORTS),
+    ...BOTH,
     "GET /api/cohorts/{id}": json(MEMBERS),
     "POST /api/cohorts/{id}/sends": fails(409, "template_awaiting"),
   });

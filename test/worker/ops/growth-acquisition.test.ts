@@ -232,6 +232,49 @@ describe("the acquisition figures", () => {
     });
   });
 
+  it("count as told what a client said on the call that brought them, and not a channel a code settled since", async () => {
+    const consultedFrom = async (called: string, channel: string) => {
+      const { id = "" } = await aPerson();
+      const touch = crypto.randomUUID();
+      const at = "2026-09-15T06:00:00.000Z";
+      await writeRow("touches", {}, { id: touch, at, via: "call", person_id: id, channel: called, campaign_signal: 1 });
+      await writeRow(
+        "person_attribution",
+        {},
+        {
+          person_id: id,
+          first_touch_id: touch,
+          last_touch_id: touch,
+          attributed_channel: channel,
+          last_touch_channel: called,
+          updated_at: at,
+        },
+      );
+      await aConversion({
+        person_id: id,
+        event: "consult_done",
+        occurred_at: "2026-09-17T05:00:00.000Z",
+        attributed_channel: channel,
+        last_touch_channel: called,
+      });
+    };
+    await consultedFrom("society", "society");
+    await consultedFrom("direct", "direct");
+    await consultedFrom("phone", "phone");
+    await consultedFrom("meta_ads", "referral");
+
+    const { heard } = await (await figures("first")).json<{ heard: object[] }>();
+    expect(heard).toHaveLength(5);
+    expect(heard).toEqual(
+      expect.arrayContaining([
+        { heard_from: "society", channel: "society", clients: 1 },
+        { heard_from: "other", channel: "direct", clients: 1 },
+        { heard_from: "not_asked", channel: "phone", clients: 1 },
+        { heard_from: "not_asked", channel: "referral", clients: 1 },
+      ]),
+    );
+  });
+
   it("count a month's payouts to partners as their channel's spend, on the month's first day", async () => {
     await env.DB.batch([
       env.DB.prepare(

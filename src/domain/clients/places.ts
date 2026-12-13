@@ -46,16 +46,30 @@ const latestWaitlistPincode = (personId: string): string =>
   `(SELECT place_wait.pincode FROM waitlist_entries place_wait
     WHERE place_wait.person_id = ${personId} ORDER BY place_wait.created_at DESC LIMIT 1)`;
 
+const latestLeadPincode = (personId: string): string =>
+  `(SELECT place_lead.pincode FROM leads place_lead
+    WHERE place_lead.person_id = ${personId} AND place_lead.pincode IS NOT NULL
+    ORDER BY place_lead.pincode_at DESC LIMIT 1)`;
+
+/**
+ * The city of the last lead they left that says one: some left before 13 December 2026 have it and no pincode. None
+ * where that lead's last pincode is one we do not serve.
+ */
+const latestLeadCity = (personId: string): string =>
+  `(SELECT CASE WHEN place_lead.pincode_served = 0 THEN NULL ELSE place_lead.city END FROM leads place_lead
+    WHERE place_lead.person_id = ${personId} AND (place_lead.city IS NOT NULL OR place_lead.pincode_served = 0)
+    ORDER BY place_lead.created_at DESC LIMIT 1)`;
+
 const givenPincode = (personId: string): string =>
   `(SELECT place_given.pincode FROM people place_given WHERE place_given.id = ${personId})`;
 
 /**
  * A client's city: their current address's; before they have one, their latest visit's, then the pincode they last
- * booked at, asked for a consultation at, or joined the waitlist with, then the one they told ops on Add a client.
- * The first of these in one of our cities wins.
+ * booked at, asked for a consultation at, joined the waitlist with, or stopped at on /book, then the one they told ops
+ * on Add a client. The first of these in one of our cities wins, else the city of their last lead.
  */
 function clientCity(personId: string): string {
-  return `COALESCE(${clientPincodes(personId).map(pincodeCity).join(", ")})`;
+  return `COALESCE(${[...clientPincodes(personId).map(pincodeCity), latestLeadCity(personId)].join(", ")})`;
 }
 
 /** Where a client is, by each pincode we have of them, the one that says most first. */
@@ -65,6 +79,7 @@ const clientPincodes = (personId: string): readonly string[] => [
   latestHoldPincode(personId),
   latestConsultationPincode(personId),
   latestWaitlistPincode(personId),
+  latestLeadPincode(personId),
   givenPincode(personId),
 ];
 

@@ -149,8 +149,9 @@ name back in `AWAITING_APPROVAL` brings those two back.
 
 ## A cohort's templates ([ADR 0367](decisions/0367-messaging-a-cohort.md))
 
-Growth sends one of these to a PostHog cohort's members who agreed to hear of our launches; their stop button
-withdraws that alone.
+Growth sends one of these to a PostHog cohort's members who agreed to hear of our launches, or the first of them to
+people who have not booked yet and agreed to the same ([ADR 0391](decisions/0391-cohorts-before-a-booking.md)); their
+stop button withdraws that alone.
 
 ### `cohort_consultation_v1`: to book a free consultation
 

@@ -28,7 +28,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   usage_cohort_members:
     "Which clients are in each console cohort, from when and until when, found by the key they are measured under; the hourly sync adds and closes the rows, and a client's go when they turn measurement off (ADR 0366).",
   cohort_sends:
-    "Growth's WhatsApp messages to a PostHog cohort's members: a row for each member a send queued one for, with its template, so no one gets one twice within the gap (ADR 0367).",
+    "Growth's WhatsApp messages to a cohort's members, a PostHog cohort's or one of people who have not booked yet: a row for each member a send queued one for, with its template, so no one gets one twice within the gap (ADRs 0367 and 0391).",
   usage_events:
     "Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised, a cohort's message sent. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).",
   consultation_requests:

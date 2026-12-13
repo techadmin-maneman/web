@@ -5,6 +5,7 @@
 // src/policy/personal-data.ts; the readable copy (src/domain/privacy/my-data-page.ts) labels each column and writes its time
 // in India.
 
+import { leadGroupNameSql } from "../../policy/lead-groups.ts";
 import { archivedMessages } from "../care/chat-archive.ts";
 import { exportedProfiles } from "../clients/hair-profiles.ts";
 import { allViews } from "../field/photo-views.ts";
@@ -30,8 +31,8 @@ export const EXPORT_QUERIES = {
   usage_cohort_members: `SELECT c.name, m.joined_at, m.left_at FROM usage_cohort_members m
     JOIN usage_cohorts c ON c.posthog_id = m.cohort_id WHERE m.person_id = ?1 ORDER BY m.joined_at`,
   // Sent only once its message left: one stopped on its way was written, never sent.
-  cohort_sends: `SELECT c.name, s.template, s.created_at, m.sent_at FROM cohort_sends s
-    JOIN usage_cohorts c ON c.posthog_id = s.cohort_id
+  cohort_sends: `SELECT COALESCE(c.name, ${leadGroupNameSql("s.lead_group")}) AS name, s.template, s.created_at, m.sent_at
+    FROM cohort_sends s LEFT JOIN usage_cohorts c ON c.posthog_id = s.cohort_id
     LEFT JOIN outbound_messages m ON m.subject_id = s.id AND m.kind = 'cohort_message'
     WHERE s.person_id = ?1 ORDER BY s.created_at`,
   usage_events: `SELECT event, occurred_at, by_link, state, sent_at, created_at FROM usage_events WHERE person_id = ?1
@@ -123,7 +124,7 @@ export const EXPORT_QUERIES = {
   waitlist: `SELECT pincode, referral_code, contact_consent_at, launch_alert, alerted_at, created_at FROM waitlist_entries
     WHERE person_id = ?1 ORDER BY created_at`,
   leads: `SELECT source, city, loss_extent, first_choice_window, proposed_visit_date, referrer, landing_path, utm_source,
-      utm_medium, utm_campaign, utm_content, gclid, fbclid, found_us, created_at
+      utm_medium, utm_campaign, utm_content, gclid, fbclid, found_us, created_at, number_proved_at, pincode, pincode_at
     FROM leads WHERE person_id = ?1 ORDER BY created_at`,
   // How each visit, chat and call reached us, how they found us, and what Google and Meta were told
   // (docs/decisions/0288-attribution-and-conversions.md).

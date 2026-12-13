@@ -2,7 +2,7 @@
 // number as the rate limits key it, and the code as a login code's is (src/domain/sign-in/one-time-codes.ts).
 
 import { saltedHash, secretsMatch } from "../../lib/hash.ts";
-import { stillProved } from "../../policy/number-proof.ts";
+import { provesSince, stillProved } from "../../policy/number-proof.ts";
 import { attemptsLeft, CODE_TTL_MS, ONE_TIME_CODE } from "../../policy/one-time-code.ts";
 import { codeHashOf } from "../sign-in/one-time-codes.ts";
 
@@ -80,4 +80,18 @@ export async function numberProved(
     .first<{ verified_at: string }>();
   if (row === null) return false;
   return stillProved(new Date(row.verified_at), options.now);
+}
+
+/** Whether any code entered for the number with this hash proves it still, whichever form asked for it. */
+export async function numberProvedLately(
+  db: D1Database,
+  options: { readonly mobileHash: string; readonly now: Date },
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      "SELECT 1 FROM number_codes WHERE mobile_hash = ?1 AND verified_at IS NOT NULL AND verified_at > ?2 LIMIT 1",
+    )
+    .bind(options.mobileHash, provesSince(options.now))
+    .first();
+  return row !== null;
 }

@@ -224,10 +224,14 @@ function CodeStep(props: { first: FirstStep; onChange: () => void }) {
 }
 
 /** The pincode, checked against the areas we serve: its own form, as on /book, as the person's holds no field now. */
-function PincodeStep(props: { pincode: ReturnType<typeof usePincode> }) {
+function PincodeStep(props: { first: FirstStep; pincode: ReturnType<typeof usePincode> }) {
   const { pincode } = props;
+  const check = async (event: Event) => {
+    const checked = await pincode.check(event);
+    if (checked !== null) props.first.pincodeGiven(checked);
+  };
   return (
-    <form class={styles.step} method="dialog" onSubmit={(event) => void pincode.check(event)} noValidate>
+    <form class={styles.step} method="dialog" onSubmit={(event) => void check(event)} noValidate>
       <Label htmlFor="invite-pincode" className={styles.label}>
         {referral.pincode.title}
       </Label>
@@ -432,7 +436,7 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
           />
         )}
       </form>
-      {at === "pincode" && <PincodeStep pincode={pincode} />}
+      {at === "pincode" && <PincodeStep first={first} pincode={pincode} />}
       {at === "answer" && pincode.answer !== null && (
         <AnswerStep first={first} pincode={pincode} answer={pincode.answer} />
       )}

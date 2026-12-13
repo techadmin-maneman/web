@@ -34,7 +34,7 @@ import { INDIAN_MOBILE_PATTERN, toE164 } from "../../lib/mobile.ts";
 import { undelivered } from "../../policy/tryon-delivery.ts";
 import { enqueue } from "../../domain/platform/enqueue.ts";
 import { messageHeldBack } from "../../queues/messaging.ts";
-import { NumberCodeIdSchema } from "./number-codes.ts";
+import { NumberCodeIdSchema } from "../schemas/number-code.ts";
 import { AttributionSchema } from "../schemas/attribution.ts";
 import { PersonKeySchema } from "../schemas/usage.ts";
 import { usageKeyOf } from "../../http/usage-key.ts";

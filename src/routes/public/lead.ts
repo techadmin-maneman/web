@@ -11,6 +11,7 @@ import { PUBLIC_ORIGIN } from "../../config/environments.ts";
 import { errorResponse } from "../../http/errors.ts";
 import { answerKeyed, IdempotencyKeyHeaderSchema, onceForKey } from "../../http/idempotency.ts";
 import { PersonNameSchema } from "../../http/openapi.ts";
+import { markProvedAlready } from "../../http/number-proof.ts";
 import { formRequest } from "../../http/public-form.ts";
 import { AttributionSchema } from "../schemas/attribution.ts";
 import { LandingLineSchema, TermsSchema } from "../schemas/terms.ts";
@@ -77,6 +78,7 @@ export function registerLead(app: App): void {
         notice: body.notice ?? null,
       });
       if (!left.ok) return left;
+      await markProvedAlready(c, body.mobile);
       if (left.lead !== null && body.event_id !== undefined) {
         await recordLeadConversion(c.env.DB, {
           eventId: body.event_id,
