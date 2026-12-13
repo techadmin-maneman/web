@@ -37,6 +37,7 @@ import { WORN_DUE_ON } from "../booking/availability.ts";
 import { loadSlotSchedule } from "../booking/slot-times.ts";
 import { consentGiven } from "../privacy/consents.ts";
 import { serviceToOffer } from "../booking/services.ts";
+import { FITTED } from "../clients/fitted.ts";
 import { recommendedProduct } from "../clients/hair-profiles.ts";
 import { clientPackage } from "../clients/client-package.ts";
 import { cadenceRange, everyDaysSql } from "../booking/packages.ts";
@@ -90,6 +91,7 @@ const FACTS = `SELECT
   (SELECT a.window_start FROM appointments a WHERE a.person_id = ?1 AND a.status = 'completed'
      AND a.type = 'consultation' AND a.deleted_at IS NULL ORDER BY a.window_start DESC LIMIT 1) AS consulted_start,
   ${BOOKED} AS booked,
+  ${FITTED} AS fitted,
   (SELECT MIN(replacement_due_at) FROM pieces WHERE person_id = ?1 AND deleted_at IS NULL AND failed_at IS NULL
      AND replaced_at IS NULL AND replacement_due_at IS NOT NULL) AS piece_due,
   ${everyDaysSql("(SELECT package FROM people WHERE id = ?1)")} AS every`;
@@ -98,6 +100,7 @@ interface FactsRow {
   last_start: string | null;
   consulted_start: string | null;
   booked: number;
+  fitted: number;
   piece_due: string | null;
   /** Days from a visit to the service visit after it, by the client's package. */
   every: number;
@@ -124,12 +127,14 @@ export async function nextVisitFacts(
   const booked = row.booked === 1;
   if (booked) return { booked, offer: null };
   const tomorrow = addDays(indiaDate(now), 1);
-  if (row.last_start !== null) {
+  const fitted = row.fitted === 1;
+  // A service of their own patch is followed by another, or by the first fit once they have had their consultation.
+  if (row.last_start !== null && (fitted || row.consulted_start === null)) {
     const last = new Date(row.last_start);
     const next = nextVisitAfter(indiaDate(last), row.piece_due, tomorrow, row.every);
     const [tier, schedule] = await Promise.all([
       clientPackage(db, personId).then((onPackage) =>
-        serviceToOffer(db, personId, { kind: next.type, on: next.offeredOn, preferred: onPackage }),
+        serviceToOffer(db, personId, { kind: next.type, on: next.offeredOn, preferred: onPackage, fitted }),
       ),
       loadSlotSchedule(db),
     ]);

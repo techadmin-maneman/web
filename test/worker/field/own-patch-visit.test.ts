@@ -1,0 +1,135 @@
+// The service of a patch we did not supply, on the technician's phone (docs/decisions/0406-service-your-own-patch.md):
+// its checklist waits until the client has accepted one line in their app, and a patch too worn to work on closes the
+// visit with its photograph and gives back what was paid, once. NOW is Monday 21 September 2026, 12 noon in India.
+// Every name, number and price here is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { renderMessage } from "../../../src/config/message-templates.ts";
+import { acceptOwnPatch } from "../../../src/domain/clients/own-patch.ts";
+import { grantCredits } from "../../../src/domain/money/credits.ts";
+import { composeFitRefunded } from "../../../src/domain/money/payment-links-paid.ts";
+import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
+import { createStubPayments } from "../../../src/providers/payments/stub.ts";
+import { aCreditSpent, aPayment } from "../fixtures/index.ts";
+import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { JOB, PERSON, working } from "../job-fixtures.ts";
+
+const path = (step: string) => `/api/tech/jobs/${JOB}/${step}`;
+const CLOSE = { outcome: "partial", reason: "cannot_service", cannot_service: true };
+
+beforeEach(async () => {
+  captureLogs();
+  await markDatabase();
+});
+
+/** The visit at its checklist, paid for, the line accepted or not yet. */
+async function atTheChecklist(accepted: boolean) {
+  const payments = createStubPayments();
+  const job = await working("service", { payments });
+  await env.DB.prepare("UPDATE appointments SET tier = 'own_patch' WHERE id = ?1").bind(JOB).run();
+  await aPayment({
+    razorpay_payment_id: "pay_own_1",
+    person_id: PERSON,
+    appointment_id: JOB,
+    kind: "visit",
+    amount: 120_000,
+  });
+  if (accepted) await acceptOwnPatch(env.DB, PERSON, NOW);
+  await job.workTo("checklist");
+  return { job, payments };
+}
+
+/** The patch photographed, as the phone sends it up: the visit's after photograph of the hair patch. */
+const photographed = () =>
+  env.DB.batch([
+    env.DB.prepare(
+      "INSERT INTO photo_sets (id, appointment_id, phase, created_at) VALUES ('ps1', ?1, 'after', ?2)",
+    ).bind(JOB, NOW.toISOString()),
+    env.DB.prepare(
+      `INSERT INTO photos (id, photo_set_id, angle, r2_key, content_type, bytes, taken_at, created_at)
+       VALUES ('ph1', 'ps1', 'hair', 'photos/ph1.jpg', 'image/jpeg', 10, ?1, ?1)`,
+    ).bind(NOW.toISOString()),
+  ]);
+
+describe("the line the client accepts first", () => {
+  it("holds the checklist until they have, the technician asking in their app", async () => {
+    const { job } = await atTheChecklist(false);
+    const card = async () =>
+      (await (await job.get(`/api/tech/jobs/${JOB}`)).json<{ own_patch: Record<string, unknown> | null }>()).own_patch;
+    expect(await card()).toEqual({ accepted_at: null, asked_at: null, asks: 0 });
+    const held = await job.post(path("checklist"), { done: [] }, "event-checklist-00");
+    expect(held.status).toBe(409);
+    expect(await held.json()).toMatchObject({ error: { code: "own_patch_not_accepted" } });
+
+    expect((await job.post(path("own-patch-request"), {}, "event-ask-01")).status).toBe(200);
+    expect((await job.post(path("own-patch-request"), {}, "event-ask-01")).status).toBe(200);
+    expect(await card()).toEqual({ accepted_at: null, asked_at: NOW.toISOString(), asks: 1 });
+    const alerts = env.DB.prepare("SELECT COUNT(*) AS n FROM client_app_alerts WHERE kind = 'own_patch_asked'");
+    expect(await alerts.first("n")).toBe(1);
+
+    await acceptOwnPatch(env.DB, PERSON, NOW);
+    expect(await card()).toMatchObject({ accepted_at: NOW.toISOString() });
+    expect((await job.post(path("checklist"), { done: [] }, "event-checklist-01")).status).toBe(202);
+  });
+
+  it("is asked of no other visit's client", async () => {
+    const job = await working("service");
+    await job.workTo("checklist");
+    expect((await job.post(path("own-patch-request"), {}, "event-ask-01")).status).toBe(400);
+    expect((await job.post(path("checklist"), { done: [] }, "event-checklist-01")).status).toBe(202);
+  });
+});
+
+describe("a patch that can't be serviced", () => {
+  it("closes only with a photograph of it, gives back what was paid once, and leaves ops nothing to finish", async () => {
+    const { job, payments } = await atTheChecklist(true);
+    const without = await job.post(path("outcome"), CLOSE, "event-outcome-00");
+    expect(without.status).toBe(400);
+    expect(await without.json()).toMatchObject({ error: { fields: ["photo"] } });
+    expect(payments.made.refunds).toEqual([]);
+
+    await photographed();
+    expect((await job.post(path("outcome"), CLOSE, "event-outcome-01")).status).toBe(202);
+    expect((await job.post(path("outcome"), CLOSE, "event-outcome-01")).status).toBe(202);
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_own_1", amount: 120_000 }]);
+    const told = await env.DB.prepare("SELECT kind FROM outbound_messages WHERE kind = 'fit_refunded'").all();
+    expect(told.results).toHaveLength(1);
+    const composed = await composeFitRefunded(env.DB, JOB, PERSON);
+    expect("template" in composed && renderMessage(composed.template, composed.params)).toContain(
+      "We've refunded Rs. 1,200 for your service visit",
+    );
+    const { tasks } = await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS);
+    expect(tasks.filter(({ group }) => group === "partial_visit" || group === "payment_to_refund")).toEqual([]);
+
+    // The console says why, not only that it was left partly done.
+    const ops = appFor("local", fakeDependencies(), {}, "ops");
+    const { visits } = await (await request(ops, `/api/clients/${PERSON}`)).json<{ visits: { past: unknown[] } }>();
+    expect(visits.past).toMatchObject([{ id: JOB, outcome: "partial", cannot_service: true, not_fitted_reason: null }]);
+  });
+
+  it("gives back the credit it was booked on, once, where no money was paid", async () => {
+    const { job, payments } = await atTheChecklist(true);
+    await env.DB.prepare("DELETE FROM payments").run();
+    await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "ops-1", now: NOW }).run();
+    await aCreditSpent(PERSON, JOB);
+    await photographed();
+    expect((await job.post(path("outcome"), CLOSE, "event-outcome-01")).status).toBe(202);
+    expect((await job.post(path("outcome"), CLOSE, "event-outcome-01")).status).toBe(202);
+    expect(payments.made.refunds).toEqual([]);
+    const back = env.DB.prepare("SELECT visits FROM credit_ledger WHERE kind = 'restore' AND source_id = ?1").bind(JOB);
+    expect((await back.all()).results).toEqual([{ visits: 1 }]);
+  });
+
+  it("is no way to close another visit, nor a reason by itself", async () => {
+    const { job } = await atTheChecklist(true);
+    await photographed();
+    const alone = await job.post(path("outcome"), { outcome: "partial", reason: "cannot_service" }, "event-outcome-00");
+    expect(alone.status).not.toBe(202);
+    await env.DB.prepare("UPDATE appointments SET tier = 'standard' WHERE id = ?1").bind(JOB).run();
+    const refused = await job.post(path("outcome"), CLOSE, "event-outcome-01");
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: { fields: ["cannot_service"] } });
+  });
+});

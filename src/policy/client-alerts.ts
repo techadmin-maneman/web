@@ -26,11 +26,13 @@ export const WHATSAPP_ONLY = [
 ] as const satisfies readonly MessageKind[];
 
 /**
- * An alert's kind: the message it stands beside, a technician asking the client to sign off their fit, or to approve
- * and pay for the hair system they chose.
+ * What a technician asks of the client in their app, with no message beside it: to sign off their fit, to approve and
+ * pay for the hair patch they chose, or to accept the line on a patch we did not supply.
  */
-export type ClientAlertKind =
-  Exclude<MessageKind, (typeof WHATSAPP_ONLY)[number]> | "sign_off_asked" | "fit_approval_asked";
+export const ASKED_AT_VISIT = ["sign_off_asked", "fit_approval_asked", "own_patch_asked"] as const;
+
+/** An alert's kind: the message it stands beside, or what a technician asks. */
+export type ClientAlertKind = Exclude<MessageKind, (typeof WHATSAPP_ONLY)[number]> | (typeof ASKED_AT_VISIT)[number];
 
 /** How many days the inbox keeps. */
 export const CLIENT_INBOX_DAYS = 30;

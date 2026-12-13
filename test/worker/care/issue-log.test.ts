@@ -388,7 +388,7 @@ describe("the issue log", () => {
     await askToChange("nc-priya", PRIYA, NEW_NUMBER, after(15));
     expect(await confirmChange("nc-priya", after(20))).toEqual({ personId: PRIYA });
     cookie = await signedIn(ROHIT);
-    const words = { text: "Not his at all.", providerMessageId: null, at: after(30) };
+    const words = { text: "Not theirs at all.", providerMessageId: null, at: after(30) };
     await fileInbound(env.DB, { mobileE164: NEW_NUMBER, ...words });
     expect((await log())[0]?.events.map((event) => event.text)).toEqual(["The front lifts."]);
   });

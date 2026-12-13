@@ -350,7 +350,7 @@ describe("choosing a service", () => {
       ).json<{
         booking: { types: string[]; services: unknown[]; next: unknown };
       }>();
-      expect(me.booking.types).toEqual(["first_fit"]);
+      expect(me.booking.types).toEqual(["first_fit", "service"]);
       expect(me.booking.services).toEqual([]);
       expect(me.booking.next).toMatchObject({ type: "first_fit", tier: null });
     });

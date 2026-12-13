@@ -52,6 +52,12 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     putBackBy: "Adding the rows since `<T>`: they are only ever added",
   },
   {
+    what: "That we cannot guarantee a patch we did not supply",
+    tables: ["own_patch_acceptances"],
+    leftAtT: "A client who accepted it since `<T>` is asked again on their Home, and at the visit",
+    putBackBy: "Adding the rows accepted since `<T>`: the first acceptance stands",
+  },
+  {
     what: "Erasures still to finish in the CRM",
     tables: ["erasure_follow_ups"],
     leftAtT: "An erasure made since `<T>` is not on Tasks for Care to finish in Zoho, and one finished since is again",

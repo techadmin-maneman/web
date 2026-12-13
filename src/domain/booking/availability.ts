@@ -47,6 +47,9 @@ const STAGE = `SELECT
   EXISTS (SELECT 1 FROM appointments a WHERE ${STILL_TO_HAPPEN} AND a.type = 'replacement')
     OR EXISTS (SELECT 1 FROM slot_holds WHERE person_id = ?1 AND ${PAID_HOLD} AND type = 'replacement')
     AS replacement_live,
+  EXISTS (SELECT 1 FROM appointments a WHERE ${STILL_TO_HAPPEN} AND a.type = 'service')
+    OR EXISTS (SELECT 1 FROM slot_holds WHERE person_id = ?1 AND ${PAID_HOLD} AND type = 'service')
+    AS service_live,
   (${WORN_DUE_ON}) AS worn_due_on`;
 
 interface StageRow {
@@ -56,6 +59,8 @@ interface StageRow {
   first_fit_live: number;
   /** A replacement booked and still to happen, or paid for and still to be booked. */
   replacement_live: number;
+  /** A service visit the same, which a client we have not fitted has one of at a time. */
+  service_live: number;
   worn_due_on: string | null;
 }
 
@@ -80,8 +85,11 @@ export async function bookableTypes(
   const owes = (kind: "first_fit" | "replacement") => owed.some((remake) => remake.kind === kind);
   if (row?.fitted === 1)
     return replacementBookable(row, owes("replacement"), now, inputs) ? ["service", "replacement"] : ["service"];
-  if (row?.consulted === 1) return row.first_fit_live === 1 || owes("first_fit") ? [] : ["first_fit"];
-  return row?.consultation_live === 1 ? [] : ["consultation"];
+  // Not fitted by us, they may have their own patch serviced meanwhile (docs/decisions/0406-service-your-own-patch.md).
+  const ownPatch: VisitType[] = row?.service_live === 1 ? [] : ["service"];
+  if (row?.consulted === 1)
+    return row.first_fit_live === 1 || owes("first_fit") ? ownPatch : ["first_fit", ...ownPatch];
+  return row?.consultation_live === 1 ? ownPatch : ["consultation", ...ownPatch];
 }
 
 function replacementBookable(row: StageRow, owed: boolean, now: Date, days: NextVisitDays): boolean {

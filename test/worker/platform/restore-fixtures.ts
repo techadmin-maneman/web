@@ -291,6 +291,8 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('ap1', 'signed', '{"hairline":true,"blend":true,"secure":true}', '${AT}', 1, '${AT}', 't1', '${AT}')`,
   `INSERT INTO fit_approvals (appointment_id, tier, state, asks, asked_at, paid_at, razorpay_payment_id, updated_at)
      VALUES ('ap1', 'standard', 'paid', 1, '${AT}', '${AT}', 'pay_fa1', '${AT}')`,
+  `INSERT INTO own_patch_acceptances (person_id, terms_version, accepted_at, asked_at, asks, asked_for, ask_event_id)
+     VALUES ('p1', '2026-12-14', '${AT}', '${AT}', 1, 'ap1', 'event-ask-1')`,
   `INSERT INTO visit_ratings (appointment_id, person_id, technician_id, stars, low, created_at)
      VALUES ('ap1', 'p1', 't1', 2, 1, '${AT}')`,
   `INSERT INTO made_to_order_asks (id, person_id, kind, tier, requested_at)

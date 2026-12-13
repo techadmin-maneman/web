@@ -197,9 +197,10 @@ export async function composeLinkPaid(db: D1Database, appointmentId: string, per
 }
 
 /**
- * What the client is told of a fit paid for in the app and given back once nothing was fitted (ADR 0358): what went
- * back for their hair system, and where it goes. Where Razorpay answered the refund without its ID, as one it made
- * before under the same receipt, no refund of the payment is written down yet: the whole payment went back.
+ * What the client is told of a visit paid for and given back at its close, a fit decided against (ADR 0358) or their
+ * own patch too worn to service (ADR 0406): what went back, and where it goes. Where Razorpay answered the refund
+ * without its ID, as one it made before under the same receipt, no refund of the payment is written down yet: the whole
+ * payment went back.
  */
 export async function composeFitRefunded(db: D1Database, appointmentId: string, personId: string): Promise<Composed> {
   const refunded = await db
@@ -208,16 +209,19 @@ export async function composeFitRefunded(db: D1Database, appointmentId: string, 
          CASE WHEN EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = pay.id)
            THEN (SELECT COALESCE(SUM(r.amount), 0) FROM refunds r WHERE r.payment_id = pay.id AND r.status <> 'failed')
            ELSE pay.amount END AS amount
-       FROM fit_approvals f
-       JOIN payments pay ON pay.razorpay_payment_id = f.razorpay_payment_id
+       FROM payments pay
+       LEFT JOIN fit_approvals f
+         ON f.appointment_id = pay.appointment_id AND f.razorpay_payment_id = pay.razorpay_payment_id
        JOIN people p ON p.id = pay.person_id
-       WHERE f.appointment_id = ?1 AND pay.person_id = ?2`,
+       WHERE pay.appointment_id = ?1 AND pay.person_id = ?2 AND pay.kind = 'visit' AND pay.razorpay_payment_id IS NOT NULL
+       ORDER BY f.appointment_id IS NULL, pay.created_at LIMIT 1`,
     )
     .bind(appointmentId, personId)
-    .first<{ tier: string; name: string; method: string | null; amount: number }>();
-  if (refunded === null || refunded.amount <= 0) return { skip: "nothing refunded for the fit" };
-  const product = await serviceOf(db, "first_fit", refunded.tier);
+    .first<{ tier: string | null; name: string; method: string | null; amount: number }>();
+  if (refunded === null || refunded.amount <= 0) return { skip: "nothing refunded for the visit" };
+  const what =
+    refunded.tier === null ? "service visit" : hairSystemName((await serviceOf(db, "first_fit", refunded.tier))?.name);
   const refundTo = DESTINATIONS[refunded.method ?? ""] ?? "payment method";
-  const params = [firstNameOf(refunded.name), hairSystemName(product?.name), "", "", "", rupees(refunded.amount), ""];
+  const params = [firstNameOf(refunded.name), what, "", "", "", rupees(refunded.amount), ""];
   return underVisitsConsent(db, personId, { template: "fit_refunded_v1", params: [...params, refundTo] });
 }

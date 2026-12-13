@@ -62,6 +62,11 @@ export const MeSchema = z
     next_visit: z
       .union([VisitSummarySchema, z.null()])
       .openapi({ description: "The next visit that has not happened: a consultation for a lead." }),
+    own_patch: z.union([z.object({ accepted: z.boolean() }).strict(), z.null()]).openapi({
+      description:
+        "While a service of a patch we did not supply is booked or under way: whether they have accepted that we " +
+        "cannot guarantee it, as Home asks. Null for anyone with none.",
+    }),
     questions: z.union([z.object(questionsShape).strict(), z.null()]).openapi({
       description:
         "Which of the questions before a visit to ask: from the booking of a consultation or a first fit until it " +

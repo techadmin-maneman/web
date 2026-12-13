@@ -78,6 +78,9 @@ export const ERROR_CODES = [
   "not_consulted",
   "not_fitted",
   "not_paid",
+  // The service of a patch we did not supply, before the client has accepted its one line
+  // (docs/decisions/0406-service-your-own-patch.md).
+  "own_patch_not_accepted",
   // The technician app (docs/decisions/0052-technician-sessions.md, 0038-offline-writes.md):
   // ops revoked this phone, so it drops its cached jobs; the job moved under it while it
   // was offline; the step before this one has not been sent; a check-in or start on a day
@@ -317,6 +320,7 @@ export const ERROR_STATUS = {
   not_consulted: 403,
   not_fitted: 403,
   not_paid: 409,
+  own_patch_not_accepted: 409,
   device_revoked: 401,
   sign_in_stopped: 403,
   superseded: 409,

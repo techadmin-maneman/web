@@ -1106,6 +1106,15 @@ export interface Rows {
     readonly text: string | null;
     readonly buttons: string | null;
   };
+  readonly own_patch_acceptances: {
+    readonly person_id: string;
+    readonly terms_version: string | null;
+    readonly accepted_at: string | null;
+    readonly asked_at: string | null;
+    readonly asks: number;
+    readonly asked_for: string | null;
+    readonly ask_event_id: string | null;
+  };
   readonly packages: {
     readonly code: string;
     readonly service_every_days: number;

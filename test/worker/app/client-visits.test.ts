@@ -171,7 +171,7 @@ describe("GET /api/me", () => {
       state: "lead",
       consultation: null,
       next_visit: null,
-      booking: { self_serve: true, types: ["first_fit"] },
+      booking: { self_serve: true, types: ["first_fit", "service"] },
     });
   });
 
@@ -326,7 +326,11 @@ describe("a visit not yet closed", () => {
     await seed([{ ...yesterday, type: "consultation" }]);
     await signIn();
     const me = await (await get("/api/me")).json<Record<string, unknown>>();
-    expect(me).toMatchObject({ state: "nothing_booked", next_visit: null, booking: { types: ["consultation"] } });
+    expect(me).toMatchObject({
+      state: "nothing_booked",
+      next_visit: null,
+      booking: { types: ["consultation", "service"] },
+    });
   });
 
   it("gives way on Home to a visit still to come", async () => {

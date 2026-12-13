@@ -5,6 +5,7 @@
 
 import { clientPackage } from "../../domain/clients/client-package.ts";
 import { pricedFor } from "../../domain/booking/client-prices.ts";
+import { servicesFor } from "../../policy/own-patch.ts";
 import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { FormStartSchema, startOnDate } from "../schemas/booking.ts";
@@ -53,6 +54,7 @@ import { PRICE_TIER } from "../../policy/services.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
 import { fittingOf } from "../../domain/booking/occupancy.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
+import { isFitted } from "../../domain/visits/client-visits.ts";
 import {
   type AvailabilityQuery,
   AvailabilityQuerySchema,
@@ -298,13 +300,15 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
   const range = bookableRange(now, await opsInputs(c));
   const start = stripStart(from, range, BOOKING_DAYS);
   const city = await cityOfPerson(db, client);
-  const [all, recommended, onPackage] = await Promise.all([
+  const [all, recommended, onPackage, fitted] = await Promise.all([
     servicesOnDay(db, start, city),
     kind === "first_fit" ? recommendedProduct(db, client) : Promise.resolve(null),
     clientPackage(db, client),
+    isFitted(db, client),
   ]);
-  // Their package's service visit, every replacement they may choose, each priced for the hair system made to them.
-  const offered = offeredAmong(all, start, [kind]);
+  // Their package's service visit, or that of their own patch until we have fitted them, and every replacement they may
+  // choose, each priced for the hair system made to them.
+  const offered = servicesFor(offeredAmong(all, start, [kind]), fitted);
   const theirs = offeredTo(offered, retiredPackagesOn(all, start), onPackage);
   const services = await pricedFor(db, theirs, { personId: client, on: start, city });
   const asked = serviceAsked(services, { tier, recommended: kind === "replacement" ? onPackage : recommended });

@@ -44710,6 +44710,7 @@ Request body:
             "not_consulted",
             "not_fitted",
             "not_paid",
+            "own_patch_not_accepted",
             "device_revoked",
             "sign_in_stopped",
             "superseded",
@@ -46178,6 +46179,10 @@ Request body:
       ],
       "description": "On a fit closed with \"Can't fit today\", why it was not fitted, in the job sheet's words; null where none is kept (ADR 0270)."
     },
+    "cannot_service": {
+      "type": "boolean",
+      "description": "Whether their own patch was too worn to service (ADR 0406)."
+    },
     "going_ahead": {
       "anyOf": [
         {
@@ -46329,6 +46334,7 @@ Request body:
     "fit_approval",
     "lost_reason",
     "not_fitted_reason",
+    "cannot_service",
     "going_ahead",
     "outcome",
     "closed_without_follow_up",
@@ -50231,6 +50237,7 @@ Request body:
             "not_consulted",
             "not_fitted",
             "not_paid",
+            "own_patch_not_accepted",
             "device_revoked",
             "sign_in_stopped",
             "superseded",

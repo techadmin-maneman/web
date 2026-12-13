@@ -58,7 +58,7 @@ const MOVED = [
 ] as const;
 
 /** The tables with one row a client, where the kept one's own stands and the other's passes only where there is none. */
-const ONE_EACH = ["care_owners", "first_fit_requests"] as const;
+const ONE_EACH = ["care_owners", "first_fit_requests", "own_patch_acceptances"] as const;
 
 /**
  * The tables with one open row a client and thing, where the other's passes unless the kept one has that thing too, as
@@ -79,7 +79,7 @@ export const STAYS: Readonly<Record<string, string>> = {
   usage_keys: "PostHog is told to forget the record let go by its own key.",
 };
 
-/** What moves in a way of its own: credits, the look kept in the app, what they asked to be made. */
+/** What moves in a way of its own: credits, the look kept in the app, a patch of their own, what they asked to be made. */
 function ownWays(db: D1Database, pair: Pair): D1PreparedStatement[] {
   const ofPair = (sql: string) => db.prepare(sql).bind(pair.merged, pair.kept);
   return [
@@ -88,6 +88,12 @@ function ownWays(db: D1Database, pair: Pair): D1PreparedStatement[] {
     ofPair(
       `UPDATE tryon_jobs SET kept_at = NULL WHERE person_id = ?1 AND kept_at IS NOT NULL
          AND EXISTS (SELECT 1 FROM tryon_jobs own WHERE own.person_id = ?2 AND own.kept_at IS NOT NULL)`,
+    ),
+    // What they accepted first stands, whichever record they accepted it on: the kept one's later or open one gives way.
+    ofPair(
+      `DELETE FROM own_patch_acceptances WHERE person_id = ?2 AND EXISTS (
+         SELECT 1 FROM own_patch_acceptances first WHERE first.person_id = ?1 AND first.accepted_at IS NOT NULL
+           AND first.accepted_at < COALESCE(own_patch_acceptances.accepted_at, '9999'))`,
     ),
     ofPair(
       `DELETE FROM made_to_order_asks WHERE person_id = ?1 AND settled_at IS NULL AND EXISTS (

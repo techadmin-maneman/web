@@ -71,6 +71,7 @@
                   "not_consulted",
                   "not_fitted",
                   "not_paid",
+                  "own_patch_not_accepted",
                   "device_revoked",
                   "sign_in_stopped",
                   "superseded",
@@ -1959,6 +1960,17 @@
             ],
             "description": "That approval; null before it is asked."
           },
+          "own_patch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnPatch"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "On the service of a patch we did not supply, whether the client has accepted its line (ADR 0406): the checklist waits until they have. Null for every other visit."
+          },
           "sign_off": {
             "anyOf": [
               {
@@ -2053,6 +2065,7 @@
           "booked_via",
           "pay_before_fit",
           "fit_approval",
+          "own_patch",
           "sign_off",
           "sent_back"
         ],
@@ -3083,6 +3096,44 @@
           "answered_at",
           "paid_at",
           "refunded"
+        ],
+        "additionalProperties": false
+      },
+      "OwnPatch": {
+        "type": "object",
+        "properties": {
+          "accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the client accepted, once for every such service; null until they have."
+          },
+          "asked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When a technician last asked from a visit; null while nobody had to."
+          },
+          "asks": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accepted_at",
+          "asked_at",
+          "asks"
         ],
         "additionalProperties": false
       },
@@ -4403,6 +4454,13 @@
                 ],
                 "description": "Can't fit today: a fit closed from its piece step with no piece of the client's spec to fit, its reason `no_piece`. It follows the step before the piece, and ops are given the refit to book."
               },
+              "cannot_service": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ],
+                "description": "Can't be serviced: a service of a patch we did not supply, too worn to work on, closed from its checklist with a photograph of the patch, its after photograph `hair` (ADR 0406). Its reason is `cannot_service`, it follows the step before the checklist, and what the client paid is given back."
+              },
               "not_fitted_reason": {
                 "type": "string",
                 "minLength": 1,
@@ -4477,6 +4535,11 @@
         "required": [
           "reason"
         ],
+        "additionalProperties": false
+      },
+      "OwnPatchRequest": {
+        "type": "object",
+        "properties": {},
         "additionalProperties": false
       },
       "FitApprovalRequest": {
@@ -9910,7 +9973,7 @@
             }
           },
           "409": {
-            "description": "superseded: the job changed under the phone; out_of_order: send the step before this one first; already_closed: the job has closed; only its checklist and consumables may be corrected, for an hour",
+            "description": "superseded: the job changed under the phone; out_of_order: send the step before this one first; already_closed: the job has closed; only its checklist and consumables may be corrected, for an hour; own_patch_not_accepted: a patch we did not supply, before the client has accepted its line in their app",
             "content": {
               "application/json": {
                 "schema": {
@@ -9927,6 +9990,7 @@
                             "code": {
                               "type": "string",
                               "enum": [
+                                "own_patch_not_accepted",
                                 "superseded",
                                 "out_of_order",
                                 "already_closed"
@@ -11393,6 +11457,221 @@
           },
           "409": {
             "description": "superseded: the job was given to another technician or called off under the phone; already_closed: the visit has closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "superseded",
+                                "already_closed"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tech/jobs/{id}/own-patch-request": {
+      "post": {
+        "summary": "Ask the client to accept the service of a patch we did not supply, in their app",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,64}$",
+              "description": "The phone's own ID for this write; a replay of it changes nothing. A UUIDv7 carries the moment it was queued."
+            },
+            "required": true,
+            "description": "The phone's own ID for this write; a replay of it changes nothing. A UUIDv7 carries the moment it was queued.",
+            "name": "x-client-event-id",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "The job's starts_at as the phone holds it. When ops have moved the job since, the write is superseded, field time."
+            },
+            "required": false,
+            "description": "The job's starts_at as the phone holds it. When ops have moved the job since, the write is superseded, field time.",
+            "name": "x-job-starts-at",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnPatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where their acceptance stands",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnPatch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: the visit is no service of a patch we did not supply",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "session_required; device_revoked; technician_inactive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "session_required",
+                                "device_revoked",
+                                "technician_inactive"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such job, or never this technician's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "superseded: the job was given to another technician or called off; already_closed",
             "content": {
               "application/json": {
                 "schema": {

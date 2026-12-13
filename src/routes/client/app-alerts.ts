@@ -10,14 +10,13 @@ import type { App } from "../../http/context.ts";
 import { errorResponse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { clientRoute } from "../../http/session-routes.ts";
-import { WHATSAPP_ONLY } from "../../policy/client-alerts.ts";
+import { ASKED_AT_VISIT, WHATSAPP_ONLY } from "../../policy/client-alerts.ts";
 import { isPushEndpoint } from "../../providers/web-push.ts";
 import { LIVE_UPDATE_KINDS } from "../../domain/visits/live-visit.ts";
 
 const KINDS = [
   ...MESSAGE_KINDS.filter((kind) => !(WHATSAPP_ONLY as readonly string[]).includes(kind)),
-  "sign_off_asked",
-  "fit_approval_asked",
+  ...ASKED_AT_VISIT,
 ];
 
 const AlertSchema = z
@@ -27,7 +26,8 @@ const AlertSchema = z
       description:
         "The message it stands beside, by its kind; hair_questions: the day-before reminder, while the client has " +
         "questions left to answer before the visit; sign_off_asked: the technician asks for a sign-off; " +
-        "fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen.",
+        "fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen; " +
+        "own_patch_asked: the technician asks the client to accept the line on a patch we did not supply.",
     }),
     visit_id: z.union([z.string(), z.null()]).openapi({ description: "The visit it is about, where it is about one." }),
     update: z

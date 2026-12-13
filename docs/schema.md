@@ -21,6 +21,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | The PostHog cohorts the console shows, and who is in each | `usage_cohorts`, `usage_cohort_members` | A cohort's members are as they stood at `<T>` until PostHog next calculates it | Nothing: the hourly sync reads each cohort again once PostHog has calculated it again |
 | The milestones PostHog hears of | `usage_events` | A visit booked or done, a payment, a refund, a visit missed, an issue raised or a cohort message sent since is never sent | Adding the rows since `<T>` from the copy |
 | Terms agreed to | `terms_acceptances` | A booking made since `<T>` has no record of the terms its client agreed to | Adding the rows since `<T>`: they are only ever added |
+| That we cannot guarantee a patch we did not supply | `own_patch_acceptances` | A client who accepted it since `<T>` is asked again on their Home, and at the visit | Adding the rows accepted since `<T>`: the first acceptance stands |
 | Erasures still to finish in the CRM | `erasure_follow_ups` | An erasure made since `<T>` is not on Tasks for Care to finish in Zoho, and one finished since is again | Adding a row for each erasure since `<T>` from `people.erased_at`; close again any finished since |
 | Revoked sessions and phones | `sessions`, `technician_devices` | A lost phone, or a session that was ended, works again | Revoking again: a phone in the console, a client's session with `sessions.revoked_at` |
 | Erasures | `people`, `addresses`, `waitlist_entries`, `number_change_requests`, `photos`, `photo_sets`, `hair_profiles`, `grievances`, `no_show_disputes`, `task_closures`, `staff_notes`, `client_alerts`, `handoff_notes`, `step_send_backs` | Erased people come back in D1, with their own words. Their files stay gone, since R2 is not restored | Erasing again (runbook, "Erasure within the day"). List them before restoring: `SELECT id FROM people WHERE erased_at >= '<T>';` |
@@ -162,6 +163,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [ops_settings_snapshot](#ops_settings_snapshot): One row holding every `ops_settings` value, kept by that table's triggers: the one row a request reads (ADR 0088).
 - [otp_challenges](#otp_challenges): Each one-time code sent, as a hash, with its sends and attempts (ADR 0030, ADR 0052).
 - [outbound_messages](#outbound_messages): Each WhatsApp message, from queued to sent, delivered and read, with its words and buttons as it went (ADR 0041, ADR 0388).
+- [own_patch_acceptances](#own_patch_acceptances): That a client accepts we cannot guarantee a patch we did not supply: one row a client, once for every such service, with which wording and when, and the last ask for it from a visit (ADR 0406).
 - [packages](#packages): Each package a client chooses and stays on: how often its service visit falls due and how many months its hair system is worn; its first fit, service visit and replacement are rows of `services` under its code, which its hair systems name as their product (ADR 0211).
 - [partial_reasons](#partial_reasons): The reasons a job may be left partly done, as ops set them, one they took off kept as retired; none means the committed list (ADR 0087).
 - [partner_payouts](#partner_payouts): Each month's payment to a partner, as Finance made it from the payout tool, with its reference (ADR 0124).
@@ -2451,6 +2453,24 @@ Indexes:
 - `outbound_messages_refused`: on (`created_at`), where `state = 'failed' AND provider_message_id IS NOT NULL`
 
 Triggers: `client_app_alerts_beside_messages`, `client_app_alerts_beside_messages_ready`.
+
+## own_patch_acceptances
+
+That a client accepts we cannot guarantee a patch we did not supply: one row a client, once for every such service, with which wording and when, and the last ask for it from a visit (ADR 0406).
+
+Made by `0281_own_patch_service.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `person_id` | TEXT | no |  | primary key; → `people.id` | Once a client, for every service of a patch we did not supply. |
+| `terms_version` | TEXT | yes |  |  | Which wording they accepted (OWN_PATCH_TERMS, src/policy/own-patch.ts); null until they do. |
+| `accepted_at` | TEXT | yes |  |  |  |
+| `asked_at` | TEXT | yes |  |  | When a technician last asked for it at the visit, how many times, for which visit, and their phone's event, so one sent again is answered as it stands. Null while nobody had to ask. |
+| `asks` | INTEGER | no | `0` |  |  |
+| `asked_for` | TEXT | yes |  | → `appointments.id` |  |
+| `ask_event_id` | TEXT | yes |  |  |  |
+
+Triggers: `client_app_alerts_own_patch_asked`, `client_app_alerts_own_patch_asked_again`.
 
 ## packages
 

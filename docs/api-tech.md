@@ -2968,7 +2968,7 @@ Request body:
 }
 ```
 
-**409**: superseded: the job changed under the phone; out_of_order: send the step before this one first; already_closed: the job has closed; only its checklist and consumables may be corrected, for an hour
+**409**: superseded: the job changed under the phone; out_of_order: send the step before this one first; already_closed: the job has closed; only its checklist and consumables may be corrected, for an hour; own_patch_not_accepted: a patch we did not supply, before the client has accepted its line in their app
 
 ```json
 {
@@ -2985,6 +2985,7 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
+                "own_patch_not_accepted",
                 "superseded",
                 "out_of_order",
                 "already_closed"
@@ -4117,6 +4118,173 @@ Request body:
 ```
 
 **409**: superseded: the job was given to another technician or called off under the phone; already_closed: the visit has closed
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "superseded",
+                "already_closed"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tech/jobs/{id}/own-patch-request
+
+Ask the client to accept the service of a patch we did not supply, in their app
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/OwnPatchRequest"
+}
+```
+
+**200**: Where their acceptance stands
+
+```json
+{
+  "$ref": "#/components/schemas/OwnPatch"
+}
+```
+
+**400**: invalid_request: the visit is no service of a patch we did not supply
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such job, or never this technician's
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: the job was given to another technician or called off; already_closed
 
 ```json
 {
@@ -8047,6 +8215,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
             "not_consulted",
             "not_fitted",
             "not_paid",
+            "own_patch_not_accepted",
             "device_revoked",
             "sign_in_stopped",
             "superseded",
@@ -10000,6 +10169,17 @@ One of the client's try-on looks, under the card's own unlock, never cached
       ],
       "description": "That approval; null before it is asked."
     },
+    "own_patch": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/OwnPatch"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "On the service of a patch we did not supply, whether the client has accepted its line (ADR 0406): the checklist waits until they have. Null for every other visit."
+    },
     "sign_off": {
       "anyOf": [
         {
@@ -10094,6 +10274,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "booked_via",
     "pay_before_fit",
     "fit_approval",
+    "own_patch",
     "sign_off",
     "sent_back"
   ],
@@ -11199,6 +11380,49 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "answered_at",
     "paid_at",
     "refunded"
+  ],
+  "additionalProperties": false
+}
+```
+
+### OwnPatch
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "accepted_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When the client accepted, once for every such service; null until they have."
+    },
+    "asked_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When a technician last asked from a visit; null while nobody had to."
+    },
+    "asks": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "accepted_at",
+    "asked_at",
+    "asks"
   ],
   "additionalProperties": false
 }
@@ -12654,6 +12878,13 @@ One of the client's try-on looks, under the card's own unlock, never cached
           ],
           "description": "Can't fit today: a fit closed from its piece step with no piece of the client's spec to fit, its reason `no_piece`. It follows the step before the piece, and ops are given the refit to book."
         },
+        "cannot_service": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "description": "Can't be serviced: a service of a patch we did not supply, too worn to work on, closed from its checklist with a photograph of the patch, its after photograph `hair` (ADR 0406). Its reason is `cannot_service`, it follows the step before the checklist, and what the client paid is given back."
+        },
         "not_fitted_reason": {
           "type": "string",
           "minLength": 1,
@@ -12743,6 +12974,16 @@ One of the client's try-on looks, under the card's own unlock, never cached
   "required": [
     "reason"
   ],
+  "additionalProperties": false
+}
+```
+
+### OwnPatchRequest
+
+```json
+{
+  "type": "object",
+  "properties": {},
   "additionalProperties": false
 }
 ```

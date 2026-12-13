@@ -4,8 +4,9 @@
 // schema and fails on a table or a column added without an answer here, or an answer the code does not keep.
 
 import { MEASUREMENTS, RETIRED_CENTIMETRES, RETIRED_FIELDS } from "./hair-profile.ts";
+import { AGREEMENTS } from "./personal-data-agreements.ts";
 
-interface PersonalTable {
+export interface PersonalTable {
   /** The columns the client's data export leaves out. Every other column of the table is in it. */
   readonly leftOut: readonly string[];
   /** Why they are left out; empty when nothing is. */
@@ -169,11 +170,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     whyLeftOut: "Our keys, and what the partner who recommended us earns for it.",
     erasure: { why: "Kept, as the record of the partner's commission; it holds nothing of theirs but a pincode." },
   },
-  consents: {
-    leftOut: ["id", "person_id", "ip_hash"],
-    whyLeftOut: "Our key, and a one-way hash of the network address it was given from, which reads as nothing.",
-    erasure: { why: "Kept, as the record of what was agreed; the erasure adds a withdrawal of each." },
-  },
+  ...AGREEMENTS,
   usage_choices: {
     leftOut: ["id", "person_id"],
     whyLeftOut: OUR_KEYS,
@@ -445,8 +442,10 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     erasure: { blanks: ["reason", "ruling_reason"], why: "Both reasons go; the ruling stays." },
   },
   number_change_requests: {
-    leftOut: ["id", "person_id", "decided_by", "session_id"],
-    whyLeftOut: "Our keys, which member of staff decided, and the sign-in that asked, whose key lets a phone in.",
+    leftOut: ["id", "person_id", "decided_by", "session_id", "was_second"],
+    whyLeftOut:
+      "Our keys, which member of staff decided, the sign-in that asked, whose key lets a phone in, and the mark by " +
+      "which the issue log reads their chat.",
     erasure: { deletes: true, why: "Deleted, with their codes." },
   },
   otp_challenges: {
@@ -674,11 +673,6 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     leftOut: ["person_id", "erased_at"],
     whyLeftOut: "Our key, and when an erasure was made: nothing about the person, who is erased by then.",
     erasure: { why: "Written by the erasure itself, naming only who was erased and when, until Care finish the CRM." },
-  },
-  terms_acceptances: {
-    leftOut: ["id", "person_id", "ip_hash"],
-    whyLeftOut: "Our key, and a one-way hash of the network address it was given from, which reads as nothing.",
-    erasure: { why: "Kept, as the record of the terms agreed to: their versions, where and when, nothing about them." },
   },
   tryon_jobs: {
     leftOut: [
