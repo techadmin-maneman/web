@@ -266,6 +266,15 @@ describe("POST /api/clients/{id}/merge", () => {
     expect(await audited("client.merge")).toHaveLength(1);
   });
 
+  // A restore sets the rule that both records stand aside (migration 0279), and the API goes on answering.
+  it("refuses while the database is being restored, each into itself or the other, writing nothing", async () => {
+    await rows("INSERT INTO maintenance (id, reason) VALUES (1, 'restoring D1')");
+    expect(await refusal(await merge())).toEqual({ status: 503, code: "unavailable" });
+    expect(await refusal(await merge(ARJUN, ARJUN))).toEqual({ status: 404, code: "not_found" });
+    expect(await rows("SELECT id FROM people WHERE merged_into IS NOT NULL OR erased_at IS NOT NULL")).toEqual([]);
+    expect(await audited("client.merge")).toEqual([]);
+  });
+
   it("refuses two with visits to come in different cities, writing nothing", async () => {
     await twoCities();
     await aVisit({ person_id: ARJUN });

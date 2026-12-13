@@ -332,7 +332,7 @@ test.describe("a client's other record", () => {
   });
 
   test("stays to be merged where the answer never came or the API fails, saying why", async ({ page }) => {
-    await both(page, { [MERGE]: fails(503, "unavailable") });
+    await both(page, { [MERGE]: fails(500, "internal_error") });
     await pressMerge(page);
     await expect(drawer(page).getByRole("alert")).toContainText(FAILED);
     await expect(keep(page, CLIENT)).toBeChecked();
@@ -342,12 +342,17 @@ test.describe("a client's other record", () => {
     await expect(page.getByText(merging.done)).toHaveCount(0);
   });
 
-  // Both with visits booked in different cities; and a visit that would go to the other's address, in another city.
-  for (const code of ["visit_booked", "address_required"] as const)
-    test(`says why one address could not serve the visits booked: ${code}`, async ({ page }) => {
+  // Both with visits booked in different cities; a visit that would go to the other's address, in another city; and the
+  // database being restored.
+  for (const [code, status] of [
+    ["visit_booked", 409],
+    ["address_required", 409],
+    ["unavailable", 503],
+  ] as const)
+    test(`says why they could not be merged: ${code}`, async ({ page }) => {
       // A phone with its browser's bars drawn, where the drawer is longer than the screen.
       await page.setViewportSize({ width: 390, height: 664 });
-      await both(page, { [MERGE]: fails(409, code) });
+      await both(page, { [MERGE]: fails(status, code) });
       const send = drawer(page).getByRole("button", { name: merging.send, exact: true });
       await pressMerge(page);
       const said = drawer(page).getByRole("alert");

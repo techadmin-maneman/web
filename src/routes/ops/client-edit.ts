@@ -106,6 +106,7 @@ const mergeRoute = opsRoute({
     409: errorResponse(
       "visit_booked: both have visits to come, and in different cities, where one address must do; address_required: a visit to come of one's would go to the other's address, in another city, having none of its own",
     ),
+    503: errorResponse("unavailable: the database is being restored; nothing was merged"),
   },
 });
 

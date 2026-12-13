@@ -59,6 +59,8 @@ before it beside it, which crowded out the value that counts.
 ## Consequences
 
 - A column naming a person must be given its place in `merge-records.ts`, or `test/node/database/merging.test.ts` fails.
+- Nobody is merged while the database is being restored: the rule that both records stand is aside then, so the rows can be
+  put back (`docs/runbook/restoring-d1.md`).
 - A merged record reads as erased wherever only `erased_at` is asked of. What must tell them apart asks `merged_into`.
 - Tests: `test/worker/ops/client-edit.test.ts`, `test/worker/merging/second-number.test.ts`,
   `test/worker/merging/merged-record.test.ts`, `test/worker/merging/one-client.test.ts`,

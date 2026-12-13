@@ -88,6 +88,7 @@ export const clientEdit = {
       visit_booked: "Both have visits booked, in different cities. Cancel\u00a0one\u00a0first.",
       /** A visit of one's would go to the other's address, in another city, having none of its own. */
       address_required: "One has a visit in another city and no address for it. Add\u00a0it\u00a0first.",
+      unavailable: "Clients can’t be merged right now. Try\u00a0again\u00a0later.",
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,

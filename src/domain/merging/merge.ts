@@ -7,6 +7,7 @@ import { hasName } from "../../lib/person-name.ts";
 import { refreshAttribution, withAttribution } from "../attribution/attribution.ts";
 import { paidToDateSql } from "../clients/client-list.ts";
 import { auditStatement, opsEntry, type Written } from "../platform/audit.ts";
+import { maintenanceUnderWay } from "../platform/maintenance.ts";
 import { joinedProfile } from "./joined-profile.ts";
 import { attributionStatements } from "./merge-attribution.ts";
 import { addressAfter, addressHeld, oneAddressRefusal, type AddressHeld } from "../clients/merged-address.ts";
@@ -147,18 +148,21 @@ export const isMerged = async (db: D1Database, { kept, merged }: Pair): Promise<
 
 /**
  * Merges the one into the other, audited: "gone" where either no longer stands, erased or merged meanwhile, and why
- * where one address cannot do for the visits to come. Pressed again once done, it only works out again how they found
- * us, which follows the batch.
+ * where one address cannot do for the visits to come; "unavailable" while the database is being restored, when nothing
+ * would refuse a record no longer standing (migration 0279). Pressed again once done, it only works out again how they
+ * found us, which follows the batch.
  */
 export async function mergeClients(
   db: D1Database,
   merging: Pair & Written,
-): Promise<"merged" | "gone" | "visit_booked" | "address_required"> {
+): Promise<"merged" | "gone" | "visit_booked" | "address_required" | "unavailable"> {
   const { kept, merged, now } = merging;
+  if (kept === merged) return "gone";
   if (await isMerged(db, merging)) {
     await refreshAttribution(db, kept, now);
     return "merged";
   }
+  if ((await maintenanceUnderWay(db)) !== null) return "unavailable";
   const refusal = await oneAddressRefusal(db, merging, now);
   if (refusal !== null) return refusal;
   // Nothing merges until staff say they spoke to the client, so every entry says it.
