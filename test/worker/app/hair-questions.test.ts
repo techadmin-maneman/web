@@ -1,6 +1,6 @@
 // The questions before a visit in the app (docs/decisions/0385-the-questions-before-a-visit.md): GET /api/me says which to
-// ask, from the reminder hour the evening before, and only what we do not have; POST /api/me/hair-questions keeps the
-// answers as a version of the hair profile. Every name is made up.
+// ask, from the booking on, and only what we do not have; POST /api/me/hair-questions keeps the answers as a version of
+// the hair profile. Every name is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -12,7 +12,6 @@ import { OLD, ORIGIN, servedPincode } from "./client-profile-fixtures.ts";
 
 const VISIT = "22222222-2222-4222-8222-222222222221";
 const MORNING_BEFORE = new Date("2026-09-21T06:30:00.000Z");
-/** 18:10 in India, the reminder hour come. */
 const EVENING_BEFORE = new Date("2026-09-21T12:40:00.000Z");
 const ON_THE_DAY = new Date("2026-09-22T04:00:00.000Z");
 const ONCE_BEGUN = new Date("2026-09-22T05:00:00.000Z");
@@ -72,23 +71,13 @@ function racedBy(raced: () => Promise<unknown>): D1Database {
 }
 
 describe("what the app asks", () => {
-  it("asks from the reminder hour the evening before until the visit starts", async () => {
-    await aConsultation();
+  it("asks from the booking until the visit starts", async () => {
     expect(await asked(MORNING_BEFORE)).toBeNull();
+    await aConsultation();
+    expect(await asked(MORNING_BEFORE)).toEqual(ALL);
     expect(await asked(EVENING_BEFORE)).toEqual(ALL);
     expect(await asked(ON_THE_DAY)).toEqual(ALL);
     expect(await asked(ONCE_BEGUN)).toBeNull();
-  });
-
-  it("waits for the city's own hour where it sets one", async () => {
-    await aConsultation();
-    await env.DB.prepare(
-      "INSERT INTO city_settings (city, key, value, updated_by, updated_at) VALUES ('Gurgaon', 'reminder_hour', '20', 'ops', ?1)",
-    )
-      .bind(MORNING_BEFORE.toISOString())
-      .run();
-    expect(await asked(EVENING_BEFORE)).toBeNull();
-    expect(await asked(new Date("2026-09-21T14:40:00.000Z"))).toEqual(ALL);
   });
 
   it.each([
@@ -97,7 +86,8 @@ describe("what the app asks", () => {
     ["a service visit", { type: "service" }, null],
     ["a replacement", { type: "replacement" }, null],
     ["a cancelled consultation", { status: "cancelled" }, null],
-    ["a consultation the day after", { window_start: "2026-09-23T05:00:00.000Z" }, null],
+    ["a consultation weeks away", { window_start: "2026-10-12T05:00:00.000Z" }, ALL],
+    ["a consultation called off with its booking", { deleted_at: "2026-09-21T06:00:00.000Z" }, null],
   ])("before %s", async (_, visit, questions) => {
     await aConsultation(visit);
     expect(await asked(EVENING_BEFORE)).toEqual(questions);

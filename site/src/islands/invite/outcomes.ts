@@ -19,6 +19,13 @@ export interface Booking {
   readonly paysInApp: boolean;
 }
 
+/** The questions a booking asks before its visit, with the token they are answered with. */
+export type BookedQuestions = NonNullable<Answered["questions"]>;
+
+/** What a booking asks; null for nothing, as for a request, and in an answer kept from the build before. */
+export const questionsOf = (result: Booking["result"]): BookedQuestions | null =>
+  "questions" in result ? result.questions : null;
+
 /**
  * The waitlist's answer, the landing's or /book's: /book's carries the invite this browser remembered, if any. With it,
  * the pincode the person gave and whether they asked to be told when we come, which alone earns a promise of a message.

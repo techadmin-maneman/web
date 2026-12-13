@@ -38,7 +38,7 @@ export const VISIT_MESSAGE_KINDS = [
   "no_show_dispute_ruled",
   // Two hours before a consultation.
   "consultation_soon",
-  // The questions the evening before (src/domain/visits/hair-questions.ts).
+  // The questions the evening before, until the reminder asks them (src/domain/visits/hair-questions.ts).
   "hair_questions",
 ] as const satisfies readonly MessageKind[];
 

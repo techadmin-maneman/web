@@ -1,7 +1,8 @@
 // What PostHog is told of an address. A page's address can carry what names a person: an invite's code in /r/<code>,
 // /stop's token in its fragment, a pincode in /book's query, a visit's or an issue's ID in the app's paths. PostHog
 // is told each of our own addresses without them, and of another site's only its origin, as a search page's address
-// holds what was searched for. Every address an event carries is cleaned, the session recording's included.
+// holds what was searched for. Every address an event carries is cleaned, the session recording's included; and a
+// recording keeps no place the pointer was over something it leaves out, which would say what was chosen there.
 
 /**
  * Query parameters an address may keep: the campaign tags. Google's own (gad_*, _gl, dclid) stay for gtag to read on
@@ -53,13 +54,29 @@ function cleanStrings(properties: Properties, ownOrigin: string): Properties {
   );
 }
 
-/** A recording's entries, the page's own address in each meta entry (rrweb's type 4) cleaned. */
+/** rrweb's entry of a page's address, and what it calls an element the recording leaves out. */
+const META = 4;
+const LEFT_OUT = -1;
+
+interface Entry {
+  readonly type?: unknown;
+  readonly data?: { readonly href?: unknown; readonly positions?: unknown };
+}
+
+/**
+ * A recording's entries, the page's own address in each meta entry cleaned, and each place the pointer was over what is
+ * not recorded (NOT_RECORDED, ./usage.ts) left out: an entry of those alone goes whole, as its player needs one.
+ */
 function cleanSnapshot(entries: unknown[], ownOrigin: string): unknown[] {
-  return entries.map((entry) => {
-    if (typeof entry !== "object" || entry === null) return entry;
-    const { type, data } = entry as { type?: unknown; data?: { href?: unknown } };
-    if (type !== 4 || typeof data?.href !== "string") return entry;
-    return { ...entry, data: { ...data, href: usageAddress(data.href, ownOrigin) } };
+  return entries.flatMap((entry) => {
+    if (typeof entry !== "object" || entry === null) return [entry];
+    const { type, data } = entry as Entry;
+    if (type === META && typeof data?.href === "string") {
+      return [{ ...entry, data: { ...data, href: usageAddress(data.href, ownOrigin) } }];
+    }
+    if (!Array.isArray(data?.positions)) return [entry];
+    const positions = (data.positions as { id?: unknown }[]).filter(({ id }) => id !== LEFT_OUT);
+    return positions.length === 0 ? [] : [{ ...entry, data: { ...data, positions } }];
   });
 }
 

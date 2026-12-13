@@ -73,6 +73,37 @@
   margin-top: var(--sp-20);
 }
 
+/* What the booking asks: the shared row, edged in gold on the navy. */
+.asks {
+  --list-edge: var(--hairline) solid var(--site-gold);
+  --ui-raised: transparent;
+  --ui-ground: var(--ink-raised);
+  --ui-text: var(--site-on-navy);
+  --ui-text-muted: var(--site-on-navy-muted);
+  --ui-line-control: var(--site-gold);
+  --row-title-text: var(--fs-16);
+  --row-title-weight: var(--weight-semibold);
+  --row-meta-text: var(--fs-14);
+
+  margin-top: var(--sp-20);
+}
+
+/* That the answers did not send, in the row's own size, so the row keeps its height. */
+.failed {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* Once answered, its thanks in the row's place. */
+.thanks {
+  margin: var(--sp-20) 0 0;
+  padding: var(--sp-12) var(--sp-16);
+  border: var(--hairline) solid var(--site-navy-rule);
+  font-size: var(--fs-15);
+  line-height: var(--lh-150);
+  text-wrap: balance;
+}
+
 /* Add to your calendar: its label over Google and the .ics file. */
 .calendar {
   margin-top: var(--sp-20);

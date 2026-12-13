@@ -1,18 +1,23 @@
-// A visit booked in our form inside WhatsApp to an address with no place on the map (src/domain/whatsapp/address-in-chat.ts;
-// docs/decisions/0383-an-address-with-no-place-on-the-map.md): the chat asks for its building once the confirmation has
-// gone. NOW is Monday 21 September 2026, noon in India. Every name and number here is made up.
+// What the chat says once the confirmation of a visit booked in our form inside WhatsApp has gone
+// (src/domain/whatsapp/after-booking.ts): that its building is to be found, where the address has no place on the map
+// (docs/decisions/0383-an-address-with-no-place-on-the-map.md), then the questions before the visit, where any is left to
+// ask (docs/decisions/0395-the-questions-once-booked.md). NOW is Monday 21 September 2026, noon in India. Every name and
+// number here is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { QUESTIONS_WORDS } from "../../../src/config/questions-form.ts";
 import { FORM_WORDS } from "../../../src/config/whatsapp-forms.ts";
 import { answerAfterHours } from "../../../src/domain/care/after-hours.ts";
+import { recordFromClient } from "../../../src/domain/clients/hair-profiles.ts";
+import { holderOf } from "../../../src/domain/whatsapp/form-token.ts";
 import { DAY_MS } from "../../../src/lib/durations.ts";
 import { indiaInstant } from "../../../src/lib/india-time.ts";
 import { createLogger } from "../../../src/log.ts";
 import { CARE_HOURS } from "../../../src/policy/care-hours.ts";
-import type { MessagingProvider, SendResult } from "../../../src/providers/messaging/index.ts";
+import type { ButtonsMessage, MessagingProvider, SendResult } from "../../../src/providers/messaging/index.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
-import { aConsent, aGenericFirstFit, anAddress, aPerson, aTechnician } from "../fixtures/index.ts";
+import { aConsent, aGenericFirstFit, aHairProfile, anAddress, aPerson, aTechnician } from "../fixtures/index.ts";
 import {
   appFor,
   captureLogs,
@@ -24,7 +29,7 @@ import {
   request,
 } from "../helpers.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
-import { MOBILE, newLock, press, type FormOptions, type Lock } from "./form-fixtures.ts";
+import { formsOn, MOBILE, newLock, press, type FormOptions, type Lock } from "./form-fixtures.ts";
 
 const BOOKED = {
   step: "book",
@@ -44,6 +49,12 @@ const ASKED = {
   buttons: { kind: "link", title: "Find your building", url: "http://app.localhost:4322/profile/address" },
 };
 
+/** The questions, by the app's page: LOCAL_CONFIG has no form for them. */
+const QUESTIONS = {
+  text: "A few questions, so your technician can prepare.",
+  buttons: { kind: "link", title: "Answer in the app", url: "http://app.localhost:4322/questions" },
+};
+
 const CHAT = "11111111-1111-4111-8111-111111111111";
 const CONFIRMED = "consultation_booked_v1";
 
@@ -55,7 +66,7 @@ let logs: ReturnType<typeof captureLogs>;
 /** What went to the number, in order: a template by its name, a message with buttons whole. */
 let sent: unknown[];
 let templateAnswer: SendResult;
-let buttonsAnswer: SendResult;
+let buttonsAnswer: (message: ButtonsMessage) => SendResult;
 
 beforeAll(async () => {
   lock = await newLock();
@@ -69,7 +80,7 @@ beforeEach(async () => {
   await pincode("122018", "Gurgaon South City II", "Gurgaon", true);
   sent = [];
   templateAnswer = SENT;
-  buttonsAnswer = SENT;
+  buttonsAnswer = () => ({ ok: true, providerMessageId: `wa-buttons-${String(sent.length)}` });
 });
 
 const { buttons, ...templatesAlone } = {
@@ -81,7 +92,7 @@ const { buttons, ...templatesAlone } = {
   buttons: (to, message) => {
     expect(to).toBe(MOBILE);
     sent.push(message);
-    return Promise.resolve(buttonsAnswer);
+    return Promise.resolve(buttonsAnswer(message));
   },
 } satisfies MessagingProvider;
 
@@ -105,13 +116,18 @@ async function book(data: object = {}, options: FormOptions = {}): Promise<void>
   expect((await press(lock, { ...BOOKED, ...data }, options)).screen).toBe("SUCCESS");
 }
 
-/** The queue sends the booking's confirmation. */
-async function confirm(messaging: MessagingProvider = { ...templatesAlone, buttons }): Promise<void> {
+/** The queue sends the booking's confirmation; `withForms` where the environment has our forms inside WhatsApp. */
+async function confirm(
+  messaging: MessagingProvider = { ...templatesAlone, buttons },
+  withForms = false,
+): Promise<void> {
   const messageId = await env.DB.prepare(
     "SELECT id FROM outbound_messages WHERE kind = 'consultation_confirmation'",
   ).first<string>("id");
   const deps = fakeDependencies({ now: () => NOW, messaging });
-  await sendMessage({ db: env.DB, config: LOCAL_CONFIG, deps, log: createLogger(), messageId: messageId ?? "" });
+  const settings = { ...LOCAL_SETTINGS, messaging: { ...LOCAL_SETTINGS.messaging, msg91: formsOn(lock) } };
+  const config = withForms ? { ...LOCAL_CONFIG, settings } : LOCAL_CONFIG;
+  await sendMessage({ db: env.DB, config, deps, log: createLogger(), messageId: messageId ?? "" });
 }
 
 const filed = async () =>
@@ -126,8 +142,11 @@ describe("the building, asked for in the chat", () => {
     await book();
     expect(sent).toEqual([]);
     await confirm();
-    expect(sent).toEqual([CONFIRMED, ASKED]);
-    expect(await filed()).toEqual([{ author: "auto", text: ASKED.text, menu: "building", delivery: "sent" }]);
+    expect(sent).toEqual([CONFIRMED, ASKED, QUESTIONS]);
+    expect(await filed()).toEqual([
+      { author: "auto", text: ASKED.text, menu: "building", delivery: "sent" },
+      { author: "auto", text: QUESTIONS.text, menu: "questions", delivery: "sent" },
+    ]);
   });
 
   it.each([
@@ -138,7 +157,7 @@ describe("the building, asked for in the chat", () => {
     await book();
     await setPin(lat, approximate);
     await confirm();
-    expect(sent).toEqual([CONFIRMED, ASKED]);
+    expect(sent).toEqual([CONFIRMED, ASKED, QUESTIONS]);
   });
 
   it("is asked for in Hindi by someone who chose it", async () => {
@@ -153,7 +172,7 @@ describe("the building, asked for in the chat", () => {
     await wrote();
     await book({ plan: "one_visit" });
     await confirm();
-    expect(sent).toEqual([expect.stringMatching(/^one_visit_booked_/), ASKED]);
+    expect(sent).toEqual([expect.stringMatching(/^one_visit_booked_/), ASKED, QUESTIONS]);
   });
 
   it("is asked for where the visit goes to an address on the account, with no place either", async () => {
@@ -164,7 +183,7 @@ describe("the building, asked for in the chat", () => {
     await setPin(null, 0);
     await book({ building: "Sunrise Greens" });
     await confirm();
-    expect(sent).toEqual([CONFIRMED, ASKED]);
+    expect(sent).toEqual([CONFIRMED, ASKED, QUESTIONS]);
   });
 
   it("fits on WhatsApp's button", () => {
@@ -172,7 +191,7 @@ describe("the building, asked for in the chat", () => {
   });
 });
 
-describe("the ask, in the Care inbox", () => {
+describe("what it asks, in the Care inbox", () => {
   it("is among our automatic messages, and their own words stay the chat's last line", async () => {
     await wrote();
     await env.DB.prepare(
@@ -187,7 +206,9 @@ describe("the ask, in the Care inbox", () => {
     const { items } = await (
       await request(ops, `/api/conversations/${CHAT}`)
     ).json<{ items: { message?: string }[] }>();
-    expect(items.map(({ message }) => message)).toContain("building_asked_for");
+    expect(items.map(({ message }) => message)).toEqual(
+      expect.arrayContaining(["building_asked_for", "questions_to_answer"]),
+    );
     const { conversations } = await (
       await request(ops, "/api/conversations?view=all")
     ).json<{ conversations: { last_line: string | null }[] }>();
@@ -217,14 +238,101 @@ describe("the building is not asked for", () => {
     await wrote();
     await book({ building: "Sunrise Greens" });
     await confirm();
-    expect(sent).toEqual([CONFIRMED]);
-    expect(await filed()).toEqual([]);
+    expect(sent).toEqual([CONFIRMED, QUESTIONS]);
   });
 
   it("where they found it in the app before the confirmation went", async () => {
     await wrote();
     await book();
     await setPin(28.4, 0);
+    await confirm();
+    expect(sent).toEqual([CONFIRMED, QUESTIONS]);
+  });
+});
+
+describe("the questions, asked in the chat once booked", () => {
+  const placed = { building: "Sunrise Greens" };
+  const ALL = { ask_stage: true, ask_remedies: true, ask_skin: true };
+  const form = (data: object) => ({
+    text: `${QUESTIONS.text}\nOn a computer? app.localhost:4322/questions`,
+    buttons: {
+      kind: "form",
+      title: "Answer",
+      formId: "questions-en",
+      token: expect.any(String) as string,
+      screen: "QUESTIONS",
+      data,
+    },
+  });
+
+  it("go as the form inside WhatsApp where there is one, theirs alone", async () => {
+    await wrote();
+    await book(placed);
+    await confirm(undefined, true);
+    expect(sent).toEqual([CONFIRMED, form(ALL)]);
+    const { token } = (sent[1] as { buttons: { token: string } }).buttons;
+    expect(await holderOf(LOCAL_SETTINGS.tryon.linkSigningKey, token, NOW)).toEqual({
+      form: "questions",
+      mobileE164: MOBILE,
+      language: "en",
+    });
+  });
+
+  it("go in Hindi to someone who chose it", async () => {
+    await wrote("hi");
+    await book(placed, { language: "hi" });
+    await confirm(undefined, true);
+    expect(sent[1]).toMatchObject({
+      text: expect.stringContaining(QUESTIONS_WORDS.hi.chat.text) as string,
+      buttons: { title: QUESTIONS_WORDS.hi.chat.form, formId: "questions-hi" },
+    });
+  });
+
+  it("go before a consultation and fit in one visit", async () => {
+    await wrote();
+    await book({ ...placed, plan: "one_visit" });
+    await confirm();
+    expect(sent).toEqual([expect.stringMatching(/^one_visit_booked_/), QUESTIONS]);
+  });
+
+  it("are only what we do not have", async () => {
+    await wrote();
+    await aPerson({ id: "p1", mobile_e164: MOBILE, name: "Karan B" });
+    await aConsent("p1", { purpose: "whatsapp_visits" });
+    await aHairProfile("p1", { norwood_stage: "IV" });
+    await book(placed);
+    await confirm(undefined, true);
+    expect(sent[1]).toEqual(form({ ...ALL, ask_stage: false }));
+  });
+
+  it("are not asked of someone who has answered", async () => {
+    await wrote();
+    await aPerson({ id: "p1", mobile_e164: MOBILE, name: "Karan B" });
+    await aConsent("p1", { purpose: "whatsapp_visits" });
+    await recordFromClient(env.DB, "p1", { stage: null, remedies: ["none"], skinAndAllergies: null }, NOW);
+    await book(placed);
+    await confirm(undefined, true);
+    expect(sent).toEqual([CONFIRMED]);
+    expect(await filed()).toEqual([]);
+  });
+
+  it("go as the app's page where WhatsApp refuses the form", async () => {
+    await wrote();
+    await book(placed);
+    buttonsAnswer = ({ buttons: { kind } }) => (kind === "form" ? REFUSED : SENT);
+    await confirm(undefined, true);
+    expect(sent).toEqual([CONFIRMED, form(ALL), QUESTIONS]);
+    expect(await filed()).toEqual([{ author: "auto", text: QUESTIONS.text, menu: "questions", delivery: "sent" }]);
+  });
+});
+
+describe("nothing is asked", () => {
+  it("where there is nothing to ask", async () => {
+    await wrote();
+    await aPerson({ id: "p1", mobile_e164: MOBILE, name: "Karan B" });
+    await aConsent("p1", { purpose: "whatsapp_visits" });
+    await aHairProfile("p1", { norwood_stage: "IV", remedies: '["none"]' });
+    await book({ building: "Sunrise Greens" });
     await confirm();
     expect(sent).toEqual([CONFIRMED]);
   });
@@ -265,20 +373,25 @@ describe("the building is not asked for", () => {
     await book();
     await confirm();
     await confirm();
-    expect(sent).toEqual([CONFIRMED, ASKED]);
+    expect(sent).toEqual([CONFIRMED, ASKED, QUESTIONS]);
   });
 });
 
-it("leaves the confirmation sent where WhatsApp refuses the ask, and does not try it again", async () => {
+it("leaves the confirmation sent where WhatsApp refuses what is asked, and does not try it again", async () => {
   await wrote();
   await book();
-  buttonsAnswer = REFUSED;
+  buttonsAnswer = () => REFUSED;
   await confirm();
   await confirm();
-  expect(sent).toEqual([CONFIRMED, ASKED]);
+  expect(sent).toEqual([CONFIRMED, ASKED, QUESTIONS]);
   expect(
     await env.DB.prepare("SELECT state FROM outbound_messages WHERE kind = 'consultation_confirmation'").first("state"),
   ).toBe("sent");
-  expect(await filed()).toEqual([{ author: "auto", text: ASKED.text, menu: "building", delivery: "failed" }]);
-  expect(logs.lines()).toContainEqual(expect.objectContaining({ event: "building_not_asked_for" }));
+  expect(await filed()).toEqual([
+    { author: "auto", text: ASKED.text, menu: "building", delivery: "failed" },
+    { author: "auto", text: QUESTIONS.text, menu: "questions", delivery: "failed" },
+  ]);
+  for (const event of ["building_not_asked_for", "questions_not_asked"]) {
+    expect(logs.lines()).toContainEqual(expect.objectContaining({ event }));
+  }
 });

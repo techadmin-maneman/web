@@ -6,9 +6,13 @@ import type { PincodeAnswer } from "../../lib/api.ts";
  * Where the page opens, then the steps after it. The invite's page opens at the pincode field; /book opens at the
  * name and number, whose code opens the pincode on the same page
  * (docs/decisions/0363-the-number-proved-and-the-area-first.md). Then the form the pincode's answer opened, which /book
- * splits into the visit and the address, and the confirmation.
+ * splits into the visit and the address, the confirmation, and the questions it asks
+ * (docs/decisions/0395-the-questions-once-booked.md).
  */
-export type Step = "start" | "form" | "address" | "done";
+export type Step = "start" | "form" | "address" | "done" | "questions";
+
+/** The steps after the page's first, as a history entry names them. */
+const ENTRY_STEPS = ["form", "address", "done", "questions"] as const satisfies readonly Step[];
 
 export interface StepEntry {
   readonly step: Step;
@@ -28,7 +32,7 @@ function isPincodeAnswer(value: unknown): value is PincodeAnswer {
 export function stepOf(state: unknown): StepEntry {
   if (typeof state !== "object" || state === null) return AT_START;
   const entry = state as Record<string, unknown>;
-  if (entry.step !== "form" && entry.step !== "address" && entry.step !== "done") return AT_START;
-  if (!isPincodeAnswer(entry.answer)) return AT_START;
-  return { step: entry.step, answer: entry.answer };
+  const step = ENTRY_STEPS.find((each) => each === entry.step);
+  if (step === undefined || !isPincodeAnswer(entry.answer)) return AT_START;
+  return { step, answer: entry.answer };
 }

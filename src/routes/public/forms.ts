@@ -2,7 +2,8 @@
 // (./referral-landing.ts). Each door says only what it adds (the invite, how the friend hears of the fit, where the
 // hair loss is, how the visitor came, a discount code); both book the same way, once for the request's
 // Idempotency-Key, and answer alike: 201 with what was made, or why nothing was for a number we know, or the refusal.
-// Either way the number was proved, so the answer carries the key PostHog measures its owner under.
+// Either way the number was proved, so the answer carries the key PostHog measures its owner under, and a booking's the
+// questions left to ask before the visit (docs/decisions/0395-the-questions-once-booked.md).
 
 import type { Context } from "hono";
 import type { AppEnv } from "../../http/context.ts";
@@ -16,6 +17,8 @@ import {
 import type { Refusal } from "../../domain/booking/public-booking.ts";
 import { joinTheWaitlist, type WaitlistRequest } from "../../domain/booking/public-waitlist.ts";
 import { loadSlotSchedule, type SlotSchedule } from "../../domain/booking/slot-times.ts";
+import { hairQuestionsFor } from "../../domain/clients/hair-profiles.ts";
+import { questionsToken } from "../../domain/visits/questions-token.ts";
 import { windowTimesOf, type WindowTimes } from "../../policy/slot-times.ts";
 import { answerKeyed, onceForKey } from "../../http/idempotency.ts";
 import { formRequest } from "../../http/public-form.ts";
@@ -77,6 +80,15 @@ interface PersonKey {
   readonly person_key: string | null;
 }
 
+/** The questions a booking's answer asks, with the token they are answered with; null for a request, or with none left. */
+async function questionsOf(c: Context<AppEnv>, booked: Booked | NotBooked) {
+  if (booked.state !== "booked") return null;
+  const asked = await hairQuestionsFor(c.env.DB, booked.personId);
+  if (asked === null) return null;
+  const token = await questionsToken(c.var.config.settings.tryon.linkSigningKey, booked.personId, c.var.deps.now());
+  return { token, ...asked };
+}
+
 /** A consultation, or a consultation and fit, booked from a form, and answered as the door answers it. */
 export async function bookFromForm<Body>(
   c: Context<AppEnv>,
@@ -84,7 +96,8 @@ export async function bookFromForm<Body>(
   request: () => Promise<ConsultationRequest>,
   answerOf: (booked: Booked, times: BookedTimes) => Body,
 ) {
-  type Answered = { readonly ok: true; readonly body: (Body | ReturnType<typeof notBookedBody>) & PersonKey } | Refusal;
+  type Made = Body & { readonly questions: Awaited<ReturnType<typeof questionsOf>> };
+  type Answered = { readonly ok: true; readonly body: (Made | ReturnType<typeof notBookedBody>) & PersonKey } | Refusal;
   const run = await onceForKey(c, keyed, async (): Promise<Answered> => {
     // The day's times are read beside the booking, so the answer waits on no further trip.
     const [booked, schedule, inputs] = await Promise.all([
@@ -93,13 +106,14 @@ export async function bookFromForm<Body>(
       opsInputs(c),
     ]);
     if (!booked.ok) return booked;
-    const key = { person_key: await usageKeyOf(c, booked.personId) };
+    const [personKey, questions] = await Promise.all([usageKeyOf(c, booked.personId), questionsOf(c, booked)]);
+    const key = { person_key: personKey };
     if (booked.state === "not_booked") {
       return { ok: true as const, body: { ...notBookedBody(booked, schedule, inputs.bookingRules.arrival), ...key } };
     }
     const hours = windowTimesOf(schedule.on(booked.date))[booked.window];
     const body = answerOf(booked, { hours, arrivalMinutes: inputs.bookingRules.arrival });
-    return { ok: true as const, body: { ...body, ...key } };
+    return { ok: true as const, body: { ...body, questions, ...key } };
   });
   return answerKeyed(c, run);
 }

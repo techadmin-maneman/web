@@ -17,6 +17,7 @@
     "./figures": "./figures.ts",
     "./guarantee": "./guarantee.ts",
     "./hair-profile": "./hair-profile.ts",
+    "./hair-questions": "./hair-questions.ts",
     "./money": "./money.ts",
     "./mobile": "./mobile.ts",
     "./web-push": "./web-push.ts",

@@ -11,7 +11,9 @@ import { HowItWorks } from "./HowItWorks.tsx";
 import { LegalLinks } from "../LegalLinks.tsx";
 import inviteSheet from "./Invite.module.css";
 import styles from "./page-parts.module.css";
+import { questionsOf } from "./outcomes.ts";
 import { PincodePanel } from "./PincodePanel.tsx";
+import { Questions } from "./Questions.tsx";
 import type { PageFlow } from "./usePageFlow.ts";
 import { Waitlist } from "./Waitlist.tsx";
 
@@ -49,12 +51,29 @@ export interface ListedFrame {
 
 /**
  * The confirmation, once the page holds one and the history is at it; null while the page asks. Booked, the
- * confirmation is the whole screen; on the list, it stays in the flow's frame, beside How it works.
+ * confirmation is the whole screen, and the questions it asks another; on the list, it stays in the flow's frame, beside How it works.
  */
 export function confirmation(page: PageFlow, name: string | null, reward: ReferralReward | null, frame: ListedFrame) {
   const { state, heading } = page;
+  const asked = state.booked === null ? null : questionsOf(state.booked.result);
+  if (state.view === "questions" && asked !== null) {
+    return (
+      <Questions
+        asked={asked}
+        answers={state.answers}
+        heading={heading}
+        onAnswers={page.questions.fillIn}
+        onBack={page.questions.leave}
+        onSend={page.questions.send}
+        sending={page.questions.sending}
+        failed={state.failed}
+      />
+    );
+  }
   if (state.view === "booked" && state.booked !== null) {
-    return <Booked booking={state.booked} reward={reward} heading={heading} />;
+    const asking =
+      asked === null ? null : { answered: state.answered, failed: state.failed, onAsk: page.questions.ask };
+    return <Booked booking={state.booked} reward={reward} heading={heading} asking={asking} />;
   }
   if (state.view === "listed" && state.listed !== null) {
     return (

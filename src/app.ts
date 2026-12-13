@@ -79,6 +79,7 @@ import { registerMsg91Hook } from "./routes/hooks/msg91.ts";
 import { registerWhatsappFormsHook } from "./routes/hooks/whatsapp-forms.ts";
 import { registerRazorpayHook } from "./routes/hooks/razorpay.ts";
 import { registerFrappeHook } from "./routes/hooks/frappe.ts";
+import { registerHairQuestions } from "./routes/public/hair-questions.ts";
 import { registerStopMessages } from "./routes/public/stop-messages.ts";
 import { registerCspReports } from "./routes/public/csp-reports.ts";
 import { registerUsageForward, registerUsageKeyCheck } from "./routes/public/usage-forward.ts";
@@ -132,6 +133,8 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     registerTryonResult,
     // The page a reminder's or alert's link opens, which stops them without signing in.
     registerStopMessages,
+    // The questions before a visit, on the site's booked page (docs/decisions/0395-the-questions-once-booked.md).
+    registerHairQuestions,
     // A script error on the site's own pages, the booking form's and the try-on's.
     registerClientErrors,
     // What the site's pages' content security policy refused.

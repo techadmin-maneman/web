@@ -3,24 +3,19 @@
 // nothing to ask, as a message's link opened late finds, it is Home.
 
 import { Button } from "@maneman/ui/Button";
-import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
+import { HairQuestions } from "@maneman/ui/HairQuestions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { WordsField } from "@maneman/ui/WordsField";
-import { toggleRemedy } from "@maneman/web-kit/hair-profile";
-import { NOT_RECORDED } from "@maneman/web-kit/usage";
-import { SKIN_AND_ALLERGIES_MAX, REMEDIES, type Remedy } from "@rules/policy/hair-profile.ts";
-import { useEffect, useId, useState } from "react";
+import { answersSent, NO_ANSWERS, unanswered } from "@maneman/web-kit/hair-questions";
+import { useEffect, useState } from "react";
 import { api, type Me } from "../api.ts";
 import { missing, profile, questions as copy, titles } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { questionsOf } from "../lib/counts.ts";
 import { go, redirect } from "../route.ts";
 import { useSession } from "../session.ts";
-import { StageCards, type StageChoice } from "./StageCards.tsx";
 import styles from "./questions.module.css";
 
 type Asked = NonNullable<Me["questions"]>;
@@ -32,37 +27,6 @@ function Home() {
     redirect("/");
   }, []);
   return null;
-}
-
-function Remedies({
-  chosen,
-  onChange,
-}: {
-  chosen: readonly Remedy[];
-  onChange: (remedies: readonly Remedy[]) => void;
-}) {
-  const titleId = useId();
-  return (
-    <section>
-      <h2 className={styles.question} id={titleId}>
-        {copy.remedies}
-      </h2>
-      <div className={styles.chips} role="group" aria-labelledby={titleId}>
-        {REMEDIES.map((remedy) => (
-          <ToggleButton
-            key={remedy}
-            filled
-            pressed={chosen.includes(remedy)}
-            onClick={() => {
-              onChange(toggleRemedy(chosen, remedy));
-            }}
-          >
-            {copy.remedyNames[remedy]}
-          </ToggleButton>
-        ))}
-      </div>
-    </section>
-  );
 }
 
 /** Sent: the line that says so takes the keyboard, where Send was. */
@@ -94,23 +58,16 @@ function Sent() {
 
 function Questions({ asked, onSent }: { asked: Asked; onSent: () => void }) {
   const { refresh } = useSession();
-  const [stage, setStage] = useState<StageChoice>(null);
-  const [remedies, setRemedies] = useState<readonly Remedy[]>([]);
-  const [skin, setSkin] = useState("");
+  const [answers, setAnswers] = useState(NO_ANSWERS);
   const [failed, setFailed] = useState(false);
   const [busy, once] = useOneAtATime();
-  const needsStage = asked.stage && stage === null;
-  const needsRemedies = asked.remedies && remedies.length === 0;
-  const waiting = needsStage || needsRemedies ? missing.questions(needsStage, needsRemedies) : null;
+  const left = unanswered(asked, answers);
+  const waiting = left.stage || left.remedies ? missing.questions(left.stage, left.remedies) : null;
 
   const send = () =>
     once(async () => {
       setFailed(false);
-      const answer = await api.answerHairQuestions({
-        norwood_stage: stage === "not_sure" ? null : stage,
-        remedies: [...remedies],
-        skin_and_allergies: skin.trim() === "" ? null : skin.trim(),
-      });
+      const answer = await api.answerHairQuestions(answersSent(answers));
       if (!answer.ok) {
         setFailed(true);
         return;
@@ -144,14 +101,7 @@ function Questions({ asked, onSent }: { asked: Asked; onSent: () => void }) {
         </>
       }
     >
-      {/* Their health: nothing pressed or typed here is in a recording (docs/decisions/0365-posthog.md). */}
-      <div className={classes(styles.page, NOT_RECORDED)}>
-        {asked.stage && <StageCards chosen={stage} onChoose={setStage} />}
-        {asked.remedies && <Remedies chosen={remedies} onChange={setRemedies} />}
-        {asked.skin && (
-          <WordsField label={copy.skin} text={skin} max={SKIN_AND_ALLERGIES_MAX} optional onText={setSkin} />
-        )}
-      </div>
+      <HairQuestions className={styles.page} asked={asked} answers={answers} words={copy} onAnswers={setAnswers} />
     </Shell>
   );
 }

@@ -25,6 +25,7 @@ export const BOOKED = {
   invite: "unknown",
   one_visit: false,
   discount_code: null,
+  questions: null,
   person_key: PERSON_KEY,
 };
 

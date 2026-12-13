@@ -4,18 +4,47 @@
 
 import { useEffect, useReducer, useRef } from "preact/hooks";
 import type { PincodeAnswer } from "../../lib/api.ts";
-import { flow, holdsConfirmation, OPENED, type Plan } from "./flow.ts";
+import { flow, holdsConfirmation, OPENED, type Flow, type Plan } from "./flow.ts";
 import { goOnSignedIn } from "../../lib/app-sign-in.ts";
-import type { Booking, Listing } from "./outcomes.ts";
+import { questionsOf, type Booking, type Listing } from "./outcomes.ts";
 import { currentStep, keepForReload, pushStep } from "./history.ts";
 import { PREVIEW_PERSON, usePreview } from "./preview.ts";
+import { useBookedQuestions, type GoingBack } from "./useBookedQuestions.ts";
 import type { Step } from "./step.ts";
 import { usePincode } from "./usePincode.ts";
 import type { PersonFields } from "./useTurnstileForm.ts";
+import { focusInSight } from "../useInvalidFocus.ts";
 import { useStepHistory } from "./useStepHistory.ts";
+
+/** The confirmation's line of its questions, and of their answers once sent, where the focus goes back to from them. */
+export const QUESTIONS_LINE = "booked-questions";
 
 /** How far back /book's first step is from each step after it, in the browser's history. */
 const BACK_TO_START: Partial<Record<Step, number>> = { form: 1, address: 2 };
+
+/** A confirmation, or its questions, opened at its top with the focus on its heading; back from them, on their line. */
+function useFocusOn(
+  { view, answered }: Pick<Flow, "view" | "answered">,
+  heading: { readonly current: HTMLHeadingElement | null },
+): void {
+  const shown = useRef(view);
+  useEffect(() => {
+    const before = shown.current;
+    shown.current = view;
+    if (view === "arrival") return;
+    // At once: the site's smooth scroll would be cut short by the focus, or go on into the next view.
+    globalThis.scrollTo({ top: 0, behavior: "instant" });
+    const line = before === "questions" ? document.getElementById(QUESTIONS_LINE) : null;
+    if (line === null) heading.current?.focus({ preventScroll: true });
+    else focusInSight(line, line, "instant");
+  }, [view, heading]);
+
+  // Answers that land once the visitor has gone back put their thanks in the line's place, and the focus was on it.
+  useEffect(() => {
+    if (!answered || document.activeElement !== document.body) return;
+    document.getElementById(QUESTIONS_LINE)?.focus({ preventScroll: true });
+  }, [answered]);
+}
 
 /** `invited` is an invite's page, which asks for everything in one form; /book asks a step at a time. */
 export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
@@ -23,14 +52,17 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
   const pincode = usePincode();
   const heading = useRef<HTMLHeadingElement>(null);
   // While the form goes back to the visit, where the focus goes there: to its "time", it moves it itself.
-  const goingBack = useRef<"step" | "time" | null>(null);
+  const goingBack: GoingBack = useRef<GoingBack["current"]>(null);
 
   usePreview(allowStateSwitch, (preview) => {
     if (preview.kind === "answer") {
       pincode.setAnswer(preview.answer);
       dispatch({ type: "resumed", step: "form", person: PREVIEW_PERSON });
     }
-    if (preview.kind === "booked") dispatch({ type: "booked", booking: preview.booking });
+    if (preview.kind === "booked") {
+      dispatch({ type: "booked", booking: preview.booking });
+      if (preview.questions !== null) dispatch({ type: preview.questions });
+    }
     if (preview.kind === "listed") dispatch({ type: "listed", listing: preview.listing });
   });
 
@@ -53,14 +85,10 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
     },
   });
 
-  useEffect(() => {
-    if (state.view !== "arrival") {
-      globalThis.scrollTo(0, 0);
-      heading.current?.focus();
-    }
-  }, [state.view]);
+  useFocusOn(state, heading);
 
   const { answer } = pincode;
+  const questions = useBookedQuestions(state, dispatch, answer, goingBack);
   return {
     state,
     pincode,
@@ -95,13 +123,16 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
       goingBack.current = focus;
       history.back();
     },
-    // Every booking's number was proved by its code, so it goes on into the app signed in (ADR 0285).
+    // Every booking's number was proved by its code, so it goes on into the app signed in (ADR 0285), unless the page
+    // has questions to ask first.
     booked: (booking: Booking) => {
       dispatch({ type: "booked", booking });
-      void goOnSignedIn(booking.mobile);
+      if (questionsOf(booking.result) === null) void goOnSignedIn(booking.mobile);
       keepForReload(null);
       if (answer !== null) pushStep("done", answer);
     },
+    /** What the booking asks, opened from its confirmation and left for it. */
+    questions,
     listed: (listing: Listing) => {
       dispatch({ type: "listed", listing });
       keepForReload(null);

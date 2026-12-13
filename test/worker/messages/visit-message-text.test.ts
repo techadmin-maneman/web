@@ -59,7 +59,7 @@ describe("what a visit message says", () => {
       "Hi Rohit, you're booked.\nYour free consultation is Thu 24 Sep, 9–9:30 am, at home. To change it, open the Mane Man app.",
     );
     expect(await text("visit_reminder")).toBe(
-      "Hi Rohit, see you tomorrow.\nYour consultation is Thu 24 Sep, 9–9:30 am, with Imran. Need to move it? Open the Mane Man app.",
+      "Hi Rohit, see you tomorrow.\nYour consultation is Thu 24 Sep, 9–9:30 am, with Imran. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
     );
     expect(await text("reschedule_confirmation")).toBe(
       "Hi Rohit, your booking has moved.\nYour consultation is now Thu 24 Sep, 9–9:30 am, with Imran. See it in the Mane Man app.",

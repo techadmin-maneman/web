@@ -195,6 +195,8 @@ describe("a chat", () => {
     ]);
     // "delivered" never alone on a line, where it would say the opposite.
     expect(chatOpen()?.textContent).toContain("not\u00a0delivered");
+    // Nor how far a message got on a line without its time.
+    expect(chatOpen()?.textContent).toContain("am\u00a0·\u00a0delivered");
   });
 
   it("says why it comes first beside the name, how long it has waited, and when our reply is due today", async () => {

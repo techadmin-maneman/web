@@ -66,7 +66,8 @@ export async function siteBooking(sim: Sim, wave: string, pincode: string, city:
       await page.getByRole("button", { name: referral.consultation.submit }).click();
       const answer = await answered;
       check(answer.status() === 201, `/api/consultation answered ${String(answer.status())}`);
-      // The code proved the number, so the visitor goes on into the app signed in.
+      // The page stays to ask its questions, and the code proved the number, so Open the app goes on signed in.
+      await page.getByRole("link", { name: referral.booked.app }).click();
       await intoApp;
       sim.world.clients.push({
         name,

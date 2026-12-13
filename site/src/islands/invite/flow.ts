@@ -1,10 +1,12 @@
 // What the booking pages show, as one state each thing the visitor does moves on: the step the page is at, the name
-// and number /book kept first, the plan chosen, and the confirmation once there is one. The browser's history and the
+// and number /book kept first, the plan chosen, the confirmation once there is one, and the questions it asks
+// (docs/decisions/0395-the-questions-once-booked.md). The browser's history and the
 // forms' requests are the island's (./usePageFlow.ts); this says only where they lead. Like the try-on's
 // (../tryon/machine.ts), it is tested on its own (test/node/site/booking-flow.test.ts).
 
+import { NO_ANSWERS, type HairAnswers } from "@maneman/web-kit/hair-questions";
 import type { OpenWindows, PincodeAnswer } from "../../lib/api.ts";
-import type { Booking, Listing } from "./outcomes.ts";
+import { questionsOf, type Booking, type Listing } from "./outcomes.ts";
 import type { Step } from "./step.ts";
 import type { PersonFields } from "./person.ts";
 
@@ -24,7 +26,7 @@ export function bookStepAt(first: boolean, answer: PincodeAnswer | null, step: S
 }
 
 export interface Flow {
-  readonly view: "arrival" | "booked" | "listed";
+  readonly view: "arrival" | "booked" | "questions" | "listed";
   readonly step: Step;
   /** On /book, the name and number its first page kept, as it went on to the visit or the list. */
   readonly kept: PersonFields | null;
@@ -33,6 +35,12 @@ export interface Flow {
   /** Kept here rather than in the form, so the page's heading follows it and a changed pincode keeps it. */
   readonly plan: Plan;
   readonly booked: Booking | null;
+  /** The answers to the booking's questions so far, kept while the visitor goes back to the confirmation. */
+  readonly answers: HairAnswers;
+  /** They were sent, so the confirmation thanks them and asks no more. */
+  readonly answered: boolean;
+  /** They did not send, last they were tried: the confirmation and the questions both say so until they are sent again. */
+  readonly failed: boolean;
   readonly listed: Listing | null;
 }
 
@@ -41,6 +49,13 @@ export type FlowEvent =
   | { readonly type: "stepped"; readonly step: Step }
   | { readonly type: "planChosen"; readonly plan: Plan }
   | { readonly type: "booked"; readonly booking: Booking }
+  /** The booking's questions were opened, filled in, sent, or left for later. */
+  | { readonly type: "asked" }
+  | { readonly type: "answering"; readonly answers: HairAnswers }
+  | { readonly type: "sending" }
+  | { readonly type: "answered" }
+  | { readonly type: "notSent" }
+  | { readonly type: "questionsLeft" }
   | { readonly type: "listed"; readonly listing: Listing }
   /** Back or Forward landed on a step. */
   | { readonly type: "historyMoved"; readonly step: Step }
@@ -54,12 +69,23 @@ export const OPENED: Flow = {
   keptFor: null,
   plan: "consultation",
   booked: null,
+  answers: NO_ANSWERS,
+  answered: false,
+  failed: false,
   listed: null,
 };
 
 /** Whether the history's step is a confirmation this page still holds, which shows again; a reload holds none. */
 export function holdsConfirmation(state: Flow, step: Step): boolean {
+  if (step === "questions") return state.booked !== null;
   return step === "done" && (state.booked !== null || state.listed !== null);
+}
+
+/** What the history's step shows of a confirmation the page holds: its questions while they are to be answered. */
+function confirmationAt(state: Flow, step: Step): Flow["view"] {
+  if (state.booked === null) return "listed";
+  const asks = !state.answered && questionsOf(state.booked.result) !== null;
+  return step === "questions" && asks ? "questions" : "booked";
 }
 
 export function flow(state: Flow, event: FlowEvent): Flow {
@@ -76,12 +102,36 @@ export function flow(state: Flow, event: FlowEvent): Flow {
     case "planChosen":
       return { ...state, plan: event.plan };
     case "booked":
-      return { ...state, view: "booked", booked: event.booking, listed: null };
+      return {
+        ...state,
+        view: "booked",
+        booked: event.booking,
+        listed: null,
+        answers: NO_ANSWERS,
+        answered: false,
+        failed: false,
+      };
+    case "asked":
+      return { ...state, view: "questions" };
+    case "answering":
+      return { ...state, answers: event.answers };
+    case "sending":
+      return { ...state, failed: false };
+    case "notSent":
+      return { ...state, failed: true };
+    case "answered":
+      return { ...state, answered: true, view: state.view === "questions" ? "booked" : state.view };
+    case "questionsLeft":
+      return { ...state, view: "booked" };
     case "listed":
       return { ...state, view: "listed", listed: event.listing, booked: null };
     case "historyMoved":
-      if (holdsConfirmation(state, event.step)) return { ...state, view: state.booked === null ? "listed" : "booked" };
-      return { ...state, view: "arrival", step: event.step === "done" ? "form" : event.step };
+      if (holdsConfirmation(state, event.step)) return { ...state, view: confirmationAt(state, event.step) };
+      return {
+        ...state,
+        view: "arrival",
+        step: event.step === "done" || event.step === "questions" ? "form" : event.step,
+      };
     case "resumed":
       return { ...state, step: event.step, kept: event.person ?? state.kept };
   }

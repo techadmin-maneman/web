@@ -7160,6 +7160,198 @@
     "reviewed": true
   },
   {
+    "key": "site:referral/referral.questions.title",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "A few questions",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.row",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Answer a few questions",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.rowMeta",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "They help your technician prepare",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.stage",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Choose your stage",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.stages.III",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "A clear M",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.stages.IV",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Front and crown",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.stages.V",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "The bridge narrows",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.stages.VI",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "The bridge is gone",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.stages.VII",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "A rim only",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.notSure",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Not sure",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.remedies",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Remedies tried",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.remedyNames.none",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "None",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.remedyNames.minoxidil",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Minoxidil",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.remedyNames.finasteride",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Finasteride",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.remedyNames.transplant",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Transplant",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.remedyNames.other_systems",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Other hair patches",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.remedyNames.other",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Other",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.skin",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Skin conditions and allergies (optional)",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.send",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Send",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.sending",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Sending…",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.failed",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "That didn’t send. Try again.",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.missed.stage",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Choose one, or Not sure.",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.missed.remedies",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Choose any, or None.",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.thanks",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Thank you. Your technician will have your answers.",
+    "reviewed": false
+  },
+  {
     "key": "site:referral/referral.known.consultation_exists.label",
     "surface": "site",
     "group": "Invite page",
@@ -7630,6 +7822,14 @@
     "where": "visit_reminder_v1",
     "text": "Hi {{1}}, see you tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}. Need to move it? Open the Mane Man app.",
     "reviewed": true
+  },
+  {
+    "key": "message:visit_reminder_questions_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "visit_reminder_questions_v1",
+    "text": "Hi {{1}}, see you tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
+    "reviewed": false
   },
   {
     "key": "message:visit_moved_v1",
