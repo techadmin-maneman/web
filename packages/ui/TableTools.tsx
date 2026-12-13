@@ -11,7 +11,7 @@ import { TextButton } from "./TextLink.tsx";
 import { Field, Select } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import { SearchInput } from "./SearchInput.tsx";
-import { Toolbar } from "./Toolbar.tsx";
+import { ClearButton, Toolbar } from "./Toolbar.tsx";
 import { CellDetail, columnWidth, FIGURE, givesWay, NO_SUM, SortButton, SUM, Table } from "./Table.tsx";
 import { classes } from "./classes.ts";
 import type { ReactNode } from "react";
@@ -189,9 +189,7 @@ export function Narrowing<Row>({
         view.narrowed ? (
           <>
             {counted && copy.count(view.matching, view.total)}
-            <TextButton tone="muted" compact icon={ACTION_ICONS.x} onClick={view.clear}>
-              {copy.clear}
-            </TextButton>
+            <ClearButton onClear={view.clear} />
           </>
         ) : undefined
       }

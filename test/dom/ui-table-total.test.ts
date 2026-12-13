@@ -1,6 +1,6 @@
 // A long table's period and its total row (packages/ui/TableTools.tsx): the total is of every row that matches, those
 // past the page too, its name standing across the columns that add nothing up; a period keeps the rows whose day is in
-// it; Clear takes both off. Where the page asks the API for the period's rows, the bar counts none of them.
+// it; Clear takes both off, the keyboard kept by the table. Where the page asks the API for the period's rows, the bar counts none of them.
 
 import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -84,6 +84,7 @@ afterEach(() => {
 });
 
 const foot = () => [...page.querySelectorAll("tfoot :is(th, td)")].map((cell) => cell.textContent);
+const clear = () => [...page.querySelectorAll("button")].find((button) => button.textContent === "Clear");
 const choose = (label: string, day: string) => {
   const box = page.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
   if (box === null) throw new Error(`no box called ${label}`);
@@ -120,11 +121,32 @@ describe("a table's total row", () => {
   it("goes where nothing matches, and Clear brings every row back", () => {
     choose("From", "2027-01-01");
     expect(page.querySelector("tfoot")).toBeNull();
-    const clear = [...page.querySelectorAll("button")].find((button) => button.textContent === "Clear");
     act(() => {
-      clear?.click();
+      clear()?.click();
     });
     expect(foot()[2]).toBe("4123Refunded: 0");
+  });
+});
+
+// Clear goes with what it took off: from the keyboard, the focus went to the page's top with it.
+describe("Clear", () => {
+  it("leaves the keyboard on the row's first box", () => {
+    choose("From", "2026-12-02");
+    act(() => {
+      clear()?.focus();
+      clear()?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
+    });
+    expect(clear()).toBeUndefined();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("From");
+  });
+
+  it("moves nothing for a finger, which would open a phone's own keyboard", () => {
+    choose("From", "2026-12-02");
+    act(() => {
+      clear()?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    });
+    expect(clear()).toBeUndefined();
+    expect(document.activeElement).toBe(document.body);
   });
 });
 

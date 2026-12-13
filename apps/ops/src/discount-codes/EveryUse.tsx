@@ -14,13 +14,11 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { classes } from "@maneman/ui/classes";
 import { CellDetail, columnWidth, type ColumnWidth, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { PeriodRange } from "@maneman/ui/TableTools";
-import { TextButton } from "@maneman/ui/TextLink";
-import { Toolbar } from "@maneman/ui/Toolbar";
+import { ClearButton, Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { ANY_DAY, type Period } from "@maneman/ui/useTableView";
-import { tables } from "@maneman/ui/words";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DiscountCodeUses } from "../api.ts";
 import { clients } from "../content/clients.ts";
@@ -158,16 +156,11 @@ function Filters(props: {
       label={copy.narrow}
       end={
         Object.keys(setOf(asked)).length > 0 && (
-          <TextButton
-            tone="muted"
-            compact
-            icon={ACTION_ICONS.x}
-            onClick={() => {
+          <ClearButton
+            onClear={() => {
               onAsk(ANY);
             }}
-          >
-            {tables.clear}
-          </TextButton>
+          />
         )
       }
     >
