@@ -4,7 +4,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
-import { Field, Select, TextInput } from "@maneman/ui/Field";
+import { Field, Fieldset, Select, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { sizedName } from "@maneman/web-kit/figures";
@@ -258,6 +258,7 @@ export function DraftOrder({
   const consumable = (code: string) => orders.consumables.find((each) => each.code === code);
   const ready = lines.length > 0 && lines.every(isWhole);
   const draft = async () => {
+    setFailure(null);
     const body = {
       supplier_id: supplier.id,
       lines: lines.map((line) => ({ consumable_code: line.code, quantity: Number(line.quantity) })),
@@ -277,20 +278,22 @@ export function DraftOrder({
   };
   return (
     <div>
-      <SupplierPick
-        stocked={stocked}
-        supplierId={supplierId}
-        onPick={pick}
-        error={boxError(copy.errors, failure, "supplier_id")}
-      />
-      <LinesEditor supplier={supplier} lines={lines} consumable={consumable} onLines={setLines} />
-      <WhenAndNote
-        expected={expected}
-        note={note}
-        onExpected={setExpected}
-        onNote={setNote}
-        refused={(box) => boxError(copy.errors, failure, box)}
-      />
+      <Fieldset className={form.inDrawer} legend={copy.draft.title} legendLook="hidden" disabled={busy}>
+        <SupplierPick
+          stocked={stocked}
+          supplierId={supplierId}
+          onPick={pick}
+          error={boxError(copy.errors, failure, "supplier_id")}
+        />
+        <LinesEditor supplier={supplier} lines={lines} consumable={consumable} onLines={setLines} />
+        <WhenAndNote
+          expected={expected}
+          note={note}
+          onExpected={setExpected}
+          onNote={setNote}
+          refused={(box) => boxError(copy.errors, failure, box)}
+        />
+      </Fieldset>
       <OrderTotal supplier={supplier} lines={lines} />
       <FormActions>
         <Button

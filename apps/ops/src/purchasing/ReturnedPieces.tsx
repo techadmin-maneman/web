@@ -8,7 +8,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { Field, TextInput } from "@maneman/ui/Field";
+import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ACTIONS, CellDetail, columnWidth, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -51,20 +51,20 @@ function WriteOffForm({
   const [busy, once] = useOneAtATime();
   const writeOff = () =>
     once(async () => {
+      setFailure(null);
       const answer = await purchasingApi.writeOffReturned(piece.id, { reason: reason.trim(), photo_id: photoId ?? "" });
       if (answer.ok) onAnswer(answer, copy.returns.writtenOff);
       else setFailure({ code: answer.code, fields: answer.fields });
     });
   return (
     <>
-      <div className={form.fields}>
+      <Fieldset className={form.fields} legend={copy.returns.writeOff} legendLook="hidden" disabled={busy}>
         <Field label={copy.returns.why} className={classes(form.field, form.wide)}>
           {(control) => (
             <TextInput
               {...control}
               maxLength={200}
               value={reason}
-              disabled={busy}
               onChange={(event) => {
                 setReason(event.target.value);
               }}
@@ -72,7 +72,7 @@ function WriteOffForm({
           )}
         </Field>
         <StockPhoto label={copy.photo.writeOff} photoId={photoId} onPhoto={setPhotoId} />
-      </div>
+      </Fieldset>
       <FormActions>
         <Button
           icon={ACTION_ICONS.trash}

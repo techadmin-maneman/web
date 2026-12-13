@@ -20,9 +20,9 @@ export function StartCount({ countTasks, onStarted }: { countTasks: CountTasks; 
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
   const start = async () => {
+    setFailure(null);
     const answer = await countsApi.startCount({ place_id: place, consumable_code: item });
     if (answer.ok) {
-      setFailure(null);
       onStarted(answer.body.task.id);
     } else setFailure({ code: answer.code, fields: answer.fields });
   };
@@ -34,6 +34,7 @@ export function StartCount({ countTasks, onStarted }: { countTasks: CountTasks; 
             <Select
               {...control}
               value={place}
+              disabled={busy}
               onChange={(event) => {
                 setPlace(event.target.value);
               }}
@@ -52,6 +53,7 @@ export function StartCount({ countTasks, onStarted }: { countTasks: CountTasks; 
             <Select
               {...control}
               value={item}
+              disabled={busy}
               onChange={(event) => {
                 setItem(event.target.value);
               }}

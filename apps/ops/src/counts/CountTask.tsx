@@ -9,7 +9,7 @@ import type { Success } from "@maneman/web-kit/api";
 import { pluralOf } from "@maneman/web-kit/figures";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
-import { Field, TextInput } from "@maneman/ui/Field";
+import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { columnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -130,14 +130,15 @@ function ItemCount({ item, found, onFound }: { item: Item; found: Found; onFound
   );
 }
 
+interface StepProps {
+  readonly task: Task;
+  /** As it is sent: what an earlier try was refused for goes. */
+  readonly onSend: () => void;
+  readonly onAnswer: (answer: Answer, said: (waiting: number) => string) => void;
+}
+
 /** Each item's boxes, blind: the figure typed, never the ledger's. */
-function Counting({
-  task,
-  onAnswer,
-}: {
-  task: Task;
-  onAnswer: (answer: Answer, said: (waiting: number) => string) => void;
-}) {
+function Counting({ task, onSend, onAnswer }: StepProps) {
   const recount = task.task.state === "recount";
   const items = task.items.filter((item) => item.state === (recount ? "recount" : "to_count"));
   const [found, setFound] = useState<Readonly<Record<string, Found>>>({});
@@ -145,6 +146,7 @@ function Counting({
   const ready = items.every((item) => counted(item, foundOf(item)));
   const [busy, once] = useOneAtATime();
   const save = async () => {
+    onSend();
     const body = { lines: items.map((item) => lineOf(item, foundOf(item))) };
     const answer = recount
       ? await countsApi.askRecount(task.task.id, body)
@@ -155,16 +157,18 @@ function Counting({
   return (
     <div className={form.group}>
       <Note>{words.note}</Note>
-      {items.map((item) => (
-        <ItemCount
-          key={item.consumable_code}
-          item={item}
-          found={foundOf(item)}
-          onFound={(now) => {
-            setFound((was) => ({ ...was, [item.consumable_code]: now }));
-          }}
-        />
-      ))}
+      <Fieldset legend={task.task.place} legendLook="hidden" disabled={busy}>
+        {items.map((item) => (
+          <ItemCount
+            key={item.consumable_code}
+            item={item}
+            found={foundOf(item)}
+            onFound={(now) => {
+              setFound((was) => ({ ...was, [item.consumable_code]: now }));
+            }}
+          />
+        ))}
+      </Fieldset>
       <FormActions>
         <Button
           icon={ACTION_ICONS.check}
@@ -182,12 +186,13 @@ function Counting({
 }
 
 /** What the ledger held beside both counts, and the sign-off with why: for a manager. */
-function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, said: () => string) => void }) {
+function SignOff({ task, onSend, onAnswer }: StepProps) {
   const load = useCallback(() => countsApi.differences(task.task.id), [task.task.id]);
   const [loaded, retry] = useLoad(load);
   const [note, setNote] = useState("");
   const [busy, once] = useOneAtATime();
   const signOff = async () => {
+    onSend();
     const answer = await countsApi.signOff(task.task.id, note.trim());
     onAnswer(answer, () => copy.signedSaid);
   };
@@ -234,6 +239,7 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
             {...control}
             maxLength={200}
             value={note}
+            disabled={busy}
             onChange={(event) => {
               setNote(event.target.value);
             }}
@@ -256,22 +262,16 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
   );
 }
 
-function Step({
-  task,
-  onAnswer,
-}: {
-  task: Task;
-  onAnswer: (answer: Answer, said: (waiting: number) => string) => void;
-}) {
+function Step({ task, onSend, onAnswer }: StepProps) {
   const access = useAccess();
   const { state } = task.task;
   if (state === "done") return <Note>{copy.done}</Note>;
   if (state === "sign_off") {
     if (!access.mayCall("POST /api/count-tasks/{id}/sign-off")) return <Note>{copy.waiting}</Note>;
-    return <SignOff task={task} onAnswer={onAnswer} />;
+    return <SignOff task={task} onSend={onSend} onAnswer={onAnswer} />;
   }
   if (!access.mayCall("POST /api/count-tasks/{id}/counts")) return null;
-  return <Counting key={state} task={task} onAnswer={onAnswer} />;
+  return <Counting key={state} task={task} onSend={onSend} onAnswer={onAnswer} />;
 }
 
 /** What a task counts: its one item, or its class. */
@@ -301,7 +301,6 @@ export function CountTaskPanel({
     }
     setTask(answer.body);
     say(words(answer.body.items.filter((item) => item.state !== "settled").length));
-    setFailure(null);
     onChanged();
   };
   if (current === null) {
@@ -310,7 +309,13 @@ export function CountTaskPanel({
   return (
     <FormDrawer title={copy.heading(current.task.place, whatOf(current.task))} onClose={onClose}>
       <div id={panelId}>
-        <Step task={current} onAnswer={answered} />
+        <Step
+          task={current}
+          onSend={() => {
+            setFailure(null);
+          }}
+          onAnswer={answered}
+        />
         {current.items.map(
           (item) =>
             item.unknown_labels.length > 0 && (

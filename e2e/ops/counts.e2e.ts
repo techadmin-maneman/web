@@ -4,7 +4,8 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { gate } from "./book-visit-fixtures.ts";
 import { CLOSE, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { counts as copy } from "../../apps/ops/src/content/counts.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
@@ -82,6 +83,30 @@ test("opens a task and counts it blind", async ({ page }) => {
   expect((await request).postDataJSON()).toEqual({ lines: [{ consumable_code: "hs-1", counted: 2 }] });
   await expect(page.getByRole("status").filter({ hasText: copy.countSaid(0) })).toHaveText(copy.countSaid(0));
   expect(await axeViolations(page)).toEqual([]);
+});
+
+// A figure changed while its count was being saved would be lost with nothing said.
+test("holds its boxes, and its panel, while a count is saved, and says why one is refused", async ({ page }) => {
+  const released = gate();
+  await open(page, {
+    "GET /api/count-tasks/{id}": json({ task: KIT, items: [{ ...PIECE, state: "to_count" as const }] }),
+    "POST /api/count-tasks/{id}/counts": async (route) => {
+      await released.passed;
+      await fails(503, "unavailable")(route);
+    },
+  });
+  await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
+  const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
+  const box = panel.getByLabel(copy.counted(PIECE.name));
+  await box.fill("2");
+  await panel.getByRole("button", { name: copy.saveCount }).click();
+  await expect(box).toBeDisabled();
+  await expect(panel.getByRole("button", { name: CLOSE })).toHaveCount(0);
+  released.open();
+  await expect(panel.getByText(copy.errors.unknown, { exact: true })).toBeVisible();
+  await expect(box).toBeEnabled();
+  await expect(box).toHaveValue("2");
+  await expect(panel.getByRole("button", { name: CLOSE })).toBeVisible();
 });
 
 // A count that differs is counted again in the same panel: the recount waits for its own figure, and asks no reason;
