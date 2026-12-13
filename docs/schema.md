@@ -3083,7 +3083,7 @@ Indexes:
 
 Each payout Razorpay made to the bank, its fee, and its transfer and fee in Books (ADR 0261).
 
-Made by `0216_razorpay_settlements.sql`; changed by `0276_payout_fees.sql`.
+Made by `0216_razorpay_settlements.sql`; changed by `0275_payout_fees.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3655,7 +3655,7 @@ Indexes:
 
 Spend to win clients, by the day, for a city or national, by channel: typed on the console's Spend page, taken from an ad account's CSV, or a society activation's costs; one taken off kept, with who and when (ADR 0150, ADR 0288).
 
-Made by `0129_spend_entries.sql`; changed by `0227_attribution.sql`, `0278_spend_from_ad_accounts.sql`.
+Made by `0129_spend_entries.sql`; changed by `0227_attribution.sql`, `0277_spend_from_ad_accounts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

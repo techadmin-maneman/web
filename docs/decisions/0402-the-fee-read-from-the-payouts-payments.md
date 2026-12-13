@@ -21,7 +21,7 @@ never claimed. The figures are in its report of the payments in each day's payou
    the amount paid to the bank. A report Razorpay is still writing is read again the next hour.
 3. **A fee the report has not given in 48 hourly readings is asked for no more**, so no payout takes a place in the run
    for good. Finance are then told to record it in Books by hand, and why it was not read (`payout_fee:<payout>`).
-4. **`razorpay_settlements.fee_read_at`** (migration 0276) marks a payout as read, one whose fee is truly nothing
+4. **`razorpay_settlements.fee_read_at`** (migration 0275) marks a payout as read, one whose fee is truly nothing
    included, and `fee_tries` counts the readings that gave none. Payouts kept before it are read by the same catch-up, so none is corrected by hand.
 
 ## Consequences
