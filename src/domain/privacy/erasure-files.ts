@@ -5,6 +5,7 @@
 import type { Logger } from "../../log.ts";
 import { deleteArchivedChats } from "../care/chat-archive.ts";
 import { deleteCounted, deleteUnder } from "../platform/storage-meter.ts";
+import { recordsOf } from "../../lib/second-numbers.ts";
 import { copyKey, keptLookKey } from "../try-on/kept-try-ons.ts";
 import { documentsOf } from "../clients/client-documents.ts";
 import { reportPhotosOf } from "../care/report-photos.ts";
@@ -25,19 +26,21 @@ export type ErasureEnv = Pick<Env, "DB" | "UPLOADS" | "RESULTS" | "CLIENT_PHOTOS
  * leaves the rest for the next.
  */
 export async function deleteErasedFiles(env: ErasureEnv, personId: string, now: Date): Promise<void> {
+  // Invoices, report photographs and cards are kept under the record they were made for, one merged into theirs too.
+  const records = await recordsOf(env.DB, personId);
   await deleteTryOnFiles(env, personId, now);
   await deleteVisitPhotos(env, personId);
   // Books keeps its own for the tax record.
-  await deleteUnder(env.DB, env.CLIENT_PHOTOS, [documentsOf(personId)]);
+  await deleteUnder(env.DB, env.CLIENT_PHOTOS, records.map(documentsOf));
   // The photographs sent with their reports (docs/decisions/0259-the-issue-log.md), then the rows that named them.
-  await deleteUnder(env.DB, env.CLIENT_PHOTOS, [reportPhotosOf(personId)]);
+  await deleteUnder(env.DB, env.CLIENT_PHOTOS, records.map(reportPhotosOf));
   await env.DB.prepare(
     "DELETE FROM client_report_photos WHERE report_id IN (SELECT id FROM client_reports WHERE person_id = ?1)",
   )
     .bind(personId)
     .run();
   await deleteArchivedChats(env.DB, env.BACKUPS, personId);
-  await deleteReferralCard(env, personId);
+  await deleteReferralCards(env, records);
   await env.DB.prepare("UPDATE people SET files_erased_at = ?2 WHERE id = ?1").bind(personId, now.toISOString()).run();
 }
 
@@ -110,15 +113,22 @@ async function deleteVisitPhotos(env: ErasureEnv, personId: string): Promise<voi
   ]);
 }
 
-async function deleteReferralCard(env: ErasureEnv, personId: string): Promise<void> {
-  const card = await env.DB.prepare(
-    "SELECT code, card_key FROM referral_codes WHERE person_id = ?1 AND card_key IS NOT NULL",
+async function deleteReferralCards(env: ErasureEnv, records: readonly string[]): Promise<void> {
+  const { results: cards } = await env.DB.prepare(
+    `SELECT code, card_key FROM referral_codes
+     WHERE person_id IN (SELECT value FROM json_each(?1)) AND card_key IS NOT NULL`,
   )
-    .bind(personId)
-    .first<{ code: string; card_key: string }>();
-  if (card === null) return;
-  await deleteCounted(env.DB, env.REFERRAL_CARDS, [card.card_key]);
-  await env.DB.prepare("UPDATE referral_codes SET card_key = NULL WHERE code = ?1").bind(card.code).run();
+    .bind(JSON.stringify(records))
+    .all<{ code: string; card_key: string }>();
+  if (cards.length === 0) return;
+  await deleteCounted(
+    env.DB,
+    env.REFERRAL_CARDS,
+    cards.map((card) => card.card_key),
+  );
+  await env.DB.prepare("UPDATE referral_codes SET card_key = NULL WHERE code IN (SELECT value FROM json_each(?1))")
+    .bind(JSON.stringify(cards.map((card) => card.code)))
+    .run();
 }
 
 async function deleteKeys(bucket: R2Bucket, keys: readonly string[]): Promise<void> {

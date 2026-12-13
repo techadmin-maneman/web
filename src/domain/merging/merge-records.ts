@@ -72,8 +72,17 @@ const ONE_OF_EACH: Readonly<Record<string, readonly string[]>> = {
   waitlist_entries: ["pincode"],
 };
 
-/** What moves in a way of its own: credits, the look kept in the app, what PostHog was told, open asks and codes. */
-function ownWays(db: D1Database, { kept, merged }: Pair, at: string): D1PreparedStatement[] {
+/** What stays with the record let go, and why. Their clashes and those who read them are in ADR 0397. */
+export const STAYS: Readonly<Record<string, string>> = {
+  audience_members: "Google and Meta are told to take the record let go off, by the hash they were given.",
+  erasure_follow_ups: "Only an erased client has one, and an erased record is merged into none.",
+  number_change_requests: "Which number the record had, and when, as the issue log reads an old chat.",
+  otp_challenges: "Codes sent to a number, all void.",
+  usage_keys: "PostHog is told to forget the record let go by its own key.",
+};
+
+/** What moves in a way of its own: credits, the look kept in the app, what they asked to be made. */
+function ownWays(db: D1Database, { kept, merged }: Pair): D1PreparedStatement[] {
   const ofPair = (sql: string) => db.prepare(sql).bind(merged, kept);
   return [
     // A grant both hold from one source, an invite between the two, is given once: the other stays behind, with what
@@ -95,7 +104,14 @@ function ownWays(db: D1Database, { kept, merged }: Pair, at: string): D1Prepared
             AND own.kind = made_to_order_asks.kind AND own.tier = made_to_order_asks.tier)`,
     ),
     ofPair("UPDATE made_to_order_asks SET person_id = ?2 WHERE person_id = ?1"),
-    // Codes sent and changes of number asked for on the record let go no longer stand.
+  ];
+}
+
+/** What ends with the record let go: its sessions, its codes, its changes of number, and PostHog's word on it. */
+function endStatements(db: D1Database, { merged }: Pair, now: Date): D1PreparedStatement[] {
+  const at = now.toISOString();
+  return [
+    revokeOthersStatement(db, { kind: "client", id: merged }, null, now),
     db
       .prepare("UPDATE otp_challenges SET voided_at = ?2, code_hash = NULL WHERE person_id = ?1 AND voided_at IS NULL")
       .bind(merged, at),
@@ -184,10 +200,11 @@ function peopleStatements(db: D1Database, { kept, merged }: Pair, at: string): D
   ];
 }
 
-/** The rows that pass to the kept record: as they are, or where it has none of the same. */
-export function rowStatements(db: D1Database, { kept, merged }: Pair): D1PreparedStatement[] {
-  const ofPair = (sql: string) => db.prepare(sql).bind(merged, kept);
+/** The rows that pass to the kept record: in a way of their own, as they are, or where it has none of the same. */
+export function moveStatements(db: D1Database, pair: Pair): D1PreparedStatement[] {
+  const ofPair = (sql: string) => db.prepare(sql).bind(pair.merged, pair.kept);
   return [
+    ...ownWays(db, pair),
     ...ONE_EACH.flatMap((table) => [
       ofPair(`DELETE FROM ${table} WHERE person_id = ?1 AND EXISTS (SELECT 1 FROM ${table} WHERE person_id = ?2)`),
       ofPair(`UPDATE ${table} SET person_id = ?2 WHERE person_id = ?1`),
@@ -212,10 +229,9 @@ export function mergeStatements(db: D1Database, pair: Pair, now: Date): D1Prepar
     // First: what is written once lets its client change only to the record theirs was merged into (migration 0275).
     ofPair("UPDATE people SET merged_into = ?2 WHERE id = ?1"),
     ofPair("UPDATE people SET merged_into = ?2 WHERE merged_into = ?1"),
-    revokeOthersStatement(db, { kind: "client", id: merged }, null, now),
+    ...endStatements(db, pair, now),
     ...inviteStatements(db, pair),
-    ...ownWays(db, pair, at),
-    ...rowStatements(db, pair),
+    ...moveStatements(db, pair),
     chatStatement(db, pair),
     ...measuredStatements(db, pair, at),
     ...peopleStatements(db, pair, at),

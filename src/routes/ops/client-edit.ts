@@ -1,0 +1,140 @@
+// "Edit client" on a client's page (docs/decisions/0397-merging-two-clients.md): their name corrected, and another
+// record of theirs merged into this one, seen before it is done. Care managers and admins alone.
+
+import { z } from "@hono/zod-openapi";
+import { isMerged, mergeClients, recordsToMerge } from "../../domain/merging/merge.ts";
+import { renameClient } from "../../domain/clients/client-names.ts";
+import { revokeCard } from "../../domain/referrals/referral-cards.ts";
+import { actorOf } from "../../http/audit.ts";
+import { queueContactSync } from "../../http/contact-sync.ts";
+import type { App } from "../../http/context.ts";
+import { errorResponse, refuse } from "../../http/errors.ts";
+import { json, PersonNameSchema } from "../../http/openapi.ts";
+import { opsRoute } from "../../http/session-routes.ts";
+import { clientInReach } from "../../http/staff-access.ts";
+import { clientId } from "../schemas/clients.ts";
+
+const nameRoute = opsRoute({
+  method: "post",
+  path: "/api/clients/{id}/name",
+  summary: "Correct a client's name, in the CRM and in Books too",
+  request: {
+    params: clientId,
+    body: { required: true, ...json(z.object({ name: PersonNameSchema }).strict().openapi("ClientName")) },
+  },
+  responses: {
+    200: { description: "Their name now", ...json(z.object({ name: z.string() }).strict()) },
+    400: errorResponse("invalid_request: not a name"),
+    404: errorResponse("not_found: no such client within the caller's cities, or they were erased"),
+  },
+});
+
+const FIGURES = {
+  name: z.string().openapi({ description: "Empty for someone who gave none." }),
+  mobile: z.string().openapi({ description: "The number they sign in with, E.164." }),
+  second_numbers: z.array(z.string()).openapi({ description: "Their other numbers, E.164." }),
+  visits: z.number().int().nonnegative().openapi({ description: "Those to come and those done." }),
+  paid: z.number().int().openapi({ description: "In paise, less what was refunded." }),
+};
+
+const MergeRecordSchema = z
+  .object({
+    id: z.uuid(),
+    ...FIGURES,
+    client_since: z.union([z.iso.datetime(), z.null()]).openapi({ description: "When they first booked." }),
+    lead_since: z.union([z.iso.datetime(), z.null()]).openapi({ description: "Null for a client." }),
+    messages: z.number().int().nonnegative(),
+    after: z
+      .object(FIGURES)
+      .strict()
+      .openapi({ description: "The client once merged, where this record is the one kept." }),
+  })
+  .strict()
+  .openapi("RecordToMerge");
+
+const twoRecords = z.object({ id: z.uuid(), other: z.uuid() });
+
+const previewRoute = opsRoute({
+  method: "get",
+  path: "/api/clients/{id}/merge/{other}",
+  summary: "Two records of one client before they are merged: what each holds, and the client whichever is kept",
+  request: { params: twoRecords },
+  responses: {
+    200: {
+      description: "This record, then the other",
+      ...json(z.object({ records: z.array(MergeRecordSchema) }).strict()),
+    },
+    404: errorResponse("not_found: either is nobody within the caller's cities, erased or merged, or both are one"),
+  },
+});
+
+const mergeRoute = opsRoute({
+  method: "post",
+  path: "/api/clients/{id}/merge",
+  summary: "Merge another record of a client's into this one, for good. Invoices already issued are unchanged",
+  request: {
+    params: clientId,
+    body: { required: true, ...json(z.object({ other: z.uuid() }).strict().openapi("ClientMerge")) },
+  },
+  responses: {
+    200: {
+      description: "Merged, now or by an earlier try of the same: the client's record",
+      ...json(z.object({ id: z.uuid() }).strict()),
+    },
+    404: errorResponse("not_found: either is nobody within the caller's cities, erased or merged into another"),
+  },
+});
+
+export function registerOpsClientEdit(app: App): void {
+  app.openapi(nameRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
+    const { name } = c.req.valid("json");
+    const change = { actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now(), personId: id, name };
+    if (!(await renameClient(c.env.DB, change))) return refuse(c, "not_found");
+    await queueContactSync(c, id);
+    return c.json({ name }, 200);
+  });
+
+  app.openapi(previewRoute, async (c) => {
+    const { id, other } = c.req.valid("param");
+    if ((await clientInReach(c, id)) === null || (await clientInReach(c, other)) === null)
+      return refuse(c, "not_found");
+    const records = await recordsToMerge(c.env.DB, [id, other]);
+    if (records === null) return refuse(c, "not_found");
+    const figures = (held: (typeof records)[number]["after"]) => ({
+      name: held.name,
+      mobile: held.mobile,
+      second_numbers: [...held.secondNumbers],
+      visits: held.visits,
+      paid: held.paid,
+    });
+    return c.json(
+      {
+        records: records.map((record) => ({
+          id: record.id,
+          ...figures(record),
+          client_since: record.clientSince,
+          lead_since: record.leadSince,
+          messages: record.messages,
+          after: figures(record.after),
+        })),
+      },
+      200,
+    );
+  });
+
+  app.openapi(mergeRoute, async (c) => {
+    const db = c.env.DB;
+    const pair = { kept: c.req.valid("param").id, merged: c.req.valid("json").other };
+    if ((await clientInReach(c, pair.kept)) === null) return refuse(c, "not_found");
+    const again = await isMerged(db, pair);
+    if (!again && (await clientInReach(c, pair.merged)) === null) return refuse(c, "not_found");
+    const now = c.var.deps.now();
+    const outcome = await mergeClients(db, { ...pair, actor: actorOf(c), requestId: c.var.requestId, now });
+    if (outcome === "gone") return refuse(c, "not_found");
+    await revokeCard(db, c.env.REFERRAL_CARDS, pair.merged, now);
+    await queueContactSync(c, pair.kept);
+    return c.json({ id: pair.kept }, 200);
+  });
+}

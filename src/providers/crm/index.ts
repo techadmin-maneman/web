@@ -80,10 +80,11 @@ export interface CrmProvider {
   /** Creates the person's CRM record, or updates it and adds a note. */
   syncLead(lead: CrmLead, knownCrmLeadId: string | null): Promise<CrmSyncResult>;
   /**
-   * Blanks an erased person's record: name, number and e-mail, and the consent
-   * to contact them. `found` is false when the CRM never had them.
+   * Blanks the record of a person erased, or merged into another record of
+   * theirs: name, number and e-mail, and the consent to contact them, with a
+   * note that says which. `found` is false when the CRM never had them.
    */
-  erasePerson(personId: string, knownCrmLeadId: string | null): Promise<{ found: boolean }>;
+  erasePerson(personId: string, knownCrmLeadId: string | null, why?: "erased" | "merged"): Promise<{ found: boolean }>;
   /**
    * Blanks an erased client's Contact, the one Books' CRM integration made of their Books customer, and deletes it.
    * `found` is false when the CRM no longer has it.

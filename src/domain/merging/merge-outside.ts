@@ -83,3 +83,30 @@ function customerStatements(
       .bind(merged, kept, customer, contact),
   ];
 }
+
+/**
+ * A lead the CRM wrote for a record while it was being merged, passed on to the kept client where they have none, or
+ * have this very one, and written again with them as they are. Whether it is theirs: if not, it is to be blanked.
+ */
+export async function passLeadOn(
+  db: D1Database,
+  written: { readonly merged: string; readonly lead: string; readonly now: Date },
+): Promise<boolean> {
+  const { merged, lead, now } = written;
+  const kept = await db
+    .prepare(
+      `SELECT k.id FROM people m JOIN people k ON k.id = m.merged_into
+       WHERE m.id = ?1 AND k.erased_at IS NULL AND (k.zoho_lead_id IS NULL OR k.zoho_lead_id = ?2)`,
+    )
+    .bind(merged, lead)
+    .first<string>("id");
+  if (kept === null) return false;
+  await db.batch([
+    db
+      .prepare("UPDATE people SET zoho_lead_id = NULL, crm_erased_at = COALESCE(crm_erased_at, ?2) WHERE id = ?1")
+      .bind(merged, now.toISOString()),
+    db.prepare("UPDATE people SET zoho_lead_id = ?2 WHERE id = ?1 AND zoho_lead_id IS NULL").bind(kept, lead),
+    oweContactUpdate(db, { personId: kept, inviteAttached: false, now }),
+  ]);
+  return true;
+}

@@ -6,6 +6,7 @@
 // in India.
 
 import { leadGroupNameSql } from "../../policy/lead-groups.ts";
+import { numbersOfSql, recordsOfSql } from "../../lib/second-numbers.ts";
 import { archivedMessages } from "../care/chat-archive.ts";
 import { exportedProfiles } from "../clients/hair-profiles.ts";
 import { allViews } from "../field/photo-views.ts";
@@ -15,11 +16,17 @@ const HAIR_SYSTEM = (row: string) =>
   `SELECT s.name FROM services s WHERE s.kind = ${row}.type AND s.tier = ${row}.tier
      AND ${row}.type IN ('first_fit', 'replacement')`;
 
+/** Their own record and each merged into it, which keeps what only it did (docs/decisions/0397-merging-two-clients.md). */
+const THEIR_RECORDS = recordsOfSql("?1");
+
 /** Each part of the export one query reads, by its key in the file. */
 export const EXPORT_QUERIES = {
   person: `SELECT name, mobile_e164 AS mobile, email, contactable, pincode, created_at,
     (SELECT s.name FROM services s WHERE s.kind = 'first_fit' AND s.tier = people.package) AS package_name
     FROM people WHERE id = ?1`,
+  // The numbers they write and call from beside the one they sign in with.
+  second_numbers: `SELECT mobile_e164 AS mobile, added_at FROM second_numbers WHERE person_id = ?1
+    ORDER BY added_at, mobile_e164`,
   // Whether they gave it to us on the phone, never which member of staff took it down.
   addresses: `SELECT flat, floor, tower, building, line1, line2, landmark, locality, city, pincode, access_notes, lat, lng,
       given_to_staff IS NOT NULL AS given_on_the_phone, created_at, replaced_at
@@ -27,7 +34,8 @@ export const EXPORT_QUERIES = {
   consents: `SELECT purpose, granted, notice_version, source, created_at FROM consents WHERE person_id = ?1
     ORDER BY created_at, rowid`,
   usage_choices: `SELECT measured, source, created_at FROM usage_choices WHERE person_id = ?1 ORDER BY created_at, rowid`,
-  usage_keys: `SELECT usage_key, created_at, forgotten_at FROM usage_keys WHERE person_id = ?1`,
+  usage_keys: `SELECT usage_key, created_at, forgotten_at FROM usage_keys WHERE person_id IN ${THEIR_RECORDS}
+    ORDER BY created_at`,
   usage_cohort_members: `SELECT c.name, m.joined_at, m.left_at FROM usage_cohort_members m
     JOIN usage_cohorts c ON c.posthog_id = m.cohort_id WHERE m.person_id = ?1 ORDER BY m.joined_at`,
   // Sent only once its message left: one stopped on its way was written, never sent.
@@ -61,15 +69,16 @@ export const EXPORT_QUERIES = {
   // Who entered a code is a role, never which member of staff.
   discount_codes: `SELECT c.code, u.amount_off, u.given_by, u.created_at, u.removed_at, u.removed_by
     FROM discount_code_uses u JOIN discount_codes c ON c.id = u.code_id WHERE u.person_id = ?1 ORDER BY u.created_at`,
-  credits: "SELECT kind, visits, expires_at, created_at FROM credit_ledger WHERE person_id = ?1 ORDER BY created_at",
+  credits: `SELECT kind, visits, expires_at, created_at FROM credit_ledger WHERE person_id IN ${THEIR_RECORDS}
+    ORDER BY created_at`,
   // Their chats with the Care team, when each thread began, ended and last moved, and when our replies reached them and
-  // were read; never staff's notes. A thread from their number not yet linked to them, begun before they were a client,
-  // is theirs too.
+  // were read; never staff's notes. A thread from a number of theirs not yet linked to them, begun before they were a
+  // client, is theirs too.
   chats: `SELECT c.created_at AS thread, c.last_message_at, c.closed_at, c.close_reason, m.direction, m.text, m.sent_at,
       m.delivered_at, m.read_at
     FROM conversations c LEFT JOIN chat_messages m ON m.conversation_id = c.id AND m.direction <> 'note'
     WHERE (c.person_id = ?1
-      OR (c.person_id IS NULL AND c.mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?1)))
+      OR (c.person_id IS NULL AND c.mobile_e164 IN ${numbersOfSql("?1")}))
       -- One kept for our automatic messages alone, which are under messages, has nothing of its own.
       AND (m.id IS NOT NULL OR c.last_inbound_at IS NOT NULL OR c.archive_key IS NOT NULL)
     ORDER BY m.sent_at`,
@@ -112,11 +121,12 @@ export const EXPORT_QUERIES = {
   referral: "SELECT code, card_state, opens, created_at FROM referral_codes WHERE person_id = ?1",
   referred_by: `SELECT code, via, first_touch_at, pincode, friend_first_name, told_notice, grant_state, friend_visits,
       credit_valid_days, created_at
-    FROM referral_attributions WHERE referred_person_id = ?1`,
+    FROM referral_attributions WHERE referred_person_id IN ${THEIR_RECORDS} ORDER BY created_at`,
   // The partner by name; what the partner earns is between us and them.
   recommended_by: `SELECT c.name AS partner, r.via, r.first_touch_at, r.pincode, r.grant_state, r.friend_visits,
       r.valid_days, r.granted_at, r.clawed_back_at, r.created_at
-    FROM channel_attributions r JOIN referral_channels c ON c.id = r.channel_id WHERE r.referred_person_id = ?1`,
+    FROM channel_attributions r JOIN referral_channels c ON c.id = r.channel_id
+    WHERE r.referred_person_id IN ${THEIR_RECORDS} ORDER BY r.created_at`,
   consultation_requests: `SELECT pincode, requested_date, requested_window, one_visit, referral_code, discount_code,
       booked, created_at
     FROM consultation_requests WHERE person_id = ?1 ORDER BY created_at`,
@@ -142,7 +152,8 @@ export const EXPORT_QUERIES = {
   retargeting: `SELECT signal, occurred_at, meta_state, meta_sent_at, ga4_state, ga4_sent_at, created_at
     FROM retarget_signals WHERE person_id = ?1 ORDER BY occurred_at`,
   // The lists of our clients Google and Meta keep for us (docs/decisions/0355-converted-clients-audiences.md).
-  audiences: `SELECT platform, state, added_at, removed_at, created_at FROM audience_members WHERE person_id = ?1
+  audiences: `SELECT platform, state, added_at, removed_at, created_at FROM audience_members
+    WHERE person_id IN ${THEIR_RECORDS}
     ORDER BY platform`,
   browsers: "SELECT ref, created_at, seen_at, declined_at FROM visitors WHERE person_id = ?1 ORDER BY created_at",
   try_ons: `SELECT stage, preset, hair_color, state, photo_consent_version, photo_consent_at, kept_at, upload_deleted_at,
@@ -155,11 +166,11 @@ export const EXPORT_QUERIES = {
     "SELECT text, state, response, resolved_at, created_at FROM grievances WHERE person_id = ?1 ORDER BY created_at",
   number_changes: `SELECT new_mobile_e164, replaced_mobile_e164, state, old_verified_at, new_verified_at, decided_at, reason,
       created_at
-    FROM number_change_requests WHERE person_id = ?1 ORDER BY created_at`,
+    FROM number_change_requests WHERE person_id IN ${THEIR_RECORDS} ORDER BY created_at`,
   deletion_requests: `SELECT state, decided_at, reason, created_at FROM deletion_requests WHERE person_id = ?1
     ORDER BY created_at`,
   sessions: `SELECT device_label, created_at, last_seen_at, expires_at, revoked_at FROM sessions
-    WHERE subject_kind = 'client' AND subject_id = ?1 ORDER BY created_at`,
+    WHERE subject_kind = 'client' AND subject_id IN ${THEIR_RECORDS} ORDER BY created_at`,
 } as const;
 
 type ExportQuery = keyof typeof EXPORT_QUERIES;

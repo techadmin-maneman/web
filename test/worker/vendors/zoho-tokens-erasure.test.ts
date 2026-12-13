@@ -130,7 +130,7 @@ describe("Zoho: a person's changed name, number, address or invite", () => {
       "PUT /crm/v8/Leads/zoho-9",
     ]);
     expect(bodyOf(calls[1])).toEqual({
-      data: [{ Last_Name: "Arjun Mehta", Mobile: "+919810000003", City: "Gurgaon" }],
+      data: [{ D1_Person_ID: "person-1", Last_Name: "Arjun Mehta", Mobile: "+919810000003", City: "Gurgaon" }],
       trigger: [],
     });
   });
@@ -166,12 +166,14 @@ describe("Zoho: a person's changed name, number, address or invite", () => {
   it("writes the invite's code once the org has the referral fields, and nothing of it before", () => {
     const invited = { ...CONTACT, inviteCode: "VSAB23" };
     expect(contactRecordFor(invited, { referral: true })).toEqual({
+      D1_Person_ID: "person-1",
       Last_Name: "Arjun Mehta",
       Mobile: "+919810000003",
       City: "Gurgaon",
       Referral_Code: "VSAB23",
     });
     expect(contactRecordFor(invited, { referral: false })).toEqual({
+      D1_Person_ID: "person-1",
       Last_Name: "Arjun Mehta",
       Mobile: "+919810000003",
       City: "Gurgaon",
@@ -180,6 +182,7 @@ describe("Zoho: a person's changed name, number, address or invite", () => {
 
   it("leaves out the city of someone who gave none, and the name of someone with none, who is named by their number", () => {
     expect(contactRecordFor({ ...CONTACT, name: null, city: null }, { referral: true })).toEqual({
+      D1_Person_ID: "person-1",
       Mobile: "+919810000003",
     });
   });
@@ -188,6 +191,7 @@ describe("Zoho: a person's changed name, number, address or invite", () => {
   it("writes the last chat's date and what it was about once the org has the fields, and nothing of it before", () => {
     const talked = { ...CONTACT, lastContact: { date: "2026-10-12", reason: "Fit problem" } };
     expect(contactRecordFor(talked, { referral: true, contact: true })).toEqual({
+      D1_Person_ID: "person-1",
       Last_Name: "Arjun Mehta",
       Mobile: "+919810000003",
       City: "Gurgaon",
@@ -195,6 +199,7 @@ describe("Zoho: a person's changed name, number, address or invite", () => {
       Last_Contact_Reason: "Fit problem",
     });
     expect(contactRecordFor(talked, { referral: true })).toEqual({
+      D1_Person_ID: "person-1",
       Last_Name: "Arjun Mehta",
       Mobile: "+919810000003",
       City: "Gurgaon",
@@ -219,6 +224,18 @@ describe("Zoho: erasing a person", () => {
     });
     expect(bodyOf(calls[2]).data).toEqual([
       { Note_Title: "Personal data erased", Note_Content: "Erased at the person's request." },
+    ]);
+  });
+
+  it("says a record merged into the client's other one was merged, not erased", async () => {
+    const { crm, calls } = zoho({ [TOKEN_URL]: () => tokenIssued(), [LEADS_URL]: () => updated("zoho-9") });
+    expect(await crm.erasePerson("person-1", "zoho-9", "merged")).toEqual({ found: true });
+    expect(bodyOf(calls[1])).toEqual({
+      data: [{ Last_Name: "Merged", Mobile: null, Email: null, Contact_Consent: false, Description: null }],
+      trigger: [],
+    });
+    expect(bodyOf(calls[2]).data).toEqual([
+      { Note_Title: "Merged", Note_Content: "This client had two records. Their other one holds everything now." },
     ]);
   });
 

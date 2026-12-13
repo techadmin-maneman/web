@@ -16,7 +16,7 @@ import { toE164 } from "../../lib/mobile.ts";
 import type { RazorpayPayment, RazorpayRefund } from "../../providers/payments/razorpay.ts";
 import { confirmPaidHold } from "../booking/bookings.ts";
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
-import { personOfNumber } from "../../lib/second-numbers.ts";
+import { personOfNumber, standingRecord } from "../../lib/second-numbers.ts";
 
 type PaymentStatus = "authorized" | "captured" | "failed" | "refunded" | "partially_refunded";
 
@@ -361,11 +361,8 @@ export async function otherCaptureOf(db: D1Database, payment: RazorpayPayment): 
 /** Our person: named in our order's notes, or whom that record has since been merged into; else found by the mobile number paid with. Never made up. */
 async function personOf(db: D1Database, notedId: unknown, contact: string | null): Promise<string | null> {
   if (typeof notedId === "string") {
-    const noted = await db
-      .prepare("SELECT COALESCE(merged_into, id) AS id FROM people WHERE id = ?1")
-      .bind(notedId)
-      .first<{ id: string }>();
-    if (noted !== null) return noted.id;
+    const noted = await standingRecord(db, notedId);
+    if (noted !== null) return noted;
   }
   const mobile = contact === null ? null : toE164(contact);
   return mobile === null ? null : personOfNumber(db, mobile);

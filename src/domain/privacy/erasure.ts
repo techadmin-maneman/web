@@ -39,7 +39,7 @@ import { paidNotBooked } from "../booking/hold-stages.ts";
 import { personalDataStatements } from "./erasure-statements.ts";
 import { deleteErasedFiles, type ErasureEnv } from "./erasure-files.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
-import { personOfNumber } from "../../lib/second-numbers.ts";
+import { personOfNumber, recordsOfSql } from "../../lib/second-numbers.ts";
 
 export interface ErasureSummary {
   readonly personId: string;
@@ -259,7 +259,7 @@ export async function erasePerson({
     db
       .prepare(
         `UPDATE outbound_messages SET text = NULL, buttons = NULL WHERE text IS NOT NULL AND (person_id = ?1
-           OR subject_id IN (SELECT id FROM referral_attributions WHERE referred_person_id = ?1))`,
+           OR subject_id IN (SELECT id FROM referral_attributions WHERE referred_person_id IN ${recordsOfSql("?1")}))`,
       )
       .bind(personId),
     ...letGoOfBookings(db, personId, at),

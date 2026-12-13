@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
-import { CLIENTS_FOUND } from "../../../src/routes/ops/clients.ts";
+import { CLIENTS_FOUND } from "../../../src/domain/clients/find-clients.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { PERSON, OTHER, MOBILE, person, record, upcomingVisit } from "./ops-clients-fixtures.ts";
 

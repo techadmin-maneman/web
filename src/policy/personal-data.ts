@@ -70,13 +70,19 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "name_unproved",
       "not_client_at",
       "not_client_by",
+      "merged_into",
     ],
     whyLeftOut:
-      "Our keys to the client's record here and in the CRM and Books, how an erasure of it is going, and when they first had a visit or a payment, which decides how long the record is kept, whether staging made it for a test, the code of the package they are on, whose name the export gives, whether they gave their name with their number proved, and whether staff marked them no client to be, and who.",
+      "Our keys to the client's record here and in the CRM and Books, how an erasure of it is going, and when they first had a visit or a payment, which decides how long the record is kept, whether staging made it for a test, the code of the package they are on, whose name the export gives, whether they gave their name with their number proved, whether staff marked them no client to be, and who, and which record of theirs this one was merged into.",
     erasure: {
       blanks: ["name", "email", "mobile_e164", "contactable", "pincode"],
       why: "The name, e-mail, number and pincode go. The row stays, marked erased, for the records that point at it.",
     },
+  },
+  second_numbers: {
+    leftOut: ["person_id"],
+    whyLeftOut: OUR_KEYS,
+    erasure: { deletes: true, why: "Deleted, so each is free for whoever has it next." },
   },
   addresses: {
     leftOut: ["id", "person_id", "geocoded_at", "place_id", "geocode_source", "given_to_staff", "pin_approximate"],
@@ -493,6 +499,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "books_checked_at",
       "books_applied_at",
       "books_kept_invoice_id",
+      "books_customer_id",
     ],
     whyLeftOut:
       "Our, Razorpay's and Books' keys, the currency (always rupees), and a one-way hash of the UPI ID, which reads as nothing.",

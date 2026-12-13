@@ -20,6 +20,7 @@ import type { Logger } from "../log.ts";
 import type { Plan } from "../policy/one-visit.ts";
 import type { CrmLead, LeadSource } from "../providers/crm/index.ts";
 import { CRM_ORG_HAS_CARE_FIELDS } from "../config/crm.ts";
+import { passLeadOn } from "../domain/merging/merge-outside.ts";
 import { resolveAlertStatement } from "../domain/platform/alerts.ts";
 import { leadNotice } from "../domain/leads/lead-notice.ts";
 import { crmErasureKey, crmLeadKey } from "../policy/alerts.ts";
@@ -188,7 +189,8 @@ export async function syncLead(
     });
     const erasedAt = (person?.results[0] as { erased_at: string | null } | undefined)?.erased_at ?? null;
     if (erasedAt !== null) {
-      await eraseAgain({ db, deps, log, personId: row.person_id, crmLeadId: result.crmLeadId });
+      const passedOn = await passLeadOn(db, { merged: row.person_id, lead: result.crmLeadId, now });
+      if (!passedOn) await eraseAgain({ db, deps, log, personId: row.person_id, crmLeadId: result.crmLeadId });
       return { retrySoon: false };
     }
     await deps.notifyLead(leadNotice(row));
@@ -319,9 +321,9 @@ export async function eraseInCrm(
   personId: string,
 ): Promise<{ retrySoon: boolean }> {
   const person = await db
-    .prepare("SELECT zoho_lead_id, crm_erased_at FROM people WHERE id = ?1 AND erased_at IS NOT NULL")
+    .prepare("SELECT zoho_lead_id, crm_erased_at, merged_into FROM people WHERE id = ?1 AND erased_at IS NOT NULL")
     .bind(personId)
-    .first<{ zoho_lead_id: string | null; crm_erased_at: string | null }>();
+    .first<{ zoho_lead_id: string | null; crm_erased_at: string | null; merged_into: string | null }>();
   if (person === null) {
     log.error("crm_erasure_unknown_person", { person_id: personId });
     return { retrySoon: false };
@@ -341,7 +343,11 @@ export async function eraseInCrm(
   const attempts = attempt?.crm_erasure_attempts ?? 1;
 
   try {
-    const { found } = await deps.crm.erasePerson(personId, person.zoho_lead_id);
+    const { found } = await deps.crm.erasePerson(
+      personId,
+      person.zoho_lead_id,
+      person.merged_into === null ? "erased" : "merged",
+    );
     const now = deps.now();
     await db.batch([
       db

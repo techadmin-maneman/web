@@ -13,16 +13,10 @@
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { typedDigits } from "@maneman/web-kit/mobile";
-import {
-  CLIENT_VIEWS,
-  CLIENTS_PER_PAGE,
-  listClients,
-  NEXT_VISIT_COLUMNS,
-  type ListedClient,
-} from "../../domain/clients/client-list.ts";
-import { CLIENT_STAGES, stageSql, type ClientStage } from "../../domain/clients/client-stage.ts";
-import { notAClientSql } from "../../domain/clients/not-a-client.ts";
-import { reachBinding, withinReach } from "../../domain/clients/places.ts";
+import { CLIENT_VIEWS, CLIENTS_PER_PAGE, listClients, type ListedClient } from "../../domain/clients/client-list.ts";
+import { CLIENT_STAGES } from "../../domain/clients/client-stage.ts";
+import { CLIENTS_FOUND, findClients, type FoundClient } from "../../domain/clients/find-clients.ts";
+import { reachBinding } from "../../domain/clients/places.ts";
 import type { App } from "../../http/context.ts";
 import { stageDays } from "../../http/ops-inputs.ts";
 import { clientsWaitedOn } from "../../http/task-board.ts";
@@ -65,8 +59,6 @@ const searchRoute = opsRoute({
   },
 });
 
-/** The most clients one search lists; past that, more letters or digits narrow it. */
-export const CLIENTS_FOUND = 20;
 /** A name is searched from two letters, a number from four digits, so no search lists everybody. */
 const NAME_MIN = 2;
 const DIGITS_MIN = 4;
@@ -88,6 +80,10 @@ const findRoute = opsRoute({
               .max(60)
               .refine((text) => searchOf(text) !== null, `${String(NAME_MIN)} letters or ${String(DIGITS_MIN)} digits`)
               .openapi({ description: "Any part of a name, or of a number typed any of the usual ways." }),
+            beside: z
+              .uuid()
+              .optional()
+              .openapi({ description: "A client whose other record is looked for: left out, and compared with." }),
           })
           .strict()
           .openapi("ClientFind"),
@@ -112,6 +108,13 @@ const findRoute = opsRoute({
                     description: "When the client's next visit not yet closed starts; null for none.",
                   }),
                   under_way: UnderWay,
+                  second_number: z.union([z.string(), z.null()]).openapi({
+                    description: "The number typed, where it is a second one of theirs; null otherwise.",
+                  }),
+                  city: z.union([z.string(), z.null()]),
+                  same_address: z
+                    .boolean()
+                    .openapi({ description: "Whether they live where the client `beside` does; false without one." }),
                 })
                 .strict(),
             ),
@@ -213,9 +216,6 @@ function searchOf(typed: string): Search | null {
   return typed.length >= NAME_MIN ? { by: "name", text: typed } : null;
 }
 
-/** A LIKE pattern for text anywhere in the column, with LIKE's own wildcards taken as themselves. */
-const containing = (text: string): string => `%${text.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
-
 /** A client as the list answers them. */
 const listedBody = (client: ListedClient) => ({
   id: client.id,
@@ -227,6 +227,20 @@ const listedBody = (client: ListedClient) => ({
   under_way: client.underWay,
   package: client.packageName,
   paid: client.paid,
+});
+
+/** A client as a search answers them. */
+const foundBody = (client: FoundClient) => ({
+  id: client.id,
+  name: client.name,
+  mobile: client.mobile,
+  stage: client.stage,
+  not_a_client: client.notAClient,
+  next_visit: client.nextVisit,
+  under_way: client.underWay,
+  second_number: client.secondNumber,
+  city: client.city,
+  same_address: client.sameAddress,
 });
 
 export function registerOpsClients(app: App): void {
@@ -272,43 +286,16 @@ export function registerOpsClients(app: App): void {
   });
 
   app.openapi(findRoute, async (c) => {
-    const search = searchOf(c.req.valid("json").text);
+    const { text, beside } = c.req.valid("json");
+    const search = searchOf(text);
     if (search === null) return refuse(c, "invalid_request", ["text"]);
-    const column = search.by === "number" ? "mobile_e164" : "name";
     const [reached, days] = await Promise.all([routeReach(c), stageDays(c)]);
-    const { results } = await c.env.DB.prepare(
-      `SELECT client.id, client.name, client.mobile_e164, ${stageSql("client", "?4", "?5")} AS stage,
-         ${notAClientSql("client")} AS not_a_client, ${NEXT_VISIT_COLUMNS("client")}
-       FROM people client
-       WHERE client.erased_at IS NULL AND client.${column} LIKE ?1 ESCAPE '\\'
-         AND ${withinReach("client", "client", "?3")}
-       ORDER BY client.name, client.id LIMIT ?2`,
-    )
-      .bind(containing(search.text), CLIENTS_FOUND + 1, reachBinding(reached), days.grace, days.today)
-      .all<{
-        id: string;
-        name: string;
-        mobile_e164: string;
-        stage: ClientStage;
-        not_a_client: number;
-        next_visit: string | null;
-        under_way: number;
-      }>();
-    // Each with where it stands and its next visit, so two clients of one name can be told apart.
-    return c.json(
-      {
-        clients: results.slice(0, CLIENTS_FOUND).map((row) => ({
-          id: row.id,
-          name: row.name,
-          mobile: row.mobile_e164,
-          stage: row.stage,
-          not_a_client: row.not_a_client === 1,
-          next_visit: row.next_visit,
-          under_way: row.under_way === 1,
-        })),
-        more: results.length > CLIENTS_FOUND,
-      },
-      200,
-    );
+    const { clients, more } = await findClients(c.env.DB, {
+      ...search,
+      beside: beside ?? null,
+      reach: reachBinding(reached),
+      days,
+    });
+    return c.json({ clients: clients.map(foundBody), more }, 200);
   });
 }

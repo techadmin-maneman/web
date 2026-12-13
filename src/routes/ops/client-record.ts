@@ -1,6 +1,7 @@
 // A client's record in the console (./clients.ts): who they are, their address, visits, money, history and the invite
 // they came with. Of an erased client, only what is kept: when they were erased, their visits and their money.
 
+import { numbersBeside, standingRecord } from "../../lib/second-numbers.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { LEAD_SOURCES, leadSince } from "../../domain/clients/lead-since.ts";
 import { isNotAClient } from "../../domain/clients/not-a-client.ts";
@@ -203,10 +204,16 @@ const ClientRecordSchema = z
     id: z.uuid(),
     name: z.string(),
     mobile: z.string().openapi({ description: "E.164, as ops need it to call or message." }),
+    second_numbers: z
+      .array(z.string())
+      .openapi({ description: "The other numbers they write and call from, of records merged into this one." }),
     stage: z.enum(CLIENT_STAGES).openapi({
       description: "How far along they are: a lead, consulted, fitted, or active while within their service cadence.",
     }),
     known_since: z.iso.datetime().openapi({ description: "When the person's record was first written." }),
+    client_since: z
+      .union([z.iso.datetime(), z.null()])
+      .openapi({ description: "When they first booked; null for someone who has not." }),
     lead: z.union([z.object({ since: z.iso.datetime(), source: z.enum(LEAD_SOURCES) }).strict(), z.null()]).openapi({
       description: "When they became a lead, and by what; null once they have booked, and for one marked not a client.",
     }),
@@ -341,7 +348,7 @@ const recordRoute = opsRoute({
   path: "/api/clients/{id}",
   summary:
     "The client's record: who they are, their address, their visits, their money, their history and their invite; " +
-    "of an erased client, when they were erased, their visits and their money",
+    "of an erased client, when they were erased, their visits and their money. One merged into another is that one's",
   request: { params: clientId },
   responses: {
     200: { description: "The record", ...json(z.union([ClientRecordSchema, ErasedClientRecordSchema])) },
@@ -355,10 +362,10 @@ const nextVisitOf = (offer: NextOffer | null) =>
 
 export function registerOpsClientRecord(app: App): void {
   app.openapi(recordRoute, async (c) => {
-    const { id } = c.req.valid("param");
     const db = c.env.DB;
-    const person = await anyClientInReach(c, id);
-    if (person === null) return refuse(c, "not_found");
+    const id = await standingRecord(db, c.req.valid("param").id);
+    const person = id === null ? null : await anyClientInReach(c, id);
+    if (id === null || person === null) return refuse(c, "not_found");
     const now = c.var.deps.now();
     if (person.erased_at !== null) {
       return c.json(await erasedRecord(db, { id, erasedAt: person.erased_at }, now), 200);
@@ -373,6 +380,7 @@ export function registerOpsClientRecord(app: App): void {
       issueLogOf(db, id),
       leadSince(db, id),
       isNotAClient(db, id),
+      numbersBeside(db, id),
     ]);
     const [address, credits, visits, stage, payments, links, invoices, history, invite, refunded] = await Promise.all([
       currentAddress(db, id),
@@ -387,14 +395,16 @@ export function registerOpsClientRecord(app: App): void {
       autoRefundsOf(db, id),
     ]);
 
-    const [from, hairSystem, issues, lead, marked] = await extras;
+    const [from, hairSystem, issues, lead, marked, secondNumbers] = await extras;
     return c.json(
       {
         id: person.id,
         name: person.name,
         mobile: person.mobile_e164,
+        second_numbers: secondNumbers,
         stage,
         known_since: person.created_at,
+        client_since: person.client_since,
         lead,
         not_a_client: marked,
         address: address === null ? null : clientAddressOf(address),
