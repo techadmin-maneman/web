@@ -32,7 +32,7 @@ export const clientEdit = {
     removing: {
       open: "Remove",
       label: (number: string) => keptWhole(`Remove ${number}`),
-      warning: (number: string) => keptWhole(`Remove ${number}? New messages from it start a new lead.`),
+      warning: (number: string) => keptWhole(`Remove ${number}? New messages from it start a\u00a0new\u00a0lead.`),
       confirm: "Remove",
       sending: "Removing…",
     },

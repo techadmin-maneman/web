@@ -464,6 +464,8 @@ test.describe("a client's second number", () => {
     await withTwo(page);
     await remove(page, SECOND).click();
     await expect(drawer(page)).toContainText(second.removing.warning(phoneWords(SECOND)));
+    // "lead." stood alone beneath the question on a laptop.
+    expect(await drawer(page).textContent()).toContain("a\u00a0new\u00a0lead.");
     expect(await axeViolations(page)).toEqual([]);
     const sent = page.waitForRequest((request) => request.url().endsWith("/second-number/remove"));
     await confirm(page).click();
