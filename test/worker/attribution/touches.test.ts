@@ -57,12 +57,12 @@ beforeEach(async () => {
 });
 
 describe("a page's landing", () => {
-  it("is nobody's where the browser says it is a robot", async () => {
-    const answer = await request(site(), "/api/landings", {
-      method: "POST",
-      headers: headers(VISITOR, "Mozilla/5.0 (compatible; AdsBot-Google; +http://www.google.com/adsbot.html)"),
-      body: JSON.stringify({ landing_path: "/try", gclid: "Cj0KCQ_test" }),
-    });
+  it.each([
+    ["says it is one", { headers: headers(VISITOR, "Mozilla/5.0 (compatible; AdsBot-Google)") }],
+    ["passes for a phone on Meta's own network", { headers: headers(VISITOR), cf: { asn: 32934 } }],
+  ])("is nobody's where it is a robot's that %s", async (_, sent) => {
+    const body = JSON.stringify({ landing_path: "/areas/gurgaon", utm_source: "meta", utm_medium: "paid_social" });
+    const answer = await request(site(), "/api/landings", { method: "POST", body, ...sent });
 
     expect(answer.status).toBe(200);
     expect(await answer.json()).toEqual({ ref: null });

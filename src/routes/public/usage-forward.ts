@@ -22,6 +22,7 @@ import { keyStillMeasured, USAGE_KEY_PATTERN } from "../../domain/analytics/usag
 import { cappedBody } from "../../lib/capped-body.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
+import { sentByARobot } from "../../http/visit-context.ts";
 import { visitorOf } from "../../http/visitor.ts";
 
 const PREFIX = "/api/usage";
@@ -81,7 +82,8 @@ async function forward(c: Context<AppEnv>, usage: UsagePath): Promise<Response> 
   const body = usage.method === "post" ? await cappedBody(c.req.raw, USAGE_MOST_BYTES) : undefined;
   if (body === null) return refuse(c, "invalid_request", ["body"]);
 
-  if (mode === "stub") {
+  // A robot's usage is nobody's: answered as if it were sent, so its page asks no more.
+  if (mode === "stub" || (usage.method === "post" && sentByARobot(c))) {
     c.set("forwarded", true);
     return c.json(usage.method === "get" ? USAGE_STUB_CONFIG : { status: 1 });
   }

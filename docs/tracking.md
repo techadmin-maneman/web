@@ -115,6 +115,9 @@ was made for where the name starts with neither ([ADR 0399](decisions/0399-one-t
 One tap on an ad is one landing. The browser inside Instagram and Facebook writes the ad's tags onto the pages opened
 after it: those are not read again, nor seen by GA4 or PostHog.
 
+A robot's visit is no landing, nor sent to PostHog. Meta's and Google's own machines open an ad's page while they look it
+over, as an ordinary phone: they are known by their network (`src/policy/robots.ts`).
+
 ## Channels
 
 A touch's channel is the first of these that it carries: a friend's or a partner's code, a society's code, a Google

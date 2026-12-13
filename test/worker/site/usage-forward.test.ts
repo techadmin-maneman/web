@@ -60,6 +60,15 @@ describe("the usage forwarder", () => {
     expect(sent?.body).toBe(new TextDecoder().decode(BATCH));
   });
 
+  it("keeps a robot's batch from PostHog, and answers it as if it were sent", async () => {
+    const fetched = posthog();
+    const fromMeta = { ...post(), cf: { asn: 32934 } };
+    const answer = await request(forwarder("posthog", fetched), "/api/usage/e/", fromMeta);
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ status: 1 });
+    expect(fetched.calls).toEqual([]);
+  });
+
   it("forwards a recording's batch to the same host", async () => {
     const fetched = posthog();
     expect((await request(forwarder("posthog", fetched), "/api/usage/s/", post())).status).toBe(200);

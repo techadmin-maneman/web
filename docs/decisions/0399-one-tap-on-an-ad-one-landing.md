@@ -8,7 +8,7 @@
 
 ## Context
 
-Production's first fortnight, read on 13 December 2026, showed what brought a visitor put down wrongly in five ways:
+Production's first fortnight, read on 13 December 2026, showed what brought a visitor put down wrongly in six ways:
 
 - The browser inside Instagram and Facebook writes the ad's own tags onto each page of ours opened after the landing,
   without Meta's click ID. One tap on an ad was kept as several, and a page opened a day later moved the last touch.
@@ -17,6 +17,8 @@ Production's first fortnight, read on 13 December 2026, showed what brought a vi
 - A visit from a campaign link of ours that kept the link's code and lost its tags counted as Direct.
 - Google's own app names itself as the page before, `android-app://com.google.android.googlequicksearchbox`, and counted
   as another site, not as Google's search.
+- Meta's machines opened our ads' page some 25 times on 10 December, while it looked over a new ad, and each was kept
+  as a visitor from that ad.
 - A campaign link is made for a city, but a campaign's city was read from its name alone, so ours, named `meta-launch`
   and the like, had none.
 
@@ -34,8 +36,10 @@ Production's first fortnight, read on 13 December 2026, showed what brought a vi
    Reddit, X and WhatsApp are social.
 6. **A campaign's city is the one its name starts with, else its link's**, and none where the name starts with
    `national`. Spend and the nightly copy read it from one place, `src/domain/growth/campaign-cities.ts`.
-7. **A browser that says it is a robot is no visitor.** A search engine's or an ad platform's crawler, a page tester
-   and an automated browser run the page's script as a person's does. Their reports are answered, and nothing is kept.
+7. **A robot is no visitor.** A search engine's or an ad platform's crawler, a page tester and an automated browser run
+   the page's script as a person's does. One that says what it is is known by that; Meta's and Google's own machines,
+   which open an ad's page as an ordinary phone, by the network Cloudflare saw them on. A landing or a batch of usage
+   from one is answered, and is neither kept nor sent to PostHog (`src/policy/robots.ts`).
 8. **The visits already kept are put right by the same rules**, with each client's last touch and each conversion's
    (migration 0275). No first touch moves, so no client changes channel but by point 5.
 
