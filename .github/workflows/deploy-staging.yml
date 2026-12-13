@@ -29,11 +29,13 @@ jobs:
   # A squash merge of a pull request that was up to date with main has the same
   # tree as the pull request's head, so each check that head passed is taken as
   # passed (scripts/lib/already-checked.ts); anything else runs.
+  # ci.yml's jobs may hold no permission this one does not: one it asks for and lacks here stops the deploy at the start.
   checks:
     permissions:
       contents: read
       actions: read
       pull-requests: read
+      statuses: read
     uses: ./.github/workflows/ci.yml
 
   deploy:

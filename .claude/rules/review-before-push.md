@@ -2,8 +2,11 @@
 
 The owner, 10 November 2026: every PR is reviewed for UI, security and logic. Changed 13 December 2026: the review
 runs once per PR, by the global reviewers (`~/.claude/agents`: `code-reviewer`, `security-reviewer`, `ui-reviewer`,
-all on Opus) through `/review`, and the global gate holds `gh pr create` until all three pass. `/review` posts a `claude-review` status on the commit it passed (after the push if the commit is not on GitHub
-yet), CI's jobs wait for it (`.github/workflows/review-gate.yml`), and the branch rules require it. A push to main, or to a branch with an open PR (ci and auto-merge would carry it to main and staging), is held until all three pass; a push to a branch with no PR yet is not.
+all on Opus) through `/review`, and the global gate holds `gh pr create` until all three pass. `/review` posts a
+`claude-review` status on the commit it passed (after the push if the commit is not on GitHub yet), CI's jobs wait for
+it (`.github/workflows/review-gate.yml`), and the branch rules require it, with the full suite, on a head that holds all
+of main. A push to main, or to a branch with an open PR (ci and auto-merge would carry it to main and staging), is held
+until all three pass; a push to a branch with no PR yet is not.
 
 1. Commit and push the branch. Before the review, list what the change adds or changes, read from its diff: each new
    state, step, error and timing window (before a page or island wakes, one that never loads, sending, refused,
@@ -23,7 +26,8 @@ yet), CI's jobs wait for it (`.github/workflows/review-gate.yml`), and the branc
 5. Fix rounds: fix what they return, commit, push. Re-shoot only the states the fix touches. All three reviewers
    review every fix round in full, told the commit they last reviewed and what they found. A secret found in a commit is
    not fixed by a later commit: rebuild the branch without it and have the secret rotated.
-6. Once all three pass, `gh pr create`. Later pushes to the PR need no new review.
+6. Once all three pass, `gh pr create`. The status is on that one commit: a later push to the PR, a rebase on main
+   included, is a new head and needs `/review` again before its CI runs.
 
 The repo's own gate (`.claude/hooks/review-gate.mjs`, `.git/claude-gate`) is retired: its hook is removed from
 `.claude/settings.json` and `settings.local.json`, and git's `core.hooksPath` no longer points at it.
