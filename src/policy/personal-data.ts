@@ -27,6 +27,8 @@ const ERASURE_REACHES = ["crm", "fsm", "books", "crm_contact"];
 
 const OUR_KEYS = "Our own keys to the record, which say nothing about the client.";
 
+/** That the record is no client's: whom staff marked as none, and one merged into another. */
+const RECORD_MARKS = ["not_client_at", "not_client_by", "merged_into"];
 /** How a chat stands for the team, and how the WhatsApp menu stands with its person. */
 const CHAT_STANDING = ["state", "opened_at", "last_inbound_at", "closed_by", "updated_at"];
 /** When Care's phones rang for a chat, and for which of its messages. */
@@ -68,9 +70,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "test_record",
       "package",
       "name_unproved",
-      "not_client_at",
-      "not_client_by",
-      "merged_into",
+      ...RECORD_MARKS,
     ],
     whyLeftOut:
       "Our keys to the client's record here and in the CRM and Books, how an erasure of it is going, and when they first had a visit or a payment, which decides how long the record is kept, whether staging made it for a test, the code of the package they are on, whose name the export gives, whether they gave their name with their number proved, whether staff marked them no client to be, and who, and which record of theirs this one was merged into.",
