@@ -8,6 +8,7 @@ import { auditStatement, type AuditEntry } from "../../../src/domain/platform/au
 import type { App } from "../../../src/http/context.ts";
 import { channelNamed } from "../../../src/policy/channels.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { enforce, listStaff } from "./staff-fixtures.ts";
 
 const CLIENT = "0d1e2f30-0000-4000-8000-000000000001";
 const OTHER_CLIENT = "0d1e2f30-0000-4000-8000-000000000002";
@@ -251,6 +252,16 @@ describe("the activity log", () => {
     expect(answer.status).toBe(200);
     const listed = (await answer.json<{ staff: string[] }>()).staff;
     expect(listed.filter((email) => email !== READER)).toEqual(["care@maneman.in", "left@maneman.in"]);
+  });
+
+  it("names the staff in the log only to those who may read it", async () => {
+    await enforce();
+    await listStaff("care@maneman.in", ["customer_care:view:national"]);
+    await listStaff("admin@maneman.in", ["settings_team:view:national"]);
+    for (const path of ["/api/activity", "/api/activity/staff"]) {
+      expect((await request(opsAs("care@maneman.in"), path)).status, path).toBe(403);
+      expect((await request(opsAs("admin@maneman.in"), path)).status, path).toBe(200);
+    }
   });
 
   it("names no erased client, only their ID", async () => {

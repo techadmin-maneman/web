@@ -223,6 +223,8 @@ const ACTIVITY_SQL = `
     -- A count's items are told by the count they were counted in.
     AND (a.action <> 'stock.count' OR NOT EXISTS (SELECT 1 FROM audit_log t INDEXED BY audit_log_by_request
                                                   WHERE t.request_id = a.request_id AND t.action = 'count_task.count'))
+    -- First, as it is the cheapest: the pages opened, most of the log, are left out before their words are matched.
+    AND (?10 = 1 OR NOT ${CALL} OR ${CHANGES})
     AND (?11 IS NULL OR CASE WHEN ${CALL} THEN ${ruled(PATH, CALL_AREAS)} = ?11
                              ELSE a.action IN (SELECT value FROM json_each(?12)) END)
     AND (?13 IS NULL OR (?13 = 'refused' AND ${REFUSED})
@@ -230,8 +232,7 @@ const ACTIVITY_SQL = `
                THEN ${CHANGES} AND ${ruled(`${METHOD} || ' ' || ${PATH}`, CALL_KINDS)} = ?13 AND NOT ${REFUSED}
                ELSE a.action IN (SELECT value FROM json_each(?14)) END))
     AND (?10 = 1 OR NOT ${CALL}
-         OR (${CHANGES}
-             AND NOT EXISTS (SELECT 1 FROM audit_log o INDEXED BY audit_log_by_request
+         OR (NOT EXISTS (SELECT 1 FROM audit_log o INDEXED BY audit_log_by_request
                               WHERE o.request_id = a.request_id AND o.id <> a.id
                                 AND o.action NOT IN ('ops.call', 'client.call', 'tech.call', 'call.refused'))
              -- A call whose own action is logged beside it, by the same person within seconds, is that action. One
