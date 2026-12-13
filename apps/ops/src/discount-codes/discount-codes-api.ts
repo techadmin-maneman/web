@@ -15,7 +15,7 @@ export const discountCodesApi = {
   /** Refused, as in_use, once a booking has taken it. */
   deleteDiscountCode: (id: string) => client.post("/api/discount-codes/{id}/delete", { path: { id } }),
   /** Every use of every code, newest first, found by a client or a code, one code or a month, a page at a time. */
-  uses: (asked: { search?: string; code?: string; month?: string; cursor?: string }) =>
+  uses: (asked: { search?: string; code?: string; from?: string; to?: string; cursor?: string }) =>
     client.get("/api/discount-code-uses", { query: asked }),
   /** A code's terms changed, while no booking has taken it. */
   changeDiscountCode: (id: string, terms: DiscountCodeTerms) =>

@@ -15,7 +15,7 @@ export function AutoRefunds({ refunds }: { refunds: readonly AutoRefund[] }) {
   if (refunds.length === 0) return null;
   const words = copy.autoRefunds;
   return (
-    <section className={styles.visitList} aria-labelledby="auto-refunds">
+    <section aria-labelledby="auto-refunds">
       <h3 className={typeLook("title-4", styles.sectionTitle)} id="auto-refunds">
         {words.title}
       </h3>

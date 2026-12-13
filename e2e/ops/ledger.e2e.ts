@@ -84,14 +84,15 @@ test("lists the days' payments, finds one by client, exports them, and shows the
   await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
 
   const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
-  await expect(payments.getByRole("rowheader")).toHaveCount(2);
+  const rows = payments.locator("tbody tr");
+  await expect(rows).toHaveCount(2);
   await expect(payments.getByRole("row").nth(1)).toContainText(copy.books.waiting);
   await expect(payments.getByRole("row").nth(2)).toContainText(copy.statuses.partially_refunded ?? "");
   await expect(payments.getByRole("row").nth(2)).toContainText(copy.books.applied);
 
   await payments.getByRole("searchbox", { name: copy.find }).fill("rohit");
-  await expect(payments.getByRole("row")).toHaveCount(2);
-  await expect(payments.getByRole("row").nth(1)).toContainText("Rohit Malhotra");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Rohit Malhotra");
 
   const links = page.getByRole("region", { name: copy.links.title });
   await expect(links).toContainText("Kabir Sethi");

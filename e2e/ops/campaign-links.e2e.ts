@@ -8,6 +8,8 @@ import { expect, test } from "../support.ts";
 import { answer, empty, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { campaignLinks as copy } from "../../apps/ops/src/content/campaign-links.ts";
 import { deleting } from "../../packages/ui/words.ts";
+import { expectDaysNarrow } from "./period.ts";
+import { expectTableFits } from "./table-fits.ts";
 
 const GREEN_VALLEY = {
   id: "33333333-3333-4333-8333-333333333333",
@@ -91,8 +93,30 @@ test("says beside its title how many links are live", async ({ page }) => {
   await expect(page.getByRole("main").getByText(copy.live(LINKS.links.length), { exact: true })).toBeVisible();
   // Its state is a column of its own, not words run on after its name.
   const row = page.getByRole("row").filter({ hasText: "An old stall" });
-  await expect(row.getByRole("cell").first()).toHaveText(copy.states.retired);
+  await expect(row.getByRole("cell", { name: copy.states.retired, exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: copy.open("An old stall") })).toHaveText("An old stall");
+});
+
+test("narrows the links to the days they were made on", async ({ page }) => {
+  const summer = { ...MISTAKE, created_at: "2026-06-03T06:30:00.000Z" };
+  await answer(page, { "GET /api/campaign-links": json({ ...LINKS, links: [GREEN_VALLEY, summer] }) });
+  await page.goto("/campaign-links");
+  await expectDaysNarrow(
+    page.getByRole("search", { name: copy.find }),
+    { from: "2026-09-01", to: "2026-09-30" },
+    {
+      kept: page.getByRole("button", { name: copy.open("Green Valley Towers") }),
+      gone: page.getByRole("button", { name: copy.open("test") }),
+    },
+  );
+});
+
+test("keeps the links to the page on a narrow screen, what has no column beneath its neighbour", async ({ page }) => {
+  await open(page, { width: 1440, height: 900 });
+  await expectTableFits(page, page.getByRole("table"), { to: 768 });
+  const row = page.getByRole("row").filter({ hasText: "Green Valley Towers" });
+  await expect(row.getByText("SOC20").filter({ visible: true })).toHaveCount(1);
+  await expect(row.getByText("GV2345").filter({ visible: true })).toHaveCount(1);
 });
 
 for (const size of [

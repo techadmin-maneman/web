@@ -60,16 +60,11 @@ test("lists each partner with its link, what its friend gets, its commission and
   page,
 }) => {
   await open(page);
-  await expect(row(page).getByRole("cell")).toHaveText([
-    "127.0.0.1:4321/r/LSK7P2QX",
-    "2 visits · 180 days",
-    "Rs. 1,500",
-    "41",
-    "6",
-    "2",
-    "Rs. 3,000",
-    "Rs. 1,500",
-  ]);
+  // As read: how often the link was opened has a line beneath it for a narrower window.
+  await expect(row(page).getByRole("cell")).toHaveText(
+    ["127.0.0.1:4321/r/LSK7P2QX", "41", "2 visits · 180 days", "Rs. 1,500", "6", "2", "Rs. 3,000", "Rs. 1,500"],
+    { useInnerText: true },
+  );
 });
 
 test("adds a partner in rupees", async ({ page }) => {

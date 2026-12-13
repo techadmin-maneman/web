@@ -10,6 +10,7 @@ import { areas } from "../../apps/ops/src/content/areas.ts";
 import { DISMISS, review } from "../../packages/ui/words.ts";
 import { cities as copy } from "../../apps/ops/src/content/cities.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
+import { expectTableFits } from "./table-fits.ts";
 
 const GURGAON = {
   name: "Gurgaon",
@@ -377,4 +378,14 @@ test("refuses a GSTIN another state has, in the form’s own words", async ({ pa
   await form.getByLabel(copy.registrations.gstin).fill("29AAACM1234A1Z3");
   await form.getByRole("button", { name: copy.form.add, exact: true }).click();
   await expect(form.getByRole("alert")).toContainText(copy.registrations.errors.taken);
+});
+
+test("keeps the cities to the page on a narrow screen, the state beneath the city's name", async ({ page }) => {
+  await open(page);
+  await expectTableFits(page, page.getByRole("region", { name: copy.list.panel }).getByRole("table"), { to: 700 });
+  await expect(
+    cityRow(page, "Gurgaon")
+      .getByText(/Haryana/)
+      .filter({ visible: true }),
+  ).toHaveCount(1);
 });

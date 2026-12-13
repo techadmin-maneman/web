@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { expect, test, TINY_JPEG } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, jpeg, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { expectDaysNarrow } from "./period.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 
 const ORDERS = {
@@ -13,6 +14,7 @@ const ORDERS = {
   suppliers: [{ id: "sup-1", name: "Lumina Hair Co", currency: "USD", payment_terms_days: 0, items: [] }],
   consumables: [],
   second_approval_above_rupees: 0,
+  more: false,
   receipt_checks: [],
   letterhead: null,
 } satisfies OpsReply<"/api/purchase-orders">;
@@ -55,7 +57,7 @@ const PIECE = {
   in_warranty: true,
 };
 
-const CLAIMS = { claims: [CLAIM], returns: [PIECE] } satisfies OpsReply<"/api/supplier-claims">;
+const CLAIMS = { claims: [CLAIM], more: false, returns: [PIECE] } satisfies OpsReply<"/api/supplier-claims">;
 
 const SCORES = {
   suppliers: [
@@ -109,11 +111,38 @@ test("lists each claim with its reason and value, and marks a drafted one sent",
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("narrows the claims to the days they were drafted on, and the pieces to the days they came back", async ({
+  page,
+}) => {
+  const march = { ...CLAIM, id: "cl-2", number: 2, drafted_at: "2026-03-04T06:30:00.000Z" };
+  const spring = {
+    ...PIECE,
+    id: "ret-2",
+    piece_code: "MM-ESS-0000002-B",
+    returned_at: "2026-04-01T06:30:00.000Z",
+  };
+  await open(page, {
+    "GET /api/supplier-claims": json({ claims: [CLAIM, march], more: false, returns: [PIECE, spring] }),
+  });
+  const row = (text: string) => page.getByRole("row").filter({ hasText: text });
+  await expectDaysNarrow(
+    page.getByRole("search", { name: copy.claims.find }),
+    { from: "2026-09-01", to: "2026-09-30" },
+    { kept: row("CL-0001"), gone: row("CL-0002") },
+  );
+  await expectDaysNarrow(
+    page.getByRole("search", { name: copy.returns.find }),
+    { from: "2026-10-01", to: "2026-10-01" },
+    { kept: row(PIECE.piece_code), gone: row(spring.piece_code) },
+  );
+});
+
 test("names what a hair system's pieces failed on a claim for its failed check", async ({ page }) => {
   const failed = { ...CLAIM, reason: "qc_failed" as const, failed_points: ["Colour against the ring", "Hair density"] };
   await open(page, { "GET /api/supplier-claims": json({ ...CLAIMS, claims: [failed] }) });
   const row = page.getByRole("region", { name: copy.claims.title }).getByRole("row").filter({ hasText: "CL-0001" });
-  await expect(row).toContainText(copy.claims.failedOn("Colour against the ring, Hair density"));
+  await expect(row).toContainText(copy.claims.reasons.qc_failed);
+  await expect(row).toContainText("Colour against the ring, Hair density");
 });
 
 test("settles a sent claim as the credit the supplier gave", async ({ page }) => {
@@ -141,6 +170,7 @@ test("claims a returned piece inside its warranty, and writes off another with w
   const late = { ...PIECE, id: "ret-2", piece_code: "MM-ESS-0000002-C", in_warranty: false };
   const claimed = {
     claims: [{ ...CLAIM, id: "cl-2", number: 2, reason: "warranty" as const, piece_code: PIECE.piece_code }, CLAIM],
+    more: false,
     returns: [late],
   };
   await open(page, {
@@ -185,7 +215,7 @@ test("says why a write-off was refused in its drawer, and why a claim was, with 
   const late = { ...PIECE, id: "ret-2", piece_code: "MM-ESS-0000002-C", in_warranty: false };
   await answer(page, {
     "GET /api/purchase-orders": json(ORDERS),
-    "GET /api/supplier-claims": json({ claims: [], returns: [PIECE, late] }),
+    "GET /api/supplier-claims": json({ claims: [], more: false, returns: [PIECE, late] }),
     "GET /api/supplier-scorecard": json(SCORES),
     "POST /api/returned-pieces/{id}/claim": fails(403, "not_permitted"),
     "POST /api/returned-pieces/{id}/write-off": fails(403, "not_permitted"),

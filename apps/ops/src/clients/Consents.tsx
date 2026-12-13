@@ -2,11 +2,10 @@
 // where each was given (docs/decisions/0094-where-a-consent-was-given.md). Beneath them, erasing the client, for a
 // request made outside the app.
 
-import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { Panel } from "@maneman/ui/Panel";
 import { TextLink } from "@maneman/ui/TextLink";
-import { Table } from "@maneman/ui/Table";
+import { columnWidth, Table, type ColumnWidth } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { longDate } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -15,7 +14,6 @@ import { type Consent, type UsageChoice } from "../api.ts";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import shared from "./clients.module.css";
 import styles from "./consents.module.css";
 import { Erase } from "./Erase.tsx";
 import { clientsApi } from "./clients-api.ts";
@@ -25,6 +23,11 @@ const copy = clients.consents;
 
 /** The table's columns, in the board's order. */
 const COLUMNS = ["purpose", "state", "date", "source"] as const;
+const WIDTHS: Readonly<Partial<Record<(typeof COLUMNS)[number], ColumnWidth>>> = {
+  state: "count",
+  date: "short",
+  source: "short",
+};
 
 /** A visit's own photographs are part of the service and need no consent, so their row would only mislead. */
 const UNASKED: ReadonlySet<Consent["purpose"]> = new Set(["photos_own_record"]);
@@ -46,12 +49,10 @@ const TONE: Readonly<Record<Consent["state"], string>> = {
 function ConsentRow({ consent }: { consent: Consent }) {
   return (
     <tr>
-      <th scope="row" className={styles.purpose}>
-        {copy.purposes[consent.purpose]}
-      </th>
-      <td className={classes(styles.state, TONE[consent.state])}>{copy.states[consent.state]}</td>
-      <td className={styles.date}>{consent.at === null ? <NoValue /> : keptWhole(longDate(consent.at))}</td>
-      <td className={styles.source}>{sourceOf(consent)}</td>
+      <th scope="row">{copy.purposes[consent.purpose]}</th>
+      <td className={TONE[consent.state]}>{copy.states[consent.state]}</td>
+      <td className={styles.quiet}>{consent.at === null ? <NoValue /> : keptWhole(longDate(consent.at))}</td>
+      <td className={styles.quiet}>{sourceOf(consent)}</td>
     </tr>
   );
 }
@@ -60,14 +61,12 @@ function ConsentRow({ consent }: { consent: Consent }) {
 function UsageRow({ usage }: { usage: UsageChoice }) {
   return (
     <tr>
-      <th scope="row" className={styles.purpose}>
-        {copy.usage.purpose}
-      </th>
-      <td className={classes(styles.state, usage.measured ? "" : styles.withdrawn)}>
+      <th scope="row">{copy.usage.purpose}</th>
+      <td className={usage.measured ? undefined : styles.withdrawn}>
         {usage.measured ? copy.usage.on : copy.usage.off}
       </td>
-      <td className={styles.date}>{usage.at === null ? clients.unknown : longDate(usage.at)}</td>
-      <td className={styles.source}>{usage.at === null ? clients.unknown : copy.sources.app_profile}</td>
+      <td className={styles.quiet}>{usage.at === null ? clients.unknown : longDate(usage.at)}</td>
+      <td className={styles.quiet}>{usage.at === null ? clients.unknown : copy.sources.app_profile}</td>
     </tr>
   );
 }
@@ -94,11 +93,11 @@ export function Consents({ clientId, name, onErased }: { clientId: string; name:
   const { consents, deletion, usage } = loaded.value;
   return (
     <Panel titleId="client-consents" title={copy.title}>
-      <Table className={shared.table}>
+      <Table>
         <thead>
           <tr>
             {COLUMNS.map((column) => (
-              <th key={column} scope="col" className={styles[column]}>
+              <th key={column} scope="col" className={columnWidth(WIDTHS[column])}>
                 {copy.columns[column]}
               </th>
             ))}

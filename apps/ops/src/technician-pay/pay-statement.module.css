@@ -1,12 +1,5 @@
 /* What ./PayStatement.tsx alone draws. */
 
-/* The month's total, beneath every technician. */
-.total > th,
-.total > td {
-  font-weight: var(--weight-medium);
-  border-top: var(--hairline) solid var(--ui-line);
-}
-
 /* A technician's lines, five columns in a drawer: half the room between them, so a long city and a large sum stand whole. */
 @media (min-width: 601px) {
   .lines :is(th, td):not(:first-child) {
@@ -18,21 +11,11 @@
   }
 }
 
-/* Beneath an amount a visit with no rate left short. */
-.unpriced {
-  display: block;
-  font-size: var(--fs-13);
-  font-weight: var(--weight-regular);
-  line-height: var(--lh-145);
-  color: var(--ui-attention);
-  white-space: nowrap;
-}
-
-/* An amount and the line beneath it, stacked and set right, at a desk and in a phone's card alike. */
+/* Why an amount falls short, then the amount, on one line at a desk and in a phone's card alike. */
 .amount {
   display: inline-flex;
-  flex-direction: column;
-  align-items: flex-end;
+  gap: var(--sp-8);
+  align-items: center;
 }
 
 /* On a phone the month's choice takes a line of its own beneath the panel's title, which stays on one. */

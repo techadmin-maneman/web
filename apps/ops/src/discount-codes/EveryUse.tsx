@@ -1,5 +1,5 @@
 // Discount codes' Every use (docs/decisions/0338-every-use.md): every use of every code, newest first, found by a client
-// or a code, one code, or a month; each client opening their page; older uses a page at a time. The API keeps them to
+// or a code, one code, or the days it was made on; each client opening their page; older uses a page at a time. The API keeps them to
 // the reader's cities.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
@@ -13,10 +13,14 @@ import { SearchInput } from "@maneman/ui/SearchInput";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { classes } from "@maneman/ui/classes";
 import { columnWidth, type ColumnWidth, Table } from "@maneman/ui/Table";
+import { PeriodRange } from "@maneman/ui/TableTools";
+import { TextButton } from "@maneman/ui/TextLink";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
-import { fullMonth, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
+import { ANY_DAY, type Period } from "@maneman/ui/useTableView";
+import { tables } from "@maneman/ui/words";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DiscountCodeUses } from "../api.ts";
 import { clients } from "../content/clients.ts";
@@ -37,15 +41,6 @@ const cols = copy.columns;
 const USE_WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", "short", undefined, "short"];
 
 type Use = DiscountCodeUses["uses"][number];
-
-/** The twelve months to this one, newest first, as "2026-11". */
-function monthsTo(today: string): string[] {
-  const [year = 0, month = 1] = today.split("-").map(Number);
-  return Array.from({ length: 12 }, (_, back) => {
-    const at = new Date(Date.UTC(year, month - 1 - back, 1));
-    return at.toISOString().slice(0, 7);
-  });
-}
 
 const dateOf = (use: Use) => shortDate(todayInIndia(Date.parse(use.at)));
 const visitOf = (use: Use): string | null =>
@@ -118,24 +113,42 @@ function UsesRows({ uses }: { uses: readonly Use[] }) {
   );
 }
 
-/** What the uses are found by: a client or a code, one code, one month; empty for any. */
-interface Asked {
+/** What the uses are found by: a client or a code, one code, the first and last day; empty for any. */
+interface Asked extends Period {
   readonly search: string;
   readonly code: string;
-  readonly month: string;
 }
 
-type Query = { search?: string; code?: string; month?: string };
+const ANY: Asked = { search: "", code: "", ...ANY_DAY };
+
+/** What is set of what the uses are found by, as the API is asked. */
+const setOf = (asked: Asked): Partial<Asked> =>
+  Object.fromEntries(Object.entries(asked).filter(([, value]) => value !== ""));
 
 function Filters(props: {
   readonly asked: Asked;
   readonly codes: readonly string[];
-  readonly today: string;
   readonly onAsk: (asked: Asked) => void;
 }) {
   const { asked, onAsk } = props;
   return (
-    <Toolbar label={copy.narrow}>
+    <Toolbar
+      label={copy.narrow}
+      end={
+        Object.keys(setOf(asked)).length > 0 && (
+          <TextButton
+            tone="muted"
+            compact
+            icon={ACTION_ICONS.x}
+            onClick={() => {
+              onAsk(ANY);
+            }}
+          >
+            {tables.clear}
+          </TextButton>
+        )
+      }
+    >
       <SearchInput
         label={copy.find}
         value={asked.search}
@@ -164,26 +177,12 @@ function Filters(props: {
           </Select>
         )}
       </Field>
-      <Field label={copy.month} labelHidden>
-        {(control) => (
-          <Select
-            {...control}
-            pill
-            width="choice"
-            value={asked.month}
-            onChange={(event) => {
-              onAsk({ ...asked, month: event.target.value });
-            }}
-          >
-            <option value="">{copy.allMonths}</option>
-            {monthsTo(props.today).map((each) => (
-              <option key={each} value={each}>
-                {fullMonth(each)}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
+      <PeriodRange
+        period={asked}
+        onPeriod={({ from, to }) => {
+          onAsk({ ...asked, from, to });
+        }}
+      />
     </Toolbar>
   );
 }
@@ -192,7 +191,7 @@ function Filters(props: {
  * The uses asked for, a page at a time, older pages added beneath. It is drawn afresh for each thing asked, so an
  * older page, or its failure, belongs to what was asked when it came.
  */
-function Uses({ query }: { query: Query }) {
+function Uses({ query }: { query: Partial<Asked> }) {
   const [loaded, retry] = useLoad(useCallback(() => discountCodesApi.uses(query), [query]));
   const [older, setOlder] = useState<{ uses: Use[]; next: string | null } | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -254,21 +253,15 @@ function useSettled(text: string): string {
   return settled;
 }
 
-export function EveryUse({ today }: { today: string }) {
-  const [asked, setAsked] = useState<Asked>({ search: "", code: "", month: "" });
+export function EveryUse() {
+  const [asked, setAsked] = useState(ANY);
   const codes = useCodeNames();
   const search = useSettled(asked.search.trim());
-  const query = useMemo<Query>(
-    () => ({
-      ...(search === "" ? {} : { search }),
-      ...(asked.code === "" ? {} : { code: asked.code }),
-      ...(asked.month === "" ? {} : { month: asked.month }),
-    }),
-    [search, asked.code, asked.month],
-  );
+  const { code, from, to } = asked;
+  const query = useMemo(() => setOf({ search, code, from, to }), [search, code, from, to]);
   return (
     <>
-      <Filters asked={asked} codes={codes} today={today} onAsk={setAsked} />
+      <Filters asked={asked} codes={codes} onAsk={setAsked} />
       <Uses key={JSON.stringify(query)} query={query} />
     </>
   );

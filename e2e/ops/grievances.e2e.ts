@@ -26,6 +26,7 @@ const READ_ONLY = json({
 
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { expectTableFits } from "./table-fits.ts";
 
 const FIRST = GRIEVANCES.grievances[0];
 const RESOLVE = `/api/grievances/${FIRST?.id ?? ""}/resolve` as const;
@@ -178,4 +179,16 @@ test("meets WCAG 2.2 AA with the list, and with a concern open", async ({ page }
   expect(await axeViolations(page)).toEqual([]);
   await opened(page, "Rohit Malhotra");
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("keeps the concerns to the page on a narrow screen, the day each was raised beneath the client", async ({
+  page,
+}) => {
+  await open(page);
+  await expectTableFits(page, queue(page).getByRole("table"), { to: 768 });
+  await expect(
+    row(page, "Rohit Malhotra")
+      .getByText(/14 Sep/)
+      .filter({ visible: true }),
+  ).toHaveCount(1);
 });

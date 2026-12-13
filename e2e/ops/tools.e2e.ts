@@ -10,6 +10,7 @@ import { allBut } from "./fixtures/whoami.ts";
 import { posted } from "./stock-fixtures.ts";
 import { tools as copy } from "../../apps/ops/src/content/tools.ts";
 import { DISMISS, EDITING, LATEST, tables } from "../../packages/ui/words.ts";
+import { expectTableFits } from "./table-fits.ts";
 
 async function open(page: Page, extra: Answers = {}): Promise<void> {
   await answer(page, { "GET /api/tools": json(TOOLS), "GET /api/tools/{id}": json(TOOL_RECORD), ...extra });
@@ -212,4 +213,10 @@ test("shows a tool and changes nothing, to those who may only look", async ({ pa
   for (const name of [copy.move.open, copy.lost.open, copy.retire.open]) {
     await expect(record.getByRole("button", { name })).toHaveCount(0);
   }
+});
+
+test("keeps the tools to the page on a narrow screen, when each was bought beneath its name", async ({ page }) => {
+  await open(page);
+  await expectTableFits(page, page.getByRole("table").first(), { to: 700 });
+  await expect(row(page, "T-0001").getByText(/2 Sep/).filter({ visible: true })).toHaveCount(1);
 });

@@ -17,18 +17,12 @@ import { type OpenAlert } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { needsAHand as copy } from "../content.ts";
 import { alertNeed, markDoneNeed, useAccess, type Access } from "../lib/access.ts";
+import { alertTitle } from "../lib/alert-title.ts";
 import { PanelFailed } from "@maneman/ui/States";
 import shared from "./tasks.module.css";
 import styles from "./needs-ahand.module.css";
 import { headlineOf } from "./alert-headline.ts";
 import { tasksApi } from "./tasks-api.ts";
-
-/** The few words that name what went wrong. */
-function titleOf(kind: string): string {
-  const named = copy.kinds[kind];
-  if (named !== undefined) return named;
-  return kind.startsWith("books_") ? copy.books : copy.other;
-}
 
 type Action = "send" | "done";
 
@@ -43,7 +37,7 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
   const [busy, once] = useOneAtATime();
   const [acting, setActing] = useState<Action | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const title = titleOf(alert.kind);
+  const title = alertTitle(alert.kind);
 
   const act = (action: Action) =>
     once(async () => {
@@ -123,7 +117,7 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
     // The row is gone, so the keyboard goes to the list's heading rather than to the top of the page.
     heading.current?.focus();
   };
-  const groups = Map.groupBy(alerts, (alert) => titleOf(alert.kind));
+  const groups = Map.groupBy(alerts, (alert) => alertTitle(alert.kind));
   return (
     <Panel titleId="needs-a-hand" title={copy.title} count={count} headingRef={heading}>
       {[...groups].map(([title, kind]) => (

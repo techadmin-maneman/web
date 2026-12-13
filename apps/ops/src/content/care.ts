@@ -1,7 +1,7 @@
 // The Care inbox's words (Customer Care; docs/decisions/0129-the-care-inbox.md). The page imports them itself, so
 // they stay out of the console's first load.
 
-import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const care = {
@@ -161,6 +161,7 @@ export const care = {
     awaiting: "Above your limit, so a manager approves it first.",
     none: "No remedies in the last 30 days.",
     columns: ["Client", "Free visits", "Why", "Given", "Status", "Note"] as const,
+    narrow: "Filter remedies",
     find: "Find a client",
     /** The last column, named aloud only: a manager's approve or decline. */
     decide: "Decide",
@@ -200,6 +201,14 @@ export const care = {
       warning: (title: string) => keptWhole(`Retire ${title}? Care can’t pick it again.`),
       confirm: "Retire",
       sending: "Retiring…",
+    },
+    /** Several chosen in the list, retired together. */
+    retiringSeveral: {
+      open: "Retire",
+      ask: (titles: readonly string[]) =>
+        keptWhole(`Retire ${named(titles)}? Care can’t pick ${titles.length === 1 ? "it" : "them"} again.`),
+      done: (count: number) => keptWhole(`${String(count)} retired.`),
+      notDone: (count: number) => keptWhole(`${String(count)} not retired.`),
     },
     errors: {
       not_permitted: NOT_PERMITTED,

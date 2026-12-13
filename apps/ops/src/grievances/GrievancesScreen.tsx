@@ -12,7 +12,10 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
-import { columnWidth, Table, TableScroll } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { CellDetail, columnWidth, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
+import { useTableView } from "@maneman/ui/useTableView";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -112,6 +115,9 @@ function Answer({ each, now, mayAnswer, onAnswered }: AnswerProps) {
   );
 }
 
+/** As the table narrows, the day a concern was raised goes beneath its client. */
+const RAISED = "second";
+
 /** The concerns open, a row each: who raised it, what about, when, and how long is left to answer. */
 function ConcernRows(props: { items: readonly Grievance[]; now: Date; onOpen: (id: string) => void }) {
   const [client, concern, raised, answerBy] = copy.columns;
@@ -122,7 +128,7 @@ function ConcernRows(props: { items: readonly Grievance[]; now: Date; onOpen: (i
           <tr>
             <th scope="col">{client}</th>
             <th scope="col">{concern}</th>
-            <th scope="col" className={columnWidth("amount")}>
+            <th scope="col" className={classes(columnWidth("amount"), givesWay(RAISED))}>
               {raised}
             </th>
             <th scope="col" className={columnWidth("amount")}>
@@ -143,11 +149,14 @@ function ConcernRows(props: { items: readonly Grievance[]; now: Date; onOpen: (i
                 >
                   {each.name}
                 </TextButton>
+                <CellDetail once={RAISED} name={raised}>
+                  {shortDate(indiaDate(each.raised_at))}
+                </CellDetail>
               </RowHead>
               <td className={styles.concern} title={each.text}>
                 {each.text}
               </td>
-              <td>{shortDate(indiaDate(each.raised_at))}</td>
+              <td className={givesWay(RAISED)}>{shortDate(indiaDate(each.raised_at))}</td>
               <td>
                 <span className={styles.due}>{shortDate(indiaDate(each.due))}</span>
                 <Left due={each.due} now={props.now} />
@@ -176,6 +185,10 @@ export function GrievancesScreen() {
   useEffect(() => {
     if (loaded.state === "loaded" && target?.startsWith(`${ROW}-`) === true) setOpen(target.slice(ROW.length + 1));
   }, [loaded.state, target]);
+  // Every row is drawn, however many: a task's link names one of them.
+  const view = useTableView(items, [{ label: copy.columns[2], day: (each) => indiaDate(each.raised_at) }], {
+    page: Infinity,
+  });
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
 
@@ -190,7 +203,11 @@ export function GrievancesScreen() {
       {items.length === 0 ? (
         <EmptyState look="panel" line={copy.empty} />
       ) : (
-        <ConcernRows items={items} now={now} onOpen={setOpen} />
+        <>
+          <Narrowing view={view} label={copy.narrow} />
+          {view.matching > 0 && <ConcernRows items={view.shown} now={now} onOpen={setOpen} />}
+          <TableEnd view={view} />
+        </>
       )}
       {loaded.value.more && (
         <InlineMessage tone="note" className={styles.first}>

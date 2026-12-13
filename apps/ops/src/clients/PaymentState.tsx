@@ -1,12 +1,13 @@
 // A client's payment's state on their Payments tab: its state as a badge, in the tones Money's Payments gives them,
-// then how it was paid, what was kept of it, and its reference; and a payment link's state the same way.
+// then what was kept of it; and a payment link's state the same way.
 
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
-import { longDate } from "@maneman/web-kit/dates";
+import { CellDetail } from "@maneman/ui/Table";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import type { ClientPayment, ClientPaymentLink } from "../api.ts";
 import { clients } from "../content.ts";
-import styles from "./clients.module.css";
 import { WholeWords } from "@maneman/ui/WholeWords";
 
 const copy = clients.payments;
@@ -35,22 +36,20 @@ const REFUND_TONES = { created: "attention", processed: "neutral", failed: "erro
   Record<string, BadgeTone>
 >;
 
-/** Its state as a badge, then how it was paid, what was kept of it and its reference, in a line. */
+/** Its state as a badge, then what was kept of it. */
 export function StateCell({ entry }: { entry: ClientPayment }) {
   const [words, tone] =
     entry.kind === "refund"
       ? [copy.refundStates[entry.status], REFUND_TONES[entry.status]]
       : [copy.paymentStates[entry.status], PAYMENT_TONES[entry.status]];
-  const reference = entry.kind === "payment" && entry.reference !== null ? copy.reference(entry.reference) : null;
-  const upi = entry.kind === "payment" && entry.utr !== null ? copy.byUpi(entry.utr) : null;
-  const rest = [upi, keptOf(entry), reference].filter((part) => part !== null).join(" · ");
+  const kept = keptOf(entry);
   return (
     <>
       <Badge tone={tone}>{words}</Badge>
-      {rest !== "" && (
-        <span className={styles.closedLine}>
-          <WholeWords text={rest} />
-        </span>
+      {kept !== null && (
+        <CellDetail>
+          <WholeWords text={kept} />
+        </CellDetail>
       )}
     </>
   );
@@ -65,19 +64,8 @@ const LINK_TONES = {
   lapsed: "neutral",
 } as const satisfies Readonly<Record<ClientPaymentLink["state"], BadgeTone>>;
 
-/** A payment link's state as a badge, paid with its day, then its reference. */
+/** A payment link's state as a badge, paid with its day. */
 export function LinkStateCell({ link }: { link: ClientPaymentLink }) {
-  const paid = link.paid_at !== null;
-  return (
-    <>
-      <Badge tone={paid ? "done" : LINK_TONES[link.state]}>
-        {link.paid_at === null ? linkCopy.states[link.state] : linkCopy.paidOn(longDate(link.paid_at))}
-      </Badge>
-      {link.reference !== null && (
-        <span className={styles.closedLine}>
-          <WholeWords text={linkCopy.reference(link.reference)} />
-        </span>
-      )}
-    </>
-  );
+  if (link.paid_at !== null) return <Badge tone="done">{linkCopy.paidOn(plainDate(indiaDate(link.paid_at)))}</Badge>;
+  return <Badge tone={LINK_TONES[link.state]}>{linkCopy.states[link.state]}</Badge>;
 }

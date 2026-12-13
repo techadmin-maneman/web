@@ -7,6 +7,7 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 export const stockTransit = {
   title: "In transit",
   columns: ["Item", "How many", "From", "To", "Sent"] as const,
+  narrow: "Filter transfers",
   /** The column of a transfer's buttons, named aloud only. */
   actions: "Receive or send back",
   receive: "Receive",

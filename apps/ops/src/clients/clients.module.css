@@ -335,12 +335,13 @@
   margin: 0 0 var(--sp-8);
 }
 
-.visitList .table {
-  table-layout: auto;
-}
-
 .quietCell {
   color: var(--ui-text-muted);
+}
+
+/* What a visit is keeps its line; a long word on how it was closed takes the rest. */
+.visitWhat {
+  min-width: var(--ops-column-state);
 }
 
 /* A visit's status and, where there is room beside it, that it is paid ahead. */
@@ -355,58 +356,11 @@
   margin-top: 0;
 }
 
-/* A visit's own action, beneath where it stands in its row. */
-.rowAction {
-  display: flex;
-  width: fit-content;
-  margin-top: var(--sp-8);
-}
-
-/* Alone in its cell, it sits on the row's middle line as the cells beside it do. */
-.rowAction:first-child {
-  margin-top: 0;
-}
-
-/* On a card it stands on its cell's line, level with the words beside it. */
-@media (max-width: 600px) {
-  .rowAction {
-    margin-block: var(--sp-4);
-  }
-}
-
 .closedLine {
   display: block;
   margin-top: var(--sp-4);
   font-size: var(--fs-13);
   color: var(--ui-text-muted);
-}
-
-/* An open payment link's address beneath its state, with the button that copies it. */
-.linkLine {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-8);
-  margin-top: var(--sp-8);
-}
-
-.linkUrl {
-  color: var(--ui-text);
-  overflow-wrap: anywhere;
-}
-
-/* A link's day and amount no wider than they need, so its address keeps the button beside it. */
-.links th:nth-child(odd) {
-  width: var(--table-column-amount);
-}
-
-.figureCell {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.table th.figureCell {
-  text-align: right;
 }
 
 /* ---- Bookings that refunded themselves ------------------------------------ */
@@ -537,11 +491,6 @@
 }
 
 /* ---- The consents -------------------------------------------------------- */
-
-/* Fixed, so each column keeps the width the board draws it at and the purpose wraps as it does (packages/ui/Table.tsx). */
-.table {
-  table-layout: fixed;
-}
 
 .note {
   margin: var(--sp-16) 0 0;

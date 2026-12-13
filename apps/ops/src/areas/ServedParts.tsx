@@ -14,7 +14,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { shortDate } from "@maneman/web-kit/dates";
 import { useContext, createContext, useState } from "react";
 import { quantity } from "@maneman/web-kit/figures";
-import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
+import { CHOOSE, columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import type { AreaChange, ServedPincode } from "../api.ts";
@@ -62,7 +62,7 @@ export function PincodeRow({ pincode, chosen, onChoose, onSave, onDeleted }: Pin
   return (
     <tr>
       {chosen !== null && (
-        <td className={styles.choose}>
+        <td className={CHOOSE}>
           <Checkbox
             aria-label={copy.chosen.one(id)}
             checked={chosen}

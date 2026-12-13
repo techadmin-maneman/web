@@ -5,6 +5,7 @@
 
 import { plainRange, plainDay } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ChosenActions, ChooseLine, useChoosing, type ChosenAction, type Choosing } from "@maneman/ui/ChosenActions";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { isBlackoutReason } from "@rules/policy/blackouts.ts";
 import { CheckWarning } from "@maneman/ui/CheckPanel";
@@ -19,6 +20,7 @@ import { type Blackout } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
+import { useIsPhone } from "../lib/media.ts";
 import { whoWords } from "../lib/who.ts";
 import { dispatchPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -218,8 +220,32 @@ function CloseDays(props: {
   );
 }
 
+const keyOf = (period: Period) => `${period.city ?? ""}/${period.from}`;
+
+const within = (day: Blackout, period: Period) =>
+  day.city === period.city && day.date >= period.from && day.date <= period.to;
+
+/** The runs chosen are reopened one by one, each the same change as its own button's; at a desk. */
+function useReopening(onReopened: (periods: readonly Period[]) => void): readonly ChosenAction<Period>[] {
+  const access = useAccess();
+  if (useIsPhone() || !access.mayCall("POST /api/blackouts/remove")) return [];
+  return [
+    {
+      icon: ACTION_ICONS.calendarCheck,
+      tone: "danger",
+      ...copy.reopeningSeveral,
+      ask: (periods) => copy.reopeningSeveral.ask(periods.map(periodWords)),
+      reaches: () => true,
+      send: (period) => settingsApi.removeBlackouts(periodOf(period)),
+      refusal: (code) => errorText(copy.errors, { code }),
+      onDone: onReopened,
+    },
+  ];
+}
+
 interface PeriodRowProps {
   readonly period: Period;
+  readonly choosing: Choosing<Period>;
   /** Whether the person's access lets them offer the days again. */
   readonly mayRemove: boolean;
   /** Whether it lets them open the dispatch board, where the visits still booked on the days are moved. */
@@ -227,45 +253,86 @@ interface PeriodRowProps {
   readonly onRemoved: (days: readonly Blackout[]) => void;
 }
 
-function PeriodRow({ period, mayRemove, mayShow, onRemoved }: PeriodRowProps) {
+function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRowProps) {
   const words = periodWords(period);
   const shows = period.booked > 0 && mayShow;
   return (
     <li className={form.rule}>
-      <p className={form.period}>
-        {words} · {period.city ?? copy.everyCity} · {period.reason}
-      </p>
-      <p className={form.set}>{setLine(period)}</p>
-      {period.booked > 0 && <CheckWarning>{copy.booked(period.booked)}</CheckWarning>}
-      {(shows || mayRemove) && (
-        <FormActions>
-          {shows && (
-            <OpsLink
-              className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
-              icon={ACTION_ICONS.arrowUpRight}
-              to={dispatchPath({ from: period.from })}
-              label={copy.showLabel(words)}
-            >
-              {copy.show}
-            </OpsLink>
-          )}
-          {mayRemove && (
-            <DeleteAction
-              beside
-              icon={ACTION_ICONS.calendarCheck}
-              name={words}
-              tone="danger"
-              words={copy.reopening}
-              send={() => settingsApi.removeBlackouts(periodOf(period))}
-              refusal={(code) => errorText(copy.errors, { code })}
-              onDeleted={(body) => {
-                onRemoved(body.blackouts);
-              }}
-            />
-          )}
-        </FormActions>
-      )}
+      <ChooseLine choosing={choosing} row={period} name={copy.named(words, period.city ?? copy.everyCity)}>
+        <p className={form.period}>
+          {words} · {period.city ?? copy.everyCity} · {period.reason}
+        </p>
+        <p className={form.set}>{setLine(period)}</p>
+        {period.booked > 0 && <CheckWarning>{copy.booked(period.booked)}</CheckWarning>}
+        {(shows || mayRemove) && (
+          <FormActions>
+            {shows && (
+              <OpsLink
+                className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
+                icon={ACTION_ICONS.arrowUpRight}
+                to={dispatchPath({ from: period.from })}
+                label={copy.showLabel(words)}
+              >
+                {copy.show}
+              </OpsLink>
+            )}
+            {mayRemove && (
+              <DeleteAction
+                beside
+                icon={ACTION_ICONS.calendarCheck}
+                name={words}
+                tone="danger"
+                words={copy.reopening}
+                send={() => settingsApi.removeBlackouts(periodOf(period))}
+                refusal={(code) => errorText(copy.errors, { code })}
+                onDeleted={(body) => {
+                  onRemoved(body.blackouts);
+                }}
+              />
+            )}
+          </FormActions>
+        )}
+      </ChooseLine>
     </li>
+  );
+}
+
+/** The runs of closed days, several reopened together where they are chosen. */
+function Periods(props: {
+  days: readonly Blackout[];
+  mayRemove: boolean;
+  mayShow: boolean;
+  onChanged: (days: readonly Blackout[]) => void;
+}) {
+  const { days } = props;
+  const periods = periodsOf(days);
+  const choosing = useChoosing(
+    periods,
+    keyOf,
+    useReopening((reopened) => {
+      props.onChanged(days.filter((day) => !reopened.some((period) => within(day, period))));
+    }),
+  );
+  return (
+    <>
+      <ChosenActions choosing={choosing} />
+      {periods.length === 0 ? (
+        <EmptyState look="panel" line={copy.none} />
+      ) : (
+        <ul className={form.rules} data-table="">
+          {periods.map((period) => (
+            <PeriodRow
+              key={keyOf(period)}
+              period={period}
+              choosing={choosing}
+              mayRemove={props.mayRemove}
+              mayShow={props.mayShow}
+              onRemoved={props.onChanged}
+            />
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
@@ -280,7 +347,6 @@ export function Blackouts() {
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const periods = periodsOf(changed ?? loaded.value.blackouts);
 
   return (
     <Panel titleId="blackouts" title={copy.title}>
@@ -301,21 +367,12 @@ export function Blackouts() {
           </DrawerButton>
         </PageActions>
       )}
-      {periods.length === 0 ? (
-        <EmptyState look="panel" line={copy.none} />
-      ) : (
-        <ul className={form.rules} data-table="">
-          {periods.map((period) => (
-            <PeriodRow
-              key={`${period.city ?? ""}/${period.from}`}
-              period={period}
-              mayRemove={mayRemove}
-              mayShow={mayShow}
-              onRemoved={setChanged}
-            />
-          ))}
-        </ul>
-      )}
+      <Periods
+        days={changed ?? loaded.value.blackouts}
+        mayRemove={mayRemove}
+        mayShow={mayShow}
+        onChanged={setChanged}
+      />
     </Panel>
   );
 }

@@ -6,6 +6,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type OpsReply } from "./fixtures.ts";
 import { quality as copy } from "../../apps/ops/src/content/quality.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
+import { expectDaysNarrow } from "./period.ts";
 
 const BOOK = {
   recalls: [],
@@ -114,4 +115,21 @@ test("recalls a lot with why, and shows where it is and who wears it", async ({ 
   await expect(page.getByRole("region", { name: copy.failures })).toContainText(copy.rate(12.5));
   await expect(page.getByRole("region", { name: copy.risk })).toContainText(copy.moveTo("Imran Qureshi"));
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("narrows the recalls to the days they were started on", async ({ page }) => {
+  const { held: _held, worn: _worn, ...recall } = DETAIL;
+  const march = { ...recall, id: "rc-2", number: 2, raised_at: "2026-03-04T06:30:00.000Z" };
+  await answer(page, {
+    "GET /api/recalls": json({ ...BOOK, recalls: [recall, march] }),
+    "GET /api/quality/failures": json(RATES),
+    "GET /api/stock/expiry-risk": json(RISK),
+  });
+  await page.goto("/quality");
+  const row = (number: number) => page.getByRole("row").filter({ hasText: copy.number(number) });
+  await expectDaysNarrow(
+    page.getByRole("search", { name: copy.find }),
+    { from: "2026-09-01", to: "2026-09-30" },
+    { kept: row(1), gone: row(2) },
+  );
 });

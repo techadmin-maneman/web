@@ -21,7 +21,7 @@ import { ErasureLists, erasureStyles as deletionStyles } from "../deletion-reque
 import { useAccess } from "../lib/access.ts";
 import shared from "./clients.module.css";
 import styles from "./erase.module.css";
-import { MoneyRecords } from "./Payments.tsx";
+import { MoneyRecords } from "./MoneyRecords.tsx";
 import { VisitRecords } from "./Visits.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";

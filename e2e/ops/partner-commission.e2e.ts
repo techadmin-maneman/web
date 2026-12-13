@@ -72,6 +72,7 @@ test("shows last month’s fits, what refunds took back, what is due and what is
       "Rs. 1,500",
       "Rs. 1,000",
       /^—\s*None$/,
+      /^—\s*None$/,
       "Rs. 2,500",
       new RegExp(`^${copy.statement}\\s*${copy.record}$`),
     ],
@@ -101,7 +102,9 @@ test("records the month’s payment, saying beneath the boxes when it falls shor
   await page.getByRole("button", { name: copy.form.add, exact: true }).click();
   await expect(page.getByRole("status")).toHaveText(copy.done.recorded);
   expect(sent).toEqual({ month: "2026-08", amount: 100000, paid_on: "2026-09-05", reference: "UTR0905" });
-  await expect(row(page).getByRole("cell").nth(4)).toHaveText("Rs. 1,000 · Sat 5 SepUTR0905");
+  await expect(row(page).getByRole("cell").nth(4)).toContainText("Rs. 1,000 · Sat 5 Sep");
+  // The bank's reference in a column of its own.
+  await expect(row(page).getByRole("cell", { name: "UTR0905", exact: true })).toBeVisible();
 });
 
 test("deletes a payment recorded by mistake", async ({ page }) => {

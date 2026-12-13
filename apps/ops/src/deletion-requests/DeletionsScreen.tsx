@@ -14,6 +14,8 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { ACTIONS, columnWidth, type ColumnWidth, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
+import { useTableView } from "@maneman/ui/useTableView";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -280,6 +282,10 @@ export function DeletionsScreen() {
       setOpen({ id: target.slice(ROW.length + 1), start: null });
     }
   }, [loaded.state, target]);
+  // Every row is drawn, however many: a task's link names one of them.
+  const view = useTableView(requests, [{ label: copy.columns[1], day: (each) => indiaDate(each.requested_at) }], {
+    page: Infinity,
+  });
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
 
@@ -291,14 +297,20 @@ export function DeletionsScreen() {
       {requests.length === 0 ? (
         <EmptyState look="panel" line={copy.empty} />
       ) : (
-        <RequestRows
-          requests={requests}
-          now={now}
-          mayDecide={mayDecide}
-          onOpen={(id, start) => {
-            setOpen({ id, start });
-          }}
-        />
+        <>
+          <Narrowing view={view} label={copy.narrow} />
+          {view.matching > 0 && (
+            <RequestRows
+              requests={view.shown}
+              now={now}
+              mayDecide={mayDecide}
+              onOpen={(id, start) => {
+                setOpen({ id, start });
+              }}
+            />
+          )}
+          <TableEnd view={view} />
+        </>
       )}
       {said !== null && <Toast key={said.count}>{said.words}</Toast>}
       {opened !== null && (

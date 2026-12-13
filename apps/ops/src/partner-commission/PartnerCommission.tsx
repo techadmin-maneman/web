@@ -11,13 +11,14 @@ import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { ACTIONS, CellDetail, columnWidth, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { classes } from "@maneman/ui/classes";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullMonth, shortDate } from "@maneman/web-kit/dates";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { quantity, sumOf } from "@maneman/web-kit/figures";
+import { areaWhole, keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useState, type ReactNode } from "react";
@@ -38,11 +39,11 @@ import { NoValue } from "@maneman/ui/NoValue";
 const copy = partnerCommission;
 const columns = copy.columns;
 
-/** An amount, or NoValue for none; one below nothing with a minus before it. */
-function amountOf(paise: number): ReactNode {
-  if (paise === 0) return <NoValue />;
-  return paise < 0 ? `−${rupees(-paise)}` : rupees(paise);
-}
+/** An amount, one below nothing with a minus before it. */
+const signed = (paise: number): string => (paise < 0 ? `−${rupees(-paise)}` : rupees(paise));
+
+/** An amount, or NoValue for none. */
+const amountOf = (paise: number): ReactNode => (paise === 0 ? <NoValue /> : signed(paise));
 
 /** The month before a month, "YYYY-MM". */
 function monthBefore(month: string): string {
@@ -160,8 +161,9 @@ function StatementActingRow({
   );
 }
 
-/** As the table narrows: the fits beneath the partner and what was taken back beneath what was earned, then what was paid
- * beneath the partner. */
+/** As the table narrows: a payment's reference beneath what was paid, the fits beneath the partner and what was taken
+ * back beneath what was earned, then what was paid beneath the partner. */
+const REFERENCE = "early";
 const FITS = "first";
 const TAKEN_BACK = "first";
 const PAID = "second";
@@ -173,7 +175,7 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
     <>
       <tr>
         <th scope="row" className={styles.name}>
-          {statement.name}
+          {areaWhole(statement.name)}
           <CellDetail once={FITS} name={columns.fitted}>
             {statement.fitted}
           </CellDetail>
@@ -202,11 +204,12 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
         <td className={classes(styles.figure, givesWay(PAID))}>
           {paid ?? <NoValue />}
           {payout !== null && (
-            <CellDetail>
+            <CellDetail once={REFERENCE}>
               <span className={styles.reference}>{payout.reference}</span>
             </CellDetail>
           )}
         </td>
+        <td className={givesWay(REFERENCE)}>{payout?.reference ?? <NoValue />}</td>
         <td className={styles.figure}>{amountOf(statement.owed)}</td>
         <StatementActions statement={statement} {...row} />
       </tr>
@@ -217,24 +220,52 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
 
 const COLUMNS: readonly Column<PartnerStatement>[] = [
   { label: columns.partner, sort: (row) => row.name },
-  { label: columns.fitted, sort: (row) => row.fitted, figure: true, width: "count", givesWay: FITS },
-  { label: columns.earned, sort: (row) => row.earned, figure: true, width: "amount" },
+  {
+    label: columns.fitted,
+    sort: (row) => row.fitted,
+    total: (rows) => quantity(sumOf(rows, (row) => row.fitted)),
+    figure: true,
+    width: "count",
+    givesWay: FITS,
+  },
+  {
+    label: columns.earned,
+    sort: (row) => row.earned,
+    total: (rows) => signed(sumOf(rows, (row) => row.earned)),
+    figure: true,
+    width: "short",
+  },
   {
     label: columns.takenBack,
     sort: (row) => row.taken_back_amount,
+    total: (rows) => signed(sumOf(rows, (row) => row.taken_back_amount)),
     figure: true,
-    width: "amount",
+    width: "short",
     givesWay: TAKEN_BACK,
   },
-  { label: columns.due, sort: (row) => row.due, figure: true, width: "amount" },
+  {
+    label: columns.due,
+    sort: (row) => row.due,
+    total: (rows) => signed(sumOf(rows, (row) => row.due)),
+    figure: true,
+    width: "short",
+  },
   {
     label: columns.paid,
     sort: (row) => row.payout?.amount ?? -1,
+    total: (rows) => signed(sumOf(rows, (row) => row.payout?.amount ?? 0)),
     figure: true,
     width: "amount",
     givesWay: PAID,
   },
-  { label: columns.owed, sort: (row) => row.owed, figure: true, width: "amount" },
+  { label: columns.reference, sort: (row) => row.payout?.reference ?? "", width: "short", givesWay: REFERENCE },
+  {
+    label: columns.owed,
+    sort: (row) => row.owed,
+    total: (rows) => signed(sumOf(rows, (row) => row.owed)),
+    figure: true,
+    width: "short",
+  },
 ];
 
 function StatementsTable(row: RowProps) {
@@ -257,6 +288,7 @@ function StatementsTable(row: RowProps) {
               <StatementRows key={statement.channel_id} statement={statement} {...row} />
             ))}
           </tbody>
+          <TableTotal view={view} after={1} />
         </Table>
       </TableScroll>
       <TableEnd view={view} />

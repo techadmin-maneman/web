@@ -29,6 +29,9 @@ export const stockApi = {
   /** The ledger takes the difference from what it held. */
   recordCount: (counted: StockCount) => client.post("/api/stock/counts", { body: counted }),
   recordWriteOff: (lost: StockWriteOff) => client.post("/api/stock/write-offs", { body: lost }),
+  /** The movements of some days, either end left open. */
+  movements: (query: NonNullable<paths["/api/stock/movements"]["get"]["parameters"]["query"]>) =>
+    client.get("/api/stock/movements", { query }),
   /** Rows of a file, written in order; one refused as it is written stops the rest. */
   recordMovements: (movements: Sent<paths["/api/stock/movements"]["post"]>["movements"]) =>
     client.post("/api/stock/movements", { body: { movements } }),

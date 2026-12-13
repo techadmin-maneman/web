@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { DISCOUNT_CODES, empty, fails, json } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
+import { expectTableFits } from "./table-fits.ts";
 import { deleting } from "../../apps/ops/src/content/common.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 
@@ -30,6 +31,17 @@ test.describe("the discount codes", () => {
     ]);
     if (box === null || panel === null) throw new Error("the search is not drawn");
     expect(panel.x + panel.width - box.x - box.width).toBeCloseTo(box.x - panel.x, 0);
+  });
+  test("keeps the codes to the page on a narrow screen, a code's revenue beneath what it gave", async ({ page }) => {
+    await open(page, "/settings/discount-codes");
+    await page.getByRole("radiogroup", { name: copy.views.label }).getByText(copy.views.all).click();
+    const codes = page.getByRole("table").filter({ has: page.getByRole("button", { name: copy.open("TYPO10") }) });
+    // At a desk all ten stand side by side, the last in view.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    expect(await codes.evaluate((table) => table.scrollWidth - (table.parentElement?.clientWidth ?? 0))).toBe(0);
+    await expectTableFits(page, codes, { to: 900 });
+    const capped = codes.getByRole("row").filter({ hasText: "WEDDNG25" });
+    await expect(capped.getByText(/^on Rs\./).filter({ visible: true })).toHaveCount(1);
   });
   // The chips count the codes listed, so a search counts what it found; a chip with none says so.
   test("counts the codes a search finds on its chips, and says when the one chosen has none", async ({ page }) => {
@@ -100,7 +112,7 @@ test.describe("the discount codes", () => {
     page,
   }) => {
     await open(page, "/settings/discount-codes");
-    await expect(row(page, "WEDDNG25").getByRole("cell")).toHaveText([
+    const terms = [
       "25% (max Rs. 5,000)",
       "First fit, Service visit",
       "Fri 31 Dec",
@@ -110,7 +122,10 @@ test.describe("the discount codes", () => {
       "Rs. 12,000",
       "Rs. 64,000",
       "Sat 18 Sep",
-    ]);
+    ];
+    // The first cell is the box that chooses it. As read, not as held: a column's value has a line beneath another's
+    // for a narrower window.
+    await expect(row(page, "WEDDNG25").getByRole("cell")).toHaveText(["", ...terms], { useInnerText: true });
     await view(page, copy.views.all).click();
     await expect(row(page, "TYPO10")).toContainText("Ended Wed 1 Sep");
     const typo = await recordOf(page, "TYPO10");
@@ -148,14 +163,14 @@ test.describe("the discount codes", () => {
   test("sorts the codes by what was paid, and narrows them to what they apply to", async ({ page }) => {
     await open(page, "/settings/discount-codes");
     await view(page, copy.views.all).click();
-    const rows = page.getByRole("table").first().getByRole("row");
+    const rows = page.getByRole("table").first().locator("tbody tr");
     await page.getByRole("button", { name: settingsCopy.discountCodes.figures.paid, exact: true }).click();
-    await expect(rows.nth(1)).toContainText("TYPO10");
+    await expect(rows.first()).toContainText("TYPO10");
     await page.getByRole("button", { name: settingsCopy.discountCodes.figures.paid, exact: true }).click();
-    await expect(rows.nth(1)).toContainText("WEDDNG25");
+    await expect(rows.first()).toContainText("WEDDNG25");
     await page.getByLabel(settingsCopy.discountCodes.covers).selectOption("Service visit");
-    await expect(rows).toHaveCount(2);
-    await expect(rows.nth(1)).toContainText("TYPO10");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("TYPO10");
   });
 
   test("deletes a code no booking has used, once asked", async ({ page }) => {

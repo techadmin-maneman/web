@@ -2,6 +2,7 @@
 // next visit, and kept on the Messages page by a Customer Care manager, who adds, changes and retires them.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ChosenActions, ChooseBox, useChoosing, type ChosenAction } from "@maneman/ui/ChosenActions";
 import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Button } from "@maneman/ui/Button";
@@ -15,6 +16,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { care } from "../content/care.ts";
 import { useAccess } from "../lib/access.ts";
+import { useIsPhone } from "../lib/media.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { careApi } from "./care-api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -75,16 +77,14 @@ const HOLES = [
   ["{next_visit}", copy.insertNextVisit],
 ] as const;
 
+interface Reply {
+  readonly id: string;
+  readonly title: string;
+  readonly text: string;
+}
+
 /** A quick reply's form: a new one's, or, given one, its own to change. */
-function ReplyForm({
-  reply,
-  onAdded,
-  onCancel,
-}: {
-  reply?: { readonly id: string; readonly title: string; readonly text: string };
-  onAdded: () => void;
-  onCancel: () => void;
-}) {
+function ReplyForm({ reply, onAdded, onCancel }: { reply?: Reply; onAdded: () => void; onCancel: () => void }) {
   const [title, setTitle] = useState(reply?.title ?? "");
   const [text, setText] = useState(reply?.text ?? "");
   const box = useRef<HTMLTextAreaElement>(null);
@@ -157,24 +157,41 @@ function ReplyForm({
   );
 }
 
-/** The list, for a Customer Care manager to add to and retire from. */
-export function QuickRepliesPanel() {
-  const load = useCallback(() => careApi.quickReplies(), []);
-  const [loaded, retry] = useLoad(load);
-  const mayKeep = useAccess().mayCall("POST /api/quick-replies");
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const { replies } = loaded.value;
+/** The quick replies chosen are retired one by one, each the same change as its own button's. */
+const RETIRING: ChosenAction<Reply> = {
+  icon: ACTION_ICONS.archive,
+  tone: "danger",
+  ...copy.retiringSeveral,
+  ask: (replies) => copy.retiringSeveral.ask(replies.map((reply) => reply.title)),
+  reaches: () => true,
+  send: (reply) => careApi.retireQuickReply(reply.id),
+  refusal: (code) => errorText(copy.errors, { code }),
+};
+
+/** The replies, a line each; one who keeps them changes and retires them, several together at a desk. */
+function Replies({
+  replies,
+  mayKeep,
+  onChanged,
+}: {
+  replies: readonly Reply[];
+  mayKeep: boolean;
+  onChanged: () => void;
+}) {
+  const phone = useIsPhone();
+  const choosing = useChoosing(replies, (reply) => reply.id, mayKeep && !phone ? [RETIRING] : []);
   // With none, the line sits where every panel's does; the list itself is set in.
   return (
     <>
+      <ChosenActions choosing={choosing} />
       {replies.length === 0 ? (
         <EmptyState look="panel" line={copy.none} />
       ) : (
         <ul className={classes(styles.quick, styles.leave)}>
           {replies.map((reply) => (
             <li key={reply.id}>
-              <span>
+              <ChooseBox choosing={choosing} row={reply} name={reply.title} />
+              <span className={styles.replyWords}>
                 <span className={styles.who}>{reply.title}</span> · {reply.text}
               </span>
               {mayKeep && (
@@ -184,7 +201,7 @@ export function QuickRepliesPanel() {
                       <ReplyForm
                         reply={reply}
                         onAdded={() => {
-                          retry();
+                          onChanged();
                           close();
                         }}
                         onCancel={close}
@@ -199,7 +216,7 @@ export function QuickRepliesPanel() {
                     words={copy.retiring}
                     send={() => careApi.retireQuickReply(reply.id)}
                     refusal={(code) => errorText(copy.errors, { code })}
-                    onDeleted={retry}
+                    onDeleted={onChanged}
                   />
                 </span>
               )}
@@ -207,6 +224,20 @@ export function QuickRepliesPanel() {
           ))}
         </ul>
       )}
+    </>
+  );
+}
+
+/** The list, for a Customer Care manager to add to and retire from. */
+export function QuickRepliesPanel() {
+  const load = useCallback(() => careApi.quickReplies(), []);
+  const [loaded, retry] = useLoad(load);
+  const mayKeep = useAccess().mayCall("POST /api/quick-replies");
+  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  return (
+    <>
+      <Replies replies={loaded.value.replies} mayKeep={mayKeep} onChanged={retry} />
       {mayKeep && (
         <PageActions>
           <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.addOne}>

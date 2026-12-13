@@ -3,6 +3,8 @@
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
+const entryNamed = (day: string, city: string, amount: string) => keptWhole(`${day} · ${city} · ${amount}`);
+
 export const spend = {
   title: "Spend",
   day: "Day",
@@ -17,8 +19,6 @@ export const spend = {
   addOne: "Add spend",
   adding: "Adding…",
   none: "No spend recorded yet.",
-  /** The Day column's list, which narrows to a month. */
-  allMonths: "All months",
   columns: {
     day: "Day",
     city: "City",
@@ -31,8 +31,16 @@ export const spend = {
   from: { manual: "Typed", csv: "Ad account CSV", link: "Society activation", api: "Ad account" },
   find: "Find a campaign or note",
   remove: "Remove",
-  /** "Remove: 20 November 2026 · Gurgaon · Rs. 12,345" */
-  removeLabel: (day: string, city: string, amount: string) => keptWhole(`Remove: ${day} · ${city} · ${amount}`),
+  /** "20 November 2026 · Gurgaon · Rs. 12,345" */
+  entry: entryNamed,
+  removeLabel: (day: string, city: string, amount: string) => `Remove: ${entryNamed(day, city, amount)}`,
+  /** Several chosen in the list, taken off together: "Remove 3 entries, Rs. 48,210 in all?" */
+  removingSeveral: {
+    ask: (count: number, amount: string) =>
+      keptWhole(count === 1 ? `Remove 1 entry, ${amount}?` : `Remove ${String(count)} entries, ${amount} in all?`),
+    done: (count: number) => keptWhole(`${String(count)} removed.`),
+    notDone: (count: number) => keptWhole(`${String(count)} not removed.`),
+  },
   importOne: "Import CSV",
   import: {
     platform: "Ad account",

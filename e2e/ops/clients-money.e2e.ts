@@ -3,6 +3,9 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { CLIENT, empty, fails, json, NEW_RECORD, RECORD, type Call, type OpsReply } from "./fixtures.ts";
 import { RECORD_PATH, READ_RECORD, openClient, glanceFigure, visitRow } from "./clients-fixtures.ts";
+import { between } from "./period.ts";
+import { expectTableFits } from "./table-fits.ts";
+import { tables } from "../../packages/ui/words.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { ledger } from "../../apps/ops/src/content/ledger.ts";
 
@@ -139,9 +142,74 @@ test("lists what the client has paid, and what for", async ({ page }) => {
   await expect(payment).toContainText("20 Aug 2027");
   await expect(payment).toContainText("Service visit of 22 Aug 2027");
   await expect(payment).toContainText("Rs. 2,360");
-  // Its state a badge in Money's tones, its reference beside it.
+  // Its state a badge in Money's tones, and its reference in a column of its own.
   await expect(payment.getByText(opsCopy.clients.payments.paymentStates.captured, { exact: true })).toBeVisible();
-  await expect(payment).toContainText(opsCopy.clients.payments.reference("MM-2027-0841"));
+  await expect(payment.getByRole("cell", { name: "MM-2027-0841", exact: true })).toBeVisible();
+});
+
+/** A second payment, a refund that went back and one that failed, beside the record's own payment. */
+function severalPayments() {
+  const [paid] = RECORD.payments;
+  if (paid === undefined) throw new Error("the record has no payment");
+  const refund = {
+    kind: "refund" as const,
+    id: "34000000-0000-4000-8000-000000000003",
+    payment_id: paid.id,
+    date: "2027-09-02",
+    amount: 36_000,
+    amount_ex_gst: null,
+    gst_percent: null,
+    visit: null,
+    booking: null,
+    status: "processed" as const,
+    destination: null,
+    speed: null,
+  };
+  return {
+    ...RECORD,
+    payments: [
+      { ...refund, id: "34000000-0000-4000-8000-000000000004", amount: 50_000, status: "failed" as const },
+      refund,
+      {
+        ...paid,
+        id: "34000000-0000-4000-8000-000000000002",
+        date: "2027-09-01",
+        reference: "MM-2027-0899",
+        utr: "427",
+      },
+      paid,
+    ],
+  } satisfies OpsReply<"/api/clients/{id}">;
+}
+
+const paymentsBar = (page: Page) => page.getByRole("search", { name: opsCopy.clients.payments.narrow });
+const paymentsPanel = (page: Page) => page.getByRole("region", { name: opsCopy.clients.payments.title });
+
+test("adds up what they paid, less what went back, and what a period comes to", async ({ page }) => {
+  await openClient(page, `/clients/${CLIENT.id}/payments`, { [READ_RECORD]: json(severalPayments()) });
+  const total = paymentsPanel(page).locator("tfoot");
+  // Rs. 2,360 twice, less Rs. 360 back; the refund that failed took nothing.
+  await expect(total).toContainText(opsCopy.clients.glance.paid);
+  await expect(total).toContainText("Rs. 4,360");
+
+  await between(paymentsBar(page), { from: "2027-09-01", to: "2027-09-01" });
+  await expect(paymentsPanel(page).locator("tbody tr")).toHaveCount(1);
+  await expect(total).toContainText(tables.total);
+  await expect(total).toContainText("Rs. 2,360");
+
+  await between(paymentsBar(page), { from: "2027-10-01", to: "2027-10-31" });
+  await expect(total).toHaveCount(0);
+  await expect(paymentsPanel(page)).toContainText(tables.none);
+  await paymentsBar(page).getByRole("button", { name: tables.clear }).click();
+  await expect(total).toContainText("Rs. 4,360");
+});
+
+test("keeps the payments to their panel at every width, each with its reference", async ({ page }) => {
+  await openClient(page, `/clients/${CLIENT.id}/payments`, { [READ_RECORD]: json(severalPayments()) });
+  await expect(paymentsPanel(page).getByRole("cell", { name: "MM-2027-0841", exact: true })).toBeVisible();
+  await expectTableFits(page, paymentsPanel(page).getByRole("table"));
+  // At the narrowest its column has gone, and it stands beneath what the payment was for.
+  await expect(paymentsPanel(page).getByText("MM-2027-0841").filter({ visible: true })).toBeVisible();
 });
 
 test("names the discount code a payment was made with, and what it took off", async ({ page }) => {
@@ -182,21 +250,34 @@ test("lists the payment links sent, and copies an open one’s address to send a
   await expect(open).toContainText("21 Sep 2027");
   await expect(open).toContainText("Service visit, visit of 2 Oct 2027");
   await expect(open).toContainText("Rs. 2,360");
-  // Its state a badge, as a payment's is, its reference beside it.
+  // Its state a badge, as a payment's is, and its reference in a column of its own.
   await expect(open.getByText(opsCopy.clients.links.states.open, { exact: true })).toBeVisible();
-  await expect(open).toContainText(opsCopy.clients.links.reference("MM-2027-0902"));
-  await expect(open).toContainText("https://rzp.io/i/MMsv902");
+  await expect(open.getByRole("cell", { name: "MM-2027-0902", exact: true })).toBeVisible();
 
   const copy = open.getByRole("button");
   await expect(copy).toHaveAccessibleName("Copy link · Service visit, visit of 2 Oct 2027");
   await copy.click();
-  await expect(copy).toHaveAccessibleName("Copied · Service visit, visit of 2 Oct 2027");
+  await expect(page.getByRole("status").filter({ hasText: opsCopy.clients.links.copied })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://rzp.io/i/MMsv902");
 
   const paidLink = links.getByRole("row").nth(2);
   await expect(paidLink.getByText(opsCopy.clients.links.paidOn("20 Aug 2027"), { exact: true })).toBeVisible();
-  await expect(paidLink).toContainText(opsCopy.clients.links.reference("MM-2027-0841"));
+  await expect(paidLink.getByRole("cell", { name: "MM-2027-0841", exact: true })).toBeVisible();
   await expect(paidLink.getByRole("button")).toHaveCount(0);
+});
+
+// The address is not on the row, so a browser that keeps its clipboard must be given it to copy by hand.
+test("gives the link's address where the browser will not copy it", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new DOMException("Refused", "NotAllowedError")) },
+    });
+  });
+  await openClient(page, `/clients/${CLIENT.id}/payments`);
+  const links = page.getByRole("region", { name: opsCopy.clients.links.title });
+  await links.getByRole("button", { name: /^Copy link/ }).click();
+  await expect(links.getByRole("alert")).toHaveText(opsCopy.clients.links.notCopied("https://rzp.io/i/MMsv902"));
+  await expectTableFits(page, links.getByRole("table"));
 });
 
 test("says where each finished visit’s invoice stands in Books", async ({ page }) => {

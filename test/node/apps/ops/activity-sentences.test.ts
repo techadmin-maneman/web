@@ -1,12 +1,34 @@
 // Activity's sentences (apps/ops/src/activity/sentence.ts): every change the console can make reads as what was done,
-// with the client or visit it touched named where its words leave the place, and the file says the same.
+// with the client or visit it touched named where its words leave the place, the file says the same, and the two lists
+// that narrow the log sort each change as its sentence says it (src/domain/ops/activity-areas.ts).
 
 import { ROUTE_NEEDS } from "@rules/policy/console-routes.ts";
+import { apiNow } from "@maneman/web-kit/clock";
+import { listMonth, yearInIndia } from "@maneman/web-kit/dates";
 import { describe, expect, it } from "vitest";
+import {
+  areaOfAction,
+  CALL_ACTIONS,
+  CALL_AREAS,
+  CALL_KINDS,
+  doneByAction,
+} from "../../../../src/domain/ops/activity-areas.ts";
+import { AUDIT_ACTIONS } from "../../../../src/domain/platform/audit-actions.ts";
 import { csvRows, sentenceOf, sentenceText } from "../../../../apps/ops/src/activity/sentence.ts";
 import type { components } from "../../../../apps/ops/src/api-schema.ts";
 import { activity } from "../../../../apps/ops/src/content/activity.ts";
-import { CONSOLE_CALLS, DONE, REMEDY_PAST_LIMIT } from "../../../../apps/ops/src/content/activity-sentences.ts";
+import { clients } from "../../../../apps/ops/src/content/clients.ts";
+import { settings } from "../../../../apps/ops/src/content/settings.ts";
+import { shell } from "../../../../apps/ops/src/content/shell.ts";
+import { alertTitle } from "../../../../apps/ops/src/lib/alert-title.ts";
+import {
+  CONSOLE_CALLS,
+  DONE,
+  ONE_CODE_MADE,
+  OWN_DATA_EXPORTED,
+  REMEDY_PAST_LIMIT,
+  SESSION_CALLS,
+} from "../../../../apps/ops/src/content/activity-sentences.ts";
 
 type Entry = components["schemas"]["ActivityEntry"];
 
@@ -39,6 +61,53 @@ describe("Activity's words for the console's calls", () => {
     for (const said of [...Object.values(CONSOLE_CALLS), ...Object.values(DONE)]) {
       expect(said.split("{name}").length, said).toBeLessThanOrEqual(2);
     }
+  });
+});
+
+/** The first of `rules` a call matches, each pattern read as SQLite's GLOB reads those used: * for anything. */
+const ruled = <To>(rules: readonly (readonly [pattern: string, is: To])[], said: string): To | undefined =>
+  rules.find(([pattern]) => {
+    const inWords = pattern.replace(/[.?+^${}()|\\]/g, "\\$&").replaceAll("*", ".*");
+    return new RegExp(`^${inWords}$`).test(said);
+  })?.[1];
+
+describe("the lists that narrow the log", () => {
+  const calls = Object.entries({ ...CONSOLE_CALLS, ...SESSION_CALLS })
+    .filter(([call]) => !call.startsWith("GET "))
+    .map(([call, words = ""]) => ({ call, made: call.replace(/\{[^}]+\}/g, "x-1"), words }));
+  const own = AUDIT_ACTIONS.filter((action) => !(CALL_ACTIONS as readonly string[]).includes(action));
+
+  it("puts every change an app or the console can ask for, and every action, in an area", () => {
+    for (const { call, made } of calls) expect(ruled(CALL_AREAS, made.split(" ")[1] ?? ""), call).toBeDefined();
+    for (const action of own) expect(areaOfAction(action), action).not.toBeNull();
+  });
+
+  it("sorts what was done as its sentence says it", () => {
+    const said: readonly (readonly [RegExp, string])[] = [
+      [/^(deleted|erased|removed) /, "deleted"],
+      [/^(cancelled|withdrew) /, "cancelled"],
+      [/^(added|made (?!changes)) /, "added"],
+      [/^(changed|made changes|renamed|moved|paused|resumed|retired|restored) /, "changed"],
+    ];
+    const sorted = [
+      ...calls.map(({ call, made, words }) => ({ from: call, words, is: ruled(CALL_KINDS, made) })),
+      ...own.map((action) => ({ from: action, words: DONE[action], is: doneByAction(action) })),
+    ];
+    for (const { from, words, is } of sorted) {
+      const should = said.find(([verb]) => verb.test(words))?.[1];
+      if (should !== undefined) expect(is, `${from}: ${words}`).toBe(should);
+    }
+  });
+
+  it("sends a technician's kit to Stock, whichever of its two entries is read", () => {
+    expect(ruled(CALL_AREAS, "/api/technicians/t-1/kit/deliveries")).toBe("stock");
+    expect(areaOfAction("items.send")).toBe("stock");
+  });
+
+  it("counts a code taken off a visit as a change, and a look as none of them", () => {
+    expect(doneByAction("discount_code.remove")).toBe("changed");
+    expect(doneByAction("data.export")).toBeNull();
+    expect(doneByAction("photo.view")).toBeNull();
   });
 });
 
@@ -145,10 +214,69 @@ describe("an entry as a sentence", () => {
   it("says a remedy was given past the limit, where its giver's giving was the approval", () => {
     const given = (detail: Entry["detail"]) =>
       sentenceText(
-        sentenceOf(entry({ action: "remedy.give", subject: { kind: "remedy", id: "r-1", label: null }, detail })),
+        sentenceOf(
+          entry({ action: "remedy.give", subject: { kind: "remedy", id: "r-1", label: "Neha Kapoor" }, detail }),
+        ),
       );
-    expect(given({ visits: 1, past_limit: true })).toBe(`Ops Lead ${REMEDY_PAST_LIMIT}`);
-    expect(given({ visits: 1 })).toBe(`Ops Lead ${DONE["remedy.give"]}`);
+    expect(given({ visits: 1, past_limit: true })).toBe(
+      `Ops Lead ${REMEDY_PAST_LIMIT.replace("{name}", "Neha Kapoor")}`,
+    );
+    expect(given({ visits: 1 })).toBe(`Ops Lead ${DONE["remedy.give"].replace("{name}", "Neha Kapoor")}`);
+  });
+
+  // "Ops deleted a discount code", of three that day: which one was in the details alone.
+  it("names what was changed: a code by its code, and what has no name by what it is", () => {
+    const said = (over: Partial<Entry>) => sentenceText(sentenceOf(entry(over)));
+    const code = { kind: "discount_code", id: "dc-1", label: "TEST1" };
+    const december = listMonth("2026-12-01", yearInIndia(apiNow()));
+    expect(said({ action: "discount_code.delete", subject: code })).toBe("Ops Lead deleted discount code TEST1");
+    expect(said({ action: "discount_code.make", subject: code, detail: { count: 1 } })).toBe(
+      `Ops Lead ${ONE_CODE_MADE.replace("{name}", "TEST1")}`,
+    );
+    expect(
+      said({
+        action: "blackout.add",
+        subject: { kind: "blackout", id: "2027-01-14", label: null },
+        detail: { from: "2027-01-14", to: "2027-01-16", city: "Gurgaon" },
+      }),
+    ).toBe(`Ops Lead closed ${settings.blackouts.named(settings.blackouts.period("14", "16 Jan 2027"), "Gurgaon")}`);
+    expect(
+      said({ action: "target.set", subject: { kind: "target", id: "2026-12-01/Gurgaon/revenue", label: null } }),
+    ).toBe(`Ops Lead ${DONE["target.set"].replace("{name}", activity.target("Revenue", "Gurgaon", december))}`);
+    expect(said({ action: "consent.switch", detail: { purpose: "whatsapp_launches", granted: false } })).toBe(
+      `Ops Lead ${DONE["consent.switch"].replace("{name}", clients.consents.purposes.whatsapp_launches)}`,
+    );
+    expect(said({ action: "alert.resolve", detail: { kind: "message_failed" } })).toBe(
+      `Ops Lead ${DONE["alert.resolve"].replace("{name}", alertTitle("message_failed"))}`,
+    );
+  });
+
+  it("names a client's chat or remedy by the client, with no page of its own to open", () => {
+    const said = sentenceOf(
+      entry({ action: "chat.close", subject: { kind: "conversation", id: "cv-1", label: "Neha Kapoor" } }),
+    );
+    expect(sentenceText(said)).toBe("Ops Lead closed the chat with Neha Kapoor");
+    expect(said.named?.opens).toBeNull();
+  });
+
+  it("calls a job of ours System, its own name kept for the details", () => {
+    const job = { kind: "system", id: "launches", name: null } as const;
+    const said = sentenceOf(
+      entry({ actor: job, action: "pincode.launch", subject: { kind: "pincode", id: "201313", label: null } }),
+    );
+    expect(sentenceText(said)).toBe(`${shell.serviceToken} launched pincode 201313`);
+  });
+
+  it("says a client exported their own data, not a client's", () => {
+    const said = sentenceOf(
+      entry({
+        surface: "client",
+        actor: { kind: "client", id: "p-1", name: "Neha Kapoor" },
+        action: "data.export",
+        subject: { kind: "person", id: "p-1", label: "Neha Kapoor" },
+      }),
+    );
+    expect(sentenceText(said)).toBe(`Neha Kapoor ${OWN_DATA_EXPORTED}`);
   });
 
   it("marks a refused call as refused", () => {
@@ -169,7 +297,7 @@ describe("the file Activity downloads", () => {
     expect(row).toEqual([
       "2026-11-24 11:14",
       "ops.lead@maneman.in",
-      activity.filters.kinds.staff,
+      activity.actors.staff,
       activity.surfaces.ops,
       "Ops Lead wrote a note on Neha Kapoor",
       activity.actions["ops.call"],

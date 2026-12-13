@@ -10,14 +10,18 @@ import { tables } from "../../packages/ui/words.ts";
 const WIDTHS = [1180, 1024, 900, 768, 700, 601];
 
 /** Expects the table to be no wider than what holds it, no words past their own cell, and every column that sorts to sort
- * still, at each width; leaves the window at the narrowest. */
-export async function expectTableFits(page: Page, table: Locator): Promise<void> {
-  for (const width of WIDTHS) {
+ * still, at each width; leaves the window at the narrowest. `to` is the narrowest a table of many columns keeps to its
+ * panel: below that it scrolls across. */
+export async function expectTableFits(page: Page, table: Locator, { to = 601 } = {}): Promise<void> {
+  for (const width of WIDTHS.filter((each) => each >= to)) {
     await page.setViewportSize({ width, height: 900 });
     await expect(table).toBeVisible();
     const past = await table.evaluate((drawn, sortBy) => {
       const room = drawn.parentElement;
-      const over = [...drawn.querySelectorAll("th, td")].filter((cell) => cell.scrollWidth > cell.clientWidth);
+      // A cell that cuts its one line short with an ellipsis, as a concern's words are, holds more than it shows.
+      const over = [...drawn.querySelectorAll("th, td")].filter(
+        (cell) => cell.scrollWidth > cell.clientWidth && getComputedStyle(cell).textOverflow !== "ellipsis",
+      );
       const label = [...document.querySelectorAll("label")].find(
         (each) => each.textContent === sortBy && drawn.closest("main section")?.contains(each) === true,
       );

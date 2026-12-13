@@ -131,7 +131,12 @@ const [pieceHead, itemHead, returnedHead, handedHead, warrantyHead] = copy.retur
 const COLUMNS: readonly Column<ReturnedPiece>[] = [
   { label: pieceHead, sort: (piece) => piece.piece_code, width: "short" },
   { label: itemHead, sort: (piece) => piece.name ?? "", choice: (piece) => piece.name ?? copy.returns.noItem },
-  { label: returnedHead, sort: (piece) => piece.returned_at, width: "short" },
+  {
+    label: returnedHead,
+    sort: (piece) => piece.returned_at,
+    day: (piece) => indiaDate(piece.returned_at),
+    width: "short",
+  },
   { label: handedHead, sort: (piece) => piece.handed_in_to ?? "", width: "short" },
   { label: warrantyHead, sort: (piece) => piece.warranty_ends_on ?? "", width: "short" },
 ];

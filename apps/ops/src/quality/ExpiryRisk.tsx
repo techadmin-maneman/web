@@ -13,8 +13,8 @@ import { roundRupees } from "@maneman/web-kit/money";
 import type { paths } from "../api-schema.ts";
 import { quality as copy } from "../content/quality.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { quantity } from "@maneman/web-kit/figures";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { quantity, sumOf } from "@maneman/web-kit/figures";
+import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { RowHead } from "@maneman/ui/RowHead";
 import { qualityApi } from "./quality-api.ts";
@@ -29,13 +29,20 @@ const todo = (lot: Lot) =>
 
 const [placeHead, itemHead, lotHead, expiresHead, leftHead, valueHead, todoHead] = copy.riskColumns;
 
+/** What is left is in each item's own unit, so only its value adds up. */
 const COLUMNS: readonly Column<Lot>[] = [
   { label: placeHead, sort: (lot) => lot.place, choice: (lot) => lot.place, width: "amount" },
   { label: itemHead, sort: (lot) => lot.name, choice: (lot) => lot.name },
   { label: lotHead, sort: (lot) => lot.lot_code, width: "short" },
   { label: expiresHead, sort: (lot) => lot.expires_on, width: "short" },
   { label: leftHead, sort: (lot) => lot.quantity, figure: true, width: "count" },
-  { label: valueHead, sort: (lot) => lot.value, figure: true, width: "amount" },
+  {
+    label: valueHead,
+    sort: (lot) => lot.value,
+    total: (lots) => roundRupees(sumOf(lots, (lot) => lot.value)),
+    figure: true,
+    width: "amount",
+  },
   { label: todoHead, sort: todo, choice: todo, width: "state" },
 ];
 
@@ -64,6 +71,7 @@ function LotTable({ lots }: { lots: readonly Lot[] }) {
               </tr>
             ))}
           </tbody>
+          <TableTotal view={view} />
         </Table>
       </TableScroll>
       <TableEnd view={view} />
@@ -81,10 +89,10 @@ function Lots({ risk }: { risk: Risk }) {
   );
 }
 
-export function ExpiryRiskPanel({ className }: { readonly className?: string }) {
+export function ExpiryRiskPanel() {
   const [loaded, retry] = useLoad(loadRisk);
   return (
-    <Panel titleId="quality-risk" title={copy.risk} className={className}>
+    <Panel titleId="quality-risk" title={copy.risk}>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <Lots risk={loaded.value} />}

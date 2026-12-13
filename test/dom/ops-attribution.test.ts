@@ -187,7 +187,8 @@ describe("Campaign links", () => {
     await show(createElement(CampaignLinksScreen));
 
     expect(page.textContent).toContain("Green Valley Towers");
-    expect(page.textContent).toContain(GREEN_VALLEY.short_link);
+    // The address as it is read out, its "https://" left off; the link itself keeps it.
+    expect(page.textContent).toContain("maneman.in/s/green-valley-towers");
     expect(plain(page.textContent)).toContain("Rs. 5,000");
 
     await click(linksCopy.newSociety);

@@ -28,7 +28,6 @@ import { ExpiryRiskPanel } from "./ExpiryRisk.tsx";
 import { FailuresPanel } from "./Failures.tsx";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { PageActions } from "../frame/PageHead.tsx";
-import styles from "./quality.module.css";
 import { RaiseRecall, RecallDetail, type Answer, type Quality, type Detail } from "./Recall.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -46,7 +45,12 @@ const COLUMNS: readonly Column<Recalled>[] = [
   { label: recallHead, sort: (recall) => recall.number, width: "short" },
   { label: itemHead, sort: (recall) => recall.name, choice: (recall) => recall.name },
   { label: lotHead, sort: (recall) => recall.lot_code, width: "short" },
-  { label: raisedHead, sort: (recall) => recall.raised_at, width: "short" },
+  {
+    label: raisedHead,
+    sort: (recall) => recall.raised_at,
+    day: (recall) => indiaDate(recall.raised_at),
+    width: "short",
+  },
   { label: statusHead, sort: standingOf, choice: standingOf, width: "state" },
 ];
 
@@ -176,15 +180,12 @@ export function QualityScreen() {
               </DrawerButton>
             </PageActions>
           )}
-          {/* Recalls and failure rates side by side, as the redesign draws them; the value at risk beneath. */}
-          <div className={styles.cards}>
-            <Panel titleId="quality-recalls" title={copy.recalls}>
-              <Recalls quality={current} opener={opener} onOpen={open} />
-              {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
-            </Panel>
-            <FailuresPanel />
-            {access.mayCall("GET /api/stock/expiry-risk") && <ExpiryRiskPanel className={styles.wide} />}
-          </div>
+          <Panel titleId="quality-recalls" title={copy.recalls}>
+            <Recalls quality={current} opener={opener} onOpen={open} />
+            {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
+          </Panel>
+          <FailuresPanel />
+          {access.mayCall("GET /api/stock/expiry-risk") && <ExpiryRiskPanel />}
           {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
           {opened !== null && opened.id === openId && (
             <RecallDetail key={opened.id} id={panelId} recall={opened} onAnswer={answered} />

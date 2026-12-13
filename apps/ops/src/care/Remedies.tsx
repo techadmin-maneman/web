@@ -1,18 +1,18 @@
 // Remedies (docs/decisions/0143-remedies.md): free service visits Care give a client from their chat, with why, and
 // the panel on the Messages page where a Customer Care manager approves or declines those above the limit.
 
-import { WAITING_FOR } from "../content/common.ts";
+import { firstShown, WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { EmptyState } from "@maneman/ui/EmptyState";
+import { Note } from "@maneman/ui/Note";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { NoValue } from "@maneman/ui/NoValue";
 import { RowHead } from "@maneman/ui/RowHead";
-import { ACTIONS, FIGURE, RowActions, Table } from "@maneman/ui/Table";
+import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
-import { useTableView, type Column } from "@maneman/ui/useTableView";
+import { ANY_DAY, useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import type { Success } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
@@ -24,12 +24,12 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
-import { useLoad } from "@maneman/ui/useLoad";
 import { shortDate, indiaDate } from "@maneman/web-kit/dates";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { care } from "../content/care.ts";
 import { useAccess } from "../lib/access.ts";
+import { useDaysAsked } from "../lib/days-asked.ts";
 import { useSaid } from "../lib/said.ts";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -181,6 +181,9 @@ type Remedy = Success<paths["/api/remedies"]["get"]>["remedies"][number];
 
 const [client, visits, why, given, status, note] = copy.columns;
 
+/** As the table narrows, the note beneath the client, whose column has the room for it. */
+const NOTE = "early";
+
 /** Each column sorts; why and where it stands narrow the list. */
 const COLUMNS: readonly Column<Remedy>[] = [
   { label: client, sort: (remedy) => remedy.person.name },
@@ -191,27 +194,30 @@ const COLUMNS: readonly Column<Remedy>[] = [
     choice: (remedy) => copy.reasons[remedy.reason],
     width: "state",
   },
-  { label: given, sort: (remedy) => remedy.given_at, width: "short" },
+  {
+    label: given,
+    sort: (remedy) => remedy.given_at,
+    day: (remedy) => indiaDate(remedy.given_at),
+    width: "short",
+  },
   {
     label: status,
     sort: (remedy) => copy.states[remedy.state],
     choice: (remedy) => copy.states[remedy.state],
     width: "state",
   },
-  { label: note, sort: (remedy) => remedy.note ?? "" },
+  { label: note, sort: (remedy) => remedy.note ?? "", givesWay: NOTE },
 ];
 
-function RemediesTable(props: { remedies: readonly Remedy[]; mayDecide: boolean; retry: () => void }) {
-  const { mayDecide, retry } = props;
-  const view = useTableView(props.remedies, COLUMNS, { search: (remedy) => remedy.person.name });
+function RemediesTable(props: { view: TableView<Remedy>; mayDecide: boolean; retry: () => void }) {
+  const { view, mayDecide, retry } = props;
   return (
-    <>
-      <Narrowing view={view} label={copy.find} />
+    <TableScroll labelledBy="remedies">
       <Table>
         <thead>
           <tr>
             <SortHeads view={view} />
-            <th scope="col">
+            <th scope="col" className={columnWidth("fit")}>
               <VisuallyHidden>{copy.decide}</VisuallyHidden>
             </th>
           </tr>
@@ -219,14 +225,21 @@ function RemediesTable(props: { remedies: readonly Remedy[]; mayDecide: boolean;
         <tbody>
           {view.shown.map((remedy) => (
             <tr key={remedy.id}>
-              <RowHead>{remedy.person.name}</RowHead>
+              <RowHead>
+                {remedy.person.name}
+                {remedy.note !== null && (
+                  <CellDetail once={NOTE} name={note}>
+                    <span className={styles.freeWords}>{remedy.note}</span>
+                  </CellDetail>
+                )}
+              </RowHead>
               <td className={FIGURE}>{remedy.visits}</td>
               <td>{copy.reasons[remedy.reason]}</td>
               <td>{shortDate(indiaDate(remedy.given_at))}</td>
               <td>
                 <Badge tone={STATE_TONES[remedy.state]}>{copy.states[remedy.state]}</Badge>
               </td>
-              <td>{remedy.note ?? <NoValue />}</td>
+              <td className={givesWay(NOTE)}>{remedy.note ?? <NoValue />}</td>
               <td className={ACTIONS}>
                 {mayDecide && remedy.state === "awaiting" && (
                   <RowActions>
@@ -251,19 +264,28 @@ function RemediesTable(props: { remedies: readonly Remedy[]; mayDecide: boolean;
           ))}
         </tbody>
       </Table>
-      <TableEnd view={view} />
-    </>
+    </TableScroll>
   );
 }
 
-/** Those awaiting a manager first, then the last 30 days' given and declined, a row each. */
+/** Those awaiting a manager first, then the last 30 days' given and declined, or the ones of the days chosen. */
 export function RemediesPanel() {
-  const load = useCallback(() => careApi.remedies(), []);
-  const [loaded, retry] = useLoad(load);
+  const [period, setPeriod] = useState(ANY_DAY);
+  const [loaded, retry] = useDaysAsked(period, careApi.remedies);
   const mayDecide = useAccess().mayCall("POST /api/remedies/{id}/approve");
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const { remedies } = loaded.value;
-  if (remedies.length === 0) return <EmptyState look="panel" line={copy.none} />;
-  return <RemediesTable remedies={remedies} mayDecide={mayDecide} retry={retry} />;
+  const read = loaded.state === "loaded" ? loaded.value : null;
+  const view = useTableView(read?.remedies ?? [], COLUMNS, {
+    search: (remedy) => remedy.person.name,
+    period: { chosen: period, choose: setPeriod },
+  });
+  return (
+    <>
+      <Narrowing view={view} label={copy.narrow} search={copy.find} />
+      {loaded.state === "loading" && <PanelLoading />}
+      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      {view.matching > 0 && <RemediesTable view={view} mayDecide={mayDecide} retry={retry} />}
+      {read !== null && <TableEnd view={view} empty={copy.none} />}
+      {read?.more === true && <Note>{firstShown(read.remedies.length)}</Note>}
+    </>
+  );
 }

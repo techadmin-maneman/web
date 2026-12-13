@@ -1,7 +1,7 @@
 // Money › Charges: each no-show case with its evidence, charged or waived here, beside the disputed charges
-// (Disputes.tsx), as the redesign draws them; today's rulings beneath, then the day's money over the charges kept on it
-// (docs/decisions/0096-a-no-shows-charge-and-its-dispute.md). A ruling needs a reason and a charge is asked about once
-// more; the server never charges by itself (src/policy/no-show.ts).
+// (Disputes.tsx), as the redesign draws them; the rulings beneath, today's or other days' (Decided.tsx), then the day's
+// money over the charges kept on it (docs/decisions/0096-a-no-shows-charge-and-its-dispute.md). A ruling needs a
+// reason and a charge is asked about once more; the server never charges by itself (src/policy/no-show.ts).
 
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { WAITING_FOR } from "../content/common.ts";
@@ -36,7 +36,7 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { paymentsApi } from "./payments-api.ts";
 import { ChargeButton, keepsNothing } from "./ChargeButton.tsx";
 import { DoorPhoto } from "./DoorPhoto.tsx";
-import { DecidedToday } from "./Decided.tsx";
+import { Decided } from "./Decided.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 
 type Choice = "charged" | "waived";
@@ -418,7 +418,8 @@ function NoShowQueue({ onDecided, onCount }: { onDecided: () => void; onCount: (
 }
 
 export function NoShowsScreen() {
-  // Each ruling reads the day's money and today's rulings again, so neither stands as it was before it.
+  // Each ruling reads the day's money again, so it does not stand as it was before it; the rulings beneath read
+  // themselves again, the days chosen there kept.
   const [rulings, setRulings] = useState(0);
   const ruled = useCallback(() => {
     setRulings((count) => count + 1);
@@ -434,7 +435,7 @@ export function NoShowsScreen() {
         <NoShowQueue onDecided={ruled} onCount={setNoShowsWaiting} />
         <Disputes onRuled={ruled} onCount={setDisputesWaiting} />
       </div>
-      <DecidedToday key={`decided-${String(rulings)}`} />
+      <Decided />
       <Money key={`money-${String(rulings)}`} />
     </div>
   );

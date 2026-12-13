@@ -4,7 +4,6 @@
 // Beneath, any booking that refunded itself, and why (./AutoRefunds.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { classes } from "@maneman/ui/classes";
 import { Panel } from "@maneman/ui/Panel";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Badge } from "@maneman/ui/Badge";
@@ -23,6 +22,8 @@ import {
   type ColumnWidth,
   type GivesWay,
 } from "@maneman/ui/Table";
+import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { indiaClock, longDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -74,9 +75,16 @@ function StateBadge({ visit, paid = false }: { visit: ClientVisit; /** Says it i
   return <Badge tone={done ? "done" : "neutral"}>{words}</Badge>;
 }
 
-/** The visit's type and service; the service alone where it records no type, and null where it records neither. */
+/**
+ * The visit's type and service; the service alone where it records no type, or its name says the type already, as
+ * "Classic service visit" does; null where it records neither.
+ */
 function whatOf(visit: ClientVisit): string | null {
-  return visit.type === null ? visit.service : copy.what(copy.types[visit.type], visit.service);
+  if (visit.type === null) return visit.service;
+  const type = copy.types[visit.type];
+  return visit.service?.toLowerCase().includes(type.toLowerCase()) === true
+    ? visit.service
+    : copy.what(type, visit.service);
 }
 
 /** Ops closing a visit left partly done without a follow-up: who, when and why (docs/decisions/0092-task-owners.md). */
@@ -373,12 +381,18 @@ function useVisitPanel(name: string, lost: ClientRecord["lost_reasons"] | null, 
   return { rows: { codes, onCode, lost, onOpen }, panel: opened === null ? null : panelOf(opened) };
 }
 
-/**
- * The table's columns by what each holds (docs/decisions/0368-console-columns-by-what-they-hold.md): the visit, its
- * technician and its status, free words, share what is left.
- */
-const COLUMN_WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", undefined, undefined, "amount", undefined];
-const COLUMNS_GIVE_WAY: readonly (GivesWay | undefined)[] = [undefined, undefined, WHO_GIVES_WAY, TIME_GIVES_WAY];
+/** By what each holds (docs/decisions/0368-console-columns-by-what-they-hold.md): the visit and its status, free words,
+ * share what is left. */
+const WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", undefined, "short", "amount", undefined];
+const GIVES_WAY: readonly (GivesWay | undefined)[] = [undefined, undefined, WHO_GIVES_WAY, TIME_GIVES_WAY];
+
+const COLUMNS: readonly Column<Listed>[] = copy.columns.map((label, at) => ({
+  label,
+  width: WIDTHS[at],
+  givesWay: GIVES_WAY[at],
+  ...(at === 0 ? { day: ({ visit }: Listed) => visit.date } : {}),
+  ...(at === 1 ? { className: styles.visitWhat } : {}),
+}));
 
 /** Every visit in one table, or a phone's list: those past their day and not closed, which ops close by hand; those to come; then done. */
 export function VisitRecords({
@@ -404,13 +418,15 @@ export function VisitRecords({
     })),
     ...visits.past.map((visit) => ({ visit, when: "past" as const })),
   ].sort((a, b) => Number(b.when === "overdue") - Number(a.when === "overdue"));
+  const view = useTableView(rows, COLUMNS);
   if (rows.length === 0) return null;
   return (
     <>
       <Panel titleId="client-visits" title={clients.tabs[0].label}>
+        {rows.length > 1 && <Narrowing view={view} label={copy.narrow} />}
         {phone ? (
           <ListRows inPanel>
-            {rows.map((listed) => (
+            {view.shown.map((listed) => (
               <VisitLine key={listed.visit.id} listed={listed} {...opening} />
             ))}
           </ListRows>
@@ -419,28 +435,21 @@ export function VisitRecords({
             <Table>
               <thead>
                 <tr>
-                  {copy.columns.map((column, at) => (
-                    <th
-                      key={column}
-                      scope="col"
-                      className={classes(columnWidth(COLUMN_WIDTHS[at]), givesWay(COLUMNS_GIVE_WAY[at]))}
-                    >
-                      {column}
-                    </th>
-                  ))}
+                  <SortHeads view={view} />
                   <th scope="col" className={columnWidth("fit")}>
                     <VisuallyHidden>{copy.actionsColumn}</VisuallyHidden>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((listed) => (
+                {view.shown.map((listed) => (
                   <VisitRow key={listed.visit.id} listed={listed} {...opening} />
                 ))}
               </tbody>
             </Table>
           </TableScroll>
         )}
+        <TableEnd view={view} />
       </Panel>
       {panel}
     </>

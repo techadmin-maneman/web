@@ -1,137 +1,160 @@
-// What Activity's log is narrowed to: who, what and the days, in view in the bar above the log, each list a pill and
-// the days one period, applied when Show is pressed. A client or a visit is narrowed to from a link to it (../route.ts,
-// activityPath), and shown beside them as a filter to take off; pages opened are shown by a box of their own.
+// What Activity's log is narrowed to: who, the area, what was done and the days, each a pill that applies as it is
+// chosen, on Activity's bar and above a client's own entries; Clear takes them all off. A client is found by name and
+// picked (FindClient), and shown beside them, as what only a link narrows to is, as a filter to take off.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { Button } from "@maneman/ui/Button";
-import { Field, Select, TextInput } from "@maneman/ui/Field";
-import { DateRange } from "@maneman/ui/DateRange";
-import { plainDate } from "@maneman/web-kit/plain-date";
-import { useState } from "react";
+import type { Choice } from "@maneman/ui/Field";
+import { SelectField } from "@maneman/ui/FieldRows";
+import { SearchMenu } from "@maneman/ui/SearchMenu";
+import { PeriodRange } from "@maneman/ui/TableTools";
+import { TextButton } from "@maneman/ui/TextLink";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { FAILED } from "../content/common.ts";
+import { shell } from "../content.ts";
 import { activity } from "../content/activity.ts";
+import { useAccess } from "../lib/access.ts";
+import { useClientsFound } from "../lib/clients-found.ts";
+import { phoneWords } from "../lib/phone.ts";
+import { staffName } from "../lib/who.ts";
+import { activityApi } from "./activity-api.ts";
+import { narrows, staffPicked, type Filters } from "./filters.ts";
 import styles from "./narrow.module.css";
-import { ACTIONS, ACTOR_KINDS, type Filters } from "./filters.ts";
 
 const copy = activity.filters;
 
-interface Box {
-  readonly label: string;
-  readonly hint?: string;
-  readonly value: string | undefined;
-  readonly onChange: (value: string) => void;
+const choicesOf = <Key extends string>(all: string, named: Readonly<Record<Key, string>>): readonly Choice[] => [
+  ["", all],
+  ...(Object.entries(named) as [Key, string][]),
+];
+
+const AREAS = choicesOf(copy.allAreas, copy.areas);
+const DONE = choicesOf(copy.allActions, copy.done);
+
+/** The members of staff in the log, read once for this load of the console; asked again where it could not be read. */
+let inLog: Promise<readonly string[]> | null = null;
+
+function staffOnce(): Promise<readonly string[]> {
+  inLog ??= activityApi.staff().then((answer) => {
+    if (answer.ok) return answer.body.staff;
+    inLog = null;
+    return [];
+  });
+  return inLog;
 }
 
-function TextBox({ label, hint, value, onChange }: Box) {
-  return (
-    <Field label={label} labelHidden hint={hint}>
-      {(control) => (
-        <TextInput
-          {...control}
-          placeholder={label}
-          value={value ?? ""}
-          onChange={(event) => {
-            onChange(event.target.value);
-          }}
-        />
-      )}
-    </Field>
-  );
+/** Everyone, each kind of person, then each member of staff by name; two who share one, by their e-mail. */
+function useWho(picked: string | undefined): readonly Choice[] {
+  const [staff, setStaff] = useState<readonly string[]>([]);
+  useEffect(() => {
+    let current = true;
+    void staffOnce().then((read) => {
+      if (current) setStaff(read);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+  const listed = picked === undefined || staff.includes(picked) ? staff : [...staff, picked];
+  const shared = (name: string) => listed.filter((email) => staffName(email) === name).length > 1;
+  const named = listed
+    .map((email): Choice => [email, shared(staffName(email)) ? email : staffName(email), copy.byName])
+    .sort(([, one], [, other]) => one.localeCompare(other));
+  return [...choicesOf(copy.everyone, copy.kinds), ...named];
 }
 
-/** One of a list, or any: whose kind of entry, or which action. */
-function NarrowChoice({
-  label,
-  value,
-  onChange,
-  any,
-  options,
-}: Box & { any: string; options: readonly [string, string][] }) {
-  return (
-    <Field label={label} labelHidden>
-      {(control) => (
-        <Select
-          {...control}
-          pill
-          width="choice"
-          value={value ?? ""}
-          onChange={(event) => {
-            onChange(event.target.value);
-          }}
-        >
-          <option value="">{any}</option>
-          {options.map(([option, said]) => (
-            <option key={option} value={option}>
-              {said}
-            </option>
-          ))}
-        </Select>
-      )}
-    </Field>
-  );
-}
-
-const KIND_OPTIONS = ACTOR_KINDS.map((kind): [string, string] => [kind, copy.kinds[kind]]);
-const ACTION_OPTIONS = ACTIONS.map((action): [string, string] => [action, activity.actions[action]]);
-
-export function Narrow({ filters, onApply }: { filters: Filters; onApply: (filters: Filters) => void }) {
-  const [draft, setDraft] = useState(filters);
-  // A filter changed from outside the form, a chip taken off or the pages-opened box, comes into the draft alone: what
-  // was chosen and not yet shown stays, and the form, and the keyboard in it, stay where they are.
-  const [seen, setSeen] = useState(filters);
-  if (seen !== filters) {
-    const changed = (Object.keys({ ...seen, ...filters }) as (keyof Filters)[]).filter(
-      (name) => seen[name] !== filters[name],
-    );
-    setSeen(filters);
-    setDraft({ ...draft, ...Object.fromEntries(changed.map((name) => [name, filters[name]])) });
-  }
-  const box = (name: keyof Filters) => ({
-    value: draft[name]?.toString(),
+export function Narrow({
+  filters,
+  onApply,
+  children,
+}: {
+  filters: Filters;
+  onApply: (filters: Filters) => void;
+  /** What else narrows the log, before the way to clear it all. */
+  children?: ReactNode;
+}) {
+  const first = useRef<HTMLDivElement>(null);
+  const shown = useRef(filters);
+  useEffect(() => {
+    if (shown.current === filters) return;
+    shown.current = filters;
+    // Clear, or a chip's cross, goes with what it took off: the keyboard goes to the first list, not to the page's top.
+    if (document.activeElement === document.body) first.current?.querySelector("select")?.focus();
+  }, [filters]);
+  const picked = staffPicked(filters);
+  const who = useWho(picked);
+  const chosen = <Key extends "area" | "kind">(name: Key) => ({
+    value: filters[name] ?? "",
     onChange: (value: string) => {
-      setDraft({ ...draft, [name]: value === "" ? undefined : value });
+      onApply({ ...filters, [name]: value === "" ? undefined : value });
     },
   });
   return (
-    <form
-      className={styles.filters}
-      aria-label={copy.label}
-      onSubmit={(event) => {
-        event.preventDefault();
-        onApply(draft);
-      }}
-    >
-      <NarrowChoice label={copy.kind} any={copy.kinds.any} options={KIND_OPTIONS} {...box("actor_kind")} />
-      <TextBox label={copy.actor} {...box("actor")} />
-      <NarrowChoice label={copy.action} any={copy.anyAction} options={ACTION_OPTIONS} {...box("action")} />
-      <DateRange
-        open
-        label={copy.days}
-        fromLabel={copy.from}
-        toLabel={copy.to}
-        from={draft.from ?? ""}
-        to={draft.to ?? ""}
-        shownFrom={draft.from === undefined ? copy.from : plainDate(draft.from)}
-        shownTo={draft.to === undefined ? copy.to : plainDate(draft.to)}
-        onFrom={box("from").onChange}
-        onTo={box("to").onChange}
+    <>
+      <div ref={first} className={styles.first}>
+        <SelectField
+          pill
+          label={copy.who}
+          choices={who}
+          value={picked ?? filters.actor_kind ?? ""}
+          onChange={(value) => {
+            const person = value.includes("@");
+            const kind = person ? "staff" : (value as NonNullable<Filters["actor_kind"]> | "");
+            onApply({ ...filters, actor: person ? value : undefined, actor_kind: kind === "" ? undefined : kind });
+          }}
+        />
+      </div>
+      <SelectField pill label={copy.area} choices={AREAS} {...chosen("area")} />
+      <SelectField pill label={copy.action} choices={DONE} {...chosen("kind")} />
+      <PeriodRange
+        period={{ from: filters.from ?? "", to: filters.to ?? "" }}
+        onPeriod={({ from, to }) => {
+          onApply({ ...filters, from: from === "" ? undefined : from, to: to === "" ? undefined : to });
+        }}
       />
-      <div className={styles.apply}>
-        <Button icon={ACTION_ICONS.funnel} variant="primary" size="control" type="submit">
-          {copy.show}
-        </Button>
-        <Button
+      {children}
+      {narrows(filters) && (
+        <TextButton
+          tone="muted"
+          compact
           icon={ACTION_ICONS.x}
-          variant="outline"
-          size="control"
           onClick={() => {
-            const kept = { person: filters.person, visit: filters.visit, reads: filters.reads };
-            setDraft(kept);
-            onApply(kept);
+            onApply({ reads: filters.reads });
           }}
         >
           {copy.clear}
-        </Button>
-      </div>
-    </form>
+        </TextButton>
+      )}
+    </>
+  );
+}
+
+/** A client found by part of their name or four digits of their number, for whoever may look clients up. */
+export function FindClient({ onPick }: { onPick: (client: { readonly id: string; readonly name: string }) => void }) {
+  const mayFind = useAccess().mayCall("POST /api/clients/find");
+  const [text, setText] = useState("");
+  const { clients, state } = useClientsFound(text, mayFind);
+  if (!mayFind) return null;
+  const none = { settled: shell.palette.none, finding: copy.finding, failed: FAILED }[state];
+  return (
+    <SearchMenu
+      label={copy.findClient}
+      value={text}
+      onChange={setText}
+      none={none}
+      groups={[
+        {
+          key: "clients",
+          results: clients.map((client) => ({
+            key: client.id,
+            label: client.name,
+            detail: phoneWords(client.mobile),
+            onChoose: () => {
+              setText("");
+              onPick(client);
+            },
+          })),
+        },
+      ]}
+    />
   );
 }

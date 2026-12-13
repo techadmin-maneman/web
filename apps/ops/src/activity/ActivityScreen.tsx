@@ -15,7 +15,7 @@ import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { type ActivityEntry } from "../api.ts";
 import { activity } from "../content/activity.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
@@ -25,8 +25,8 @@ import { activityPath } from "../route.ts";
 import styles from "./activity-screen.module.css";
 import { activityApi } from "./activity-api.ts";
 import { Entries } from "./Entries.tsx";
-import { appliedOf, askedOf, filtersOf, type Filters } from "./filters.ts";
-import { Narrow } from "./Narrow.tsx";
+import { appliedOf, askedOf, filtersOf, narrows, withClient, type Filters } from "./filters.ts";
+import { FindClient, Narrow } from "./Narrow.tsx";
 import { csvRows } from "./sentence.ts";
 
 const copy = activity;
@@ -36,18 +36,15 @@ interface Older {
   readonly next: string | null;
 }
 
-/** The days the entries shown cover, beside the page's title: "Today", or "18 Nov to Today". */
-function useDaysShown(entries: readonly ActivityEntry[], shown: boolean) {
+/** The days the entries shown cover, as the page's head says them: "Today", or "18 Nov to today". */
+function daysOf(entries: readonly ActivityEntry[]): string {
   const today = todayInIndia(apiNow());
   const newest = entries.at(0);
   const oldest = entries.at(-1);
-  let sub: string | undefined;
-  if (shown && newest !== undefined && oldest !== undefined) {
-    const [first, last] = [indiaDate(oldest.at), indiaDate(newest.at)];
-    if (first === last) sub = first === today ? copy.today : plainDate(first);
-    else sub = last === today ? copy.untilToday(plainDate(first)) : copy.days(...plainRange(first, last));
-  }
-  useHeaderSub(sub);
+  if (newest === undefined || oldest === undefined) return copy.noDays;
+  const [first, last] = [indiaDate(oldest.at), indiaDate(newest.at)];
+  if (first === last) return first === today ? copy.today : plainDate(first);
+  return last === today ? copy.untilToday(plainDate(first)) : copy.days(...plainRange(first, last));
 }
 
 /** The entries shown as a file, the sentence and what each row's details show. */
@@ -74,16 +71,28 @@ function DownloadCsv({ entries }: { entries: readonly ActivityEntry[] }) {
 
 /**
  * The log as narrowed, a page at a time: older pages are added beneath as they are asked for. `empty` says there is
- * nothing, in words fit for where it stands; `page` says it is Activity's own, whose head says the days and offers
+ * nothing, in words fit for where it stands; `onDays` makes it Activity's own, whose head says the days and offers
  * the file.
  */
-function Log({ filters, empty = copy.empty, page = false }: { filters: Filters; empty?: string; page?: boolean }) {
+function Log({
+  filters,
+  empty = copy.empty,
+  onDays,
+}: {
+  filters: Filters;
+  empty?: string;
+  onDays?: (days: string) => void;
+}) {
+  const page = onDays !== undefined;
   const [loaded, retry] = useLoad(useCallback(() => activityApi.activity(askedOf(filters)), [filters]));
   const [older, setOlder] = useState<Older | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderFailed, setOlderFailed] = useState<{ requestId: string | null } | null>(null);
   const entries = loaded.state === "loaded" ? [...loaded.value.entries, ...(older?.entries ?? [])] : [];
-  useDaysShown(entries, page);
+  const days = loaded.state === "loaded" ? daysOf(entries) : null;
+  useEffect(() => {
+    if (days !== null) onDays?.(days);
+  }, [days, onDays]);
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
 
@@ -127,17 +136,21 @@ function Log({ filters, empty = copy.empty, page = false }: { filters: Filters; 
   );
 }
 
-/** What was done on one client's record and by them, the latest first: their page's History tab. */
+/** What was done on one client's record and by them, the latest first, narrowed as Activity is: their History tab. */
 export function RecordActivity({ person }: { person: string }) {
-  const filters = useMemo(() => ({ person }), [person]);
+  const [chosen, setChosen] = useState<Filters>({});
+  const filters = useMemo(() => ({ ...chosen, person }), [chosen, person]);
   return (
     <div className={styles.log}>
-      <Log filters={filters} empty={copy.recordEmpty} />
+      <Toolbar label={copy.filters.label} className={styles.barWithin}>
+        <Narrow filters={chosen} onApply={setChosen} />
+      </Toolbar>
+      <Log key={activityPath(filters)} filters={filters} empty={narrows(chosen) ? copy.empty : copy.recordEmpty} />
     </div>
   );
 }
 
-/** A client or visit a link narrowed the log to, a chip each with its way off. */
+/** The client picked, and what a link narrowed the log to, a chip each with its way off. */
 function Applied({ filters, onApply }: { filters: Filters; onApply: (filters: Filters) => void }) {
   return appliedOf(filters).map(({ name, words }) => (
     <Chip
@@ -154,17 +167,26 @@ function Applied({ filters, onApply }: { filters: Filters; onApply: (filters: Fi
 
 export function ActivityScreen() {
   const [filters, setFilters] = useState(() => filtersOf(window.location.search));
-  const apply = (next: Filters) => {
-    // The same filters shown again read nothing again.
+  // Kept while the log reads again, so the head holds its line and the bar its place.
+  const [days, setDays] = useState<string>();
+  useHeaderSub(days);
+  const apply = (next: Filters, state: unknown = window.history.state) => {
+    // The same filters again read nothing again.
     if (activityPath(next) === activityPath(filters)) return;
-    window.history.replaceState(window.history.state, "", activityPath(next));
+    window.history.replaceState(state, "", activityPath(next));
     setFilters(next);
   };
   return (
     <div className={styles.log}>
       <Toolbar label={copy.filters.label}>
-        <Narrow filters={filters} onApply={apply} />
-        <Applied filters={filters} onApply={apply} />
+        <FindClient
+          onPick={(client) => {
+            apply({ ...filters, person: client.id }, withClient(client));
+          }}
+        />
+        <Narrow filters={filters} onApply={apply}>
+          <Applied filters={filters} onApply={apply} />
+        </Narrow>
         <Checkbox
           label={copy.filters.reads}
           checked={filters.reads === "include"}
@@ -173,7 +195,7 @@ export function ActivityScreen() {
           }}
         />
       </Toolbar>
-      <Log key={activityPath(filters)} filters={filters} page />
+      <Log key={activityPath(filters)} filters={filters} onDays={setDays} />
     </div>
   );
 }

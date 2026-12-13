@@ -200,15 +200,15 @@ test("meets WCAG 2.2 AA with a queue, and with Keep held's reason open", async (
 test("sorts the referrers by a column, and finds one by name", async ({ page }) => {
   await open(page);
   const referrers = page.getByRole("region", { name: opsCopy.referrals.table.title });
-  const rows = referrers.getByRole("row");
-  await expect(rows.nth(1)).toContainText("Karan Bose");
+  const rows = referrers.locator("tbody tr");
+  await expect(rows.first()).toContainText("Karan Bose");
   await referrers.getByRole("button", { name: opsCopy.referrals.table.columns.fits, exact: true }).click();
   await expect(referrers.getByRole("columnheader", { name: opsCopy.referrals.table.columns.fits })).toHaveAttribute(
     "aria-sort",
     "ascending",
   );
-  await expect(rows.nth(1)).toContainText("Vikram Sethi");
+  await expect(rows.first()).toContainText("Vikram Sethi");
   await referrers.getByLabel(opsCopy.tables.search).fill("rohit");
-  await expect(rows).toHaveCount(2);
-  await expect(rows.nth(1)).toContainText("Rohit Malhotra");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Rohit Malhotra");
 });

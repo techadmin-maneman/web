@@ -1,5 +1,5 @@
 // A hair system marked failed by Care, or its failure taken back (docs/decisions/0273-why-a-hair-system-failed.md), in
-// the Hair systems tab's last column. Marking asks why, from the job sheet's list, and the day, in a drawer beside the
+// the Hair patches tab's last column. Marking asks why, from the job sheet's list, and the day, in a drawer beside the
 // page; the client is then owed a replacement as for one the technician recorded. Undo takes it back at once.
 
 import { SubmitButton } from "@maneman/ui/SubmitButton";
@@ -14,14 +14,13 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { FormActions } from "@maneman/ui/FormActions";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { Success } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
 import { type Piece } from "../api.ts";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import form from "@maneman/ui/forms.module.css";
-import shared from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
 
 const copy = clients.pieces.failure;
@@ -124,22 +123,18 @@ function MarkForm(props: {
   );
 }
 
-/**
- * The Came off cell: how the piece came off, with Undo beneath a failure; for a piece in wear, Mark failed in place of
- * the dash, as a visit's code is offered, where the caller may.
- */
+/** A piece's one button, at its row's end where the caller may: Undo for a failure, else Mark failed. */
 export function PieceFailure(props: {
   readonly clientId: string;
   readonly piece: Piece;
   readonly reasons: readonly Reason[];
-  /** How it came off, as the board writes it; NoValue for a piece in wear. */
-  readonly said: ReactNode;
+  /** Undo refused, or null as it is pressed again: said beneath the table, where there is room for it. */
+  readonly onRefused: (failure: Failure | null) => void;
   readonly onChanged: (pieces: ClientPieces) => void;
 }) {
-  const { clientId, piece, reasons, onChanged } = props;
+  const { clientId, piece, reasons, onRefused, onChanged } = props;
   const access = useAccess();
   const [marking, setMarking] = useState(false);
-  const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
   const failed = piece.failed_at !== null;
   const mayUndo = failed && access.mayCall("DELETE /api/clients/{id}/pieces/{code}/failure");
@@ -150,24 +145,22 @@ export function PieceFailure(props: {
     access.mayCall("POST /api/clients/{id}/pieces/{code}/failure");
   const undo = () =>
     once(async () => {
-      setFailure(null);
+      onRefused(null);
       const answer = await clientsApi.undoPieceFailure(clientId, piece.piece_code);
       if (!answer.ok) {
-        setFailure({ code: answer.code });
+        onRefused({ code: answer.code });
         return;
       }
       // Taken back: the tab is read again, as it now stands, or says why it could not be.
       const now = await clientsApi.clientPieces(clientId);
       if (now.ok) onChanged(now.body);
-      else setFailure({ code: now.code });
+      else onRefused({ code: now.code });
     });
   return (
     <>
-      {!(mayMark && piece.replaced_at === null) && <span>{props.said}</span>}
       {mayUndo && (
         <RowButton
           icon={ACTION_ICONS.undo2}
-          className={shared.rowAction}
           aria-label={copy.undoLabel(piece.piece_code)}
           disabled={busy}
           onClick={() => void undo()}
@@ -178,7 +171,6 @@ export function PieceFailure(props: {
       {mayMark && (
         <RowButton
           icon={ACTION_ICONS.flag}
-          className={shared.rowAction}
           aria-label={copy.markLabel(piece.piece_code)}
           onClick={() => {
             setMarking(true);
@@ -187,7 +179,6 @@ export function PieceFailure(props: {
           {copy.mark}
         </RowButton>
       )}
-      <Refused failed={failure} errors={copy.errors} />
       {marking && (
         <MarkForm
           clientId={clientId}

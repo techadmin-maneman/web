@@ -1,13 +1,5 @@
-/* What ./Narrow.tsx alone draws: the filters side by side in the bar above the log, then Show and Clear. */
+/* What ./Narrow.tsx alone draws: the first list in the bar's own row, held so the keyboard can be sent to it. */
 
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-8);
-}
-
-.apply {
-  display: flex;
-  gap: var(--sp-8);
+.first {
+  display: contents;
 }

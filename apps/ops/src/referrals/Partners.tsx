@@ -7,13 +7,15 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Panel } from "@maneman/ui/Panel";
-import { Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
+import { classes } from "@maneman/ui/classes";
 import { useLoad } from "@maneman/ui/useLoad";
+import { quantity, sumOf } from "@maneman/web-kit/figures";
 import { areaWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { useState } from "react";
@@ -33,6 +35,12 @@ import { referralsApi } from "./referrals-api.ts";
 /** The site the partner's link opens: the environment's own. */
 const SITE = new URL(BOOKING_URL[import.meta.env.MM_ENV]);
 
+const heads = copy.columns;
+
+/** As the table narrows: the commission beneath the partner, and what opened its link beneath the link. */
+const COMMISSION = "early";
+const OPENS = "early";
+
 function PartnerRow({ partner, onOpen }: { partner: Partner; onOpen: () => void }) {
   return (
     <tr>
@@ -41,18 +49,24 @@ function PartnerRow({ partner, onOpen }: { partner: Partner; onOpen: () => void 
           {areaWhole(partner.name)}
         </TextButton>
         {partner.paused_at !== null && <span className={styles.paused}> · {copy.paused}</span>}
+        <CellDetail once={COMMISSION} name={heads.commission}>
+          {rupees(partner.commission)}
+        </CellDetail>
       </th>
       <td>
         <TextLink href={`${SITE.origin}/r/${partner.code}`} newTab>
           {copy.link(SITE.host, partner.code)}
         </TextLink>
+        <CellDetail once={OPENS} name={heads.opens}>
+          {partner.opens}
+        </CellDetail>
       </td>
+      <td className={classes(styles.figure, givesWay(OPENS))}>{partner.opens}</td>
       <td>
         {copy.friendGets(partner.friend_visits, partner.valid_days)}
         {partner.discount_code !== null && <span className={styles.code}>{partner.discount_code}</span>}
       </td>
-      <td className={styles.figure}>{rupees(partner.commission)}</td>
-      <td className={styles.figure}>{partner.opens}</td>
+      <td className={classes(styles.figure, givesWay(COMMISSION))}>{rupees(partner.commission)}</td>
       <td className={styles.figure}>{partner.referred}</td>
       <td className={styles.figure}>{partner.fitted}</td>
       <td className={styles.figure}>{rupees(partner.earned)}</td>
@@ -61,19 +75,35 @@ function PartnerRow({ partner, onOpen }: { partner: Partner; onOpen: () => void 
   );
 }
 
-const heads = copy.columns;
+/** A column of counts, with what they come to. */
+const countOf = (label: string, of: (row: Partner) => number): Column<Partner> => ({
+  label,
+  sort: of,
+  total: (rows) => quantity(sumOf(rows, of)),
+  figure: true,
+  width: "count",
+});
 
-/** Every column sorts; a partner paused or not narrows the list. */
+/** A column of money, with what it comes to. */
+const moneyOf = (label: string, of: (row: Partner) => number): Column<Partner> => ({
+  label,
+  sort: of,
+  total: (rows) => rupees(sumOf(rows, of)),
+  figure: true,
+  width: "short",
+});
+
+/** Every column sorts; a commission is each partner's own for one fit, so it has no total. */
 const COLUMNS: readonly Column<Partner>[] = [
   { label: heads.name, sort: (row) => row.name },
   { label: heads.link, sort: (row) => row.code },
+  { ...countOf(heads.opens, (row) => row.opens), givesWay: OPENS },
   { label: heads.friend, sort: (row) => row.friend_visits, width: "short" },
-  { label: heads.commission, sort: (row) => row.commission, figure: true, width: "amount" },
-  { label: heads.opens, sort: (row) => row.opens, figure: true, width: "count" },
-  { label: heads.referred, sort: (row) => row.referred, figure: true, width: "count" },
-  { label: heads.fitted, sort: (row) => row.fitted, figure: true, width: "count" },
-  { label: heads.earned, sort: (row) => row.earned, figure: true, width: "amount" },
-  { label: heads.owed, sort: (row) => row.owed, figure: true, width: "amount" },
+  { label: heads.commission, sort: (row) => row.commission, figure: true, width: "short", givesWay: COMMISSION },
+  countOf(heads.referred, (row) => row.referred),
+  countOf(heads.fitted, (row) => row.fitted),
+  moneyOf(heads.earned, (row) => row.earned),
+  moneyOf(heads.owed, (row) => row.owed),
 ];
 
 /** Their name as drawn, and that they are paused. */
@@ -114,7 +144,7 @@ function PartnerTable({ list, onOpen }: { list: PartnerList; onOpen: (id: string
     <>
       <Narrowing view={view} label={copy.find} />
       <TableScroll labelledBy="partners">
-        <Table className={styles.table}>
+        <Table>
           <thead>
             <tr>
               <SortHeads view={view} />
@@ -131,6 +161,7 @@ function PartnerTable({ list, onOpen }: { list: PartnerList; onOpen: (id: string
               />
             ))}
           </tbody>
+          <TableTotal view={view} />
         </Table>
       </TableScroll>
       <TableEnd view={view} />

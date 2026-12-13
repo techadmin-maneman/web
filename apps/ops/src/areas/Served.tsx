@@ -9,7 +9,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Panel } from "@maneman/ui/Panel";
 import { Button } from "@maneman/ui/Button";
-import { ChooseAll, columnWidth, Table, TableScroll } from "@maneman/ui/Table";
+import { CHOOSE, ChooseAll, columnWidth, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { todayInIndia } from "@maneman/web-kit/dates";
@@ -39,7 +39,7 @@ import {
   type Upload,
 } from "./served-draft.ts";
 import { ActiveClients, CityTabs, PincodeRow, SaveNotes, UploadFile } from "./ServedParts.tsx";
-import { AskingCheck, ChosenBar, CHOSEN_LINE } from "./Chosen.tsx";
+import { AskingCheck, ChosenPincodes, CHOSEN_LINE } from "./Chosen.tsx";
 import { OffCitiesKept } from "./off-cities.tsx";
 import { useAreaSaves } from "./useAreaSaves.ts";
 import { areasApi } from "./areas-api.ts";
@@ -86,7 +86,7 @@ function PincodeTable(props: {
           <thead>
             <tr>
               {chosen !== null && (
-                <th scope="col" className={columnWidth("fit")}>
+                <th scope="col" className={CHOOSE}>
                   <ChooseAll
                     label={copy.chosen.all}
                     checked={shown.length > 0 && shown.every((each) => chosen.has(each))}
@@ -229,15 +229,32 @@ function DownloadCsv({ pincodes }: { pincodes: readonly ServedPincode[] }) {
   );
 }
 
-function Area({ pincodes: loadedPincodes, cities }: { pincodes: readonly ServedPincode[]; cities: readonly string[] }) {
-  const [pincodes, setPincodes] = useState<readonly ServedPincode[]>(loadedPincodes);
-  const [city, setCity] = useState(pincodes[0]?.city ?? "");
+/** The pincodes as each change here leaves them, and those chosen. */
+function useListed(loaded: readonly ServedPincode[]) {
+  const [pincodes, setPincodes] = useState(loaded);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  const clear = () => {
+    setChosen(new Set());
+  };
+  const pause = (paused: readonly string[], until: string | null) => {
+    setPincodes((all) => all.map((each) => (paused.includes(each.pincode) ? { ...each, paused_until: until } : each)));
+  };
+  /** Those deleted, off the list and no longer chosen. */
+  const takeOff = (gone: readonly string[]) => {
+    setPincodes((all) => all.filter((each) => !gone.includes(each.pincode)));
+    setChosen((now) => new Set([...now].filter((each) => !gone.includes(each))));
+  };
+  return { pincodes, setPincodes, chosen, setChosen, clear, pause, takeOff };
+}
+
+function Area({ pincodes: loadedPincodes, cities }: { pincodes: readonly ServedPincode[]; cities: readonly string[] }) {
+  const { pincodes, setPincodes, chosen, setChosen, clear, pause, takeOff } = useListed(loadedPincodes);
+  const [city, setCity] = useState(pincodes[0]?.city ?? "");
   const [upload, setUpload] = useState<Upload | null>(null);
   const access = useAccess();
   const mayChange = access.mayCall("POST /api/service-area");
   const saves = useAreaSaves(pincodes, setPincodes, () => {
-    setChosen(new Set());
+    clear();
     setUpload(null);
   });
   const inCity = pincodes.filter((each) => each.city === city);
@@ -271,24 +288,18 @@ function Area({ pincodes: loadedPincodes, cities }: { pincodes: readonly ServedP
           city={city}
           onCity={(next) => {
             setCity(next);
-            setChosen(new Set());
+            clear();
           }}
         />
-        {chosen.size > 0 && saves.asking === null && (
-          <ChosenBar
-            city={city}
-            chosen={inCity.filter((each) => chosen.has(each.pincode))}
-            onServe={serveChosen}
-            onPaused={(paused, until) => {
-              setPincodes((all) =>
-                all.map((each) => (paused.includes(each.pincode) ? { ...each, paused_until: until } : each)),
-              );
-            }}
-            onClear={() => {
-              setChosen(new Set());
-            }}
-          />
-        )}
+        <ChosenPincodes
+          asking={saves.asking !== null}
+          city={city}
+          chosen={inCity.filter((each) => chosen.has(each.pincode))}
+          onServe={serveChosen}
+          onPaused={pause}
+          onDeleted={takeOff}
+          onClear={clear}
+        />
         {saves.asking !== null && (
           <AskingCheck
             asking={saves.asking}
@@ -304,7 +315,7 @@ function Area({ pincodes: loadedPincodes, cities }: { pincodes: readonly ServedP
           onChosen={setChosen}
           onSave={saveRow}
           onGone={(pincode) => {
-            setPincodes((all) => all.filter((each) => each.pincode !== pincode));
+            takeOff([pincode]);
           }}
         />
       </Panel>

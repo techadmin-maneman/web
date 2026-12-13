@@ -208,6 +208,9 @@ export const noShows = {
   /** The board draws no list of the day's rulings. Each case ruled on today, the latest first. */
   decided: {
     title: "Decided today",
+    /** The title once days are chosen, which the API is asked for. */
+    ofPeriod: "Decided",
+    narrow: "Filter decisions",
     /** A row each, as the redesign draws them. */
     columns: ["Client", "Visit", "Decision", "At"] as const,
     charged: (kept: string) => keptWhole(`Charged ${kept}`),

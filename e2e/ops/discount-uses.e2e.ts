@@ -1,10 +1,12 @@
 // Discount codes' Every use (docs/decisions/0338-every-use.md): the page's switch shows every use of every code, each
-// client opening their page; a code or a month asks for those alone, older uses come a page at a time and keep what was
+// client opening their page; a code or some days ask for those alone, older uses come a page at a time and keep what was
 // asked, and a failed read leaves the filters as they were.
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, DISCOUNT_CODES, fails, json, type OpsReply } from "./fixtures.ts";
+import { between } from "./period.ts";
+import { tables } from "../../packages/ui/words.ts";
 import { states } from "../../apps/ops/src/content.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 
@@ -62,7 +64,7 @@ test("shows every use of every code, each client opening their page, older ones 
   await expect(panel.getByRole("button", { name: copy.uses.older })).toHaveCount(0);
 });
 
-test("asks for one code's uses, or one month's, and keeps asking for them page to page", async ({ page }) => {
+test("asks for one code's uses, or some days', and keeps asking for them page to page", async ({ page }) => {
   const asked: URLSearchParams[] = [];
   await answer(page, {
     "GET /api/discount-codes": json(DISCOUNT_CODES),
@@ -86,6 +88,14 @@ test("asks for one code's uses, or one month's, and keeps asking for them page t
   await panel.getByRole("button", { name: copy.uses.older }).click();
   await expect(panel.getByRole("button", { name: copy.uses.older })).toHaveCount(0);
   expect(Object.fromEntries(asked.at(-1) ?? [])).toEqual({ code, cursor: USES.next_cursor });
+
+  await between(filters, { from: "2026-11-01", to: "2026-11-30" });
+  await expect
+    .poll(() => Object.fromEntries(asked.at(-1) ?? []))
+    .toEqual({ code, from: "2026-11-01", to: "2026-11-30" });
+
+  await filters.getByRole("button", { name: tables.clear }).click();
+  await expect.poll(() => Object.fromEntries(asked.at(-1) ?? [])).toEqual({});
 });
 
 test("keeps what was asked when the uses do not come", async ({ page }) => {

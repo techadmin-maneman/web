@@ -27,5 +27,6 @@
 /* What can be done to those chosen, kept on one line as a group. */
 .chosenButtons {
   display: inline-flex;
+  align-items: center;
   gap: var(--sp-8);
 }

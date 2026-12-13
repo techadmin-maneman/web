@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PincodeLaunch, ServedPincode } from "../../apps/ops/src/api.ts";
 import { areas } from "../../apps/ops/src/content/areas.ts";
 import { LaunchList } from "../../apps/ops/src/areas/Launches.tsx";
-import { ChosenBar } from "../../apps/ops/src/areas/Chosen.tsx";
+import { ChosenPincodes } from "../../apps/ops/src/areas/Chosen.tsx";
 import { review } from "../../apps/ops/src/content.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { answered } from "./render-hook.ts";
@@ -134,7 +134,17 @@ describe("the launches", () => {
 describe("the chosen bar", () => {
   function bar(chosen: readonly ServedPincode[], onServe = vi.fn(), onPaused = vi.fn()) {
     act(() => {
-      root.render(createElement(ChosenBar, { city: "Mumbai", chosen, onServe, onPaused, onClear: vi.fn() }));
+      root.render(
+        createElement(ChosenPincodes, {
+          city: "Mumbai",
+          chosen,
+          asking: false,
+          onServe,
+          onPaused,
+          onDeleted: vi.fn(),
+          onClear: vi.fn(),
+        }),
+      );
     });
     return { onServe, onPaused };
   }

@@ -70,18 +70,29 @@ function Steps({ figures }: { figures: Acquisition }) {
 /** Rs. 10,00,000 in paise: the least amount written in seven figures. */
 const TEN_LAKH_PAISE = 100_000_000;
 
-/** The period's spend, what each first fit cost, their revenue and the return on the spend, all channels together. */
+/**
+ * The period's spend with what each first fit cost, the return on it, and the two revenues the return must not mix:
+ * the first fits', and every payment's; all channels together.
+ */
 function Returns({ figures }: { figures: Acquisition }) {
-  const { spend, first_fits: fits, first_fit_revenue: revenue } = figures.totals;
+  const { spend, first_fits: fits, first_fit_revenue: fitRevenue, revenue } = figures.totals;
   const words = copy.figures;
   // Two to a row, as the redesign draws them, until an amount runs to seven figures, which takes a row of its own.
-  const crores = Math.max(spend, revenue) >= TEN_LAKH_PAISE;
+  const crores = Math.max(spend, fitRevenue, revenue) >= TEN_LAKH_PAISE;
   return (
     <StatTiles layout={crores ? "stacked" : "pairs"}>
-      <StatTile label={words.spend} value={rupees(spend)} />
-      <StatTile label={words.perFit} value={fits === 0 ? <NoValue /> : roundRupees(spend / fits)} />
-      <StatTile label={words.revenue} value={rupees(revenue)} />
-      <StatTile label={words.roas} value={spend === 0 ? <NoValue /> : copy.roas(revenue, spend)} />
+      <StatTile
+        label={words.spend}
+        value={rupees(spend)}
+        note={fits === 0 ? "" : words.perFit(roundRupees(spend / fits))}
+      />
+      <StatTile
+        label={words.roas}
+        value={spend === 0 ? <NoValue /> : copy.roas(fitRevenue, spend)}
+        note={words.roasOf}
+      />
+      <StatTile label={words.fitRevenue} value={rupees(fitRevenue)} note={words.fitRevenueOf} />
+      <StatTile label={words.revenue} value={rupees(revenue)} note={words.revenueOf} />
     </StatTiles>
   );
 }

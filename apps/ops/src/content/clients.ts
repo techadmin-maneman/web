@@ -210,6 +210,8 @@ export const clients = {
    * searches for their building and saves it (docs/decisions/0092-task-owners.md).
    */
   visits: {
+    /** The bar that narrows them to a period, named aloud only. */
+    narrow: "Narrow the visits",
     /** The client's note to the technician, under the visit it is on. */
     clientNote: (text: string) => keptWhole(`Their note: “${text}”`),
     /** Under a technician the evening's re-plan may still change. */
@@ -586,7 +588,16 @@ export const clients = {
    */
   payments: {
     title: "Payments and refunds",
-    columns: { date: "Date", what: "For", method: "Method", amount: "Amount", state: "Status" },
+    columns: {
+      date: "Date",
+      reference: "Reference",
+      what: "For",
+      method: "Method",
+      amount: "Amount",
+      state: "Status",
+    },
+    /** The bar that narrows them to a period, named aloud only. */
+    narrow: "Narrow the payments",
     /** The column of each payment's refund button, named aloud only. */
     refundColumn: "Refund",
     none: "No payments yet.",
@@ -602,9 +613,8 @@ export const clients = {
       partially_refunded: "Partly refunded",
     },
     refundStates: { created: "Processing", processed: "Refunded", failed: "Failed" },
-    reference: (reference: string) => keptWhole(`Ref ${reference}`),
-    /** Paid by UPI at the visit, under the bank's reference ops recorded. */
-    byUpi: (utr: string) => keptWhole(`By UPI, UTR ${utr}`),
+    /** Beneath the reference of a payment made by UPI at the visit: the bank's own, as ops recorded it. */
+    utr: (utr: string) => keptWhole(`UTR ${utr}`),
     /** What a late change or a no-show's charge kept of the payment: "Rs. 1,234 kept, cancelled late". */
     kept: (amount: string, why: string) => keptWhole(`${amount} kept, ${why}`),
     keptFor: { cancelled: "cancelled late", moved: "moved late", no_show: "not home" },
@@ -636,7 +646,9 @@ export const clients = {
   /* Our words, all of them: the payment links Razorpay texted the client, and an open one's address to send again. */
   links: {
     title: "Payment links",
-    columns: { sent: "Sent", for: "For", amount: "Amount", state: "Status" },
+    columns: { sent: "Sent", reference: "Reference", for: "For", amount: "Amount", state: "Status" },
+    /** The column of an open link's copy button, named aloud only. */
+    copyColumn: "Copy",
     none: "No payment links yet.",
     unsent: "Not sent",
     /** "Natural hair patch, visit of 25 Sep 2027". */
@@ -649,9 +661,11 @@ export const clients = {
       lapsed: "Closed unpaid",
     },
     paidOn: (date: string) => keptWhole(`Paid ${date}`),
-    reference: (reference: string) => keptWhole(`Ref ${reference}`),
     copy: "Copy link",
-    copied: "Copied",
+    copyLabel: (what: string) => keptWhole(`Copy link · ${what}`),
+    copied: "Link copied.",
+    /** The browser would not copy it: the address, to copy by hand. */
+    notCopied: (url: string) => `Not copied. Copy it by hand: ${url}`,
   },
   /* Our words, all of them: where each finished visit's invoice stands in Books. */
   invoices: {
@@ -771,20 +785,22 @@ export const clients = {
   /** Every piece the client has been fitted with. */
   pieces: {
     title: "Hair patches",
-    /** The board's six columns. */
     columns: {
       code: "Hair patch",
       base: "Base",
       fitted: "Fitted",
       lot: "Supplier lot",
       due: "Replace due",
-      failure: "Came off",
+      cameOff: "Came off",
+      why: "Why",
     },
-    /** A piece that has failed, as the board writes it: "24 Jun · base split at crown". */
-    failed: (date: string, reason: string | null) => keptWhole(reason === null ? date : `${date} · ${reason}`),
-    /** A piece another took the place of: "Replaced 24 Jun". */
-    replaced: (date: string) => keptWhole(`Replaced ${date}`),
-    /** Beneath a piece fitted with no label on it, under the code made for it, which can be written on it later. */
+    /** The column of each row's button, named aloud only. */
+    actionsColumn: "Change",
+    /** Why one came off: its failure's reason as ops word it, or that another took its place. */
+    failed: (reason: string | null) =>
+      reason === null ? "Failed" : `${reason.charAt(0).toUpperCase()}${reason.slice(1)}`,
+    replaced: "Replaced",
+    /** With the code made for a piece fitted with no label on it, which can be written on it later. */
     noLabel: "No label",
     /** Marking one failed, and taking that back, for the reasons atFault offers. Our words. */
     failure: {
