@@ -42,8 +42,9 @@ Non-goals (not in these three PRs; each can come later as its own request):
 
 Anti-goals (would make this a failure even if it works):
 
-- **A name, number, address, pincode, photo, invite code or stop token reaching PostHog**, in an event, a property,
-  a page address or a recording.
+- **An address, pincode, photo, invite code or stop token reaching PostHog**, in an event, a property, a page address
+  or a recording; or a name or number in anything but the one property our own server sets
+  ([ADR 0390](../decisions/0390-a-clients-name-and-number-in-posthog.md)).
 - The site or app getting slower on a phone: the first view's budgets (site 60 KB home page, app 200 KB first load,
   Lighthouse) must not move.
 - A visitor who declined cookies still being measured on the site.
@@ -103,7 +104,7 @@ Anti-goals (would make this a failure even if it works):
 - The personal key in the git-ignored `.env.posthog` has every scope and no project limit: it is for setup from the
   development PC only and never becomes a Worker secret.
 - Care and Growth people get PostHog logins (no seat charge). PostHog has no city scoping: anyone with a login sees
-  every city's (masked, nameless) data.
+  every city's data: the recordings masked, and each client by name and number.
 - The project token (`phc_…`) is public and goes in code per environment, as the GA4 IDs do
   (`site/src/lib/analytics-ids.ts`), plus an app equivalent. The Worker's own personal API key, made for it alone,
   scoped to the one project, with `query:read`, `cohort:read` and `person:write` (for deletion) only, is a Worker
@@ -141,7 +142,8 @@ Anti-goals (would make this a failure even if it works):
   secret in staging too; the API must be able to go from key back to person without recomputing every key (a lookup
   table written when a key is first handed out is the expected way; the builder decides).
 - The API returns the key **only where the number has been proved** with a WhatsApp code, or in a signed-in session:
-  - the site: `/api/tryon/claim`; a booking (`/api/consultation`, `/api/r/{code}/consultation`) that carries a valid
+  - the site: `/api/number-code/verify`, on /book and a city page's hero, which keep the person before their code;
+    `/api/tryon/claim`; a booking (`/api/consultation`, `/api/r/{code}/consultation`) that carries a valid
     `number_code_id`; and the new /book's proved step (`/api/lead/served`) once that branch lands;
   - the app: `/api/me`.
 - **Never from `/api/lead`, the waitlist or a booking without a proved number.** Those forms take any number
@@ -182,17 +184,19 @@ The actions are written in one file in the repo and **created in each PostHog pr
 PostHog's API, so they are reviewed in a PR and the same in staging and production. Raw autocapture events stay
 available but are not what the teams are taught to pick.
 
-**Facts about each client** (person properties), from our records, never names or numbers: city, stage
+**Facts about each client** (person properties), from our records, never an address: their name and number in `name`,
+as PostHog's search of people reads that and no other property of ours (ADR 0390); city, stage
 (`src/domain/clients/client-stage.ts`), standing (active, lapsed, lost: `src/policy/client-standing.ts`), the
 channel that brought them (`person_attribution.attributed_channel`), hair system package, whether they hold
-`whatsapp_launches` and `whatsapp_visits`, and the month they became a lead. Sent with each server event and by a
-nightly pass for clients whose facts changed.
+`whatsapp_launches` and `whatsapp_visits`, and the month they became a lead. Sent with each server event, within five
+minutes of a client's key being made, and by a nightly pass for clients whose facts changed. A lead who declined
+cookies and has not booked is left out.
 
 **Server milestones** go through an **outbox like `conversions`** (`migrations/0227_attribution.sql`): a row written
 beside the write that causes it (the places `conversionUpkeep` is spread, plus refunds, visit completion and issue
 raising), sent in batches by a cron job every 5 minutes through `vendorFetch` (new vendor `posthog`), retried on the
-conversions' waits, never holding up a booking or a webhook. Skipped for test records, erased clients and clients
-who asked us to stop sharing.
+conversions' waits, never holding up a booking or a webhook. Skipped for test records, erased clients, clients who
+asked us to stop sharing, and leads who declined cookies and have not booked (5.6).
 
 ### 5.5 Recordings
 
@@ -219,8 +223,9 @@ who asked us to stop sharing.
   stops PostHog for that client in the app, stops their server events, **deletes what PostHog already holds of them**
   (the erasure job below, as India's data protection law expects on withdrawal), and the API hands them no key
   anywhere, the site included, until they turn it back on. The copy goes to the owner.
-- **Server milestones** for a person who declined cookies on the site still go: they are our own records, sent under
-  a pseudonymous key, not cookies.
+- **Server milestones** for a person who declined cookies on the site still go once they have booked: they are our own
+  records, not cookies. Before that PostHog is told nothing of them
+  ([ADR 0390](../decisions/0390-a-clients-name-and-number-in-posthog.md)).
 - **Erasure:** erasing a client deletes their PostHog person, events and recordings through the API (an outbox job,
   so an unreachable PostHog never blocks the erasure).
 - **Privacy policy:** name PostHog among the providers, say visits are recorded with what is typed hidden, and say
@@ -310,7 +315,8 @@ hour; the send gap's default; how the PostHog actions script authenticates.
 6. Autocapture on, with its text masked; named actions sent on purpose.
 7. App recordings mask all text; site recordings mask inputs and anything the visitor gave.
 8. A new on-unless-turned-off line in the app's Profile › Privacy.
-9. A Decline on the site stops PostHog in that browser, but that person's server milestones still go.
+9. A Decline on the site stops PostHog in that browser, but that person's server milestones still go once they have
+   booked (ADR 0390).
 10. Clients who asked us to stop sharing get no server events, though PostHog works for us rather than for ads.
 11. Care and Growth logins in PostHog see every city; the console keeps its city limits.
 12. Cohorts reach the console within the hour of PostHog's own recalculation.

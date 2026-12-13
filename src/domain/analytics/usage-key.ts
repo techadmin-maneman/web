@@ -1,7 +1,8 @@
 // The key a person is measured under in PostHog (docs/posthog/DESIGN.md): the reporting copy's key for them
-// (client-key.ts), so the two can be read side by side and neither turned back into a person. It is handed to a page
-// only once the person's number is proved or they are signed in, and never to a test record, an erased person or a
-// client who turned measurement off. A page that kept a key asks before using it again (keyStillMeasured).
+// (client-key.ts), so the two can be read side by side. The reporting copy names nobody; PostHog holds each client's
+// name and number beside the key (ADR 0390). It is handed to a page only once the person's number is proved or they are
+// signed in, and never to a test record, an erased person or a client who turned measurement off. A page that kept a
+// key asks before using it again (keyStillMeasured).
 
 import { clientKeys } from "./client-key.ts";
 import { usageMeasuredSql } from "./usage-choice.ts";

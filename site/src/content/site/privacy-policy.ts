@@ -2,7 +2,8 @@
 // Version 1.01 adds "Measuring our advertising" (docs/decisions/0288-attribution-and-conversions.md). Version 1.02 adds
 // how Customer Care may read a message's tone, and be told of new messages on their phones. Version 1.03 adds "How the
 // site and the app are used", measured with PostHog (docs/decisions/0365-posthog.md). Version 1.04 says "hair patch"
-// (docs/decisions/0387-hair-patch.md).
+// (docs/decisions/0387-hair-patch.md). Version 1.05 says PostHog is told a client's name and number
+// (docs/decisions/0390-a-clients-name-and-number-in-posthog.md).
 
 import type { LegalPage } from "./legal.ts";
 
@@ -11,7 +12,7 @@ export const privacyPolicy: LegalPage = {
   approved: true,
   title: "Privacy Policy",
   version: {
-    number: "1.04",
+    number: "1.05",
     date: "13 December 2026",
   },
   intro: [
@@ -215,7 +216,7 @@ export const privacyPolicy: LegalPage = {
         },
         {
           lead: "What PostHog is told of you:",
-          text: "never your name, phone number or address. It knows you by a key of ours that names nobody, from whichever comes first: proving your number on our website with the code we send you on WhatsApp, signing in to the app, or your first booking with us, however it was made. Under that key we tell it the city we serve you in, your stage with us, how you found us, your package, whether you have agreed to hear from us on WhatsApp, the month you first came to us, and when your consultation and fitting are booked and done, when you pay or are refunded, when a visit is missed, when you raise an issue, and which messages our team sends you on WhatsApp because of how you use the Platform.",
+          text: "your name and phone number, so that our team can find your visits when they help you, and never your address. We tell it from whichever comes first: proving your number on our website with the code we send you on WhatsApp, signing in to the app, or your first booking with us, however it was made. With your name and number we tell it the city we serve you in, your stage with us, how you found us, your package, whether you have agreed to hear from us on WhatsApp, the month you first came to us, and when your consultation and fitting are booked and done, when you pay or are refunded, when a visit is missed, when you raise an issue, and which messages our team sends you on WhatsApp because of how you use the Platform.",
         },
         {
           lead: "To stop:",
