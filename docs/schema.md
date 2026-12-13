@@ -3102,7 +3102,7 @@ Made by `0216_razorpay_settlements.sql`; changed by `0275_payout_fees.sql`.
 
 Indexes:
 
-- `razorpay_settlements_fee_unread`: on (`fee_tries`, `settled_at`), where `fee_read_at IS NULL`
+- `razorpay_settlements_fee_unread`: on (`fee_tries`, `settled_at` descending), where `fee_read_at IS NULL`
 - `razorpay_settlements_to_record`: on (`settled_at`), where `books_transfer_id IS NULL OR (books_fee_id IS NULL AND fees > 0)`
 
 ## recall_pieces
