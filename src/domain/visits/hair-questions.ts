@@ -19,6 +19,11 @@ import { visitMessage } from "../messages/visit-messages.ts";
 export const isAskedBefore = (visit: string): string =>
   `(${visit}.type IN ('consultation', 'first_fit') OR ${visit}.one_visit IS NOT NULL)`;
 
+/** In SQL, whether the visit has still to start, and is one they are asked before. */
+const asksAheadSql = (visit: string, now: string): string =>
+  `(${visit}.window_start > ${now} AND ${visit}.deleted_at IS NULL AND ${statusIn(`${visit}.status`, VISIT_NOT_BEGUN)}
+    AND ${isAskedBefore(visit)})`;
+
 interface ReadVisit {
   readonly personId: string;
   readonly type: VisitType | null;
@@ -34,8 +39,7 @@ export async function hairQuestionsNow(db: D1Database, personId: string, now: Da
   const ahead = await db
     .prepare(
       `SELECT 1 FROM appointments a
-       WHERE a.person_id = ?1 AND a.window_start > ?2 AND a.deleted_at IS NULL
-         AND ${statusIn("a.status", VISIT_NOT_BEGUN)} AND ${isAskedBefore("a")}
+       WHERE a.person_id = ?1 AND ${asksAheadSql("a", "?2")}
        LIMIT 1`,
     )
     .bind(personId, now.toISOString())
@@ -59,6 +63,17 @@ export const askedInReminder = async (
   visit: ReadVisit,
   awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL,
 ): Promise<boolean> => reminderMayAsk(awaiting) && asksBefore(visit) && (await hasHairQuestions(db, visit.personId));
+
+/**
+ * In SQL, whether the reminder's alert in the client's app asks them, as its message does: until the visit starts, while
+ * any is left.
+ */
+export const askedInAlertSql = (
+  alert: { readonly visit: string; readonly person: string; readonly now: string },
+  awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL,
+): string =>
+  `(${reminderMayAsk(awaiting) ? "1" : "0"} AND ${asksAheadSql(alert.visit, alert.now)}
+    AND ${hasHairQuestionsSql(alert.person)})`;
 
 /**
  * Queues the questions for each of tomorrow's visits they are asked before, where anything is left to ask: once for the

@@ -94,7 +94,11 @@ it("is in the app's words", () => {
   expect(words.sent.done).toBe(questions.done);
 });
 
-it("is told of in the app too, where the alert opens the questions and not the visit", () => {
+it("is told of in the app too, where the reminder's alert opens the questions and not the visit", () => {
   const alert = { id: "a", kind: "hair_questions", visit_id: "v1", update: null, at: "", read: false };
-  expect(alertWords(alert)).toMatchObject({ title: "A few questions before tomorrow", to: "/questions" });
+  expect(alertWords(alert)).toEqual({
+    title: "Your visit is tomorrow",
+    line: "A few questions help your technician prepare.",
+    to: "/questions",
+  });
 });

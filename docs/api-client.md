@@ -14332,7 +14332,7 @@ Request body:
         "sign_off_asked",
         "fit_approval_asked"
       ],
-      "description": "The message it stands beside, by its kind; sign_off_asked: the technician asks for a sign-off; fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen."
+      "description": "The message it stands beside, by its kind; hair_questions: the day-before reminder, while the client has questions left to answer before the visit; sign_off_asked: the technician asks for a sign-off; fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen."
     },
     "visit_id": {
       "anyOf": [

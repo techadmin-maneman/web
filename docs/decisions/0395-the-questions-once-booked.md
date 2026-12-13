@@ -27,7 +27,9 @@ for the evening to bring one message, not two.
    message with the form, once.
 6. **The evening's reminder asks for what is still missing,** in one message: its own template, with Answer here beside the
    app's button. A client with nothing left gets the reminder as it was. Once WhatsApp has approved it, the questions'
-   own message is no longer written; until then both go as they did.
+   own message is no longer written; until then both go as they did. The reminder's alert in the app asks in the same way
+   and opens the questions, for whoever WhatsApp does not reach; once they are answered, or the visit starts, it is the
+   reminder as it was.
 
 ## Consequences
 
