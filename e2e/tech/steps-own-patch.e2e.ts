@@ -63,9 +63,14 @@ test.describe("waiting for the client to accept", () => {
     await page.getByRole("button", { name: ownPatch.sendAgain }).click();
     await expect.poll(() => writesTo(fake, "own-patch-request").length).toBe(2);
 
+    const again = page.getByRole("button", { name: ownPatch.sendAgain });
+    await expect(again).toBeEnabled();
+    await again.focus();
     fake.ownPatch = { accepted_at: new Date().toISOString(), asked_at: ago(0), asks: 2 };
     await expect(tasks(page)).toHaveText(visit.task(1, 3), { timeout: 10_000 });
     await expect(stepAction(page)).toBeEnabled();
+    // The button the focus was on went with the wait.
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   });
 
   test("asks once alone where the API would not take the ask", async ({ page }) => {
