@@ -993,7 +993,7 @@ export const closeOut = localised({
   /** Fit today, after a plain consultation, where the kit holds the client's piece (ADR 0299). */
   fitToday: {
     title: "Fit today",
-    /** "Mane Man Natural 8×10 1B is in your kit. Fit from 2:30 pm." */
+    /** "Mane Man Natural 10×8 1B is in your kit. Fit from 2:30 pm." */
     line: (piece: string, time: string) => `${piece} is in your kit. Fit from ${time}.`,
     paysLink: "Nothing to pay now. The client pays by link once fitted.",
     /** Where the client pays in their app before the fit. */
@@ -1184,8 +1184,8 @@ export const profile = localised({
   sections: {
     stage: "Norwood stage",
     base: "Base, inches",
-    // Which way each runs, as a stock code reads them, width by length: 8×10 is 8 side to side and 10 front to back.
-    baseHow: "Width runs side to side, length front to back.",
+    // Which way each runs, as a stock code reads them, length by width: 10×8 is 10 front to back and 8 side to side.
+    baseHow: "Length runs front to back, width side to side.",
     colour: "Colour",
     grey: "Grey (%)",
     density: "Density",
@@ -1193,8 +1193,8 @@ export const profile = localised({
     attachment: "Fixing",
   },
   measurements: {
-    base_width_in: "Width",
     base_length_in: "Length",
+    base_width_in: "Width",
   },
   stages: { I: "I", II: "II", III: "III", IV: "IV", V: "V", VI: "VI", VII: "VII" } satisfies Words<"norwood_stage">,
   colours: {
@@ -1250,7 +1250,7 @@ export const profile = localised({
     colour: "Colour",
     fixing: "Fixing",
     skin: "Skin and allergies",
-    size: (width: number, length: number) => `${String(width)} × ${String(length)} in`,
+    size: (length: number, width: number) => `${String(length)} × ${String(width)} in`,
     shade: (colour: string, grey: number | null) => (grey === null ? colour : `${colour} · ${String(grey)}% grey`),
   },
 } as const);

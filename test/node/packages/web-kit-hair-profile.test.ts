@@ -44,6 +44,15 @@ describe("the profile form", () => {
     expect(fitOf(typed({ base_width_in: "80" }))).toBeNull();
   });
 
+  // A profile with no grey matched no stock code (the owner, 13 December 2026).
+  it("starts the grey at none, and sends one left blank as none", () => {
+    const form = fitFormOf(null);
+    expect(form.figures).toEqual({ base_width_in: "", base_length_in: "", grey_percent: "0" });
+    expect(fitOf(form)).toMatchObject({ base_width_in: null, base_length_in: null, grey_percent: 0 });
+    const typed = (grey_percent: string) => fitOf({ ...form, figures: { ...form.figures, grey_percent } });
+    expect([typed(""), typed(" "), typed("20"), typed("0")].map((fit) => fit?.grey_percent)).toEqual([0, 0, 20, 0]);
+  });
+
   // The chips ran #1 … #8, #1B, as an object's integer-like keys come first.
   it("offers the colours in the suppliers' order, #1B after #1", () => {
     expect(COLOURS.slice(0, 3)).toEqual(["1", "1B", "2"]);

@@ -110,8 +110,8 @@ function HairSystemBoxes({
 }) {
   return (
     <div className={classes(form.fields, styles.pairs)}>
-      <Figure label={copy.width} box="base_width_in" value={draft.width} onChange={edit("width")} />
       <Figure label={copy.length} box="base_length_in" value={draft.length} onChange={edit("length")} />
+      <Figure label={copy.width} box="base_width_in" value={draft.width} onChange={edit("width")} />
       <Choice
         label={copy.colour}
         value={draft.colour}
@@ -179,7 +179,7 @@ export function AddHairSystem(props: {
       title={copy.addTitle}
       words={{ add: copy.create }}
       errors={ERRORS}
-      boxes={["base_width_in", "base_length_in", "grey_percent", "price", "unit_cost"]}
+      boxes={["base_length_in", "base_width_in", "grey_percent", "price", "unit_cost"]}
       send={() => addHairSystem(draft, props)}
       onAdded={(added) => props.onAdded(added.unpriced)}
       onCancel={props.onCancel}

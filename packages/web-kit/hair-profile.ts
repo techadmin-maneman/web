@@ -10,6 +10,7 @@ import {
   FIRST_TRANSPLANT_YEAR,
   GREY_PERCENT,
   MEASUREMENTS,
+  NO_GREY,
   NORWOOD_STAGES,
   REMEDIES,
   type Attachment,
@@ -79,7 +80,7 @@ export interface FitForm {
 
 const typedOf = (figure: number | null): string => (figure === null ? "" : String(figure));
 
-/** The form as a profile left it, or empty where none was recorded. */
+/** The form as a profile left it, or empty where none was recorded; the grey starts at none, 0. */
 export function fitFormOf(fit: FitSpec | null): FitForm {
   return {
     choices: {
@@ -92,7 +93,7 @@ export function fitFormOf(fit: FitSpec | null): FitForm {
     figures: {
       base_width_in: typedOf(fit?.base_width_in ?? null),
       base_length_in: typedOf(fit?.base_length_in ?? null),
-      grey_percent: typedOf(fit?.grey_percent ?? null),
+      grey_percent: typedOf(fit?.grey_percent ?? NO_GREY),
     },
   };
 }
@@ -116,7 +117,7 @@ export function refusedFigures(figures: Figures): FigureName[] {
 
 const sent = (typed: Typed): number | null => (typed === "invalid" ? null : typed);
 
-/** The fit spec to send; null while any figure is one the API would refuse. */
+/** The fit spec to send, a grey left blank as none, 0; null while any figure is one the API would refuse. */
 export function fitOf(form: FitForm): FitSpec | null {
   const typed = typedFigures(form.figures);
   if (Object.values(typed).includes("invalid")) return null;
@@ -130,7 +131,7 @@ export function fitOf(form: FitForm): FitSpec | null {
     attachment,
     base_width_in: sent(typed.base_width_in),
     base_length_in: sent(typed.base_length_in),
-    grey_percent: sent(typed.grey_percent),
+    grey_percent: sent(typed.grey_percent) ?? NO_GREY,
   };
 }
 

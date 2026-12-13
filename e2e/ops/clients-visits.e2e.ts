@@ -400,7 +400,7 @@ test.describe("the client’s match to stock", () => {
       kind: "stocked" as const,
       missing: [],
       code: "hs_essential_8x10_1b_g20_d100",
-      name: "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density",
+      name: "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 100% density",
       city: "Gurgaon",
       held: [
         { place_id: "imran", name: "Imran Qureshi", kind: "kit", city: "Gurgaon", pieces: 1, reserved: 0 },
@@ -480,7 +480,7 @@ test.describe("the client’s custom orders", () => {
       note: null,
     });
     const row = section.getByRole("row").filter({ hasText: "CU-0001" });
-    await expect(row).toContainText("7.5×9 in, 1B, 30% grey, 120% density");
+    await expect(row).toContainText("9×7.5 in, 1B, 30% grey, 120% density");
     await expect(row).toContainText(customCopy.statuses.awaiting_payment);
     await expect(row.getByRole("link", { name: customCopy.link })).toHaveAttribute("href", "https://rzp.io/i/abc");
     expect(await axeViolations(page)).toEqual([]);

@@ -54,7 +54,7 @@ type Page = "measure" | "match" | "history";
 
 type Draft = DraftOf<"profile_draft">;
 
-const BASE: readonly Measurement[] = ["base_width_in", "base_length_in"];
+const BASE: readonly Measurement[] = ["base_length_in", "base_width_in"];
 
 /** The name of the first of these figures typed outside its range; null if none is. */
 function outOfRange(form: FitForm, keys: readonly (Measurement | "grey_percent")[]): string | null {

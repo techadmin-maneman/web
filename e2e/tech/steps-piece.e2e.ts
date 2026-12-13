@@ -101,7 +101,7 @@ test.describe("the hair system step", () => {
 
     await expect(page.getByText(techCopy.job.piece.rows.paidFor, { exact: true })).toBeVisible();
     await expect(page.getByText("Mane Man Natural", { exact: true })).toBeVisible();
-    await expect(page.getByText("8 × 10 in · #1B · 20% grey · 120% density", { exact: true })).toBeVisible();
+    await expect(page.getByText("10 × 8 in · #1B · 20% grey · 120% density", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("alert").filter({
         hasText: "The hair profile says Mane Man Essential. Check with ops before you fit.",
@@ -121,7 +121,7 @@ test.describe("the hair system step", () => {
       {
         ...spec,
         code: "hs_lighter",
-        name: "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density",
+        name: "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 100% density",
         held: 1,
         density_percent: 100,
         units: [],
@@ -129,7 +129,7 @@ test.describe("the hair system step", () => {
       {
         ...spec,
         code: "hs_exact",
-        name: "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 120% density",
+        name: "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 120% density",
         held: 2,
         density_percent: 120,
         units: [],
@@ -141,7 +141,7 @@ test.describe("the hair system step", () => {
     const kit = page.getByRole("region", { name: techCopy.steps.piece.kit.title });
     const choices = kit.getByRole("button");
     await expect(choices.first()).toContainText(`${techCopy.steps.piece.kit.matches} · `);
-    await expect(choices.first()).toContainText("120% density · 2 in kit");
+    expect(await choices.first().textContent()).toMatch(/10\u00a0×\u00a08\u00a0in .* 2\u00a0in kit$/);
     await choices.first().click();
     await expect(choices.first()).toHaveAttribute("aria-pressed", "true");
     await typeCode(page, "MM-STD-5120-A");
@@ -152,7 +152,7 @@ test.describe("the hair system step", () => {
     await expect.poll(() => writesTo(fake, "piece").length).toBe(1);
     expect(writesTo(fake, "piece")[0]?.body).toEqual({
       piece_code: "MM-STD-5120-A",
-      base: "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 120% density",
+      base: "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 120% density",
       stock_code: "hs_exact",
     });
   });
@@ -263,7 +263,7 @@ test.describe("the hair system step", () => {
         grey_percent: 20,
         density_percent: 120,
         code: "hs_exact",
-        name: "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 120% density",
+        name: "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 120% density",
         held: 2,
         units: [
           { code: "MM-ESS-0000007-H", lot_code: "HS-1", expires_on: "2031-03-31" },
@@ -282,7 +282,7 @@ test.describe("the hair system step", () => {
     await typeCode(page, "mm-ess-0000007-h");
     const read = page.getByRole("region", { name: "MM-ESS-0000007-H" });
     // Named as the kit's hair system it is, not as the one expected.
-    await expect(read).toContainText("Mane Man Essential · 8 × 10 in · #1B · 20% grey · 120% density");
+    await expect(read).toContainText("Mane Man Essential · 10 × 8 in · #1B · 20% grey · 120% density");
     await expect(read).toContainText(techCopy.steps.piece.confirmed.match);
     await expect(read).toContainText(techCopy.steps.piece.confirmed.left(1));
     expect(await axeViolations(page)).toEqual([]);
@@ -291,7 +291,7 @@ test.describe("the hair system step", () => {
     // The label checked as it read: the kit's hair system names its base, and the kit's piece its lot.
     expect(writesTo(fake, "piece")[0]?.body).toEqual({
       piece_code: "MM-ESS-0000007-H",
-      base: "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 120% density",
+      base: "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 120% density",
       supplier_lot: "HS-1",
       stock_code: "hs_exact",
     });

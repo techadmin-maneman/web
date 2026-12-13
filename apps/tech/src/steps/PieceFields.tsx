@@ -4,6 +4,7 @@
 import { capsLook } from "@maneman/ui/Caps";
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Job, PieceLookup } from "../api.ts";
 import { oneVisit, steps as copy } from "../content.ts";
 import { sayKnown } from "../lang/index.ts";
@@ -95,7 +96,7 @@ function KitPick(props: {
           <Radio
             key={hairSystem.code}
             name="kit-piece"
-            label={`${hairSystem.name} · ${copy.piece.kit.held(hairSystem.held)}`}
+            label={`${keptWhole(hairSystem.name)} · ${copy.piece.kit.held(hairSystem.held)}`}
             detail={matches ? copy.piece.kit.matches : undefined}
             checked={props.stock === hairSystem.code}
             onChange={() => {
@@ -150,8 +151,10 @@ export function KitPieces({
             }}
           >
             {/* The one made to the client's profile says so first, before the strings of figures that set it apart. */}
-            {matches && <span className={shared.note}>{copy.piece.kit.matches} · </span>}
-            {hairSystem.name} · {copy.piece.kit.held(hairSystem.held)}
+            <span>
+              {matches && <span className={shared.matches}>{copy.piece.kit.matches} · </span>}
+              {keptWhole(hairSystem.name)} · <span className={shared.held}>{copy.piece.kit.held(hairSystem.held)}</span>
+            </span>
           </ToggleButton>
         ))}
       </div>

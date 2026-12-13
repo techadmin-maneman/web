@@ -50649,7 +50649,7 @@ Request body:
     "attachment"
   ],
   "additionalProperties": false,
-  "description": "Every field is sent, null where it was not taken."
+  "description": "Every field is sent, null where it was not taken; a null grey is kept as 0."
 }
 ```
 
@@ -51710,8 +51710,8 @@ Request body:
         "type": "string",
         "enum": [
           "product",
-          "base_width_in",
           "base_length_in",
+          "base_width_in",
           "colour",
           "grey_percent",
           "density_percent"

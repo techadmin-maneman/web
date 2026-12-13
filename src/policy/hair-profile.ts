@@ -76,6 +76,9 @@ export const RETIRED_CENTIMETRES = [
 
 export const GREY_PERCENT = { min: 0, max: 100 } as const;
 
+/** What a grey left blank is, as the owner ruled on 13 December 2026: none, so the profile still matches a stock code. */
+export const NO_GREY = 0;
+
 /** "Short free text". */
 export const SKIN_AND_ALLERGIES_MAX = 200;
 

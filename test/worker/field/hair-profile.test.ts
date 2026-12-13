@@ -201,6 +201,8 @@ describe("the technician's profile step", () => {
     const job = await consultation();
     const blank = Object.fromEntries(Object.keys(FIT).map((field) => [field, null]));
     expect((await job.post(PROFILE, fromPhone(blank, null), "event-profile-01")).status).toBe(202);
+    // A phone of the build before sends a grey left blank as null: it is kept as none.
+    expect(await card(job)).toMatchObject({ profile: { fit: { ...blank, grey_percent: 0 } } });
   });
 
   it("is refused before the job is started, as any step is", async () => {
@@ -423,6 +425,12 @@ describe("the client's page in the console", () => {
     const job = await working("consultation");
     const answer = await job.opsPost(CONSOLE, await fromOps(FIT, HISTORY));
     expect(await answer.json()).toMatchObject({ latest: { fit: FIT_AS_READ, history: HISTORY }, versions: [{}] });
+  });
+
+  it("keeps a grey left blank as none", async () => {
+    const job = await working("consultation");
+    const answer = await job.opsPost(CONSOLE, await fromOps({ ...FIT, grey_percent: null }, null));
+    expect(await answer.json()).toMatchObject({ latest: { fit: { ...FIT_AS_READ, grey_percent: 0 } } });
   });
 
   it("refuses a value off the lists, as the phone's is", async () => {

@@ -10,6 +10,7 @@ import { Field, TextInput } from "@maneman/ui/Field";
 import { QrCamera } from "@maneman/ui/ScanField";
 import { StepMark } from "@maneman/ui/StepMark";
 import { TextButton } from "@maneman/ui/TextLink";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Job } from "../api.ts";
 import { job as jobCopy, profile as profileCopy, steps } from "../content.ts";
@@ -27,11 +28,11 @@ const copy = steps.piece;
 type Fit = NonNullable<Job["profile"]>["fit"];
 type MatchFit = Pick<Fit, "base_width_in" | "base_length_in" | "colour" | "grey_percent" | "density_percent">;
 
-/** The spec a hair system is made to: "8 × 10 in · #1B · 20% grey · 120% density", each part only where it is known. */
+/** The spec a hair system is made to: "10 × 8 in · #1B · 20% grey · 120% density", each part only where it is known. */
 function specOf(fit: MatchFit): string {
   const rows = profileCopy.card;
   return [
-    fit.base_width_in === null || fit.base_length_in === null ? null : rows.size(fit.base_width_in, fit.base_length_in),
+    fit.base_width_in === null || fit.base_length_in === null ? null : rows.size(fit.base_length_in, fit.base_width_in),
     fit.colour === null ? null : rows.shade(profileCopy.colours[fit.colour], fit.grey_percent),
     fit.density_percent === null ? null : copy.density(fit.density_percent),
   ]
@@ -259,7 +260,7 @@ export function Confirmed(props: {
           <p className={styles.code} id="piece-read">
             {props.code}
           </p>
-          {props.line !== "" && <p className={styles.line}>{props.line}</p>}
+          {props.line !== "" && <p className={styles.line}>{keptWhole(props.line)}</p>}
         </div>
       </div>
       <dl className={classes(endsLook, styles.rows)}>
