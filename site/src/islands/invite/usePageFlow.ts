@@ -32,11 +32,11 @@ function useFocusOn(
     const before = shown.current;
     shown.current = view;
     if (view === "arrival") return;
-    // At once: the site's smooth scroll would be cut short by the focus.
+    // At once: the site's smooth scroll would be cut short by the focus, or go on into the next view.
     globalThis.scrollTo({ top: 0, behavior: "instant" });
     const line = before === "questions" ? document.getElementById(QUESTIONS_LINE) : null;
     if (line === null) heading.current?.focus({ preventScroll: true });
-    else focusInSight(line);
+    else focusInSight(line, line, "instant");
   }, [view, heading]);
 
   // Answers that land once the visitor has gone back put their thanks in the line's place, and the focus was on it.

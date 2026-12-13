@@ -22,10 +22,11 @@ function inSight(field: HTMLElement): boolean {
 /**
  * Brings a field into view, and focuses it; `told` is what it is told, brought into view instead where it stands apart
  * from the field. What is in sight already stays where it is, so the page does not move under the visitor: a city
- * page's hero form, at the screen's foot, among them.
+ * page's hero form, at the screen's foot, among them. It is scrolled to as the page scrolls, smoothly, unless the view
+ * it is in has only now been drawn.
  */
-export function focusInSight(field: HTMLElement, told: HTMLElement = field): void {
-  if (!inSight(told)) told.scrollIntoView({ block: "center" });
+export function focusInSight(field: HTMLElement, told: HTMLElement = field, behavior: ScrollBehavior = "auto"): void {
+  if (!inSight(told)) told.scrollIntoView({ block: "center", behavior });
   field.focus({ preventScroll: true });
 }
 

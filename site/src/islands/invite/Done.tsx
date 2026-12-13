@@ -9,6 +9,7 @@
 
 import { indiaClock, indiaTimeOf } from "@maneman/web-kit/dates";
 import { ButtonLink } from "@maneman/ui/Button";
+import { messageLook } from "@maneman/ui/InlineMessage";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { ICONS } from "@maneman/brand/icons";
 import { keptWhole, plainSpaces } from "@maneman/web-kit/kept-whole";
@@ -237,6 +238,8 @@ export interface Asking {
   readonly onAsk: () => void;
 }
 
+const FAILED = messageLook({ tone: "error", ground: "ink", className: styles.failed });
+
 function QuestionsLine({ answered, failed, onAsk }: Asking) {
   const words = referral.questions;
   return (
@@ -250,7 +253,7 @@ function QuestionsLine({ answered, failed, onAsk }: Asking) {
           <ListRow
             id={QUESTIONS_LINE}
             title={words.row}
-            meta={failed ? words.failed : words.rowMeta}
+            meta={failed ? <span class={FAILED}>{words.failed}</span> : words.rowMeta}
             chevron
             onClick={onAsk}
           />

@@ -88,6 +88,12 @@
   margin-top: var(--sp-20);
 }
 
+/* That the answers did not send, in the row's own size, so the row keeps its height. */
+.failed {
+  font-size: inherit;
+  line-height: inherit;
+}
+
 /* Once answered, its thanks in the row's place. */
 .thanks {
   margin: var(--sp-20) 0 0;

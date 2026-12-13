@@ -21,6 +21,7 @@ import {
   bookWithCode,
   consentGranted,
   expect,
+  expectNoPointerOn,
   expectNothingPersonalSent,
   recordedOnward,
   test,
@@ -32,6 +33,8 @@ import { referral } from "../site/src/content/referral.ts";
 
 const copy = referral.questions;
 const TOKEN = "a-booking's-own-token";
+/** --error-on-ink (packages/brand/tokens.css). */
+const ERROR_ON_INK = "rgb(224, 145, 127)";
 const EVERYTHING = { token: TOKEN, stage: true, remedies: true, skin: true };
 
 /** The booking answered with what it asks, and the app's origin kept on a page of its own; returns the bookings sent. */
@@ -330,8 +333,11 @@ test("opened again while they send, the questions wait for that send, and say wh
   await skin(page).focus();
   await expect(skin(page)).not.toBeFocused();
   await page.goBack();
+  const before = await row(page).boundingBox();
   release();
   await expect(page.getByText(copy.failed)).toBeVisible();
+  await expect(page.getByText(copy.failed)).toHaveCSS("color", ERROR_ON_INK);
+  expect((await row(page).boundingBox())?.height).toBe(before?.height);
   await expect(row(page)).toBeFocused();
   expect(sent).toHaveLength(1);
 
@@ -449,6 +455,7 @@ test("the questions reach PostHog as no step, and nothing of the answers does", 
   await remedy(page, copy.remedyNames.transplant).click();
   await skin(page).fill("Allergic to latex");
   await recordedOnward(page, usage);
+  await expectNoPointerOn(page, usage, remedy(page, copy.remedyNames.transplant));
   await send(page).click();
   await expect(thanks(page)).toBeVisible();
   await recordedOnward(page, usage);
