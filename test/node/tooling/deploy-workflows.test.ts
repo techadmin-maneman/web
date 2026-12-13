@@ -162,7 +162,7 @@ describe("ci.yml on a pull request", () => {
     expect(allSteps(CI).filter(({ step }) => step.if?.includes("github.event.label") === true)).toEqual([]);
   });
 
-  it("tests every browser-test project the config declares, in two halves, then runs Lighthouse once", () => {
+  it("tests every browser-test project the config declares, in four parts, then runs Lighthouse once", () => {
     const config = readFileSync("playwright.config.ts", "utf8");
     const declared = [...config.matchAll(/^ {6}name: "([^"]+)",$/gm)].map((match) => match[1]);
     const scripts = (JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> }).scripts;
