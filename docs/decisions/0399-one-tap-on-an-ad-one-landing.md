@@ -35,7 +35,7 @@ Production's first fortnight, read on 13 December 2026, showed what brought a vi
 5. **An Android app is the site it belongs to**: Google's is search; YouTube, Facebook, Instagram, Threads, LinkedIn,
    Reddit, X and WhatsApp are social.
 6. **A campaign's city is the one its name starts with, else its link's**, and none where the name starts with
-   `national`. Spend and the nightly copy read it from one place, `src/domain/growth/campaign-cities.ts`.
+   `national`. Spend and the nightly copy read it from one place, `src/domain/money/campaign-cities.ts`.
 7. **A robot is no visitor.** A search engine's or an ad platform's crawler, a page tester and an automated browser run
    the page's script as a person's does. One that says what it is is known by that; Meta's and Google's own machines,
    which open an ad's page as an ordinary phone, by the network Cloudflare saw them on. A landing or a batch of usage

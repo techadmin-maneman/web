@@ -1,10 +1,10 @@
 // Google's and Meta's spend, taken from the daily CSV each ad account exports (docs/decisions/0288-attribution-and-
 // conversions.md): one entry per day and campaign, under the platform's channel, in the campaign's city or national
-// (../growth/campaign-cities.ts). The same rows twice are refused while the first are on the figures, and a day and
+// (./campaign-cities.ts). The same rows twice are refused while the first are on the figures, and a day and
 // campaign already read from the account itself (./ad-spend.ts) is left out, so it never counts twice.
 
 import { sha256Hex } from "../../lib/hash.ts";
-import { campaignCities } from "../growth/campaign-cities.ts";
+import { campaignCities } from "./campaign-cities.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { spendStatement } from "./spend.ts";
 

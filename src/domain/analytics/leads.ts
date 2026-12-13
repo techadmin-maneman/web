@@ -13,7 +13,7 @@ import { channelNamed, CHANNELS, type Channel } from "../../policy/channels.ts";
 import type { Row, TableRows } from "../../providers/warehouse/index.ts";
 import { areaKeyOf } from "./pieces.ts";
 import { jobSheet } from "../field/job-sheet-settings.ts";
-import { campaignCities } from "../growth/campaign-cities.ts";
+import { campaignCities } from "../money/campaign-cities.ts";
 
 interface LeadRow {
   readonly id: string;

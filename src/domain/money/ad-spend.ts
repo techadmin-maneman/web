@@ -10,7 +10,7 @@ import type { CallBudget } from "../../lib/call-budget.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import type { Logger } from "../../log.ts";
 import type { AdAccount, AdAccounts, CostsRead, DayRange, DaysCost } from "../../providers/ad-spend/index.ts";
-import { campaignCities } from "../growth/campaign-cities.ts";
+import { campaignCities } from "./campaign-cities.ts";
 import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
 import { PLATFORM_CHANNEL } from "./spend-import.ts";
 
