@@ -11,6 +11,7 @@ import { Dialog } from "../../packages/ui/Dialog.tsx";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { writeSent } from "../../packages/ui/hold-open.ts";
 import { useOneAtATime } from "../../packages/ui/useOneAtATime.ts";
+import { twoFrames } from "./render-hook.ts";
 
 const CLOSE = "Close";
 
@@ -173,13 +174,6 @@ function OwnForm({ goes = false }: { readonly goes?: boolean }) {
     goes && step === "refused" ? "Gone" : createElement("input", { disabled: step === "sending" }),
   );
 }
-
-/** Two frames, with what they change drawn. */
-const twoFrames = () =>
-  act(async () => {
-    await new Promise((drawn) => requestAnimationFrame(drawn));
-    await new Promise((drawn) => requestAnimationFrame(drawn));
-  });
 
 /** Enter in the form's box, and the answer, which lets the drawer go two frames before the form draws it. */
 async function sendAndAnswer() {

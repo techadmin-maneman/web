@@ -9,7 +9,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CancelVisit } from "../../apps/ops/src/clients/CancelVisit.tsx";
 import { CloseVisit } from "../../apps/ops/src/clients/CloseVisit.tsx";
-import { answered } from "./render-hook.ts";
+import { answered, twoFrames } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
@@ -276,7 +276,7 @@ describe("cancelling a client’s visit from the console", () => {
     // The reason typed is kept, so confirming again asks for nothing twice.
     expect(document.querySelector("textarea")?.value).toBe("Client phoned");
     // The button pressed went as they were read, so the panel has the focus, and is read by its name.
-    await settle();
+    await twoFrames();
     expect(document.activeElement?.tagName).toBe("DIALOG");
   });
 });
