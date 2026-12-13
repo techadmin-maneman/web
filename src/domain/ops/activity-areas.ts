@@ -285,6 +285,7 @@ export const CALL_KINDS: readonly Rule<Done>[] = [
   ["DELETE *", "deleted"],
   ["POST */discount-code/remove", "changed"],
   ["POST */delete", "deleted"],
+  ["POST */release", "deleted"],
   ["POST */remove", "deleted"],
   ["POST */take-off", "deleted"],
   ["POST /api/clients/*/erasure", "deleted"],

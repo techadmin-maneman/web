@@ -456,7 +456,7 @@ test.describe("a client's other record", () => {
 test.describe("a client's second number", () => {
   const SECOND = "+919810005521";
   const THIRD = "+919810005522";
-  const REMOVE: Call = `POST ${RECORD_PATH}/second-number/remove`;
+  const REMOVE: Call = `POST ${RECORD_PATH}/second-number/release`;
   const { second } = clientEdit;
 
   /** The name's drawer of a client with two second numbers, until one is taken off. */
@@ -485,7 +485,7 @@ test.describe("a client's second number", () => {
     // "lead." stood alone beneath the question on a laptop.
     expect(await drawer(page).textContent()).toContain("a\u00a0new\u00a0lead.");
     expect(await axeViolations(page)).toEqual([]);
-    const sent = page.waitForRequest((request) => request.url().endsWith("/second-number/remove"));
+    const sent = page.waitForRequest((request) => request.url().endsWith("/second-number/release"));
     await confirm(page).click();
     expect((await sent).postDataJSON()).toEqual({ mobile: SECOND });
     await expect(drawer(page).getByText(second.removed)).toBeVisible();

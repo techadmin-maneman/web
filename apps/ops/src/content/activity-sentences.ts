@@ -66,7 +66,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/clients/{id}/pieces/{code}/failure": "recorded a hair patch failure for {name}",
   "POST /api/clients/{id}/referral": "attached a referral to {name}",
   "POST /api/clients/{id}/remedies": "gave a remedy to {name}",
-  "POST /api/clients/{id}/second-number/remove": "removed a second number of {name}",
+  "POST /api/clients/{id}/second-number/release": "removed a second number of {name}",
   "POST /api/clients/{id}/stop-sharing": "stopped sharing {name} with Google and Meta",
   "POST /api/cohorts/{id}/sends": "sent a cohort a WhatsApp message",
   "POST /api/consumables": "added a consumable",

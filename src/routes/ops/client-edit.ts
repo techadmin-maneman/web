@@ -109,9 +109,10 @@ const mergeRoute = opsRoute({
   },
 });
 
-const removeNumberRoute = opsRoute({
+// The number is the only name it has, and no number goes in an address, so it is given up by a POST and not a DELETE.
+const releaseNumberRoute = opsRoute({
   method: "post",
-  path: "/api/clients/{id}/second-number/remove",
+  path: "/api/clients/{id}/second-number/release",
   summary: "Take a second number off a client: whoever writes from it next is a new lead, and its chat closes",
   request: {
     params: clientId,
@@ -152,7 +153,7 @@ export function registerOpsClientEdit(app: App): void {
     return c.json({ name }, 200);
   });
 
-  app.openapi(removeNumberRoute, async (c) => {
+  app.openapi(releaseNumberRoute, async (c) => {
     const { id } = c.req.valid("param");
     if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
     const left = await removeSecondNumber(c.env.DB, { ...changeOf(c, id), mobileE164: c.req.valid("json").mobile });

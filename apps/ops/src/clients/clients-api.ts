@@ -35,7 +35,7 @@ export const clientsApi = {
     client.post("/api/clients/{id}/merge", { path: { id: kept }, body: { other, spoke_to_client: true } }),
   /** Takes a second number off a client; the answer is those left. */
   removeSecondNumber: (id: string, mobile: string) =>
-    client.post("/api/clients/{id}/second-number/remove", { path: { id }, body: { mobile } }),
+    client.post("/api/clients/{id}/second-number/release", { path: { id }, body: { mobile } }),
   attribution: (id: string) => client.get("/api/clients/{id}/attribution", { path: { id } }),
   usage: (id: string) => client.get("/api/clients/{id}/usage", { path: { id } }),
   setHeardFrom: (id: string, body: HeardFromAnswer) =>

@@ -32923,7 +32923,7 @@ Request body:
 }
 ```
 
-### POST /api/clients/{id}/second-number/remove
+### POST /api/clients/{id}/second-number/release
 
 Take a second number off a client: whoever writes from it next is a new lead, and its chat closes
 

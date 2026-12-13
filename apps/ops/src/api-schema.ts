@@ -24132,7 +24132,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/clients/{id}/second-number/remove": {
+    "/api/clients/{id}/second-number/release": {
         parameters: {
             query?: never;
             header?: never;

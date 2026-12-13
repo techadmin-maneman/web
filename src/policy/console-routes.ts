@@ -168,7 +168,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/clients/{id}/name": inOwnPlaces("clients_care", "manage"),
   "GET /api/clients/{id}/merge/{other}": inOwnPlaces("clients_care", "manage"),
   "POST /api/clients/{id}/merge": inOwnPlaces("clients_care", "manage"),
-  "POST /api/clients/{id}/second-number/remove": inOwnPlaces("clients_care", "manage"),
+  "POST /api/clients/{id}/second-number/release": inOwnPlaces("clients_care", "manage"),
   "POST /api/clients/{id}/address/suggestions": inOwnPlaces("clients_care", "act"),
   "POST /api/clients/{id}/address": inOwnPlaces("clients_care", "act"),
   "GET /api/grievances": inOwnPlaces("clients_care", "view"),

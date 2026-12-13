@@ -313,8 +313,8 @@ describe("POST /api/clients/{id}/merge", () => {
   });
 });
 
-describe("POST /api/clients/{id}/second-number/remove", () => {
-  const remove = (mobile: string, id = ARJUN) => post(ops, `/api/clients/${id}/second-number/remove`, { mobile });
+describe("POST /api/clients/{id}/second-number/release", () => {
+  const remove = (mobile: string, id = ARJUN) => post(ops, `/api/clients/${id}/second-number/release`, { mobile });
   const theirs = () => rows("SELECT mobile_e164 FROM second_numbers ORDER BY mobile_e164");
 
   beforeEach(async () => {
@@ -360,7 +360,7 @@ describe("who may", () => {
     ["POST", `/api/clients/${ARJUN}/name`, { name: "Arjun Rao" }],
     ["GET", `/api/clients/${ARJUN}/merge/${ARJUNS_OTHER}`, undefined],
     ["POST", `/api/clients/${ARJUN}/merge`, { other: ARJUNS_OTHER, spoke_to_client: true }],
-    ["POST", `/api/clients/${ARJUN}/second-number/remove`, { mobile: SECOND }],
+    ["POST", `/api/clients/${ARJUN}/second-number/release`, { mobile: SECOND }],
   ] as const;
 
   async function answersTo(email: string): Promise<number[]> {
@@ -406,7 +406,7 @@ describe("who may", () => {
     const merging = { other: ARJUN, spoke_to_client: true };
     expect((await post(other, `/api/clients/${ARJUNS_OTHER}/merge`, merging)).status).toBe(404);
     const removing = { mobile: FIRST };
-    expect((await post(other, `/api/clients/${ARJUNS_OTHER}/second-number/remove`, removing)).status).toBe(404);
+    expect((await post(other, `/api/clients/${ARJUNS_OTHER}/second-number/release`, removing)).status).toBe(404);
   });
 
   it("tells them nothing of where a client of another city lives", async () => {

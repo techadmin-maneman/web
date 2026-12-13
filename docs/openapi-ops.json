@@ -69823,7 +69823,7 @@
         }
       }
     },
-    "/api/clients/{id}/second-number/remove": {
+    "/api/clients/{id}/second-number/release": {
       "post": {
         "summary": "Take a second number off a client: whoever writes from it next is a new lead, and its chat closes",
         "parameters": [

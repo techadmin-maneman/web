@@ -117,7 +117,7 @@ function SecondNumbers(props: {
   onLeft: (numbers: readonly string[]) => void;
 }) {
   const { client, onTaking } = props;
-  const mayRemove = useAccess().mayCall("POST /api/clients/{id}/second-number/remove");
+  const mayRemove = useAccess().mayCall("POST /api/clients/{id}/second-number/release");
   return client.secondNumbers.map((number) => {
     const words = phoneWords(number);
     return (
