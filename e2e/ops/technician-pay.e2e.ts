@@ -5,6 +5,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, fails, json, type Answer, type OpsReply } from "./answer.ts";
+import { expectTableFits } from "./table-fits.ts";
 import { states } from "../../packages/ui/words.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { chooseCity, signedInLocally } from "./fixtures/whoami.ts";
@@ -350,6 +351,16 @@ test("gives no warning for a technician switched off since the month", async ({ 
   });
   await expect(row).toContainText("Rs. 4,800");
   await expect(row).not.toContainText(copy.technicians.noGrade);
+});
+
+test("keeps the month's pay to the page on a narrow laptop, each grade beneath its name", async ({ page }) => {
+  const one = STATEMENT.lines.map((line) => ({ ...line, technician_id: "t2", technician: "Test technician Two" }));
+  await statement(page, json({ ...STATEMENT, lines: [...STATEMENT.lines, ...one] }));
+  const table = page.getByRole("region", { name: copy.statement.title }).getByRole("table");
+  await expectTableFits(page, table, { to: 768 });
+  const two = table.getByRole("row").filter({ hasText: "Test technician Two" });
+  await expect(two.getByText(copy.technicians.noGrade).filter({ visible: true })).toHaveCount(1);
+  await expect(two).toContainText("Rs. 4,800");
 });
 
 test("says so when no visit closed in the month", async ({ page }) => {

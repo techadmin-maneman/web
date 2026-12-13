@@ -606,6 +606,15 @@ test("meets WCAG 2.2 AA, no box in a table, with a movement being checked as wel
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("keeps the movements to the page on a narrow laptop, who made one beneath why", async ({ page }) => {
+  await open(page);
+  await showView(page, stock.views.names.movements);
+  const table = page.getByRole("region", { name: stock.movements.title }).getByRole("table");
+  await expectTableFits(page, table, { to: 700 });
+  const used = table.getByRole("row").filter({ hasText: stock.movements.reasons.used }).first();
+  await expect(used.getByRole("cell").nth(4)).toContainText(/\n\S/, { useInnerText: true });
+});
+
 test("keeps what a place holds to the page on a narrow tablet, its last count beneath an item's name", async ({
   page,
 }) => {

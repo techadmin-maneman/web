@@ -17,7 +17,7 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { Toast } from "@maneman/ui/Toast";
 import { RowHead } from "@maneman/ui/RowHead";
 import { classes } from "@maneman/ui/classes";
-import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, columnWidth, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads, TableTotal } from "@maneman/ui/TableTools";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -159,10 +159,13 @@ function TechnicianLines({ lines }: { lines: readonly Line[] }) {
 /** The kinds the redesign's columns always show, in its order, a month with none of one reading 0 under it. */
 const ALWAYS: readonly Kind[] = ["consultation", "service", "first_fit", "replacement"];
 
+/** As the table narrows, a technician's grade stands beneath their name, and a rate missing beneath their pay. */
+const GRADE_AND_GAP = "first";
+
 /** The statement's columns: the technician, their grade, a count for each kind of visit, and what they are paid. */
 const columnsFor = (kinds: readonly Kind[]): readonly Column<TechnicianMonth>[] => [
   { label: copy.technician },
-  { label: copy.grade, width: "short" },
+  { label: copy.grade, width: "short", givesWay: GRADE_AND_GAP },
   ...kinds.map((kind): Column<TechnicianMonth> => ({
     label: copy.kindHeads[kind],
     total: (months) => quantity(sumOf(months, (month) => month.visits(kind))),
@@ -207,8 +210,11 @@ function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
                   >
                     {technician.name}
                   </TextButton>
+                  <CellDetail once={GRADE_AND_GAP}>
+                    <GradeCell pay={pay} technicianId={technician.id} />
+                  </CellDetail>
                 </RowHead>
-                <td>
+                <td className={givesWay(GRADE_AND_GAP)}>
                   <GradeCell pay={pay} technicianId={technician.id} />
                 </td>
                 {kinds.map((kind) => (
@@ -219,9 +225,18 @@ function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
                 <td className={FIGURE}>
                   {/* Why it falls short, and the amount: one block, so a phone's card keeps the amount at its edge. */}
                   <span className={styles.amount}>
-                    {technician.unpriced && <Badge tone="attention">{copy.unpriced}</Badge>}
+                    {technician.unpriced && (
+                      <span className={givesWay(GRADE_AND_GAP)}>
+                        <Badge tone="attention">{copy.unpriced}</Badge>
+                      </span>
+                    )}
                     {rupees(technician.total)}
                   </span>
+                  {technician.unpriced && (
+                    <CellDetail once={GRADE_AND_GAP}>
+                      <Badge tone="attention">{copy.unpriced}</Badge>
+                    </CellDetail>
+                  )}
                 </td>
               </tr>
             ))}

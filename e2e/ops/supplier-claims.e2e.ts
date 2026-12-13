@@ -7,6 +7,7 @@ import { expect, test, TINY_JPEG } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, jpeg, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { expectDaysNarrow } from "./period.ts";
+import { expectTableFits } from "./table-fits.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 
 const ORDERS = {
@@ -143,6 +144,19 @@ test("names what a hair system's pieces failed on a claim for its failed check",
   const row = page.getByRole("region", { name: copy.claims.title }).getByRole("row").filter({ hasText: "CL-0001" });
   await expect(row).toContainText(copy.claims.reasons.qc_failed);
   await expect(row).toContainText("Colour against the ring, Hair density");
+});
+
+test("keeps the returned pieces and the suppliers' scores to the page on a narrow laptop", async ({ page }) => {
+  await open(page);
+  const tableOf = (title: string) => page.getByRole("region", { name: title, exact: true }).getByRole("table");
+  const pieces = tableOf(copy.returns.title);
+  await expectTableFits(page, pieces, { to: 700 });
+  await expect(pieces.getByText(PIECE.handed_in_to).filter({ visible: true })).toHaveCount(1);
+  const scores = tableOf(copy.scorecard.title);
+  await expectTableFits(page, scores, { to: 700 });
+  for (const beneath of ["Orders: 4", "Damaged: 2%", "Credited: USD 12.50"]) {
+    await expect(scores.getByRole("row").last()).toContainText(beneath, { useInnerText: true });
+  }
 });
 
 test("settles a sent claim as the credit the supplier gave", async ({ page }) => {

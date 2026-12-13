@@ -7,7 +7,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { ANY_DAY, someDays, useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
@@ -46,6 +46,9 @@ const saying = (stock: Stock) => ({
   who: (row: Movement) => (row.reason === "used" ? placeName(stock, row.by) : recordedBy(row.by)),
 });
 
+/** As the table narrows, who made a movement stands beneath why. */
+const WHO = "first";
+
 function columnsFor({ item, place, why, who }: ReturnType<typeof saying>): readonly Column<Movement>[] {
   const [when, what, where, change, reason, by] = words.columns;
   return [
@@ -54,7 +57,7 @@ function columnsFor({ item, place, why, who }: ReturnType<typeof saying>): reado
     { label: where, sort: place, choice: place, width: "amount" },
     { label: change, sort: (row) => row.quantity, width: "count" },
     { label: reason, sort: why, choice: why, width: "state" },
-    { label: by, sort: who },
+    { label: by, sort: who, givesWay: WHO },
   ];
 }
 
@@ -81,8 +84,11 @@ function MovementsTable({ stock, view }: { stock: Stock; view: TableView<Movemen
                 <td className={classes(FIGURE, movement.quantity < 0 && styles.taken)}>
                   {words.change(movement.quantity, skuOf(stock, movement.consumable_code))}
                 </td>
-                <td>{why(movement)}</td>
-                <td>{who(movement)}</td>
+                <td>
+                  {why(movement)}
+                  <CellDetail once={WHO}>{who(movement)}</CellDetail>
+                </td>
+                <td className={givesWay(WHO)}>{who(movement)}</td>
               </tr>
             ))}
           </tbody>

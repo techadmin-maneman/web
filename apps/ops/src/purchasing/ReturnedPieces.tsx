@@ -10,7 +10,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { ACTIONS, columnWidth, RowActions, Table } from "@maneman/ui/Table";
+import { ACTIONS, CellDetail, columnWidth, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
@@ -126,6 +126,9 @@ function WriteOff({
   );
 }
 
+/** As the table narrows, where a piece was handed in stands beneath the day it came back. */
+const HANDED_IN = "first";
+
 const [pieceHead, itemHead, returnedHead, handedHead, warrantyHead] = copy.returns.columns;
 
 const COLUMNS: readonly Column<ReturnedPiece>[] = [
@@ -137,7 +140,7 @@ const COLUMNS: readonly Column<ReturnedPiece>[] = [
     day: (piece) => indiaDate(piece.returned_at),
     width: "short",
   },
-  { label: handedHead, sort: (piece) => piece.handed_in_to ?? "", width: "short" },
+  { label: handedHead, sort: (piece) => piece.handed_in_to ?? "", width: "short", givesWay: HANDED_IN },
   { label: warrantyHead, sort: (piece) => piece.warranty_ends_on ?? "", width: "short" },
 ];
 
@@ -157,43 +160,48 @@ export function ReturnedPieces({
   return (
     <>
       <Narrowing view={view} label={copy.returns.find} />
-      <Table>
-        <thead>
-          <tr>
-            <SortHeads view={view} />
-            <th scope="col" className={columnWidth("fit")}>
-              <VisuallyHidden>{copy.returns.settle}</VisuallyHidden>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.shown.map((piece) => (
-            <tr key={piece.id}>
-              <RowHead>{piece.piece_code}</RowHead>
-              <td>{piece.name === null ? <NoValue /> : keptWhole(piece.name)}</td>
-              <td>{shortDate(indiaDate(piece.returned_at))}</td>
-              <td>{piece.handed_in_to ?? <NoValue />}</td>
-              <td>{warrantyOf(piece)}</td>
-              <td className={ACTIONS}>
-                <RowActions>
-                  {piece.in_warranty && access.mayCall("POST /api/returned-pieces/{id}/claim") && (
-                    <RowButton
-                      icon={ACTION_ICONS.send}
-                      aria-label={copy.returns.claimLabel(piece.piece_code)}
-                      onClick={() => void claim(piece)}
-                    >
-                      {copy.returns.claim}
-                    </RowButton>
-                  )}
-                  {access.mayCall("POST /api/returned-pieces/{id}/write-off") && (
-                    <WriteOff piece={piece} onAnswer={onAnswer} />
-                  )}
-                </RowActions>
-              </td>
+      <TableScroll labelledBy="returned-pieces">
+        <Table>
+          <thead>
+            <tr>
+              <SortHeads view={view} />
+              <th scope="col" className={columnWidth("fit")}>
+                <VisuallyHidden>{copy.returns.settle}</VisuallyHidden>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {view.shown.map((piece) => (
+              <tr key={piece.id}>
+                <RowHead>{piece.piece_code}</RowHead>
+                <td>{piece.name === null ? <NoValue /> : keptWhole(piece.name)}</td>
+                <td>
+                  {shortDate(indiaDate(piece.returned_at))}
+                  <CellDetail once={HANDED_IN}>{piece.handed_in_to ?? <NoValue />}</CellDetail>
+                </td>
+                <td className={givesWay(HANDED_IN)}>{piece.handed_in_to ?? <NoValue />}</td>
+                <td>{warrantyOf(piece)}</td>
+                <td className={ACTIONS}>
+                  <RowActions>
+                    {piece.in_warranty && access.mayCall("POST /api/returned-pieces/{id}/claim") && (
+                      <RowButton
+                        icon={ACTION_ICONS.send}
+                        aria-label={copy.returns.claimLabel(piece.piece_code)}
+                        onClick={() => void claim(piece)}
+                      >
+                        {copy.returns.claim}
+                      </RowButton>
+                    )}
+                    {access.mayCall("POST /api/returned-pieces/{id}/write-off") && (
+                      <WriteOff piece={piece} onAnswer={onAnswer} />
+                    )}
+                  </RowActions>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
       <TableEnd view={view} />
     </>
   );

@@ -16,6 +16,7 @@ import { ANY_DAY, useTableView, type Column, type TableView } from "@maneman/ui/
 import type { Success } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
+import { classes } from "@maneman/ui/classes";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -181,13 +182,15 @@ type Remedy = Success<paths["/api/remedies"]["get"]>["remedies"][number];
 
 const [client, visits, why, given, status, note] = copy.columns;
 
-/** As the table narrows, the note beneath the client, whose column has the room for it. */
+/** As the table narrows, the note beneath the client, whose column has the room for it; then how many visits beneath why,
+ * and the day beneath where it stands. */
 const NOTE = "early";
+const VISITS_AND_DAY = "first";
 
 /** Each column sorts; why and where it stands narrow the list. */
 const COLUMNS: readonly Column<Remedy>[] = [
   { label: client, sort: (remedy) => remedy.person.name },
-  { label: visits, sort: (remedy) => remedy.visits, figure: true, width: "count" },
+  { label: visits, sort: (remedy) => remedy.visits, figure: true, width: "count", givesWay: VISITS_AND_DAY },
   {
     label: why,
     sort: (remedy) => copy.reasons[remedy.reason],
@@ -199,6 +202,7 @@ const COLUMNS: readonly Column<Remedy>[] = [
     sort: (remedy) => remedy.given_at,
     day: (remedy) => indiaDate(remedy.given_at),
     width: "short",
+    givesWay: VISITS_AND_DAY,
   },
   {
     label: status,
@@ -233,11 +237,17 @@ function RemediesTable(props: { view: TableView<Remedy>; mayDecide: boolean; ret
                   </CellDetail>
                 )}
               </RowHead>
-              <td className={FIGURE}>{remedy.visits}</td>
-              <td>{copy.reasons[remedy.reason]}</td>
-              <td>{shortDate(indiaDate(remedy.given_at))}</td>
+              <td className={classes(FIGURE, givesWay(VISITS_AND_DAY))}>{remedy.visits}</td>
+              <td>
+                {copy.reasons[remedy.reason]}
+                <CellDetail once={VISITS_AND_DAY} name={visits}>
+                  {remedy.visits}
+                </CellDetail>
+              </td>
+              <td className={givesWay(VISITS_AND_DAY)}>{shortDate(indiaDate(remedy.given_at))}</td>
               <td>
                 <Badge tone={STATE_TONES[remedy.state]}>{copy.states[remedy.state]}</Badge>
+                <CellDetail once={VISITS_AND_DAY}>{shortDate(indiaDate(remedy.given_at))}</CellDetail>
               </td>
               <td className={givesWay(NOTE)}>{remedy.note ?? <NoValue />}</td>
               <td className={ACTIONS}>
