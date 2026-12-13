@@ -28,7 +28,11 @@ function readWords(read: SpendRead): string {
   return copy.import[read.reason];
 }
 
-export function SpendImport(props: { onImported: (rows: number) => void; onCancel: () => void }) {
+export function SpendImport(props: {
+  /** How many of the file's rows were added, and how many the ad account had given already. */
+  onImported: (rows: number, already: number) => void;
+  onCancel: () => void;
+}) {
   const [platform, setPlatform] = useState<Platform>("google");
   const [read, setRead] = useState<SpendRead | null>(null);
   const [busy, once] = useOneAtATime();
@@ -38,7 +42,7 @@ export function SpendImport(props: { onImported: (rows: number) => void; onCance
       if (read?.ok !== true) return;
       setFailure(null);
       const answer = await spendApi.import({ platform, rows: [...read.rows] });
-      if (answer.ok) props.onImported(answer.body.added);
+      if (answer.ok) props.onImported(answer.body.added, read.rows.length - answer.body.added);
       else setFailure({ code: answer.code, fields: answer.fields });
     });
   return (

@@ -4,6 +4,7 @@
 // docs/decisions/0003-environment-identity-guard.md. Each var is read through ./env-reader.ts, and each section of
 // the settings in ./settings-sections.ts.
 
+import { readAdSpendSettings, type AdSpendSettings } from "./ad-spend.ts";
 import { readConversions } from "./conversion-settings.ts";
 import { readFrappe, type FrappeSettings } from "./hr-settings.ts";
 import type { ConversionSettings } from "./conversions.ts";
@@ -290,6 +291,8 @@ export interface Settings {
   readonly messaging: MessagingSettings;
   /** Sending conversions to Meta and Google: each platform's secrets, and whether it runs in test mode (ADR 0288). */
   readonly conversions: ConversionSettings;
+  /** The ad accounts our ads' cost is read from, each null until its secrets are set (ADR 0400). */
+  readonly adSpend: AdSpendSettings;
   /**
    * DEV_ROUTES=on, locally only: the routes that stand in on a laptop for what a technician's phone does, such as
    * closing a job (src/routes/dev-visits.ts). The guard refuses it anywhere else, and no other environment's app has
@@ -319,11 +322,12 @@ const readSwitches = (read: Reader) => ({
 
 /**
  * What the Worker sends from the cron: the technicians' pushes, conversions to the ad platforms, leave to HR, and the
- * milestones to PostHog.
+ * milestones to PostHog; and what it reads there, the ads' cost.
  */
 const readSenders = (read: Reader, providers: ProvidersRead, environment: EnvironmentName | undefined) => ({
   push: readPush(read),
   conversions: readConversions(read, providers, environment),
+  adSpend: readAdSpendSettings(read, providers),
   frappe: readFrappe(read, providers, environment),
   usage: readUsageSettings(read, providers, environment),
 });

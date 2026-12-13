@@ -21,7 +21,7 @@ import { alertTitle } from "../lib/alert-title.ts";
 import { PanelFailed } from "@maneman/ui/States";
 import shared from "./tasks.module.css";
 import styles from "./needs-ahand.module.css";
-import { headlineOf } from "./alert-headline.ts";
+import { alertDrawn, headlineOf } from "./alert-headline.ts";
 import { tasksApi } from "./tasks-api.ts";
 
 type Action = "send" | "done";
@@ -53,12 +53,12 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
   return (
     <li className={shared.alert}>
       <div className={shared.what}>
-        <span className={shared.subject}>{title}</span>
-        <span className={shared.sub}>{headlineOf(alert.message)}</span>
-        {alert.about !== null && <span className={shared.sub}>{alert.about}</span>}
+        <span className={shared.subject}>{alertDrawn(title)}</span>
+        <span className={shared.sub}>{alertDrawn(headlineOf(alert.message))}</span>
+        {alert.about !== null && <span className={shared.sub}>{alertDrawn(alert.about)}</span>}
         {headlineOf(alert.message) !== alert.message && (
           <Disclosure summary={copy.details}>
-            <span className={shared.sub}>{alert.message}</span>
+            <span className={shared.sub}>{alertDrawn(alert.message)}</span>
           </Disclosure>
         )}
 

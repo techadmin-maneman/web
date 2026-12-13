@@ -9,10 +9,11 @@
 
 import { statusNotIn, VISIT_CALLED_OFF } from "../../config/statuses.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import { campaignCity, channelNamed, CHANNELS, type Channel } from "../../policy/channels.ts";
+import { channelNamed, CHANNELS, type Channel } from "../../policy/channels.ts";
 import type { Row, TableRows } from "../../providers/warehouse/index.ts";
 import { areaKeyOf } from "./pieces.ts";
 import { jobSheet } from "../field/job-sheet-settings.ts";
+import { campaignCities } from "../money/campaign-cities.ts";
 
 interface LeadRow {
   readonly id: string;
@@ -80,16 +81,16 @@ const LEADS = `SELECT l.id, l.person_id, p.erased_at IS NOT NULL AS erased, l.cr
 
 /**
  * The leads, the oldest first; the channels; the campaigns their tags name, each with the channel of its first lead and
- * the city its name gives; and each client's first touch, by their key.
+ * its city; and each client's first touch, by their key.
  */
 export async function leadTables(
   db: D1Database,
   keys: ReadonlyMap<string, string>,
-  cities: readonly string[],
 ): Promise<{ readonly tables: readonly TableRows[]; readonly firstTouch: ReadonlyMap<string, FirstTouch> }> {
   const { results } = await db.prepare(LEADS).all<LeadRow>();
 
   const { lostReasons } = await jobSheet(db);
+  const cityOf = await campaignCities(db);
   const lostWords = new Map([...lostReasons.retired, ...lostReasons.items].map((item) => [item.id, item.label]));
   const leads: Row[] = [];
   const campaigns = new Map<string, Row>();
@@ -104,7 +105,7 @@ export async function leadTables(
         source: row.utm_source,
         medium: row.utm_medium,
         campaign: row.utm_campaign,
-        city: campaignCity(campaign, cities),
+        city: cityOf(campaign),
       });
     }
     const client = row.erased === 1 ? null : (keys.get(row.person_id) ?? null);

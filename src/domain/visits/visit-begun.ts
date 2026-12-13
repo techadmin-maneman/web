@@ -41,6 +41,10 @@ export function landedOutcome(alias: string): string {
     ORDER BY je.received_at DESC, je.rowid DESC LIMIT 1)`;
 }
 
+/** How many piece steps the technician's phone has landed for the visit, whose ID as SQL is given. */
+export const piecesLanded = (visitId: string): string =>
+  `(SELECT COUNT(*) FROM job_events je WHERE je.appointment_id = ${visitId} AND je.kind = 'piece' AND je.superseded = 0)`;
+
 export async function hasBegun(db: D1Database, appointmentId: string): Promise<boolean> {
   const row = await db
     .prepare(`SELECT 1 FROM appointments a WHERE a.id = ?1 AND ${visitBegun("a")}`)

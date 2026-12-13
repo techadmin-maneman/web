@@ -349,7 +349,7 @@ describe("closing a one visit the client was fitted at", () => {
     await linksJob(job);
     expect(asked).toBe(1);
     expect(job.deps.alerts).toHaveLength(1);
-    expect(job.deps.alerts[0]).toContain(`reference ${JOB}`);
+    expect(job.deps.alerts[0]).toContain(`Use the visit's reference, ${JOB}.`);
     const { tasks } = await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS);
     expect(tasks.find((task) => task.group === "payment_owed")?.detail).toBe(
       `refused ${String(NATURAL.amount)} - Mane Man Natural`,
@@ -464,7 +464,7 @@ describe("a one visit whose fit the client books for another day", () => {
     const later = { product: NATURAL.tier, fit_later: true };
     expect((await job.post(path("piece"), later, "event-piece-02")).status).toBe(202);
     expect(job.deps.alerts).toHaveLength(1);
-    expect(job.deps.alerts[0]).toContain(`Check visit ${JOB}`);
+    expect(job.deps.alerts[0]).toContain(`nothing will be charged. Visit ${JOB}.`);
   });
 
   it("is refused on a visit that is no one visit", async () => {

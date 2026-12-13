@@ -151,6 +151,9 @@ export const PROVIDER_VARS = {
   // sends once its secrets are set, and holds its conversions while none is (src/config/conversion-settings.ts).
   META_CAPI_PROVIDER: ["meta", "stub", "none"],
   GOOGLE_ADS_PROVIDER: ["google", "stub", "none"],
+  // What our ads cost, read from the ad accounts (docs/decisions/0400-ad-spend-from-the-ad-accounts.md): each account
+  // once its secrets are set.
+  AD_SPEND_PROVIDER: ["accounts", "none"],
   // GA4's Measurement Protocol, for what only the server knows of a visitor, a try-on look shared
   // (docs/decisions/0362-tryon-look-shared.md). It sends once GA4_MP_API_SECRET is set, and holds its events meanwhile.
   GA4_MP_PROVIDER: ["ga4", "stub", "none"],

@@ -1,7 +1,8 @@
 // An alert's first words on Tasks (apps/ops/src/tasks/alert-headline.ts): what to do, with the system IDs left to Details.
 
 import { describe, expect, it } from "vitest";
-import { headlineOf } from "../../../apps/ops/src/tasks/alert-headline.ts";
+import { ALERT_WORDS } from "../../../src/config/alert-words.ts";
+import { alertDrawn, headlineOf } from "../../../apps/ops/src/tasks/alert-headline.ts";
 
 describe("an alert's headline", () => {
   it("is its first sentence, without UUIDs, vendor numbers or Razorpay IDs", () => {
@@ -20,10 +21,66 @@ describe("an alert's headline", () => {
     );
   });
 
+  it("reads whole for the alerts of ad spend, a payout's fee and a one visit's fit", () => {
+    const id = "b1f78e74-4c55-4fac-b8b1-eff9ebbb6af6";
+    const { ad_spend_unread, payout_fee_unread, payment_link_stopped, invoice_undecided, fit_undone } = ALERT_WORDS;
+    expect([
+      headlineOf(ad_spend_unread({ account: "Meta", error: "Meta 400 190" })),
+      headlineOf(payout_fee_unread({ payout: "setl_TnFaWt08eJm3cD", amount: 450_000, why: "no report" })),
+      headlineOf(payment_link_stopped({ visit: id })),
+      headlineOf(invoice_undecided({ visit: id })),
+      headlineOf(fit_undone({ visit: id })),
+    ]).toEqual([
+      "Import Meta's ad spend by CSV if this stays open: the ad account has given no figures for six hours.",
+      "Record Razorpay's fee on its payout of Rs. 4,500 in Books by hand: its report of the payments in it has not given the fee in two days.",
+      "Send the client a payment link from Razorpay's dashboard, if their Payments tab shows neither a payment nor a link for the visit just closed by hand.",
+      "Find out what was fitted, then bill the visit in Books by hand: it closed as done with no hair patch recorded, so its client was not asked to pay and it is not invoiced.",
+      "Check the hair patch is back in the kit: it was recorded as fitted, but the visit now says no fit today, so nothing will be charged.",
+    ]);
+  });
+
+  it("reads whole for each way a visit's payment link was not sent", () => {
+    const visit = "b1f78e74-4c55-4fac-b8b1-eff9ebbb6af6";
+    const { payment_link_not_made, payment_link_refused, payment_link_failed } = ALERT_WORDS;
+    const words = [
+      payment_link_not_made({ visit, product: "Mane Natural", why: "unpriced" }),
+      payment_link_not_made({ visit, product: "Mane Natural", why: "code_changing" }),
+      payment_link_refused({ visit, amount: 4_500_000, reason: "Razorpay 400 BAD_REQUEST_ERROR" }),
+      payment_link_failed({ visit, times: 3, reason: "timed out" }),
+    ];
+    expect(words.map((each) => headlineOf(each))).toEqual([
+      "Price Mane Natural in the price book, then send the client a payment link from Razorpay's dashboard: the fit has no price for its day.",
+      "Send the client a payment link from Razorpay's dashboard for the fit with Mane Natural: a discount code went on or came off each time theirs was written.",
+      "Send the client a payment link of Rs. 45,000 from Razorpay's dashboard: Razorpay would not make theirs (Razorpay 400 BAD_REQUEST_ERROR).",
+      "Send the client a payment link from Razorpay's dashboard if they are waiting: Razorpay could not be asked for theirs 3 times (timed out).",
+    ]);
+    for (const each of words) expect(each).toContain(`Use the visit's reference, ${visit}.`);
+  });
+
   it("reads past the stop of Rs. before an amount, and leaves out a code's own name", () => {
     expect(
       headlineOf("Correct invoice INV-000092 in Books to Rs. 2,200: it was raised at Rs. 2,000. Then send it."),
     ).toBe("Correct invoice INV-000092 in Books to Rs. 2,200: it was raised at Rs. 2,000.");
     expect(headlineOf("Messages failed (link_paid). Replay them.")).toBe("Messages failed.");
+  });
+
+  it("is drawn with no line ending in no or not, and its values whole", () => {
+    expect(alertDrawn("it is not invoiced: the visit now says no fit today")).toBe(
+      "it is not\u00a0invoiced: the visit now says no\u00a0fit today",
+    );
+    expect(alertDrawn("Nothing was sent: note no. 3. Not paid")).toBe("Nothing was sent: note no. 3. Not\u00a0paid");
+    expect(alertDrawn("Asked 3 times for Rs. 45,000, for the visit on Mon 21 Sep 2026")).toBe(
+      "Asked 3\u00a0times for Rs.\u00a045,000, for the visit on Mon\u00a021\u00a0Sep\u00a02026",
+    );
+  });
+
+  it("goes on to the end of a vendor's own words in brackets, however many sentences they are", () => {
+    const said = "Send it by hand: Meta refused it (the session has expired. The current time is 10:20). It is kept.";
+    expect(headlineOf(said)).toBe(
+      "Send it by hand: Meta refused it (the session has expired. The current time is 10:20).",
+    );
+    expect(headlineOf("Meta refused it (the session expired. The time")).toBe(
+      "Meta refused it (the session expired. The time",
+    );
   });
 });

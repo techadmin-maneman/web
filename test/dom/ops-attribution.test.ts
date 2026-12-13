@@ -549,8 +549,8 @@ describe("A lead from a call", () => {
   });
 });
 
-describe("A spend import", () => {
-  it("says how many rows it took once the list is read again", async () => {
+describe("A cost typed on Spend", () => {
+  it("says at the campaign that the ad account has given that day's cost already", async () => {
     answers.set("GET /api/spend", () =>
       Response.json({
         entries: [],
@@ -560,7 +560,41 @@ describe("A spend import", () => {
         today: "2026-09-21",
       }),
     );
-    answers.set("POST /api/spend/import", () => Response.json({ added: 2 }));
+    answers.set("POST /api/spend", () =>
+      Response.json(
+        { error: { code: "invalid_request", request_id: "request-1", fields: ["campaign"] } },
+        { status: 400 },
+      ),
+    );
+    await show(createElement(SpendScreen));
+    await click(spendCopy.addOne);
+    fill(spendCopy.campaign, "gurgaon-search");
+    fill(spendCopy.amount, "1250");
+    await click(spendCopy.add);
+
+    expect(sent.at(-1)?.body).toMatchObject({ campaign: "gurgaon-search", amount: 125000 });
+    const campaign = box(spendCopy.campaign);
+    expect(campaign.getAttribute("aria-invalid")).toBe("true");
+    const said = (campaign.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id));
+    expect(said.map((each) => each?.textContent)).toContain(spendCopy.errors.campaign);
+  });
+});
+
+describe("A spend import", () => {
+  it.each([
+    ["how many rows it took", 2, "2 rows imported."],
+    ["how many the ad account had given already", 1, "1 row imported. 1 was already in from the ad account."],
+  ])("says %s once the list is read again", async (_, added, said) => {
+    answers.set("GET /api/spend", () =>
+      Response.json({
+        entries: [],
+        cities: ["Gurgaon"],
+        channels: ["google_ads", "meta_ads"],
+        first_day: "2025-09-01",
+        today: "2026-09-21",
+      }),
+    );
+    answers.set("POST /api/spend/import", () => Response.json({ added }));
     await show(createElement(SpendScreen));
     await click(spendCopy.importOne);
 
@@ -579,6 +613,6 @@ describe("A spend import", () => {
     await click(spendCopy.import.submit);
 
     expect(sent.at(-1)?.path).toBe("/api/spend/import");
-    expect(document.body.textContent).toContain(spendCopy.import.done(2));
+    expect(plain(document.body.textContent)).toContain(said);
   });
 });

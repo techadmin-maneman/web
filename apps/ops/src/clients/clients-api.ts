@@ -68,6 +68,8 @@ export const clientsApi = {
       path: { id: visitId },
       body: { confirm: true, notice, ...(onClientTerms ? { on_client_terms: true } : {}), reason },
     }),
+  /** What closing the visit by hand must say: what was fitted, where the technician's phone never sent it. */
+  closeAsks: (visitId: string) => client.get("/api/visits/{id}/close-asks", { path: { id: visitId } }),
   /** A visit whose technician's phone was lost before it sent the work, closed as ops say it went. */
   closeVisit: (visitId: string, close: HandClose) =>
     client.post("/api/visits/{id}/close", { path: { id: visitId }, body: close }),

@@ -1,6 +1,7 @@
 // The console's panels for cancelling a client's visit and closing one by hand (apps/ops/src/clients). A cancel shows
 // what it gives back before anything changes, free to the client unless ops tick the client's late terms, and goes
-// only with a reason; a close by hand sends its times on the visit's own day in India.
+// only with a reason; a close by hand sends its times on the visit's own day in India, and, at a consultation and fit in
+// one visit whose phone never said, what the client chose.
 
 import { act, createElement } from "react";
 import { CLOSE } from "../../apps/ops/src/content/common.ts";
@@ -37,6 +38,14 @@ let root: Root;
 let sent: Sent[];
 let answers: ((sent: Sent) => Response)[];
 let closedWith: boolean[];
+/** What a close asks, as its read answers: nothing, for any visit but a one visit still undecided. */
+let asks: () => Response;
+
+const asking = (fit: object | null) => () => Response.json({ visit_id: VISIT, fit });
+const HAIR_PATCHES = [
+  { tier: "essential", name: "Mane Man Essential" },
+  { tier: "luxe", name: "Mane Man Luxe" },
+];
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -47,16 +56,21 @@ beforeEach(() => {
   Reflect.set(HTMLDialogElement.prototype, "close", function (this: HTMLDialogElement) {
     this.removeAttribute("open");
   });
+  // jsdom has no scrolling; a refusal is scrolled to.
+  Reflect.set(Element.prototype, "scrollIntoView", () => undefined);
   sent = [];
   answers = [];
   closedWith = [];
+  asks = asking(null);
   vi.stubGlobal(
     "fetch",
-    contractChecked("ops", (url: string, init: { body: string }) => {
+    contractChecked("ops", (url: string, init: { method: string; body?: string }) => {
       const call = {
         path: new URL(url, "https://ops.maneman.test").pathname,
-        body: JSON.parse(init.body) as Sent["body"],
+        body: JSON.parse(init.body ?? "{}") as Sent["body"],
       };
+      // What a close asks is read as its panel opens, and is no change.
+      if (init.method === "GET") return Promise.resolve(asks());
       sent.push(call);
       const reply = answers.shift();
       if (reply === undefined) throw new Error(`Nothing answers ${call.path}`);
@@ -269,6 +283,13 @@ describe("closing a visit by hand from the console", () => {
     expect(closedWith).toEqual([true]);
   });
 
+  it("asks when the work began and ended in boxes with a clock each, whatever the browser draws", async () => {
+    await show(closePanel());
+    const times = [...document.querySelectorAll<HTMLInputElement>('input[type="time"]')];
+    expect(times.map((box) => box.labels?.[0]?.textContent)).toEqual(["Started", "Finished"]);
+    for (const box of times) expect(box.nextElementSibling?.tagName.toLowerCase()).toBe("svg");
+  });
+
   it("closes a visit as partly done, whose follow-up waits on Tasks", async () => {
     await show(closePanel());
     tick("Partly done");
@@ -280,5 +301,204 @@ describe("closing a visit by hand from the console", () => {
 
     expect(sent[0]?.body.outcome).toBe("partial");
     expect(text()).toContain("Closed as partly done. A follow-up is on Tasks.");
+  });
+
+  /** The times and why, as every close by hand needs. */
+  const told = () => {
+    fill("Started", "09:20");
+    fill("Finished", "11:50");
+    fill("What happened", "Phone lost after the fit");
+  };
+  const closedDone = () => Response.json({ visit_id: VISIT, status: "completed", duration_minutes: 150 });
+
+  it("asks nothing of what was fitted at any other visit", async () => {
+    await show(closePanel());
+    expect(text()).not.toContain("The client’s choice");
+  });
+
+  it("closes a one visit as done only once the client's choice is said, and says what closing does", async () => {
+    asks = asking({ hair_patches: HAIR_PATCHES, paid: false });
+    await show(closePanel());
+    told();
+    expect(button("Close visit").disabled).toBe(true);
+
+    tick("Mane Man Luxe");
+    expect(plain(text())).toContain("Closing asks them to pay for Mane Man Luxe.");
+    tick("Book the first fit");
+    expect(text()).toContain("Their first fit goes on Tasks to book.");
+    // Another hair patch keeps when it is to be fitted.
+    tick("Mane Man Essential");
+    answers.push(closedDone);
+    await press("Close visit");
+    expect(sent[0]?.body).toMatchObject({ outcome: "done", choice: { product: "essential", fit_later: true } });
+  });
+
+  it("sends a client who decided against it, and no choice for a visit partly done", async () => {
+    asks = asking({ hair_patches: HAIR_PATCHES, paid: false });
+    await show(closePanel());
+    told();
+    tick("Mane Man Luxe");
+    tick("Decided against it");
+    expect(text()).not.toContain("Book the first fit");
+    expect(text()).toContain("Ends as a free consultation. Nothing to pay.");
+    answers.push(() => refusal(503, "unavailable"));
+    await press("Close visit");
+    expect(sent[0]?.body.choice).toEqual({ declined: true });
+
+    tick("Partly done");
+    expect(text()).not.toContain("The client’s choice");
+    answers.push(() => Response.json({ visit_id: VISIT, status: "terminated", duration_minutes: 150 }));
+    await press("Close visit");
+    expect(sent[1]?.body).not.toHaveProperty("choice");
+  });
+
+  it("says what Close visit waits for: the choice, then the times, then why", async () => {
+    asks = asking({ hair_patches: HAIR_PATCHES, paid: false });
+    await show(closePanel());
+    const waitsFor = () => {
+      const line = button("Close visit").getAttribute("aria-describedby");
+      return line === null ? null : document.getElementById(line)?.textContent;
+    };
+    expect(waitsFor()).toBe("Choose the hair patch, or Decided against it.");
+    tick("Mane Man Luxe");
+    expect(waitsFor()).toBe("Set when it started and finished.");
+    fill("Started", "09:20");
+    expect(waitsFor()).toBe("Set when it started and finished.");
+    fill("Finished", "11:50");
+    expect(waitsFor()).toBe("Write a reason.");
+    fill("What happened", "Phone lost after the fit");
+    expect(waitsFor()).toBeNull();
+    expect(button("Close visit").disabled).toBe(false);
+
+    // A no-show asks for neither a choice nor times.
+    tick("No-show");
+    expect(waitsFor()).toBeNull();
+  });
+
+  it("asks the choice again where the visit has changed, the times and why kept", async () => {
+    asks = asking({ hair_patches: HAIR_PATCHES, paid: false });
+    await show(closePanel());
+    told();
+    tick("Mane Man Luxe");
+    // They pay for the other one while the panel is open.
+    asks = asking({ hair_patches: [HAIR_PATCHES[0]], paid: true });
+    answers.push(() => refusal(400, "invalid_request", ["choice"]));
+    await press("Close visit");
+
+    expect(text()).toContain("This visit has changed. Choose again.");
+    expect(text()).not.toContain("Mane Man Luxe");
+    expect((field("Mane Man Essential") as HTMLInputElement).checked).toBe(false);
+    expect(button("Close visit").disabled).toBe(true);
+    expect((field("Started") as HTMLInputElement).value).toBe("09:20");
+    expect((field("Finished") as HTMLInputElement).value).toBe("11:50");
+    expect((field("What happened") as HTMLTextAreaElement).value).toBe("Phone lost after the fit");
+
+    tick("Mane Man Essential");
+    expect(text()).not.toContain("This visit has changed.");
+    expect(plain(text())).toContain("Already paid for Mane Man Essential.");
+    answers.push(closedDone);
+    await press("Close visit");
+    expect(sent[1]?.body).toMatchObject({ choice: { product: "essential" } });
+    expect(text()).toContain("Closed as done.");
+  });
+
+  it("asks nothing more once the technician's own record has come in, and closes on a second press", async () => {
+    asks = asking({ hair_patches: HAIR_PATCHES, paid: false });
+    await show(closePanel());
+    told();
+    tick("Mane Man Luxe");
+    asks = asking(null);
+    answers.push(() => refusal(400, "invalid_request", ["choice"]));
+    await press("Close visit");
+
+    expect(text()).toContain("The technician’s record has come in. Close it again.");
+    expect(text()).not.toContain("The client’s choice");
+    answers.push(closedDone);
+    await press("Close visit");
+    expect(sent[1]?.body).not.toHaveProperty("choice");
+    expect(text()).toContain("Closed as done.");
+  });
+
+  it("keeps what was filled in where the visit could not be read again", async () => {
+    asks = asking({ hair_patches: HAIR_PATCHES, paid: false });
+    await show(closePanel());
+    told();
+    tick("Mane Man Luxe");
+    asks = () => refusal(404, "not_found");
+    answers.push(() => refusal(400, "invalid_request", ["choice"]));
+    await press("Close visit");
+    expect(text()).toContain("This visit no longer exists.");
+    expect((field("Mane Man Luxe") as HTMLInputElement).checked).toBe(true);
+    expect((field("Started") as HTMLInputElement).value).toBe("09:20");
+  });
+
+  it("lets nothing be changed while it closes, nor the panel be left, and takes one press", async () => {
+    asks = asking({ hair_patches: HAIR_PATCHES, paid: false });
+    await show(closePanel());
+    told();
+    tick("Mane Man Luxe");
+    answers.push(closedDone);
+    const close = button("Close visit");
+    act(() => {
+      close.click();
+    });
+    for (const label of [
+      "Done",
+      "Partly done",
+      "Mane Man Essential",
+      "Fitted at this visit",
+      "Started",
+      "What happened",
+    ]) {
+      expect(field(label).matches(":disabled"), label).toBe(true);
+    }
+    expect(() => button("Close panel")).toThrow("No button");
+    const escape = () => {
+      act(() => {
+        page.querySelector("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
+      });
+    };
+    escape();
+    expect(closedWith).toEqual([]);
+    act(() => {
+      close.click();
+    });
+    await settle();
+    expect(sent).toHaveLength(1);
+    expect(text()).toContain("Closed as done.");
+    expect(button("Close panel").disabled).toBe(false);
+    escape();
+    expect(closedWith).toEqual([true]);
+  });
+
+  it("offers the hair patch the client has paid for, and says their payment goes back if it was not fitted", async () => {
+    asks = asking({ hair_patches: [HAIR_PATCHES[0]], paid: true });
+    await show(closePanel());
+    expect(text()).not.toContain("Mane Man Luxe");
+    tick("Mane Man Essential");
+    expect(plain(text())).toContain("Already paid for Mane Man Essential.");
+    tick("Book the first fit");
+    expect(text()).toContain("Refund their payment or keep it for the first fit, on Tasks.");
+    tick("Decided against it");
+    expect(text()).toContain("Closing refunds their payment.");
+  });
+
+  it("says where the visit could not be checked, and checks it again", async () => {
+    asks = () => refusal(503, "unavailable");
+    await show(closePanel());
+    expect(text()).toContain("Couldn’t check the visit.");
+    expect(text()).not.toContain("What happened");
+    asks = asking(null);
+    await press("Try again");
+    expect(text()).toContain("What happened");
+
+    asks = () => refusal(404, "not_found");
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(page);
+    await show(closePanel());
+    expect(text()).toContain("This visit no longer exists.");
+    expect(text()).not.toContain("Try again");
   });
 });

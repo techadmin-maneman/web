@@ -1,4 +1,4 @@
-// The database with something done between a read and the write that follows it: the re-plan's
+// The database with something done between a read and the write that follows it, or just after a write: the re-plan's
 // (src/domain/booking/replan-day.ts), as a hold, or ops, can change the day between the two, unless a test names another.
 
 import { env } from "cloudflare:workers";
@@ -22,6 +22,27 @@ export function racedBy(raced: () => Promise<unknown>, write = "INSERT INTO disp
             await raced();
           }
           return target.batch(statements);
+        };
+      }
+      const value: unknown = Reflect.get(target, key);
+      return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+    },
+  });
+}
+
+/** The database, with `then` done just after its first batch has committed. */
+export function followedBy(then: () => Promise<unknown>): D1Database {
+  let done = false;
+  return new Proxy(env.DB, {
+    get(target, key) {
+      if (key === "batch") {
+        return async (statements: D1PreparedStatement[]) => {
+          const results = await target.batch(statements);
+          if (!done) {
+            done = true;
+            await then();
+          }
+          return results;
         };
       }
       const value: unknown = Reflect.get(target, key);

@@ -2132,6 +2132,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/visits/{id}/close-asks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What closing this visit by hand must say: what was fitted, where the technician's phone never sent it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The visit's ID. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What the close asks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CloseAsks"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such visit in the caller's cities */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/visits/{id}/close": {
         parameters: {
             query?: never;
@@ -2167,7 +2260,7 @@ export interface paths {
                         "application/json": components["schemas"]["HandClosed"];
                     };
                 };
-                /** @description invalid_request: no reason, or times that do not fit the visit's day or end after now */
+                /** @description invalid_request: no reason, times that do not fit the visit's day or end after now, or no choice, or one not offered, where the close asks what was fitted, or another than the technician's phone has recorded since */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -10295,7 +10388,7 @@ export interface paths {
                         "application/json": components["schemas"]["SpendEntry"];
                     };
                 };
-                /** @description invalid_request: fields names day for one outside the list's days, or city for one we do not hold */
+                /** @description invalid_request: fields names day for one outside the list's days, city for one we do not hold, or campaign for a cost the channel's ad account already gives: the campaign named, or, with none named, the day's */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -10407,7 +10500,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description already_imported: these rows were imported before and are still on the figures */
+                /** @description already_imported: these rows are all on the figures already, from this file or read from the ad account */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -10544,7 +10637,7 @@ export interface paths {
                     starting?: string;
                     /** @description The client's channel, or their last touch's when each thing happened. */
                     by?: "first" | "last";
-                    channel?: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+                    channel?: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
                 };
                 header?: never;
                 path?: never;
@@ -33279,7 +33372,7 @@ export interface components {
                  * @description The channel that brought them.
                  * @enum {string}
                  */
-                channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+                channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
                 /**
                  * Format: date-time
                  * @description When they stopped there.
@@ -33504,6 +33597,18 @@ export interface components {
             /** @description With confirm, required: why, kept with the cancel and never written to the audit log. */
             reason?: string;
         };
+        CloseAsks: {
+            /** Format: uuid */
+            visit_id: string;
+            /** @description The hair patches a close as done must choose from: those offered that day, or the one the client has paid for in the app. Null where it asks nothing: any visit but a consultation and fit in one whose choice the technician's phone never sent. */
+            fit: {
+                hair_patches: {
+                    tier: string;
+                    name: string;
+                }[];
+                paid: boolean;
+            } | null;
+        };
         HandClosed: {
             /** Format: uuid */
             visit_id: string;
@@ -33526,6 +33631,18 @@ export interface components {
             ended_at?: string;
             /** @description Why it is closed by hand, and, for a visit partly done, why: kept with the visit. */
             reason: string;
+            choice?: components["schemas"]["ClientChoice"];
+        };
+        /** @description Required to close as done a visit whose close asks what was fitted (GET close-asks). */
+        ClientChoice: {
+            product: string;
+        } | {
+            product: string;
+            /** @enum {boolean} */
+            fit_later: true;
+        } | {
+            /** @enum {boolean} */
+            declined: true;
         };
         LetIn: {
             /** @description Why, as ops write it: kept with the visit, and shown with the no-show's evidence. */
@@ -34861,7 +34978,7 @@ export interface components {
         SpendList: {
             entries: components["schemas"]["SpendEntry"][];
             cities: string[];
-            channels: ("google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone")[];
+            channels: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email")[];
             /**
              * Format: date
              * @description The earliest day an entry may be put on.
@@ -34883,7 +35000,7 @@ export interface components {
             /** @description Null for spend not aimed at one city. */
             city: string | null;
             /** @enum {string} */
-            channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+            channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
             campaign: string | null;
             /** @description Paise, before GST. */
             amount: number;
@@ -34907,7 +35024,7 @@ export interface components {
             day: string;
             city: string | null;
             /** @enum {string} */
-            channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+            channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
             /** @description As the campaign is named, starting with its city or with national. */
             campaign?: string;
             /** @description Paise, before GST. */
@@ -34945,7 +35062,7 @@ export interface components {
             by: "first" | "last";
             rows: {
                 /** @enum {string} */
-                channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+                channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
                 /** @description Paise, before GST. */
                 spend: number;
                 /** @description Clients whose first lead came in the period. */
@@ -35013,7 +35130,7 @@ export interface components {
             };
             cohorts: {
                 /** @enum {string} */
-                channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+                channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
                 clients: number;
                 d30: number;
                 d90: number;
@@ -35028,7 +35145,7 @@ export interface components {
                 /** @enum {string} */
                 heard_from: "google" | "instagram_facebook" | "youtube" | "friend" | "society" | "salon_partner" | "whatsapp" | "flyer" | "other" | "not_asked";
                 /** @enum {string} */
-                channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+                channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
                 clients: number;
             }[];
             /** @description First looks at the try-on in the period. */
@@ -35048,13 +35165,13 @@ export interface components {
              * @description Where the caller came from, as ops picked it.
              * @enum {string}
              */
-            channel: "google_ads" | "meta_ads" | "referral" | "partner" | "society" | "organic_search" | "business_profile" | "organic_social" | "direct";
+            channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "partner" | "society" | "organic_search" | "business_profile" | "organic_social" | "direct";
             /** @description Where they are, as they said: their city until they give an address. */
             pincode?: string;
         };
         ClientAttribution: {
-            attributed_channel: ("google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone") | null;
-            last_touch_channel: ("google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone") | null;
+            attributed_channel: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email") | null;
+            last_touch_channel: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email") | null;
             first_touch: components["schemas"]["TouchShown"] | null;
             last_touch: components["schemas"]["TouchShown"] | null;
             touches: number;
@@ -35082,7 +35199,7 @@ export interface components {
             /** @enum {string} */
             via: "site" | "whatsapp" | "call";
             /** @enum {string} */
-            channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+            channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
             utm_source: string | null;
             utm_medium: string | null;
             utm_campaign: string | null;
@@ -35112,7 +35229,7 @@ export interface components {
                 value: number;
                 expires_on: string | null;
             }[];
-            sources: ("google" | "meta" | "youtube" | "whatsapp" | "newsletter" | "partner")[];
+            sources: ("google" | "meta" | "chatgpt" | "reddit" | "youtube" | "whatsapp" | "newsletter" | "partner")[];
             mediums: ("cpc" | "paid_social" | "social" | "email" | "offline")[];
             /** @description The cities an offer link may be aimed at. */
             cities: string[];
@@ -35178,7 +35295,7 @@ export interface components {
             kind: "offer";
             name: string;
             /** @enum {string} */
-            utm_source: "google" | "meta" | "youtube" | "whatsapp" | "newsletter" | "partner";
+            utm_source: "google" | "meta" | "chatgpt" | "reddit" | "youtube" | "whatsapp" | "newsletter" | "partner";
             /** @enum {string} */
             utm_medium: "cpc" | "paid_social" | "social" | "email" | "offline";
             utm_campaign: string;

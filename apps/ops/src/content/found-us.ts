@@ -47,6 +47,9 @@ export const foundUs = {
     channels: {
       google_ads: "A Google ad",
       meta_ads: "An Instagram or Facebook ad",
+      chatgpt_ads: "A ChatGPT ad",
+      reddit_ads: "A Reddit ad",
+      other_ads: "Another ad",
       referral: "A friend",
       partner: "A salon or partner",
       society: "A society event",

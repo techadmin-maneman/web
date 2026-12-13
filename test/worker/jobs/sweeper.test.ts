@@ -72,13 +72,17 @@ describe("sweeper: leads", () => {
     ]);
   });
 
-  // A WhatsApp lead waits, pending, for the org's source and status (ADR 0138): resending it each run would do nothing.
-  it("leaves a pending WhatsApp lead alone until the org has its source and status", async () => {
-    await insertLead("whatsapp-old", "pending", 0, minutesAgo(30));
-    await env.DB.prepare("UPDATE leads SET source = 'whatsapp' WHERE id = 'whatsapp-old'").run();
+  // They waited for the org's sources and statuses, which it has now (src/config/crm.ts).
+  it("sends the WhatsApp and phone leads that waited for the org to have their values", async () => {
+    await insertLead("whatsapp-old", "pending", 0, minutesAgo(40));
+    await insertLead("phone-old", "pending", 0, minutesAgo(30));
+    await env.DB.prepare("UPDATE leads SET source = substr(id, 1, instr(id, '-') - 1)").run();
     const { bindings, queues } = sweepEnv();
-    expect((await sweep(bindings, fakeDependencies(), createLogger(), OPTIONS)).leadsRequeued).toBe(0);
-    expect(queues.crm.sent).toEqual([]);
+    expect((await sweep(bindings, fakeDependencies(), createLogger(), OPTIONS)).leadsRequeued).toBe(2);
+    expect(queues.crm.sent).toEqual([
+      { lead_id: "whatsapp-old", request_id: "sweeper" },
+      { lead_id: "phone-old", request_id: "sweeper" },
+    ]);
   });
 
   it("sends nothing when there is nothing to retry", async () => {

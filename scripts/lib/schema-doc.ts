@@ -31,6 +31,8 @@ export interface Index {
   readonly name: string;
   readonly unique: boolean;
   readonly columns: readonly string[];
+  /** Those of its columns it holds the greatest first. */
+  readonly descending: readonly string[];
   /** A partial index's condition. */
   readonly where: string | null;
 }
@@ -106,9 +108,12 @@ function indexesOf(db: DatabaseSync, table: string): Index[] {
     .filter((index) => index.origin !== "pk")
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((index) => {
-      const columns = (db.prepare(`PRAGMA index_info("${index.name}")`).all() as unknown as { name: string }[]).map(
-        (column) => column.name,
-      );
+      const info = db.prepare(`PRAGMA index_xinfo("${index.name}")`).all() as unknown as {
+        name: string;
+        desc: number;
+        key: number;
+      }[];
+      const columns = info.filter((column) => column.key === 1);
       const sql = (
         db.prepare("SELECT sql FROM sqlite_master WHERE name = ?").get(index.name) as { sql: string | null } | undefined
       )?.sql;
@@ -116,7 +121,8 @@ function indexesOf(db: DatabaseSync, table: string): Index[] {
       return {
         name: index.origin === "u" ? "(unique)" : index.name,
         unique: index.unique === 1,
-        columns,
+        columns: columns.map((column) => column.name),
+        descending: columns.filter((column) => column.desc === 1).map((column) => column.name),
         where: where === null ? null : where.replace(/\s+/g, " "),
       };
     });
@@ -182,7 +188,7 @@ function indexLine(index: Index): string {
   const kind = index.unique ? "unique on" : "on";
   const where = index.where === null ? "" : `, where ${code(index.where)}`;
   const name = index.name === "(unique)" ? "A `UNIQUE` constraint" : code(index.name);
-  return `- ${name}: ${kind} (${index.columns.map(code).join(", ")})${where}`;
+  return `- ${name}: ${kind} (${index.columns.map((column) => code(column) + (index.descending.includes(column) ? " descending" : "")).join(", ")})${where}`;
 }
 
 function tableSection(table: Table): string[] {

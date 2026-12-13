@@ -57,7 +57,8 @@ Nothing here needs a release. The first two have dates.
       through our own code showed in Test Events (owner, 20 November 2026). The site's production Pixel is the same
       dataset. `maneman.in` is verified for it.
 - [x] **Staging's Meta secrets** (22 November 2026): `META_DATASET_ID`, `META_CAPI_TOKEN`, and the **Offline** view's
-      test code as `META_TEST_EVENT_CODE` (four of the five events are offline ones).
+      test code as `META_TEST_EVENT_CODE` (four of the five events are offline ones). Unused since 13 December 2026:
+      staging sends Meta nothing ([ADR 0398](decisions/0398-staging-sends-meta-nothing.md)).
 - [ ] **Try-on looks shared** ([ADR 0362](decisions/0362-tryon-look-shared.md), [tracking](tracking.md), "A try-on
       look shared"):
   - **GA4's Measurement Protocol secret, production, done:** `GA4_MP_API_SECRET` is set (its name seen in the
@@ -65,7 +66,7 @@ Nothing here needs a release. The first two have dates.
   - **Owner, staging:** not set (3 December 2026). In GA4 property `565265106`, Admin › Data streams › the staging web
     stream (`G-4FDVTM1EHH`) › Measurement Protocol API secrets, a secret named `mm-api`; set it as
     `GA4_MP_API_SECRET` (`npx wrangler secret put GA4_MP_API_SECRET --env staging`). Until it is set staging's GA4
-    signals wait; Meta's go with the conversions' secrets.
+    signals wait; Meta's are answered by the stand-in.
   - **Developer, once each secret is set:** see the first `tryon_look_shared` in GA4 (Realtime on production,
     DebugView on staging). GA4 answers a wrong secret as it does a right one, so nothing of ours notices one.
   - **Owner:** keep `tryon_look_shared` off GA4's key events, so Google Ads never imports it as a conversion.
@@ -98,11 +99,12 @@ Nothing here needs a release. The first two have dates.
   - **Owner:**
     - a system user in the Mane Man portfolio given ad account `29024836017144602` (Manage campaigns), and an app with
       `ads_management`; one token from it with `ads_management` alone, never expiring, in `.env.meta-conversions` as
-      `META_AUDIENCE_TOKEN`, for staging and production both;
+      `META_AUDIENCE_TOKEN`, for production; staging, which sends Meta nothing, takes the one that only reads spend
+      (below);
     - Meta's Custom Audience terms accepted for the ad account, and Customer Match's in Google Ads.
   - **Developer:** each environment's three in one `W secret bulk`, beside its Meta and Google secrets, the JSON piped
-    in: staging `GOOGLE_ADS_AUDIENCE_LIST_ID` `9514232390`, `META_AUDIENCE_ID` `120262129444580370` and the token;
-    production `9514232387`, `120262129444360370` and the same token, on the owner's go. `META_AUDIENCE_ID` without its
+    in: staging `GOOGLE_ADS_AUDIENCE_LIST_ID` `9514232390`, `META_AUDIENCE_ID` `120262129444580370` and its own token;
+    production `9514232387`, `120262129444360370` and production's token, on the owner's go. `META_AUDIENCE_ID` without its
     token stops the Worker; another environment's list is refused at start.
   - **Check:** Google took our own validate-only add and removal of a made-up number for both lists (2 December 2026).
     On staging, a first fit paid by a client who is not a test record shows both `audience_members` rows `added`
@@ -116,8 +118,18 @@ Nothing here needs a release. The first two have dates.
       Checked 2 December 2026 with calls that record nothing: Meta's events edge took the token (400, code 100, for an
       empty batch, where a bad token gets code 190), and Google gave the service account its token (200) and took a
       validate-only ingest (200); production's cron had sent a consultation booked to both at 09:56 UTC.
-- [ ] **Spend:** Google's and Meta's from their CSVs on the Spend page; never Zoho Analytics' ad connectors, or spend
-      counts twice.
+- [ ] **Spend, read from the ad accounts** ([ADR 0400](decisions/0400-ad-spend-from-the-ad-accounts.md)); never Zoho
+      Analytics' ad connectors, or spend counts twice. Meta's is read with `META_AUDIENCE_TOKEN`; staging, which keeps
+      no list there, wants one of its own with `ads_read` alone in place of production's. Google's, for staging and then
+      production:
+  - A service account named `mm-ads-read` in the Google Cloud project whose Google Ads API access is Explorer or higher
+    ("ManeMan MCP"; `mane-man-maps` has test accounts only), its JSON key kept as `.env.google-ads.json`.
+  - Its e-mail added to the Google Ads account, **Admin** → **Access and security**, as **Read only**.
+  - The key's contents set as `GOOGLE_ADS_READER_KEY`, piped in, never typed.
+  - Each account's time zone is Asia/Kolkata, so its days are ours.
+  - Google Ads spend typed with no campaign for the last 30 days taken off: the account gives those days from then on.
+  - **Check:** at ten past the hour, Growth › Spend lists entries from **Ad account** whose month's total is the Google
+    Ads and Meta Ads Manager totals for the same days, and no `ad_spend:` alert is open.
 
 **PostHog** ([ADR 0365](decisions/0365-posthog.md), [tracking](tracking.md), "PostHog")
 

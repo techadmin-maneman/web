@@ -9,7 +9,8 @@ import { ReadRow } from "@maneman/ui/RecordRows";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
-import { DateInput, Field, TextInput } from "@maneman/ui/Field";
+import { DateInput, Field } from "@maneman/ui/Field";
+import { TimeInput } from "@maneman/ui/TimeInput";
 import { errorText } from "@maneman/web-kit/refusal";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Panel } from "@maneman/ui/Panel";
@@ -74,9 +75,8 @@ function TimeBoxes({ draft, onDraft }: { draft: Draft; onDraft: (draft: Draft) =
       {draft.starts.map((start, index) => (
         <Field key={index} label={startLabel(index)} className={form.field}>
           {(control) => (
-            <TextInput
+            <TimeInput
               {...control}
-              type="time"
               value={start}
               onChange={(event) => {
                 onDraft({
@@ -90,9 +90,8 @@ function TimeBoxes({ draft, onDraft }: { draft: Draft; onDraft: (draft: Draft) =
       ))}
       <Field label={copy.dayEnd} className={form.field} box="day_end">
         {(control) => (
-          <TextInput
+          <TimeInput
             {...control}
-            type="time"
             value={draft.end}
             onChange={(event) => {
               onDraft({ ...draft, end: event.target.value });

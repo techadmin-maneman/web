@@ -123,6 +123,7 @@
     "./useSecondsLeft": "./useSecondsLeft.ts",
     "./VisuallyHidden": "./VisuallyHidden.tsx",
     "./TimeChoice": "./TimeChoice.tsx",
+    "./TimeInput": "./TimeInput.tsx",
     "./words": "./words.ts",
     "./AddForm": "./AddForm.tsx",
     "./CheckPanel": "./CheckPanel.tsx",
