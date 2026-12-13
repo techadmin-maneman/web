@@ -63,7 +63,10 @@ export interface CrmSyncResult {
 /** A person's details as they are now, after a change of number or address, or an invite ops attached. */
 export interface CrmContact {
   readonly personId: string;
-  readonly mobileE164: string;
+  /** Null where their number is now another client's: the record's is blanked. */
+  readonly mobileE164: string | null;
+  /** What stands where their name would on the record, for someone who gave none; null for one who gave it. */
+  readonly standsForName: string | null;
   /** The city of their current address; null where they have given none. */
   readonly city: string | null;
   /** The code of the invite they came through; null for none. */

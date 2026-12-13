@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { eraseInCrm, handleCrmSyncBatch, syncLead } from "../../../src/queues/crm-sync.ts";
+import { oweContactUpdate, owedUpdate } from "../../../src/domain/clients/contact-updates.ts";
 import type { CrmLead, CrmProvider } from "../../../src/providers/crm/index.ts";
 import {
   NOW,
@@ -286,7 +287,7 @@ describe("crm-sync: a changed number, address or invite", () => {
     ]);
   });
 
-  function update(crm: CrmProvider, attempts = 1, more: { invite_attached?: true } = {}) {
+  function update(crm: CrmProvider, attempts = 1, more: { invite_attached?: true; update_person_id?: string } = {}) {
     const body = { update_person_id: PERSON, request_id: "r", ...more };
     const batch = fakeBatch("mm-crm-sync-local", [body], { attempts });
     const [message] = batch.messages;
@@ -304,6 +305,7 @@ describe("crm-sync: a changed number, address or invite", () => {
         contact: {
           personId: PERSON,
           mobileE164: "+919810000003",
+          standsForName: null,
           city: "Gurgaon",
           inviteCode: null,
           inviteAttached: false,
@@ -348,6 +350,33 @@ describe("crm-sync: a changed number, address or invite", () => {
     await update(crm).done;
     // 7 pm in UTC on the 11th is half past midnight on the 12th in India.
     expect(crm.updates).toMatchObject([{ contact: { lastContact: { date: "2026-10-12", reason: "Fit problem" } } }]);
+  });
+
+  it("writes a number as the name of someone who gave none, and blanks both once it is another client's", async () => {
+    await env.DB.prepare("UPDATE people SET name = '' WHERE id = ?1").bind(PERSON).run();
+    const crm = recordingCrm();
+    await update(crm).done;
+    await env.DB.prepare("UPDATE people SET mobile_e164 = 'released:' || id WHERE id = ?1").bind(PERSON).run();
+    await update(crm).done;
+    expect(crm.updates).toMatchObject([
+      { contact: { mobileE164: "+919810000003", standsForName: "+919810000003" } },
+      { contact: { mobileE164: null, standsForName: "No name" } },
+    ]);
+  });
+
+  // Care may close a chat before the sweeper has sent the lead its first message made (ADR 0396).
+  it("stays owed to someone whose lead is still to be sent, and is let go once nothing of theirs is", async () => {
+    const leadId = await phaseOneLead();
+    const person = await env.DB.prepare("SELECT person_id FROM leads WHERE id = ?1").bind(leadId).first("person_id");
+    const id = String(person);
+    await oweContactUpdate(env.DB, { personId: id, inviteAttached: false, now: NOW }).run();
+    const without = { ...recordingCrm(), updateContact: () => Promise.resolve({ crmLeadId: null }) };
+    await update(without, 1, { update_person_id: id }).done;
+    expect(await owedUpdate(env.DB, id)).not.toBeNull();
+
+    await env.DB.prepare("UPDATE leads SET sync_state = 'failed', sync_attempts = ?1").bind(MAX_SYNC_ATTEMPTS).run();
+    await update(without, 1, { update_person_id: id }).done;
+    expect(await owedUpdate(env.DB, id)).toBeNull();
   });
 
   it("writes nothing for a person erased since", async () => {

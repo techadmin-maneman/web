@@ -21,4 +21,6 @@ The Care inbox files every number that writes to us, matched to its client where
 
 - Turning the switch on, after `scripts/ops/setup-crm.ts` and `scripts/ops/check-zoho-setup.ts`, sends the WhatsApp leads saved meanwhile, and the phone leads (ADR 0288).
 - Someone Care mark not a client after their lead reached the CRM (ADR 0396, point 6) keeps their record there, with the status nobody chases.
+- Someone whose number becomes another client's (ADR 0396, point 7) keeps theirs too, without the number.
+- Who wrote or called before they booked has a record already, so their booking updates it: their owner comes from the CRM's one workflow rule (open point 35), not its assignment rule, which runs only as a record is made.
 - Tests: `test/worker/care/strangers.test.ts`, `test/worker/vendors/crm-rules.test.ts`, `test/worker/vendors/crm-sync.test.ts`, `test/worker/jobs/sweeper.test.ts`, `test/dom/ops-messages.test.ts`.

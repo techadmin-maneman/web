@@ -115,6 +115,7 @@ describe("Zoho: a person's changed number, address or invite", () => {
   const CONTACT = {
     personId: "person-1",
     mobileE164: "+919810000003",
+    standsForName: null,
     city: "Gurgaon",
     inviteCode: null,
     inviteAttached: false,
@@ -168,6 +169,11 @@ describe("Zoho: a person's changed number, address or invite", () => {
     });
     expect(contactRecordFor(invited, { referral: false })).toEqual({ Mobile: "+919810000003", City: "Gurgaon" });
     expect(contactRecordFor({ ...CONTACT, city: null }, { referral: true })).toEqual({ Mobile: "+919810000003" });
+  });
+
+  it("blanks a number that is another client's now, and the name it stood for", () => {
+    const moved = { ...CONTACT, mobileE164: null, standsForName: "No name" };
+    expect(contactRecordFor(moved)).toEqual({ Mobile: null, Last_Name: "No name", City: "Gurgaon" });
   });
 
   // A client's last closed chat (ADR 0137), in the fields the org gains with scripts/ops/setup-crm.ts.
