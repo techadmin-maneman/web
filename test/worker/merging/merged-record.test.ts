@@ -5,6 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { latestProfile } from "../../../src/domain/clients/hair-profiles.ts";
+import { acceptOwnPatch, askOwnPatch } from "../../../src/domain/clients/own-patch.ts";
 import { leadGroupOf } from "../../../src/domain/leads/lead-groups.ts";
 import { moveLateRows } from "../../../src/domain/merging/late-rows.ts";
 import { stopLink, withdraw } from "../../../src/domain/messages/stop-messages.ts";
@@ -372,5 +373,23 @@ describe("the client erased", () => {
     await merge();
     expect(await erasePerson({ env, personId: MERGED, now: later(1), log: createLogger() })).toBeNull();
     expect(await rows("SELECT name FROM people WHERE erased_at IS NULL")).toEqual([{ name: "Arjun Mehta" }]);
+  });
+});
+
+describe("the line accepted on a patch of their own, on either record", () => {
+  const acceptances = () => rows("SELECT person_id, accepted_at FROM own_patch_acceptances");
+
+  it.each([
+    ["the merged one's, accepted first", later(2), later(1), later(1)],
+    ["the kept one's, accepted first", later(1), later(2), later(1)],
+    ["the merged one's alone", null, later(1), later(1)],
+    ["the kept one's alone", later(1), null, later(1)],
+  ])("is %s", async (_, kept, merged, stands) => {
+    await aVisit({ id: "visit-kept", person_id: KEPT });
+    await askOwnPatch(env.DB, { personId: KEPT, appointmentId: "visit-kept", eventId: "event-ask-01", now: NOW });
+    if (kept !== null) await acceptOwnPatch(env.DB, KEPT, kept);
+    if (merged !== null) await acceptOwnPatch(env.DB, MERGED, merged);
+    await merge();
+    expect(await acceptances()).toMatchObject([{ person_id: KEPT, accepted_at: stands.toISOString() }]);
   });
 });

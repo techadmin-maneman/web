@@ -6,13 +6,13 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { renderMessage } from "../../../src/config/message-templates.ts";
-import { acceptOwnPatch } from "../../../src/domain/clients/own-patch.ts";
+import { acceptOwnPatch, askOwnPatch } from "../../../src/domain/clients/own-patch.ts";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { composeFitRefunded } from "../../../src/domain/money/payment-links-paid.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
-import { aCreditSpent, aPayment } from "../fixtures/index.ts";
+import { aCreditSpent, aPayment, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { JOB, PERSON, working } from "../job-fixtures.ts";
 
@@ -70,8 +70,21 @@ describe("the line the client accepts first", () => {
     expect(await alerts.first("n")).toBe(1);
 
     await acceptOwnPatch(env.DB, PERSON, NOW);
-    expect(await card()).toMatchObject({ accepted_at: NOW.toISOString() });
+    const accepted = { accepted_at: NOW.toISOString(), asked_at: NOW.toISOString(), asks: 1 };
+    expect(await card()).toEqual(accepted);
+    // An ask that was still on the phone as they accepted asks for nothing.
+    expect((await job.post(path("own-patch-request"), {}, "event-ask-02")).status).toBe(200);
+    expect(await card()).toEqual(accepted);
+    expect(await alerts.first("n")).toBe(1);
     expect((await job.post(path("checklist"), { done: [] }, "event-checklist-01")).status).toBe(202);
+  });
+
+  it("is asked for at this visit though it was at one before", async () => {
+    const { job } = await atTheChecklist(false);
+    await aVisit({ id: "visit-before", person_id: PERSON, type: "service" });
+    await askOwnPatch(env.DB, { personId: PERSON, appointmentId: "visit-before", eventId: "event-ask-00", now: NOW });
+    const card = await (await job.get(`/api/tech/jobs/${JOB}`)).json<{ own_patch: unknown }>();
+    expect(card.own_patch).toEqual({ accepted_at: null, asked_at: null, asks: 0 });
   });
 
   it("is asked of no other visit's client", async () => {
@@ -107,6 +120,21 @@ describe("a patch that can't be serviced", () => {
     const ops = appFor("local", fakeDependencies(), {}, "ops");
     const { visits } = await (await request(ops, `/api/clients/${PERSON}`)).json<{ visits: { past: unknown[] } }>();
     expect(visits.past).toMatchObject([{ id: JOB, outcome: "partial", cannot_service: true, not_fitted_reason: null }]);
+  });
+
+  it("gives back the visit's payment alone, not what they paid for moving it late", async () => {
+    const { job, payments } = await atTheChecklist(true);
+    await aPayment({
+      razorpay_payment_id: "pay_late_1",
+      person_id: PERSON,
+      appointment_id: JOB,
+      kind: "late_fee",
+      amount: 50_000,
+      created_at: "2026-09-01T06:00:00.000Z",
+    });
+    await photographed();
+    expect((await job.post(path("outcome"), CLOSE, "event-outcome-01")).status).toBe(202);
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_own_1", amount: 120_000 }]);
   });
 
   it("gives back what is left where ops had given part of it back before", async () => {

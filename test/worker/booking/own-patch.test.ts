@@ -106,6 +106,7 @@ describe("the line they accept first", () => {
     expect((await asked(lead, "/api/me/own-patch/accept", {})).status).toBe(204);
     expect((await homeOf(lead)).own_patch).toEqual({ accepted: true });
     const first = await env.DB.prepare("SELECT accepted_at, terms_version FROM own_patch_acceptances").first();
+    app = appFor("local", fakeDependencies({ now: () => new Date("2026-09-21T09:00:00.000Z") }), {}, "client");
     expect((await asked(lead, "/api/me/own-patch/accept", {})).status).toBe(204);
     expect(await env.DB.prepare("SELECT accepted_at, terms_version FROM own_patch_acceptances").first()).toEqual(first);
   });
