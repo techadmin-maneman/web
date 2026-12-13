@@ -1,7 +1,7 @@
 // The technician app's own store (apps/tech/src/store/db.ts), on an IndexedDB
 // that runs in Node. What is checked is what a phone in the field depends on:
 // a store another build or tab can take over, a write that says when the phone
-// is full, and a wipe that leaves nothing behind.
+// is full, a store that stops answering and holds up nothing, and a wipe that leaves nothing behind.
 
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,12 +9,15 @@ import {
   DATABASE,
   firstIn,
   get,
+  isStoreSilent,
   onStorageFull,
+  onStoreSilent,
   open,
   put,
   RECORD_VERSION,
   STEP_INDEX,
   StorageFull,
+  StoreSilent,
   wipe,
 } from "../../../apps/tech/src/store/db.ts";
 import type { Frame } from "../../../apps/tech/src/store/records.ts";
@@ -24,6 +27,7 @@ const FRAME: Frame = { id: "frame", job_id: "a", angle: "front", phase: "before"
 const PHONE = { key: "device", id: "phone", enrolled_at: null } as const;
 
 afterEach(async () => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   await wipe();
 });
@@ -148,6 +152,94 @@ describe("a phone with no room left", () => {
       throw new DOMException("not cloneable", "DataCloneError");
     });
     await expect(put("frames", FRAME)).rejects.toMatchObject({ name: "DataCloneError" });
+  });
+});
+
+/** An ask an iPhone's store never answers, once it has stopped after a sleep. */
+const unanswered = () => new EventTarget() as unknown as IDBOpenDBRequest;
+const unkept = () => new EventTarget() as unknown as IDBRequest<IDBValidKey>;
+
+/** Time gone by, with the turns the store itself needs to answer between. */
+async function after(ms: number): Promise<void> {
+  const turns = async () => {
+    for (let at = 0; at < 20; at += 1) await new Promise((resolve) => setImmediate(resolve));
+  };
+  await turns();
+  await vi.advanceTimersByTimeAsync(ms);
+  await turns();
+}
+
+describe("a phone whose store stops answering", () => {
+  const silenced = () => vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(unanswered);
+
+  it("is asked again on a fresh connection, and answers with nothing said", async () => {
+    await put("device", PHONE);
+    const stale = await open();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.spyOn(IDBObjectStore.prototype, "get").mockImplementationOnce(unanswered);
+    const read = get("device", "device");
+    await after(3_000);
+    expect(await read).toMatchObject(PHONE);
+    expect(await open()).not.toBe(stale);
+    expect(isStoreSilent()).toBe(false);
+  });
+
+  it("is given up on, less waited for after, and said until it answers", async () => {
+    await put("device", PHONE);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const heard: boolean[] = [];
+    const stop = onStoreSilent(() => heard.push(isStoreSilent()));
+    const asked = silenced();
+    const first = expect(get("device", "device")).rejects.toBeInstanceOf(StoreSilent);
+    await after(3_000);
+    await after(2_000);
+    await first;
+    expect(asked).toHaveBeenCalledTimes(2);
+    const next = expect(get("device", "device")).rejects.toBeInstanceOf(StoreSilent);
+    await after(2_000);
+    await next;
+    expect(asked).toHaveBeenCalledTimes(3);
+    expect(heard).toEqual([true]);
+    asked.mockRestore();
+    expect(await get("device", "device")).toMatchObject(PHONE);
+    expect(heard).toEqual([true, false]);
+    stop();
+  });
+
+  it("is not kept waiting for by an open that never ends, which is closed should it come late", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const asked = unanswered();
+    vi.spyOn(indexedDB, "open").mockImplementationOnce(() => asked);
+    const read = expect(get("device", "device")).rejects.toBeInstanceOf(StoreSilent);
+    await after(5_000);
+    await read;
+    const late = { close: vi.fn() };
+    Object.defineProperty(asked, "result", { value: late });
+    asked.onsuccess?.(new Event("success"));
+    await after(0);
+    expect(late.close).toHaveBeenCalledOnce();
+    expect(await get("device", "device")).toBeNull();
+  });
+
+  it("is never given after a wipe what it was asked to keep before", async () => {
+    await open();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementationOnce(unkept);
+    const kept = expect(put("device", PHONE)).rejects.toBeInstanceOf(StoreSilent);
+    await after(0);
+    const wiped = wipe();
+    await after(10_000);
+    await kept;
+    await wiped;
+    expect(await get("device", "device")).toBeNull();
+  });
+
+  it("holds up no sign-out: the wipe answers that it was not done", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.spyOn(indexedDB, "deleteDatabase").mockImplementationOnce(unanswered);
+    const wiped = wipe();
+    await after(5_000);
+    expect(await wiped).toBe(false);
   });
 });
 

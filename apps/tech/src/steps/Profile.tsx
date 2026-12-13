@@ -1,11 +1,10 @@
 // The client's hair profile, which no board draws (docs/decisions/0106-a-clients-hair-profile.md): a consultation's
 // step, and a one visit's and a first fit's once the piece is chosen and fitted, just before the after photographs.
 //
-// Three pages under the one step, by what the technician does: measure (the Norwood stage and the base),
-// match (the colour and style the hair system is made to), then the history, the remedies the client has tried and
-// their skin conditions and allergies, which need no consent of their own. Each page starts from the client's
-// profile as it stands, or from what the API refused, and the step sends the profile whole: each version is the
-// profile as it was then.
+// Two pages under the one step: what the client is asked (the Norwood stage, the remedies they have tried and their
+// skin, which need no consent of their own), then what the technician measures and matches (the base, the colour and
+// style the hair patch is made to, and how it is fixed). Each page starts from the client's profile as it stands, or
+// from what the API refused, and the step sends the profile whole: each version is the profile as it was then.
 //
 // Figures are typed, to one decimal, and checked against the API's ranges before Next takes them. Everything else is
 // one tap, as a radio is; a remedy is one tap on or off. The Norwood stage is needed before Next.
@@ -50,7 +49,7 @@ import styles from "./profile.module.css";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { dayMonth } from "@maneman/web-kit/dates";
 
-type Page = "measure" | "match" | "history";
+type Page = "ask" | "match";
 
 type Draft = DraftOf<"profile_draft">;
 
@@ -64,15 +63,16 @@ function outOfRange(form: FitForm, keys: readonly (Measurement | "grey_percent")
   return key === "grey_percent" ? copy.sections.grey : copy.measurements[key];
 }
 
-/** What holds Next back on the measure page: a figure out of its range, then the Norwood stage, which every profile needs. */
-function measureUnfinished(form: FitForm): string | null {
-  const figure = outOfRange(form, BASE);
-  if (figure !== null) return copy.checkFigure(figure);
-  return form.choices.norwood_stage === null ? copy.chooseStage : null;
+const yearNow = () => Number(todayInIndia().slice(0, 4));
+
+/** What holds Next back on the first page: the Norwood stage, which every profile needs, then a year out of its range. */
+function askUnfinished(form: FitForm, history: HistoryForm): string | null {
+  if (form.choices.norwood_stage === null) return copy.chooseStage;
+  return yearOf(history, yearNow()) === "invalid" ? copy.checkFigure(copy.history.year) : null;
 }
 
-/** A draft kept by a build that drew the fit spec as one page opens on its first. */
-const pageOf = (kept: Draft | null): Page => (kept === null || kept.page === "fit" ? "measure" : kept.page);
+/** The page a draft was left on; one kept by a build that had other pages opens on the first. */
+const pageOf = (kept: Draft | null): Page => (kept?.page === "match" ? "match" : "ask");
 
 /** A list's choices in the order its words are written, each code with its words. */
 function optionsOf<K extends string>(labels: Readonly<Record<K, string>>): Option<K>[] {
@@ -120,70 +120,116 @@ function choosing(form: FitForm, onChange: (form: FitForm) => void) {
   };
 }
 
-/** A page's head, as the prototype draws it: "Measure", "Match", with what the page starts from at its end. */
-function PageHead({ title, end }: { title: string; end?: string }) {
-  return <SectionHead className={styles.pageHead} ruled={false} title={title} end={end} />;
-}
-
-/** Where the measure starts: a new client's empty, the client's own answers, or the consultation's profile, by its day. */
+/** Where the profile starts: a new client's empty, the client's own answers, or the consultation's, by its day. */
 function startedFrom({ profile }: Job): string {
   if (profile === null) return copy.newClient;
   if (profile.measured_at === null) return copy.fromClient;
   return copy.fromConsultation(dayMonth(profile.measured_at.slice(0, 10)));
 }
 
-/** The first page: the Norwood stage, then the base's figures, typed off the tape. */
-function MeasureFields({
-  form,
-  from,
-  onChange,
+/** The first page: what the client is asked, or asked to check where the profile holds it already. */
+function AskFields({
+  job,
+  fit,
+  history,
+  onFit,
+  onHistory,
 }: {
-  form: FitForm;
-  /** Where the measure starts, at its head's end. */
-  from: string;
-  onChange: (form: FitForm) => void;
+  job: Job;
+  fit: FitForm;
+  history: HistoryForm;
+  onFit: (form: FitForm) => void;
+  onHistory: (form: HistoryForm) => void;
 }) {
-  const typed = typedFigures(form.figures);
-  const baseId = useId();
-  const howId = useId();
-  const { choose, chosen } = choosing(form, onChange);
-  const figure = (key: Measurement) => (
-    <Figure
-      key={key}
-      describedBy={howId}
-      label={copy.measurements[key]}
-      value={form.figures[key]}
-      invalid={typed[key] === "invalid"}
-      hint={copy.range(MEASUREMENTS[key].min, MEASUREMENTS[key].max)}
-      onChange={(text) => {
-        onChange({ ...form, figures: { ...form.figures, [key]: text } });
-      }}
-    />
-  );
-
+  const { choose, chosen } = choosing(fit, onFit);
+  const thisYear = yearNow();
   return (
     <>
-      <PageHead title={copy.measureHead} end={from} />
+      <SectionHead
+        className={styles.pageHead}
+        ruled={false}
+        title={job.profile === null ? copy.askHead : copy.checkHead}
+        end={startedFrom(job)}
+      />
       <Chips
         title={copy.sections.stage}
         options={optionsOf(copy.stages)}
         isChosen={chosen("norwood_stage")}
         onChoose={choose("norwood_stage")}
       />
-      <section className={shared.field} aria-labelledby={baseId}>
-        <h2 className={capsLook(shared.fieldTitle)} id={baseId}>
-          {copy.sections.base}
-        </h2>
-        <p className={styles.how} id={howId}>
-          {copy.sections.baseHow}
-        </p>
-        <div className={styles.figures}>{BASE.map(figure)}</div>
-      </section>
+      <Chips
+        title={copy.history.remedies}
+        options={optionsOf(copy.remedies)}
+        isChosen={(id) => history.remedies.includes(id)}
+        onChoose={(id) => {
+          onHistory({ ...history, remedies: toggleRemedy(history.remedies, id) });
+        }}
+        many
+      />
+      {history.remedies.includes("transplant") && (
+        <div className={shared.field}>
+          <Figure
+            label={copy.history.year}
+            value={history.year}
+            invalid={yearOf(history, thisYear) === "invalid"}
+            hint={copy.yearRange(FIRST_TRANSPLANT_YEAR, thisYear)}
+            onChange={(year) => {
+              onHistory({ ...history, year });
+            }}
+          />
+        </div>
+      )}
+      <Field className={shared.field} label={copy.history.skin} look={{ label: shared.fieldLabel }}>
+        {(control) => (
+          <TextInput
+            {...control}
+            className={shared.box64}
+            value={history.skin}
+            maxLength={200}
+            autoComplete="off"
+            onChange={(event) => {
+              onHistory({ ...history, skin: event.target.value });
+            }}
+          />
+        )}
+      </Field>
     </>
   );
 }
 
-/** The second page: the colour and style the hair system is matched to, and how it is fixed. */
+/** The base's figures, typed off the tape. */
+function BaseFields({ form, onChange }: { form: FitForm; onChange: (form: FitForm) => void }) {
+  const typed = typedFigures(form.figures);
+  const baseId = useId();
+  const howId = useId();
+  return (
+    <section className={shared.field} aria-labelledby={baseId}>
+      <h2 className={capsLook(shared.fieldTitle)} id={baseId}>
+        {copy.sections.base}
+      </h2>
+      <p className={styles.how} id={howId}>
+        {copy.sections.baseHow}
+      </p>
+      <div className={styles.figures}>
+        {BASE.map((key) => (
+          <Figure
+            key={key}
+            describedBy={howId}
+            label={copy.measurements[key]}
+            value={form.figures[key]}
+            invalid={typed[key] === "invalid"}
+            hint={copy.range(MEASUREMENTS[key].min, MEASUREMENTS[key].max)}
+            onChange={(text) => {
+              onChange({ ...form, figures: { ...form.figures, [key]: text } });
+            }}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** The second page: the base, the colour and style the hair patch is matched to, and how it is fixed. */
 function MatchFields({
   form,
   products,
@@ -193,11 +239,10 @@ function MatchFields({
   products: readonly Option<string>[];
   onChange: (form: FitForm) => void;
 }) {
-  const typed = typedFigures(form.figures);
   const { choose, chosen } = choosing(form, onChange);
   return (
     <>
-      <PageHead title={copy.matchHead} />
+      <BaseFields form={form} onChange={onChange} />
       <Chips
         title={copy.sections.colour}
         options={colourOptions()}
@@ -208,7 +253,7 @@ function MatchFields({
         <Figure
           label={copy.sections.grey}
           value={form.figures.grey_percent}
-          invalid={typed.grey_percent === "invalid"}
+          invalid={typedFigures(form.figures).grey_percent === "invalid"}
           hint={copy.greyRange(GREY_PERCENT.min, GREY_PERCENT.max)}
           onChange={(text) => {
             onChange({ ...form, figures: { ...form.figures, grey_percent: text } });
@@ -239,66 +284,15 @@ function MatchFields({
   );
 }
 
-function HistoryFields({
-  form,
-  thisYear,
-  onChange,
-}: {
-  form: HistoryForm;
-  thisYear: number;
-  onChange: (form: HistoryForm) => void;
-}) {
-  return (
-    <>
-      <Chips
-        title={copy.history.remedies}
-        options={optionsOf(copy.remedies)}
-        isChosen={(id) => form.remedies.includes(id)}
-        onChoose={(id) => {
-          onChange({ ...form, remedies: toggleRemedy(form.remedies, id) });
-        }}
-        many
-      />
-      {form.remedies.includes("transplant") && (
-        <div className={shared.field}>
-          <Figure
-            label={copy.history.year}
-            value={form.year}
-            invalid={yearOf(form, thisYear) === "invalid"}
-            hint={copy.yearRange(FIRST_TRANSPLANT_YEAR, thisYear)}
-            onChange={(year) => {
-              onChange({ ...form, year });
-            }}
-          />
-        </div>
-      )}
-      <Field className={shared.field} label={copy.history.skin} look={{ label: shared.fieldLabel }}>
-        {(control) => (
-          <TextInput
-            {...control}
-            className={shared.box64}
-            value={form.skin}
-            maxLength={200}
-            autoComplete="off"
-            onChange={(event) => {
-              onChange({ ...form, skin: event.target.value });
-            }}
-          />
-        )}
-      </Field>
-    </>
-  );
-}
-
 /**
  * What the step's pages hold: what was typed before the app closed, else the client's profile. A version read since it
  * was begun, as the client's own answers are when the phone had no signal, fills in what is still blank.
  */
 function useTyped(job: Job, kept: Draft | null, start: { fit: FitSpec | null; history: History | null }) {
   const latest = job.profile?.id ?? null;
-  const [page, setPage] = useState<Page>(() => pageOf(kept));
   const [fit, setFit] = useState<FitForm>(() => kept?.fit ?? fitFormOf(start.fit));
   const [history, setHistory] = useState<HistoryForm>(() => kept?.history ?? historyFormOf(start.history));
+  const [page, setPage] = useState<Page>(() => (askUnfinished(fit, history) === null ? pageOf(kept) : "ask"));
   const [begunFrom, setBegunFrom] = useState(kept?.based_on === undefined ? latest : kept.based_on);
   if (begunFrom !== latest) {
     setBegunFrom(latest);
@@ -334,62 +328,42 @@ function ProfileForm({
   const start = startingPoint(job, refused);
   const typed = useTyped(job, refused === null ? draft : null, start);
   const { page, setPage, fit, setFit, history, setHistory } = typed;
-  const thisYear = Number(todayInIndia().slice(0, 4));
   const spec = fitOf(fit);
-  const said = historyOf(history, thisYear);
-  const staged = fit.choices.norwood_stage !== null;
+  const said = historyOf(history, yearNow());
   const notice = refused === null ? null : stepsCopy.corrected.other;
 
-  if (page === "measure") {
-    const holding = measureUnfinished(fit);
+  if (page === "ask") {
+    const holding = askUnfinished(fit, history);
     return (
       <StepFrame
-        key="measure"
+        key="ask"
+        job={job}
         title={stepsCopy.titles.profile}
         action={visit.next(copy.match.title)}
         ready={holding === null}
-        unfinished={holding ?? copy.checkFigures}
+        unfinished={holding ?? undefined}
         notice={notice}
         onBack={onBack}
         onAction={() => {
           setPage("match");
         }}
       >
-        <MeasureFields form={fit} from={startedFrom(job)} onChange={setFit} />
+        <AskFields job={job} fit={fit} history={history} onFit={setFit} onHistory={setHistory} />
       </StepFrame>
     );
   }
 
-  if (page === "match") {
-    const grey = outOfRange(fit, ["grey_percent"]);
-    return (
-      <StepFrame
-        key="match"
-        title={copy.match.title}
-        action={visit.next(copy.history.title)}
-        ready={spec !== null && staged}
-        unfinished={grey === null ? copy.checkFigures : copy.checkFigure(grey)}
-        notice={notice}
-        onBack={() => {
-          setPage("measure");
-        }}
-        onAction={() => {
-          setPage("history");
-        }}
-      >
-        <MatchFields form={fit} products={productOptions(job, job.profile)} onChange={setFit} />
-      </StepFrame>
-    );
-  }
-
+  const figure = outOfRange(fit, [...BASE, "grey_percent"]);
   return (
     <StepFrame
-      key="history"
-      title={copy.history.title}
+      key="match"
+      job={job}
+      title={copy.match.title}
       ready={spec !== null && said !== null}
-      unfinished={copy.checkFigures}
+      unfinished={figure === null ? copy.checkFigures : copy.checkFigure(figure)}
+      notice={notice}
       onBack={() => {
-        setPage("match");
+        setPage("ask");
       }}
       onAction={() => {
         if (spec === null || said === null) return;
@@ -397,7 +371,7 @@ function ProfileForm({
         onFinish(bodyOf(spec, said, start.basedOn));
       }}
     >
-      <HistoryFields form={history} thisYear={thisYear} onChange={setHistory} />
+      <MatchFields form={fit} products={productOptions(job, job.profile)} onChange={setFit} />
     </StepFrame>
   );
 }

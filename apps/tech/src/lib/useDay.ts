@@ -112,7 +112,8 @@ export async function loadJob(id: string): Promise<KeptLoad<Job>> {
   const answer = await fetchCard(id);
   if (answer.ok) {
     const card = await withLanded(answer.body);
-    await keepJob(card).catch(() => undefined);
+    // Kept for a basement; the screen does not wait for it.
+    keepJob(card).catch(() => undefined);
     return { state: "loaded", value: card, fromPhone: false };
   }
   if (!unreachable(answer)) return failed(answer.requestId, answer.code === "not_found");

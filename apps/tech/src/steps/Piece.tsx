@@ -329,6 +329,7 @@ function Fitting({
 
   return (
     <StepFrame
+      job={job}
       title={copy.titles.piece}
       {...actionOf(ask, { paid, missing, nothingToday: fitsNothingToday(form, job) })}
       notice={refused === null ? null : noticeFor(refused.fields, refused.body, freeToPick(choice))}

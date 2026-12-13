@@ -79,6 +79,7 @@ function Tasks({
   const last = at >= items.length - 1;
   return (
     <StepFrame
+      job={job}
       title={titleOf(job, shownDeclined)}
       page={at}
       action={last ? undefined : visit.nextTask}

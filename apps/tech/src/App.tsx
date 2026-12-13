@@ -6,7 +6,7 @@ import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Suspense, useEffect } from "react";
 import { UpdateReady } from "@maneman/ui/UpdateReady";
 import { classes } from "@maneman/ui/classes";
-import { NoSignal, Stopped, StorageFull } from "./frame/Banners.tsx";
+import { NoSignal, Stopped, StorageFull, Unsaved } from "./frame/Banners.tsx";
 import { Interrupted } from "./frame/Interrupted.tsx";
 import { SharePosition } from "./frame/SharePosition.tsx";
 import { update } from "./content.ts";
@@ -145,6 +145,7 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
         {/* No signal, said once at the very top of every screen, as the prototype draws it. */}
         {session.offline && <NoSignal />}
         <StorageFull />
+        <Unsaved />
         <UpdateReady copy={update} resting={route.page === "today"} onInk={!drawnLight(route.page)} />
         {/* A job's work stopped reaching us, said above every screen; the waiting screen says it job by job. */}
         {route.page !== "waiting" && <Stopped />}
@@ -191,9 +192,12 @@ export function App() {
     case "out":
       // The sign-in's one main landmark, so its heading and the code's status are inside one.
       return (
-        <main className={styles.out}>
-          <SignIn why={state.why} onSignedIn={check} />
-        </main>
+        <>
+          <Unsaved />
+          <main className={styles.out}>
+            <SignIn why={state.why} onSignedIn={check} />
+          </main>
+        </>
       );
     case "in": {
       const session: Session = {

@@ -284,6 +284,7 @@ function Choosing({
   const sendsLink = closesOneVisit && !declined && !bookedLater(clientChoice) && !job.pay_before_fit;
   return (
     <StepFrame
+      job={job}
       title={copy.titles.outcome}
       action={sendsLink ? copy.outcome.sendLinkAndClose : undefined}
       ready={ready}
@@ -364,6 +365,7 @@ function ConsultationOutcome({
     return (
       <StepFrame
         key="options"
+        job={job}
         title={options.title}
         action={visit.next(copy.titles.outcome)}
         ready

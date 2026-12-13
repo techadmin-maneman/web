@@ -97,8 +97,8 @@ export type DeviceRecord =
   | {
       readonly key: "profile_draft";
       readonly job_id: string;
-      /** "fit" from a build that drew the fit spec as one page, which opens on its first. */
-      readonly page: "measure" | "match" | "history" | "fit";
+      /** The page it was left on: "ask" or "match", or one an earlier build had, which opens on the first. */
+      readonly page: "ask" | "match" | "measure" | "history" | "fit";
       readonly fit: FitForm;
       readonly history: HistoryForm;
       /** The version it was begun from, null for none; left out by a build that did not keep it. */

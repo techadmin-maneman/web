@@ -158,6 +158,7 @@ function Signing({
     });
   return (
     <StepFrame
+      job={job}
       title={visit.screens.sign_off}
       action={actionWords(standing)}
       ready={!busy && standing !== "asked"}

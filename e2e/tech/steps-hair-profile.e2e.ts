@@ -12,8 +12,8 @@ import { startedThrough, writesTo, brassMarks } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { stepAction } from "./steps-fixtures.ts";
 
-// The client's hair profile, which no board draws: the fit spec, then the history, sent as one write, on no consent
-// of its own (docs/decisions/0106-a-clients-hair-profile.md).
+// The client's hair profile: what they are asked, then what is measured and matched, sent as one write, on no consent of
+// its own (docs/decisions/0106-a-clients-hair-profile.md).
 test.describe("the client’s hair profile", () => {
   async function atTheProfile(page: Page, profile: HairProfile | null = null): Promise<Fake> {
     const fake = await fakeTech(page);
@@ -26,16 +26,32 @@ test.describe("the client’s hair profile", () => {
   }
 
   const next = (page: Page) => stepAction(page);
+  const stageOf = (page: Page, stage: keyof typeof techCopy.profile.stages) =>
+    page.getByRole("radio", { name: techCopy.profile.stages[stage], exact: true });
+  const widthOf = (page: Page) => page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in });
+  const lengthOf = (page: Page) => page.getByRole("textbox", { name: techCopy.profile.measurements.base_length_in });
+  const skinOf = (page: Page) => page.getByRole("textbox", { name: techCopy.profile.history.skin });
+  const headed = (page: Page, level: number, name: string) =>
+    expect(page.getByRole("heading", { level, name, exact: true })).toBeVisible();
 
-  test("takes the fit spec, then the history, and sends them as one", async ({ page }) => {
-    const fake = await atTheProfile(page);
-    expect(await axeViolations(page)).toEqual([]);
-    await page.getByRole("radio", { name: techCopy.profile.stages.IV, exact: true }).click();
-    await page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in }).fill("8");
-    await page.getByRole("textbox", { name: techCopy.profile.measurements.base_length_in }).fill("10");
-    // Measured, then matched: the colour and style are a page of their own.
+  /** From the first page, its stage chosen, to the second. */
+  async function toTheMatch(page: Page): Promise<void> {
     await next(page).click();
-    await expect(page.getByRole("heading", { level: 1, name: techCopy.profile.match.title })).toBeVisible();
+    await headed(page, 1, techCopy.profile.match.title);
+  }
+
+  test("asks the client, then measures and matches, and sends them as one", async ({ page }) => {
+    const fake = await atTheProfile(page);
+    await headed(page, 2, techCopy.profile.askHead);
+    expect(await axeViolations(page)).toEqual([]);
+    await stageOf(page, "IV").click();
+    await page.getByRole("button", { name: techCopy.profile.remedies.minoxidil }).click();
+    await page.getByRole("button", { name: techCopy.profile.remedies.transplant }).click();
+    await page.getByRole("textbox", { name: techCopy.profile.history.year }).fill("2019");
+    await skinOf(page).fill("Dry at the crown");
+    await toTheMatch(page);
+    await widthOf(page).fill("8");
+    await lengthOf(page).fill("10");
     // The suppliers' order, not #1 … #8 then #1B.
     await expect(
       page.getByRole("radiogroup", { name: techCopy.profile.sections.colour, exact: true }).getByRole("radio"),
@@ -55,13 +71,6 @@ test.describe("the client’s hair profile", () => {
     await page.getByRole("radio", { name: "Mane Man Natural" }).click();
     await page.getByRole("radio", { name: techCopy.profile.attachments.tape, exact: true }).click();
     expect(await brassMarks(page)).toBe(1);
-    await next(page).click();
-
-    await expect(page.getByRole("heading", { level: 1, name: techCopy.profile.history.title })).toBeVisible();
-    await page.getByRole("button", { name: techCopy.profile.remedies.minoxidil }).click();
-    await page.getByRole("button", { name: techCopy.profile.remedies.transplant }).click();
-    await page.getByRole("textbox", { name: techCopy.profile.history.year }).fill("2019");
-    await page.getByRole("textbox", { name: techCopy.profile.history.skin }).fill("Dry at the crown");
     expect(await axeViolations(page)).toEqual([]);
     await next(page).click();
 
@@ -85,44 +94,62 @@ test.describe("the client’s hair profile", () => {
     });
   });
 
+  test("opens the second page at its top, the first one read to its end on a short phone", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await atTheProfile(page, ROHITS_PROFILE);
+    await skinOf(page).scrollIntoViewIfNeeded();
+    await expect(page.getByRole("heading", { level: 2, name: techCopy.profile.checkHead })).not.toBeInViewport();
+    await toTheMatch(page);
+    await expect(page.getByText(techCopy.profile.sections.base, { exact: true })).toBeInViewport({ ratio: 1 });
+  });
+
   test("keeps what was typed when the app closes part-way, and lets it go once sent", async ({ page }) => {
     const fake = await atTheProfile(page);
-    await page.getByRole("radio", { name: techCopy.profile.stages.IV, exact: true }).click();
-    await page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in }).fill("8");
-    await page.getByRole("textbox", { name: techCopy.profile.measurements.base_length_in }).fill("10");
-    // Each part names the part after it.
+    await stageOf(page, "IV").click();
+    await skinOf(page).fill("Dry at the crown");
+    // Each page names the page after it, and the last the step after it.
     await expect(next(page)).toHaveText(techCopy.visit.next(techCopy.profile.match.title));
-    await next(page).click();
+    await toTheMatch(page);
+    await expect(next(page)).toHaveText(techCopy.visit.next(techCopy.steps.titles.outcome));
     await page.getByRole("radio", { name: "Mane Man Natural" }).click();
-    await page.getByRole("radio", { name: techCopy.profile.attachments.tape, exact: true }).click();
-    await expect(next(page)).toHaveText(techCopy.visit.next(techCopy.profile.history.title));
-    await next(page).click();
-    await page.getByRole("textbox", { name: techCopy.profile.history.skin }).fill("Dry at the crown");
+    await widthOf(page).fill("8");
     // The draft is written as it is typed; a slow phone may still be writing the last of it.
-    await expect.poll(() => deviceRecordOnPhone(page, "profile_draft")).toContain("Dry at the crown");
+    await expect.poll(() => deviceRecordOnPhone(page, "profile_draft")).toContain('"base_width_in":"8"');
 
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1, name: techCopy.profile.history.title })).toBeVisible();
-    await expect(page.getByRole("textbox", { name: techCopy.profile.history.skin })).toHaveValue("Dry at the crown");
-    await page.getByRole("button", { name: techCopy.steps.back }).click();
+    await headed(page, 1, techCopy.profile.match.title);
     await expect(page.getByRole("radio", { name: "Mane Man Natural" })).toBeChecked();
+    await expect(widthOf(page)).toHaveValue("8");
     await page.getByRole("button", { name: techCopy.steps.back }).click();
-    await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in })).toHaveValue("8");
-    await expect(page.getByRole("radio", { name: techCopy.profile.stages.IV, exact: true })).toBeChecked();
+    await expect(stageOf(page, "IV")).toBeChecked();
+    await expect(skinOf(page)).toHaveValue("Dry at the crown");
 
-    await next(page).click();
-    await next(page).click();
+    await toTheMatch(page);
     await next(page).click();
     await expect.poll(() => writesTo(fake, "profile").length).toBe(1);
     await page.goto(`/jobs/${JOB_ID}/profile`);
-    await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in })).toHaveValue("");
+    await headed(page, 2, techCopy.profile.askHead);
+    await expect(skinOf(page)).toHaveValue("");
   });
 
   test("keeps Next dim until the Norwood stage is chosen", async ({ page }) => {
     await atTheProfile(page);
     await expect(page.getByText(techCopy.profile.chooseStage, { exact: true })).toBeVisible();
     await expect(stepAction(page)).toBeDisabled();
-    await page.getByRole("radio", { name: techCopy.profile.stages.IV, exact: true }).click();
+    await stageOf(page, "IV").click();
+    await expect(next(page)).toBeEnabled();
+  });
+
+  test("keeps Next dim on a transplant's year out of its range, and says so", async ({ page }) => {
+    await atTheProfile(page);
+    await stageOf(page, "IV").click();
+    await page.getByRole("button", { name: techCopy.profile.remedies.transplant }).click();
+    const year = page.getByRole("textbox", { name: techCopy.profile.history.year });
+    await year.fill("1890");
+    const named = techCopy.profile.checkFigure(techCopy.profile.history.year);
+    await expect(page.getByText(named, { exact: true })).toBeVisible();
+    await expect(next(page)).toBeDisabled();
+    await year.fill("2019");
     await expect(next(page)).toBeEnabled();
   });
 
@@ -140,7 +167,8 @@ test.describe("the client’s hair profile", () => {
   });
 
   test("says which way the base's width and length run, and reads it with each", async ({ page }) => {
-    await atTheProfile(page);
+    await atTheProfile(page, ROHITS_PROFILE);
+    await toTheMatch(page);
     await expect(page.getByText(techCopy.profile.sections.baseHow)).toBeVisible();
     for (const key of ["base_width_in", "base_length_in"] as const) {
       const box = page.getByRole("textbox", { name: techCopy.profile.measurements[key] });
@@ -149,9 +177,9 @@ test.describe("the client’s hair profile", () => {
   });
 
   test("keeps Next dim on a figure out of its range, and says the range", async ({ page }) => {
-    await atTheProfile(page);
-    await page.getByRole("radio", { name: techCopy.profile.stages.IV, exact: true }).click();
-    const width = page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in });
+    await atTheProfile(page, ROHITS_PROFILE);
+    await toTheMatch(page);
+    const width = widthOf(page);
     // A figure says no range until it is out of it.
     // Inches, as the section's title says: "2–12 in".
     const range = techCopy.profile.range(2, 12);
@@ -167,10 +195,10 @@ test.describe("the client’s hair profile", () => {
 
   test("starts from the profile as it stands, names it, and sends no history where none was said", async ({ page }) => {
     const fake = await atTheProfile(page, { ...ROHITS_PROFILE, history: null });
-    await expect(page.getByRole("radio", { name: techCopy.profile.stages.IV, exact: true })).toBeChecked();
-    await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in })).toHaveValue("8");
-    await next(page).click();
-    await next(page).click();
+    await headed(page, 2, techCopy.profile.checkHead);
+    await expect(stageOf(page, "IV")).toBeChecked();
+    await toTheMatch(page);
+    await expect(widthOf(page)).toHaveValue("8");
     await next(page).click();
 
     await expect.poll(() => writesTo(fake, "profile").length).toBe(1);
@@ -184,14 +212,14 @@ test.describe("the client’s hair profile", () => {
   test("starts from what the client answered before the visit, and says so", async ({ page }) => {
     const fake = await atTheProfile(page, ANSWERS);
     await expect(page.getByText(techCopy.profile.fromClient, { exact: true })).toBeVisible();
-    await expect(page.getByRole("radio", { name: techCopy.profile.stages.V, exact: true })).toBeChecked();
-    await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in })).toHaveValue("");
-    await next(page).click();
-    await next(page).click();
+    await headed(page, 2, techCopy.profile.checkHead);
+    await expect(stageOf(page, "V")).toBeChecked();
     const remedy = (name: string) => page.getByRole("button", { name, exact: true });
     await expect(remedy(techCopy.profile.remedies.minoxidil)).toHaveAttribute("aria-pressed", "true");
     await expect(remedy(techCopy.profile.remedies.transplant)).toHaveAttribute("aria-pressed", "false");
-    await expect(page.getByRole("textbox", { name: techCopy.profile.history.skin })).toHaveValue("Allergic to latex");
+    await expect(skinOf(page)).toHaveValue("Allergic to latex");
+    await toTheMatch(page);
+    await expect(widthOf(page)).toHaveValue("");
     await next(page).click();
 
     await expect.poll(() => writesTo(fake, "profile").length).toBe(1);
@@ -205,10 +233,10 @@ test.describe("the client’s hair profile", () => {
   // The phone opens a step on the card it kept, which may have been read before the client answered.
   test("fills in what is still blank from answers read once the step was begun", async ({ page }) => {
     const fake = await atTheProfile(page);
-    await page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in }).fill("8");
-    const stage = page.getByRole("radio", { name: techCopy.profile.stages.V, exact: true });
+    await skinOf(page).fill("Dry at the crown");
+    const stage = stageOf(page, "V");
     await expect(stage).not.toBeChecked();
-    await expect.poll(() => deviceRecordOnPhone(page, "profile_draft")).toContain('"base_width_in":"8"');
+    await expect.poll(() => deviceRecordOnPhone(page, "profile_draft")).toContain("Dry at the crown");
 
     // Read as the step stands open.
     fake.profile = { ...ANSWERS, fit: { ...ANSWERS.fit, norwood_stage: null } };
@@ -223,17 +251,18 @@ test.describe("the client’s hair profile", () => {
     fake.profile = { ...ANSWERS, id: "d0000000-0000-4000-8000-000000000003" };
     await page.reload();
     await expect(stage).toBeChecked();
-    await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in })).toHaveValue("8");
-    for (let pages = 0; pages < 3; pages += 1) await next(page).click();
+    await expect(skinOf(page)).toHaveValue("Dry at the crown");
+    await toTheMatch(page);
+    await next(page).click();
     await expect.poll(() => writesTo(fake, "profile").length).toBe(1);
     expect(writesTo(fake, "profile")[0]?.body).toMatchObject({
-      fit: { norwood_stage: "V", base_width_in: 8 },
-      history: ANSWERS.history,
+      fit: { norwood_stage: "V" },
+      history: { remedies: ANSWERS.history?.remedies, skin_and_allergies: "Dry at the crown" },
       based_on: fake.profile.id,
     });
   });
 
-  test("puts the profile’s hair system, colour, adhesive and scalp on the card’s hair profile", async ({ page }) => {
+  test("puts the profile’s hair patch, colour, adhesive and scalp on the card’s hair profile", async ({ page }) => {
     const fake = await fakeTech(page);
     fake.profile = ROHITS_PROFILE;
     await page.goto(`/jobs/${JOB_ID}`);

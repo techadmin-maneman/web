@@ -251,12 +251,14 @@ function Counting({
   );
   const [adding, setAdding] = useState(false);
 
+  const listed = shown.flatMap((code) => offered.find((each) => each.code === code) ?? []);
   const others = offered.filter((each) => !shown.includes(each.code));
   const used = usedOf(shown, counts);
   const why = useWhyShort(job, used);
 
   return (
     <StepFrame
+      job={job}
       title={copy.titles.consumables}
       ready={!why.waiting}
       unfinished={copy.consumables.pickWhy}
@@ -267,20 +269,16 @@ function Counting({
       }}
     >
       <ul className={shared.list}>
-        {shown.flatMap((code) => {
-          const consumable = offered.find((each) => each.code === code);
-          if (consumable === undefined) return [];
-          return [
-            <Stepper
-              key={code}
-              consumable={consumable}
-              count={counts.get(code) ?? 0}
-              onChange={(count) => {
-                setCounts(new Map(counts).set(code, count));
-              }}
-            />,
-          ];
-        })}
+        {listed.map((consumable) => (
+          <Stepper
+            key={consumable.code}
+            consumable={consumable}
+            count={counts.get(consumable.code) ?? 0}
+            onChange={(count) => {
+              setCounts(new Map(counts).set(consumable.code, count));
+            }}
+          />
+        ))}
       </ul>
       {offered.length === 0 && <p className={shared.note}>{copy.consumables.nothingOffered}</p>}
       {others.length > 0 && (

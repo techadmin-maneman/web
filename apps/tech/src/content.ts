@@ -249,6 +249,11 @@ export const storage = localised({
   camera: "Phone storage full. Free up space to keep taking photos.",
 } as const);
 
+/** When the phone's own store stops answering, which loading the app again mends. */
+export const unsaved = localised({
+  line: "This phone has stopped saving your work. Reload the app to go on.",
+} as const);
+
 /** A new version of the app, waiting to be taken (packages/web-kit/sw-update.ts). */
 export const update = localised({
   // Neither file draws a new version.
@@ -1227,16 +1232,15 @@ export const profile = localised({
   chooseStage: "Choose the stage to continue",
   /** Next, held back by a figure outside its range: which one. */
   checkFigure: (figure: string) => `${figure.replace(/ \(.*\)$/, "")} is out of range`,
-  // The fit spec's second page: what the hair system is matched to.
-  match: { title: "Colour and style" },
-  /** Each page's head, as the prototype draws them, the measure's with where the profile came from at its end. */
-  measureHead: "Measure",
-  matchHead: "Match",
+  /** The second page, after what the client is asked. */
+  match: { title: "Measure and match" },
+  /** The first page's head: a new client is asked; answers already held are checked with them. */
+  askHead: "Ask the client",
+  checkHead: "Check with the client",
   newClient: "New client",
   fromConsultation: (date: string) => `From consultation, ${date}`,
   fromClient: "From the client",
   history: {
-    title: "History",
     remedies: "Remedies tried",
     year: "The transplant’s year",
     skin: "Skin conditions and allergies",
