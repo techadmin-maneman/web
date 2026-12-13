@@ -69,10 +69,12 @@ describe("a message from it", () => {
     ];
     await merge();
     const ops = appFor("local", fakeDependencies(), {}, "ops");
-    for (const { id = "" } of chats) {
+    for (const [at, { id = "" }] of chats.entries()) {
       const answer = await request(ops, `/api/conversations/${id}`);
       expect(answer.status, id).toBe(200);
-      expect(JSON.stringify(await answer.json()), id).toContain(KEPT);
+      expect(await answer.json(), id).toMatchObject({
+        conversation: { person: { id: KEPT }, mobile: at === 0 ? FIRST : SECOND, second_number: at === 1 },
+      });
     }
   });
 });

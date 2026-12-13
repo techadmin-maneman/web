@@ -47,6 +47,20 @@ beforeEach(async () => {
   await twoRecords();
 });
 
+/** The database, whose first batch fails. */
+function failingOnce(): D1Database {
+  let batches = 0;
+  return new Proxy(env.DB, {
+    get(target, property) {
+      if (property === "batch")
+        return (statements: D1PreparedStatement[]) =>
+          (batches += 1) === 1 ? Promise.reject(new Error("D1 is down")) : target.batch(statements);
+      const value: unknown = Reflect.get(target, property);
+      return typeof value === "function" ? (value.bind(target) as unknown) : value;
+    },
+  });
+}
+
 describe("a payment for an order made for it", () => {
   it("is the client's, as Razorpay tells of it after the merge", async () => {
     await merge();
@@ -186,17 +200,7 @@ describe("what reaches it late", () => {
     await aLead(MERGED);
     await aLead(merged);
     const logs = captureLogs();
-    let batches = 0;
-    const db = new Proxy(env.DB, {
-      get(target, property) {
-        if (property === "batch")
-          return (statements: D1PreparedStatement[]) =>
-            (batches += 1) === 1 ? Promise.reject(new Error("D1 is down")) : target.batch(statements);
-        const value: unknown = Reflect.get(target, property);
-        return typeof value === "function" ? (value.bind(target) as unknown) : value;
-      },
-    });
-    expect(await pass(later(2), db)).toBe(1);
+    expect(await pass(later(2), failingOnce())).toBe(1);
     expect(logs.lines().filter((line) => line.event === "late_rows_failed")).toHaveLength(1);
   });
 });
@@ -266,11 +270,8 @@ describe("the client erased", () => {
     expect((await aPerson({ mobile_e164: SECOND, name: "Kabir" })).id).toBeDefined();
   });
 
-  it("takes with them what reached the record let go since the last pass", async () => {
-    await merge();
-    await aLead(MERGED);
-    await anAddress(MERGED);
-    const erased = await eraseAndQueue({ ...env, CRM_QUEUE: fakeQueue() }, KEPT, {
+  const erase = (db = env.DB) =>
+    eraseAndQueue({ ...env, DB: db, CRM_QUEUE: fakeQueue() }, KEPT, {
       audit: {
         surface: "ops",
         actor: { kind: "staff", id: "asha@maneman.test" },
@@ -283,9 +284,50 @@ describe("the client erased", () => {
       now: later(1),
       log: createLogger(),
     });
-    expect(erased).not.toBeNull();
+
+  it("takes with them what reached the record let go since the last pass", async () => {
+    await merge();
+    await aLead(MERGED);
+    await anAddress(MERGED);
+    expect(await erase()).not.toBeNull();
     expect(await rows("SELECT id FROM addresses")).toEqual([]);
     expect(await rows("SELECT person_id FROM leads")).toEqual([{ person_id: KEPT }]);
+  });
+
+  it("is not erased at all where that cannot be moved to them, and is as it is tried again", async () => {
+    await merge();
+    await anAddress(MERGED);
+    await expect(erase(failingOnce())).rejects.toThrow("D1 is down");
+    expect(await rows(`SELECT name FROM people WHERE id = '${KEPT}'`)).toEqual([{ name: "Arjun Mehta" }]);
+    expect(await rows("SELECT person_id FROM addresses")).toEqual([{ person_id: MERGED }]);
+    expect(await erase()).not.toBeNull();
+    expect(await rows("SELECT id FROM addresses")).toEqual([]);
+  });
+
+  describe("with a visit to come that reached the record let go", () => {
+    const post = (path: string, body: unknown) =>
+      request(appFor("local", fakeDependencies(), {}, "ops"), path, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://maneman.test" },
+        body: JSON.stringify(body),
+      });
+    beforeEach(async () => {
+      await merge();
+      await aVisit({ person_id: MERGED });
+    });
+
+    it("is refused from their page", async () => {
+      expect((await post(`/api/clients/${KEPT}/erasure`, {})).status).toBe(409);
+      expect(await rows("SELECT name FROM people WHERE erased_at IS NULL")).toEqual([{ name: "Arjun Mehta" }]);
+    });
+
+    it("is refused where they asked for it", async () => {
+      const id = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+      await writeRow("deletion_requests", { id, person_id: KEPT, state: "requested", created_at: AT }, {});
+      const decision = { decision: "delete", reason: null };
+      expect((await post(`/api/deletion-requests/${id}/decision`, decision)).status).toBe(409);
+      expect(await rows("SELECT name FROM people WHERE erased_at IS NULL")).toEqual([{ name: "Arjun Mehta" }]);
+    });
   });
 
   it("is not stood in the way of by a record that can be erased no second time", async () => {

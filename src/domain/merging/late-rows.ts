@@ -35,10 +35,13 @@ export async function moveLateRows(env: FilesEnv, now: Date, log: Logger): Promi
   return moved;
 }
 
-/** The same for the one client, whose erasure may come first and must find everything of theirs. */
-export async function moveLateRowsTo(db: D1Database, kept: string, now: Date, log: Logger): Promise<void> {
+/**
+ * The same for the one client, whose erasure may come first and must find everything of theirs, what refuses it
+ * included. A failure is thrown, so nobody is erased with some of it left behind.
+ */
+export async function moveLateRowsTo(db: D1Database, kept: string, now: Date): Promise<void> {
   const { results: pairs } = await db.prepare(`${MERGED_SINCE} AND k.id = ?2`).bind(since(now), kept).all<Pair>();
-  for (const pair of pairs) await unlessItFails(pair, log, () => moveLateRowsOf(db, pair, now));
+  for (const pair of pairs) await moveLateRowsOf(db, pair, now);
 }
 
 /** One record's part, so a failure holds up no other's: 0 where it failed, which is said. */

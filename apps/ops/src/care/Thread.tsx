@@ -31,6 +31,7 @@ import { hasName } from "@rules/lib/person-name.ts";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { CloseChat, Composer } from "./Composer.tsx";
 import { NotAClient } from "./NotAClient.tsx";
+import { SecondNumber } from "./SecondNumber.tsx";
 import { ThreadItems } from "./ThreadItems.tsx";
 import styles from "./thread.module.css";
 import { calledOf } from "../lib/called.ts";
@@ -107,6 +108,7 @@ function Head(props: {
           ) : (
             <span>{who}</span>
           )}
+          <SecondNumber chat={conversation} />
           {conversation.priority !== null && (
             <>
               {" "}
@@ -216,12 +218,16 @@ function CallInstead({ conversation }: { readonly conversation: Conversation }) 
  * the list and the column beside say what the head does. A press here keeps the mark it made in what this gives, as the
  * page hears of that press anyway.
  */
-function useMarkChanged(chat: Conversation | null, listed: Conversation, onChanged: (chat: Conversation) => void) {
+function useMarkChanged(
+  chat: Conversation | null,
+  listed: Conversation,
+  onChanged: ((chat: Conversation) => void) | undefined,
+) {
   const known = useRef(listed.not_a_client);
   useEffect(() => {
     if (chat === null || chat.not_a_client === known.current) return;
     known.current = chat.not_a_client;
-    onChanged(chat);
+    onChanged?.(chat);
     dataChanged();
   }, [chat, onChanged]);
   return known;
@@ -233,8 +239,8 @@ export function Thread({
   onBack,
 }: {
   conversation: Conversation;
-  /** The chat as Care's reply, note or other action left it: the list is read again. */
-  onChanged: (conversation: Conversation) => void;
+  /** The chat as Care's reply, note or other action left it, for the list beside it. */
+  onChanged?: (conversation: Conversation) => void;
   /** Where the chat stands in the list's place, on a phone: the way back to it. */
   onBack?: (() => void) | undefined;
 }) {
@@ -259,7 +265,7 @@ export function Thread({
     say(words);
     // Read again at once, so a read begun before the change cannot put the chat back as it was.
     refresh();
-    onChanged(next.conversation);
+    onChanged?.(next.conversation);
   };
   const head = (
     <ActingHead

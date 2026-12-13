@@ -9,7 +9,7 @@ import { paidToDateSql } from "../clients/client-list.ts";
 import { auditStatement, opsEntry, type Written } from "../platform/audit.ts";
 import { joinedProfile } from "./joined-profile.ts";
 import { attributionStatements } from "./merge-attribution.ts";
-import { addressAfter, addressHeld, visitsInTwoCities, type AddressHeld } from "../clients/merged-address.ts";
+import { addressAfter, addressHeld, oneAddressRefusal, type AddressHeld } from "../clients/merged-address.ts";
 import { outsideStatements } from "../clients/merged-outside.ts";
 import type { Pair } from "../clients/merged-people.ts";
 import type { SavedAddress } from "../clients/profile.ts";
@@ -127,24 +127,25 @@ export const isMerged = async (db: D1Database, { kept, merged }: Pair): Promise<
   (await db.prepare("SELECT 1 FROM people WHERE id = ?1 AND merged_into = ?2").bind(merged, kept).first()) !== null;
 
 /**
- * Merges the one into the other, audited: "gone" where either no longer stands, erased or merged meanwhile, and
- * "visit_booked" where both have visits to come in different cities. Pressed again once done, it only works out again
- * how they found us, which follows the batch.
+ * Merges the one into the other, audited: "gone" where either no longer stands, erased or merged meanwhile, and why
+ * where one address cannot do for the visits to come. Pressed again once done, it only works out again how they found
+ * us, which follows the batch.
  */
 export async function mergeClients(
   db: D1Database,
   merging: Pair & Written,
-): Promise<"merged" | "gone" | "visit_booked"> {
+): Promise<"merged" | "gone" | "visit_booked" | "address_required"> {
   const { kept, merged, now } = merging;
   if (await isMerged(db, merging)) {
     await refreshAttribution(db, kept, now);
     return "merged";
   }
-  if (await visitsInTwoCities(db, merging)) return "visit_booked";
+  const refusal = await oneAddressRefusal(db, merging, now);
+  if (refusal !== null) return refusal;
   const entry = opsEntry(merging, "client.merge", { kind: "person", id: kept }, { merged });
   const statements = [
     ...mergeStatements(db, merging, now),
-    ...(await joinedProfile(db, merging, now)),
+    ...(await joinedProfile(db, merging)),
     ...attributionStatements(db, merging, now.toISOString()),
     ...(await outsideStatements(db, merging, now)),
     auditStatement(db, entry, now),

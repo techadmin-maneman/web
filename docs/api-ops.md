@@ -33074,7 +33074,7 @@ Request body:
 }
 ```
 
-**409**: visit_booked: both have visits to come, and in different cities, where one address must do
+**409**: visit_booked: both have visits to come, and in different cities, where one address must do; address_required: a visit to come of one's would go to the other's address, in another city, having none of its own
 
 ```json
 {
@@ -33091,7 +33091,8 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
-                "visit_booked"
+                "visit_booked",
+                "address_required"
               ]
             }
           },
@@ -55005,6 +55006,10 @@ Request body:
     "mobile": {
       "type": "string"
     },
+    "second_number": {
+      "type": "boolean",
+      "description": "Whether the number is one of the client's beside the one they sign in with, each with its own chat."
+    },
     "state": {
       "type": "string",
       "enum": [
@@ -55157,6 +55162,7 @@ Request body:
     "id",
     "person",
     "mobile",
+    "second_number",
     "state",
     "care_person",
     "care_name",

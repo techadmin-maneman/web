@@ -37,6 +37,10 @@ const ConversationSchema = z
       description: "The client whose number it is; null for a number we do not know.",
     }),
     mobile: z.string(),
+    second_number: z.boolean().openapi({
+      description:
+        "Whether the number is one of the client's beside the one they sign in with, each with its own chat.",
+    }),
     state: z.enum(["open", "waiting", "closed"]),
     care_person: z.union([z.string(), z.null()]).openapi({
       description: "The client's Care person, by e-mail; null for a number we do not know, or a client not given one.",

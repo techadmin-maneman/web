@@ -204,16 +204,19 @@ function useHeadTold() {
   return { sub, over, heading, record, recordHead, told: { setSub, setOver, setHeading, setRecord, setRecordHead } };
 }
 
-/** A word as long as a small phone's title line, which would break partway at its full size. */
-const LONG_WORD = /\S{13}/;
+/** A title's size on a small phone, so its longest word stands on one line; words in a name's place are small too. */
+function smallTitleOf(record: string): "small" | "smaller" | undefined {
+  const longest = Math.max(...record.split(/\s+/).map((word) => word.length));
+  if (longest > 14) return "smaller";
+  return longest > 12 || markOf(record) === "" ? "small" : undefined;
+}
 
 /** A record's initials before its name, its badges beside it and its facts beneath, where its page gives them. */
 function recordParts(record: string | undefined, head: RecordHead | undefined) {
   if (record === undefined || head === undefined) return {};
-  const mark = markOf(record);
   return {
-    mark: <Initials name={mark} />,
-    smallTitle: mark === "" || LONG_WORD.test(record),
+    mark: <Initials name={markOf(record)} />,
+    smallTitle: smallTitleOf(record),
     beside: head.badges.map((badge) => (
       <Badge key={badge.words} tone={badge.tone}>
         {badge.words}

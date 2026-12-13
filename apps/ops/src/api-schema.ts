@@ -24223,7 +24223,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description visit_booked: both have visits to come, and in different cities, where one address must do */
+                /** @description visit_booked: both have visits to come, and in different cities, where one address must do; address_required: a visit to come of one's would go to the other's address, in another city, having none of its own */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -24232,7 +24232,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "visit_booked";
+                                code: "visit_booked" | "address_required";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -34991,6 +34991,8 @@ export interface components {
                 name: string;
             } | null;
             mobile: string;
+            /** @description Whether the number is one of the client's beside the one they sign in with, each with its own chat. */
+            second_number: boolean;
             /** @enum {string} */
             state: "open" | "waiting" | "closed";
             /** @description The client's Care person, by e-mail; null for a number we do not know, or a client not given one. */

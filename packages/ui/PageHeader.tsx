@@ -33,8 +33,8 @@ export function PageHeader({
   readonly title: ReactNode;
   /** The heading, which takes the keyboard as another page opens. */
   readonly titleRef?: Ref<HTMLHeadingElement>;
-  /** Words in a name's place, or a name with a long word, as small on a phone as a number there is. */
-  readonly smallTitle?: boolean | undefined;
+  /** On a phone, as small as a number there is, for words in a name's place or a long word; smaller for the longest. */
+  readonly smallTitle?: "small" | "smaller" | undefined;
   /** Before the title, as a client's initials. */
   readonly mark?: ReactNode;
   /** Beside the title, before its figures: a record's badges. */
@@ -64,7 +64,7 @@ export function PageHeader({
             <h1
               className={typeLook(
                 "title-1",
-                classes(styles.title, isNumber(title) && styles.number, smallTitle && styles.small),
+                classes(styles.title, isNumber(title) && styles.number, smallTitle && styles[smallTitle]),
               )}
               ref={titleRef}
               tabIndex={-1}

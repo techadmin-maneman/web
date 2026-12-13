@@ -306,7 +306,7 @@ export async function eraseAndQueue(
 ): Promise<ErasureSummary | null> {
   const { audit, now, log } = options;
   // What reached a record merged into theirs since the last hourly pass is theirs, and goes with them.
-  await moveLateRowsTo(env.DB, personId, now, log);
+  await moveLateRowsTo(env.DB, personId, now);
   // Read before the batch, which lets go of the bookings they belong to.
   const linkIds = await openLinkIds(env.DB, personId, now);
   const summary = await erasePerson({

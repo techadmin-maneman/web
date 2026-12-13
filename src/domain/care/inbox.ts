@@ -81,6 +81,8 @@ export interface ConversationRow {
   readonly id: string;
   readonly person: { readonly id: string; readonly name: string } | null;
   readonly mobile: string;
+  /** Whether it is on a number of the client's beside the one they sign in with, which has a chat of its own. */
+  readonly second_number: boolean;
   readonly state: "open" | "waiting" | "closed";
   /** The client's Care person, by e-mail; null for a number we don't know, or a client not given one. */
   readonly care_person: string | null;
@@ -113,6 +115,7 @@ export interface ChatRow extends PriorityRow {
   readonly person_id: string | null;
   readonly name: string | null;
   readonly mobile_e164: string;
+  readonly on_second: number;
   readonly state: ConversationRow["state"];
   readonly care_person: string | null;
   readonly care_name: string | null;
@@ -139,6 +142,7 @@ export const CHAT_COLUMNS = `c.id, c.person_id, p.name, c.mobile_e164, c.state, 
   (SELECT n.name FROM care_names n WHERE n.email = o.email) AS care_name,
   ${onlyWroteSql("p")} AS only_wrote, ${notAClientSql("p")} AS marked, t.id AS technician_id,
   t.name AS technician_name, c.last_message_at, ${neverWrittenIn("c")} AS never_wrote,
+  EXISTS (SELECT 1 FROM second_numbers s WHERE s.mobile_e164 = c.mobile_e164) AS on_second,
   iif(${waitsOnUs("c")}, c.last_inbound_at, NULL) AS waiting_since`;
 export const CHATS = `conversations c LEFT JOIN people p ON p.id = c.person_id
   LEFT JOIN care_owners o ON o.person_id = c.person_id
@@ -166,6 +170,7 @@ export function rowOf(row: ChatRow, { today, hours, cover }: InboxContext): Conv
     id: row.id,
     person: row.person_id === null ? null : { id: row.person_id, name: row.name ?? "" },
     mobile: row.mobile_e164,
+    second_number: row.on_second === 1,
     state: row.state,
     care_person: row.care_person,
     care_name: row.care_name,

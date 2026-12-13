@@ -24,19 +24,23 @@ before it beside it, which crowded out the value that counts.
    consents, chats, hair profile, notes, tasks. The last word given on either record stands, so a STOP from either number
    stops both. Records written once may change in this alone, which their triggers hold them to.
 4. **What a client has one of, they still have one of.**
-   - **Address:** the kept record's, unless only the other has a visit to come or a time held, when it is the other's. Where
-     both have, in different cities, the merge is refused until one is cancelled. The preview shows the address.
-   - **Hair patch worn:** the last fitted; the one before it was replaced the day that was.
+   - **Address:** the kept record's, unless the other's is more needed: for a visit to come, which counts before a time held
+     and not yet paid for. The merge is refused while both have visits to come in different cities, or while a visit would go
+     to the other's address, in another city, for want of one of its own. The preview shows the address.
+   - **Hair patch worn:** the last fitted; the one before it was replaced the day that was fitted.
    - **Hair profile:** what was measured, its blanks filled from the other record. The client's own answers on one never stand
-     in for a measurement on the other.
-   - **Try-on look kept:** the later. **Invite card:** a merged record's is drawn no more.
+     in for a measurement on the other. Remedies tried, and skin and allergies, are kept as both tell them: neither was told
+     with the other in view, and the technician must see an allergy told to either.
+   - **Try-on look kept:** the kept record's own, the other's where it has none. **Invite card:** the kept record's own, and
+     none where the last word on cards given on either record is no. A merged record's is drawn no more.
 5. **The record let go keeps its row, empty,** with `people.merged_into` naming the client, and `erased_at`, so whatever
    passes an erased record by passes it by too. An old link, one signed for it, an order open at Razorpay or an invite
    already shared finds the client through it. Merged again, it goes on with them. What only it did stays with it and is read
    with the client's own: its changes of number, its sessions and codes. `src/domain/merging/merge-records.ts` lists every
    table, moved or not.
 6. **What reaches it late follows within the hour:** a request that had read whose it was a moment before the merge may write
-   to it after. An hourly job moves that, for a day, and an erasure moves it first, so it is erased with the rest.
+   to it after. An hourly job moves that, for a day. An erasure moves it first, so it is weighed and erased with the rest,
+   and erases nobody where it cannot.
 7. **Invoices already issued do not change.** Where both had a customer in Books, the one let go keeps its invoices there, and
    a payment recorded under it is invoiced to it (`payments.books_customer_id`). Where only one had a customer, or a lead in
    the CRM, it is the client's. A second CRM lead is blanked, and noted there as merged.

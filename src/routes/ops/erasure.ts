@@ -19,6 +19,7 @@ import {
   type ErasureSummary,
 } from "../../domain/privacy/erasure.ts";
 import { giveBack, RefundNotDone } from "../../domain/booking/give-back.ts";
+import { moveLateRowsTo } from "../../domain/merging/late-rows.ts";
 import { auditStatement } from "../../domain/platform/audit.ts";
 import { cancelVisit, type OpsCancel } from "../../domain/visits/visit-cancel.ts";
 import { changeableVisitFor, changeTerms, opsCancelTerms, termsInForce } from "../../domain/visits/visit-changes.ts";
@@ -232,6 +233,7 @@ export function registerOpsErasure(app: App): void {
     if (!erasable) return refuse(c, "not_found");
 
     const now = c.var.deps.now();
+    await moveLateRowsTo(c.env.DB, id, now);
     const blockers = await erasureBlockers(c.env.DB, id, now);
     const refusal = erasureRefusal(blockers);
     if (refusal !== null && !override) return c.json(erasureRefused(refusal, blockers, requestId), 409);

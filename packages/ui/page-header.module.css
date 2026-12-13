@@ -70,6 +70,10 @@
       font-size: var(--fs-20);
     }
 
+    .title.smaller {
+      font-size: var(--fs-18);
+    }
+
     /* Beneath a line of its own, it starts under that line, which is level with them. */
     .over + .title {
       min-height: 0;

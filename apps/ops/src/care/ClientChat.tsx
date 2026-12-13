@@ -5,6 +5,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Stack } from "@maneman/ui/Layout";
 import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { hasNumber } from "@rules/lib/has-number.ts";
 import { useCallback, useState, type ReactNode } from "react";
@@ -42,37 +43,34 @@ function useChats({ clientId, numbers }: Theirs, read = true) {
   return useLoad(load);
 }
 
-function Chat({ none, ...theirs }: Theirs & { readonly none: ReactNode }) {
-  const [loaded, retry] = useChats(theirs);
-  const [chosen, setChosen] = useState<string | null>(null);
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const chats = loaded.value;
-  const shown = chats.find((chat) => chat.id === chosen) ?? chats[0];
-  if (shown === undefined) return <EmptyState look="next" line={copy.clientChat.none} action={none} />;
-  const thread = (
-    <Thread
-      key={shown.id}
-      conversation={shown}
-      onChanged={() => {
-        // The chat being read stays the one shown, whichever was written in last when they are read again.
-        setChosen(shown.id);
-        retry();
-      }}
-    />
-  );
+/** Their chats, one for each number: the last written in first shown, and then the one chosen, whatever is written since. */
+function Chats({ chats, latest }: { readonly chats: readonly Conversation[]; readonly latest: Conversation }) {
+  const [chosen, setChosen] = useState(latest.id);
+  const shown = chats.find((chat) => chat.id === chosen) ?? latest;
+  const thread = <Thread key={shown.id} conversation={shown} />;
   if (chats.length === 1) return thread;
   return (
     <Stack>
-      <Segmented
-        label={copy.clientChat.numbers}
-        options={chats.map((chat) => [chat.id, phoneWords(chat.mobile)] as const)}
-        value={shown.id}
-        onChange={setChosen}
-      />
+      <Toolbar label={copy.clientChat.numbers}>
+        <Segmented
+          label={copy.clientChat.numbers}
+          options={chats.map((chat) => [chat.id, phoneWords(chat.mobile)] as const)}
+          value={shown.id}
+          onChange={setChosen}
+        />
+      </Toolbar>
       {thread}
     </Stack>
   );
+}
+
+function Chat({ none, ...theirs }: Theirs & { readonly none: ReactNode }) {
+  const [loaded, retry] = useChats(theirs);
+  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  const [latest] = loaded.value;
+  if (latest === undefined) return <EmptyState look="next" line={copy.clientChat.none} action={none} />;
+  return <Chats chats={loaded.value} latest={latest} />;
 }
 
 /** The Messages tab: their chat, one for each number they have written from, or that there is none and how to start one. */

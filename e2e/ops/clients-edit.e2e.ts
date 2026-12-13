@@ -289,22 +289,22 @@ test.describe("a client's other record", () => {
     await expect(page.getByText(merging.done)).toHaveCount(0);
   });
 
-  test("is refused where both have visits booked in different cities, which only one address could serve", async ({
-    page,
-  }) => {
-    // A phone with its browser's bars drawn, where the drawer is longer than the screen.
-    await page.setViewportSize({ width: 390, height: 664 });
-    await both(page, { [MERGE]: fails(409, "visit_booked") });
-    const send = drawer(page).getByRole("button", { name: merging.send, exact: true });
-    await send.click();
-    const said = drawer(page).getByRole("alert");
-    await expect(said).toContainText(merging.errors.visit_booked);
-    // Said where it is in view, above the button pressed.
-    await expect(said).toBeInViewport();
-    await expect(drawer(page).getByText(merging.forGood)).toBeInViewport();
-    await expect(send).toBeEnabled();
-    await expect(page.getByText(merging.done)).toHaveCount(0);
-  });
+  // Both with visits booked in different cities; and a visit that would go to the other's address, in another city.
+  for (const code of ["visit_booked", "address_required"] as const)
+    test(`says why one address could not serve the visits booked: ${code}`, async ({ page }) => {
+      // A phone with its browser's bars drawn, where the drawer is longer than the screen.
+      await page.setViewportSize({ width: 390, height: 664 });
+      await both(page, { [MERGE]: fails(409, code) });
+      const send = drawer(page).getByRole("button", { name: merging.send, exact: true });
+      await send.click();
+      const said = drawer(page).getByRole("alert");
+      await expect(said).toContainText(merging.errors[code]);
+      // Said where it is in view, above the button pressed.
+      await expect(said).toBeInViewport();
+      await expect(drawer(page).getByText(merging.forGood)).toBeInViewport();
+      await expect(send).toBeEnabled();
+      await expect(page.getByText(merging.done)).toHaveCount(0);
+    });
 
   test("brings its own photographs, so those open are locked, to be opened with them", async ({ page }) => {
     let views = 0;

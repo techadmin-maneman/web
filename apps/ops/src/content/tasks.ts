@@ -673,7 +673,7 @@ export const needsAHand = {
     message_failed: "WhatsApp message failed",
     messages_unsent: "WhatsApp messages stuck for a day",
     crm_lead: "Lead didn’t reach the CRM",
-    crm_erasure: "CRM erasure incomplete",
+    crm_erasure: "CRM record not cleared",
     crm_contact_update: "CRM lead not updated",
     contact_sync: "Contact change failed",
     deletion_waiting: "Deletion request nearly due",

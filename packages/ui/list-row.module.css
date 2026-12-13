@@ -95,6 +95,7 @@
   }
 
   .opens:disabled {
+    opacity: var(--busy-opacity);
     cursor: default;
   }
 

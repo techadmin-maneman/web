@@ -88,7 +88,9 @@ const mergeRoute = opsRoute({
       ...json(z.object({ id: z.uuid() }).strict()),
     },
     404: errorResponse("not_found: either is nobody within the caller's cities, erased or merged into another"),
-    409: errorResponse("visit_booked: both have visits to come, and in different cities, where one address must do"),
+    409: errorResponse(
+      "visit_booked: both have visits to come, and in different cities, where one address must do; address_required: a visit to come of one's would go to the other's address, in another city, having none of its own",
+    ),
   },
 });
 
@@ -143,7 +145,7 @@ export function registerOpsClientEdit(app: App): void {
     const now = c.var.deps.now();
     const outcome = await mergeClients(db, { ...pair, actor: actorOf(c), requestId: c.var.requestId, now });
     if (outcome === "gone") return refuse(c, "not_found");
-    if (outcome === "visit_booked") return refuse(c, "visit_booked");
+    if (outcome !== "merged") return refuse(c, outcome);
     try {
       await letMergedFilesGo(c.env, pair, now);
     } catch (error) {

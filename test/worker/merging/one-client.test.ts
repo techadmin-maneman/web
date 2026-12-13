@@ -8,7 +8,8 @@ import { latestProfile, recordFromClient, versionsOf } from "../../../src/domain
 import { recordsToMerge } from "../../../src/domain/merging/merge.ts";
 import { letMergedFilesGo } from "../../../src/domain/merging/merged-files.ts";
 import { liveCard } from "../../../src/domain/referrals/referral-cards.ts";
-import { aHairProfile, aHold, anAddress, aTechnician, aVisit } from "../fixtures/index.ts";
+import { SKIN_AND_ALLERGIES_MAX } from "../../../src/policy/hair-profile.ts";
+import { aConsent, aHairProfile, aHold, anAddress, aTechnician, aVisit } from "../fixtures/index.ts";
 import { AT, writeRow, type RowOf } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { insertJob } from "../tryon-fixtures.ts";
@@ -99,20 +100,60 @@ describe("the address their visits go to", () => {
     expect(await merge()).toBe("merged");
     expect(await current()).toEqual([{ person_id: KEPT, line1: "House 12" }]);
   });
+
+  it("is the one a visit is booked at, over the one a time is held for and not yet paid", async () => {
+    await aTechnician({ id: "t1", city: "Gurgaon" });
+    const held = { person_id: KEPT, technician_id: "t1", pincode: "122018" };
+    const { id: hold = "" } = await aHold(held);
+    await aVisit({ person_id: MERGED, technician_id: "t1", service_pincode: "122002" });
+    expect(await foretold()).toBe("Tower C");
+
+    // Paid for, it is as good as booked.
+    await env.DB.prepare("UPDATE slot_holds SET confirmed_at = ?2 WHERE id = ?1").bind(hold, AT).run();
+    expect(await foretold()).toBe("House 12");
+    await env.DB.prepare("UPDATE slot_holds SET confirmed_at = NULL WHERE id = ?1").bind(hold).run();
+    await merge();
+    expect(await current()).toEqual([{ person_id: KEPT, line1: "Tower C" }]);
+  });
+
+  // Ops booked it by the pincode, say, and the record has no address yet.
+  it("is never given to a visit in another city, whichever is kept", async () => {
+    await env.DB.prepare("DELETE FROM addresses WHERE person_id = ?1").bind(MERGED).run();
+    await aVisit({ id: "theirs", person_id: MERGED, service_pincode: "110019" });
+    expect(await merge()).toBe("address_required");
+    expect(await merge(MERGED, KEPT)).toBe("address_required");
+    expect(await rows("SELECT id FROM people WHERE merged_into IS NOT NULL")).toEqual([]);
+    expect(await rows("SELECT action FROM audit_log")).toEqual([]);
+
+    await env.DB.prepare("UPDATE appointments SET service_pincode = '122002' WHERE id = 'theirs'").run();
+    expect(await merge()).toBe("merged");
+    expect(await current()).toEqual([{ person_id: KEPT, line1: "House 12" }]);
+  });
+
+  it("is not held against a visit that keeps the address it has", async () => {
+    await aVisit({ person_id: MERGED, service_pincode: "110019" });
+    expect(await merge()).toBe("merged");
+    expect(await current()).toEqual([{ person_id: KEPT, line1: "Tower C" }]);
+  });
 });
 
 describe("the patch they wear", () => {
   const aPiece = (row: RowOf<"pieces">) =>
     writeRow("pieces", { id: row.piece_code ?? "", fsm_id: row.piece_code ?? "", synced_at: AT }, row);
 
-  it("is the last fitted: the one before came off as that was recorded", async () => {
-    const fitted = "2026-08-20T07:00:00.000Z";
+  it("is the last fitted: the one before came off the day that went on", async () => {
     await aPiece({ piece_code: "MM-1", person_id: KEPT, fitted_at: "2026-05-01" });
-    await aPiece({ piece_code: "MM-2", person_id: MERGED, fitted_at: "2026-08-20", synced_at: fitted });
+    // Written again since, as its warranty is.
+    await aPiece({
+      piece_code: "MM-2",
+      person_id: MERGED,
+      fitted_at: "2026-08-20",
+      synced_at: "2026-09-15T07:00:00.000Z",
+    });
     await aPiece({ piece_code: "MM-3", person_id: MERGED, fitted_at: "2026-02-01", failed_at: AT });
     await merge();
     expect(await rows("SELECT piece_code, person_id, replaced_at FROM pieces ORDER BY piece_code")).toEqual([
-      { piece_code: "MM-1", person_id: KEPT, replaced_at: fitted },
+      { piece_code: "MM-1", person_id: KEPT, replaced_at: "2026-08-20T06:30:00.000Z" },
       { piece_code: "MM-2", person_id: KEPT, replaced_at: null },
       { piece_code: "MM-3", person_id: KEPT, replaced_at: null },
     ]);
@@ -177,11 +218,17 @@ describe("the try-on they keep", () => {
 });
 
 describe("their referral card", () => {
-  it("is the kept record's: the other's is taken down and its file deleted", async () => {
+  const files = async () => (await env.REFERRAL_CARDS.list()).objects.map((object) => object.key);
+  const letGo = (cards = env.REFERRAL_CARDS) =>
+    letMergedFilesGo({ ...env, REFERRAL_CARDS: cards }, { kept: KEPT, merged: MERGED }, NOW);
+
+  /** Each record with a card of its own, and their yes to one. */
+  beforeEach(async () => {
     for (const [code, person] of [
       ["AM1111", KEPT],
       ["AM2222", MERGED],
     ] as const) {
+      await aConsent(person, { purpose: "photos_referral_cards", created_at: "2026-09-01T06:00:00.000Z" });
       await env.REFERRAL_CARDS.put(`cards/${code}/v1.jpg`, "jpeg");
       await writeRow(
         "referral_codes",
@@ -197,15 +244,37 @@ describe("their referral card", () => {
         {},
       );
     }
+  });
+
+  it("is the kept record's: the other's is taken down and its file deleted", async () => {
     await merge();
     // Until its file is deleted, as where the bucket is down.
     expect(await liveCard(env.DB, env.REFERRAL_CARDS, "AM2222")).toBeNull();
-    await letMergedFilesGo(env, { kept: KEPT, merged: MERGED }, NOW);
-    expect((await env.REFERRAL_CARDS.list()).objects.map((object) => object.key)).toEqual(["cards/AM1111/v1.jpg"]);
+    await letGo();
+    expect(await files()).toEqual(["cards/AM1111/v1.jpg"]);
     expect(await rows("SELECT code, card_state, card_key FROM referral_codes ORDER BY code")).toEqual([
       { code: "AM1111", card_state: "personal", card_key: "cards/AM1111/v1.jpg" },
       { code: "AM2222", card_state: "house", card_key: null },
     ]);
+  });
+
+  it("is deleted on the next pass where the bucket was down on the first", async () => {
+    await merge();
+    const down = new Proxy(env.REFERRAL_CARDS, {
+      get: () => () => Promise.reject(new Error("the bucket is down")),
+    });
+    await expect(letGo(down)).rejects.toThrow();
+    expect(await files()).toEqual(["cards/AM1111/v1.jpg", "cards/AM2222/v1.jpg"]);
+    await letGo();
+    expect(await files()).toEqual(["cards/AM1111/v1.jpg"]);
+  });
+
+  it("is none where their last word, on either record, was no", async () => {
+    await aConsent(MERGED, { purpose: "photos_referral_cards", granted: 0, created_at: "2026-09-10T06:00:00.000Z" });
+    await merge();
+    await letGo();
+    expect(await files()).toEqual([]);
+    expect(await liveCard(env.DB, env.REFERRAL_CARDS, "AM1111")).toBeNull();
   });
 });
 
@@ -232,14 +301,56 @@ describe("their hair profile", () => {
     ]);
   });
 
-  it("keeps what was measured over the client's own word", async () => {
-    const history = { remedies: '["finasteride"]', skin_and_allergies: "None" };
-    await aHairProfile(MERGED, { created_at: MEASURED, norwood_stage: "III", ...history });
+  it("keeps what was measured over the client's own word, dated the day they answered", async () => {
+    await aHairProfile(MERGED, { created_at: MEASURED, norwood_stage: "III" });
     await recordFromClient(env.DB, KEPT, ANSWERS, NOW);
-    await merge();
+    await merge(KEPT, MERGED, new Date("2026-11-30T06:00:00.000Z"));
     const profile = await latestProfile(env.DB, KEPT);
     expect(profile?.fit).toMatchObject({ base_width_in: 8, norwood_stage: "III" });
-    expect(profile?.history).toMatchObject({ remedies: ["finasteride"], skin_and_allergies: "None" });
+    expect(profile?.recorded_at.slice(0, 10)).toBe(NOW.toISOString().slice(0, 10));
+    expect(profile?.measured_at).toBe(MEASURED);
+  });
+
+  it.each([
+    [["none"], null, ["minoxidil"], null],
+    [["minoxidil", "finasteride"], null, ["minoxidil", "finasteride"], null],
+    [["transplant"], 2019, ["minoxidil", "transplant"], 2019],
+  ])("says every remedy either record does: %s", async (remedies, year, said, saidYear) => {
+    await aHairProfile(MERGED, { created_at: MEASURED, remedies: JSON.stringify(remedies), transplant_year: year });
+    await recordFromClient(env.DB, KEPT, ANSWERS, NOW);
+    await merge();
+    const history = (await latestProfile(env.DB, KEPT))?.history;
+    expect(history).toMatchObject({ remedies: said, transplant_year: saidYear });
+  });
+
+  // Neither was said with the other in view, so an allergy told to one is never lost to the other.
+  it.each([
+    ["None", "Latex", "Latex"],
+    ["Latex", "none.", "Latex"],
+    ["No", "None", "None"],
+    ["latex", "Latex", "Latex"],
+    ["Eczema on the crown", "Latex", "Latex; Eczema on the crown"],
+    ["No latex allergy", "Latex", "Latex; No latex allergy"],
+    ["E".repeat(150), "Latex ".repeat(20).trim(), `${"Latex ".repeat(20).trim()}; ${"E".repeat(78)}…`],
+  ])("says what both records do of skin and allergies: %s, then %s", async (measured, theirs, said) => {
+    await aHairProfile(MERGED, { created_at: MEASURED, remedies: '["none"]', skin_and_allergies: measured });
+    await recordFromClient(env.DB, KEPT, { ...ANSWERS, skinAndAllergies: theirs }, NOW);
+    await merge();
+    const { skin_and_allergies: kept = null } = (await latestProfile(env.DB, KEPT))?.history ?? {};
+    expect(kept).toBe(said);
+    expect(kept?.length).toBeLessThanOrEqual(SKIN_AND_ALLERGIES_MAX);
+  });
+
+  it("says so of two measured as well, the rest the later's, recorded by whoever merged them", async () => {
+    await aHairProfile(KEPT, { created_at: MEASURED, colour: "2", skin_and_allergies: "Latex" });
+    await aHairProfile(MERGED, { colour: "1B", skin_and_allergies: "None" });
+    await merge();
+    const [latest] = await versionsOf(env.DB, KEPT);
+    expect(latest?.fit.colour).toBe("1B");
+    expect(latest?.history?.skin_and_allergies).toBe("Latex");
+    expect(latest?.recorded_by).toEqual({ kind: "ops", staff: "asha@maneman.test" });
+    expect(latest?.measured_at).toBe(latest?.recorded_at);
+    expect(latest?.recorded_at.slice(0, 10)).toBe(AT.slice(0, 10));
   });
 
   it("is the later of two measured, whole, and none is written where one record alone has any", async () => {

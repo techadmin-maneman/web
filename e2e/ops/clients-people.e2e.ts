@@ -6,7 +6,7 @@
 import type { Page } from "@playwright/test";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
-import { CLIENT, fails, json, NEW_RECORD, RECORD, type OpsReply } from "./fixtures.ts";
+import { CLIENT, fails, json, NEW_RECORD, RECORD, type Answers, type OpsReply } from "./fixtures.ts";
 import { NAME, openClient, READ_RECORD } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
@@ -31,6 +31,7 @@ const CHAT: Chat = {
   last_message_at: "2027-09-21T05:12:00.000Z",
   priority: null,
   never_wrote: false,
+  second_number: false,
   not_a_client: null,
   last_line: "Can I move my visit?",
   last_message: null,
@@ -72,18 +73,31 @@ test("names the client's Care person in the head, and reads no chats for someone
   await expect(page.getByText(words.head.care("Priya"))).toBeVisible();
 });
 
+test("draws a name with a long word smaller on a phone, for the word to stand on one line", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const [name, size] of [
+    ["Rohit Malhotra", "24px"],
+    ["Ramakrishnaiah Iyer", "20px"],
+    ["Subramaniamaiah Iyer", "18px"],
+  ] as const) {
+    await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json({ ...RECORD, name }) });
+    await expect(page.getByRole("heading", { level: 1, name })).toHaveCSS("font-size", size);
+  }
+});
+
 test.describe("a client who writes from two numbers", () => {
   const SECOND = "+919810005521";
   const THEIRS: Chat = {
     ...CHAT,
     id: "8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d8f",
     mobile: SECOND,
+    second_number: true,
     care_name: "Asha",
     last_message_at: "2027-09-22T05:12:00.000Z",
     last_line: "It’s me, from my other phone",
   };
   /** The client's page at their chats, each found by its own number alone, as the inbox's search finds them. */
-  const chatsOf = (page: Page, held: readonly Chat[]) =>
+  const chatsOf = (page: Page, held: readonly Chat[], over: Answers = {}) =>
     openClient(page, `/clients/${CLIENT.id}/messages`, {
       [READ_RECORD]: json({ ...RECORD, second_numbers: [SECOND] }),
       "GET /api/conversations": (route) => {
@@ -94,7 +108,44 @@ test.describe("a client who writes from two numbers", () => {
         const chat = held.find((each) => route.request().url().includes(each.id)) ?? CHAT;
         return json(threadOf(chat, [wrote(chat.last_message_at, chat.last_line ?? "")]))(route);
       },
+      ...over,
     });
+
+  // Their chats are read again after a reply, as after any write: the last written in may by then be the other.
+  test("keeps the chat shown as a reply is sent in it, its toast with it, whichever is the last written in", async ({
+    page,
+  }) => {
+    const held = [CHAT, THEIRS];
+    let reads = 0;
+    const { promise: waits, resolve: answerRead } = Promise.withResolvers<undefined>();
+    await chatsOf(page, held, {
+      "GET /api/conversations": async (route) => {
+        const asked = new URL(route.request().url()).searchParams.get("search") ?? "";
+        if (held[0] !== CHAT) {
+          reads += 1;
+          await waits;
+        }
+        await json(chats(held.filter((chat) => chat.mobile.endsWith(asked))))(route);
+      },
+      "POST /api/conversations/{id}/replies": async (route) => {
+        held[0] = { ...CHAT, last_message_at: "2027-09-23T05:12:00.000Z" };
+        await json(threadOf(THEIRS, [wrote(THEIRS.last_message_at, THEIRS.last_line ?? "")]))(route);
+      },
+    });
+    const reply = page.getByRole("textbox", { name: care.compose.label });
+    await reply.fill("Four is free.");
+    await page.getByRole("button", { name: care.compose.send, exact: true }).click();
+    await expect.poll(() => reads).toBeGreaterThan(0);
+    // While they are read again, and once they are.
+    for (const read of [false, true]) {
+      if (read) answerRead(undefined);
+      const numbers = page.getByRole("radiogroup", { name: care.clientChat.numbers });
+      if (read) await expect(numbers.getByRole("radio").first()).toHaveText(phoneWords(CHAT.mobile));
+      await expect(numbers.getByRole("radio", { name: phoneWords(SECOND) })).toBeChecked();
+      await expect(page.getByText("It’s me, from my other phone")).toBeVisible();
+      await expect(page.getByText(care.compose.sent)).toBeVisible();
+    }
+  });
 
   test("has each chat a press away, the last written in first", async ({ page }) => {
     await chatsOf(page, [CHAT, THEIRS]);

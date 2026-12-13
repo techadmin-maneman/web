@@ -10005,6 +10005,10 @@
           "mobile": {
             "type": "string"
           },
+          "second_number": {
+            "type": "boolean",
+            "description": "Whether the number is one of the client's beside the one they sign in with, each with its own chat."
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -10157,6 +10161,7 @@
           "id",
           "person",
           "mobile",
+          "second_number",
           "state",
           "care_person",
           "care_name",
@@ -69801,7 +69806,7 @@
             }
           },
           "409": {
-            "description": "visit_booked: both have visits to come, and in different cities, where one address must do",
+            "description": "visit_booked: both have visits to come, and in different cities, where one address must do; address_required: a visit to come of one's would go to the other's address, in another city, having none of its own",
             "content": {
               "application/json": {
                 "schema": {
@@ -69818,7 +69823,8 @@
                             "code": {
                               "type": "string",
                               "enum": [
-                                "visit_booked"
+                                "visit_booked",
+                                "address_required"
                               ]
                             }
                           },
