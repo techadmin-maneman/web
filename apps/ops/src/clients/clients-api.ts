@@ -93,7 +93,8 @@ export const clientsApi = {
   addressSuggestions: (id: string, q: string, session: string, pincode: string) =>
     client.post("/api/clients/{id}/address/suggestions", {
       path: { id },
-      body: /^d{6}$/.test(pincode) ? { q, session, pincode } : { q, session },
+      body: /^\d{6}$/.test(pincode) ? { q, session, pincode } : { q, session },
+      looks: true,
     }),
   /** The address a client gave on the phone, saved as theirs, marked as given to ops (ADR 0092). */
   saveGivenAddress: (id: string, address: AddressGiven) =>
@@ -104,7 +105,7 @@ export const clientsApi = {
   /** Which photographs exist, by visit. No image comes with it, and nothing is audited. */
   clientPhotos: (id: string) => client.get("/api/clients/{id}/photos", { path: { id } }),
   /** Opening them: one audit entry, written before any image is served, and who opened them before (ADR 0031). */
-  openPhotos: (id: string) => client.post("/api/clients/{id}/photos/view", { path: { id } }),
+  openPhotos: (id: string) => client.post("/api/clients/{id}/photos/view", { path: { id }, looks: true }),
   /** One photograph's bytes, within the opening already logged. */
   clientPhoto: (id: string, photoId: string) =>
     client.request<Blob>("GET", `/api/clients/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}`, {

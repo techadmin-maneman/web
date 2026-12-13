@@ -116,9 +116,13 @@ const useChanges = () => useSyncExternalStore(hearChanges, () => changes);
  * its identity from one render to the next (a module's function, or one held in useCallback), or it would be fetched
  * on every render. A load that throws fails as one the API never answered. `key` names what a read made anew for each
  * opening asks, everything it depends on in it, so a page opened again finds its last answer
- * (docs/decisions/0350-the-consoles-speed.md).
+ * (docs/decisions/0350-the-consoles-speed.md). The third returned takes the page as a write answered with it: shown at
+ * once, over any read sent before, until the page is read again.
  */
-export function useLoad<T>(load: () => Promise<Answered<T>>, key?: string): readonly [Loaded<T>, () => void] {
+export function useLoad<T>(
+  load: () => Promise<Answered<T>>,
+  key?: string,
+): readonly [Loaded<T>, () => void, (value: T) => void] {
   const last = keptOf(load, key) as Answered<T> | undefined;
   // Each answer is kept under the read and key it was asked for, never under a later key while that one's is out.
   const read = useMemo(
@@ -129,13 +133,20 @@ export function useLoad<T>(load: () => Promise<Answered<T>>, key?: string): read
       }),
     [load, key],
   );
-  const [settled, retry] = useAsync(
+  const [settled, retry, settleOn] = useAsync(
     read,
     useChanges(),
     last === undefined ? undefined : { state: "done", value: last },
   );
   const loaded = useMemo(() => loadedOf(settled), [settled]);
-  return [loaded, retry] as const;
+  const answered = useCallback(
+    (value: T) => {
+      keep(load, key, { ok: true, body: value });
+      settleOn({ ok: true, body: value });
+    },
+    [load, key, settleOn],
+  );
+  return [loaded, retry, answered] as const;
 }
 
 interface LiveLoad<T> {

@@ -56,15 +56,18 @@ function lateTermsDiffer(terms: CancelTerms): boolean {
 
 function CancelForm({
   terms,
+  reason,
+  onReason,
   onCancelled,
   onTermsChanged,
 }: {
   terms: CancelTerms;
+  reason: string;
+  onReason: (reason: string) => void;
   onCancelled: (gives: string) => void;
   onTermsChanged: () => void;
 }) {
   const [onClientTerms, setOnClientTerms] = useState(false);
-  const [reason, setReason] = useState("");
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const offerLateTerms = lateTermsDiffer(terms);
@@ -110,7 +113,7 @@ function CancelForm({
             value={reason}
             disabled={busy}
             onChange={(event) => {
-              setReason(event.target.value);
+              onReason(event.target.value);
             }}
           />
         )}
@@ -167,7 +170,8 @@ function useTerms(visitId: string): readonly [Terms, () => void] {
 function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: string) => void }) {
   const [terms, readAgain] = useTerms(visitId);
   const [changed, setChanged] = useState(false);
-
+  // Kept here, as the form goes while changed terms are read again.
+  const [reason, setReason] = useState("");
   if (terms.state === "loading") return <p className={styles.note}>{copy.loading}</p>;
   if (terms.state === "failed") {
     const unreadable = unreadableOf(terms.code);
@@ -189,6 +193,8 @@ function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: 
       {changed && <Refusal className={styles.error} said={copy.termsChanged} />}
       <CancelForm
         terms={terms.value}
+        reason={reason}
+        onReason={setReason}
         onCancelled={onCancelled}
         onTermsChanged={() => {
           setChanged(true);

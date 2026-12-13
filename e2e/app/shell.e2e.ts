@@ -34,9 +34,11 @@ function contrast(one: Rgb, other: Rgb): number {
 const style = (locator: Locator, property: string) =>
   locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
 
+/** Home itself: while its code loads, a frame with the same head and tabs stands in, and is replaced by Home's own. */
 async function home(page: Page): Promise<void> {
   await logIn(page, fittedClient().mobile);
   await expect(page.getByRole("link", { name: appCopy.titles.profile })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
 }
 
 test("opens on the mobile number, as the design draws it", async ({ page }) => {

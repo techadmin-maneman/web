@@ -367,6 +367,19 @@ describe("crm-sync: the CRM down", () => {
     expect(await openAlertKeys()).toEqual([]);
   });
 
+  it("is up again once it answers an erasure, though it has no record yet", async () => {
+    const leads = await Promise.all([1, 2, 3, 4, 5].map((n) => phaseOneLead(`+91981000010${String(n)}`, "Gurgaon")));
+    const down = fakeDependencies({ crm: stubCrmThatFails("Zoho 503 unavailable") });
+    for (const leadId of leads) await syncLead(env.DB, down, log, leadId);
+    const past = new Date(Date.now() + 16 * 60_000);
+    const personId = (await eraseByMobile("+919810000101", past))?.personId ?? "";
+
+    await eraseInCrm(env.DB, fakeDependencies({ crm: recordingCrm(), now: () => past }), log, personId);
+
+    expect(await breaker()).toMatchObject({ failures: 0, reopens_at: null });
+    expect(await openAlertKeys()).toEqual([]);
+  });
+
   it("is not held off by the CRM refusing records", async () => {
     const leads = await Promise.all([1, 2, 3, 4, 5].map((n) => phaseOneLead(`+91981000020${String(n)}`, "Delhi")));
     const refusing = {

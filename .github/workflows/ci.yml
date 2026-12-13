@@ -4,10 +4,11 @@
 # build, the browser tests of every app and Lighthouse, the deployed code on new migrations and the local smoke.
 # Adding a label starts no run.
 #
-# No check runs twice on the same files. The static checks, the unit and
-# contract tests and the full suite each take as passed what an earlier run passed on exactly these files: in a pull
-# request, an earlier run on the same head, and on a staging deploy, the merged pull request's head when the merge has
-# its files (scripts/lib/already-checked.ts).
+# The static checks, the unit and contract tests and the full suite each take as passed what an earlier run passed on
+# exactly these files: in a pull request, an earlier run on the same head, and on a staging deploy, the merged pull
+# request's head when the merge has its files (scripts/lib/already-checked.ts). The full suite counts only from a run
+# where no check failed and the build, the browser tests and the smoke each ran. To run a failed job again and keep the
+# passes beside it: gh run rerun <run id> --failed.
 #
 # Jobs that do not need each other run side by side, so a run takes the longest
 # job's time rather than every job's. The browser tests are the longest, and
@@ -37,8 +38,8 @@ concurrency:
 
 jobs:
   # The review, held on GitHub's side (review-gate.yml): a pull request's head commit carries `claude-review` only once
-  # the logic, security and UI reviewers passed it. Every other job waits on it, so no runner is spent on an
-  # unreviewed commit. It runs, and passes, on a staging deploy too: GitHub skips every job behind a skipped one, however
+  # the logic, security and UI reviewers passed it. Every other job waits on it, so an unreviewed commit has none of the
+  # checks run on it. It runs, and passes, on a staging deploy too: GitHub skips every job behind a skipped one, however
   # far behind, and the gates below would read a deploy that checked nothing as one with nothing to check.
   review:
     permissions:
@@ -58,7 +59,8 @@ jobs:
     outputs:
       code: ${{ steps.filter.outputs.code }}
       migrations: ${{ steps.filter.outputs.migrations }}
-      # What the migrations check compares with: the pull request's base branch, or a push's head before it.
+      # The code the new migrations must not break: the pull request's base branch, or a push's head before it. A commit,
+      # not a branch's name: main can move before another part of that job, or a later try of one, reads it.
       base: ${{ steps.filter.outputs.base }}
       dependencies: ${{ steps.filter.outputs.dependencies }}
       static-passed: ${{ steps.passed.outputs.static }}
@@ -109,7 +111,7 @@ jobs:
             fi
             exit 0
           fi
-          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "base=$(git rev-parse "$BASE")" >> "$GITHUB_OUTPUT"
           git diff --name-only "$BASE...HEAD" | tee changed.txt
           # docs/ and design/ are read-only reference, .claude/ is the coding agent's own, and the notes at the root are
           # read by people. Everything else, src/ and the configs included, can change what a build or a browser sees.
@@ -291,12 +293,17 @@ jobs:
 
   # Migrations run before code, so the code now deployed runs on this branch's schema until the deploy, and
   # again after a rollback: its own Worker tests must pass on these migrations (docs/decisions/0006).
+  # In four quarters on four runners, as the branch's own unit tests are: on one it took longer than every other job.
   old-code-on-new-schema:
-    name: deployed code on these migrations
+    name: deployed code on these migrations (${{ matrix.shard }} of 4)
     needs: changes
     if: needs.changes.outputs.migrations == 'true' && needs.changes.outputs.suite-passed != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -310,7 +317,8 @@ jobs:
       - name: The base branch's Worker tests, on this branch's migrations
         env:
           BASE: ${{ needs.changes.outputs.base }}
-        run: node scripts/ci/old-code-on-new-schema.ts --base "$BASE"
+          SHARD: ${{ matrix.shard }}/4
+        run: node scripts/ci/old-code-on-new-schema.ts --base "$BASE" --shard "$SHARD"
 
   build:
     name: build
@@ -370,10 +378,7 @@ jobs:
       # names too, which a container's resolver does not give.
       - name: The local hosts' names
         run: echo "127.0.0.1 app.localhost ops.localhost tech.localhost" >> /etc/hosts
-      - name: Local secrets, and every migration applied to an empty D1
-        run: |
-          node scripts/dev/ensure-dev-vars.ts
-          npm run db:local
+      - uses: ./.github/actions/local-d1
       - name: Build the site and the Phase 2 apps (local)
         run: |
           npm run build:site -- --env local
@@ -418,10 +423,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
 
-      - name: Local secrets, and every migration applied to an empty D1
-        run: |
-          node scripts/dev/ensure-dev-vars.ts
-          npm run db:local
+      - uses: ./.github/actions/local-d1
       - name: Nothing is left unapplied
         run: |
           node node_modules/wrangler/bin/wrangler.js d1 migrations list DB --local --env="" | tee migrations.txt

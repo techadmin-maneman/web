@@ -389,6 +389,7 @@ test("records an address the client gives on the phone, with the building found,
   page,
 }) => {
   const saved: unknown[] = [];
+  const searched: unknown[] = [];
   const GIVEN = {
     line1: "Sunrise Greens",
     line2: null,
@@ -405,10 +406,13 @@ test("records an address the client gives on the phone, with the building found,
   } satisfies OpsReply<"/api/clients/{id}/address", "post">;
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
     [READ_RECORD]: json(NEW_RECORD),
-    [SUGGEST]: json({
-      suggestions: [{ place_id: "stub-place-sunrise", primary: "Sunrise Greens", secondary: "Sector 65, Gurugram" }],
-      attribution: "Google Maps",
-    }),
+    [SUGGEST]: async (route) => {
+      searched.push(route.request().postDataJSON());
+      await json({
+        suggestions: [{ place_id: "stub-place-sunrise", primary: "Sunrise Greens", secondary: "Sector 65, Gurugram" }],
+        attribution: "Google Maps",
+      })(route);
+    },
     [SAVE_ADDRESS]: async (route) => {
       saved.push(route.request().postDataJSON());
       await json(GIVEN)(route);
@@ -416,8 +420,11 @@ test("records an address the client gives on the phone, with the building found,
   });
   await page.getByRole("button", { name: opsCopy.clients.visits.given.open }).click();
   const form = page.getByRole("form", { name: opsCopy.clients.visits.given.title });
+  await form.getByLabel(opsCopy.clients.visits.given.pincode).fill("122018");
   await form.getByRole("combobox", { name: opsCopy.clients.visits.given.building.label }).fill("Sunrise");
   await form.getByRole("option", { name: /Sunrise Greens/ }).click();
+  // Buildings are looked for near the pincode typed.
+  expect(searched).toEqual([{ q: "Sunrise", session: expect.any(String), pincode: "122018" }]);
   await form.getByLabel(opsCopy.clients.visits.given.flat).fill("Flat 1203");
   await form.getByLabel(opsCopy.clients.visits.given.tower).fill("Tower C");
   await form.getByLabel(opsCopy.clients.visits.given.locality).fill("Sector 65");

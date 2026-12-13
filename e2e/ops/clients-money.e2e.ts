@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { CLIENT, empty, fails, json, NEW_RECORD, RECORD, type Call, type OpsReply } from "./fixtures.ts";
+import { gate } from "./book-visit-fixtures.ts";
 import { RECORD_PATH, READ_RECORD, openClient, glanceFigure, visitRow } from "./clients-fixtures.ts";
 import { between } from "./period.ts";
 import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
@@ -413,6 +414,30 @@ test("puts a client’s credits right, with the reason, and shows the balance it
   );
   // The page's figures read the balance the API answered, without the record being read again.
   await expect(glanceFigure(page, opsCopy.clients.glance.freeVisits)).toHaveText("1");
+});
+
+// Left then and made again, a change still on its way would be made twice.
+test("keeps the credits' drawer open until a change is answered", async ({ page }) => {
+  const released = gate();
+  await openClient(page, `/clients/${CLIENT.id}/payments`, {
+    [ADD_CREDITS]: async (route) => {
+      await released.passed;
+      await fails(503, "unavailable")(route);
+    },
+  });
+  const credits = await creditForm(page);
+  await credits.getByLabel(opsCopy.clients.credits.change).fill("1");
+  await credits.getByRole("radio", { name: "Goodwill" }).check();
+  const cross = credits.getByRole("button", { name: opsCopy.CLOSE });
+  await expect(cross).toBeVisible();
+  await credits.getByLabel(opsCopy.clients.credits.change).press("Enter");
+  await expect(cross).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(credits).toBeVisible();
+  released.open();
+  await expect(cross).toBeVisible();
+  await expect(credits.getByLabel(opsCopy.clients.credits.change)).toBeFocused();
 });
 
 test("offers no change of nought, or of more than twelve visits either way", async ({ page }) => {

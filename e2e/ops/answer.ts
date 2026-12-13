@@ -50,6 +50,22 @@ export const empty =
     return route.fulfill({ status });
   };
 
+/** A read and the write that changes it, as the API keeps them: read again after the write, the page has `after`. */
+export function changedBy(
+  before: unknown,
+  after: unknown,
+  reply: Answer = json(after),
+): Record<"read" | "write", Answer> {
+  let now = before;
+  return {
+    read: (route) => json(now)(route),
+    write: (route) => {
+      now = after;
+      return reply(route);
+    },
+  };
+}
+
 export const jpeg =
   (body: Buffer): Answer =>
   (route) => {

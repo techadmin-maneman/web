@@ -63,7 +63,7 @@ export function AddForm<Body>(props: {
           <Button variant="primary" size="small" type="submit" busy={busy} icon={ACTION_ICONS.plus}>
             {props.words.add}
           </Button>
-          {props.onCancel !== null && <CancelButton onClick={props.onCancel} />}
+          {props.onCancel !== null && <CancelButton disabled={busy} onClick={props.onCancel} />}
         </FormActions>
         <FormRefusal className={form.error} errors={props.errors} failure={failed} boxes={props.boxes} />
       </Fieldset>

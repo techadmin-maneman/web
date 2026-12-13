@@ -1,9 +1,11 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { schemaSnapshot } from "./test/node/database/worker-schema.ts";
 import { defineConfig } from "vitest/config";
 import { RULES_ALIAS } from "./scripts/build/rules-alias.ts";
 import { StalledFiles } from "./test/stalled-files.ts";
 
 const migrations = await readD1Migrations("./migrations");
+const schema = schemaSnapshot();
 
 /** The tests that run in Node: mm-api's pure code, the scripts' libraries, and the apps' logic. */
 export const NODE_PROJECT = {
@@ -28,6 +30,7 @@ export const DOM_PROJECT = {
     name: "dom",
     environment: "jsdom",
     include: ["test/dom/**/*.test.ts"],
+    setupFiles: ["test/dom/quick-timers.ts"],
   },
 };
 
@@ -41,7 +44,7 @@ export default defineConfig({
      */
     maxWorkers: process.env.CI === undefined ? undefined : 4,
     // Vitest's own, and a watchdog that ends a run whose files have stopped reporting (test/stalled-files.ts).
-    // A half of CI's suite also keeps its results, coverage and all, for the merge (.github/workflows/ci.yml).
+    // A quarter of CI's suite also keeps its results, coverage and all, for the merge (.github/workflows/ci.yml).
     reporters: [
       "default",
       ...(process.env.GITHUB_ACTIONS === "true" ? ["github-actions"] : []),
@@ -67,7 +70,7 @@ export default defineConfig({
        * of their own, so a weak one cannot hide in the whole; each was below 70% on branches before its
        * recorded-reply tests.
        */
-      // CI runs the suite in halves and merges their coverage; a half alone falls short, so only the merge is held
+      // CI runs the suite in quarters and merges their coverage; a quarter alone falls short, so only the merge is held
       // to these (.github/workflows/ci.yml, "unit tests").
       thresholds:
         process.env.COVERAGE_SHARD === undefined
@@ -126,6 +129,7 @@ export default defineConfig({
               // The local secrets the Worker needs to start; the same values as .dev.vars.example.
               bindings: {
                 TEST_MIGRATIONS: migrations,
+                TEST_SCHEMA: schema,
                 TURNSTILE_SECRET: "1x0000000000000000000000000000000AA",
                 IP_HASH_SALT: "local-development-salt-not-a-real-secret",
                 RESULT_SIGNING_KEY: "local-link-signing-key-not-a-real-secret",
@@ -145,7 +149,7 @@ export default defineConfig({
            * doing work, not hanging. Vitest's five seconds is enough on an idle
            * machine and not on a busy one, which failed CI repeatedly while proving
            * nothing about the code. Their setup gets the same: on a busy machine a
-           * file's first hook, which applies the migrations, outruns vitest's ten
+           * file's first hook, which builds the migrated database, outruns vitest's ten
            * seconds.
            */
           testTimeout: 30_000,

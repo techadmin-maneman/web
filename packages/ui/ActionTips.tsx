@@ -1,7 +1,8 @@
 // The words of an action drawn as its icon (./icon-actions.ts), shown above it as the pointer rests on it, the keyboard
 // comes to it or a finger presses and holds it, and gone on leaving, on Escape, on a scroll, as the window changes size
 // or on the next touch. One that cannot act yet says what it waits for beneath its name: the line its aria-describedby
-// names (./Missing.tsx). A list drawn as its icon says the choice in force.
+// names (./Missing.tsx). A list drawn as its icon says the choice in force. Words that change while they show, as an
+// action is sent and answered, change there too.
 // One label serves the whole app: it stands in the browser's top layer, so a drawer or a dialog never covers it. It
 // is drawn for the eye alone; the button's own words are its name for a screen reader.
 
@@ -50,13 +51,20 @@ function place(tip: HTMLElement, at: HTMLElement): void {
   tip.style.setProperty("--tip-y", `${String(Math.round(above >= GAP && !under ? above : beneath))}px`);
 }
 
+/** What an action's words are drawn from: its own, and whether and why it cannot act yet. */
+const WORDS_FROM = ["data-tip", "aria-disabled", "aria-describedby"];
+
 /** The one label: shown for an action, with what it waits for on a line beneath, and hidden. */
 function labelOf(element: HTMLElement) {
   let shownFor: HTMLElement | null = null;
-  return {
+  const changed = new MutationObserver(() => {
+    if (shownFor !== null) label.show(shownFor);
+  });
+  const label = {
     showing: (at: HTMLElement | null) => at === shownFor,
     hide() {
       shownFor = null;
+      changed.disconnect();
       if (element.matches(":popover-open")) element.hidePopover();
     },
     show(at: HTMLElement) {
@@ -68,9 +76,13 @@ function labelOf(element: HTMLElement) {
       );
       if (!element.matches(":popover-open")) element.showPopover();
       place(element, at);
+      if (at === shownFor) return;
       shownFor = at;
+      changed.disconnect();
+      changed.observe(at, { attributeFilter: WORDS_FROM });
     },
   };
+  return label;
 }
 
 type Label = ReturnType<typeof labelOf>;

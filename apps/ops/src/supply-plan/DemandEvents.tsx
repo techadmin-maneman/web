@@ -9,7 +9,7 @@ import { Toast } from "@maneman/ui/Toast";
 import type { Success } from "@maneman/web-kit/api";
 import { Panel } from "@maneman/ui/Panel";
 import { Button } from "@maneman/ui/Button";
-import { Field, Select, TextInput } from "@maneman/ui/Field";
+import { Field, Fieldset, Select, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -22,6 +22,7 @@ import { useSaid } from "../lib/said.ts";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { supplyPlanApi } from "./supply-plan-api.ts";
 
 export type Calendar = Success<paths["/api/demand-events"]["get"]>;
@@ -113,7 +114,9 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
     draft.endsOn !== "" &&
     draft.percent.trim() !== "" &&
     Number.isInteger(percent);
+  const [busy, once] = useOneAtATime();
   const add = async () => {
+    setFailure(null);
     const answer = await supplyPlanApi.addDemandEvent({
       name: draft.name.trim(),
       city: draft.city === "" ? null : draft.city,
@@ -129,7 +132,7 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
   };
   return (
     <div className={form.group}>
-      <div className={form.fields}>
+      <Fieldset className={form.fields} legend={copy.add} legendLook="hidden" disabled={busy}>
         <DemandEntry wide label={copy.name} value={draft.name} onChange={edit("name")} error={refused("name")} />
         <DemandEntry
           label={copy.startsOn}
@@ -153,9 +156,16 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
           onChange={edit("percent")}
           error={refused("uplift_percent")}
         />
-      </div>
+      </Fieldset>
       <FormActions>
-        <Button icon={ACTION_ICONS.check} variant="primary" size="small" disabled={!ready} onClick={() => void add()}>
+        <Button
+          icon={ACTION_ICONS.check}
+          variant="primary"
+          size="small"
+          busy={busy}
+          disabled={!ready}
+          onClick={() => void once(add)}
+        >
           {copy.save}
         </Button>
       </FormActions>

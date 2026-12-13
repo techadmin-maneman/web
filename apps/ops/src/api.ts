@@ -3,6 +3,7 @@
 // section's own calls are its folder's <section>-api.ts. Every call is same-origin, so Access's cookie goes with it
 // and the Origin matches, as a write on the ops surface requires (docs/decisions/0026-hosts-and-surfaces.md).
 
+import { writeSent } from "@maneman/ui/hold-open";
 import { dataChanged, forgetKept } from "@maneman/ui/useLoad";
 import { createClient, type Answer as Answered, type Sent, type Success } from "@maneman/web-kit/api";
 import { heardFromApi } from "@maneman/web-kit/clock";
@@ -236,6 +237,8 @@ export const client = createClient<paths, ErrorCode | "signed_out">({
   missingCode: (status) => (status === 0 ? "signed_out" : "unknown"),
   // A write whose answer was lost is sent again under its key, and answered as it was (src/http/idempotency.ts).
   keyWrites: true,
+  // Whichever way a screen sends one, the drawer open over it stays until it is answered (packages/ui/Drawer.tsx).
+  onSending: writeSent,
   // Every page showing data reads it again once a write lands, so none shows what the write changed.
   onWrite: dataChanged,
   // Today, a lapsed hold and an overdue task are the API's, whatever the desk's own clock says (packages/web-kit/clock.ts).
@@ -304,9 +307,9 @@ export const api = {
   sosHandled: (id: string) => client.post("/api/sos/{id}/handled", { path: { id } }),
   /** The messages waiting on us, counted in the city chosen, and the key a device subscribes with. */
   messageAlerts: (city: string | null) => client.get("/api/message-alerts", { query: setOnly({ city }) }),
-  /** This device rings for them, by the address and the keys its browser gave. */
+  /** This device rings for them, by the address and the keys its browser gave: given again as the console opens. */
   messageAlertsPhone: (device: Sent<paths["/api/message-alerts/phone"]["post"]>) =>
-    client.post("/api/message-alerts/phone", { body: device }),
+    client.post("/api/message-alerts/phone", { body: device, looks: true }),
   /** Ops called a client who had not heard of a move; its task leaves the Tasks board. */
   toldByPhone: (moveId: string) => client.post("/api/dispatch/moves/{id}/told", { path: { id: moveId } }),
   /**
@@ -315,7 +318,7 @@ export const api = {
    * record is looked for.
    */
   findClients: (text: string, beside?: string) =>
-    client.post("/api/clients/find", { body: beside === undefined ? { text } : { text, beside } }),
+    client.post("/api/clients/find", { body: beside === undefined ? { text } : { text, beside }, looks: true }),
   /** Every technician, active and switched off, for the search that goes to their page. */
   roster: () => client.get("/api/technicians"),
   client: (id: string) => client.get("/api/clients/{id}", { path: { id } }),

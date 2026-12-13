@@ -54,10 +54,7 @@ jobs:
         with:
           path: ~/apt-archives
           key: apt-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-webkit
-      - name: Local secrets, and every migration applied to an empty D1
-        run: |
-          node scripts/dev/ensure-dev-vars.ts
-          npm run db:local
+      - uses: ./.github/actions/local-d1
       - name: Build the site and the Phase 2 apps (local)
         run: |
           npm run build:site -- --env local

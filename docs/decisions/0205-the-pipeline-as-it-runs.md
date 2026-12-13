@@ -1,6 +1,6 @@
 # 0205. The pipeline as it runs
 
-- Status: accepted. Amended 13 December 2026: a pull request's CI waits for its review, and the branch rules require both.
+- Status: accepted. Amended 13 December 2026: a pull request's CI waits for its review, and the branch rules require both. The deployed code's tests run in four parts, and the browser tests and the smoke take the migrated local D1 from the cache.
 - Date: 2026-10-15
 - Topic: Platform
 - Supersedes [0006](0006-deployment-pipeline.md), whose amendments over three weeks it brings into one page; 0006 keeps the history of how each part got here
@@ -15,15 +15,17 @@ ADR 0006 set the pipeline on 21 September 2026 and was amended in place eight ti
 
 `.github/workflows/ci.yml` runs on GitHub's hosted runners (the repository is public, so they cost nothing; `docs/runbook/ci-runner.md`). A label starts no run. Its jobs:
 
-- **review** (`.github/workflows/review-gate.yml`): waits for `claude-review`, the status `/review` posts on a commit once the logic, security and UI reviewers have all passed it (`.claude/rules/review-before-push.md`). Every other job waits behind it, so a commit nobody reviewed spends no runner and fails the full suite. A run with no pull request, as a staging deploy's, passes it at once.
+- **review** (`.github/workflows/review-gate.yml`): waits for `claude-review`, the status `/review` posts on a commit once the logic, security and UI reviewers have all passed it (`.claude/rules/review-before-push.md`). Every other job waits behind it, so a commit nobody reviewed has none of the checks run on it and fails the full suite. A run with no pull request, as a staging deploy's, passes it at once.
 - **what changed**: which jobs this pull request's files can affect, and which checks an earlier run already passed on exactly these files (`scripts/lib/already-checked.ts`): a check passed on the same files is taken as passed, and only work done counts, never a skip.
 - **static checks**: the type-check, with the generated `Env` types against `wrangler.jsonc`; lint, in six parts so no part outgrows the heap (`scripts/ci/lint.ts`), with actionlint on the workflows; formatting; the configs; migrations forward-only and unchanged against the base branch (`npm run check:migrations`); and, when what is installed changes, registry signatures.
-- **unit tests**, in two halves on two runners, each keeping its coverage; then **tests**, which merges them and holds them to the floors in `vitest.config.ts`: mm-api's code and the scripts' shared modules, with floors of their own for the vendor clients and the money modules, and the front ends', each glob to its own.
-- **deployed code on these migrations**, when a migration changed: the base branch's Worker tests on this branch's migrations (`scripts/ci/old-code-on-new-schema.ts`), since that code runs on them until the deploy and after a rollback.
+- **unit tests**, in four quarters on four runners, each keeping its coverage; then **tests**, which merges them and holds them to the floors in `vitest.config.ts`: mm-api's code and the scripts' shared modules, with floors of their own for the vendor clients and the money modules, and the front ends', each glob to its own.
+- **deployed code on these migrations**, when a migration changed, in four quarters on four runners: the base branch's Worker tests on this branch's migrations (`scripts/ci/old-code-on-new-schema.ts`), since that code runs on them until the deploy and after a rollback.
 - **build**: every Worker bundled for every environment without deploying, and production's built pages opened in Chromium (`scripts/ci/production-pages.ts`).
-- **browser tests**, in two halves, every project, with Lighthouse in the first against each page's budget; Playwright tries a failed test once more, and the nightly run (`nightly-browser.yml`) fails on any test that needed it.
-- **smoke (local)**: every migration on an empty D1, the Workers under `wrangler dev`, the smoke suite, and a production-with-stubs Worker that must refuse to start.
+- **browser tests**, in four quarters, every project, and Lighthouse on a runner of its own against each page's budget; Playwright tries a failed test once more, and the nightly run (`nightly-browser.yml`) fails on any test that needed it.
+- **smoke (local)**: the migrated local D1, with nothing left unapplied, the Workers under `wrangler dev`, the smoke suite, and a production-with-stubs Worker that must refuse to start.
 - **full suite**: passes once every job above passed or was rightly skipped, and fails when the review did not. It is the one job a merge and a deploy look for.
+
+The browser tests and the smoke start from a local D1 with every migration applied (`.github/actions/local-d1`). A run that brings a new migration applies them all to an empty one and keeps the result, before a test writes to it; later runs take it from the cache, where the nightly run on main leaves it for every pull request.
 
 CI warns past 800 changed lines in files people wrote (`scripts/lib/pr-size.ts`); a pull request is one batch of related work (CONTRIBUTING.md, "Keep it small").
 

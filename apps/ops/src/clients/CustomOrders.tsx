@@ -94,6 +94,13 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
     order.status === "paid" ? "not_ordered" : "late",
   );
   const [refused, setRefused] = useState<string | null>(null);
+  const [busy, once] = useOneAtATime();
+  const refund = () =>
+    once(async () => {
+      const answer = await clientsApi.refundCustomOrder(order.id, reason);
+      setRefused(answer.ok ? null : errorText(copy.errors, { code: answer.code, fields: answer.fields }));
+      onAnswer(answer, copy.refunded);
+    });
   return (
     <div className={form.fields}>
       {refused !== null && <Refusal className={form.error} said={refused} />}
@@ -102,6 +109,7 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
           <Select
             {...control}
             value={reason}
+            disabled={busy}
             onChange={(event) => {
               setReason(REFUND_REASONS.find((each) => each === event.target.value) ?? "late");
             }}
@@ -119,12 +127,8 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
           icon={ACTION_ICONS.banknoteArrowDown}
           variant="destructive"
           size="small"
-          onClick={() =>
-            void clientsApi.refundCustomOrder(order.id, reason).then((answer) => {
-              setRefused(answer.ok ? null : errorText(copy.errors, { code: answer.code, fields: answer.fields }));
-              onAnswer(answer, copy.refunded);
-            })
-          }
+          busy={busy}
+          onClick={() => void refund()}
         >
           {copy.refund}
         </Button>

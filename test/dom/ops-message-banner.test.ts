@@ -100,6 +100,8 @@ describe("this device's alerts", () => {
     await draw();
     expect(registered).toEqual(["/sw.js"]);
     expect(ops.given).toEqual([SUBSCRIBED]);
+    // Nobody pressed anything, so a drawer opened meanwhile can be left.
+    expect(ops.held).toEqual([false]);
     expect(ops.page.textContent).toBe("");
   });
 

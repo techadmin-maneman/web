@@ -77,6 +77,11 @@ interface Sending {
   readonly headers?: Readonly<Record<string, string>>;
   /** How long to wait for this call, in milliseconds, in place of the client's own patience. */
   readonly patience?: number;
+  /**
+   * It changes nothing a screen shows, though it is not a GET: what is typed in a search, or a device's alerts given
+   * again. One whose body says `confirm: false`, which asks what a write would do, is known without it.
+   */
+  readonly looks?: true;
 }
 
 /** What `request` sends: a body as it is or as JSON, and whether the answer is a file rather than JSON. */
@@ -160,9 +165,12 @@ export interface ClientOptions {
   /**
    * Whether each write carries an Idempotency-Key: a new one, or, for a write sent again whose answer never came, the
    * one it went with, so the API answers it as it did rather than doing it twice. Such a write is said to be
-   * `unconfirmed`, not offline: it may have been done.
+   * `unconfirmed`, not offline: it may have been done. The last write asked for again while it is out is not sent: it
+   * shares the first's answer.
    */
   readonly keyWrites?: boolean;
+  /** A write as it goes; what it gives back is called once it is answered, or given up on. */
+  readonly onSending?: () => () => void;
   /** A write the API took, once answered: the apps tell whatever shows data, which reads it again (useLoad). */
   readonly onWrite?: () => void;
 }
@@ -355,33 +363,65 @@ const typedCall =
       ...(given?.body === undefined ? {} : { json: given.body }),
       ...(given?.headers === undefined ? {} : { headers: given.headers }),
       ...(given?.patience === undefined ? {} : { patience: given.patience }),
+      ...(given?.looks === undefined ? {} : { looks: given.looks }),
     });
 
-/** Calls that look, or record a look or an error, and change nothing a screen shows: not heard as writes. */
-const RECORDS_ONLY = /\/(?:client-errors|clients\/find|photos\/view)(?:\?|$)/;
+/**
+ * Whether a call only looks: a read, one that says so, or one that asks what it would do, sent with `confirm: false` as
+ * mm-api's own log knows it (src/http/audit.ts).
+ */
+function onlyLooks(method: string, { looks, json }: Asking): boolean {
+  if (method === "GET" || looks === true) return true;
+  return typeof json === "object" && json !== null && "confirm" in json && json.confirm === false;
+}
 
 /**
- * A client's sending, with a read a second screen asks for while it is out sharing the first's answer, and each write
- * the API took told to `onWrite`, but for one that only records.
+ * What a call is known by while it is out, so the same one asked for again shares its answer; null for one always sent:
+ * a file, one with headers of its own, or a write that goes with no key.
  */
-function sharedReads<A extends { readonly ok: boolean }>(
+function sharedAs(method: string, url: string, init: Asking, keyWrites: boolean | undefined): string | null {
+  if (init.file === true || init.body !== undefined || init.headers !== undefined) return null;
+  if (method !== "GET" && keyWrites !== true) return null;
+  return `${method} ${url} ${init.json === undefined ? "" : JSON.stringify(init.json)}`;
+}
+
+/**
+ * A client's sending, with the same call asked for while it is out sharing the first's answer: a read by a second
+ * screen, or the last write by a second press. A read is never shared past a write's answer, as it may be of before it,
+ * nor a write past another one: a switch pressed on, off and on again ends on. Each write is told as it goes
+ * (`onSending`) and once the API took it (`onWrite`).
+ */
+function sharedCalls<A extends { readonly ok: boolean }>(
   send: (method: string, url: string, init?: Asking) => Promise<A>,
-  onWrite: (() => void) | undefined,
+  { keyWrites, onSending, onWrite }: ClientOptions,
 ) {
-  const reading = new Map<string, Promise<A>>();
-  return async (method: string, url: string, init: Asking = {}): Promise<A> => {
-    if (method === "GET" && init.file !== true && init.headers === undefined) {
-      const sharing = reading.get(url);
-      if (sharing !== undefined) return sharing;
-      const asked = send(method, url, init).finally(() => {
-        reading.delete(url);
-      });
-      reading.set(url, asked);
-      return asked;
+  const reads = new Map<string, Promise<A>>();
+  const lastWrite = new Map<string, Promise<A>>();
+  const write = async (method: string, url: string, init: Asking): Promise<A> => {
+    const answered = onSending?.();
+    try {
+      const answer = await send(method, url, init);
+      reads.clear();
+      if (answer.ok) onWrite?.();
+      return answer;
+    } finally {
+      answered?.();
     }
-    const answer = await send(method, url, init);
-    if (method !== "GET" && answer.ok && !RECORDS_ONLY.test(url)) onWrite?.();
-    return answer;
+  };
+  return (method: string, url: string, init: Asking = {}): Promise<A> => {
+    const looks = onlyLooks(method, init);
+    const out = looks ? reads : lastWrite;
+    const name = sharedAs(method, url, init, keyWrites);
+    const sharing = name === null ? undefined : out.get(name);
+    if (sharing !== undefined) return sharing;
+    if (!looks) lastWrite.clear();
+    const sent = looks ? send(method, url, init) : write(method, url, init);
+    if (name === null) return sent;
+    const asked = sent.finally(() => {
+      if (out.get(name) === asked) out.delete(name);
+    });
+    out.set(name, asked);
+    return asked;
   };
 }
 
@@ -456,7 +496,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     return read<T>(reached.response, init).finally(reached.finished);
   }
 
-  const request = sharedReads(send, options.onWrite);
+  const request = sharedCalls(send, options);
   const call = typedCall(request);
   return {
     get: call("get"),

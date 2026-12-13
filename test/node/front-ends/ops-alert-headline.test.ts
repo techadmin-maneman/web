@@ -72,6 +72,13 @@ describe("an alert's headline", () => {
     expect(alertDrawn("Asked 3 times for Rs. 45,000, for the visit on Mon 21 Sep 2026")).toBe(
       "Asked 3\u00a0times for Rs.\u00a045,000, for the visit on Mon\u00a021\u00a0Sep\u00a02026",
     );
+    expect(alertDrawn("expired on Saturday, 12-Dec-26 10:00:00 PST")).toBe(
+      "expired on Saturday, 12-\u2060Dec-\u206026 10:00:00\u00a0PST",
+    );
+    expect(alertDrawn("Razorpay 400 BAD_REQUEST_ERROR, for 3 visits")).toBe(
+      "Razorpay 400 BAD_REQUEST_ERROR, for 3\u00a0visits",
+    );
+    expect(alertDrawn("Zoho 400 invalid_client_secret, 2 times")).toBe("Zoho 400 invalid_client_secret, 2\u00a0times");
   });
 
   it("goes on to the end of a vendor's own words in brackets, however many sentences they are", () => {
