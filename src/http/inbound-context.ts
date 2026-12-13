@@ -5,6 +5,7 @@ import type { Context } from "hono";
 import type { InboundContext } from "../domain/messages/inbound.ts";
 import { whyNoLook } from "../domain/try-on/whatsapp-look.ts";
 import { formToken, type FormHolder } from "../domain/whatsapp/form-token.ts";
+import { questionsFormFor } from "../domain/whatsapp/questions-in-chat.ts";
 import { toE164 } from "../lib/mobile.ts";
 import type { AppEnv } from "./context.ts";
 import { opsInputs } from "./ops-inputs.ts";
@@ -48,10 +49,8 @@ export function inboundContext(c: Context<AppEnv>): InboundContext {
       if (why === "unavailable") return null;
       return why === null ? sentForm(c, id, { form: "look", mobileE164, language }) : { noLook: why, days };
     },
-    questionsForm: async (mobileE164, language) => {
-      const id = c.var.config.settings.messaging.msg91?.forms?.questions?.[language];
-      return id === undefined ? null : sentForm(c, id, { form: "questions", mobileE164, language });
-    },
+    questionsForm: (mobileE164, language) =>
+      questionsFormFor(c.var.config.settings, { mobileE164, language }, c.var.deps.now()),
     queue: (messageId) => queueMessage(c, messageId),
     log: c.var.log,
   };

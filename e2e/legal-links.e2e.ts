@@ -12,6 +12,8 @@ for (const path of [
   "/book?state=served",
   "/book?state=unserved",
   "/book?state=booked",
+  "/book?state=questions",
+  "/book?state=answered",
   "/book?state=listed",
   "/try",
   "/try?state=looks",

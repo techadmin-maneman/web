@@ -49,6 +49,7 @@ const SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   deletion_rejected_v1: ["Rohit", "a visit of yours is booked for tomorrow."],
   fit_aftercare_v4: ["Rohit", "https://maneman.in/guides/looking-after-a-hair-patch"],
   consultation_soon_v1: withVisit({ 2: "consultation", 3: "today", 4: "4–4:30 pm" }),
+  visit_reminder_questions_v1: withVisit({ 2: "consultation" }),
   hair_questions_v1: ["Rohit"],
   fit_nudge_v1: ["Rohit"],
   fit_last_nudge_v1: ["Rohit"],

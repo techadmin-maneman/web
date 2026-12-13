@@ -3157,6 +3157,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hair-questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer the questions before a visit, once booked on the site
+         * @description Fills in what the client's hair profile does not have, as a new version. What we have already is kept, and once they have answered, a second answer changes nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BookedHairAnswers"];
+                };
+            };
+            responses: {
+                /** @description Recorded, or we had the answers already */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request: see error.fields */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: the token is not ours, or has expired */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/client-errors": {
         parameters: {
             query?: never;
@@ -4443,6 +4520,17 @@ export interface components {
             one_visit: boolean;
             /** @description The code given, as it stands on the booking or on the request ops book from; null when none was given, or another booking took the code's last use a moment before, and the booking stands without it. */
             discount_code: components["schemas"]["StandingCode"] | null;
+            /** @description Which of the questions before a visit to ask once booked. Null for none, and for a request. */
+            questions: {
+                /** @description Sent with the answers to POST /api/hair-questions; good for a day. */
+                token: string;
+                /** @description Their hair loss stage. */
+                stage: boolean;
+                /** @description The remedies they have tried. */
+                remedies: boolean;
+                /** @description Their skin conditions and allergies. */
+                skin: boolean;
+            } | null;
             /** @description The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off. */
             person_key: string | null;
         };
@@ -4654,6 +4742,17 @@ export interface components {
             invite: "valid" | "expired" | "unknown";
             /** @description true: the consultation and the first fit in one visit were booked, or asked for. */
             one_visit: boolean;
+            /** @description Which of the questions before a visit to ask once booked. Null for none, and for a request. */
+            questions: {
+                /** @description Sent with the answers to POST /api/hair-questions; good for a day. */
+                token: string;
+                /** @description Their hair loss stage. */
+                stage: boolean;
+                /** @description The remedies they have tried. */
+                remedies: boolean;
+                /** @description Their skin conditions and allergies. */
+                skin: boolean;
+            } | null;
             /** @description The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off. */
             person_key: string | null;
         };
@@ -4808,6 +4907,14 @@ export interface components {
         };
         StopMessagesRequest: {
             token: string;
+        };
+        BookedHairAnswers: {
+            token: string;
+            /** @description Null where they are not sure, or were not asked. */
+            norwood_stage: ("III" | "IV" | "V" | "VI" | "VII") | null;
+            /** @description Every remedy the client has tried, each once; none, said alone, for none. Empty: not answered. */
+            remedies: ("none" | "minoxidil" | "finasteride" | "transplant" | "other_systems" | "other")[];
+            skin_and_allergies: string | null;
         };
         ClientErrorReport: {
             /**

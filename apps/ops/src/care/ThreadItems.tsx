@@ -5,7 +5,7 @@
 import { classes } from "@maneman/ui/classes";
 import { apiNow } from "@maneman/web-kit/clock";
 import { fullDate, indiaClock, indiaDate, shortDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
-import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, dottedWhole, keptWhole, messageWhole } from "@maneman/web-kit/kept-whole";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { care as copy } from "../content/care.ts";
 import { messageKindName } from "../lib/message-kind.ts";
@@ -31,7 +31,7 @@ function Automatic({ item }: { readonly item: Auto }) {
     <li className={styles.ours}>
       {item.text !== null && (
         <span className={classes(styles.bubble, styles.automatic)}>
-          <span className={styles.text}>{item.text}</span>
+          <span className={styles.text}>{messageWhole(item.text)}</span>
           {item.buttons.length > 0 && (
             <span className={styles.buttons}>
               {item.buttons.map((words) => (
@@ -45,14 +45,12 @@ function Automatic({ item }: { readonly item: Auto }) {
         {dotted(
           thread.automatic,
           messageKindName(item.message),
-          timeOf(item),
-          item.state === "queued" ? thread.queued : null,
-          ...reached(item),
+          dottedWhole(timeOf(item), item.state === "queued" ? thread.queued : null, ...reached(item)),
         )}
         {/* Taken by the provider, then refused by WhatsApp (docs/decisions/0276-a-message-whatsapp-refuses.md). */}
         {item.state === "failed" && (
           <>
-            {"\u00a0· "}
+            {"\u00a0·\u00a0"}
             <span className={styles.failed}>{thread.notDelivered}</span>
           </>
         )}
@@ -68,7 +66,10 @@ function Message({ item, them }: { readonly item: Said; readonly them: string })
     <li className={item.kind === "in" ? styles.theirs : styles.ours}>
       <span className={classes(styles.bubble, styles.text)}>{item.text ?? thread.erased}</span>
       <span className={styles.when}>
-        {dotted(item.kind === "in" ? them : from, timeOf(item), ...(item.kind === "out" ? reached(item) : []))}
+        {dotted(
+          item.kind === "in" ? them : from,
+          dottedWhole(timeOf(item), ...(item.kind === "out" ? reached(item) : [])),
+        )}
       </span>
       {item.kind === "out" && item.delivery === "failed" && (
         <span className={styles.failed}>

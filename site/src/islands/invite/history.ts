@@ -17,8 +17,14 @@ export function currentStep(): Step {
   return stepOf(history.state).step;
 }
 
+/** The questions a booking asks, opened over its confirmation. They are no step of the booking, so none is counted. */
+export function pushQuestions(answer: PincodeAnswer): void {
+  const entry: StepEntry = { step: "questions", answer };
+  history.pushState(entry, "");
+}
+
 /** A step the pincode's answer opened. */
-export function pushStep(step: Exclude<Step, "start">, answer: PincodeAnswer): void {
+export function pushStep(step: Exclude<Step, "start" | "questions">, answer: PincodeAnswer): void {
   const entry: StepEntry = { step, answer };
   history.pushState(entry, "");
   usage({ name: "booking_step", page: bookingPage(), step, served: answer.served });

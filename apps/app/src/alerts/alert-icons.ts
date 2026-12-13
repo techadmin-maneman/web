@@ -7,6 +7,7 @@ import type { ClientAlert } from "../api.ts";
 const BY_KIND: Readonly<Partial<Record<ClientAlert["kind"], string>>> = {
   consultation_confirmation: CLIENT_ICONS.calendar,
   visit_reminder: CLIENT_ICONS.calendar,
+  hair_questions: CLIENT_ICONS.calendar,
   reschedule_confirmation: CLIENT_ICONS.calendar,
   cancel_confirmation: CLIENT_ICONS.calendar,
   visit_cancelled: CLIENT_ICONS.calendar,

@@ -38,7 +38,7 @@ async function leaveDetails(page: Page, consent: string): Promise<void> {
   await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
 }
 
-test("a served pincode books a real date and time at the address given, the number proved first, and goes on into the app signed in", async ({
+test("a served pincode books a real date and time at the address given, the number proved first, asks its questions, and opens the app signed in", async ({
   page,
 }) => {
   await visit(page, "/book");
@@ -54,12 +54,27 @@ test("a served pincode books a real date and time at the address given, the numb
   await page.getByRole("button", { name: siteCopy.booking.next }).click();
   await fillAddress(page);
   const answered = page.waitForResponse("**/api/consultation");
-  const leaving = page.waitForRequest((request) => request.isNavigationRequest() && request.url().includes("app."));
   await page.getByRole("button", { name: referralCopy.referral.consultation.submit }).click();
 
   // The form picks tomorrow first, and the API answers with the day it booked.
   expect(await (await answered).json()).toMatchObject({ state: "booked", date: tomorrow() });
-  expect(new URL((await leaving).url()).origin).toMatch(/^http:\/\/app\.localhost:\d+$/);
+
+  // Nobody has answered for a number that has never booked, so all three are asked (ADR 0395).
+  const { questions, booked } = referralCopy.referral;
+  await page.getByRole("button", { name: new RegExp(questions.row) }).click();
+  await page.getByRole("radio", { name: questions.notSure }).check();
+  await page.getByRole("button", { name: questions.remedyNames.none, exact: true }).click();
+  await page.getByRole("textbox", { name: questions.skin }).fill("None that I know of");
+  const kept = page.waitForResponse("**/api/hair-questions");
+  await page.getByRole("button", { name: questions.send, exact: true }).click();
+  expect((await kept).status()).toBe(204);
+  await expect(page.getByText(questions.thanks)).toBeFocused();
+
+  const leaving = page.waitForRequest((request) => request.isNavigationRequest() && request.url().includes("app."));
+  await page.getByRole("link", { name: booked.app }).click();
+  const opened = new URL((await leaving).url());
+  expect(opened.origin).toMatch(/^http:\/\/app\.localhost:\d+$/);
+  expect(opened.hash).not.toContain("mobile=");
 });
 
 test("a pincode we do not serve takes the number instead", async ({ page }) => {

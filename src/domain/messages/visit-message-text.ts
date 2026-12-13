@@ -17,7 +17,7 @@ import type { BookingWindow } from "../../config/scheduling.ts";
 import { type NoShowDecision, type DisputeRuling, WAIVER_GIVES_BACK, type Waiver } from "../../policy/no-show.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
 import { latestArrival } from "../visits/check-ins.ts";
-import { hasHairQuestions } from "../visits/hair-questions.ts";
+import { askedInReminder, hasHairQuestions } from "../visits/hair-questions.ts";
 import { consentGiven } from "../privacy/consents.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { codeOnVisit } from "../money/discount-code-uses.ts";
@@ -211,6 +211,7 @@ async function textOf(
   visit: {
     readonly id: string;
     readonly personId: string;
+    readonly type: VisitType | null;
     readonly one_visit: OneVisitState | null;
     readonly technician_id: string | null;
     readonly start: Date;
@@ -223,7 +224,10 @@ async function textOf(
     return { template: visit.one_visit === null ? "consultation_booked_v1" : "one_visit_booked_v3", params };
   }
   if (kind === "nothing_to_pay") return { template: "visit_fitted_code_v4", params };
-  if (kind === "visit_reminder") return { template: "visit_reminder_v1", params };
+  if (kind === "visit_reminder") {
+    const asks = await askedInReminder(db, visit);
+    return { template: asks ? "visit_reminder_questions_v1" : "visit_reminder_v1", params };
+  }
   if (kind === "consultation_soon") return { template: "consultation_soon_v1", params };
   if (kind === "hair_questions") return questionsMessage(db, visit.personId, params);
   const arrivedAt = { id: appointmentId, technicianId: visit.technician_id, start };

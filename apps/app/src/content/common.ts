@@ -4,6 +4,7 @@
 import { lengthWords } from "@maneman/web-kit/visit-length";
 import type { EnvironmentName } from "@rules/config/environments.ts";
 import { indiaTimeOf } from "@maneman/web-kit/dates";
+import { HAIR_QUESTION_WORDS } from "@maneman/web-kit/hair-questions";
 import { WHATSAPP_NUMBER } from "@maneman/web-kit/whatsapp";
 import { timeRange, UNBROKEN } from "@rules/lib/time-range.ts";
 import { notYetOpenLines } from "./refer.ts";
@@ -35,7 +36,7 @@ export const titles = {
   alerts: "Notifications",
   hairSystem: "Your hair patch",
   hairSystems: "The four hair patches",
-  questions: "A few questions",
+  questions: HAIR_QUESTION_WORDS.title,
 } as const;
 
 export const whatsapp = {

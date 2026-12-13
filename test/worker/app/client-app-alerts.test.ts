@@ -4,7 +4,9 @@
 // name and number here is made up.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AWAITING_APPROVAL } from "../../../src/config/approved-templates.ts";
+import { recordFromClient } from "../../../src/domain/clients/hair-profiles.ts";
 import { askSignOff } from "../../../src/domain/field/sign-offs.ts";
 import { pushNewClientAlerts } from "../../../src/domain/clients/app-alerts.ts";
 import { visitMessage } from "../../../src/domain/messages/visit-messages.ts";
@@ -69,6 +71,39 @@ describe("an alert in the client's app", () => {
       expect.objectContaining({ kind: "visit_moved", visit_id: booked, read: false }),
       expect.objectContaining({ kind: "visit_reminder", visit_id: booked, read: false }),
     ]);
+  });
+
+  it.each([
+    ["a consultation with questions left", "consultation", null, "hair_questions"],
+    ["a consultation, every question answered", "consultation", ["none"], "visit_reminder"],
+    ["a service visit", "service", null, "visit_reminder"],
+  ] as const)("asks the questions in the reminder for %s", async (_, type, remedies, kind) => {
+    const rohit = await client();
+    const booked = await visit(rohit.id, type, "scheduled", TOMORROW, IMRAN);
+    await message(rohit.id, "visit_reminder", booked);
+    if (remedies !== null) {
+      await recordFromClient(env.DB, rohit.id, { stage: null, remedies, skinAndAllergies: null }, NOW);
+    }
+    expect(await inbox(rohit)).toEqual([expect.objectContaining({ kind, visit_id: booked })]);
+  });
+
+  it("asks nothing in the reminder of a visit cancelled, begun or past", async () => {
+    const rohit = await client();
+    await message(rohit.id, "visit_reminder", await visit(rohit.id, "consultation", "cancelled", TOMORROW, IMRAN));
+    await message(rohit.id, "visit_reminder", await visit(rohit.id, "consultation", "in_progress", TOMORROW, IMRAN));
+    const past = "2026-09-21T04:30:00.000Z";
+    await message(rohit.id, "visit_reminder", await visit(rohit.id, "consultation", "scheduled", past, IMRAN));
+    await visit(rohit.id, "first_fit", "scheduled", TOMORROW, IMRAN);
+    expect((await inbox(rohit)).map((alert) => alert.kind)).toEqual(Array(3).fill("visit_reminder"));
+  });
+
+  it("is the reminder as it was while WhatsApp has not approved the one that asks", async () => {
+    const rohit = await client();
+    await message(rohit.id, "visit_reminder", await visit(rohit.id, "consultation", "scheduled", TOMORROW, IMRAN));
+    const awaiting = vi.spyOn(AWAITING_APPROVAL, "has").mockReturnValue(true);
+    const alerts = await inbox(rohit);
+    awaiting.mockRestore();
+    expect(alerts.map((alert) => alert.kind)).toEqual(["visit_reminder"]);
   });
 
   it("is not written beside a message that is WhatsApp's alone, nor one written already skipped", async () => {

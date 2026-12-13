@@ -174,7 +174,7 @@ describe("sending a visit message", () => {
       expect(await stateOf(stale)).toEqual({ state: "skipped", last_error: REMINDER_DAY_MOVED });
       const sent = await sendAt(tuesdayEvening, fresh ?? "");
       expect(sent.map((message) => renderMessage(message.template, message.params))).toEqual([
-        "Hi Rohit, see you tomorrow.\nYour consultation is Wed 23 Sep, 12–12:30 pm, with Imran. Need to move it? Open the Mane Man app.",
+        "Hi Rohit, see you tomorrow.\nYour consultation is Wed 23 Sep, 12–12:30 pm, with Imran. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
       ]);
     });
 
@@ -185,7 +185,7 @@ describe("sending a visit message", () => {
       await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-22T03:30:00.000Z'").run();
       const sent = await sendAt(mondayEvening, reminder);
       expect(sent.map((message) => renderMessage(message.template, message.params))).toEqual([
-        "Hi Rohit, see you tomorrow.\nYour consultation is Tue 22 Sep, 9–9:30 am, with Imran. Need to move it? Open the Mane Man app.",
+        "Hi Rohit, see you tomorrow.\nYour consultation is Tue 22 Sep, 9–9:30 am, with Imran. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
       ]);
     });
   });

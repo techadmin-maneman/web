@@ -1,9 +1,9 @@
-// Signed tokens: the photo upload link, the result links, the mm_look
-// cookie, the links to a client's own photographs and try-ons, the link that stops a reminder or alert, and a WhatsApp
-// form's token. Each
-// purpose signs with its own key, derived from RESULT_SIGNING_KEY (HKDF), and the purpose is in what is signed too, so
-// a token made for one use cannot open another. A token is signed with the current secret and read with it or the one
-// before it (RESULT_SIGNING_KEY_PREVIOUS), so the secret can change without breaking the links clients hold.
+// Signed tokens: the photo upload link, the result links, the mm_look cookie, the links to a client's own photographs
+// and try-ons, the link that stops a reminder or alert, a WhatsApp form's token, and the one the questions after a
+// booking are answered with. Each purpose signs with its own key, derived from RESULT_SIGNING_KEY (HKDF), and the purpose
+// is in what is signed too, so a token made for one use cannot open another. A token is signed with the current secret
+// and read with it or the one before it (RESULT_SIGNING_KEY_PREVIOUS), so the secret can change without breaking the
+// links clients hold.
 //
 //   <subject, base64url>.<expiry, Unix seconds>.<HMAC-SHA256, base64url>
 
@@ -20,7 +20,8 @@ export type TokenPurpose =
   | "tryon_photo"
   | "tryon_look"
   | "stop_messages"
-  | "whatsapp_form";
+  | "whatsapp_form"
+  | "hair_questions";
 
 /** The secret tokens are signed with, and the one before it, still read while the links it signed are out. */
 export interface SigningKeys {

@@ -5,7 +5,16 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeQueue, leaseRefused, markDatabase, NOW, request, withProof } from "../helpers.ts";
-import { ADDRESS, pincode, VISITOR, post, site, BOOKED_MORNING, PERSON_KEY } from "./consultations-fixtures.ts";
+import {
+  ADDRESS,
+  pincode,
+  VISITOR,
+  post,
+  site,
+  ALL_QUESTIONS,
+  BOOKED_MORNING,
+  PERSON_KEY,
+} from "./consultations-fixtures.ts";
 
 beforeEach(async () => {
   await markDatabase();
@@ -73,6 +82,7 @@ describe("an invite the browser remembered", () => {
       invite: "valid",
       one_visit: false,
       discount_code: null,
+      questions: ALL_QUESTIONS,
       person_key: PERSON_KEY,
     });
     expect((await attributions()).results).toEqual([

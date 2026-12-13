@@ -7,6 +7,7 @@ import { DAY_MS } from "../../lib/durations.ts";
 import { CLIENT_INBOX_DAYS, PUSH_SESSIONS_MAX, type ClientAlertKind } from "../../policy/client-alerts.ts";
 import { PUSH_TTL_SECONDS } from "../../policy/tech-alerts.ts";
 import type { Push } from "../../providers/web-push.ts";
+import { askedInAlertSql } from "../visits/hair-questions.ts";
 import { liveUpdateKindOf, type LiveUpdateKind } from "../visits/live-visit.ts";
 
 export interface ClientAlert {
@@ -43,23 +44,26 @@ export async function unreadClientAlerts(db: D1Database, personId: string, now: 
   return row?.unread ?? 0;
 }
 
-/** The client's alerts of the inbox's days, newest first. */
+/** The client's alerts of the inbox's days, newest first: a reminder whose visit still has questions to ask is theirs. */
 export async function clientInboxOf(db: D1Database, personId: string, now: Date): Promise<ClientAlert[]> {
   const since = new Date(now.getTime() - CLIENT_INBOX_DAYS * DAY_MS).toISOString();
   const { results } = await db
     .prepare(
-      `SELECT al.id, al.kind, al.written_at, al.read_at, tu.preset, tu.minutes,
+      `SELECT al.id, al.written_at, al.read_at, tu.preset, tu.minutes,
+              CASE WHEN ${askedInAlertSql({ visit: "re", person: "al.person_id", now: "?3" })} THEN 'hair_questions'
+                ELSE al.kind END AS kind,
               CASE al.subject_kind WHEN 'appointment' THEN al.subject_id
                 ELSE COALESCE(tu.appointment_id, mp.appointment_id, pa.appointment_id) END AS visit_id
          FROM client_app_alerts al
          LEFT JOIN technician_updates tu ON al.subject_kind = 'technician_update' AND tu.id = al.subject_id
          LEFT JOIN move_proposals mp ON al.subject_kind = 'move_proposal' AND mp.id = al.subject_id
          LEFT JOIN payments pa ON al.subject_kind = 'payment' AND pa.id = al.subject_id
+         LEFT JOIN appointments re ON al.kind = 'visit_reminder' AND re.id = al.subject_id
         WHERE al.person_id = ?1 AND al.written_at >= ?2
         ORDER BY al.written_at DESC, al.rowid DESC
         LIMIT 100`,
     )
-    .bind(personId, since)
+    .bind(personId, since, now.toISOString())
     .all<AlertRow>();
   return results.map((row) => ({
     id: row.id,
