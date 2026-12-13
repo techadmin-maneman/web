@@ -12,6 +12,10 @@
   .channels :is(th, td):not(:last-child) {
     padding-right: var(--sp-4);
   }
+
+  .channels :is(th, td):not(:first-child) {
+    padding-left: var(--sp-4);
+  }
 }
 
 @container table (width < 50rem) {
@@ -22,9 +26,7 @@
   .channels th[scope="row"] {
     white-space: normal;
   }
-}
 
-@container table (width >= 69rem) or (width < 50rem) {
   .channels :is(th, td):not(:first-child) {
     padding-left: var(--sp-4);
   }

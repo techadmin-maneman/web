@@ -304,7 +304,7 @@ test("retires several quick replies together", async ({ page }) => {
   let replies = [
     reply("a1000000-0000-4000-8000-000000000001", "Call back"),
     reply("a1000000-0000-4000-8000-000000000002", "On the way"),
-    reply("a1000000-0000-4000-8000-000000000003", "Aftercare"),
+    reply("a1000000-0000-4000-8000-000000000003", "Parking"),
   ];
   const retiring: Answers = {
     "GET /api/quick-replies": (route) => json({ replies })(route),
@@ -321,7 +321,7 @@ test("retires several quick replies together", async ({ page }) => {
   await chosen.getByRole("button", { name: copy.open, exact: true }).click();
   await expect(toast(page, copy.done(2))).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText("On the way");
-  await expect(page.getByRole("main")).toContainText("Aftercare");
+  await expect(page.getByRole("main")).toContainText("Parking");
 });
 
 // Either list was read again from loading after one row's own change, and the run over the others lost what it came to.
@@ -332,7 +332,7 @@ test("says what retiring several came to though another was retired by its own b
     title,
     text: "We will call you today.",
   });
-  const [call, way, after] = [reply(1, "Call back"), reply(2, "On the way"), reply(3, "Aftercare")];
+  const [call, way, after] = [reply(1, "Call back"), reply(2, "On the way"), reply(3, "Parking")];
   let replies = [call, way, after];
   const retired = (id: string) => {
     replies = replies.filter((each) => each.id !== id);
