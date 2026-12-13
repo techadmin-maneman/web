@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { createStubCrm } from "../../../src/providers/crm/stub.ts";
 import { syncLead } from "../../../src/queues/crm-sync.ts";
 import { NOW, captureLogs, fakeDependencies, markDatabase, phaseOneLead, stubCrmThatFails } from "../helpers.ts";
 import { MAX_SYNC_ATTEMPTS } from "../../../src/config/pipeline.ts";
@@ -144,7 +145,6 @@ describe("crm-sync: syncing a lead", () => {
     expect(crm.calls[1]?.knownId).toBe("zoho-1");
   });
 
-  // Zoho refuses the WhatsApp source and status until the org has them (ADR 0138), so the lead waits, pending.
   it("sends the number as the name of someone who has given none, since the CRM takes no lead without one", async () => {
     const leadId = await phaseOneLead();
     await env.DB.prepare("UPDATE people SET name = ''").run();
@@ -153,13 +153,25 @@ describe("crm-sync: syncing a lead", () => {
     expect(crm.calls[0]?.lead).toMatchObject({ name: "+919810000001", mobileE164: "+919810000001" });
   });
 
-  it("holds a WhatsApp lead, unsent and pending, until the org has its source and status", async () => {
+  it("sends no number, and no stand-in for one, where theirs became another client's first", async () => {
     const leadId = await phaseOneLead();
-    await env.DB.prepare("UPDATE leads SET source = 'whatsapp' WHERE id = ?1").bind(leadId).run();
+    await env.DB.prepare("UPDATE people SET name = '', mobile_e164 = 'released:' || id").run();
     const crm = recordingCrm();
+    await syncLead(env.DB, fakeDependencies({ crm }), log, leadId);
+    expect(crm.calls[0]?.lead).toMatchObject({ name: "No name", mobileE164: null });
+  });
+
+  // The org has their sources and statuses (src/config/crm.ts). The stub holds every record to the rules a real one is
+  // held to (src/providers/crm/rules.ts).
+  it.each(["whatsapp", "phone"])("sends someone who only wrote or called (%s), as any other lead", async (source) => {
+    const leadId = await phaseOneLead();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE leads SET source = ?2 WHERE id = ?1").bind(leadId, source),
+      env.DB.prepare("UPDATE people SET contactable = 0"),
+    ]);
+    const crm = createStubCrm(log);
     expect(await syncLead(env.DB, fakeDependencies({ crm }), log, leadId)).toEqual({ retrySoon: false });
-    expect(crm.calls).toEqual([]);
-    expect(await leadRow(leadId)).toMatchObject({ sync_state: "pending", sync_attempts: 0 });
+    expect(await leadRow(leadId)).toMatchObject({ sync_state: "synced", sync_attempts: 1, last_sync_error: null });
   });
 
   it("ignores a duplicate message for a lead already synced", async () => {

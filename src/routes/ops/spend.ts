@@ -95,7 +95,8 @@ const addRoute = opsRoute({
   responses: {
     200: { description: "Added", ...json(SpendEntrySchema) },
     400: errorResponse(
-      "invalid_request: fields names day for one outside the list's days, or city for one we do not hold",
+      "invalid_request: fields names day for one outside the list's days, city for one we do not hold, or campaign for " +
+        "a cost the channel's ad account already gives: the campaign named, or, with none named, the day's",
     ),
   },
 });
@@ -135,7 +136,9 @@ const importRoute = opsRoute({
       ...json(z.object({ added: z.number().int() }).strict().openapi("SpendImported")),
     },
     400: errorResponse("invalid_request: fields names rows for a day outside the list's days"),
-    409: errorResponse("already_imported: these rows were imported before and are still on the figures"),
+    409: errorResponse(
+      "already_imported: these rows are all on the figures already, from this file or read from the ad account",
+    ),
   },
 });
 
@@ -191,6 +194,7 @@ export function registerOpsSpend(app: App): void {
       note: body.note ?? null,
     });
     if (added === "no_city") return refuse(c, "invalid_request", ["city"]);
+    if (added === "given_by_account") return refuse(c, "invalid_request", ["campaign"]);
     return c.json(added, 200);
   });
 

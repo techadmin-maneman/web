@@ -11,6 +11,10 @@ import { slugOf } from "../lib/slug.ts";
 export const CHANNELS = [
   { code: "google_ads", channel: "Google Ads", group: "Paid" },
   { code: "meta_ads", channel: "Meta Ads", group: "Paid" },
+  // The ads neither sells, by their tags (docs/decisions/0403-the-other-ads.md).
+  { code: "chatgpt_ads", channel: "ChatGPT Ads", group: "Paid" },
+  { code: "reddit_ads", channel: "Reddit Ads", group: "Paid" },
+  { code: "other_ads", channel: "Other ads", group: "Paid" },
   { code: "referral", channel: "Referral", group: "Referral" },
   { code: "organic_search", channel: "Organic search", group: "Organic" },
   // The Google Business Profile's link, tagged utm_campaign=gbp (docs/decisions/0324-the-weekly-dashboard.md).
@@ -22,6 +26,7 @@ export const CHANNELS = [
   { code: "referral_site", channel: "Other sites", group: "Organic" },
   { code: "whatsapp", channel: "WhatsApp", group: "Direct" },
   { code: "phone", channel: "Phone", group: "Direct" },
+  { code: "email", channel: "E-mail", group: "Direct" },
 ] as const;
 
 export type Channel = (typeof CHANNELS)[number]["channel"];
@@ -43,6 +48,9 @@ export type SpendChannel = ChannelCode;
 export const DECLARED_CHANNELS = [
   "google_ads",
   "meta_ads",
+  "chatgpt_ads",
+  "reddit_ads",
+  "other_ads",
   "referral",
   "partner",
   "society",
@@ -80,18 +88,53 @@ export type TouchCode = "friend" | "partner" | "society";
 export type TouchVia = "site" | "whatsapp" | "call";
 
 const SEARCH = ["google", "bing", "duckduckgo", "yahoo", "ecosia"];
-const SOCIAL = ["facebook", "instagram", "fb", "ig", "meta", "youtube", "linkedin", "twitter", "x", "t.co", "whatsapp"];
-const META = ["facebook", "instagram", "fb", "ig", "meta"];
+const SOCIAL = [
+  "facebook",
+  "instagram",
+  "threads",
+  "fb",
+  "ig",
+  "meta",
+  "youtube",
+  "linkedin",
+  "reddit",
+  "twitter",
+  "x",
+  "t.co",
+  "whatsapp",
+];
+/** The Android apps that name themselves as the page before, "android-app://<app>", by the site each one is. */
+const APP_SITES: ReadonlyMap<string, string> = new Map([
+  ["com.google.android.googlequicksearchbox", "google"],
+  ["com.google.android.youtube", "youtube"],
+  ["com.facebook.katana", "facebook"],
+  ["com.instagram.android", "instagram"],
+  ["com.instagram.barcelona", "threads"],
+  ["com.linkedin.android", "linkedin"],
+  ["com.reddit.frontpage", "reddit"],
+  ["com.twitter.android", "twitter"],
+  ["com.whatsapp", "whatsapp"],
+]);
+/** Who sells the ads tagged with a source: YouTube's are Google's, and WhatsApp's and Threads' are Meta's. */
+const SOLD_BY: readonly { readonly channel: ChannelCode; readonly sources: readonly string[] }[] = [
+  { channel: "google_ads", sources: ["google", "youtube"] },
+  { channel: "meta_ads", sources: ["facebook", "instagram", "threads", "fb", "ig", "meta", "whatsapp"] },
+  { channel: "chatgpt_ads", sources: ["chatgpt", "openai"] },
+  { channel: "reddit_ads", sources: ["reddit"] },
+];
 const PAID = ["cpc", "ppc", "paid", "paid_social", "paidsocial", "paid-social", "display", "cpm"];
 /** Hosts that are not another site sending the visitor: our own, and the payment page a client comes back from. */
 const NOT_A_REFERRER = ["maneman.in", "razorpay.com"];
 
 const lower = (text: string | null) => (text ?? "").trim().toLowerCase();
 
-/** The site a referrer is, by its host: "www.google.co.in" is google.co.in. */
+/** The site a referrer is, by its host: "www.google.co.in" is google.co.in, and an Android app is its site. */
 function siteOf(referrer: string | null): string {
+  if (referrer === null) return "";
+  const app = /^android-app:\/\/([^/]+)/.exec(referrer)?.[1];
+  if (app !== undefined) return APP_SITES.get(app) ?? app;
   try {
-    return referrer === null ? "" : new URL(referrer).hostname.replace(/^(www|m|l|lm)\./, "");
+    return new URL(referrer).hostname.replace(/^(www|m|mobile|l|lm|out|in|search)\./, "");
   } catch {
     return "";
   }
@@ -107,11 +150,11 @@ const CODE_CHANNEL = { friend: "referral", partner: "partner", society: "society
 
 /** What the campaign tags say, or null where they say nothing we read. */
 function tagged(source: string, medium: string, campaign: string): ChannelCode | null {
-  const paid = PAID.includes(medium);
-  if (paid && source === "google") return "google_ads";
-  if (paid && META.includes(source)) return "meta_ads";
+  if (PAID.includes(medium) && source !== "")
+    return SOLD_BY.find((seller) => isOneOf(seller.sources, source))?.channel ?? "other_ads";
   if (medium === "offline") return source === "society" ? "society" : "partner";
-  if (!paid && campaign === "gbp") return "business_profile";
+  if (medium === "email") return "email";
+  if (campaign === "gbp") return "business_profile";
   if (SEARCH.includes(source)) return "organic_search";
   if (SOCIAL.includes(source)) return "organic_social";
   return null;
@@ -143,14 +186,16 @@ export function touchChannel(touch: Touch): ChannelCode {
   return "direct";
 }
 
-/** Whether a touch carried anything a campaign put there: the last touch moves only for one that did. */
+/**
+ * Whether a touch carried anything a campaign put there: the last touch moves only for one that did. Meta's click ID
+ * alone is not that, as Meta adds it to any link tapped in its apps, one opened from WhatsApp included.
+ */
 export function carriesCampaign(touch: Touch): boolean {
   return [
     touch.code,
     touch.gclid,
     touch.gbraid,
     touch.wbraid,
-    touch.fbclid,
     touch.ctwaClid,
     touch.utmSource,
     touch.utmMedium,
@@ -169,6 +214,9 @@ export function clientChannel(firstTouch: ChannelCode, codesBeforeBooking: Reado
   }
   return firstTouch;
 }
+
+/** Whether a campaign's name starts with "national", so it has no city whatever its link says. */
+export const isNational = (campaign: string): boolean => /^national(_|$)/.test(slugOf(campaign, 200));
 
 /** A campaign's city by the naming rule: the city its name starts with, or null for "national" or any other. */
 export function campaignCity(campaign: string, cities: readonly string[]): string | null {

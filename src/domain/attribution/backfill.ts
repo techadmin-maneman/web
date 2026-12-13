@@ -7,6 +7,7 @@
 // touches, 13 months after their last.
 
 import { DAY_MS } from "../../lib/durations.ts";
+import type { Logger } from "../../log.ts";
 import {
   monthsBefore,
   STRANGER_CHAT_MONTHS,
@@ -14,7 +15,7 @@ import {
   UNNAMED_VISITOR_DAYS,
 } from "../../policy/retention.ts";
 import { withAttribution } from "./attribution.ts";
-import { NOTHING_CARRIED, NO_CODES, resolveCodes, touchStatement } from "./touches.ts";
+import { NOTHING_CARRIED, NO_CODES, resolveCodes, touchStatement, type Resolved } from "./touches.ts";
 
 /** How many old leads one run gives a touch. */
 const BATCH = 100;
@@ -46,8 +47,8 @@ interface OldLead {
   readonly found_us: string | null;
 }
 
-/** Gives the oldest leads with no touch one each; how many it gave. */
-export async function touchOldLeads(db: D1Database): Promise<number> {
+/** Gives the oldest leads with no touch one each, one that fails holding up no other; how many it gave. */
+export async function touchOldLeads(db: D1Database, log: Logger): Promise<number> {
   const { results } = await db
     .prepare(
       `SELECT id, person_id, created_at, source, utm_source, utm_medium, utm_campaign, utm_content, gclid, fbclid,
@@ -57,64 +58,74 @@ export async function touchOldLeads(db: D1Database): Promise<number> {
     .bind(BATCH)
     .all<OldLead>();
   const resolved = await resolveCodes(db, NO_CODES);
+  let touched = 0;
   for (const lead of results) {
-    const at = new Date(lead.created_at);
-    const { statement, recorded } = touchStatement(db, {
-      at,
-      via: lead.source === "whatsapp" ? "whatsapp" : "site",
-      visitorId: null,
-      personId: lead.person_id,
-      mobileE164: null,
-      carried: { ...NOTHING_CARRIED, ...lead, utm_term: null },
-      resolved,
-      declared: null,
-      adConsent: null,
-      userAgent: null,
-      clientIp: null,
-    });
-    await withAttribution(
-      db,
-      lead.person_id,
-      [
-        statement,
-        // A touch recorded since touches began came after this lead: the lead's own, from before, is the first.
-        db
-          .prepare(
-            `UPDATE person_attribution SET first_touch_id = NULL
-             WHERE person_id = ?1 AND (SELECT at FROM touches WHERE id = first_touch_id) > ?2`,
-          )
-          .bind(lead.person_id, lead.created_at),
-        db.prepare("UPDATE leads SET touch_id = ?2 WHERE id = ?1").bind(lead.id, recorded.id),
-      ],
-      at,
-    );
-    const heard = lead.found_us === null ? undefined : HEARD_OF_FOUND[lead.found_us];
-    await db.batch([
-      db
-        .prepare(
-          `UPDATE person_attribution SET heard_from = ?2, heard_from_by = 'care', heard_from_at = ?3
-           WHERE person_id = ?1 AND heard_from IS NULL AND ?2 IS NOT NULL`,
-        )
-        .bind(lead.person_id, heard ?? null, lead.created_at),
-      // What they did before their history was known takes their channel as it now stands, and, each, the last touch
-      // a campaign put something in by then, else their first.
-      db
-        .prepare(
-          `UPDATE conversions SET
-             attributed_channel = COALESCE((SELECT attributed_channel FROM person_attribution WHERE person_id = ?1),
-               attributed_channel),
-             last_touch_channel = COALESCE(
-               (SELECT t.channel FROM touches t WHERE t.person_id = ?1 AND t.campaign_signal = 1
-                  AND t.at <= conversions.occurred_at ORDER BY t.at DESC, t.rowid DESC LIMIT 1),
-               (SELECT t.channel FROM person_attribution pa JOIN touches t ON t.id = pa.first_touch_id
-                  WHERE pa.person_id = ?1),
-               last_touch_channel)
-           WHERE person_id = ?1`,
-        )
-        .bind(lead.person_id),
-    ]);
+    try {
+      await touchOldLead(db, lead, resolved);
+      touched += 1;
+    } catch (error) {
+      log.error("old_lead_untouched", { lead_id: lead.id, error });
+    }
   }
-  return results.length;
+  return touched;
+}
+
+async function touchOldLead(db: D1Database, lead: OldLead, resolved: Resolved): Promise<void> {
+  const at = new Date(lead.created_at);
+  const { statement, recorded } = touchStatement(db, {
+    at,
+    via: lead.source === "whatsapp" ? "whatsapp" : "site",
+    visitorId: null,
+    personId: lead.person_id,
+    mobileE164: null,
+    carried: { ...NOTHING_CARRIED, ...lead, utm_term: null },
+    resolved,
+    declared: null,
+    adConsent: null,
+    userAgent: null,
+    clientIp: null,
+  });
+  await withAttribution(
+    db,
+    lead.person_id,
+    [
+      statement,
+      // A touch recorded since touches began came after this lead: the lead's own, from before, is the first.
+      db
+        .prepare(
+          `UPDATE person_attribution SET first_touch_id = NULL
+           WHERE person_id = ?1 AND (SELECT at FROM touches WHERE id = first_touch_id) > ?2`,
+        )
+        .bind(lead.person_id, lead.created_at),
+      db.prepare("UPDATE leads SET touch_id = ?2 WHERE id = ?1").bind(lead.id, recorded.id),
+    ],
+    at,
+  );
+  const heard = lead.found_us === null ? undefined : HEARD_OF_FOUND[lead.found_us];
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE person_attribution SET heard_from = ?2, heard_from_by = 'care', heard_from_at = ?3
+         WHERE person_id = ?1 AND heard_from IS NULL AND ?2 IS NOT NULL`,
+      )
+      .bind(lead.person_id, heard ?? null, lead.created_at),
+    // What they did before their history was known takes their channel as it now stands, and, each, the last touch
+    // a campaign put something in by then, else their first.
+    db
+      .prepare(
+        `UPDATE conversions SET
+           attributed_channel = COALESCE((SELECT attributed_channel FROM person_attribution WHERE person_id = ?1),
+             attributed_channel),
+           last_touch_channel = COALESCE(
+             (SELECT t.channel FROM touches t WHERE t.person_id = ?1 AND t.campaign_signal = 1
+                AND t.at <= conversions.occurred_at ORDER BY t.at DESC, t.rowid DESC LIMIT 1),
+             (SELECT t.channel FROM person_attribution pa JOIN touches t ON t.id = pa.first_touch_id
+                WHERE pa.person_id = ?1),
+             last_touch_channel)
+         WHERE person_id = ?1`,
+      )
+      .bind(lead.person_id),
+  ]);
 }
 
 /** Lets go of what the retention periods allow: touches' addresses and browsers, and visitors never named. */

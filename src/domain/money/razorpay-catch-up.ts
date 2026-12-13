@@ -20,12 +20,12 @@ import { failureReason, type Logger } from "../../log.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { ProviderError } from "../../providers/provider-error.ts";
 import type { RazorpayPayment, RazorpayPaymentLink } from "../../providers/payments/razorpay.ts";
-import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
+import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
 import { recordBookingConsents } from "../privacy/booking-consents.ts";
 import { customOrderPaid } from "./custom-order-links.ts";
 import { linkPaid } from "./payment-links-paid.ts";
 import { recordPayment } from "./payments.ts";
-import { catchUpSettlements } from "./razorpay-settlements.ts";
+import { catchUpSettlements, readSettlementFees } from "./razorpay-settlements.ts";
 import { ASKS } from "./refunds.ts";
 import { graceEnds } from "../booking/hold-stages.ts";
 import { recordHoldLinkPaid } from "../booking/hold-link.ts";
@@ -64,6 +64,7 @@ const FIT_PAID_FOR_NOTHING = "It is recorded now, and paid for nothing, as the v
 interface CatchUpDeps {
   readonly payments: PaymentsProvider;
   readonly alertOnce: AlertOnce;
+  readonly resolveAlert: ResolveAlert;
   readonly log: Logger;
   readonly hashSalt: string;
   /** Books a hold whose payment is now recorded, or refunds it if the payment came too late; throws when it cannot. */
@@ -119,12 +120,13 @@ export async function catchUpWithRazorpay(
   budget: CallBudget,
   now: Date,
 ): Promise<number> {
-  // The last week's settlements to the bank, which the webhook may also have missed: one call, in the hour's first
-  // run, and a failure waits for the next hour rather than ending this run's questions.
+  // The last week's settlements to the bank, which the webhook may also have missed, then the fee of each kept without
+  // one: in the hour's first run, and a failure waits for the next hour rather than ending this run's questions.
   if (now.getUTCMinutes() < SETTLEMENTS_READ_BEFORE_MINUTE && budget.spend(1)) {
     await catchUpSettlements(db, deps.payments, now).catch((error: unknown) => {
       deps.log.warn("razorpay_settlements_unread", { error: failureReason(error, 200) });
     });
+    await readSettlementFees(db, deps, budget, now);
   }
   const aboutHolds = (await holdsToAsk(db, now)).map((hold): Question => ({
     about: `hold ${hold.id}`,

@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { fileInbound } from "../../../src/domain/care/inbox.ts";
 import { leadsFromChats } from "../../../src/domain/care/leads-from-chats.ts";
+import { owedUpdate } from "../../../src/domain/clients/contact-updates.ts";
 import { stopBeforeKnown } from "../../../src/domain/messages/stop-messages.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -342,6 +343,8 @@ describe("a number change", () => {
     ).toEqual({ mobile_e164: `released:${writer ?? ""}`, not_client_at: NOW.toISOString() });
     const leads = await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE person_id = ?1").bind(writer).first("n");
     expect(leads).toBe(0);
+    // The CRM record that lead made is to lose the number too.
+    expect(await owedUpdate(env.DB, writer ?? "")).not.toBeNull();
     // What they wrote from it is recent enough to be the client's own words.
     expect(await env.DB.prepare("SELECT person_id FROM conversations").first()).toEqual({ person_id: "p1" });
   });

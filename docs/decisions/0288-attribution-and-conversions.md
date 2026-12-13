@@ -1,6 +1,9 @@
 # 0288. Attribution and conversions
 
-- Status: accepted, on the owner's brief and rulings of 20 November 2026
+- Status: accepted, on the owner's brief and rulings of 20 November 2026. Amended by [0398](0398-staging-sends-meta-nothing.md):
+  staging sends Meta nothing; by [0399](0399-one-tap-on-an-ad-one-landing.md): which landings are a campaign's; by
+  [0400](0400-ad-spend-from-the-ad-accounts.md): spend is read from the ad accounts; and by
+  [0403](0403-the-other-ads.md): the ads neither Google nor Meta sells, and e-mail
 - Date: 2026-11-20
 - Topic: Platform
 - Amends [0148](0148-the-channel-rule.md) on how a channel is found, [0150](0150-spend.md) on what spend is entered,

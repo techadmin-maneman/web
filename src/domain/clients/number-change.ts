@@ -7,6 +7,7 @@ import { newLoginCode } from "../../policy/one-time-code.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { verifyCode, type Verification } from "../sign-in/login.ts";
 import { createChallenge, type Challenge, type ChallengePurpose } from "../sign-in/one-time-codes.ts";
+import { oweContactUpdate } from "./contact-updates.ts";
 import { notAClientStatements } from "./not-a-client.ts";
 import { reachBinding, withinReach } from "./places.ts";
 import { DAY_MS } from "../../lib/durations.ts";
@@ -290,7 +291,7 @@ type Decision = "confirm" | "reject";
  *
  * A record that holds the new number but never became a client, with a try-on or a waitlist entry and nothing
  * booked, gives the number up, since the client has proved it is now theirs. That record keeps what it holds, has no
- * number, is signed out, and is sent nothing more. One who only ever wrote to us from it is
+ * number, here or in the CRM, is signed out, and is sent nothing more. One who only ever wrote to us from it is
  * then no one's lead (./not-a-client.ts).
  *
  * `alongside` is what else moves with a number confirmed, written in its batch while the client still has the old one.
@@ -372,6 +373,8 @@ function releaseNumber(
       .prepare(`UPDATE people SET mobile_e164 = ${goneNumberSql("released")} WHERE id = ?1 AND client_since IS NULL`)
       .bind(personId),
     revokeOthersStatement(db, { kind: "client", id: personId }, null, now),
+    // Off their CRM record too, which the sweeper sends.
+    oweContactUpdate(db, { personId, inviteAttached: false, now }),
   ];
 }
 

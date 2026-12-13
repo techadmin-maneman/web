@@ -35,7 +35,8 @@ describe("validateStaticConfig: environment and providers", () => {
     const stubbed = problemsOf({ ...production, ...STUBS }).filter((problem) =>
       problem.endsWith("a stub in production"),
     );
-    expect(stubbed).toHaveLength(Object.keys(STUBS).length);
+    // Reading the ad accounts has no stub: it is on or it is off.
+    expect(stubbed).toHaveLength(Object.values(STUBS).filter((provider) => provider === "stub").length);
   });
 
   it("needs a long key secret for the reporting copy in Supabase, and none otherwise", () => {

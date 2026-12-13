@@ -102,6 +102,8 @@ stays on.
 | ------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `google`     | `cpc`         | Google Ads: search, display, YouTube ads                                                                                                                             |
 | `meta`       | `paid_social` | Meta ads, Facebook and Instagram. Every Meta ad's URL parameters carry these: Meta adds `fbclid` to unpaid posts too, so without them an ad counts as organic social |
+| `chatgpt`    | `cpc`         | ChatGPT ads                                                                                                                                                          |
+| `reddit`     | `cpc`         | Reddit ads                                                                                                                                                           |
 | `youtube`    | `social`      | An unpaid YouTube post or description                                                                                                                                |
 | `whatsapp`   | `social`      | A link shared in WhatsApp groups or status                                                                                                                           |
 | `newsletter` | `email`       | An e-mail                                                                                                                                                            |
@@ -109,15 +111,34 @@ stays on.
 | `society`    | `offline`     | A society activation: written by its link, never by hand                                                                                                             |
 
 `utm_campaign` starts with its city, or with `national`: `gurgaon-search-hair-systems`, `national-brand-search`. Spend
-is split by city by that first word ([ADR 0148](decisions/0148-the-channel-rule.md)).
+is split by city by that first word ([ADR 0148](decisions/0148-the-channel-rule.md)), or by the city its campaign link
+was made for where the name starts with neither ([ADR 0399](decisions/0399-one-tap-on-an-ad-one-landing.md)).
+
+One tap on an ad is one landing. The browser inside Instagram and Facebook writes the ad's tags onto the pages opened
+after it: those are not read again, nor seen by GA4 or PostHog.
+
+A robot's visit is no landing, nor sent to PostHog. Meta's and Google's own machines open an ad's page while they look it
+over, as an ordinary phone: they are known by their network (`src/policy/robots.ts`).
 
 ## Channels
 
 A touch's channel is the first of these that it carries: a friend's or a partner's code, a society's code, a Google
-click ID, a click-to-WhatsApp ad, the campaign tags, Meta's click ID alone (organic social), the page before (a search
-engine, a social site, another site), the channel a call was put under, a chat or a call with nothing else, and Direct.
-A client's channel is their first touch's, unless a code reached us before their first consultation was booked. What
+click ID, a click-to-WhatsApp ad, the campaign tags, Meta's click ID alone (organic social), the page or app before (a
+search engine, a social site, another site), the channel a call was put under, a chat or a call with nothing else, and Direct.
+A paid tag (`cpc`, `paid`, `paid_social` and the like) is always an ad's: Google's, Meta's, ChatGPT's or Reddit's by its
+`utm_source`, and Other ads for a source we have no channel for. `utm_medium=email` is E-mail
+([ADR 0403](decisions/0403-the-other-ads.md)).
+
+A client's channel is their first touch's, unless a code reached us before their first consultation was booked. Their
+last touch moves only for a campaign's landing, which Meta's click ID alone is not. What
 the client tells ops at the consultation is kept beside it, never in place of it.
+
+## Ad spend
+
+Google's and Meta's cost by day and campaign is read from their ad accounts each hour, the last 30 days and today so far
+([ADR 0400](decisions/0400-ad-spend-from-the-ad-accounts.md)). On Growth › Spend these entries say **Ad account**. A day
+and campaign read there is left out of a CSV imported after. One taken off stays off. Any other ad's spend is typed
+there, under ChatGPT Ads, Reddit Ads or Other ads.
 
 ## Making a society activation's link
 
@@ -140,10 +161,14 @@ picked from the lists above. Retiring a link sends it to its page with nothing, 
 
 ## Test mode
 
-`CONVERSIONS_TEST_MODE` is `"true"` on staging, always: Meta's events go to the dataset's Test Events, under
-`META_TEST_EVENT_CODE`, and Google's are `validateOnly`, so nothing counts. Each platform sends once its secrets are
-set (`.dev.vars.example` lists them) and holds its conversions while none is; the steps are in
-[go-live](go-live.md).
+Staging sends Meta nothing: no event, no chat's and no client for its lists
+([ADR 0398](decisions/0398-staging-sends-meta-nothing.md)). Its one dataset is production's, and an event under a test
+code still reaches it. `META_CAPI_PROVIDER` is `stub` there, so each is answered by the stand-in and can be read in the
+Worker's records.
+
+`CONVERSIONS_TEST_MODE` is `"true"` on staging, always, so Google's are `validateOnly` and nothing counts. Each platform
+sends once its secrets are set (`.dev.vars.example` lists them) and holds its conversions while none is; the steps are
+in [go-live](go-live.md).
 
 ## PostHog
 

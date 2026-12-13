@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CrmLead, LeadSource } from "../../../src/providers/crm/index.ts";
 import {
   ANSWER_IN_CHAT,
+  ANSWER_ON_CALL,
   DELIVERY_ONLY,
   assertStatusAllowed,
   shouldAssign,
@@ -65,14 +66,17 @@ describe("a person who is not contactable (a try-on only, or someone who only wr
     expect(shouldRunWorkflows(lead)).toBe(false);
   });
 
-  it("who only wrote to us, is to be answered in the chat: never assigned, never chased", () => {
-    const lead = crmLead({ source: "whatsapp", contactable: false, proposedVisitDate: null });
-    expect(statusForNewRecord(lead)).toBe(ANSWER_IN_CHAT);
+  it.each([
+    { source: "whatsapp", status: ANSWER_IN_CHAT },
+    { source: "phone", status: ANSWER_ON_CALL },
+  ] as const)("who only wrote or called ($source) is answered there: never assigned, never chased", (by) => {
+    const lead = crmLead({ source: by.source, contactable: false, proposedVisitDate: null });
+    expect(statusForNewRecord(lead)).toBe(by.status);
     expect(statusForUpdate(lead)).toBeNull();
     expect(shouldAssign(lead)).toBe(false);
     expect(shouldRunWorkflows(lead)).toBe(false);
     expect(() => {
-      assertStatusAllowed(lead, ANSWER_IN_CHAT);
+      assertStatusAllowed(lead, by.status);
     }).not.toThrow();
   });
 

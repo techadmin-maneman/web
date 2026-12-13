@@ -1,22 +1,28 @@
 // Closing a visit by hand from the console, for work done whose record was lost with the technician's phone before it
-// reached us. Ops say how it went, when the work began and ended on the visit's own day, and how they know
-// (src/routes/ops/visit-changes.ts). No board draws it.
+// reached us. Ops say how it went, when the work began and ended on the visit's own day, and how they know; and, at a
+// consultation and fit in one visit, what the client chose (./CloseVisitChoice.tsx; src/routes/ops/visit-changes.ts).
+// No board draws it.
 
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
+import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Drawer } from "@maneman/ui/Drawer";
-import { ChoiceGroup, Field, Radio, TextArea, TextInput } from "@maneman/ui/Field";
+import { ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field";
+import { TimeInput } from "@maneman/ui/TimeInput";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { useId, useState } from "react";
-import { type HandClose } from "../api.ts";
+import { useCallback, useEffect, useId, useState } from "react";
+import { type CloseAsks, type HandClose } from "../api.ts";
 import { clients, CLOSE } from "../content.ts";
+import { WAITING_FOR } from "../content/common.ts";
 import shared from "./visit-dialog.module.css";
 import { FormActions } from "@maneman/ui/FormActions";
 import form from "@maneman/ui/forms.module.css";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { FormRefusal, Refusal } from "@maneman/ui/Refusal";
+import { Failed } from "@maneman/ui/States";
 import { clientsApi } from "./clients-api.ts";
+import { CloseVisitChoice, type ClientChoice } from "./CloseVisitChoice.tsx";
 
 const copy = clients.visits.handClose;
 
@@ -29,12 +35,13 @@ const instantOf = (date: string, time: string): string => new Date(`${date}T${ti
 
 /** A refusal in the console's words, a time the API refused said as the times are. */
 const ERRORS = { ...copy.errors, started_at: copy.errors.times, ended_at: copy.errors.times };
-const BOXES = ["started_at", "ended_at", "reason"];
+const BOXES = ["started_at", "ended_at", "reason", "choice"];
 
-function OutcomeChoice({ outcome, onChoose }: { outcome: Outcome; onChoose: (outcome: Outcome) => void }) {
+function OutcomeChoice(props: { outcome: Outcome; busy: boolean; onChoose: (outcome: Outcome) => void }) {
+  const { outcome, busy, onChoose } = props;
   const id = useId();
   return (
-    <ChoiceGroup legend={copy.outcome}>
+    <ChoiceGroup legend={copy.outcome} disabled={busy}>
       {OUTCOMES.map((each) => (
         <Radio
           key={each}
@@ -61,9 +68,8 @@ function WorkTime(props: {
   return (
     <Field label={props.label} error={props.error}>
       {(control) => (
-        <TextInput
+        <TimeInput
           {...control}
-          type="time"
           value={props.value}
           disabled={props.busy}
           onChange={(event) => {
@@ -75,14 +81,26 @@ function WorkTime(props: {
   );
 }
 
+/** What the close still waits for, the first of them as the panel asks it; null once it can be sent. */
+function missingOf(waits: { choice: boolean; times: boolean; reason: boolean }): string | null {
+  if (waits.choice) return copy.waits.choice;
+  if (waits.times) return copy.waits.times;
+  return waits.reason ? WAITING_FOR.reason : null;
+}
+
 interface ClosingProps {
   visitId: string;
   date: string;
   onClosed: (outcome: Outcome) => void;
+  /** The close begun, and answered. */
+  onSending: (sending: boolean) => void;
 }
 
-function ClosingForm({ visitId, date, onClosed }: ClosingProps) {
+/** The close as ops fill it in and send it, its choice asked again where the visit has changed since the panel opened. */
+function useClosing({ visitId, date, asks, onClosed, onSending }: ClosingProps & { asks: CloseAsks }) {
+  const [fitAsked, setFitAsked] = useState(asks.fit);
   const [outcome, setOutcome] = useState<Outcome>("done");
+  const [choice, setChoice] = useState<ClientChoice | null>(null);
   const [started, setStarted] = useState("");
   const [ended, setEnded] = useState("");
   const [reason, setReason] = useState("");
@@ -90,45 +108,91 @@ function ClosingForm({ visitId, date, onClosed }: ClosingProps) {
   const [busy, once] = useOneAtATime();
   // A no-show's times are the technician's check-in and its wait.
   const timed = outcome !== "no_show";
-  const ready = (!timed || (started !== "" && ended !== "")) && reason.trim() !== "";
+  // Only a visit closed as done settles what was fitted: any other is followed up.
+  const fit = outcome === "done" ? fitAsked : null;
+  const chosen = fit === null ? null : choice;
+  const missing = missingOf({
+    choice: fit !== null && chosen === null,
+    times: timed && (started === "" || ended === ""),
+    reason: reason.trim() === "",
+  });
+
+  /** The choice was one of those offered as the panel opened, so a visit that refuses it has changed. */
+  const askAgain = async () => {
+    const now = await clientsApi.closeAsks(visitId);
+    if (!now.ok) {
+      setFailure({ code: now.code, fields: now.fields });
+      return;
+    }
+    setFitAsked(now.body.fit);
+    setChoice(null);
+    setFailure(now.body.fit === null ? { code: "settled" } : { code: "invalid_request", fields: ["choice"] });
+  };
+
+  const send = async () => {
+    setFailure(null);
+    const answer = await clientsApi.closeVisit(visitId, {
+      outcome,
+      ...(timed ? { started_at: instantOf(date, started), ended_at: instantOf(date, ended) } : {}),
+      ...(chosen === null ? {} : { choice: chosen }),
+      reason: reason.trim(),
+    });
+    if (answer.ok) onClosed(outcome);
+    else if (answer.fields.includes("choice")) await askAgain();
+    else setFailure({ code: answer.code, fields: answer.fields });
+  };
 
   const close = () =>
     once(async () => {
-      setFailure(null);
-      const answer = await clientsApi.closeVisit(visitId, {
-        outcome,
-        ...(timed ? { started_at: instantOf(date, started), ended_at: instantOf(date, ended) } : {}),
-        reason: reason.trim(),
-      });
-      if (answer.ok) onClosed(outcome);
-      else setFailure({ code: answer.code, fields: answer.fields });
+      onSending(true);
+      try {
+        await send();
+      } finally {
+        onSending(false);
+      }
     });
 
+  const choose = (next: ClientChoice) => {
+    setChoice(next);
+    setFailure((last) => (last?.fields?.includes("choice") === true ? null : last));
+  };
+  return {
+    ...{ outcome, setOutcome, fit, choice, choose, timed, started, setStarted, ended, setEnded, reason, setReason },
+    ...{ failure, missing, busy, close },
+  };
+}
+
+function ClosingForm(props: ClosingProps & { asks: CloseAsks }) {
+  const closing = useClosing(props);
+  const { outcome, fit, failure, missing, busy } = closing;
+  const timeOf = (box: string) => ({ error: boxError(ERRORS, failure, box), busy });
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        void close();
+        void closing.close();
       }}
     >
-      <OutcomeChoice outcome={outcome} onChoose={setOutcome} />
+      <OutcomeChoice outcome={outcome} busy={busy} onChoose={closing.setOutcome} />
+      {fit !== null && (
+        <CloseVisitChoice
+          fit={fit}
+          choice={closing.choice}
+          busy={busy}
+          error={boxError(ERRORS, failure, "choice")}
+          onChoose={closing.choose}
+        />
+      )}
       <div className={form.fields}>
-        {timed && (
+        {closing.timed && (
           <>
             <WorkTime
+              {...timeOf("started_at")}
               label={copy.started}
-              error={boxError(ERRORS, failure, "started_at")}
-              value={started}
-              busy={busy}
-              onTime={setStarted}
+              value={closing.started}
+              onTime={closing.setStarted}
             />
-            <WorkTime
-              label={copy.ended}
-              error={boxError(ERRORS, failure, "ended_at")}
-              value={ended}
-              busy={busy}
-              onTime={setEnded}
-            />
+            <WorkTime {...timeOf("ended_at")} label={copy.ended} value={closing.ended} onTime={closing.setEnded} />
           </>
         )}
         <Field label={copy.reason} error={boxError(ERRORS, failure, "reason")}>
@@ -137,26 +201,83 @@ function ClosingForm({ visitId, date, onClosed }: ClosingProps) {
               {...control}
               className={shared.reason}
               maxLength={REASON_MAX_CHARS}
-              value={reason}
+              value={closing.reason}
               disabled={busy}
               onChange={(event) => {
-                setReason(event.target.value);
+                closing.setReason(event.target.value);
               }}
             />
           )}
         </Field>
       </div>
       <FormActions>
-        <SubmitButton busy={busy} disabled={!ready}>
+        <SubmitButton
+          busy={busy}
+          disabled={missing !== null}
+          aria-describedby={describedBy("close-visit-waits", missing !== null)}
+        >
           {busy ? copy.closing : copy.confirm}
         </SubmitButton>
       </FormActions>
+      <Missing id="close-visit-waits" what={missing} />
       <FormRefusal className={shared.error} errors={ERRORS} failure={failure} boxes={BOXES} />
     </form>
   );
 }
 
-/** The panel ops close one visit by hand in. Closing the panel says whether the visit was closed. */
+type Read =
+  | { readonly state: "loading" }
+  | { readonly state: "failed"; readonly code: string }
+  | { readonly state: "loaded"; readonly value: CloseAsks };
+
+/** What the close must say, read when the panel opens. */
+function useAsks(visitId: string): readonly [Read, () => void] {
+  const [asks, setAsks] = useState<Read>({ state: "loading" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let current = true;
+    void clientsApi.closeAsks(visitId).then((answer) => {
+      if (!current) return;
+      setAsks(answer.ok ? { state: "loaded", value: answer.body } : { state: "failed", code: answer.code });
+    });
+    return () => {
+      current = false;
+    };
+  }, [visitId, attempt]);
+
+  const readAgain = useCallback(() => {
+    setAsks({ state: "loading" });
+    setAttempt((count) => count + 1);
+  }, []);
+  return [asks, readAgain] as const;
+}
+
+/** Why what the close asks could not be read, and whether reading it again could help. */
+function unreadableOf(code: string): { readonly said: string; readonly final: boolean } {
+  const final = code === "not_found" || code === "not_permitted";
+  return { said: final || code === "offline" ? errorText(ERRORS, { code }) : copy.unreadable, final };
+}
+
+function Body(props: ClosingProps) {
+  const [asks, readAgain] = useAsks(props.visitId);
+  if (asks.state === "loading") {
+    return (
+      <p className={shared.note} role="status">
+        {copy.loading}
+      </p>
+    );
+  }
+  if (asks.state === "loaded") return <ClosingForm {...props} asks={asks.value} />;
+  const unreadable = unreadableOf(asks.code);
+  if (unreadable.final) return <Refusal className={shared.error} said={unreadable.said} />;
+  return <Failed className={shared.unread} message={unreadable.said} retry={copy.retry} onRetry={readAgain} />;
+}
+
+/**
+ * The panel ops close one visit by hand in. Closing the panel says whether the visit was closed, so it stays open while
+ * the close is on its way: neither the cross nor Escape closes it.
+ */
 export function CloseVisit({
   visitId,
   name,
@@ -170,13 +291,14 @@ export function CloseVisit({
   onClose: (closed: boolean) => void;
 }) {
   const [closed, setClosed] = useState<Outcome | null>(null);
+  const [sending, setSending] = useState(false);
   const dismiss = () => {
     onClose(closed !== null);
   };
   return (
-    <Drawer titleId="close-visit-title" title={copy.title(name)} close={CLOSE} onDismiss={dismiss}>
+    <Drawer titleId="close-visit-title" title={copy.title(name)} close={sending ? null : CLOSE} onDismiss={dismiss}>
       {closed === null ? (
-        <ClosingForm visitId={visitId} date={date} onClosed={setClosed} />
+        <Body visitId={visitId} date={date} onClosed={setClosed} onSending={setSending} />
       ) : (
         <InlineMessage tone="saved">{copy.done[closed]}</InlineMessage>
       )}

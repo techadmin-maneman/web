@@ -4,6 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { touchOldLeads } from "../../../src/domain/attribution/backfill.ts";
+import { createLogger } from "../../../src/log.ts";
 import { clientKeys } from "../../../src/domain/analytics/client-key.ts";
 import { copyTonight } from "../../../src/domain/analytics/nightly.ts";
 import { CHANNELS } from "../../../src/policy/channels.ts";
@@ -225,8 +226,22 @@ describe("the copy's channels", () => {
          VALUES ('l-later', 'p-rohit', '2026-09-03T05:00:00.000Z', 'form', 'https://www.google.com/', 'crown', 'r2')`,
       ),
     ]);
+    // A campaign whose name says no city has the one its link was made for (ADR 0399).
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO campaign_links (id, kind, slug, code, name, utm_source, utm_medium, utm_campaign, city, created_by,
+           created_at) VALUES ('link', 'offer', 'launch', 'ABC234', 'Launch', 'meta', 'paid_social', 'launch-campaign',
+           'Gurgaon', 'growth@maneman.test', '2026-09-01T00:00:00.000Z')`,
+      ),
+      env.DB.prepare(
+        `INSERT INTO leads (id, person_id, created_at, source, utm_source, utm_medium, utm_campaign, loss_extent,
+           request_id)
+         VALUES ('l-link', 'p-rohit', '2026-09-04T05:00:00.000Z', 'form', 'meta', 'paid_social', 'Launch-Campaign',
+           'crown', 'r3')`,
+      ),
+    ]);
     // Leads from before touches, given theirs as the hourly job gives them (ADR 0288).
-    await touchOldLeads(env.DB);
+    await touchOldLeads(env.DB, createLogger());
     const warehouse = createStubWarehouse();
 
     await copyTonight(env.DB, warehouse, night);
@@ -236,6 +251,10 @@ describe("the copy's channels", () => {
     expect(leads?.get("l-later")).toMatchObject({ channel: "Organic search", campaign_key: null });
     expect(warehouse.tables.get("dim_campaign")?.get("gurgaon-search-hair-systems")).toMatchObject({
       channel: "Google Ads",
+      city: "Gurgaon",
+    });
+    expect(warehouse.tables.get("dim_campaign")?.get("launch-campaign")).toMatchObject({
+      channel: "Meta Ads",
       city: "Gurgaon",
     });
     const [rohit] = (await clientKeys(SECRET, ["p-rohit"])).values();

@@ -10,6 +10,9 @@ describe("how a client heard of us, by their channel", () => {
     expect(Object.fromEntries(CHANNEL_CODES.map((code) => [code, heardByChannel(code)]))).toEqual({
       google_ads: "google",
       meta_ads: "instagram_facebook",
+      chatgpt_ads: null,
+      reddit_ads: null,
+      other_ads: null,
       referral: "friend",
       organic_search: "google",
       business_profile: "google",
@@ -20,6 +23,7 @@ describe("how a client heard of us, by their channel", () => {
       referral_site: null,
       whatsapp: null,
       phone: null,
+      email: null,
     });
   });
 

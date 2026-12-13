@@ -4,6 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { ALERT_WORDS } from "../../../src/config/alert-words.ts";
 import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
 import { creditBalance, grantCredits } from "../../../src/domain/money/credits.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
@@ -14,6 +15,7 @@ import { createStubPayments, type StubPayments } from "../../../src/providers/pa
 import {
   appFor,
   captureLogs,
+  failingAfterTheFirstBatch,
   fakeDependencies,
   fakeQueue,
   markDatabase,
@@ -21,6 +23,7 @@ import {
   request,
   savedAddress,
 } from "../helpers.ts";
+import { followedBy, racedBy } from "../booking/raced-db.ts";
 import { aGenericFirstFit, aConsent, aCreditSpent, aPackage } from "../fixtures/index.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -56,6 +59,9 @@ beforeEach(async () => {
     .run();
   await savedAddress(PERSON);
 });
+
+/** A piece step as the technician's phone sends it, less what the client chose. */
+const PIECE = { piece_code: "MM-NAT-4417-A", base: "Lace", supplier_lot: "L-22" };
 
 /** A visit with Imran: its own ID in fsm_id. */
 async function visit(type: string, start: string, status = "scheduled") {
@@ -94,20 +100,30 @@ function opsApp(vendors: Vendors) {
   return { deps, app: appFor("local", deps, {}, "ops") };
 }
 
-const post = (vendors: Vendors, path: string, body: object) =>
+const post = (vendors: Vendors, path: string, body: object, bindings: Partial<Env> = {}) =>
+  posted(opsApp(vendors).app, path, body, bindings);
+
+const posted = (app: ReturnType<typeof opsApp>["app"], path: string, body: object, bindings: Partial<Env>) =>
   request(
-    opsApp(vendors).app,
+    app,
     path,
     {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
       body: JSON.stringify(body),
     },
-    { MESSAGE_QUEUE: messages },
+    { MESSAGE_QUEUE: messages, ...bindings },
   );
 
 const cancel = (vendors: Vendors, body: object) => post(vendors, `/api/visits/${VISIT}/cancel`, body);
-const close = (vendors: Vendors, body: object) => post(vendors, `/api/visits/${VISIT}/close`, body);
+const close = (vendors: Vendors, body: object, bindings: Partial<Env> = {}) =>
+  post(vendors, `/api/visits/${VISIT}/close`, body, bindings);
+
+/** A close, with the alerts it raised. */
+async function closedWith(body: object, bindings: Partial<Env>) {
+  const { app, deps } = opsApp({});
+  return { deps, answer: await posted(app, `/api/visits/${VISIT}/close`, body, bindings) };
+}
 
 const statusOf = async () =>
   (await env.DB.prepare("SELECT status FROM appointments WHERE id = ?1").bind(VISIT).first<{ status: string }>())
@@ -397,7 +413,7 @@ describe("POST /api/visits/:id/close", () => {
 
   it("closes a one visit as done on the product chosen at its piece step, and sends its payment link", async () => {
     await visit("first_fit", THIS_MORNING, "in_progress");
-    const piece = { piece_code: "MM-NAT-4417-A", base: "Lace", supplier_lot: "L-22", product: "natural" };
+    const piece = { ...PIECE, product: "natural" };
     await env.DB.batch([
       env.DB.prepare("UPDATE appointments SET one_visit = 'booked' WHERE id = ?1").bind(VISIT),
       env.DB.prepare(
@@ -416,6 +432,234 @@ describe("POST /api/visits/:id/close", () => {
     const fitted = await env.DB.prepare("SELECT tier, one_visit FROM appointments WHERE id = ?1").bind(VISIT).first();
     expect(fitted).toEqual({ tier: "natural", one_visit: "fitted" });
     expect(payments.made.links).toMatchObject([{ amount: 4_500_000, notes: { appointment_id: VISIT } }]);
+  });
+
+  describe("a one visit whose technician's phone never said what was fitted", () => {
+    const TIMES = { outcome: "done", started_at: today("09:20"), ended_at: today("11:50"), reason: "Phone lost" };
+    const stands = () =>
+      env.DB.prepare(
+        `SELECT a.type, a.tier, a.one_visit, v.going_ahead, v.picked_tier
+         FROM appointments a LEFT JOIN visit_outcomes v ON v.appointment_id = a.id WHERE a.id = ?1`,
+      )
+        .bind(VISIT)
+        .first();
+    const asks = async () => {
+      const answer = await request(opsApp({}).app, `/api/visits/${VISIT}/close-asks`, {}, {});
+      return (await answer.json<{ fit: unknown }>()).fit;
+    };
+    const asked = (state: string, tier: string) =>
+      env.DB.prepare(
+        `INSERT INTO fit_approvals (appointment_id, tier, state, asks, asked_at, updated_at, razorpay_payment_id)
+         VALUES (?1, ?2, ?3, 1, ?4, ?4, 'pay_visit')`,
+      )
+        .bind(VISIT, tier, state, THIS_MORNING)
+        .run();
+
+    /** The technician's phone comes back, and says they were fitted with Natural. */
+    const pieceLands = () =>
+      env.DB.prepare(
+        `INSERT INTO job_events (id, appointment_id, event_id, technician_id, kind, body, occurred_at, received_at,
+           updated_at)
+         VALUES ('event-1', ?1, 'event-piece-01', 't1', 'piece', ?2, ?3, ?3, ?3)`,
+      )
+        .bind(VISIT, JSON.stringify({ ...PIECE, product: "natural" }), THIS_MORNING)
+        .run();
+
+    beforeEach(async () => {
+      await visit("first_fit", THIS_MORNING, "in_progress");
+      await env.DB.prepare("UPDATE appointments SET one_visit = 'booked' WHERE id = ?1").bind(VISIT).run();
+      await aPackage({ code: "natural", name: "Mane Man Natural", firstFit: 4500000, validFrom: "2026-09-01" });
+      await aPackage({ code: "classic", name: "Mane Man Classic", firstFit: 3000000, validFrom: "2026-09-01" });
+    });
+
+    it("is not closed as done without it, or with a hair patch not offered, and changes nothing", async () => {
+      for (const choice of [undefined, { product: "gone" }, { product: "gone", fit_later: true }]) {
+        const answer = await close({}, { ...TIMES, ...(choice === undefined ? {} : { choice }) });
+        expect(answer.status).toBe(400);
+        expect(await answer.json()).toMatchObject({ error: { code: "invalid_request", fields: ["choice"] } });
+      }
+      expect(await statusOf()).toBe("in_progress");
+      expect(payments.made.links).toEqual([]);
+    });
+
+    it("asks for one of the hair patches offered that day, and closes on it with its payment link sent", async () => {
+      expect(await asks()).toMatchObject({
+        hair_patches: expect.arrayContaining([
+          { tier: "natural", name: "Mane Man Natural" },
+          { tier: "classic", name: "Mane Man Classic" },
+        ]) as unknown,
+        paid: false,
+      });
+      expect((await close({}, { ...TIMES, choice: { product: "natural" } })).status).toBe(200);
+      expect(await stands()).toMatchObject({ type: "first_fit", tier: "natural", one_visit: "fitted" });
+      expect(payments.made.links).toMatchObject([{ amount: 4_500_000, notes: { appointment_id: VISIT } }]);
+      const { tasks } = await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS);
+      expect(tasks.map((task) => task.group)).toEqual(expect.arrayContaining(["payment_owed", "fit_unsigned"]));
+    });
+
+    it("closes as a free consultation where the client decided against it, with nothing to sign or pay", async () => {
+      expect((await close({}, { ...TIMES, choice: { declined: true } })).status).toBe(200);
+      expect(await stands()).toMatchObject({ type: "consultation", one_visit: "declined", going_ahead: 0 });
+      expect(payments.made.links).toEqual([]);
+      const { tasks } = await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS);
+      expect(tasks.map((task) => task.group)).not.toContain("fit_unsigned");
+    });
+
+    it("leaves the first fit to book, with the hair patch they chose, where it is for another day", async () => {
+      expect((await close({}, { ...TIMES, choice: { product: "natural", fit_later: true } })).status).toBe(200);
+      expect(await stands()).toEqual({
+        type: "consultation",
+        tier: "standard",
+        one_visit: "declined",
+        going_ahead: 1,
+        picked_tier: "natural",
+      });
+      expect(payments.made.links).toEqual([]);
+    });
+
+    it("offers only the hair patch the client has paid for in the app, and asks them to pay nothing more", async () => {
+      await paid(4_500_000);
+      await asked("paid", "natural");
+      expect(await asks()).toEqual({ hair_patches: [{ tier: "natural", name: "Mane Man Natural" }], paid: true });
+      expect((await close({}, { ...TIMES, choice: { product: "classic" } })).status).toBe(400);
+      expect((await close({}, { ...TIMES, choice: { product: "natural" } })).status).toBe(200);
+      expect(await stands()).toMatchObject({ tier: "natural", one_visit: "fitted" });
+      expect(payments.made.links).toEqual([]);
+    });
+
+    it("still offers the hair patch they paid for, where it has been switched off since", async () => {
+      await paid(4_500_000);
+      await asked("paid", "natural");
+      await env.DB.prepare("UPDATE services SET retired_date = '2026-09-01' WHERE tier = 'natural'").run();
+      expect(await asks()).toEqual({ hair_patches: [{ tier: "natural", name: "Mane Man Natural" }], paid: true });
+      expect((await close({}, { ...TIMES, choice: { product: "natural" } })).status).toBe(200);
+      expect(await stands()).toMatchObject({ tier: "natural", one_visit: "fitted" });
+    });
+
+    it("asks them to pay for what was fitted where their payment in the app had been given back", async () => {
+      await paid(4_500_000);
+      await env.DB.prepare("UPDATE payments SET status = 'refunded', refunded_amount = amount").run();
+      await asked("paid", "natural");
+      expect(await asks()).toMatchObject({ paid: false });
+      expect((await close({}, { ...TIMES, choice: { product: "classic" } })).status).toBe(200);
+      expect(await stands()).toMatchObject({ tier: "classic", one_visit: "fitted" });
+      expect(payments.made.links).toMatchObject([{ amount: 3_000_000, notes: { appointment_id: VISIT } }]);
+    });
+
+    it("keeps the choice with the close, whatever fails after it, and a payment owed back on the Tasks board", async () => {
+      await paid(4_500_000);
+      await asked("paid", "natural");
+      const broken = { DB: failingAfterTheFirstBatch(env.DB) };
+      const { deps, answer } = await closedWith({ ...TIMES, choice: { declined: true } }, broken);
+      expect(answer.status).toBe(200);
+      expect(await stands()).toMatchObject({ type: "consultation", one_visit: "declined", going_ahead: 0 });
+      const { tasks } = await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS);
+      expect(tasks.map((task) => task.group)).toContain("payment_to_refund");
+      expect(deps.alerts).toEqual([]);
+    });
+
+    it("tells Finance of a payment link the close stopped before, as nothing asks for it again", async () => {
+      const broken = { DB: failingAfterTheFirstBatch(env.DB) };
+      const { deps, answer } = await closedWith({ ...TIMES, choice: { product: "natural" } }, broken);
+      expect(answer.status).toBe(200);
+      expect(await stands()).toMatchObject({ type: "first_fit", tier: "natural", one_visit: "fitted" });
+      expect(payments.made.links).toEqual([]);
+      expect(deps.alerts).toEqual([
+        `${ALERT_WORDS.payment_link_stopped({ visit: VISIT })} http://ops.localhost:4323/clients/${PERSON}/payments`,
+      ]);
+    });
+
+    it("writes nothing where the phone records another choice as ops close, and then closes on that", async () => {
+      const raced = { DB: racedBy(pieceLands, "INSERT INTO visit_outcomes") };
+      const refused = await close({}, { ...TIMES, choice: { declined: true } }, raced);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({ error: { fields: ["choice"] } });
+      expect(await stands()).toMatchObject({ type: "first_fit", one_visit: "booked" });
+      expect(await auditOf("visit.close")).toBeNull();
+      expect(await asks()).toBeNull();
+
+      expect((await close({}, TIMES)).status).toBe(200);
+      expect(await statusOf()).toBe("completed");
+      expect(await stands()).toEqual({
+        type: "first_fit",
+        tier: "natural",
+        one_visit: "fitted",
+        going_ahead: null,
+        picked_tier: null,
+      });
+      expect((await auditOf("visit.close"))?.detail).toEqual({
+        outcome: "done",
+        decision: "fitted",
+        product: "natural",
+      });
+      expect(payments.made.links).toMatchObject([{ amount: 4_500_000, notes: { appointment_id: VISIT } }]);
+      const { tasks } = await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS);
+      expect(tasks.map((task) => task.group)).toEqual(expect.arrayContaining(["payment_owed", "fit_unsigned"]));
+    });
+
+    it("closes once, where the phone records what ops chose as they close", async () => {
+      const raced = { DB: racedBy(pieceLands, "INSERT INTO visit_outcomes") };
+      expect((await close({}, { ...TIMES, choice: { product: "natural" } }, raced)).status).toBe(200);
+      expect(await stands()).toMatchObject({ type: "first_fit", tier: "natural", one_visit: "fitted" });
+      expect(payments.made.links).toMatchObject([{ amount: 4_500_000 }]);
+    });
+
+    it("stands on what ops said, where a fit lands once the visit is closed, and tells them of it", async () => {
+      const late = { DB: followedBy(pieceLands) };
+      const { deps, answer } = await closedWith({ ...TIMES, choice: { declined: true } }, late);
+      expect(answer.status).toBe(200);
+      expect(await stands()).toMatchObject({ type: "consultation", one_visit: "declined", going_ahead: 0 });
+      expect(payments.made.links).toEqual([]);
+      expect(deps.alerts).toEqual([ALERT_WORDS.fit_undone({ visit: VISIT })]);
+    });
+
+    it("changes nothing where the phone's own close lands just before it", async () => {
+      const phoneCloses = () =>
+        env.DB.batch([
+          env.DB.prepare(
+            "UPDATE appointments SET status = 'completed', one_visit = 'fitted', tier = 'natural' WHERE id = ?1",
+          ).bind(VISIT),
+          env.DB.prepare(
+            `INSERT INTO visit_outcomes (id, appointment_id, outcome, updated_at) VALUES ('o', ?1, 'done', ?2)`,
+          ).bind(VISIT, THIS_MORNING),
+        ]);
+      const raced = { DB: racedBy(phoneCloses, "INSERT INTO visit_outcomes") };
+      expect((await close({}, { ...TIMES, choice: { declined: true } }, raced)).status).toBe(409);
+      expect(await stands()).toMatchObject({ type: "first_fit", tier: "natural", one_visit: "fitted" });
+      expect(await auditOf("visit.close")).toBeNull();
+    });
+
+    it("writes what was decided in the close's audit entry", async () => {
+      expect((await close({}, { ...TIMES, choice: { product: "natural", fit_later: true } })).status).toBe(200);
+      expect((await auditOf("visit.close"))?.detail).toEqual({
+        outcome: "done",
+        decision: "fit_later",
+        product: "natural",
+      });
+    });
+
+    it("gives back what the client paid in the app where they decided against it at the visit", async () => {
+      await paid(4_500_000);
+      await asked("paid", "natural");
+      expect((await close({}, { ...TIMES, choice: { declined: true } })).status).toBe(200);
+      expect(await stands()).toMatchObject({ type: "consultation", one_visit: "declined" });
+      expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 4_500_000 }]);
+    });
+
+    it("closes on what the technician's phone says, where that came before ops' close did", async () => {
+      expect(await asks()).not.toBeNull();
+      await pieceLands();
+      expect((await close({}, { ...TIMES, choice: { product: "classic" } })).status).toBe(400);
+      expect((await close({}, TIMES)).status).toBe(200);
+      expect(await stands()).toMatchObject({ tier: "natural", one_visit: "fitted" });
+      expect(payments.made.links).toMatchObject([{ amount: 4_500_000 }]);
+    });
+
+    it("is asked of no other visit, nor of one closed as partly done", async () => {
+      expect((await close({}, { ...TIMES, outcome: "partial" })).status).toBe(200);
+      await env.DB.prepare("UPDATE appointments SET one_visit = NULL WHERE id = ?1").bind(VISIT).run();
+      expect(await asks()).toBeNull();
+    });
   });
 
   it("records a fit closed by hand as done, with no sign-off on record, as declined, and gives Care its Tasks row", async () => {

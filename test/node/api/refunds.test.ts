@@ -31,6 +31,7 @@ function razorpay(...answers: ("made" | "made before" | "refused" | "silent")[])
     createOrder: notAsked,
     orderPayments: notAsked,
     settlements: notAsked,
+    settledLines: notAsked,
     createPaymentLink: notAsked,
     findPaymentLink: notAsked,
     resendPaymentLink: notAsked,

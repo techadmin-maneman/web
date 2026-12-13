@@ -56,6 +56,27 @@ describe("a touch's channel", () => {
     expect(touchChannel({ ...NONE, utmSource: "youtube", utmMedium: "social" })).toBe("organic_social");
   });
 
+  it("gives a paid tag to whoever sells the ad, and one it does not know to the other ads", () => {
+    const ad = (utmSource: string, rest: Partial<Touch> = {}) =>
+      touchChannel({ ...NONE, utmMedium: "cpc", ...rest, utmSource });
+    expect(ad("chatgpt")).toBe("chatgpt_ads");
+    expect(ad("ChatGPT.com", { utmMedium: "paid" })).toBe("chatgpt_ads");
+    expect(ad("reddit", { referrer: "https://www.reddit.com/" })).toBe("reddit_ads");
+    expect(ad("youtube", { utmMedium: "display" })).toBe("google_ads");
+    expect(ad("whatsapp")).toBe("meta_ads");
+    expect(ad("bing")).toBe("other_ads");
+    expect(ad("partner", { referrer: "https://www.google.com/" })).toBe("other_ads");
+    expect(ad("chatgpt", { code: "friend" })).toBe("referral");
+    expect(ad("chatgpt", { gclid: "abc" })).toBe("google_ads");
+    expect(ad(" ", { fbclid: "x" })).toBe("organic_social");
+  });
+
+  it("is no ad's without a paid tag, and an e-mail's by the e-mail tag", () => {
+    expect(touchChannel({ ...NONE, utmSource: "chatgpt.com", referrer: "https://chatgpt.com/" })).toBe("referral_site");
+    expect(touchChannel({ ...NONE, utmSource: "reddit", utmMedium: "social" })).toBe("organic_social");
+    expect(touchChannel({ ...NONE, utmSource: "newsletter", utmMedium: "email" })).toBe("email");
+  });
+
   it("is Business Profile for the Google Business Profile's tagged link, and organic search untagged", () => {
     const profile = { ...NONE, utmSource: "google", utmMedium: "organic", utmCampaign: "GBP" };
     expect(touchChannel(profile)).toBe("business_profile");
@@ -70,6 +91,22 @@ describe("a touch's channel", () => {
     expect(touchChannel({ ...NONE, referrer: "https://app.maneman.in/visits" })).toBe("direct");
     expect(touchChannel({ ...NONE, referrer: "https://api.razorpay.com/pay" })).toBe("direct");
     expect(touchChannel({ ...NONE, referrer: "not a link" })).toBe("direct");
+  });
+
+  it("reads an Android app as its site, and a site's phone address as the site", () => {
+    const app = (name: string) => touchChannel({ ...NONE, referrer: `android-app://${name}/` });
+    expect(app("com.google.android.googlequicksearchbox")).toBe("organic_search");
+    expect(app("com.instagram.barcelona")).toBe("organic_social");
+    expect(app("com.google.android.gm")).toBe("referral_site");
+    expect(touchChannel({ ...NONE, referrer: "https://www.threads.com/" })).toBe("organic_social");
+    expect(touchChannel({ ...NONE, referrer: "https://www.reddit.com/r/hairloss" })).toBe("organic_social");
+    expect(touchChannel({ ...NONE, referrer: "https://mobile.facebook.com/" })).toBe("organic_social");
+    expect(touchChannel({ ...NONE, referrer: "https://search.google.com/" })).toBe("organic_search");
+  });
+
+  it("reads an app named for something every object has as any other site", () => {
+    for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty"])
+      expect(touchChannel({ ...NONE, referrer: `android-app://${name}/` })).toBe("referral_site");
   });
 
   it("is what a call was put under, where the call carried nothing else", () => {
@@ -91,6 +128,7 @@ describe("whether a touch moves the last touch", () => {
     expect(carriesCampaign({ ...NONE, utmCampaign: null, code: "society" })).toBe(true);
     expect(carriesCampaign({ ...NONE, utmCampaign: null, via: "call", declared: "google_ads" })).toBe(true);
     expect(carriesCampaign({ ...NONE, utmCampaign: null })).toBe(false);
+    expect(carriesCampaign({ ...NONE, utmCampaign: null, fbclid: "x" })).toBe(false);
     expect(carriesCampaign({ ...NONE, utmCampaign: null, referrer: "https://www.google.com/" })).toBe(false);
   });
 });

@@ -5,7 +5,13 @@
 
 import type { RazorpaySettings } from "../../config/settings.ts";
 import type { Logger } from "../../log.ts";
-import { createRazorpay, type RazorpayPayment, type RazorpayPaymentLink, type RazorpaySettlement } from "./razorpay.ts";
+import {
+  createRazorpay,
+  type RazorpayPayment,
+  type RazorpayPaymentLink,
+  type RazorpaySettlement,
+  type SettledLine,
+} from "./razorpay.ts";
 import { createStubPayments } from "./stub.ts";
 
 /** A refund, asked for under a receipt of ours that no other refund of the payment carries. */
@@ -35,6 +41,8 @@ export interface PaymentsProvider {
   createOrder(order: { amount: number; receipt: string; notes: Record<string, string> }): Promise<{ id: string }>;
   /** Razorpay's settlements to the bank made between two instants, in Unix seconds: up to a hundred. */
   settlements(from: number, to: number): Promise<readonly RazorpaySettlement[]>;
+  /** What the payouts of this day in India, "YYYY-MM-DD", were made of: each payment and refund, and the fee on it. */
+  settledLines(day: string): Promise<readonly SettledLine[]>;
   /** Each payment made on an order, as Razorpay holds it now: "created" while one is still being made. */
   orderPayments(orderId: string): Promise<readonly RazorpayPayment[]>;
   /**
@@ -81,6 +89,7 @@ export function createPaymentsProvider(
     createOrder: off,
     orderPayments: off,
     settlements: off,
+    settledLines: off,
     refund: off,
     createPaymentLink: off,
     findPaymentLink: off,
