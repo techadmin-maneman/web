@@ -291,12 +291,18 @@ jobs:
 
   # Migrations run before code, so the code now deployed runs on this branch's schema until the deploy, and
   # again after a rollback: its own Worker tests must pass on these migrations (docs/decisions/0006).
+  # In four parts on four runners, as the branch's own tests are: on one it took 16 to 26 minutes and held up every run
+  # that changed a migration.
   old-code-on-new-schema:
-    name: deployed code on these migrations
+    name: deployed code on these migrations (${{ matrix.shard }} of 4)
     needs: changes
     if: needs.changes.outputs.migrations == 'true' && needs.changes.outputs.suite-passed != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -310,7 +316,8 @@ jobs:
       - name: The base branch's Worker tests, on this branch's migrations
         env:
           BASE: ${{ needs.changes.outputs.base }}
-        run: node scripts/ci/old-code-on-new-schema.ts --base "$BASE"
+          SHARD: ${{ matrix.shard }}/4
+        run: node scripts/ci/old-code-on-new-schema.ts --base "$BASE" --shard "$SHARD"
 
   build:
     name: build
