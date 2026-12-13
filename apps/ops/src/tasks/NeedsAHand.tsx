@@ -8,7 +8,7 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { TextButton } from "@maneman/ui/TextLink";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Panel } from "@maneman/ui/Panel";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
@@ -18,7 +18,6 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { needsAHand as copy } from "../content.ts";
 import { alertNeed, markDoneNeed, useAccess, type Access } from "../lib/access.ts";
 import { alertTitle } from "../lib/alert-title.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { PanelFailed } from "@maneman/ui/States";
 import shared from "./tasks.module.css";
 import styles from "./needs-ahand.module.css";
@@ -97,8 +96,8 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
 }
 
 function AlertList({ access, onCount }: { access: Access; onCount: (count: number) => void }) {
-  const [loaded, retry] = useLoad(tasksApi.alerts);
-  const [waiting, setWaiting] = useLatest(loaded);
+  const [loaded, retry, setWaiting] = useLoad(tasksApi.alerts);
+  const waiting = valueOfLoad(loaded);
   const heading = useRef<HTMLHeadingElement>(null);
   const count = waiting?.count ?? 0;
   useEffect(() => {

@@ -10,7 +10,7 @@ import { Button } from "@maneman/ui/Button";
 import { Panel } from "@maneman/ui/Panel";
 import { Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { type Word } from "../api.ts";
@@ -19,7 +19,6 @@ import { useTableView, type Column, type TableView } from "@maneman/ui/useTableV
 import { words as copy } from "../content/words.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { placeOf, WordRecord } from "./WordForm.tsx";
 import { LastPublished, PublishCheck } from "./WordsPublish.tsx";
@@ -103,8 +102,8 @@ function WordsTable({ view, onOpen }: { view: TableView<Word>; onOpen: (key: str
 }
 
 function Words() {
-  const [loaded, retry] = useLoad(wordsApi.words);
-  const [latest, setLatest] = useLatest(loaded);
+  const [loaded, retry, setLatest] = useLoad(wordsApi.words);
+  const latest = valueOfLoad(loaded);
   const [open, setOpen] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [said, say] = useSaid();

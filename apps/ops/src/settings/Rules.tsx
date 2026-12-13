@@ -10,7 +10,7 @@ import { Stack } from "@maneman/ui/Layout";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { ProgressLine } from "@maneman/ui/Progress";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState, type ReactNode } from "react";
 import { type OpsSetting } from "../api.ts";
@@ -19,7 +19,6 @@ import { useHeaderSub } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { useTargetRow } from "@maneman/ui/target";
 import { settingsPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -200,8 +199,8 @@ function Storage() {
 }
 
 export function Rules({ groups }: { readonly groups: readonly RuleGroupId[] }) {
-  const [loaded, retry] = useLoad(settingsApi.settings);
-  const [latest, setLatest] = useLatest(loaded);
+  const [loaded, retry, setLatest] = useLoad(settingsApi.settings);
+  const latest = valueOfLoad(loaded);
   const access = useAccess();
   const allowed: Allowed = {
     mayChange: access.mayCall("POST /api/settings/{name}"),

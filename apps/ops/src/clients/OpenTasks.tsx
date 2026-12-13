@@ -3,7 +3,7 @@
 
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { PanelFailed } from "@maneman/ui/States";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { useCallback } from "react";
 import { type Task, type TaskGroup, type Tasks } from "../api.ts";
@@ -12,7 +12,6 @@ import { taskNeed, useAccess, useMayCall, whoami } from "../lib/access.ts";
 import { dueRule } from "../lib/due.ts";
 import { Left } from "../lib/Left.tsx";
 import { decidedAt } from "../lib/task-links.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { mayFollow } from "../route.ts";
 import { BookFromTask, DecideLink, ownedBy, TakeButton, subOf, without, type Acting } from "../tasks/index.ts";
 import styles from "./clients.module.css";
@@ -63,10 +62,10 @@ function List({ board, onBoard, name }: { board: Tasks; onBoard: (change: OnBoar
     snoozable: board.groups.find((group) => group.group === each.group)?.snoozable ?? false,
     owner: each.task.owner,
     onOwner: (owner) => {
-      onBoard((now) => ownedBy(now, each, owner));
+      onBoard((was) => ownedBy(was, each, owner, { me, now }));
     },
     onClosed: () => {
-      onBoard((now) => without(now, each));
+      onBoard((was) => without(was, each, { me, now }));
     },
   });
   return (
@@ -89,8 +88,8 @@ function List({ board, onBoard, name }: { board: Tasks; onBoard: (change: OnBoar
 
 function Read({ clientId, name }: { clientId: string; name: string }) {
   const load = useCallback(() => clientsApi.clientTasks(clientId), [clientId]);
-  const [loaded, retry] = useLoad(load);
-  const [board, setBoard] = useLatest(loaded);
+  const [loaded, retry, setBoard] = useLoad(load);
+  const board = valueOfLoad(loaded);
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   return board === null ? null : <List board={board} onBoard={setBoard} name={name} />;
 }

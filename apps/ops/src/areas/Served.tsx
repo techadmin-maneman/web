@@ -10,14 +10,13 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { Panel } from "@maneman/ui/Panel";
 import { Button } from "@maneman/ui/Button";
 import { CHOOSE, ChooseAll, columnWidth, Table, TableScroll } from "@maneman/ui/Table";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { useMemo, useState } from "react";
 import { type AreaChange, type ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { saveFile } from "../lib/save-file.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -372,8 +371,8 @@ function Beneath(props: {
 }
 
 export function Served() {
-  const [loaded, retry] = useLoad(areasApi.serviceArea);
-  const [area, setArea] = useLatest(loaded);
+  const [loaded, retry, setArea] = useLoad(areasApi.serviceArea);
+  const area = valueOfLoad(loaded);
   const offCities = {
     off: useMemo(() => new Set(area?.off_cities), [area]),
     switchedOn: (cities: readonly string[]) => {

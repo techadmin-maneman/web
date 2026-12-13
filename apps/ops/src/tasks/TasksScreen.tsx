@@ -12,7 +12,7 @@ import { useRowSelection } from "@maneman/ui/useRowSelection";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
@@ -25,7 +25,6 @@ import { taskNeed, useAccess, whoami } from "../lib/access.ts";
 import { dueRule } from "../lib/due.ts";
 import { Left } from "../lib/Left.tsx";
 import { useIsPhone } from "../lib/media.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { subjectOf } from "../lib/task-links.ts";
 import { useCity } from "../lib/city.ts";
 import { readTasks } from "../lib/waiting.ts";
@@ -40,6 +39,7 @@ import {
   narrowed,
   NO_FILTER,
   ownedBy,
+  rowsIn,
   viewCounts,
   without,
   type Row,
@@ -56,11 +56,11 @@ function useBoard() {
   const [withLapsed, setWithLapsed] = useState(false);
   const { city } = useCity();
   const read = useCallback(() => (withLapsed ? api.tasksWithLapsed(city) : readTasks(city)), [withLapsed, city]);
-  const [loaded, retry] = useLoad(read, `tasks ${String(withLapsed)} ${city ?? ""}`);
+  const [loaded, retry, change] = useLoad(read, `tasks ${String(withLapsed)} ${city ?? ""}`);
   const toggle = () => {
     setWithLapsed((was) => !was);
   };
-  return { loaded, retry, lapsed: { shown: withLapsed, toggle } };
+  return { loaded, retry, change, lapsed: { shown: withLapsed, toggle } };
 }
 
 /** What the board leaves out: more than one look reads, and the tasks lapsed off it, with a way to show them. */
@@ -83,9 +83,7 @@ function BoardNotes(props: { truncated: boolean; lapsed: number; shown: boolean;
 /** Every task on the board, and whose it is, the longest overdue first; none while it is read. */
 function rowsOf(board: Tasks | null): Row[] {
   if (board === null) return [];
-  return board.groups
-    .flatMap((group) => group.tasks.map((task) => ({ group: group.group, task, owner: task.owner })))
-    .sort((one, other) => Date.parse(one.task.due) - Date.parse(other.task.due));
+  return board.groups.flatMap(rowsIn).sort((one, other) => Date.parse(one.task.due) - Date.parse(other.task.due));
 }
 
 function TaskList({ rows, now, onOpen }: Listed) {
@@ -183,20 +181,18 @@ function actingOnRows(on: {
 }
 
 function TaskQueue({ heading, alerts, onOpen, filter, onFilter }: QueueProps) {
-  const { loaded, retry, lapsed } = useBoard();
+  const { loaded, retry, change, lapsed } = useBoard();
   const [signedIn] = useLoad(whoami);
   const access = useAccess();
   const phone = useIsPhone();
-  const [latest, setLatest] = useLatest(loaded);
   const [opened, setOpened] = useState<string | null>(null);
   const [snoozed, setSnoozed] = useState<{ until: string; count: number } | null>(null);
   const [all, setAll] = useState(false);
-  const board = loaded.state === "loaded" ? loaded.value : null;
+  const board = valueOfLoad(loaded);
   const now = new Date(apiNow());
   const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as : null;
-  const rows = rowsOf(latest);
-  const asRead = { read: rowsOf(board), now: rows };
-  const whole = viewCounts(board?.groups ?? [], asRead, { filter: NO_FILTER, me, now });
+  const rows = rowsOf(board);
+  const whole = viewCounts(board?.groups ?? [], { filter: NO_FILTER, me, now });
   useOpenCount({ open: whole.all, overdue: whole.overdue }, alerts, onOpen);
   const found = narrowed(rows, filter, me, now);
   const listed = all ? found : found.slice(0, SHOWN_FIRST);
@@ -206,7 +202,7 @@ function TaskQueue({ heading, alerts, onOpen, filter, onFilter }: QueueProps) {
   if (board === null) return <PanelLoading />;
   const openRow = rows.find((row) => keyOf(row) === opened);
   const closeRow = (row: Row) => {
-    setLatest((now) => without(now, row));
+    change((was) => without(was, row, { me, now }));
     // The row is gone, so the keyboard goes to the list rather than to the top of the page.
     heading.current?.focus();
   };
@@ -216,7 +212,7 @@ function TaskQueue({ heading, alerts, onOpen, filter, onFilter }: QueueProps) {
     board,
     access,
     onOwner: (row, owner) => {
-      setLatest((now) => ownedBy(now, row, owner));
+      change((was) => ownedBy(was, row, owner, { me, now }));
     },
     onClosed: closeRow,
     onSnoozed: (row, until) => {
@@ -242,7 +238,7 @@ function TaskQueue({ heading, alerts, onOpen, filter, onFilter }: QueueProps) {
     <>
       <WriteTask me={me} staff={board.staff} />
       {snoozed !== null && <Toast key={snoozed.count}>{tasks.snooze.done(snoozedUntil(snoozed.until))}</Toast>}
-      <TaskFilters filter={filter} counts={viewCounts(board.groups, asRead, { filter, me, now })} onFilter={onFilter} />
+      <TaskFilters filter={filter} counts={viewCounts(board.groups, { filter, me, now })} onFilter={onFilter} />
       <BoardNotes truncated={board.truncated} lapsed={board.lapsed} shown={lapsed.shown} onToggle={lapsed.toggle} />
       {chooses && <BulkActions rows={chosen} actingOn={actingOn} onClear={selection.clear} onKeep={selection.only} />}
       <Panel titleId="tasks" title={tasks.title} headingRef={heading}>

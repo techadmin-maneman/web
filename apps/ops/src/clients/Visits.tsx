@@ -28,7 +28,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { indiaClock, longDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useRef, useState } from "react";
-import type { ClientRecord, ClientVisit, VisitDiscountCode } from "../api.ts";
+import type { ClientRecord, ClientVisit } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
@@ -41,7 +41,7 @@ import type { Booking } from "./BookOne.tsx";
 import { CancelVisit } from "./CancelVisit.tsx";
 import { CloseVisit } from "./CloseVisit.tsx";
 import { isGoingAhead, LostReason, LostReasonButton, LostReasonLine } from "./LostReason.tsx";
-import { CodeLines, codeOf, EnterCode, EnterCodeButton, useCodesSince, type CodesSince } from "./VisitCode.tsx";
+import { CodeLines, EnterCode, EnterCodeButton, type OnCode } from "./VisitCode.tsx";
 import { isFittedStage } from "./client-states.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -170,35 +170,25 @@ interface Listed {
 
 interface RowProps {
   readonly listed: Listed;
-  readonly codes: CodesSince;
-  readonly onCode: (visitId: string, code: VisitDiscountCode | null) => void;
+  readonly onCode: OnCode;
   /** The reasons a closed consultation may be given; null where they are only shown. */
   readonly lost: ClientRecord["lost_reasons"] | null;
   readonly onOpen: OnOpen;
 }
 
 /** A visit's parts that act, as a desk's row and a phone's both draw them: its code, and its steps. */
-function partsOf({ listed, codes, onCode, lost, onOpen }: RowProps) {
+function partsOf({ listed, onCode, lost, onOpen }: RowProps) {
   const { visit, when } = listed;
   const ahead = when !== "past";
-  const code = codeOf(visit, codes);
   const opens = (step: Step) => (from: HTMLElement) => {
     onOpen(visit, step, from);
   };
   return {
     reason: <LostReasonButton visit={visit} reasons={ahead ? null : lost} onOpen={opens("reason")} />,
     board: ahead && <ShowOnBoard visit={visit} />,
-    enterCode: <EnterCodeButton visit={visit} code={code} onOpen={opens("code")} />,
+    enterCode: <EnterCodeButton visit={visit} onOpen={opens("code")} />,
     changes: ahead && <ChangeButtons visit={visit} onOpen={onOpen} />,
-    code: (
-      <CodeLines
-        visit={visit}
-        code={code}
-        onCode={(next) => {
-          onCode(visit.id, next);
-        }}
-      />
-    ),
+    code: <CodeLines visit={visit} onCode={onCode} />,
   };
 }
 
@@ -315,17 +305,25 @@ function NothingBooked({ record, booking }: { record: ClientRecord; booking: Boo
 export function Visits({
   record,
   booking,
+  onCode,
   onChanged,
 }: {
   record: ClientRecord;
   booking: Booking;
+  onCode: OnCode;
   /** A visit booked, cancelled or closed: the page reads the record again. */
   onChanged: () => void;
 }) {
   return (
     <div className={styles.visits}>
       {record.visits.upcoming.length === 0 && <NothingBooked record={record} booking={booking} />}
-      <VisitRecords visits={record.visits} name={record.name} onChanged={onChanged} lostReasons={record.lost_reasons} />
+      <VisitRecords
+        visits={record.visits}
+        name={record.name}
+        onCode={onCode}
+        onChanged={onChanged}
+        lostReasons={record.lost_reasons}
+      />
       <AutoRefunds refunds={record.auto_refunds} />
     </div>
   );
@@ -336,13 +334,11 @@ export function Visits({
  * stays. A visit changed has the page read the record again.
  */
 function useVisitPanel(
-  visits: ClientRecord["visits"],
   name: string,
   lost: ClientRecord["lost_reasons"] | null,
-  onChanged: () => void,
+  { onCode, onChanged }: { onCode: OnCode; onChanged: () => void },
 ) {
   const [opened, setOpened] = useState<{ visit: ClientVisit; step: Step } | null>(null);
-  const [codes, onCode] = useCodesSince(visits);
   const opener = useRef<HTMLElement>(null);
   const onOpen: OnOpen = (visit, step, from) => {
     opener.current = from;
@@ -360,15 +356,7 @@ function useVisitPanel(
       closed(false);
     };
     if (step === "code") {
-      return (
-        <EnterCode
-          visit={visit}
-          onCode={(code) => {
-            onCode(visit.id, code);
-          }}
-          onClose={shut}
-        />
-      );
+      return <EnterCode visit={visit} onCode={onCode} onClose={shut} />;
     }
     return lost === null ? null : (
       <LostReason
@@ -381,7 +369,7 @@ function useVisitPanel(
       />
     );
   };
-  return { rows: { codes, onCode, lost, onOpen }, panel: opened === null ? null : panelOf(opened) };
+  return { rows: { onCode, lost, onOpen }, panel: opened === null ? null : panelOf(opened) };
 }
 
 /** By what each holds (docs/decisions/0368-console-columns-by-what-they-hold.md): the visit, its technician and its
@@ -400,19 +388,21 @@ const COLUMNS: readonly Column<Listed>[] = copy.columns.map((label, at) => ({
 export function VisitRecords({
   visits,
   name,
+  onCode,
   onChanged,
   lostReasons = null,
 }: {
   visits: ClientRecord["visits"];
   /** Whose visits they are, as the panels that change one name them. */
   name: string;
+  onCode: OnCode;
   onChanged: () => void;
   /** What a closed consultation's reason may be set to; null on a page where it is only shown. */
   lostReasons?: ClientRecord["lost_reasons"] | null;
 }) {
   const today = todayInIndia(apiNow());
   const phone = useIsPhone();
-  const { rows: opening, panel } = useVisitPanel(visits, name, lostReasons, onChanged);
+  const { rows: opening, panel } = useVisitPanel(name, lostReasons, { onCode, onChanged });
   const rows: Listed[] = [
     ...visits.upcoming.map((visit) => ({
       visit,

@@ -32,7 +32,6 @@ import { clientEdit } from "../content/client-edit.ts";
 import { forgetClient, rememberClient } from "../lib/client-search.ts";
 import { calledOf, markOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { clientPath, type ClientTab } from "../route.ts";
 import shared from "./clients.module.css";
 import styles from "./client-screen.module.css";
@@ -50,6 +49,7 @@ import { OpenTasks } from "./OpenTasks.tsx";
 import { Payments } from "./Payments.tsx";
 import { Photos, usePhotos } from "./Photos.tsx";
 import { Pieces } from "./Pieces.tsx";
+import { withCode } from "./VisitCode.tsx";
 import { Visits } from "./Visits.tsx";
 import { STAGES, STAGE_TONES } from "./client-states.ts";
 
@@ -165,7 +165,17 @@ interface TabProps {
 
 function Tab(props: TabProps) {
   const { clientId, tab, record, onMade } = props;
-  if (tab === "visits") return <Visits record={record} booking={props.booking} onChanged={props.onChanged} />;
+  if (tab === "visits")
+    return (
+      <Visits
+        record={record}
+        booking={props.booking}
+        onCode={(...code) => {
+          onMade((was) => ({ ...was, visits: withCode(was.visits, ...code) }));
+        }}
+        onChanged={props.onChanged}
+      />
+    );
   if (tab === "pieces")
     return (
       <>
@@ -367,8 +377,7 @@ function useMerged(clientId: string, tab: ClientTab, isRead: boolean, readAgain:
 
 export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientTab }) {
   const load = useCallback(() => api.client(clientId), [clientId]);
-  const [loaded, retry] = useLoad(load);
-  const [latest, setLatest] = useLatest(loaded);
+  const [loaded, retry, setRecord] = useLoad(load);
   const photos = usePhotos(clientId);
   const [erasedId, setErasedId] = useState<string | null>(null);
   const isRead = loaded.state === "loaded" && !isErased(loaded.value);
@@ -396,17 +405,22 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
           ) : (
             <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />
           ),
-        loaded: (read) => {
-          const record = latest ?? read;
-          return isErased(record) ? (
-            <ErasedRecord record={record} onChanged={retry} />
+        loaded: (record) =>
+          isErased(record) ? (
+            <ErasedRecord
+              record={record}
+              onCode={(...code) => {
+                setRecord((was) => ({ ...was, visits: withCode(was.visits, ...code) }));
+              }}
+              onChanged={retry}
+            />
           ) : (
             <ClientPage
               clientId={clientId}
               tab={tab}
               record={record}
               onMade={(made) => {
-                setLatest((was) => (isErased(was) ? was : made(was)));
+                setRecord((was) => (isErased(was) ? was : made(was)));
               }}
               retry={retry}
               photos={photos}
@@ -415,8 +429,7 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
               }}
               onMerged={onMerged}
             />
-          );
-        },
+          ),
       })}
       {said}
     </>

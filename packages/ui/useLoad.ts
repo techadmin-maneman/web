@@ -34,6 +34,15 @@ function keep(load: object, key: string | undefined, answer: Answered<unknown>):
   if (key === undefined) kept.set(load, answer);
   else keptByKey.set(key, answer);
 }
+
+/** Forgets one read's last answer, as it is refused to the person since. */
+function forget(load: object, key: string | undefined): void {
+  if (key === undefined) kept.delete(load);
+  else keptByKey.delete(key);
+}
+
+/** How many writes the API has taken, so an answer of before one is not taken for what stands after it. */
+let writes = 0;
 /** How many times the app's writes have changed what it shows, and who is showing it. */
 let changes = 0;
 const showing = new Set<() => void>();
@@ -46,8 +55,7 @@ let held = 0;
 
 /**
  * Holds what writes, a page's timer or a return to its tab would have read again until let go, as while several rows
- * are deleted one by one: a read begun part way would come back after the last with rows gone since. Whoever holds lets
- * go as the page it is on closes.
+ * are deleted one by one: a read begun part way would come back after the last with rows gone since.
  */
 export function holdReads(): () => void {
   let holding = true;
@@ -58,6 +66,16 @@ export function holdReads(): () => void {
   };
 }
 
+/** Runs several writes with reads held until the last is answered, or until the page they are sent from closes. */
+export function useHeldReads(): (run: () => Promise<void>) => Promise<void> {
+  const letGo = useRef<(() => void) | null>(null);
+  useEffect(() => () => letGo.current?.(), []);
+  return useCallback(async (run) => {
+    letGo.current = holdReads();
+    await run().finally(letGo.current);
+  }, []);
+}
+
 /**
  * A write the API took (the apps' clients call this on each, packages/web-kit/api.ts's onWrite): whatever page shows
  * data reads it again, keeping what it shows until the answer comes, and nothing kept from before is shown again. While
@@ -65,6 +83,7 @@ export function holdReads(): () => void {
  * from under them, as a cancelled visit's card would take its own sheet with it; and while reads are held.
  */
 export function dataChanged(): void {
+  writes += 1;
   forgetKept();
   readOnceSettled();
 }
@@ -113,40 +132,57 @@ const hearChanges = (hear: () => void) => {
 /** How many times writes have changed the app's data, which a page reads again on. */
 const useChanges = () => useSyncExternalStore(hearChanges, () => changes);
 
+/** What a write makes of the page: the whole of it as the write answered, or a change to what is shown by then. */
+type Change<T> = T | ((now: T) => T);
+
+/** A read's answer, and the read it is of: a page gone on to another record still shows the last one's until it comes. */
+interface Read<T> {
+  readonly of: object;
+  readonly answer: Answered<T>;
+}
+
 /**
  * A page's data, fetched when the page opens, again on "Try again", and again whenever a write changes the app's
  * data, keeping what it shows meanwhile; a page opened again shows its last answer while it reads. `load` must keep
  * its identity from one render to the next (a module's function, or one held in useCallback), or it would be fetched
  * on every render. A load that throws fails as one the API never answered. `key` names what a read made anew for each
  * opening asks, everything it depends on in it, so a page opened again finds its last answer
- * (docs/decisions/0350-the-consoles-speed.md). The third returned takes the page as a write answered with it: shown at
- * once, over any read sent before, until a read after it comes or is refused, not one that got no answer; and only
- * kept where the page now shows another record.
+ * (docs/decisions/0350-the-consoles-speed.md). The third returned takes the page as a write left it, whole or as a
+ * change to what is shown by then: shown at once, over any read sent before, until a read after it comes or is refused,
+ * or gets no answer once the API has taken another write; and only kept where the page now shows another record. The
+ * fourth reads again without waiting for a drawer to close, for a change whose drawer shows it as it now stands.
  */
 export function useLoad<T>(
   load: () => Promise<Answered<T>>,
   key?: string,
-): readonly [Loaded<T>, () => void, (value: T) => void] {
+): readonly [Loaded<T>, () => void, (next: Change<T>) => void, () => Promise<void>] {
   const last = keptOf(load, key) as Answered<T> | undefined;
-  /** A write's answer, and the read it stands in for: it stays on screen while the reads after it get no answer. */
-  const written = useRef<{ readonly read: object; readonly answer: Answered<T> } | null>(null);
+  /** The page as the last write left it, of which read, and how many writes there were by then. */
+  const written = useRef<(Read<T> & { readonly writes: number }) | null>(null);
+  /** Counts the reads sent: one let go for a later one says nothing of what was written. */
+  const asked = useRef(0);
   // Each answer is kept under the read and key it was asked for, never under a later key while that one's is out.
   const read = useMemo(() => {
-    const ask = async () => {
-      const before = written.current;
+    const ask = async (): Promise<Read<T>> => {
+      const mine = ++asked.current;
+      const [before, begun] = [written.current, writes];
       const answer = await load();
       const since = written.current;
-      if (!answer.ok && !isRefused(answer.status)) return since?.read === ask ? since.answer : answer;
-      if (answer.ok) keep(load, key, answer);
-      if (since === before) written.current = null;
-      return answer;
+      if (!answer.ok && !isRefused(answer.status)) {
+        // No answer: the page stays as the last write left it, unless another has changed it unseen.
+        return since?.of === ask && since.writes === writes ? since : { of: ask, answer };
+      }
+      if (!answer.ok) forget(load, key);
+      else if (begun === writes) keep(load, key, answer);
+      if (since === before && mine === asked.current) written.current = null;
+      return { of: ask, answer };
     };
     return ask;
   }, [load, key]);
   const [settled, retry, settleOn] = useAsync(
     read,
     useChanges(),
-    last === undefined ? undefined : { state: "done", value: last },
+    last === undefined ? undefined : { state: "done", value: { of: read, answer: last } },
   );
   const loaded = useMemo(() => loadedOf(settled), [settled]);
   /** The read on screen, which a write sent from the record shown before it must not draw over. */
@@ -160,16 +196,29 @@ export function useLoad<T>(
     retry();
   }, [retry]);
   const answered = useCallback(
-    (value: T) => {
-      const answer = { ok: true, body: value } as const;
-      keep(load, key, answer);
-      if (shown.current !== read) return;
-      written.current = { read, answer };
-      settleOn(answer);
+    (next: Change<T>) => {
+      if (shown.current !== read) {
+        if (typeof next !== "function") keep(load, key, { ok: true, body: next });
+        return;
+      }
+      settleOn((now) => {
+        const held = now.state === "done" && now.value.of === read && now.value.answer.ok ? now.value.answer : null;
+        if (typeof next === "function" && held === null) return null;
+        const body = typeof next === "function" ? (next as (now: T) => T)((held as { body: T }).body) : next;
+        const answer = { ok: true, body } as const;
+        keep(load, key, answer);
+        written.current = { of: read, answer, writes };
+        return written.current;
+      });
     },
     [load, key, read, settleOn],
   );
-  return [loaded, again, answered] as const;
+  const reread = useCallback(async () => {
+    const begun = writes;
+    const { answer } = await read();
+    if (answer.ok && begun === writes) answered(answer.body);
+  }, [read, answered]);
+  return [loaded, again, answered, reread] as const;
 }
 
 interface LiveLoad<T> {
@@ -254,11 +303,14 @@ export function useLiveLoad<T>(load: () => Promise<Answered<T>>, everyMs: number
   return { loaded, refresh, reread, retry, answered };
 }
 
-function loadedOf<T>(settled: Settled<Answered<T>>): Loaded<T> {
+function loadedOf<T>(settled: Settled<Read<T>>): Loaded<T> {
   if (settled.state === "pending") return { state: "loading" };
   if (settled.state === "failed") return { state: "failed", notFound: false, requestId: null };
-  return loadedFrom(settled.value);
+  return loadedFrom(settled.value.answer);
 }
+
+/** What a page has read, for one that draws its own loading and failure; null until it comes, and once it has failed. */
+export const valueOfLoad = <T>(loaded: Loaded<T>): T | null => (loaded.state === "loaded" ? loaded.value : null);
 
 function loadedFrom<T>(answer: Answered<T>): Loaded<T> {
   if (answer.ok) return { state: "loaded", value: answer.body };

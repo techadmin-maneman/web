@@ -28,7 +28,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import form from "@maneman/ui/forms.module.css";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { amountOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -40,7 +40,6 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { IssueKit } from "./IssueKit.tsx";
 import { kitsApi, type Kits, type KitTemplate } from "./kits-api.ts";
 import styles from "./kits.module.css";
@@ -315,8 +314,8 @@ function AddAction({ kits, onAdded }: { kits: Kits; onAdded: (kits: Kits) => voi
 }
 
 export function KitTemplatesScreen() {
-  const [loaded, retry] = useLoad(kitsApi.templates);
-  const [kits, setKits] = useLatest(loaded);
+  const [loaded, retry, setKits] = useLoad(kitsApi.templates);
+  const kits = valueOfLoad(loaded);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [said, say] = useSaid();
   const access = useAccess();

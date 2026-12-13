@@ -11,6 +11,7 @@ import { describedBy } from "@maneman/ui/Missing";
 import { Popover, PopoverItem } from "@maneman/ui/Popover";
 import { useRefreshPage } from "@maneman/ui/refresh";
 import { SelectionBar } from "@maneman/ui/SelectionBar";
+import { useHeldReads } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { isChanged, LATEST } from "@maneman/ui/words";
@@ -198,26 +199,28 @@ export function BulkActions({
   readonly onKeep: (keys: readonly string[]) => void;
 }) {
   const [busy, once] = useOneAtATime();
+  const holding = useHeldReads();
   const chosen = rows.map((row) => ({ row, acting: actingOn(row) }));
   const [said, setSaid] = useSaid(signatureOf(chosen));
   const { me = null, staff = [] } = chosen[0]?.acting ?? {};
   const ownable = chosen.filter(({ acting }) => acting.mayOwn);
   const takeable = ownable.filter(({ acting }) => me !== null && staff.includes(me) && acting.owner !== me);
 
+  const send = async (those: readonly Chosen[], change: (one: Chosen) => Promise<Answered>, closing: boolean) => {
+    const answers = await eachOf(those, change);
+    if (answers.every((answer) => answer.ok)) {
+      setSaid(saidOf(answers, closing, ""));
+      onClear();
+      return;
+    }
+    // Only those refused stay chosen, to try again: one done is not sent twice, and one that left the view under
+    // Unassigned or Mine takes nothing of the words with it.
+    const refused = those.flatMap((one, at) => (answers[at]?.ok === true ? [] : [keyOf(one.row)]));
+    onKeep(refused);
+    setSaid(saidOf(answers, closing, refused.join(",")));
+  };
   const run = (those: readonly Chosen[], change: (one: Chosen) => Promise<Answered>, closing = false) =>
-    once(async () => {
-      const answers = await eachOf(those, change);
-      if (answers.every((answer) => answer.ok)) {
-        setSaid(saidOf(answers, closing, ""));
-        onClear();
-        return;
-      }
-      // Only those refused stay chosen, to try again: one done is not sent twice, and one that left the view under
-      // Unassigned or Mine takes nothing of the words with it.
-      const refused = those.flatMap((one, at) => (answers[at]?.ok === true ? [] : [keyOf(one.row)]));
-      onKeep(refused);
-      setSaid(saidOf(answers, closing, refused.join(",")));
-    });
+    once(() => holding(() => send(those, change, closing)));
   const ownedBy =
     (owner: string) =>
     async ({ row, acting }: Chosen) => {

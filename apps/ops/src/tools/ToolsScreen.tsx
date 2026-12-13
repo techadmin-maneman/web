@@ -15,7 +15,7 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import form from "@maneman/ui/forms.module.css";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { fullDate } from "@maneman/web-kit/dates";
 import { sumOf } from "@maneman/web-kit/figures";
@@ -27,7 +27,6 @@ import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { AddTools } from "./AddTools.tsx";
 import { ToolDrawer } from "./ToolDrawer.tsx";
 import { statusWords, ToolStatus } from "./ToolStatus.tsx";
@@ -163,8 +162,8 @@ function AddAction({ tools, onAdded }: { tools: Tools; onAdded: (tools: Tools, c
 }
 
 export function ToolsScreen() {
-  const [loaded, retry] = useLoad(toolsApi.tools);
-  const [tools, setTools] = useLatest(loaded);
+  const [loaded, retry, setTools] = useLoad(toolsApi.tools);
+  const tools = valueOfLoad(loaded);
   const [opened, setOpened] = useState<Tool | null>(null);
   const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/tools");

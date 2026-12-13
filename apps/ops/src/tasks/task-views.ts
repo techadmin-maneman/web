@@ -28,27 +28,56 @@ export interface Row {
 
 type OnBoard = Pick<Row, "group" | "task">;
 
-/** The board with one group's tasks changed. */
-const withTasks = (board: Tasks, group: Group, change: (tasks: readonly Task[]) => Task[]): Tasks => ({
+/** A group's tasks as the table lists them. */
+export const rowsIn = ({ group, tasks }: TaskGroup): Row[] => tasks.map((task) => ({ group, task, owner: task.owner }));
+
+/** Who is looking, and when, as the person's own tasks and the overdue are counted. */
+interface Looking {
+  readonly me: string | null;
+  readonly now: Date;
+}
+
+/** Whether the row is one of the view's: the person's own, nobody's, or past its due day. */
+function inView(view: TaskView, { task, owner }: Pick<Row, "task" | "owner">, { me, now }: Looking): boolean {
+  if (view === "mine") return me !== null && owner === me;
+  if (view === "nobody") return owner === null;
+  if (view === "overdue") return daysUntil(task.due, now) < 0;
+  return true;
+}
+
+const countIn = (view: TaskView, tasks: readonly Task[], looking: Looking) =>
+  tasks.filter((task) => inView(view, { task, owner: task.owner }, looking)).length;
+
+/** The board with one group's tasks changed, its own counts put right by as many, as it may hold more than it lists. */
+const withTasks = (
+  board: Tasks,
+  group: Group,
+  looking: Looking,
+  change: (tasks: readonly Task[]) => Task[],
+): Tasks => ({
   ...board,
-  groups: board.groups.map((each) => (each.group === group ? { ...each, tasks: change(each.tasks) } : each)),
+  groups: board.groups.map((each) => {
+    if (each.group !== group) return each;
+    const tasks = change(each.tasks);
+    const moved = (view: TaskView) => countIn(view, tasks, looking) - countIn(view, each.tasks, looking);
+    return {
+      ...each,
+      tasks,
+      count: each.count + moved("all"),
+      mine: each.mine + moved("mine"),
+      unowned: each.unowned + moved("nobody"),
+      overdue: each.overdue + moved("overdue"),
+    };
+  }),
 });
 
 /** The board once a task is taken by somebody, given to them, or handed back. */
-export const ownedBy = (board: Tasks, { group, task }: OnBoard, owner: string | null): Tasks =>
-  withTasks(board, group, (tasks) => tasks.map((each) => (each.id === task.id ? { ...each, owner } : each)));
+export const ownedBy = (board: Tasks, { group, task }: OnBoard, owner: string | null, looking: Looking): Tasks =>
+  withTasks(board, group, looking, (tasks) => tasks.map((each) => (each.id === task.id ? { ...each, owner } : each)));
 
-/** The board once a task is closed, put off, or booked. */
-export const without = (board: Tasks, { group, task }: OnBoard): Tasks =>
-  withTasks(board, group, (tasks) => tasks.filter((each) => each.id !== task.id));
-
-/** Whether the row is one of the view's: the person's own, nobody's, or past its due day. */
-function inView(view: TaskView, row: Row, me: string | null, now: Date): boolean {
-  if (view === "mine") return me !== null && row.owner === me;
-  if (view === "nobody") return row.owner === null;
-  if (view === "overdue") return daysUntil(row.task.due, now) < 0;
-  return true;
-}
+/** The board once a task is closed, put off, or booked; as it was, where it was read without the task since. */
+export const without = (board: Tasks, { group, task }: OnBoard, looking: Looking): Tasks =>
+  withTasks(board, group, looking, (tasks) => tasks.filter((each) => each.id !== task.id));
 
 /** Whom a task is about, as the board searches it: what its Who column shows, and a client's number. */
 const whoOf = ({ group, task }: Pick<Row, "group" | "task">): string =>
@@ -66,34 +95,29 @@ function ofKindAndClient(rows: readonly Row[], filter: TaskFilter): Row[] {
 
 /** The rows the filter asks for. */
 export function narrowed(rows: readonly Row[], filter: TaskFilter, me: string | null, now: Date): Row[] {
-  return ofKindAndClient(rows, filter).filter((row) => inView(filter.view, row, me, now));
+  return ofKindAndClient(rows, filter).filter((row) => inView(filter.view, row, { me, now }));
 }
 
-/** A group's own counts of each view, as the board read them: every task waiting, not only those it lists. */
-const READ_COUNTS = { all: "count", mine: "mine", nobody: "unowned", overdue: "overdue" } as const;
+/** A group's own counts of each view: every task waiting, not only those it lists. */
+const OWN_COUNTS = { all: "count", mine: "mine", nobody: "unowned", overdue: "overdue" } as const;
 
 /**
  * How many each view holds, as the head counts what is open: a group whose tasks are all listed counts its rows; one
- * that lists only its longest waiting takes the board's own count, put right for those taken, given or closed here
- * since. A client's search counts the rows it finds, as nothing else names a client.
+ * that lists only its longest waiting takes its own count. A client's search counts the rows it finds, as nothing else
+ * names a client.
  */
 export function viewCounts(
   groups: readonly TaskGroup[],
-  rows: { readonly read: readonly Row[]; readonly now: readonly Row[] },
-  asked: { readonly filter: TaskFilter; readonly me: string | null; readonly now: Date },
+  asked: Looking & { readonly filter: TaskFilter },
 ): Readonly<Record<TaskView, number>> {
-  const { filter, me, now } = asked;
-  const count = (view: TaskView, list: readonly Row[], group: Group) =>
-    list.filter((row) => row.group === group && inView(view, row, me, now)).length;
+  const { filter } = asked;
   const searched = filter.search.trim() !== "";
   const viewCount = (view: TaskView) =>
     groups
       .filter((group) => filter.kind === "" || group.group === filter.kind)
       .reduce((sum, group) => {
-        const found = ofKindAndClient(rows.now, filter);
-        if (searched || group.tasks.length >= group.count) return sum + count(view, found, group.group);
-        const read = group[READ_COUNTS[view]];
-        return sum + read - count(view, rows.read, group.group) + count(view, rows.now, group.group);
+        if (!searched && group.tasks.length < group.count) return sum + group[OWN_COUNTS[view]];
+        return sum + ofKindAndClient(rowsIn(group), filter).filter((row) => inView(view, row, asked)).length;
       }, 0);
   return { all: viewCount("all"), mine: viewCount("mine"), nobody: viewCount("nobody"), overdue: viewCount("overdue") };
 }
