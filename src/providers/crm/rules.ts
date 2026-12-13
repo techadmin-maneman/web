@@ -11,7 +11,10 @@ export const DELIVERY_ONLY: LeadStatus = "Try-on — delivery only";
 export const ANSWER_IN_CHAT: LeadStatus = "WhatsApp — answer in chat";
 
 /** Someone who called us, whom ops took as a lead on the call: answered there, never chased (ADR 0288). */
-const ANSWER_ON_CALL: LeadStatus = "Phone — answer on the call";
+export const ANSWER_ON_CALL: LeadStatus = "Phone — answer on the call";
+
+/** The statuses nobody chases: all that someone who is not contactable may be given. */
+const NEVER_CHASED: ReadonlySet<LeadStatus> = new Set([DELIVERY_ONLY, ANSWER_IN_CHAT, ANSWER_ON_CALL]);
 
 /** The status for a person's first CRM record. */
 export function statusForNewRecord(lead: CrmLead): LeadStatus {
@@ -42,7 +45,7 @@ export function shouldRunWorkflows(lead: CrmLead): boolean {
 
 /** The last line of defence: every CRM implementation calls this before writing a status. */
 export function assertStatusAllowed(lead: CrmLead, status: LeadStatus | null): void {
-  if (!lead.contactable && status !== null && status !== DELIVERY_ONLY && status !== ANSWER_IN_CHAT) {
+  if (!lead.contactable && status !== null && !NEVER_CHASED.has(status)) {
     throw new Error(`refusing to give lead ${lead.leadId} the chase status "${status}": the person is not contactable`);
   }
 }

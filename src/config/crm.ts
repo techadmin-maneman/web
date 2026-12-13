@@ -18,12 +18,13 @@ export const CRM_ORG_HAS_REFERRAL_FIELDS = true as boolean;
 
 /**
  * Whether the org has what Customer Care's work writes: the last-contact fields (docs/decisions/0137-last-contact-in-the-crm.md),
- * Last_Contact_Date and Last_Contact_Reason with LAST_CONTACT_REASONS' values; and for someone who wrote to us
- * (docs/decisions/0396-whoever-writes-is-a-lead.md), the Lead_Source WhatsApp and the Lead_Status "WhatsApp — answer
- * in chat". Off until scripts/ops/setup-crm.ts has made them and scripts/ops/check-zoho-setup.ts proves them: until
- * then nothing of the last contact is written, and a WhatsApp lead waits, pending, unsent.
+ * Last_Contact_Date and Last_Contact_Reason with LAST_CONTACT_REASONS' values; and the Lead_Source and Lead_Status of
+ * someone who wrote to us (docs/decisions/0396-whoever-writes-is-a-lead.md) or called
+ * (docs/decisions/0288-attribution-and-conversions.md). Made by scripts/ops/setup-crm.ts and proved by
+ * scripts/ops/check-zoho-setup.ts on 13 December 2026. Off, nothing of the last contact is written, and a WhatsApp or
+ * phone lead waits, pending, unsent.
  */
-export const CRM_ORG_HAS_CARE_FIELDS = false as boolean;
+export const CRM_ORG_HAS_CARE_FIELDS = true as boolean;
 
 /** Last_Contact_Reason's values: what a closed chat was about, by the reason Care closed it with. */
 export const LAST_CONTACT_REASONS: Readonly<Record<string, string>> = {

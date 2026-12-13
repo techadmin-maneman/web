@@ -330,6 +330,8 @@ export function noteFor(lead: CrmLead): { title: string; content: string } {
   if (lead.source === "waitlist") {
     return { title: "Joined a waitlist", content: `Asked to be told when ${lead.city ?? "their city"} is served.` };
   }
+  if (lead.source === "whatsapp") return { title: "Wrote on WhatsApp", content: "Wrote to our WhatsApp number." };
+  if (lead.source === "phone") return { title: "Called us", content: "Taken as a lead on the call." };
   return { title: "Used the try-on", content: "Generated a simulation and asked for a copy on WhatsApp." };
 }
 
