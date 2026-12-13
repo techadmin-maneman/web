@@ -4,9 +4,10 @@
 // opens, so its name is read before its first control.
 //
 // Escape asks it to close, and the caller decides whether it may: not while a
-// move is being sent, or the same job could be sent twice. A browser
-// that closes it anyway, as one may on a second Escape, finds it opened again
-// for as long as the caller still draws it.
+// move is being sent, or the same job could be sent twice. Held open so, it is
+// not the browser's to close (closedby). One that does not know that, and
+// closes it on a second Escape, finds it opened again for as long as the
+// caller still draws it.
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useModal } from "./useModal.ts";
@@ -38,6 +39,7 @@ export function Dialog({
       className={className}
       aria-labelledby={labelledBy}
       tabIndex={-1}
+      closedby={canClose ? "closerequest" : "none"}
       onCancel={(event) => {
         event.preventDefault();
         if (canClose) onDismiss();

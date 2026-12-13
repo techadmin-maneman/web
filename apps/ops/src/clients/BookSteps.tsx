@@ -201,7 +201,7 @@ export function WhenAndWho({
         </div>
         <StripButtons busy={busy} from={from} firstDay={offered.days[0]?.date} onFrom={onFrom} />
       </section>
-      <section inert={reading.finding} className={classes(styles.section, dimmed)} aria-labelledby="book-time">
+      <section inert={reading.finding || busy} className={classes(styles.section, dimmed)} aria-labelledby="book-time">
         <Step id="book-time" number={3} name={copy.time} />
         {day === undefined ? (
           <p className={styles.note}>{copy.noDays}</p>

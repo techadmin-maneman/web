@@ -14,7 +14,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { focusIfLost } from "@maneman/ui/arrival";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type BookingWindow, type VisitAvailability, type VisitBooked, type VisitToBook } from "../api.ts";
 import { useAvailability } from "./book-availability.ts";
 import shared from "./visit-dialog.module.css";
@@ -99,14 +99,20 @@ function Booked({ booked }: { booked: VisitBooked }) {
   );
 }
 
-/** Why the booking was refused, and for "Already booked" what it is about, with a held booking to let go. */
+/**
+ * Why the booking was refused, and for "Already booked" what it is about, with a held booking to let go. It stands last
+ * in the panel, so the answer to a press of Book is brought into view, clear of the foot.
+ */
 function BookingRefusal({
   refused,
+  answered,
   clientId,
   choice,
   clear,
 }: {
   refused: string | null;
+  /** The refusal a press of Book was answered with; null for one said as the kind is chosen. */
+  answered: string | null;
   clientId: string;
   choice: Choice;
   clear: (failed: null) => void;
@@ -128,9 +134,17 @@ function BookingRefusal({
     if (waiting) held.blur();
     focusIfLost(document.getElementById(TITLE_ID));
   }, [refused]);
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (answered !== null) line.current?.scrollIntoView({ block: "nearest" });
+  }, [answered]);
   return (
     <>
-      {refused !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code: refused })} />}
+      {refused !== null && (
+        <div ref={line} className={styles.refused}>
+          <Refusal className={shared.error} said={errorText(copy.errors, { code: refused })} />
+        </div>
+      )}
       {refused === "already_booked" && (
         <InTheWay
           clientId={clientId}
@@ -379,7 +393,7 @@ function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismi
       <WhenAndWho {...{ offered, slot, chosen, busy, reading, from }} onFrom={setFrom} onPick={choose} />
       <CoverChoice owed={offered.owed} value={cover} busy={busy} onChoose={setCovers} />
       {takesCode && <CodeOrAdd code={code} given={prefill.code !== undefined} busy={busy} onCode={setCode} />}
-      <BookingRefusal refused={refused} clientId={clientId} choice={choice} clear={setFailed} />
+      <BookingRefusal refused={refused} answered={failed} clientId={clientId} choice={choice} clear={setFailed} />
     </Drawer>
   );
 }
