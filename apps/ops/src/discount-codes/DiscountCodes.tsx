@@ -8,7 +8,6 @@ import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
-import { Note } from "@maneman/ui/Note";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useLoad } from "@maneman/ui/useLoad";
 import { rupees } from "@maneman/web-kit/money";
@@ -148,15 +147,15 @@ export function DiscountCodes() {
   const [finding, setFinding] = useState<string | null>(null);
   const load = useCallback(() => discountCodesApi.discountCodes(finding), [finding]);
   const [loaded, retry] = useLoad(load);
-  /** The list as it was read again after a change, so what was typed above it stays. */
-  const [refreshed, setRefreshed] = useState<DiscountCodeList | null>(null);
+  /** The list as it was read again after a change, for the search it answers: another may be in force by then. */
+  const [again, setAgain] = useState<{ readonly finding: string | null; readonly list: DiscountCodeList } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const [view, setView] = useState<View>("live");
 
   const refresh = async () => {
     const answer = await discountCodesApi.discountCodes(finding);
-    if (answer.ok) setRefreshed(answer.body);
+    if (answer.ok) setAgain({ finding, list: answer.body });
   };
   const opening = (id: string) => {
     say(null);
@@ -165,16 +164,9 @@ export function DiscountCodes() {
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const codes = refreshed ?? loaded.value;
-  const findForm = (
-    <FindForm
-      finding={finding}
-      onFind={(code) => {
-        setRefreshed(null);
-        setFinding(code);
-      }}
-    />
-  );
+  const codes = again?.finding === finding ? again.list : loaded.value;
+  const none = codes.codes.length === 0;
+  const why = finding === null ? copy.none : copy.noneFound;
   const opened = codes.codes.find((code) => code.id === open);
 
   return (
@@ -186,22 +178,24 @@ export function DiscountCodes() {
       <CodesOrUses>
         <Panel titleId="discount-codes" title={copy.title}>
           {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-          {codes.codes.length === 0 ? (
-            <>
-              <div className={styles.tools}>{findForm}</div>
-              <Note>{finding === null ? copy.none : copy.noneFound}</Note>
-            </>
-          ) : (
-            <CodesTable
-              codes={codes.codes.filter((code) => inView(code, codes.today, view))}
-              today={codes.today}
-              whole={codes.codes.length < codes.listed_most}
-              views={<ViewChoice view={view} counts={viewCounts(codes)} onView={setView} />}
-              finding={findForm}
-              onOpen={opening}
-              onChanged={refresh}
-            />
-          )}
+          <CodesTable
+            codes={codes.codes.filter((code) => inView(code, codes.today, view))}
+            none={none ? why : null}
+            today={codes.today}
+            whole={codes.codes.length < codes.listed_most}
+            views={none ? null : <ViewChoice view={view} counts={viewCounts(codes)} onView={setView} />}
+            finding={
+              <FindForm
+                finding={finding}
+                onFind={(code) => {
+                  setAgain(null);
+                  setFinding(code);
+                }}
+              />
+            }
+            onOpen={opening}
+            onChanged={refresh}
+          />
           {opened !== undefined && (
             <OpenCode
               code={opened}

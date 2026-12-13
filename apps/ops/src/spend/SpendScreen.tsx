@@ -18,6 +18,7 @@ import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { spend as copy } from "../content/spend.ts";
 import { useAccess } from "../lib/access.ts";
+import { useLatest } from "../lib/useLatest.ts";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { spendApi, type SpendChannel, type SpendEntry, type SpendList } from "./spend-api.ts";
@@ -188,18 +189,22 @@ function SpendForm({
   );
 }
 
+const latestFirst = (one: SpendEntry, other: SpendEntry) => dayOf(other).localeCompare(dayOf(one));
+
 function Spend(props: { onImported: (rows: number) => void }) {
   const [loaded, retry] = useLoad(spendApi.list);
-  const [entries, setEntries] = useState<SpendEntry[] | null>(null);
+  const [list, setList] = useLatest(loaded);
   const [failure, setFailure] = useState<Failure | null>(null);
   const access = useAccess();
-  if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const shown = entries ?? loaded.value.entries;
+  if (list === null) return <PanelLoading />;
+  const takeOff = (ids: ReadonlySet<string>) => {
+    setList((now) => ({ ...now, entries: now.entries.filter((entry) => !ids.has(entry.id)) }));
+  };
   const remove = async (id: string) => {
     setFailure(null);
     const answer = await spendApi.remove(id);
-    if (answer.ok) setEntries(shown.filter((entry) => entry.id !== id));
+    if (answer.ok) takeOff(new Set([id]));
     else setFailure({ code: answer.code, fields: answer.fields });
   };
   return (
@@ -209,9 +214,9 @@ function Spend(props: { onImported: (rows: number) => void }) {
           <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.addOne}>
             {(close) => (
               <SpendForm
-                list={loaded.value}
+                list={list}
                 onAdded={(entry) => {
-                  setEntries([entry, ...shown].sort((one, other) => dayOf(other).localeCompare(dayOf(one))));
+                  setList((now) => ({ ...now, entries: [entry, ...now.entries].sort(latestFirst) }));
                   close();
                 }}
                 onCancel={close}
@@ -225,7 +230,6 @@ function Spend(props: { onImported: (rows: number) => void }) {
                   onImported={(rows) => {
                     close();
                     props.onImported(rows);
-                    setEntries(null);
                     retry();
                   }}
                   onCancel={close}
@@ -237,12 +241,10 @@ function Spend(props: { onImported: (rows: number) => void }) {
       )}
       <Refused failed={failure} errors={copy.errors} />
       <SpendTable
-        entries={shown}
+        entries={list.entries}
         mayRemove={access.mayCall("POST /api/spend/{id}/remove")}
         onRemove={(id) => void remove(id)}
-        onRemoved={(ids) => {
-          setEntries(shown.filter((entry) => !ids.has(entry.id)));
-        }}
+        onRemoved={takeOff}
       />
     </>
   );

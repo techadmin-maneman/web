@@ -138,6 +138,7 @@ describe("the chosen bar", () => {
         createElement(ChosenPincodes, {
           city: "Mumbai",
           chosen,
+          shown: chosen,
           asking: false,
           onServe,
           onPaused,

@@ -154,7 +154,9 @@ export const settings = {
     views: { label: "Show", live: "Live", done: "Ended or off", all: "All" },
     /** A chip whose view holds no code, as Packages says it. */
     noneShown: "None here.",
-    offSince: (day: string) => keptWhole(`Off since ${day}`),
+    /** After "Off" on one line; or on the line beneath it. */
+    since: (day: string) => keptWhole(` since ${day}`),
+    sinceDay: (day: string) => keptWhole(`Since ${day}`),
     coverShort: {
       first_fit: "First fit",
       service: "Service visit",
@@ -181,8 +183,6 @@ export const settings = {
     usesOf: (uses: number, most: number) => keptWhole(`${String(uses)} of ${String(most)}`),
     /** Beneath the uses, where the last one's day has no column: "last 14 Sep". */
     last: (day: string) => keptWhole(`last ${day}`),
-    /** Beneath what a code gave, where its revenue has no column: "on Rs. 63,000". */
-    onRevenue: (amount: string) => keptWhole(`on ${amount}`),
     /** A row's name, read as what pressing it does. */
     open: (code: string) => keptWhole(`Open ${code}`),
     switching: {
@@ -196,6 +196,7 @@ export const settings = {
     /** Several codes chosen in the list, switched off together. */
     switchingSeveral: {
       open: "Switch off",
+      sending: "Switching off…",
       ask: (codes: readonly string[], uses: number) => {
         const it = codes.length === 1 ? "it" : "them";
         return keptWhole(
@@ -588,6 +589,7 @@ export const settings = {
     /** Several runs chosen in the list, reopened together. */
     reopeningSeveral: {
       open: "Reopen",
+      sending: "Reopening…",
       ask: (periods: readonly string[]) => keptWhole(`Reopen ${named(periods)}?`),
       done: (count: number) => keptWhole(`${String(count)} reopened.`),
       notDone: (count: number) => keptWhole(`${String(count)} not reopened.`),

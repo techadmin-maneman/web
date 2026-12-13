@@ -149,6 +149,37 @@ test("takes off several entries chosen together, what they come to said first", 
   await expect(total(page)).toContainText("Rs. 10,000");
 });
 
+// The run took its entries off the list as it stood when it began, and the one added meanwhile went with them.
+test("keeps an entry added while others are being taken off", async ({ page }) => {
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  let reads = 0;
+  await open(page, {
+    // Read again after each change, and slow to answer: until then the page shows what it made of the changes itself.
+    "GET /api/spend": (route: Route) => {
+      reads += 1;
+      return reads === 1 ? json(SEVERAL)(route) : new Promise(() => undefined);
+    },
+    "POST /api/spend": json({ ...ADDED, note: "Added meanwhile" }),
+    "POST /api/spend/{id}/remove": async (route: Route) => {
+      await held;
+      return json({ ok: true })(route);
+    },
+  });
+  await entries(page).filter({ hasText: "Salon flyers" }).getByRole("checkbox").check();
+  const chosen = page.getByRole("group", { name: tables.chosen(1) });
+  await chosen.getByRole("button", { name: tables.onChosen(copy.remove, 1) }).click();
+  await chosen.getByRole("button", { name: copy.remove, exact: true }).click();
+  await expect(page.getByRole("button", { name: copy.removingSeveral.sending })).toBeVisible();
+
+  const form = await fillEntry(page);
+  await form.getByRole("button", { name: copy.add }).click();
+  await expect(entries(page).filter({ hasText: "Added meanwhile" })).toBeVisible();
+  letGo(undefined);
+  await expect(page.getByRole("status").filter({ hasText: copy.removingSeveral.done(1) })).toBeVisible();
+  await expect(entries(page).filter({ hasText: "Salon flyers" })).toHaveCount(0);
+  await expect(entries(page).filter({ hasText: "Added meanwhile" })).toBeVisible();
+});
+
 test("takes an entry off the figures", async ({ page }) => {
   await open(page, { "POST /api/spend/{id}/remove": json({ ok: true }) });
   await page.getByRole("button", { name: copy.removeLabel(fullDate("2026-08-14"), "Gurgaon", "Rs. 25,000") }).click();

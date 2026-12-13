@@ -21,6 +21,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { useLatest } from "../lib/useLatest.ts";
 import { whoWords } from "../lib/who.ts";
 import { dispatchPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -302,17 +303,13 @@ function Periods(props: {
   days: readonly Blackout[];
   mayRemove: boolean;
   mayShow: boolean;
+  /** One run reopened from its own button: the days as they now stand. */
   onChanged: (days: readonly Blackout[]) => void;
+  /** Several reopened together. */
+  onReopened: (periods: readonly Period[]) => void;
 }) {
-  const { days } = props;
-  const periods = periodsOf(days);
-  const choosing = useChoosing(
-    periods,
-    keyOf,
-    useReopening((reopened) => {
-      props.onChanged(days.filter((day) => !reopened.some((period) => within(day, period))));
-    }),
-  );
+  const periods = periodsOf(props.days);
+  const choosing = useChoosing(periods, keyOf, useReopening(props.onReopened));
   return (
     <>
       <ChosenActions choosing={choosing} />
@@ -338,15 +335,17 @@ function Periods(props: {
 
 export function Blackouts() {
   const [loaded, retry] = useLoad(settingsApi.blackouts);
-  /** The days as the last change left them, so the list follows a change without reading it again. */
-  const [changed, setChanged] = useState<readonly Blackout[] | null>(null);
+  const [closed, setClosed] = useLatest(loaded);
   const access = useAccess();
   const mayAdd = access.mayCall("POST /api/blackouts");
   const mayRemove = access.mayCall("POST /api/blackouts/remove");
   const mayShow = access.mayCall("GET /api/dispatch");
 
-  if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (closed === null) return <PanelLoading />;
+  const changed = (blackouts: readonly Blackout[]) => {
+    setClosed((now) => ({ ...now, blackouts: [...blackouts] }));
+  };
 
   return (
     <Panel titleId="blackouts" title={copy.title}>
@@ -355,10 +354,10 @@ export function Blackouts() {
           <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.formTitle}>
             {(close) => (
               <CloseDays
-                today={loaded.value.today}
-                cities={loaded.value.cities}
+                today={closed.today}
+                cities={closed.cities}
                 onAdded={(next) => {
-                  setChanged(next);
+                  changed(next);
                   close();
                 }}
                 onCancel={close}
@@ -368,10 +367,16 @@ export function Blackouts() {
         </PageActions>
       )}
       <Periods
-        days={changed ?? loaded.value.blackouts}
+        days={closed.blackouts}
         mayRemove={mayRemove}
         mayShow={mayShow}
-        onChanged={setChanged}
+        onChanged={changed}
+        onReopened={(reopened) => {
+          setClosed((now) => ({
+            ...now,
+            blackouts: now.blackouts.filter((day) => !reopened.some((period) => within(day, period))),
+          }));
+        }}
       />
     </Panel>
   );

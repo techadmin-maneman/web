@@ -32,11 +32,6 @@
   }
 }
 
-/* Finding a code, where there are none to list. */
-.tools {
-  margin: var(--sp-16) var(--sp-20) var(--sp-8);
-}
-
 /* The views, a chip each: they run on to a second line rather than out of the panel. */
 .views {
   display: flex;

@@ -107,7 +107,7 @@ interface ChosenBarProps {
 
 const pinOf = (each: ServedPincode) => each.pincode;
 
-/** The pincodes chosen that we do not go to and nothing names are deleted one by one, as from each one's drawer. */
+/** Those that we do not go to and nothing names are deleted one by one, as from each one's drawer. */
 const DELETING: ChosenAction<ServedPincode> = {
   ...deletingChosen(pinOf),
   reaches: (each) => each.deletable && !each.served,
@@ -117,19 +117,22 @@ const DELETING: ChosenAction<ServedPincode> = {
 
 /**
  * The bar while pincodes are chosen, unless a change waits on its question (`asking`); and what deleting several came
- * to, which is said here once the bar has gone with them.
+ * to, which is said here once the bar has gone with them. A choice outlasts a search here, so Delete, which nothing
+ * undoes, reaches only those on screen.
  */
 export function ChosenPincodes(
   props: ChosenBarProps & {
     readonly asking: boolean;
+    /** The pincodes on screen, of the city's. */
+    readonly shown: readonly ServedPincode[];
     /** Those deleted, to take off the list and out of what is chosen. */
     readonly onDeleted: (pincodes: readonly string[]) => void;
   },
 ) {
-  const { asking, onDeleted, ...bar } = props;
+  const { asking, shown, onDeleted, ...bar } = props;
   const mayDelete = useAccess().mayCall("DELETE /api/pincodes/{pin}");
   const { busy, said, run } = useChosenRun(pinOf, onDeleted);
-  const rows = mayDelete ? props.chosen.filter(DELETING.reaches) : [];
+  const rows = mayDelete ? props.chosen.filter((each) => DELETING.reaches(each) && shown.includes(each)) : [];
   return (
     <ChosenPlace count={props.chosen.length}>
       {props.chosen.length > 0 && !asking && (

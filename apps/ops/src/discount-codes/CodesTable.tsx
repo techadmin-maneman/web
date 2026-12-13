@@ -16,12 +16,14 @@ import {
 import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { NoValue } from "@maneman/ui/NoValue";
+import { Note } from "@maneman/ui/Note";
 import { CellDetail, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { dayMonth, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { ReactNode } from "react";
@@ -76,6 +78,22 @@ function CodeHead({ code, onOpen }: { code: DiscountCode; onOpen: (id: string) =
   );
 }
 
+/** Where a code stands, and as the table narrows the day it ends beneath: of one switched off, since when it has been. */
+function StateCell({ code, today }: { code: DiscountCode; today: string }) {
+  const off = code.switched_off === null ? null : shortDate(indiaDate(code.switched_off.at));
+  return (
+    <td>
+      <Badge tone={STATE_TONES[stateOf(code, today)]}>
+        <span>
+          {copy.states[stateOf(code, today)]}
+          {off !== null && <span className={givesWay(ENDS)}>{copy.since(off)}</span>}
+        </span>
+      </Badge>
+      <CellDetail once={ENDS}>{off === null ? endsOf(code, today) : copy.sinceDay(off)}</CellDetail>
+    </td>
+  );
+}
+
 /** A code: its terms, where it stands, and its figures. */
 function CodeRow(props: {
   code: DiscountCode;
@@ -91,14 +109,7 @@ function CodeRow(props: {
       <td className={classes(styles.figure, styles.discount)}>{discountOf(code)}</td>
       <td className={givesWay(COVERS)}>{coversOf(code)}</td>
       <td className={givesWay(ENDS)}>{endsOf(code, today)}</td>
-      <td>
-        <Badge tone={STATE_TONES[stateOf(code, today)]}>
-          {code.switched_off === null
-            ? copy.states[stateOf(code, today)]
-            : copy.offSince(shortDate(indiaDate(code.switched_off.at)))}
-        </Badge>
-        <CellDetail once={ENDS}>{endsOf(code, today)}</CellDetail>
-      </td>
+      <StateCell code={code} today={today} />
       <td className={styles.figure}>
         {usesOf(code)}
         <CellDetail once={LAST_USED}>
@@ -108,7 +119,9 @@ function CodeRow(props: {
       <td className={styles.figure}>{code.clients}</td>
       <td className={styles.figure}>
         {rupees(code.given)}
-        <CellDetail once={REVENUE}>{copy.onRevenue(rupees(code.paid))}</CellDetail>
+        <CellDetail once={REVENUE} name={columns.paid}>
+          {keptWhole(rupees(code.paid))}
+        </CellDetail>
       </td>
       <td className={classes(styles.figure, givesWay(REVENUE))}>{rupees(code.paid)}</td>
       <td className={givesWay(LAST_USED)}>{dayOf(code.last_used)}</td>
@@ -188,9 +201,14 @@ function useCodeActions(onChanged: () => Promise<void>): readonly ChosenAction<D
   ];
 }
 
-/** The codes in a view: sorted by any column, narrowed by what they apply to; a view with none says so. */
+/**
+ * The codes in a view: sorted by any column, narrowed by what they apply to; a view with none says so. Drawn where no
+ * code is listed at all too (`none`), so what was typed above it, and what deleting the last of them came to, stay.
+ */
 export function CodesTable(props: {
   codes: readonly DiscountCode[];
+  /** Why no code is listed, in any view; null where some are. */
+  none: string | null;
   today: string;
   /** Whether the list holds every code there is to show; one cut short has no total. */
   whole: boolean;
@@ -209,9 +227,9 @@ export function CodesTable(props: {
       {props.views}
       <Narrowing view={view} label={copy.narrow} finding={props.finding} />
       <ChosenActions choosing={choosing} />
-      {props.codes.length === 0 ? (
-        <EmptyState look="panel" line={copy.noneShown} />
-      ) : (
+      {props.none !== null && <Note>{props.none}</Note>}
+      {props.none === null && props.codes.length === 0 && <EmptyState look="panel" line={copy.noneShown} />}
+      {props.codes.length > 0 && (
         <>
           <TableScroll labelledBy="discount-codes">
             <Table className={styles.table}>

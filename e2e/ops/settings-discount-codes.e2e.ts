@@ -41,7 +41,8 @@ test.describe("the discount codes", () => {
     expect(await codes.evaluate((table) => table.scrollWidth - (table.parentElement?.clientWidth ?? 0))).toBe(0);
     await expectTableFits(page, codes, { to: 900 });
     const capped = codes.getByRole("row").filter({ hasText: "WEDDNG25" });
-    await expect(capped.getByText(/^on Rs\./).filter({ visible: true })).toHaveCount(1);
+    const revenue = capped.getByText(new RegExp(`^${copy.columns.paid}: Rs\\.`));
+    await expect(revenue.filter({ visible: true })).toHaveCount(1);
   });
   // The chips count the codes listed, so a search counts what it found; a chip with none says so.
   test("counts the codes a search finds on its chips, and says when the one chosen has none", async ({ page }) => {

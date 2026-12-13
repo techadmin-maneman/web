@@ -2,7 +2,7 @@
 // list that offers it, what its question says, that nothing goes until it is answered, and what is said of a row the API
 // refuses. Spend's is in ./spend.e2e.ts.
 
-import type { Locator, Page, Request } from "@playwright/test";
+import type { Locator, Page, Request, Route } from "@playwright/test";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { answer, BLACKOUTS, DISCOUNT_CODES, empty, fails, json, QC_POINTS, SERVICE_AREA } from "./fixtures.ts";
@@ -114,6 +114,54 @@ test.describe("discount codes", () => {
     await expect(box(page, "TEST2")).not.toBeChecked();
   });
 
+  /** The codes as the API holds them: those that begin as asked, less those deleted; the first waits for `answered`. */
+  const holding = (answered: Promise<unknown> = Promise.resolve()): Answers => {
+    let listed = codes.codes;
+    const removes = (id: string) => async (route: Route) => {
+      await answered;
+      listed = listed.filter((code) => code.id !== id);
+      return empty()(route);
+    };
+    return {
+      "GET /api/discount-codes": (route) => {
+        const starts = new URL(route.request().url()).searchParams.get("code") ?? "";
+        return json({ ...codes, codes: listed.filter(({ code }) => code.startsWith(starts)) })(route);
+      },
+      [`POST /api/discount-codes/${NEW}/delete`]: removes(NEW),
+      [`POST /api/discount-codes/${OTHER}/delete`]: removes(OTHER),
+    };
+  };
+  const find = (page: Page) => page.getByRole("search", { name: copy.find }).getByLabel(copy.find);
+
+  test("says how many went once every code found is gone, the keyboard still by the list", async ({ page }) => {
+    await open(page, "/settings/discount-codes", holding());
+    await find(page).fill("TEST");
+    await expect(page.getByRole("button", { name: copy.open("DIWALI") })).toHaveCount(0);
+    await page.getByRole("checkbox", { name: tables.chooseAll }).check();
+    const chosen = bar(page, 2);
+    await chosen.getByRole("button", { name: tables.onChosen(deleting.open, 2) }).click();
+    await chosen.getByRole("button", { name: deleting.open, exact: true }).click();
+    await expect(toast(page, deleting.done(2))).toBeVisible();
+    await expect(page.getByText(copy.noneFound, { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.activeElement?.closest("main") !== null)).toBe(true);
+    await find(page).fill("");
+    await expect(page.getByRole("button", { name: copy.open("DIWALI") })).toBeVisible();
+  });
+
+  test("keeps a search made while the codes are being deleted", async ({ page }) => {
+    const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+    await open(page, "/settings/discount-codes", holding(held));
+    const chosen = await ask(page, ["TEST1"], deleting.open);
+    await chosen.getByRole("button", { name: deleting.open, exact: true }).click();
+    await expect(page.getByRole("button", { name: deleting.sending })).toBeVisible();
+    await find(page).fill("DIW");
+    await expect(page.getByRole("button", { name: copy.open("TEST2") })).toHaveCount(0);
+    letGo(undefined);
+    await expect(toast(page, deleting.done(1))).toBeVisible();
+    await expect(page.getByRole("button", { name: copy.open("DIWALI") })).toBeVisible();
+    await expect(page.getByRole("button", { name: copy.open("TEST2") })).toHaveCount(0);
+  });
+
   test("takes every row shown from the head's box, and lets them all go", async ({ page }) => {
     await open(page, "/settings/discount-codes", { "GET /api/discount-codes": json(codes) });
     await page.getByRole("checkbox", { name: tables.chooseAll }).check();
@@ -207,6 +255,50 @@ test("reopens several closed days together, a run of days at a time", async ({ p
   ]);
 });
 
+// The run took its days off the list as it stood when it began, and the day closed meanwhile went with them.
+test("keeps a day closed while others are being reopened", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-10-04T06:00:00.000Z"));
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  const [first] = BLACKOUTS.blackouts;
+  if (first === undefined) throw new Error("there is no closed day to copy");
+  const christmas = { ...first, date: "2027-12-24", reason: "Christmas", booked: 0 };
+  let reads = 0;
+  await open(page, "/settings/closed-days", {
+    // Read again after each change, and slow to answer: until then the page shows what it made of the changes itself.
+    "GET /api/blackouts": (route) => {
+      reads += 1;
+      return reads === 1 ? json(BLACKOUTS)(route) : new Promise(() => undefined);
+    },
+    "GET /api/blackouts/booked": json({ booked: 0 }),
+    "POST /api/blackouts": json({ ...BLACKOUTS, blackouts: [...BLACKOUTS.blackouts, christmas] }),
+    "POST /api/blackouts/remove": async (route) => {
+      await held;
+      return json({ ...BLACKOUTS, blackouts: [] })(route);
+    },
+  });
+  const copy = settings.blackouts;
+  const runs = page.getByRole("main").getByRole("listitem");
+  await runs.filter({ hasText: "Staff training" }).getByRole("checkbox").check();
+  await bar(page, 1)
+    .getByRole("button", { name: tables.onChosen(copy.reopeningSeveral.open, 1) })
+    .click();
+  await bar(page, 1).getByRole("button", { name: copy.reopeningSeveral.open, exact: true }).click();
+  await expect(page.getByRole("button", { name: copy.reopeningSeveral.sending })).toBeVisible();
+
+  await page.getByRole("button", { name: copy.formTitle }).click();
+  const form = page.getByRole("dialog", { name: copy.formTitle });
+  await form.getByLabel(copy.from, { exact: true }).fill("2027-12-24");
+  await form.getByLabel(copy.to, { exact: true }).fill("2027-12-24");
+  await form.getByLabel(copy.reason).fill("Christmas");
+  await form.getByRole("button", { name: copy.add, exact: true }).click();
+  await expect(runs.filter({ hasText: "Christmas" })).toBeVisible();
+  letGo(undefined);
+  await expect(toast(page, copy.reopeningSeveral.done(1))).toBeVisible();
+  await expect(runs.filter({ hasText: "Staff training" })).toHaveCount(0);
+  await expect(runs.filter({ hasText: "Christmas" })).toBeVisible();
+  await expect(runs.filter({ hasText: "Diwali" })).toBeVisible();
+});
+
 test("retires several quick replies together", async ({ page }) => {
   const reply = (id: string, title: string) => ({ id, title, text: "We will call you today." });
   let replies = [
@@ -296,6 +388,22 @@ test("asks within the page whatever its width, and as the window changes", async
       `at ${String(width)} px`,
     ).toPass({ timeout: 2000 });
   }
+});
+
+// A choice outlasts a search, so several are found and ticked in turn: Delete once reached those no longer on screen.
+test("deletes none of the pincodes chosen that a search has since put off the screen", async ({ page }) => {
+  await threePincodes(page);
+  const sent = changes(page);
+  await page.getByRole("searchbox").last().fill("122019");
+  await expect(page.getByRole("rowheader", { name: "122018" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: tables.onChosen(deleting.open, 2) })).toHaveCount(0);
+  await page.getByRole("button", { name: tables.onChosen(deleting.open, 1) }).click();
+  await expect(page.getByText(deleting.several(["122019"]), { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: deleting.open, exact: true }).click();
+  await expect(toast(page, deleting.done(1))).toBeVisible();
+  expect(sent).toEqual(["DELETE /api/pincodes/122019"]);
+  await page.getByRole("searchbox").last().fill("");
+  await expect(page.getByRole("checkbox", { name: areas.served.chosen.one("122018"), exact: true })).toBeChecked();
 });
 
 test("deletes the pincodes chosen that we do not go to and nothing names, and keeps the rest chosen", async ({

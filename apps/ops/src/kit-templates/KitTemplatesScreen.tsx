@@ -349,7 +349,7 @@ export function KitTemplatesScreen() {
             setOpened(next);
           }}
           onDeleted={(ids) => {
-            setKits({ ...kits, templates: kits.templates.filter((each) => !ids.has(each.id)) });
+            setKits((now) => ({ ...now, templates: now.templates.filter((each) => !ids.has(each.id)) }));
           }}
         />
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}

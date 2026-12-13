@@ -295,6 +295,7 @@ function Area({ pincodes: loadedPincodes, cities }: { pincodes: readonly ServedP
           asking={saves.asking !== null}
           city={city}
           chosen={inCity.filter((each) => chosen.has(each.pincode))}
+          shown={view.shown}
           onServe={serveChosen}
           onPaused={pause}
           onDeleted={takeOff}
