@@ -214,7 +214,7 @@ function MatchFields({
           value={form.figures.grey_percent}
           invalid={typed.grey_percent === "invalid"}
           hint={copy.greyRange(GREY_PERCENT.min, GREY_PERCENT.max)}
-          events={greyBox(form.figures.grey_percent, onGrey)}
+          own={greyBox(form.figures.grey_percent, onGrey)}
           onChange={onGrey}
         />
       </div>

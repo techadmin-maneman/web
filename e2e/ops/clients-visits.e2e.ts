@@ -178,7 +178,6 @@ test.describe("the client’s hair profile", () => {
     await page.keyboard.type("20");
     await expect(grey).toHaveValue("20");
     await grey.fill("");
-    await page.keyboard.press("Tab");
     await expect(grey).toHaveValue("0");
     const sent = page.waitForRequest(
       (request) => request.method() === "POST" && request.url().endsWith("/hair-profile"),

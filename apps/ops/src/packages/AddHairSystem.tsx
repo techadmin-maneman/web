@@ -50,8 +50,8 @@ function Figure(props: {
   readonly onChange: (value: string) => void;
   /** Rupees take an amount's box; inches and percentages a figure's. */
   readonly amount?: boolean;
-  /** How the box is typed in, where it has a way of its own: the grey's. */
-  readonly events?: ReturnType<typeof greyBox>;
+  /** What the box reads and how it is typed in, where it has a way of its own: the grey's. */
+  readonly own?: ReturnType<typeof greyBox>;
 }) {
   return (
     <Field label={props.label} className={form.field} box={props.box}>
@@ -66,7 +66,7 @@ function Figure(props: {
           onChange={(event) => {
             props.onChange(event.target.value);
           }}
-          {...props.events}
+          {...props.own}
         />
       )}
     </Field>
@@ -125,7 +125,7 @@ function HairSystemBoxes({
         label={copy.grey}
         box="grey_percent"
         value={draft.grey}
-        events={greyBox(draft.grey, edit("grey"))}
+        own={greyBox(draft.grey, edit("grey"))}
         onChange={edit("grey")}
       />
       <Choice

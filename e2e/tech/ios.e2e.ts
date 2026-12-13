@@ -69,7 +69,6 @@ test("takes a grey typed in place of the 0 it opens with, wherever the box is ta
     await page.keyboard.type("5");
     await expect(grey).toHaveValue("5");
     await grey.fill("");
-    await grey.blur();
   }
 });
 

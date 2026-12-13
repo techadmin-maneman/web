@@ -80,7 +80,7 @@ export interface FitForm {
 
 const typedOf = (figure: number | null): string => (figure === null ? "" : String(figure));
 
-/** The form as a profile left it, or empty where none was recorded; the grey starts at none, 0. */
+/** The form as a profile left it, or empty where none was recorded. */
 export function fitFormOf(fit: FitSpec | null): FitForm {
   return {
     choices: {
@@ -93,7 +93,7 @@ export function fitFormOf(fit: FitSpec | null): FitForm {
     figures: {
       base_width_in: typedOf(fit?.base_width_in ?? null),
       base_length_in: typedOf(fit?.base_length_in ?? null),
-      grey_percent: typedOf(fit?.grey_percent ?? NO_GREY),
+      grey_percent: typedOf(fit?.grey_percent ?? null),
     },
   };
 }
@@ -114,20 +114,19 @@ interface Typing {
 }
 
 /**
- * How the grey's box is typed in, on the phone and in the console. What is typed takes the place of the 0 it opens with,
- * wherever the caret stood: a 5 typed before it read 50, and no selection of the 0 outlasts a tap in Safari. As the box
- * is left a blank reads 0, and one out of its range stays as typed.
+ * The grey's box, on the phone and in the console: one nobody has typed in reads 0 and is held blank, so a grey recorded
+ * since can fill it in, where a 0 typed, or left by clearing it, is an answer and stays. What is typed takes the place of
+ * a 0 wherever the caret stood: a 5 typed before it read 50, and no selection of the 0 outlasts a tap in Safari.
  */
-export function greyBox(value: string, onChange: (text: string) => void) {
+export function greyBox(held: string, onChange: (text: string) => void) {
+  const none = String(NO_GREY);
+  const value = held === "" ? none : held;
   return {
+    value,
     onChange: ({ currentTarget, nativeEvent }: Typing) => {
       const typed = "data" in nativeEvent && typeof nativeEvent.data === "string" ? nativeEvent.data : "";
-      onChange(value === String(NO_GREY) && typed !== "" ? typed : currentTarget.value);
-    },
-    onBlur: () => {
-      const typed = wholeOf(value, GREY_PERCENT);
-      const left = typed === "invalid" ? value : String(typed ?? NO_GREY);
-      if (left !== value) onChange(left);
+      const text = value === none && typed !== "" ? typed : currentTarget.value;
+      onChange(text.trim() === "" ? none : text);
     },
   };
 }
@@ -210,7 +209,7 @@ export function historyFormOf(history: HistoryRead | null): HistoryForm {
   };
 }
 
-/** A form with what it leaves blank filled in from a profile; its grey is blank at 0, as it opens. */
+/** A form with what it leaves blank filled in from a profile. */
 export function fitFilledIn(form: FitForm, fit: FitSpec | null): FitForm {
   const read = fitFormOf(fit);
   const figure = (name: FigureName) => (form.figures[name] === "" ? read.figures[name] : form.figures[name]);
@@ -225,7 +224,7 @@ export function fitFilledIn(form: FitForm, fit: FitSpec | null): FitForm {
     figures: {
       base_width_in: figure("base_width_in"),
       base_length_in: figure("base_length_in"),
-      grey_percent: form.figures.grey_percent === String(NO_GREY) ? read.figures.grey_percent : figure("grey_percent"),
+      grey_percent: figure("grey_percent"),
     },
   };
 }

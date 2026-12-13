@@ -87,7 +87,7 @@ export function Figure({
   invalid,
   hint,
   describedBy,
-  events,
+  own,
   onChange,
 }: {
   label: string;
@@ -95,8 +95,8 @@ export function Figure({
   invalid: boolean;
   hint: string;
   describedBy?: string;
-  /** How the box is typed in, where it has a way of its own: the grey's. */
-  events?: ReturnType<typeof greyBox>;
+  /** What the box reads and how it is typed in, where it has a way of its own: the grey's. */
+  own?: ReturnType<typeof greyBox>;
   onChange: (text: string) => void;
 }) {
   return (
@@ -117,7 +117,7 @@ export function Figure({
           onChange={(event) => {
             onChange(event.target.value);
           }}
-          {...events}
+          {...own}
         />
       )}
     </Field>

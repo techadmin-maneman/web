@@ -63,8 +63,6 @@ test.describe("the client’s hair profile", () => {
     await expect(grey).toHaveValue("20");
     await page.keyboard.press("Backspace");
     await page.keyboard.press("Backspace");
-    await expect(grey).toHaveValue("");
-    await grey.press("Tab");
     await expect(grey).toHaveValue("0");
     await page.getByRole("radio", { name: techCopy.profile.densities["120"] }).click();
     await page.getByRole("radio", { name: "Mane Man Natural" }).click();

@@ -137,6 +137,14 @@ describe("the readable copy of a client's data", () => {
     );
   });
 
+  it("gives a hair patch's length before its width, on the profile and on one made for them", () => {
+    const size = { base_width_in: 6, base_length_in: 8 };
+    for (const part of [{ hair_profile: size }, { custom_orders: [size] }]) {
+      const page = read(myDataPage({ ...held, custom_orders: [], ...part }, EXPORTED));
+      expect(page).toContain("Base length, inches\n 8 Base width, inches\n 6");
+    }
+  });
+
   it("names a hair system by its name, leaving its code to the file", () => {
     const page = read(myDataPage(held, EXPORTED));
     expect(page).toContain("Hair patch\n Mane Man Active");
