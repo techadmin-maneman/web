@@ -15,7 +15,7 @@ import type { ConsentSource } from "../../policy/consents.ts";
 import { recordConsent } from "../privacy/consents.ts";
 import type { LeadAttribution } from "../leads/leads.ts";
 import { recordEvent, type JobRow } from "./tryon.ts";
-import { personByMobile } from "../clients/people.ts";
+import { nameTyped, personByMobile } from "../clients/people.ts";
 
 /**
  * Reserves the job for this claim, so two claims at once cannot both create a lead; false when another claim
@@ -121,15 +121,17 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
 
   try {
     await db.batch([
-      // A returning person keeps their ID, their name and whether they are contactable.
+      // A returning person keeps their ID, whether they are contactable, and a name given with the number proved.
       personByMobile(db, {
         id: crypto.randomUUID(),
         mobile: mobileE164,
         name: claim.name,
+        nameProved: true,
         testRecord: claim.testRecord,
         contactable: "as_before",
         at,
       }),
+      nameTyped(db, { mobile: mobileE164, name: claim.name, proved: true }),
       recordConsent(db, {
         person: { mobileE164 },
         purpose: "result_delivery",

@@ -20,7 +20,7 @@ import { expiredMessagesStatement } from "../messages/queued-messages.ts";
 /**
  * People who never had a visit or a payment (`client_since`, which a visit's write stamps, and migration 0099's
  * triggers for a payment), are on no waitlist, and have done nothing with us since `DORMANT_MONTHS` ago: no booking
- * held, no form sent, no sign-in, no try-on. The oldest first.
+ * held, no form sent, no sign-in, no try-on, no message. The oldest first.
  */
 export async function dormantPeople(db: D1Database, now: Date, limit: number): Promise<string[]> {
   const { results } = await db
@@ -31,6 +31,8 @@ export async function dormantPeople(db: D1Database, now: Date, limit: number): P
          AND NOT EXISTS (SELECT 1 FROM slot_holds h WHERE h.person_id = p.id AND h.created_at >= ?1)
          AND NOT EXISTS (SELECT 1 FROM leads l WHERE l.person_id = p.id AND l.created_at >= ?1)
          AND NOT EXISTS (SELECT 1 FROM tryon_jobs t WHERE t.person_id = p.id AND t.created_at >= ?1)
+         AND NOT EXISTS (SELECT 1 FROM conversations c JOIN chat_messages m ON m.conversation_id = c.id
+           WHERE c.person_id = p.id AND m.direction = 'in' AND m.sent_at >= ?1)
          AND NOT EXISTS (
            SELECT 1 FROM sessions s WHERE s.subject_kind = 'client' AND s.subject_id = p.id AND s.last_seen_at >= ?1)
        ORDER BY p.created_at LIMIT ?2`,

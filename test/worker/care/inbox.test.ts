@@ -135,9 +135,9 @@ describe("the Care inbox", () => {
     expect(results).toEqual([{ text: "Hello" }, { text: "Are you there?" }]);
   });
 
-  it("keeps a number we do not know as a thread of its own, with nobody's name", async () => {
+  it("keeps someone new's message in a thread of their own, under their WhatsApp name", async () => {
     await post(written("Do you come to Noida?", "919811112222"));
-    expect(await listed()).toMatchObject([{ person: null, mobile: "+919811112222" }]);
+    expect(await listed()).toMatchObject([{ person: { name: "Arjun" }, mobile: "+919811112222" }]);
   });
 
   it("reopens a closed thread when the client writes again", async () => {

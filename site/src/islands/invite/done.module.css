@@ -86,12 +86,7 @@
   --row-meta-text: var(--fs-14);
 
   margin-top: var(--sp-20);
-}
-
-/* That the answers did not send, in the row's own size, so the row keeps its height. */
-.failed {
-  font-size: inherit;
-  line-height: inherit;
+  text-wrap: balance;
 }
 
 /* Once answered, its thanks in the row's place. */

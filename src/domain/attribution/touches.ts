@@ -1,7 +1,7 @@
 // Touches (docs/decisions/0288-attribution-and-conversions.md): everything that reached us carrying something about
 // where it came from, a page of the site, a WhatsApp chat or a call, each with its channel by the rule
 // (src/policy/channels.ts). A touch is a person's once their number names it: at once where we know who it is, else
-// when a form they send, or Care's saving of their chat, says so.
+// when a form they send, or the lead their message makes, says so.
 
 import { CODE_PATTERN } from "../../config/invite-codes.ts";
 import { FBC_PATTERN, fbcClick, fbcOf, FBP_PATTERN } from "../../lib/ad-match.ts";
@@ -12,7 +12,7 @@ import {
   type TouchCode,
   type TouchVia,
 } from "../../policy/channels.ts";
-import { refreshAttribution, withAttribution } from "./attribution.ts";
+import { withAttribution } from "./attribution.ts";
 
 /** What a touch carried, as the site, the WhatsApp webhook or the console gives it: each field null where absent. */
 export interface Carried {
@@ -290,21 +290,4 @@ export const numberClaimStatements = (db: D1Database, personId: string): D1Prepa
 /** Makes a visitor's touches a person's, once a number they gave names them. */
 export async function claimVisitor(db: D1Database, visitorId: string, personId: string, now: Date): Promise<void> {
   await withAttribution(db, personId, claimStatements(db, visitorId, personId), now);
-}
-
-/**
- * Makes a chat's touches a person's, once Care save or link the chat or the number books: and the visitor any of them
- * named by its reference, with that visitor's own touches.
- */
-export async function claimChat(db: D1Database, mobileE164: string, personId: string, now: Date): Promise<void> {
-  const { results } = await db
-    .prepare(
-      `UPDATE touches SET person_id = ?2, mobile_e164 = NULL WHERE person_id IS NULL AND mobile_e164 = ?1
-       RETURNING visitor_id`,
-    )
-    .bind(mobileE164, personId)
-    .all<{ visitor_id: string | null }>();
-  const visitors = new Set(results.flatMap((row) => (row.visitor_id === null ? [] : [row.visitor_id])));
-  for (const visitorId of visitors) await claimVisitor(db, visitorId, personId, now);
-  if (results.length > 0 && visitors.size === 0) await refreshAttribution(db, personId, now);
 }

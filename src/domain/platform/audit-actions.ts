@@ -36,6 +36,9 @@ export const AUDIT_ACTIONS = [
   "chat.close",
   "chat.link",
   "chat.save",
+  // "Not a client" beside a chat, and taken back (docs/decisions/0396-whoever-writes-is-a-lead.md).
+  "chat.not_a_client",
+  "chat.a_lead_again",
   "care_person.move",
   "care_person.move_all",
   "care_rota.set",
@@ -69,6 +72,7 @@ export const AUDIT_ACTIONS = [
   "campaign_link.delete",
   "lead.call",
   "client.heard_from",
+  "client.named",
   "client.sharing_stop",
   // A lead recorded as lost, or taken back (docs/decisions/0320-lead-stages.md).
   "client.lost",

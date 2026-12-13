@@ -25,7 +25,7 @@ export const AvailabilityQuerySchema = z.object({
 export type AvailabilityQuery = z.infer<typeof AvailabilityQuerySchema>;
 
 /** A visit's price, as the client's app gives it; the console's own "Price" is a row of the price book. */
-export const PriceSchema = z
+const PriceSchema = z
   .object({
     amount_ex_gst: z.number().int().openapi({ description: "In paise, before GST." }),
     amount: z.number().int().openapi({ description: "In paise, GST included: what the client pays." }),
@@ -34,7 +34,7 @@ export const PriceSchema = z
   .strict()
   .openapi("VisitPrice");
 
-export const TechnicianSchema = z.object({ id: z.string(), name: z.string() }).strict().openapi("FreeTechnician");
+const TechnicianSchema = z.object({ id: z.string(), name: z.string() }).strict().openapi("FreeTechnician");
 
 /** A technician who can take a start, and the minutes of driving it adds to their day. */
 const StartTakerSchema = z
@@ -47,7 +47,7 @@ const ServiceOfferSchema = z
   .strict()
   .openapi("ServiceOffer");
 
-export const PaysSchema = z.enum(PAYS).openapi({
+const PaysSchema = z.enum(PAYS).openapi({
   description:
     "How the visit is paid for: nothing at booking (free, or a consultation and fit in one visit, paid by a link " +
     "once fitted), a service-visit credit, a payment link Razorpay texts the client, or, while online payment is " +
@@ -131,3 +131,47 @@ export const OpsAvailabilitySchema = z
   })
   .strict()
   .openapi("OpsAvailability");
+
+const OUTCOMES = ["booked", "being_booked", "awaiting_payment"] as const;
+
+export const OpsBookingSchema = z
+  .object({
+    hold_id: z.uuid(),
+    outcome: z.enum(OUTCOMES).openapi({
+      description:
+        "booked: the visit is written. being_booked: it is on its way to the field record, within a minute. " +
+        "awaiting_payment: the slot is held and the link sent; the visit is booked once the client pays.",
+    }),
+    visit_id: z.union([z.uuid(), z.null()]).openapi({ description: "The visit, once booked." }),
+    pays: PaysSchema,
+    service: ServiceSchema,
+    price: PriceSchema.openapi({ description: "What the client pays: the service's price less any code." }),
+    date: z.iso.date(),
+    window: z.enum(BOOKING_WINDOWS),
+    starts_at: z.iso.datetime().openapi({ description: "The start the visit is booked at." }),
+    technician: TechnicianSchema,
+    technician_draft: z.boolean().openapi({
+      description:
+        "Whether the technician is a draft the evening's re-plan may still change, fixed the evening before " +
+        "(ADR 0290); never where ops chose them.",
+    }),
+    link: z
+      .union([
+        z
+          .object({
+            url: z.string(),
+            open_until: z.iso.datetime(),
+            texted: z.boolean().openapi({
+              description:
+                "Whether Razorpay texted it: never to a number messaging may not text (a staging test record).",
+            }),
+          })
+          .strict(),
+        z.null(),
+      ])
+      .openapi({
+        description: "The payment link for the client, whether it was texted, and when it closes and the slot goes.",
+      }),
+  })
+  .strict()
+  .openapi("OpsBooking");

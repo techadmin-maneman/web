@@ -12,7 +12,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import type { ReactNode } from "react";
 import { shell } from "../content/shell.ts";
 import { useMessageAlerts } from "../lib/message-alerts.tsx";
-import { phoneWords } from "../lib/phone.ts";
+import { calledOf } from "../lib/called.ts";
 import { OpsLink } from "./Shell.tsx";
 import styles from "./sos-banner.module.css";
 
@@ -58,7 +58,7 @@ function PriorityWaiting() {
   return (
     <Banner
       title={copy.title(waiting.length, sinceWords(first.since))}
-      line={copy.line(first.name ?? phoneWords(first.mobile), copy.why[first.reason])}
+      line={copy.line(calledOf(first.name ?? "", first.mobile), copy.why[first.reason])}
       action={
         <OpsLink
           to={rowPath("/messages", "chat", first.conversation_id)}

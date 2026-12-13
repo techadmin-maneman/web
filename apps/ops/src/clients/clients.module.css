@@ -229,6 +229,13 @@
   vertical-align: top;
 }
 
+.recentNumber {
+  font-size: var(--fs-13);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 @media (hover: hover) {
   .recentCard:hover {
     border-color: var(--ui-line-control);

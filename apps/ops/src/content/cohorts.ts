@@ -19,8 +19,6 @@ export const cohorts = {
     /** They have no visit or quote yet: a call may only be about what they asked us. */
     rule: "Call only about their own enquiry. Never a sales pitch.",
   },
-  /** Someone in a cohort who has given us no name, and whose number is someone else's now. */
-  unknown: "No name or number",
   /** The cohorts built in PostHog, beneath. */
   title: "From PostHog",
   find: "Find a cohort",

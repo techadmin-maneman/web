@@ -343,6 +343,21 @@ describe("a send to a cohort, confirmed", () => {
     expect(await counts()).toMatchObject({ sends: 3, messages: 3 });
   });
 
+  // A try whose answer never came may have reached them, whatever stopped it after.
+  it("holds back someone whose last one was stopped only after a try", async () => {
+    const asha = await client("Asha Rao");
+    await aConsent(asha, LAUNCHES);
+    await cohort41();
+    await member(asha, daysAgo(3));
+    await (await confirmed([asha])).batch();
+    await env.DB.prepare("UPDATE outbound_messages SET state = 'skipped', attempts = 1").run();
+
+    const asked = { to: COHORT, template: "cohort_consultation_v1", reach: null, leadGroupDays: 30, now: NOW } as const;
+    expect(await cohortSendPlan(env.DB, { ...asked, gapDays: 30 })).toMatchObject({ sending: [], hadIt: 1 });
+    await (await confirmed([asha])).batch();
+    expect(await counts()).toMatchObject({ sends: 1, messages: 1 });
+  });
+
   // Two confirms of one plan at once, from two people or a second tap: the second writes nothing, and logs nothing.
   it("confirmed twice from one plan, writes each member's once, and logs only the send that wrote", async () => {
     const [asha, kiran] = [await client("Asha Rao"), await client("Kiran Shah")];

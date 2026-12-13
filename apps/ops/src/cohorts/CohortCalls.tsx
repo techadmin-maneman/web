@@ -19,10 +19,11 @@ import { hasName } from "@rules/lib/person-name.ts";
 import { clients } from "../content/clients.ts";
 import { cohorts as words } from "../content/cohorts.ts";
 import { OpsLink } from "../frame/Shell.tsx";
+import { calledOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
 import type { CohortCall, CohortCallsAnswer } from "./cohorts-api.ts";
-import { calledOf, foundBy } from "./cells.ts";
+import { foundBy } from "./cells.ts";
 import styles from "./cohorts.module.css";
 
 const copy = words.calls;

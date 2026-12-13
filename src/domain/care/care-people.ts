@@ -3,6 +3,7 @@
 // fewest clients, and a Customer Care manager can move a client to another. Each move is audited.
 
 import { CARE_ROLES } from "../../policy/roles.ts";
+import { notAClientSql } from "../clients/not-a-client.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 
 /** That the person at `email` is on the Care team: holds a Care role, given nationally (CARE_ROLES). */
@@ -32,7 +33,7 @@ export async function careTeam(db: D1Database): Promise<CareMember[]> {
 
 /**
  * Gives a client with no Care person the Care team member with the fewest clients, as at their first chat. Nothing
- * where they have one already, or the team is empty: their chats then wait for whoever is on shift.
+ * where they have one already or are marked not a client, or the team is empty: their chats then wait for whoever is on shift.
  */
 export async function giveCarePerson(db: D1Database, personId: string, now: Date): Promise<void> {
   await carePersonStatement(db, personId, now).run();
@@ -44,6 +45,7 @@ export const carePersonStatement = (db: D1Database, personId: string, now: Date)
     .prepare(
       `INSERT INTO care_owners (person_id, email, since, assigned_by)
        SELECT ?1, t.email, ?2, 'system' FROM (${CARE_TEAM}) t
+       WHERE EXISTS (SELECT 1 FROM people p WHERE p.id = ?1 AND NOT ${notAClientSql("p")})
        ORDER BY (SELECT COUNT(*) FROM care_owners o WHERE o.email = t.email), t.email LIMIT 1
        ON CONFLICT (person_id) DO NOTHING`,
     )

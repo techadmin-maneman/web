@@ -129,8 +129,9 @@ export async function cohortCalls(db: D1Database, asked: Asked): Promise<CallRow
   return members === null ? null : toCallOf(members);
 }
 
-/** Whether the send `s` went, or still may: one stopped at its turn in the line was never had. */
-const NOT_STOPPED = "NOT EXISTS (SELECT 1 FROM outbound_messages m WHERE m.subject_id = s.id AND m.state = 'skipped')";
+/** Whether the send `s` went, or still may: one stopped at its turn in the line, before any try, was never had. */
+const NOT_STOPPED = `NOT EXISTS (SELECT 1 FROM outbound_messages m
+  WHERE m.subject_id = s.id AND m.state = 'skipped' AND m.attempts = 0)`;
 
 const HAD_IT = `SELECT DISTINCT s.person_id AS id FROM cohort_sends s JOIN json_each(?1) ON json_each.value = s.person_id
   WHERE s.template = ?2 AND s.created_at >= ?3 AND ${NOT_STOPPED}`;

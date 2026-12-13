@@ -101,9 +101,12 @@ export const clients = {
   whatsapp: "WhatsApp",
   whatsappLabel: (name: string) => keptWhole(`WhatsApp ${name}`),
   /** The number as a way to call, since a client who never agreed to WhatsApp is called. */
-  callLabel: (name: string, mobile: string) => keptWhole(`Call ${name} on ${mobile}`),
+  callLabel: (name: string, mobile: string) =>
+    keptWhole(name === mobile ? `Call ${mobile}` : `Call ${name} on ${mobile}`),
   /** How far along a client is, as the prototype writes it (docs/decisions/0307-the-people-rulings.md). */
   stages: { lead: "Lead", consulted: "Consulted", fitted: "Fitted", active: "Active" },
+  /** In the stage's place for whoever Care marked so beside their chat. */
+  notAClient: "Not a client",
   /** The line beneath a client's head, each stage by the visit that reaches it. */
   journey: {
     label: "Stage",
@@ -132,6 +135,8 @@ export const clients = {
   /** The head's facts beneath the name, and a badge beside it once their replacement is past its day. */
   head: {
     since: (month: string) => keptWhole(`Client since ${month}`),
+    /** Someone who has booked nothing yet: "Lead since 14 Dec 2026". */
+    leadSince: (date: string) => keptWhole(`Lead since ${date}`),
     /** Their Care person, last among the head's facts. */
     care: (who: string) => keptWhole(`Care: ${who}`),
     replacementLate: "Replacement overdue",
@@ -350,6 +355,8 @@ export const clients = {
     book: {
       open: "Book a visit",
       title: (name: string) => keptWhole(`Book a visit for ${name}`),
+      /** Asked first, for someone who wrote to us and has given no name. */
+      name: "Name",
       kind: "Visit",
       kinds: {
         consultation: "Consultation",
@@ -458,6 +465,7 @@ export const clients = {
       errors: {
         taken: "That time isn’t free any more. Choose another.",
         already_booked: "Already booked, or a payment link is open for one.",
+        name: "Type their name, in letters.",
         not_bookable: "That day or service can’t be booked.",
         no_product: "No hair patch on sale that day.",
         no_profile: "Record their hair profile first, under Hair patches.",

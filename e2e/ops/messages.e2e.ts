@@ -128,15 +128,20 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
 test("shows what the WhatsApp menu said to someone new, what they pressed, and that they asked for a person", async ({
   page,
 }) => {
-  const stranger: Conversation = { ...ARJUN, person: null, care_person: null, priority: "asked_for_person" };
+  const someone: Conversation = {
+    ...ARJUN,
+    person: { id: "11111111-1111-4111-8111-111111111112", name: "" },
+    not_a_client: false,
+    priority: "asked_for_person",
+  };
   await answer(page, {
     "GET /api/conversations": json({
-      conversations: [stranger],
+      conversations: [someone],
       next_cursor: null,
       counts: { open: 1, mine: 0, waiting: 0 },
     }),
     "GET /api/conversations/{id}": json({
-      conversation: stranger,
+      conversation: someone,
       items: [
         wrote("2026-09-21T05:00:00.000Z", "Hi"),
         automatic("2026-09-21T05:00:00.001Z", "language_buttons", "Which language?", ["English", "हिन्दी"]),

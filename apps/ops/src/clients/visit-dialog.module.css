@@ -4,6 +4,11 @@
   margin-top: var(--sp-16);
 }
 
+/* Asked before Book a visit's steps, as far above the first as each is above the next. */
+.name {
+  margin-bottom: var(--sp-24);
+}
+
 /* The fortnight before and after, beneath the strip they move, its step's gap above them. */
 .days {
   display: flex;

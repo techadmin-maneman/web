@@ -1223,6 +1223,9 @@ export interface Rows {
     readonly crm_contact_erasure_attempts: number;
     readonly package: string | null;
     readonly pincode: string | null;
+    readonly name_unproved: number;
+    readonly not_client_at: string | null;
+    readonly not_client_by: string | null;
   };
   readonly person_attribution: {
     readonly person_id: string;

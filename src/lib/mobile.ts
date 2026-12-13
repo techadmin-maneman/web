@@ -13,13 +13,12 @@ export const INDIAN_MOBILE_PATTERN = /^(?:(?:\+|00?)?91|0)?[\s-]*[6-9](?:[\s-]*\
  * What a stored number holds once it is gone: `erased:<id>` once its person is erased, `released:<id>` once a number
  * change gave it to someone else. people.mobile_e164 is NOT NULL and UNIQUE in the table's own definition, which
  * SQLite cannot change in place, and people cannot be rebuilt while other tables point at it (docs/migrations.md,
- * rules 4 and 5), so a gone number is one of these, written here and read with hasNumber, never by its prefix.
+ * rules 4 and 5), so a gone number is one of these, written here and read with hasNumber (has-number.ts), never by its
+ * prefix.
  */
 export const goneNumberSql = (why: "erased" | "released", idColumn = "id"): string => `'${why}:' || ${idColumn}`;
 
-/** Whether a stored number is one to send to, not a gone one. */
-export const hasNumber = (stored: string): boolean => stored.startsWith("+");
-/** The same of a column, in SQL. */
+/** Whether a column's number is one to send to, not a gone one: hasNumber (has-number.ts), in SQL. */
 export const hasNumberSql = (column: string): string => `${column} LIKE '+%'`;
 
 /** The number as E.164, however it was written, by a visitor or by Razorpay; null if it is not a mobile. */

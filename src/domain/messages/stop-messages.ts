@@ -6,6 +6,7 @@
 import type { Composed } from "./visit-message-text.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { firstNameOf } from "../../lib/names.ts";
+import { hasName } from "../../lib/person-name.ts";
 import { signToken, verifyToken, type SigningSecret } from "../../lib/signed-token.ts";
 import { isMessagePurpose, MESSAGE_PURPOSES, type ConsentSource, type MessagePurpose } from "../../policy/consents.ts";
 import { auditStatementIfWritten } from "../platform/audit.ts";
@@ -110,6 +111,27 @@ export async function withdraw(db: D1Database, withdrawal: Withdrawal): Promise<
   return writtenOf(writes, await db.batch(statementsOf(writes)));
 }
 
+const stopOf = (said: { readonly personId: string; readonly requestId: string; readonly now: Date }): Withdrawal => ({
+  ...said,
+  purposes: MESSAGE_PURPOSES,
+  source: "whatsapp_stop",
+  ipHash: null,
+});
+
+/** A STOP's no to each purpose its sender has not answered. */
+const noToUnanswered = (db: D1Database, stop: Withdrawal): Write[] =>
+  stop.purposes.map((purpose) => withdrawalStatements(db, stop, purpose, "if_undecided"));
+
+/**
+ * A STOP sent before we knew the number, for the batch that makes its sender a person: their no, from when they sent it
+ * (docs/decisions/0396-whoever-writes-is-a-lead.md).
+ */
+export const stopBeforeKnown = (
+  db: D1Database,
+  stop: { readonly personId: string; readonly requestId: string; readonly sentAt: Date },
+): D1PreparedStatement[] =>
+  statementsOf(noToUnanswered(db, stopOf({ personId: stop.personId, requestId: stop.requestId, now: stop.sentAt })));
+
 /**
  * A STOP reply from a number: withdraws what its person still gives, and queues the one answer saying so; and records
  * their no to each of our WhatsApp messages they had said nothing on, answered by nothing, so no one calls them on it
@@ -126,19 +148,14 @@ export async function stopByReply(
     .first<{ id: string }>();
   if (person === null) return null;
 
-  const stop: Withdrawal = {
-    personId: person.id,
-    purposes: MESSAGE_PURPOSES,
-    source: "whatsapp_stop",
-    ipHash: null,
-    requestId: input.requestId,
-    now: input.now,
-  };
+  const stop = stopOf({ personId: person.id, requestId: input.requestId, now: input.now });
   // One batch, as the inbox files a message once: each no to a purpose not answered reads the withdrawals before it,
   // so a purpose just withdrawn is not written twice.
   const withdrawals = stop.purposes.map((purpose) => withdrawalStatements(db, stop, purpose));
-  const undecided = stop.purposes.map((purpose) => withdrawalStatements(db, stop, purpose, "if_undecided"));
-  const withdrawn = writtenOf(withdrawals, await db.batch([...statementsOf(withdrawals), ...statementsOf(undecided)]));
+  const withdrawn = writtenOf(
+    withdrawals,
+    await db.batch([...statementsOf(withdrawals), ...statementsOf(noToUnanswered(db, stop))]),
+  );
   const [firstWithdrawal] = withdrawn;
   if (firstWithdrawal === undefined) return null;
 
@@ -158,5 +175,5 @@ export async function stopByReply(
 export async function composeMessagesStopped(db: D1Database, personId: string): Promise<Composed> {
   const person = await db.prepare("SELECT name FROM people WHERE id = ?1").bind(personId).first<{ name: string }>();
   if (person === null) return { skip: "no such person" };
-  return { template: "messages_stopped_v1", params: [firstNameOf(person.name)] };
+  return { template: "messages_stopped_v1", params: [hasName(person.name) ? firstNameOf(person.name) : "there"] };
 }

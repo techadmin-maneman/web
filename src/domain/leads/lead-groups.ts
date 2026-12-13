@@ -5,6 +5,7 @@
 import { DAY_MS } from "../../lib/durations.ts";
 import type { ChannelCode } from "../../policy/channels.ts";
 import { LEAD_GROUP_IDS, type LeadGroupId } from "../../policy/lead-groups.ts";
+import { notAClientSql } from "../clients/not-a-client.ts";
 import { clientCityOf, withinReach } from "../clients/places.ts";
 import { REACH, type Reached } from "../privacy/reached-by.ts";
 
@@ -66,11 +67,11 @@ export const bookedSql = (
     OR EXISTS (SELECT 1 FROM slot_holds h WHERE h.person_id = ${person} AND h.state <> 'released')
     OR EXISTS (SELECT 1 FROM consultation_requests r WHERE r.person_id = ${person}))`;
 
-/** Those of them the caller reaches (?1: reachBinding) who have booked nothing, nor been lost. */
+/** Those of them the caller reaches (?1: reachBinding) who have booked nothing, nor been lost or marked not a client. */
 const NOT_BOOKED = `FROM (${FURTHEST}) got JOIN people client ON client.id = got.person_id
     LEFT JOIN person_attribution pa ON pa.person_id = client.id
   WHERE client.erased_at IS NULL AND client.test_record = 0 AND pa.lost_reason IS NULL
-    AND NOT ${bookedSql("client.id")} AND ${withinReach("client", "client", "?1")}`;
+    AND NOT ${notAClientSql("client")} AND NOT ${bookedSql("client.id")} AND ${withinReach("client", "client", "?1")}`;
 
 const LISTED = `SELECT got.step AS id, COUNT(*) AS leads, SUM(got.at >= ?3) AS joined_today, MAX(got.at) AS newest_at
   ${NOT_BOOKED} GROUP BY got.step`;

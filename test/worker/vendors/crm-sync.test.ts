@@ -145,6 +145,14 @@ describe("crm-sync: syncing a lead", () => {
   });
 
   // Zoho refuses the WhatsApp source and status until the org has them (ADR 0138), so the lead waits, pending.
+  it("sends the number as the name of someone who has given none, since the CRM takes no lead without one", async () => {
+    const leadId = await phaseOneLead();
+    await env.DB.prepare("UPDATE people SET name = ''").run();
+    const crm = recordingCrm();
+    await syncLead(env.DB, fakeDependencies({ crm }), log, leadId);
+    expect(crm.calls[0]?.lead).toMatchObject({ name: "+919810000001", mobileE164: "+919810000001" });
+  });
+
   it("holds a WhatsApp lead, unsent and pending, until the org has its source and status", async () => {
     const leadId = await phaseOneLead();
     await env.DB.prepare("UPDATE leads SET source = 'whatsapp' WHERE id = ?1").bind(leadId).run();

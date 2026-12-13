@@ -26,6 +26,7 @@ import {
   paidNotBooked,
 } from "../../../src/domain/booking/hold-stages.ts";
 import { hasHairQuestionsSql } from "../../../src/domain/clients/hair-profiles.ts";
+import { notAClientSql, onlyWroteSql } from "../../../src/domain/clients/not-a-client.ts";
 import { isAskedBefore } from "../../../src/domain/visits/hair-questions.ts";
 import { creditSpentOn } from "../../../src/domain/visits/visit-facts.ts";
 import { missedDayOver } from "../../../src/domain/visits/visit-begun.ts";
@@ -35,6 +36,7 @@ import { idWithinReach, visitCity } from "../../../src/domain/clients/places.ts"
 import { addressThen } from "../../../src/domain/dispatch/day-drives.ts";
 import { tierOf } from "../../../src/config/visit-types.ts";
 import { indiaDateSql } from "../../../src/lib/india-time.ts";
+import { hasNumberSql } from "../../../src/lib/mobile.ts";
 
 /**
  * Each module the entry imports, and each one those import in turn: every statement the entry could run is in one of
@@ -287,6 +289,7 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   creditSpentOn,
   graceEnds,
   hasHairQuestionsSql,
+  hasNumberSql,
   heldOnLink,
   idWithinReach,
   indiaDateSql,
@@ -294,6 +297,8 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   keepingItsTime,
   lastReplyAt,
   missedDayOver,
+  notAClientSql,
+  onlyWroteSql,
   ownUnpaid,
   paidNotBooked,
   priorityColumns,

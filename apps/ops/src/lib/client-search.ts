@@ -15,6 +15,8 @@ interface RecentClient {
   readonly name: string;
   /** Their stage when opened; none for one kept before it was. */
   readonly stage?: ClientRecord["stage"];
+  /** Whether Care have marked them not a client, which stands in the stage's place. */
+  readonly notAClient?: boolean;
 }
 
 const SEARCH = "clientSearch";
@@ -59,13 +61,21 @@ export function recentClients(): RecentClient[] {
   }
 }
 
-export function rememberClient(client: RecentClient): void {
-  const others = recentClients().filter((each) => each.id !== client.id);
+function keepRecent(clients: readonly RecentClient[]): void {
   try {
-    sessionStorage.setItem(RECENT, JSON.stringify([client, ...others].slice(0, RECENT_KEPT)));
+    sessionStorage.setItem(RECENT, JSON.stringify(clients.slice(0, RECENT_KEPT)));
   } catch {
     // A browser that keeps nothing for a page simply offers no recent clients.
   }
+}
+
+export function rememberClient(client: RecentClient): void {
+  keepRecent([client, ...recentClients().filter((each) => each.id !== client.id)]);
+}
+
+/** One marked not a client from their chat, or the mark taken back: said so among those opened, where they are one. */
+export function markRecent(id: string, notAClient: boolean): void {
+  keepRecent(recentClients().map((each) => (each.id === id ? { ...each, notAClient } : each)));
 }
 
 export function forgetClients(): void {

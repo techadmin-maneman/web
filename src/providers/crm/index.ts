@@ -13,7 +13,7 @@ export type LeadSource = "form" | "waitlist" | "tryon" | "whatsapp" | "phone";
 
 /**
  * Statuses the sync sets. Ops move leads on from these by hand.
- * The last two are a stranger Care saved from a chat (ADR 0138) and a caller ops took on the phone (ADR 0288), written
+ * The last two are someone who wrote to us on WhatsApp (ADR 0396) and a caller ops took on the phone (ADR 0288), written
  * only once CRM_ORG_HAS_CARE_FIELDS is on.
  */
 export const LEAD_STATUSES = [

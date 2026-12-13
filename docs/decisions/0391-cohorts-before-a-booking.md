@@ -30,8 +30,8 @@ could call today. Growth work on the people who have not booked, and our own rec
    call rule are the same, and a message had from one kind of cohort holds back the other's. Only the invitation to book
    is offered. The people outside our area are sent none, since it would ask them to book where we do not go: the
    launch's own message is theirs. Each message is checked again as its turn in the line comes: someone who has booked,
-   been lost or come under "Outside our area" since the send gets none. A message of either kind stopped at its turn was
-   never had, so it holds nobody back from the next. A call is about their own enquiry, since they have no visit or
+   been lost or come under "Outside our area" since the send gets none. A message of either kind stopped at its turn,
+   before any try, was never had, so it holds nobody back from the next. A call is about their own enquiry, since they have no visit or
    quote yet.
 6. **The PostHog cohorts stay**, beneath, only while one is marked for the console.
 

@@ -257,6 +257,7 @@ async function bookingPerson(
     knownId,
     mobile: checked.mobile,
     name: request.name,
+    proved: true,
     testRecord: testRecordAtCreation(form.environment, request.name),
     purpose: "whatsapp_visits",
     notice: request.notice ?? CONSULTATION_NOTICES[request.source],

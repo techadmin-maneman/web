@@ -130,6 +130,14 @@ describe("the pass makes each client's Books customer", () => {
     expect(books.made.payments).toEqual([expect.objectContaining({ customerId: kept, reference: "MM-2026-0841" })]);
   });
 
+  it("names a customer who has given no name by their number, since Books takes none without one", async () => {
+    await payment();
+    await env.DB.prepare("UPDATE people SET name = ''").run();
+    const books = createStubBooks();
+    await pass(books, null);
+    expect(books.made.customers).toMatchObject([{ name: "+919810000001" }]);
+  });
+
   it("makes the customer once across two passes", async () => {
     await payment();
     await secondPayment();

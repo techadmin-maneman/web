@@ -3,13 +3,23 @@
 // credit pays for, and a consultation and fit in one visit are booked at once. NOW is Monday 21 September 2026,
 // 12 noon in India, so the first bookable day is Tuesday the 22nd. Every name, number and price is made up.
 
-import { aGenericFirstFit, aPackage } from "../fixtures/index.ts";
+import { aGenericFirstFit, aHold, aPackage } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { nameForBooking } from "../../../src/domain/clients/client-names.ts";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { type PaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
-import { appFor, captureLogs, fakeDependencies, LOCAL_SETTINGS, markDatabase, NOW, request } from "../helpers.ts";
+import {
+  appFor,
+  captureLogs,
+  eraseByMobile,
+  fakeDependencies,
+  LOCAL_SETTINGS,
+  markDatabase,
+  NOW,
+  request,
+} from "../helpers.ts";
 import {
   IMRAN,
   SANDEEP,
@@ -212,6 +222,111 @@ describe("POST /api/visits: what is booked at once", () => {
     expect(await draftOf(chosen)).toEqual({ technician_id: SANDEEP, technician_draft: 0, told: false });
     const engines = await book({ client: ROHIT, kind: "service", date: WEDNESDAY, window: "evening" });
     expect(await draftOf(engines)).toMatchObject({ technician_draft: 1, told: true });
+  });
+});
+
+describe("POST /api/visits: the name a booking needs", () => {
+  const nameless = () => env.DB.prepare("UPDATE people SET name = '', name_unproved = 1").run();
+  const nameOf = () => env.DB.prepare("SELECT name, name_unproved FROM people").first();
+  const named = async () =>
+    (await env.DB.prepare("SELECT subject_id FROM audit_log WHERE action = 'client.named'").all()).results;
+
+  it("refuses to book someone who has given no name until one is typed for them, which is then theirs", async () => {
+    await rohit();
+    await nameless();
+    const asked = { client: ROHIT, kind: "consultation", date: WEDNESDAY, window: "morning" };
+    const refused = await book(asked);
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: ["name"] } });
+    expect(await holdsCount()).toBe(0);
+    expect((await book({ ...asked, name: "98100 00001" })).status).toBe(400);
+
+    expect((await book({ ...asked, name: " Rohit Malhotra " })).status).toBe(201);
+    expect(await nameOf()).toEqual({ name: "Rohit Malhotra", name_unproved: 0 });
+    expect(await named()).toEqual([{ subject_id: ROHIT }]);
+  });
+
+  it("keeps nothing of a name typed for a booking that is refused, so the next one typed is theirs", async () => {
+    await rohit("fitted");
+    await nameless();
+    const asked = { client: ROHIT, kind: "service", date: WEDNESDAY, window: "morning" };
+    const noLink: PaymentsProvider = {
+      ...payments,
+      createPaymentLink: () => Promise.reject(new Error("Razorpay is away")),
+      findPaymentLink: () => Promise.resolve(null),
+    };
+    expect((await book({ ...asked, name: "Rohti Malhtora" }, { payments: noLink })).status).toBe(503);
+    await visit(null, "first_fit", "scheduled", "2026-09-23T03:30:00.000Z", IMRAN);
+    await visit(null, "first_fit", "scheduled", "2026-09-23T03:30:00.000Z", SANDEEP);
+    expect((await book({ ...asked, name: "Rohti Malhtora" })).status).toBe(409);
+    expect(await nameOf()).toEqual({ name: "", name_unproved: 1 });
+    expect(await named()).toEqual([]);
+
+    expect((await book({ ...asked, window: "evening", name: "Rohit Malhotra" })).status).toBe(201);
+    expect(await nameOf()).toEqual({ name: "Rohit Malhotra", name_unproved: 0 });
+    expect(await named()).toEqual([{ subject_id: ROHIT }]);
+    expect(payments.made.links.map(({ customer }) => customer.name)).toEqual(["Rohit Malhotra"]);
+  });
+
+  it("keeps a name only with a booking that stands: its slot confirmed, or its payment link made", async () => {
+    await rohit();
+    for (const stands of ["confirmed_at = created_at", "payment_link_id = 'plink_1'"]) {
+      await nameless();
+      const hold = crypto.randomUUID();
+      await aHold({ id: hold, person_id: ROHIT, technician_id: IMRAN });
+      const typed = { actor: { kind: "staff", id: "care@maneman.test" }, requestId: "r-1", now: NOW } as const;
+      const name = await nameForBooking(env.DB, { ...typed, personId: ROHIT, name: "Rohit Malhotra" });
+      if (name === null || name === "missing") throw new Error("nobody's name was asked for");
+      await env.DB.batch(name.keptWith(hold));
+      expect(await nameOf()).toEqual({ name: "", name_unproved: 1 });
+
+      await env.DB.prepare(`UPDATE slot_holds SET ${stands} WHERE id = ?1`).bind(hold).run();
+      await env.DB.batch(name.keptWith(hold));
+      expect(await nameOf()).toEqual({ name: "Rohit Malhotra", name_unproved: 0 });
+      await env.DB.prepare("DELETE FROM slot_holds").run();
+    }
+  });
+
+  it("keeps the name typed over one WhatsApp gave while staff were booking", async () => {
+    await rohit();
+    const asked = { client: ROHIT, kind: "consultation", date: WEDNESDAY, window: "morning", name: "Rohit Malhotra" };
+    await env.DB.prepare("UPDATE people SET name = 'RM', name_unproved = 1").run();
+    expect((await book(asked)).status).toBe(201);
+    expect(await nameOf()).toEqual({ name: "Rohit Malhotra", name_unproved: 0 });
+    expect(await named()).toEqual([{ subject_id: ROHIT }]);
+  });
+
+  it("puts no name back on someone erased while their payment link was being made", async () => {
+    await rohit("fitted");
+    await nameless();
+    const erasedMeanwhile: PaymentsProvider = {
+      ...payments,
+      createPaymentLink: async (link) => {
+        await eraseByMobile(link.customer.contact);
+        return payments.createPaymentLink(link);
+      },
+    };
+    const asked = { client: ROHIT, kind: "service", date: WEDNESDAY, window: "morning", name: "Rohit Malhotra" };
+    await book(asked, { payments: erasedMeanwhile });
+    expect(payments.made.links).toHaveLength(1);
+    expect(await nameOf()).toMatchObject({ name: "Erased" });
+    expect(await named()).toEqual([]);
+  });
+
+  it("books under the name WhatsApp gave where none is typed", async () => {
+    await rohit();
+    await env.DB.prepare("UPDATE people SET name = 'RM', name_unproved = 1").run();
+    expect((await book({ client: ROHIT, kind: "consultation", date: WEDNESDAY, window: "morning" })).status).toBe(201);
+    expect(await nameOf()).toEqual({ name: "RM", name_unproved: 1 });
+  });
+
+  it("never renames someone who has a name", async () => {
+    await rohit();
+    await book({ client: ROHIT, kind: "consultation", date: WEDNESDAY, window: "morning", name: "Somebody Else" });
+    expect(await env.DB.prepare("SELECT name FROM people").first()).toEqual({ name: "Rohit Malhotra" });
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'client.named'").first("n")).toBe(
+      0,
+    );
   });
 });
 

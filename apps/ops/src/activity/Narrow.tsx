@@ -5,6 +5,7 @@
 import type { Choice } from "@maneman/ui/Field";
 import { SelectField } from "@maneman/ui/FieldRows";
 import { SearchMenu } from "@maneman/ui/SearchMenu";
+import { hasName } from "@rules/lib/person-name.ts";
 import { PeriodRange } from "@maneman/ui/TableTools";
 import { ClearButton } from "@maneman/ui/Toolbar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -12,6 +13,7 @@ import { FAILED } from "../content/common.ts";
 import { shell } from "../content.ts";
 import { activity } from "../content/activity.ts";
 import { useAccess } from "../lib/access.ts";
+import { calledOf } from "../lib/called.ts";
 import { useClientsFound } from "../lib/clients-found.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { staffName } from "../lib/who.ts";
@@ -143,11 +145,11 @@ export function FindClient({ onPick }: { onPick: (client: { readonly id: string;
           key: "clients",
           results: clients.map((client) => ({
             key: client.id,
-            label: client.name,
-            detail: phoneWords(client.mobile),
+            label: calledOf(client.name, client.mobile),
+            ...(hasName(client.name) ? { detail: phoneWords(client.mobile) } : {}),
             onChoose: () => {
               setText("");
-              onPick(client);
+              onPick({ id: client.id, name: calledOf(client.name, client.mobile) });
             },
           })),
         },

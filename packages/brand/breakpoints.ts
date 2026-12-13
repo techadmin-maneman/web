@@ -36,6 +36,10 @@ export const CONTAINER = {
   stageNames: "(width < 17rem)",
   /** Under it two figures to a row leave an amount in the lakhs too narrow for its tile: one to a row, then. */
   statPairs: "(width < 27rem)",
+  /** Under it two actions beside a chat's name leave its chip no room: less between them, then. */
+  chatHead: "(width < 21rem)",
+  /** Under it the line saying how long a chat has waited has no room beside those actions: beneath them, then. */
+  chatWaiting: "(width < 30rem)",
   /** Under it a client's tabs stand closer together, to keep to one line beside the page's second column. */
   clientTabs: "(width < 44rem)",
   /** From it four figures stand in one row, each with room for a long amount. */

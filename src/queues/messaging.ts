@@ -67,7 +67,7 @@ import { composeRecallNotice } from "../domain/inventory/recall-notice.ts";
 import { composeFollowUp } from "../domain/visits/follow-ups.ts";
 import { composeNudge } from "../domain/visits/nudges.ts";
 import { ALERT_WORDS } from "../config/alert-words.ts";
-import { hasNumber } from "../lib/mobile.ts";
+import { hasNumber } from "../lib/has-number.ts";
 import { composeUpiReceived } from "../domain/money/upi-payments.ts";
 import { composePaymentLink } from "../domain/money/pay-links.ts";
 import { AWAITING_APPROVAL } from "../config/approved-templates.ts";

@@ -29,6 +29,7 @@ import { shortDate, indiaDate } from "@maneman/web-kit/dates";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { care } from "../content/care.ts";
+import { calledOf } from "../lib/called.ts";
 import { useAccess } from "../lib/access.ts";
 import { useDaysAsked } from "../lib/days-asked.ts";
 import { useSaid } from "../lib/said.ts";
@@ -182,6 +183,9 @@ type Remedy = Success<paths["/api/remedies"]["get"]>["remedies"][number];
 
 const [client, visits, why, given, status, note] = copy.columns;
 
+/** Whom a remedy is for: their name, or their number where they have given none. */
+const whom = ({ person }: Remedy): string => calledOf(person.name, person.mobile ?? null);
+
 /** As the table narrows, the note beneath the client, whose column has the room for it; then how many visits beneath why,
  * and the day beneath where it stands. */
 const NOTE = "early";
@@ -189,7 +193,7 @@ const VISITS_AND_DAY = "first";
 
 /** Each column sorts; why and where it stands narrow the list. */
 const COLUMNS: readonly Column<Remedy>[] = [
-  { label: client, sort: (remedy) => remedy.person.name },
+  { label: client, sort: whom },
   { label: visits, sort: (remedy) => remedy.visits, figure: true, width: "count", givesWay: VISITS_AND_DAY },
   {
     label: why,
@@ -230,7 +234,7 @@ function RemediesTable(props: { view: TableView<Remedy>; mayDecide: boolean; ret
           {view.shown.map((remedy) => (
             <tr key={remedy.id}>
               <RowHead>
-                {remedy.person.name}
+                {whom(remedy)}
                 <CellDetail once={NOTE} name={note}>
                   {remedy.note === null ? <NoValue /> : <span className={styles.freeWords}>{remedy.note}</span>}
                 </CellDetail>
@@ -253,14 +257,14 @@ function RemediesTable(props: { view: TableView<Remedy>; mayDecide: boolean; ret
                   <RowActions>
                     <RowButton
                       icon={ACTION_ICONS.circleCheck}
-                      aria-label={copy.approveLabel(remedy.person.name)}
+                      aria-label={copy.approveLabel(whom(remedy))}
                       onClick={() => void api.decideRemedy(remedy.id, true).then(retry)}
                     >
                       {copy.approve}
                     </RowButton>
                     <RowButton
                       icon={ACTION_ICONS.circleX}
-                      aria-label={copy.declineLabel(remedy.person.name)}
+                      aria-label={copy.declineLabel(whom(remedy))}
                       onClick={() => void api.decideRemedy(remedy.id, false).then(retry)}
                     >
                       {copy.decline}
@@ -283,7 +287,7 @@ export function RemediesPanel() {
   const mayDecide = useAccess().mayCall("POST /api/remedies/{id}/approve");
   const read = loaded.state === "loaded" ? loaded.value : null;
   const view = useTableView(read?.remedies ?? [], COLUMNS, {
-    search: (remedy) => remedy.person.name,
+    search: whom,
     period: { chosen: period, choose: setPeriod },
   });
   return (

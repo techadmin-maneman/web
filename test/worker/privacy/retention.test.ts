@@ -9,6 +9,7 @@ import {
   dropExpired,
   dropLaunchedWaitlist,
 } from "../../../src/domain/privacy/retention.ts";
+import { fileInbound } from "../../../src/domain/care/inbox.ts";
 import { createLogger } from "../../../src/log.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
@@ -42,6 +43,29 @@ describe("a person who never became a client", () => {
       .run();
 
     expect(await dormantPeople(env.DB, NOW, 10)).toEqual(["10001"]);
+  });
+
+  it("is kept for a year after they last wrote to us, not after we last wrote to them", async () => {
+    await person("11001");
+    await person("11002");
+    const wrote = (id: string, at: string) =>
+      fileInbound(env.DB, {
+        mobileE164: `+9198100${id}`,
+        text: "Hello",
+        providerMessageId: `wa-${id}`,
+        at: new Date(at),
+      });
+    await wrote("11001", LAST_MONTH);
+    await wrote("11002", LONG_AGO);
+    await env.DB.prepare(
+      `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at)
+       SELECT 'ours', id, 'out', 'care@maneman.test', 'Still there?', ?1, ?1 FROM conversations
+       WHERE person_id = '11002'`,
+    )
+      .bind(LAST_MONTH)
+      .run();
+
+    expect(await dormantPeople(env.DB, NOW, 10)).toEqual(["11002"]);
   });
 
   it("is never one who had a visit or a payment, or waits on a waitlist", async () => {

@@ -10,7 +10,7 @@ import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { googlePhoneHash, metaPhoneHash } from "../../lib/ad-match.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
-import { hasNumber } from "../../lib/mobile.ts";
+import { hasNumber } from "../../lib/has-number.ts";
 import type { Logger } from "../../log.ts";
 import type {
   AudienceList,

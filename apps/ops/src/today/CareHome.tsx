@@ -12,7 +12,7 @@ import { care } from "../content/care.ts";
 import { today as copy } from "../content/today.ts";
 import { useHeading } from "../frame/PageHead.tsx";
 import { useCity } from "../lib/city.ts";
-import { phoneWords } from "../lib/phone.ts";
+import { calledOf } from "../lib/called.ts";
 import { sectionOf } from "../route.ts";
 import { AsideList, HomeLayout, pendingFigure, type AsideRow, type Shown } from "./HomeLayout.tsx";
 import { countOf } from "./homes.ts";
@@ -40,7 +40,7 @@ function waiting(chats: readonly Conversation[]): AsideRow[] {
       return {
         key: chat.id,
         lead: copy.waited(minutesBetween(waitedSince(chat), new Date(now).toISOString())),
-        title: chat.person?.name ?? phoneWords(chat.mobile),
+        title: calledOf(chat.person?.name ?? "", chat.mobile),
         ...(chat.last_line === null ? {} : { meta: chat.last_line }),
         ...(overdue && chat.reply_by !== null
           ? { state: { words: care.overdue(indiaClock(chat.reply_by)), tone: "error" as const } }

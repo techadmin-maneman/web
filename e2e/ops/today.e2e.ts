@@ -37,6 +37,7 @@ const KUNAL = {
   last_message_at: "2025-09-19T05:30:00.000Z",
   priority: null,
   never_wrote: false,
+  not_a_client: null,
   last_line: "The front is lifting",
   last_message: null,
   waiting_since: "2025-09-19T05:30:00.000Z",

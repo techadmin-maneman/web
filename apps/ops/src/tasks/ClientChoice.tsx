@@ -7,9 +7,12 @@ import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import { hasName } from "@rules/lib/person-name.ts";
 import { useEffect, useState } from "react";
 import { api, type ClientsFound } from "../api.ts";
 import { tasks } from "../content.ts";
+import { calledOf } from "../lib/called.ts";
+import { phoneWords } from "../lib/phone.ts";
 import styles from "./task-actions.module.css";
 import form from "@maneman/ui/forms.module.css";
 
@@ -22,13 +25,17 @@ export type Found = ClientsFound["clients"][number];
 /** Two letters of a name, or four digits of a number, as the client search asks. */
 const searchable = (text: string): boolean => /\p{L}.*\p{L}/u.test(text) || text.replace(/\D/g, "").length >= 4;
 
+/** "Arjun Mehta · +91 98100 00001", or their number alone where they have given no name. */
+const chosenWords = ({ name, mobile }: Found): string =>
+  hasName(name) ? copy.chosen(name, mobile) : phoneWords(mobile);
+
 /** The client chosen, and Change, which puts the search back. */
 function Chosen(props: { client: Found; busy: boolean; failure: Failure | null; onChange: () => void }) {
   return (
     <Field label={copy.client} error={boxError(copy.errors, props.failure, "client")}>
       {(control) => (
         <p className={styles.chosen}>
-          {copy.chosen(props.client.name, props.client.mobile)}
+          {chosenWords(props.client)}
           <Button
             icon={ACTION_ICONS.pencil}
             id={CHANGE_ID}
@@ -61,12 +68,12 @@ function Results(props: { found: Search; busy: boolean; onChoose: (client: Found
     <ul className={styles.found}>
       {found.map((client) => (
         <li key={client.id} className={styles.foundLine}>
-          {copy.chosen(client.name, client.mobile)}
+          {chosenWords(client)}
           <Button
             icon={ACTION_ICONS.check}
             variant="outline"
             size="small"
-            aria-label={copy.chooseLabel(client.name)}
+            aria-label={copy.chooseLabel(calledOf(client.name, client.mobile))}
             disabled={props.busy}
             onClick={() => {
               props.onChoose(client);
