@@ -21,7 +21,8 @@ recorded, requests to delete and others went from forms with a busy flag of thei
    different write in between lets the next one go, so a switch pressed on, off and on again ends on. It holds only for
    a client that keys its writes, which is the console's. A write whose answer was lost keeps its key until it is
    answered, whatever goes between, as before: a transfer sent again after another is not made twice. A switch may so
-   need one press more after a lost answer; the page, read again, shows how it stands.
+   need one press more after a lost answer. Staff and Roles show how it then stands: a write's answer is drawn
+   there only until the page is read again (`useLoad`'s third), so one kept from before never outlasts that read.
 3. **A call that changes nothing a screen shows holds nothing**, and no page is read again for it: one that asks what a
    write would do, sent with `confirm: false` (a cancel's terms, whom a cohort's message would reach, a launch), and
    one that says so itself with `looks` (a search by what is typed, a device's alerts given again as the console
