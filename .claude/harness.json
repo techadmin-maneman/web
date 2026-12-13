@@ -1,4 +1,0 @@
-{
-  "reviewGate": false,
-  "why": "The review runs on GitHub (.github/workflows/review-gate.yml) and the branch rules require it; the desktop gate would be a second review."
-}
