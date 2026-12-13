@@ -26,7 +26,7 @@ function CannotFitSheet(props: {
   const [busy, keep] = useSheetKeeps(props.onCancel);
   const asks = props.reasons.length > 0;
   return (
-    <Sheet labelledBy={titleId} rises={false} onClose={props.onCancel}>
+    <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onCancel}>
       <SheetClose onClose={props.onCancel}>{copy.dismiss}</SheetClose>
       <SheetPanel className={styles.panel}>
         <h2 className={styles.title} id={titleId}>

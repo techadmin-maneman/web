@@ -401,12 +401,13 @@ export function replay(): Promise<Replayed> {
  * halfway goes on from the first still here. A frame the API refuses does not
  * hold back the others: they go up, so only the refused ones are taken again.
  */
-async function uploadFrames(event: Queued, phase: Phase): Promise<Verdict | null> {
+async function uploadFrames(event: Queued, phase: Phase, theirs: () => boolean): Promise<Verdict | null> {
   const inTheOrderTaken = (await frames()).sort((a, b) => a.kept_at - b.kept_at);
   let firstRefusal: Refusal | null = null;
   for (const frame of inTheOrderTaken.filter(isSetFrame)) {
     if (frame.job_id !== event.job_id || frame.phase !== phase) continue;
     const verdict = await uploadFrame(frame);
+    if (!theirs()) return { kind: "signed_out" };
     if (verdict === null) {
       await remove("frames", frame.id);
       changed();
@@ -457,13 +458,13 @@ async function withDoorPhoto(event: Queued, theirs: () => boolean): Promise<{ re
   if (take === undefined) {
     const link = await api.doorUploadLink(event.job_id);
     const sent = link.ok ? await api.uploadDoor(link.body.upload_url, await fileOf(door)) : link;
+    if (!theirs()) return { kind: "signed_out" };
     if (!sent.ok) {
       const verdict = link.ok ? classifyUpload(sent) : classify(sent);
       if (verdict.kind !== "refused") return verdict;
       await remove("frames", door.id);
       return { body };
     }
-    if (!theirs()) return { kind: "signed_out" };
     take = sent.body.take;
     await put("frames", { ...door, take } satisfies DoorFrame);
   }
@@ -474,11 +475,10 @@ async function withDoorPhoto(event: Queued, theirs: () => boolean): Promise<{ re
  * Sends one event, a photograph set's photographs, or a no-show's photograph of the door, first. Null once it has landed.
  * Where they signed out meanwhile, what it was answered is not put back on a phone that has been cleared.
  */
-async function send(event: Queued): Promise<Verdict | null> {
-  const theirs = sameHands();
+async function send(event: Queued, theirs: () => boolean): Promise<Verdict | null> {
   const phase = phaseOf(event.kind);
   if (phase !== null) {
-    const trouble = await uploadFrames(event, phase);
+    const trouble = await uploadFrames(event, phase, theirs);
     // A photograph the API would not take is the set's refusal, whatever its code for the file.
     if (trouble?.kind === "refused") return { ...trouble, note: "photo_rejected", fields: [] };
     if (trouble !== null) return trouble;
@@ -507,7 +507,10 @@ async function run(): Promise<Replayed> {
     if (event === null) return { ...round, stopped: notUp.size > 0 ? "offline" : null };
 
     notLetGo = true;
-    const verdict = await send(event);
+    const theirs = sameHands();
+    const verdict = await send(event, theirs);
+    // The answer is to nothing on the phone now, and what it was about may have its place taken by another's.
+    if (!theirs()) return run();
     if (verdict === null) round.sent += 1;
     else if (verdict.kind === "retry_later") return { ...round, stopped: "offline" };
     else if (verdict.kind === "not_up") notUp.add(event.job_id);

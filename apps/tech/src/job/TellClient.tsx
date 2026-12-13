@@ -68,7 +68,7 @@ export function MessageSheet({
     );
   };
   return (
-    <Sheet labelledBy={titleId} rises={false} onClose={onClose}>
+    <Sheet labelledBy={titleId} rises={false} held={busy} onClose={onClose}>
       <SheetClose quiet onClose={onClose}>
         {copy.tell.close}
       </SheetClose>

@@ -16,14 +16,23 @@ const setAside = () => deviceRecord("set_aside");
 
 const stillKept = (aside: { readonly at: number }, now: number) => now - aside.at < KEPT_FOR_MS;
 
+/** Who was signed in on the phone as its session ended, null for nobody, and when. */
+interface Ended {
+  readonly who?: string | null;
+  readonly now?: number;
+}
+
 /**
  * What the phone keeps once its session has ended: the work set aside for a switched-off technician, for seven
  * days, or nothing at all. Answers whether work is set aside.
  */
-export async function leaveSignedOut(code: string | null, now: number = Date.now()): Promise<boolean> {
+export async function leaveSignedOut(
+  code: string | null,
+  { who = null, now = Date.now() }: Ended = {},
+): Promise<boolean> {
   signingOut();
   try {
-    if (code !== DEVICE_REVOKED && (await keepsWork(code, now))) {
+    if (code !== DEVICE_REVOKED && (await keepsWork(code, who, now))) {
       await dropAllButWork();
       return true;
     }
@@ -36,18 +45,27 @@ export async function leaveSignedOut(code: string | null, now: number = Date.now
   return false;
 }
 
-/** Whether there is work to keep: set aside already and within its seven days, or theirs, unsent, as they are switched off. */
-async function keepsWork(code: string | null, now: number): Promise<boolean> {
+/**
+ * Whether there is work to keep: set aside already and within its seven days, or theirs, unsent, as they are switched
+ * off. Their own mark, still here while they were signed in (setAsideNoMore), only says whose the phone is: their
+ * sign-out wipes it, and switched off again they have seven days more.
+ */
+async function keepsWork(code: string | null, who: string | null, now: number): Promise<boolean> {
   const aside = await setAside();
-  if (aside !== null) return stillKept(aside, now);
+  if (aside !== null && aside.technician_id !== who) return stillKept(aside, now);
   if (code !== TECHNICIAN_INACTIVE) return false;
 
-  const technicianId = (await keptMe())?.id;
+  const technicianId = aside?.technician_id ?? (await keptMe())?.id;
   if (technicianId === undefined) return false;
   // Read as it is: by now nobody is signed in (./settled.ts).
   if ((await unsentJobs(all)).size === 0) return false;
-  await put("device", { key: "set_aside", technician_id: technicianId, at: now });
-  return true;
+  try {
+    await put("device", { key: "set_aside", technician_id: technicianId, at: now });
+    return true;
+  } catch {
+    // No room to mark it again: the mark it has stands.
+    return aside !== null && stillKept(aside, now);
+  }
 }
 
 async function dropAllButWork(): Promise<void> {
@@ -82,7 +100,7 @@ export async function settleSetAside(technicianId: string, now: number = Date.no
   if (!theirs()) throw new Error("the session ended before whose the work is was settled");
   const goesOn = left === technicianId && (aside === null || stillKept(aside, now));
   if (!goesOn && (left !== null || isSigningOut())) await dropWork();
-  signedOut();
+  if (theirs()) signedOut();
   return goesOn;
 }
 

@@ -6,14 +6,14 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "../../apps/tech/src/api.ts";
 import { useSessionLifecycle } from "../../apps/tech/src/lib/useSessionLifecycle.ts";
-import { clearing, deviceRecord, put, wipe } from "../../apps/tech/src/store/db.ts";
+import { all, clearing, deviceRecord, put, wipe } from "../../apps/tech/src/store/db.ts";
 import { keepMe, keptMe } from "../../apps/tech/src/store/device.ts";
 import { leaveSignedOut } from "../../apps/tech/src/store/set-aside.ts";
 import { events, queue } from "../../apps/tech/src/store/outbox.ts";
 import { noOnes, settleFirst } from "../../apps/tech/src/store/settled.ts";
-import { isSigningOut } from "../../apps/tech/src/store/signing-out.ts";
+import { isSigningOut, signingOut } from "../../apps/tech/src/store/signing-out.ts";
 import { useDraft } from "../../apps/tech/src/steps/drafts.ts";
-import { ME } from "../../e2e/tech/fixtures.ts";
+import { JOB_ID, ME, NOTHING_DONE } from "../../e2e/tech/fixtures.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered, renderHook } from "./render-hook.ts";
 
@@ -68,6 +68,22 @@ function refusingToWipe() {
   });
 }
 
+/** The store's answer to its first ask for a key, held until it is let go, as a phone slow to answer holds one. */
+function heldOnce(held: string): () => void {
+  const real = Reflect.get(IDBObjectStore.prototype, "get") as (key: unknown) => IDBRequest<unknown>;
+  const request = new EventTarget() as IDBRequest<unknown>;
+  let asked = false;
+  vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(function (this: IDBObjectStore, key) {
+    if (key !== held || asked) return real.call(this, key);
+    asked = true;
+    return request;
+  });
+  return () => {
+    expect(asked, held).toBe(true);
+    request.onsuccess?.(new Event("success"));
+  };
+}
+
 /** Time for the phone's store and the API to answer, and for the page to hear. */
 async function turns(): Promise<void> {
   for (let turn = 0; turn < 40; turn += 1) await answered();
@@ -95,6 +111,54 @@ describe("the phone, once someone signs in", () => {
     await turns();
     expect(hook.current().state).toMatchObject({ kind: "in", me: { id: IMRAN.id }, offline: true });
     expect(await events()).toHaveLength(1);
+    hook.unmount();
+  });
+
+  it.each([
+    ["will not be read", () => Promise.resolve(), true],
+    ["says another technician's name", () => keepMe(IMRAN), false],
+    [
+      "says a sign-out was never finished",
+      () => {
+        signingOut();
+        return Promise.resolve();
+      },
+      false,
+    ],
+  ])("keeps them in as the signal goes, where the phone's store %s", async (_, then, unread) => {
+    apiSays(SAMEER);
+    const hook = renderHook(() => useSessionLifecycle());
+    await turns();
+    expect(hook.current().state).toMatchObject({ kind: "in", me: { id: SAMEER.id }, offline: false });
+
+    await then();
+    const read = vi.spyOn(IDBObjectStore.prototype, "get");
+    if (unread)
+      read.mockImplementation(() => {
+        throw new DOMException("the store is gone", "UnknownError");
+      });
+    apiSays(null);
+    await act(() => hook.current().check());
+    await turns();
+    expect(hook.current().state).toEqual({ kind: "in", me: SAMEER, offline: true });
+    // Nor does saying there is no signal wait for it.
+    expect(read).not.toHaveBeenCalled();
+    hook.unmount();
+  });
+
+  it("keeps them in where the API said who they are while the phone was still being asked", async () => {
+    const answer = heldOnce("me");
+    apiSays(null);
+    const hook = renderHook(() => useSessionLifecycle());
+    await turns();
+    expect(hook.current().state.kind).toBe("checking");
+
+    apiSays(SAMEER);
+    await act(() => hook.current().check());
+    expect(hook.current().state).toMatchObject({ kind: "in", me: { id: SAMEER.id } });
+    answer();
+    await turns();
+    expect(hook.current().state).toMatchObject({ kind: "in", me: { id: SAMEER.id } });
     hook.unmount();
   });
 
@@ -135,12 +199,36 @@ describe("the phone, once someone signs in", () => {
     apiSays(SAMEER);
     const real = Reflect.get(IDBObjectStore.prototype, "delete") as (key: unknown) => IDBRequest<undefined>;
     const ended = vi.spyOn(IDBObjectStore.prototype, "delete").mockImplementation(function (this: IDBObjectStore, key) {
-      if (key === "set_aside") clearing();
+      if (key === "set_aside") {
+        signingOut();
+        clearing();
+      }
       return real.call(this, key);
     });
     expect((await opened()).kind).not.toBe("in");
     expect(ended).toHaveBeenCalledWith("set_aside");
     expect(await keptMe()).toBeNull();
+    expect(isSigningOut()).toBe(true);
+  });
+
+  it("opens on the sign-in with no signal where the app was closed as they signed out", async () => {
+    await keepMe(IMRAN);
+    apiSays(IMRAN);
+    const hook = renderHook(() => useSessionLifecycle());
+    await turns();
+    expect(hook.current().state.kind).toBe("in");
+
+    // The phone is slow to say anything, and they do not wait for it.
+    const answer = heldOnce("device");
+    const leaving = hook.current().signOut();
+    await turns();
+    expect(hook.current().state.kind).toBe("leaving");
+    hook.unmount();
+    apiSays(null);
+    expect(await keptMe()).toMatchObject({ id: IMRAN.id });
+    expect(await opened()).toEqual({ kind: "out", why: "fresh" });
+    answer();
+    await leaving;
   });
 
   it("is signing out only until it has been wiped", async () => {
@@ -272,5 +360,63 @@ describe("the phone, once someone signs in", () => {
     expect(await opened()).toMatchObject({ kind: "in", me: { id: IMRAN.id } });
     expect(await keptMe()).toMatchObject({ id: IMRAN.id });
     expect(await deviceRecord("set_aside")).toBeNull();
+  });
+
+  it("is wiped whole as they sign out, though it never had room to keep who they are", async () => {
+    await keepMe(IMRAN);
+    await queue("start", "a", null);
+    await leaveSignedOut("technician_inactive");
+    const put = Reflect.get(IDBObjectStore.prototype, "put") as (value: unknown) => IDBRequest<IDBValidKey>;
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (this: IDBObjectStore, value) {
+      if ((value as { key?: string }).key === "me") throw new DOMException("no room", "QuotaExceededError");
+      return put.call(this, value);
+    });
+    apiSays(IMRAN);
+    const hook = renderHook(() => useSessionLifecycle());
+    await turns();
+    expect(hook.current().state.kind).toBe("in");
+    expect(await deviceRecord("set_aside")).toMatchObject({ technician_id: IMRAN.id });
+    await act(async () => {
+      expect(await hook.current().signOut()).toBe("signed-out");
+    });
+    expect(hook.current().state.kind).toBe("out");
+    expect(await all("outbox")).toEqual([]);
+    expect(await deviceRecord("set_aside")).toBeNull();
+    hook.unmount();
+  });
+
+  it("sends what it could not let go of no sooner than half a minute on as the signal comes back", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() - 24 * 60 * 60 * 1000 });
+    await keepMe(IMRAN);
+    await queue("start", JOB_ID, null);
+    const sent: string[] = [];
+    const progress = { ...NOTHING_DONE, started_at: "2030-09-19T04:05:00.000Z" };
+    const landed = { event_id: "e", replayed: false, write_state: "written", fsm_write_state: "written", progress };
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("tech", (url: string) => {
+        if (url.endsWith("/tech/me")) return Promise.resolve(Response.json(IMRAN));
+        sent.push(url);
+        return Promise.resolve(Response.json(landed, { status: 202 }));
+      }),
+    );
+    const kept = vi.spyOn(IDBObjectStore.prototype, "delete").mockImplementation(() => {
+      throw new DOMException("the store is gone", "UnknownError");
+    });
+    const hook = renderHook(() => useSessionLifecycle());
+    await turns();
+    expect(sent).toHaveLength(1);
+
+    await act(() => hook.current().check());
+    await turns();
+    expect(sent).toHaveLength(1);
+
+    kept.mockRestore();
+    vi.setSystemTime(Date.now() + 30_000);
+    await act(() => hook.current().check());
+    await turns();
+    expect(sent).toHaveLength(2);
+    hook.unmount();
+    vi.useRealTimers();
   });
 });

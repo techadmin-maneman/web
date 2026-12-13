@@ -131,6 +131,8 @@ const SHARED_BUTTONS = { file: "packages/ui/button.module.css", looks: [".gold",
  * folders of the screens it redraws; their colours are read as the look sets them and held to its 4.5:1.
  */
 const REDRAWN = [
+  // Its "Signing out…" alone: the ink ground while it asks whether there is a session is its stylesheet's still.
+  "apps/tech/src/App.tsx",
   "apps/tech/src/frame/safety.module.css",
   "apps/tech/src/parts/",
   "apps/tech/src/styles/look.css",

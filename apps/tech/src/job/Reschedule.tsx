@@ -58,7 +58,7 @@ function RescheduleSheet(props: {
       else setProblem(problemOf(answer.status, answer.requestId));
     });
   return (
-    <Sheet labelledBy={titleId} rises={false} onClose={props.onClose}>
+    <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onClose}>
       <SheetClose onClose={props.onClose}>{copy.close}</SheetClose>
       <SheetPanel className={styles.panel}>
         <h2 className={styles.title} id={titleId}>

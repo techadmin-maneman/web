@@ -28,6 +28,11 @@ describe("the close-out's result", () => {
     expect(outcomeNow(OPEN, inOutbox("outcome", "waiting", { outcome: "done" }), undefined, close)).toBe("done");
   });
 
+  it("is the outcome kept here, though a no-show refused as early before it is still in the outbox", () => {
+    const close = { ...kept, outcome: { outcome: "done" as const } };
+    expect(outcomeNow(OPEN, inOutbox("no_show", "early"), undefined, close)).toBe("done");
+  });
+
   it("is none where the API refused the close, or none was made here", () => {
     const close = { ...kept, outcome: { outcome: "done" as const } };
     expect(outcomeNow(OPEN, inOutbox("outcome", "refused"), undefined, close)).toBeNull();

@@ -37,19 +37,26 @@ for (const [status, code, words] of [
 ] as const) {
   test(`says why an ask refused with ${String(status)} did not go, rather than to try again`, async ({ page }) => {
     await fakeTech(page);
-    await page.route(`**/api/tech/jobs/${JOB_ID}/reschedule-request`, (route) =>
-      route.fulfill({
+    const { promise: waited, resolve: answer } = Promise.withResolvers<undefined>();
+    await page.route(`**/api/tech/jobs/${JOB_ID}/reschedule-request`, async (route) => {
+      await waited;
+      await route.fulfill({
         status,
         contentType: "application/json",
         body: JSON.stringify({ error: { code, request_id: "ask-ref-1", fields: [] } }),
-      }),
-    );
+      });
+    });
     await page.goto(`/jobs/${JOB_ID}`);
     await page.getByRole("button", { name: copy.open }).click();
     const sheet = page.getByRole("dialog", { name: copy.open });
     await sheet.getByRole("button", { name: copy.reasons.kit_problem }).click();
     await sheet.getByRole("button", { name: copy.send }).click();
+    // Not left until ops have the ask or it is refused, which only the sheet says.
+    const close = sheet.getByRole("button", { name: copy.close, exact: true });
+    await expect(close).toBeDisabled();
+    answer(undefined);
     await expect(sheet.getByRole("alert")).toHaveText(words);
+    await expect(close).toBeEnabled();
   });
 }
 

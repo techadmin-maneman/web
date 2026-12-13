@@ -769,7 +769,7 @@
     "async"
    ],
    "check": "automated",
-   "text": "a wait before sending again holds for every way a round starts by itself: the timer, a read answered again, the app brought to the front, signal coming back",
+   "text": "a wait before sending again holds for every way a round starts by itself: the timer, a read answered again, the app brought to the front, signal coming back (that one in test/dom/tech-session.test.ts)",
    "source": "feat/technician-profile, round 3, code-reviewer",
    "added": "2026-12-13",
    "ref": "test/dom/tech-outbox-hook.test.ts",
@@ -788,6 +788,76 @@
    "added": "2026-12-13",
    "ref": "test/dom/tech-day-hook.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M160",
+   "class": "async",
+   "triggers": [
+    "async",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a check of who is signed in that fails for want of signal, run again with somebody already in: they stay in as who they are, whatever the device's own store says or will not say, and a slower answer to an earlier check does not undo it",
+   "source": "feat/technician-profile, round 4, code-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-session.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M161",
+   "class": "async",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "an answer that comes once the next person has the device, to something kept by a number or a name theirs has taken since the wipe: it marks and removes nothing of theirs, and their own work still goes in its turn",
+   "source": "feat/technician-profile, round 4, security-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-cleared.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M162",
+   "class": "data",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a mark that keeps work through one way a session ends, still there when it ends another way: a sign-out the person chose clears everything, and is marked before anything slow is waited for",
+   "source": "feat/technician-profile, round 4, security-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-set-aside.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M163",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a sheet whose answer is on its way: Close, Escape pressed twice, a tap around it and the phone's Back each leave it open until the answer is in",
+   "source": "feat/technician-profile, round 4, ui-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-held-sheet.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M164",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a line that wraps at 390 or 360 px with its last word alone below the rest: measured over every line of the screen, in the state that makes the line longest",
+   "source": "feat/technician-profile, round 4, ui-reviewer",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/today.e2e.ts",
+   "automate": "visual"
   }
  ]
 }

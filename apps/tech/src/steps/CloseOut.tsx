@@ -293,9 +293,8 @@ function WhatsNext(props: {
   return first === null ? null : <DoneForToday first={first} />;
 }
 
-/** A close-out's own close: its outcome, or its no-show. */
-const isClose = (event: Queued, jobId: string) =>
-  event.job_id === jobId && (event.kind === "outcome" || event.kind === "no_show");
+/** The write a close kept on the phone went as: a no-show refused as early before an outcome says nothing of it. */
+const wentAs = (close: KeptClosure) => (close.outcome === null ? "no_show" : "outcome");
 
 /**
  * How a job closed: as its card, the day's list or the phone's outbox says, else as the technician closed it on this
@@ -310,7 +309,8 @@ export function outcomeNow(
 ): Outcome | null {
   const progress = { ...job.progress, outcome: job.progress.outcome ?? heard?.outcome ?? null };
   const outcome = outcomeOf({ id: job.id, progress }, queued);
-  if (outcome !== null || close === null || queued.some((event) => isClose(event, job.id))) return outcome;
+  if (outcome !== null || close === null) return outcome;
+  if (queued.some((event) => event.job_id === job.id && event.kind === wentAs(close))) return null;
   return close.outcome === null ? "no_show" : (close.outcome?.outcome ?? null);
 }
 

@@ -12,8 +12,8 @@ import { enrolled, enrolledAt, keepMe, keptMe, startFromKeptClock } from "../sto
 import { replayInTurn } from "../store/outbox.ts";
 import { askToKeep, type Keeping } from "../store/persist.ts";
 import { leaveSignedOut, setAsideNoMore, settleSetAside } from "../store/set-aside.ts";
-import { noOnes, settleFirst } from "../store/settled.ts";
-import { isSigningOut } from "../store/signing-out.ts";
+import { isNoOnes, noOnes, settleFirst } from "../store/settled.ts";
+import { isSigningOut, signingOut } from "../store/signing-out.ts";
 
 type SessionState =
   | { readonly kind: "checking" }
@@ -56,6 +56,12 @@ async function makeTheirs(me: Me, still: () => boolean): Promise<void> {
   await setAsideNoMore(still);
 }
 
+/** Who the phone says it is, to open on with no signal: nobody where it cannot say, or has a sign-out to finish. */
+async function whoItSays(): Promise<Me | null> {
+  await startFromKeptClock().catch(() => undefined);
+  return isSigningOut() ? null : keptMe().catch(() => null);
+}
+
 /** With no signal: the phone goes on as whoever it says it is. */
 async function goOnAs(me: Me, still: () => boolean): Promise<void> {
   await settleSetAside(me.id);
@@ -73,23 +79,29 @@ export function useSessionLifecycle(): Lifecycle {
    * once, and they share the one ending.
    */
   const ending = useRef<Promise<void> | null>(null);
-  const end = useCallback((code: string | null): Promise<void> => {
-    ending.current ??= (async () => {
-      // What was begun for them is theirs no more, and what they left is nobody's until somebody signs in.
-      clearing();
-      noOnes();
-      setState((was) => ({ kind: was.kind === "in" ? "leaving" : "checking" }));
-      // Read before the wipe, since the wipe takes the answer with it.
-      const had = (await enrolledAt().catch(() => null)) !== null;
-      const workKept = await leaveSignedOut(code);
-      setKeeping("asking");
-      go("/");
-      setState({ kind: "out", why: whyOut(code, had, workKept) });
-    })().finally(() => {
-      ending.current = null;
-    });
-    return ending.current;
-  }, []);
+  const who = state.kind === "in" ? state.me.id : null;
+  const end = useCallback(
+    (code: string | null): Promise<void> => {
+      ending.current ??= (async () => {
+        // Marked first, so an app closed before the phone is cleared opens on the sign-in all the same.
+        signingOut();
+        // What was begun for them is theirs no more, and what they left is nobody's until somebody signs in.
+        clearing();
+        noOnes();
+        setState({ kind: who === null ? "checking" : "leaving" });
+        // Read before the wipe, since the wipe takes the answer with it.
+        const had = (await enrolledAt().catch(() => null)) !== null;
+        const workKept = await leaveSignedOut(code, { who });
+        setKeeping("asking");
+        go("/");
+        setState({ kind: "out", why: whyOut(code, had, workKept) });
+      })().finally(() => {
+        ending.current = null;
+      });
+      return ending.current;
+    },
+    [who],
+  );
 
   const signedOut = state.kind === "out";
   useEffect(() => {
@@ -113,10 +125,14 @@ export function useSessionLifecycle(): Lifecycle {
     }
     // The 401 has already ended the session (`end` above).
     if (answer.status === 401) return;
-    // No signal, or the API is having a bad minute: the phone works from what it holds.
-    await startFromKeptClock().catch(() => undefined);
-    const kept = isSigningOut() ? null : await keptMe().catch(() => null);
+    // No signal, or the API is having a bad minute: the app opens on what the phone holds.
+    const kept = isNoOnes() ? await whoItSays() : null;
     if (!still()) return;
+    // Whoever is in stays in, as who they are, whatever the phone's store says by now or will not say.
+    if (!isNoOnes()) {
+      setState((was) => (was.kind === "in" ? { ...was, offline: true } : was));
+      return;
+    }
     if (kept === null) {
       setState({ kind: "out", why: "fresh" });
       return;

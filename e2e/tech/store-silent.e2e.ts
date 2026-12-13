@@ -378,6 +378,15 @@ for (const [name, asked] of sheets) {
     // It waits on the phone, not to be answered twice.
     await expect(sheet).toBeVisible();
     await expect(answer).toHaveAttribute("aria-busy", "true");
+    // Nor left until it has answered: by Close, Escape, a tap around the sheet or Back.
+    await expect(sheet.getByRole("button", { name: job.tell.close, exact: true })).toBeDisabled();
+    const at = page.url();
+    for (let press = 0; press < 2; press += 1) await page.keyboard.press("Escape");
+    await page.mouse.click(60, 12);
+    await page.goBack();
+    await expect(sheet).toBeVisible();
+    await expect(answer).toHaveAttribute("aria-busy", "true");
+    expect(page.url()).toBe(at);
     await expect(sheet).toHaveCount(0, { timeout: 15_000 });
     await unsavedLine(page).getByRole("button", { name: broken.reload }).click();
     await expect(unsavedLine(page)).toHaveCount(0);

@@ -41,7 +41,7 @@ function DeclineSheet({ job, onDone, onClose }: { job: Job; onDone: () => void; 
   const [why, setWhy] = useState("");
   const [busy, keep] = useSheetKeeps(onClose);
   return (
-    <Sheet labelledBy={titleId} rises={false} onClose={onClose}>
+    <Sheet labelledBy={titleId} rises={false} held={busy} onClose={onClose}>
       <SheetClose onClose={onClose}>{copy.decline.close}</SheetClose>
       <SheetPanel className={styles.panel}>
         <h2 className={styles.title} id={titleId}>

@@ -69,12 +69,12 @@ describe("a phone cleared while the API was answering", () => {
       "/door-photo/upload-url": { status: 201, json: { upload_url: "/api/tech/door-photos/t", expires_at: "" } },
       "/door-photos/t": { status: 200, json: { take: TAKE } },
     });
-    expect(await replay()).toMatchObject({ stopped: "signed-out" });
+    expect(await replay()).toMatchObject({ sent: 0 });
     expect(await frames()).toEqual([]);
 
     await queue("check_in", JOB, { lat: 28, lng: 77, accuracy_m: 5, at: "2030-09-02T04:00:00.000Z" });
     clearedBefore("/checkin", {});
-    expect(await replay()).toMatchObject({ stopped: "signed-out" });
+    expect(await replay()).toMatchObject({ sent: 0 });
     expect(await all("arrivals")).toEqual([]);
   });
 
@@ -94,6 +94,73 @@ describe("a phone cleared while the API was answering", () => {
     clearedBefore(JOB, { "/start": { status: 409, json: moved }, [JOB]: { status: 200, json: CARD } });
     await replay();
     expect(await keptJob(JOB)).toBeNull();
+  });
+});
+
+describe("an answer to one technician’s work, come once another has the phone", () => {
+  const OTHER = "a0000000-0000-4000-8000-000000000002";
+
+  /** The phone cleared, and the next technician signed in and at work on it, before the answer to the first one's. */
+  async function handedOver(atWork: () => Promise<unknown>): Promise<void> {
+    await wipe();
+    noOnes();
+    await settleFirst(() => Promise.resolve());
+    await atWork();
+  }
+
+  const refusals = [
+    ["refused", 400, { code: "invalid_request" }],
+    ["too early", 409, { code: "too_early_to_close" }],
+    ["stale", 409, { code: "superseded", fields: [] }],
+    ["failed", 500, { code: "internal_error" }],
+  ] as const;
+  it.each(refusals)("marks no step of theirs as %s, and theirs is sent in its turn", async (_, status, error) => {
+    const steps: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      steps.push(url);
+      const headers = { "Content-Type": "application/json" };
+      if (url.includes(OTHER)) return new Response(JSON.stringify(accepted.json), { status: 202, headers });
+      await handedOver(() => queue("start", OTHER, null));
+      return new Response(JSON.stringify({ error: { ...error, request_id: "t" } }), { status, headers });
+    });
+    await queue("no_show", JOB, {});
+    expect(await replay()).toEqual({ sent: 1, superseded: 0, refused: 0, stopped: null });
+    expect(steps).toEqual([expect.stringContaining(JOB), expect.stringContaining(OTHER)]);
+    expect(await all("outbox")).toEqual([]);
+  });
+
+  it.each([
+    ["taken", { status: 200, json: { take: TAKE } }],
+    ["refused", { status: 422, json: { error: { code: "photo_invalid_file", request_id: "t" } } }],
+  ])("takes no photograph of theirs, the first one's own %s", async (_, answer) => {
+    const answers = (url: string) => {
+      const headers = { "Content-Type": "application/json" };
+      if (!url.endsWith("/upload-url"))
+        return new Response(JSON.stringify(answer.json), { status: answer.status, headers });
+      const upload = url.includes("door") ? "/api/tech/door-photos/t" : "/api/tech/photos/t";
+      const links = { upload_url: upload, small_upload_url: `${upload}/small`, expires_at: "" };
+      return new Response(JSON.stringify(links), { status: 201, headers });
+    };
+    const photograph = () => keepFrame({ jobId: JOB, angle: "front", phase: "before", frame: new Blob(["front"]) });
+    const door = () => keepDoorFrame(JOB, new Blob(["door"]));
+    for (const [keep, step] of [
+      [photograph, () => queue("before_photos", JOB, { phase: "before" })],
+      [door, () => queue("no_show", JOB, {})],
+    ] as const) {
+      await keep();
+      await step();
+      vi.stubGlobal("fetch", async (url: string) => {
+        if (url.endsWith("/t")) await handedOver(keep);
+        return answers(url);
+      });
+      await replay();
+      const [left, ...more] = await all("frames");
+      expect(left).toMatchObject({ job_id: JOB });
+      expect(left).not.toHaveProperty("take");
+      expect(left).not.toHaveProperty("refused");
+      expect(more).toEqual([]);
+      await wipe();
+    }
   });
 });
 

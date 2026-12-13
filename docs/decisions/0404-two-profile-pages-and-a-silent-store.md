@@ -42,17 +42,20 @@ answered.
 5. **Whose the work on the phone is comes first.** On a sign-in, and on an opening with no signal, anything another
    technician left is dropped: their unsent writes and photographs, the clients' cards, and what they had half done; whose
    it was goes last, so a drop that stops part-way is finished at the next ask. Work set aside for a technician ops
-   switched off says it is theirs until the phone has kept who signed in, so it is never left as nobody's. The phone's
-   own ID stays. Until that has been answered, and from a sign-out until the next sign-in, nothing on the phone is shown,
-   sent or added to. A phone that already says it is theirs, and only keeps nothing new, shows and sends what waits.
+   switched off says it is theirs until the phone has kept who signed in, so it is never left as nobody's; their own
+   sign-out wipes it all the same. The phone's own ID stays. Until that has been answered, and from a sign-out until the
+   next sign-in, nothing on the phone is shown, sent or added to. A phone that already says it is theirs, and only keeps
+   nothing new, shows and sends what waits. Once in, they stay in as signal comes and goes, whatever the store says.
 6. **A sign-out is not held up by it, and is final.** The screen says "Signing out…" until the phone is cleared. A wipe the
    browser never answers is tried once more and reported to us, as one it refuses is; a phone it would not clear is still
-   signed out, and opens on the sign-in with no signal too, until somebody signs in. What was asked of the API or of the
-   store before a phone was cleared writes nothing to it after: no day, card, arrival, photograph or way to finish a visit.
+   signed out, and opens on the sign-in with no signal too, until somebody signs in, as does one whose app was closed
+   before the phone was cleared. What was asked of the API or of the store before a phone was cleared writes nothing to it
+   after: no day, card, arrival, photograph or way to finish a visit, and no mark on the next technician's work.
 7. **A step's head comes from the card in hand,** not from a second read of the store, so the client's name, the steps and
    Safety are there with the step.
 8. **A tap being kept says so.** The step's action, the camera's controls and the sheets show that they are
-   working until the phone has kept the tap, which on a silent store can take five seconds.
+   working until the phone has kept the tap, which on a silent store can take five seconds. A sheet cannot be left
+   until then, nor one that asks ops to reschedule until it is answered, so what came of it is seen.
 9. **An answer asked for before a write landed is not shown after it.** A day or a card whose job had a write land
    while it was out is asked for again, and the older answer is neither drawn nor kept. Every landing has the screens read
    again, even one that came and went between two looks at the outbox. The close-out goes by the close made on the phone
@@ -65,5 +68,5 @@ answered.
 - Tests: `test/node/front-ends/tech-store.test.ts`, `test/node/front-ends/tech-cleared.test.ts`,
   `test/node/front-ends/tech-set-aside.test.ts`, `test/dom/tech-outbox-hook.test.ts`, `test/dom/tech-session.test.ts`, `test/dom/tech-asks.test.ts`,
   `test/dom/tech-day-hook.test.ts`, `test/node/front-ends/tech-outbox-replay.test.ts`,
-  `test/dom/tech-close-out-result.test.ts`, `e2e/tech/store-silent.e2e.ts`, `e2e/tech/steps-hair-profile.e2e.ts`,
+  `test/dom/tech-close-out-result.test.ts`, `test/dom/ui-held-sheet.test.ts`, `e2e/tech/store-silent.e2e.ts`, `e2e/tech/steps-hair-profile.e2e.ts`,
   `e2e/tech/closed.e2e.ts`.
