@@ -1,6 +1,6 @@
 # 0205. The pipeline as it runs
 
-- Status: accepted. Amended 13 December 2026: a pull request's CI waits for its review, and the branch rules require both. The deployed code's tests run in four parts, and the browser tests and the smoke take the migrated local D1 from the cache.
+- Status: accepted. Amended 13 December 2026: a pull request's CI waits for its review, and the branch rules require both. The deployed code's tests run in four parts, and the browser tests and the smoke take the migrated local D1 from the cache. A weekly report says how long CI takes and what is flaky.
 - Date: 2026-10-15
 - Topic: Platform
 - Supersedes [0006](0006-deployment-pipeline.md), whose amendments over three weeks it brings into one page; 0006 keeps the history of how each part got here
