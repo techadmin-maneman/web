@@ -8,19 +8,14 @@ import { ALERT_WORDS } from "../config/alert-words.ts";
 import type { Dependencies } from "../dependencies.ts";
 import { contactUpdateSent, contactUpdateTried, owedUpdate } from "../domain/clients/contact-updates.ts";
 import { noteAnswered } from "../domain/platform/vendor-breakers.ts";
-import { hasNumber } from "../lib/has-number.ts";
 import { indiaDate } from "../lib/india-time.ts";
-import { hasName } from "../lib/person-name.ts";
 import type { Logger } from "../log.ts";
 import { isRefusal } from "../providers/provider-error.ts";
 import { backoffSeconds, DONE, type Settle } from "./consumer.ts";
-import { crmHeld, describe, heldBy } from "./crm-held.ts";
+import { asTheCrmHas, crmHeld, describe, heldBy } from "./crm-held.ts";
 
 /** Deliveries of a contact update the queue tries before leaving it to the sweeper, which sends what is still owed. */
 export const MAX_CONTACT_UPDATE_ATTEMPTS = 3;
-
-/** The name on the record of someone who gave none and whose number is another's now: the CRM takes none without one. */
-const NO_NAME = "No name";
 
 interface PersonRow {
   readonly mobile_e164: string;
@@ -43,7 +38,7 @@ function lastContactOf(row: PersonRow): { date: string; reason: string | null } 
 }
 
 /**
- * Writes a person's number, the city of their address, the invite they came
+ * Writes a person's name and number, the city of their address, the invite they came
  * through and their last closed chat onto their CRM record, read afresh from D1,
  * with a note when ops have just attached the invite. A number that is another client's now is blanked. Nothing is
  * written for an erased person or one the CRM never had; one whose lead is still on its way is owed it until then.
@@ -56,6 +51,8 @@ export async function updateContact(
   log: Logger,
   { personId, inviteAttached, attempts }: { personId: string; inviteAttached: boolean; attempts: number },
 ): Promise<Settle> {
+  // Read before the person, so what is owed while this runs stays owed.
+  const owed = await owedUpdate(db, personId);
   const person = await db
     .prepare(
       `SELECT p.mobile_e164, p.name, p.zoho_lead_id,
@@ -72,7 +69,6 @@ export async function updateContact(
     )
     .bind(personId, MAX_SYNC_ATTEMPTS)
     .first<PersonRow>();
-  const owed = await owedUpdate(db, personId);
   const settled = owed === null ? [] : [contactUpdateSent(db, personId, owed)];
   if (person === null) {
     if (settled.length > 0) await db.batch(settled);
@@ -82,13 +78,11 @@ export async function updateContact(
     log.info("crm_held", { person_id: personId });
     return DONE;
   }
-  const mobileE164 = hasNumber(person.mobile_e164) ? person.mobile_e164 : null;
   try {
     const { crmLeadId } = await deps.crm.updateContact(
       {
         personId,
-        mobileE164,
-        standsForName: hasName(person.name) ? null : (mobileE164 ?? NO_NAME),
+        ...asTheCrmHas(person),
         city: person.city,
         inviteCode: person.invite_code,
         inviteAttached: inviteAttached || owed?.inviteAttached === true,

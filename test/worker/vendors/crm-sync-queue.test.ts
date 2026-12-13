@@ -305,7 +305,7 @@ describe("crm-sync: a changed number, address or invite", () => {
         contact: {
           personId: PERSON,
           mobileE164: "+919810000003",
-          standsForName: null,
+          name: "Rohit Malhotra",
           city: "Gurgaon",
           inviteCode: null,
           inviteAttached: false,
@@ -359,9 +359,47 @@ describe("crm-sync: a changed number, address or invite", () => {
     await env.DB.prepare("UPDATE people SET mobile_e164 = 'released:' || id WHERE id = ?1").bind(PERSON).run();
     await update(crm).done;
     expect(crm.updates).toMatchObject([
-      { contact: { mobileE164: "+919810000003", standsForName: "+919810000003" } },
-      { contact: { mobileE164: null, standsForName: "No name" } },
+      { contact: { mobileE164: "+919810000003", name: "+919810000003" } },
+      { contact: { mobileE164: null, name: "No name" } },
     ]);
+  });
+
+  // Their record may still go by the number they wrote from, as their name came later.
+  it("writes the name they have given by now, with no number, once theirs is another client's", async () => {
+    await env.DB.prepare("UPDATE people SET mobile_e164 = 'released:' || id WHERE id = ?1").bind(PERSON).run();
+    const crm = recordingCrm();
+    await update(crm).done;
+    expect(crm.updates).toMatchObject([{ contact: { mobileE164: null, name: "Rohit Malhotra" } }]);
+  });
+
+  it("stays owed a number given up as the update reads them", async () => {
+    let reads = 0;
+    const givenUpBetween = new Proxy(env.DB, {
+      get(target, key) {
+        const value: unknown = Reflect.get(target, key);
+        if (key !== "prepare") return typeof value === "function" ? (value as () => unknown).bind(target) : value;
+        return (sql: string) => {
+          const statement = target.prepare(sql);
+          if (!/FROM (people p|crm_contact_updates)\b/.test(sql) || ++reads !== 2) return statement;
+          return {
+            bind: (...values: unknown[]) => ({
+              first: async () => {
+                await env.DB.batch([
+                  env.DB.prepare("UPDATE people SET mobile_e164 = 'released:' || id WHERE id = ?1").bind(PERSON),
+                  oweContactUpdate(env.DB, { personId: PERSON, inviteAttached: false, now: NOW }),
+                ]);
+                return statement.bind(...values).first();
+              },
+            }),
+          };
+        };
+      },
+    });
+    const crm = recordingCrm();
+    const batch = fakeBatch("mm-crm-sync-local", [{ update_person_id: PERSON, request_id: "r" }], { attempts: 1 });
+    await handleCrmSyncBatch(batch, givenUpBetween, fakeDependencies({ crm }), log);
+    expect(reads).toBeGreaterThanOrEqual(2);
+    expect(await owedUpdate(env.DB, PERSON)).not.toBeNull();
   });
 
   // Care may close a chat before the sweeper has sent the lead its first message made (ADR 0396).

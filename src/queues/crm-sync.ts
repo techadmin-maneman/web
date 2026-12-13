@@ -15,7 +15,6 @@
 import type { LossExtent, VisitWindow } from "../config/booking.ts";
 import type { BookingWindow } from "../config/scheduling.ts";
 import type { Dependencies } from "../dependencies.ts";
-import { hasName } from "../lib/person-name.ts";
 import type { Logger } from "../log.ts";
 import type { Plan } from "../policy/one-visit.ts";
 import type { CrmLead, LeadSource } from "../providers/crm/index.ts";
@@ -24,7 +23,7 @@ import { resolveAlertStatement } from "../domain/platform/alerts.ts";
 import { leadNotice } from "../domain/leads/lead-notice.ts";
 import { crmErasureKey, crmLeadKey } from "../policy/alerts.ts";
 import { noteAnswered } from "../domain/platform/vendor-breakers.ts";
-import { crmHeld, describe, heldBy } from "./crm-held.ts";
+import { asTheCrmHas, crmHeld, describe, heldBy } from "./crm-held.ts";
 import { updateContact } from "./crm-contact-update.ts";
 import { DONE, runConsumer } from "./consumer.ts";
 import { CrmSyncMessageSchema, MAX_SYNC_ATTEMPTS, QUICK_RETRY_DELAY_SECONDS } from "../config/pipeline.ts";
@@ -286,9 +285,7 @@ function toCrmLead(row: LeadRow, asked: AskedPlan | null): CrmLead {
   return {
     personId: row.person_id,
     leadId: row.lead_id,
-    // The CRM takes no lead without a name.
-    name: hasName(row.name) ? row.name : row.mobile_e164,
-    mobileE164: row.mobile_e164,
+    ...asTheCrmHas(row),
     email: row.email,
     source: row.source,
     city: row.city,

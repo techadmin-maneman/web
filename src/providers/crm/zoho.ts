@@ -248,8 +248,7 @@ export function contactRecordFor(
   contact: CrmContact,
   fields: OrgFields = { referral: CRM_ORG_HAS_REFERRAL_FIELDS, contact: CRM_ORG_HAS_CARE_FIELDS },
 ): Record<string, unknown> {
-  const record: Record<string, unknown> = { Mobile: contact.mobileE164 };
-  if (contact.standsForName !== null) record.Last_Name = contact.standsForName;
+  const record: Record<string, unknown> = { Last_Name: contact.name, Mobile: contact.mobileE164 };
   if (contact.city !== null) record.City = contact.city;
   if (fields.referral && contact.inviteCode !== null) record.Referral_Code = contact.inviteCode;
   if (fields.contact === true && contact.lastContact !== null) {

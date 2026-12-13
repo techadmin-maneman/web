@@ -153,6 +153,14 @@ describe("crm-sync: syncing a lead", () => {
     expect(crm.calls[0]?.lead).toMatchObject({ name: "+919810000001", mobileE164: "+919810000001" });
   });
 
+  it("sends no number, and no stand-in for one, where theirs became another client's first", async () => {
+    const leadId = await phaseOneLead();
+    await env.DB.prepare("UPDATE people SET name = '', mobile_e164 = 'released:' || id").run();
+    const crm = recordingCrm();
+    await syncLead(env.DB, fakeDependencies({ crm }), log, leadId);
+    expect(crm.calls[0]?.lead).toMatchObject({ name: "No name", mobileE164: null });
+  });
+
   // The org has had their sources and statuses since 13 December 2026 (src/config/crm.ts). The stub holds every record
   // to the rules a real one is held to (src/providers/crm/rules.ts).
   it.each(["whatsapp", "phone"])("sends someone who only wrote or called (%s), as any other lead", async (source) => {
