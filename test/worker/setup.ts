@@ -1,12 +1,12 @@
-import { applyD1Migrations, reset } from "cloudflare:test";
+import { reset } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach } from "vitest";
 
 // Every test starts from an empty, fully migrated, UNMARKED database and empty buckets. Tests
 // that need a healthy Worker call markDatabase() themselves.
 //
-// Applying the migrations takes about a second, so a file applies them once and remembers what
-// they left. Each test then gets that back in one batch; a test that changed the schema itself
+// A file builds the migrated database once, from the statements vitest.config.ts made of every migration on Node's
+// SQLite (test/node/database/worker-schema.ts), in one batch, and remembers what that left. Each test then gets that back in one batch; a test that changed the schema itself
 // (dropped a table, added a trigger) makes the next one apply the migrations again.
 
 interface Trigger {
@@ -44,7 +44,10 @@ beforeEach(async () => {
 
 async function migrateFromScratch(): Promise<void> {
   await reset();
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+  await env.DB.batch([
+    env.DB.prepare("PRAGMA defer_foreign_keys = on"),
+    ...env.TEST_SCHEMA.map((statement) => env.DB.prepare(statement.sql).bind(...statement.params)),
+  ]);
 }
 
 async function readSchema(): Promise<string> {

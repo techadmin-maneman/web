@@ -1,9 +1,11 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { schemaSnapshot } from "./test/node/database/worker-schema.ts";
 import { defineConfig } from "vitest/config";
 import { RULES_ALIAS } from "./scripts/build/rules-alias.ts";
 import { StalledFiles } from "./test/stalled-files.ts";
 
 const migrations = await readD1Migrations("./migrations");
+const schema = schemaSnapshot();
 
 /** The tests that run in Node: mm-api's pure code, the scripts' libraries, and the apps' logic. */
 export const NODE_PROJECT = {
@@ -126,6 +128,7 @@ export default defineConfig({
               // The local secrets the Worker needs to start; the same values as .dev.vars.example.
               bindings: {
                 TEST_MIGRATIONS: migrations,
+                TEST_SCHEMA: schema,
                 TURNSTILE_SECRET: "1x0000000000000000000000000000000AA",
                 IP_HASH_SALT: "local-development-salt-not-a-real-secret",
                 RESULT_SIGNING_KEY: "local-link-signing-key-not-a-real-secret",
