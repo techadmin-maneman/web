@@ -36,3 +36,6 @@ docs/reference/ailabtools-api-notes.md
 data/tryon-refs-v1.json
 # The QR decoder, copied as published with its licence notices (docs/decisions/0162-scanning-labels.md).
 packages/ui/qr-decoder.worker.js
+# The lessons registries and their tool, written by lessons.mjs (CLAUDE.md, 'Before the review')
+.claude/lessons.json
+.claude/lessons/

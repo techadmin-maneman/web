@@ -1,0 +1,1615 @@
+{
+ "version": 1,
+ "cap_manual": 40,
+ "bundles": {
+  "always": {
+   "paths": [
+    "**"
+   ]
+  },
+  "ui": {
+   "paths": [
+    "**/*.{tsx,jsx,vue,svelte,astro,html,css,scss}"
+   ]
+  },
+  "style": {
+   "paths": [
+    "**/*.{css,scss}"
+   ],
+   "diff": [
+    "@media|position:\\s*(sticky|fixed)|z-index|\\b(sticky|fixed|truncate|line-clamp)\\b"
+   ]
+  },
+  "shared": {
+   "paths": [
+    "packages/**"
+   ]
+  },
+  "async": {
+   "diff": [
+    "AbortController|setTimeout|setInterval|\\bretry|Promise\\.(all|race|allSettled)|useMutation|isPending|isLoading"
+   ]
+  },
+  "write": {
+   "diff": [
+    "\\.insert\\(|\\.update\\(|\\.upsert\\(|\\.delete\\(|method:\\s*['\"](POST|PUT|PATCH|DELETE)|useMutation|\\.rpc\\("
+   ]
+  },
+  "form": {
+   "diff": [
+    "<form\\b|onSubmit|<input\\b|<textarea\\b|<select\\b"
+   ]
+  },
+  "focus": {
+   "diff": [
+    "\\.focus\\(|autoFocus|tabIndex|onKeyDown|['\"]Escape['\"]|aria-live|role=\"dialog\""
+   ]
+  },
+  "scroll": {
+   "diff": [
+    "scrollIntoView|scrollTo\\(|behavior:\\s*['\"]smooth|scroll-behavior|overflow-y"
+   ]
+  },
+  "nav": {
+   "diff": [
+    "navigate\\(|history\\.(push|replace)State|useSearchParams|router\\.(push|replace)|popstate"
+   ]
+  },
+  "list": {
+   "diff": [
+    "<table\\b|<tr\\b|\\.length === 0|\\bcount\\(|COUNT\\(|\\btotal\\b"
+   ]
+  },
+  "search": {
+   "diff": [
+    "search(Params|Query|Results|Input|Term)|\\bilike\\b|textSearch|to_tsvector|type=[\"']search"
+   ]
+  },
+  "query": {
+   "diff": [
+    "\\.(eq|neq|in|is|or|filter|ilike|gte|lte)\\(|\\bWHERE\\b|\\bJOIN\\b"
+   ]
+  },
+  "data": {
+   "paths": [
+    "**/migrations/**",
+    "**/*.sql",
+    "supabase/**"
+   ]
+  },
+  "jobs": {
+   "paths": [
+    "**/jobs/**",
+    "**/cron/**",
+    "**/workers/**"
+   ],
+   "diff": [
+    "\\bcron\\b|enqueue|\\bqueue\\.|batchSize|\\bbatches\\b"
+   ]
+  },
+  "api": {
+   "paths": [
+    "**/api/**",
+    "**/routes/**",
+    "**/functions/**"
+   ]
+  },
+  "tests": {
+   "paths": [
+    "**/*.{test,spec}.*",
+    "e2e/**",
+    "test/**",
+    "tests/**"
+   ]
+  },
+  "mocks": {
+   "diff": [
+    "vi\\.mock|jest\\.mock|route\\.fulfill|mockResolvedValue|\\bmsw\\b|fixtures?/"
+   ]
+  },
+  "copy": {
+   "paths": [
+    "**/locales/**",
+    "**/i18n/**",
+    "**/content/**"
+   ],
+   "diff": [
+    "^\\+[^/]*[\"'`>][A-Z][a-z]+( [a-z']+){3,}[ ,.!?]*[\"'`<]"
+   ]
+  },
+  "docs": {
+   "paths": [
+    "**/*.md",
+    "**/openapi*",
+    "**/README*"
+   ]
+  },
+  "move": {
+   "status": [
+    "R"
+   ]
+  },
+  "messaging": {
+   "diff": [
+    "whatsapp|msg91|\\bsms\\b|sendTemplate|template_name|opt.?out|\\bSTOP\\b"
+   ]
+  }
+ },
+ "lessons": [
+  {
+   "id": "G002",
+   "class": "async",
+   "triggers": [
+    "write"
+   ],
+   "check": "test",
+   "text": "one logical write split across batches (a failure between them)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "batch|chunk|for \\(const|Promise\\.all"
+  },
+  {
+   "id": "G003",
+   "class": "a11y",
+   "triggers": [
+    "focus",
+    "ui"
+   ],
+   "check": "test",
+   "text": "focus on entering a view, not only on leaving it",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "\\.focus\\(|autoFocus|useEffect"
+  },
+  {
+   "id": "G004",
+   "class": "async",
+   "triggers": [
+    "form",
+    "write"
+   ],
+   "check": "test",
+   "text": "closing or Escape while it writes, and a way out of loading",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "dialog|modal|sheet|onClose|Escape|isPending"
+  },
+  {
+   "id": "G005",
+   "class": "nav",
+   "triggers": [
+    "nav",
+    "search"
+   ],
+   "check": "test",
+   "text": "a round trip that must keep what was searched or filtered",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "searchParams|filter|query"
+  },
+  {
+   "id": "G006",
+   "class": "logic",
+   "triggers": [
+    "list"
+   ],
+   "check": "test",
+   "text": "each count at zero and one, clause by clause",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "\\bcount\\b|\\.length\\b|COUNT\\("
+  },
+  {
+   "id": "G008",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "visual",
+   "text": "a message said at a part of the page, in each state where that part is not drawn",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual"
+  },
+  {
+   "id": "G009",
+   "class": "form",
+   "triggers": [
+    "form"
+   ],
+   "check": "manual",
+   "text": "a limit read where the way in starts, with words for the last try",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G010",
+   "class": "form",
+   "triggers": [
+    "form"
+   ],
+   "check": "test",
+   "text": "a rule on typed words tried in mixed scripts and with emoji",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "RegExp|\\\\p\\{|\\.test\\(|\\.match\\(|normalize\\("
+  },
+  {
+   "id": "G011",
+   "class": "async",
+   "triggers": [
+    "async",
+    "jobs"
+   ],
+   "check": "test",
+   "text": "an event recorded when the thing really happens, not when it is queued",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "track|event|analytics|capture\\(|insert"
+  },
+  {
+   "id": "G012",
+   "class": "docs",
+   "triggers": [
+    "docs"
+   ],
+   "check": "manual",
+   "text": "docs checked against the code that acts (a submitted template, a sent event), not a sibling file",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G014",
+   "class": "a11y",
+   "triggers": [
+    "ui"
+   ],
+   "check": "visual",
+   "text": "every link that stands alone at a finger's height",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual",
+   "when": "<a\\b|<Link\\b|href="
+  },
+  {
+   "id": "G015",
+   "class": "copy",
+   "triggers": [
+    "copy"
+   ],
+   "check": "manual",
+   "text": "every other place a changed string or value is read or drawn (a search description that is also a page's summary)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G016",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "visual",
+   "text": "the widths between the ones shot, where a row first wraps",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual",
+   "when": "flex-wrap|whitespace-|truncate|grid-cols|line-clamp",
+   "partly": "e2e/site-sizes.e2e.ts (360, 768, 1024, 130%) for the site; the apps hold only 320 reflow"
+  },
+  {
+   "id": "G017",
+   "class": "nav",
+   "triggers": [
+    "form",
+    "nav"
+   ],
+   "check": "test",
+   "text": "going back a step and on again (after a pick, an edit and a refusal), with what was filled in kept",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "step|wizard|back|history"
+  },
+  {
+   "id": "G018",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "test",
+   "text": "each state followed to its end, in each language, not only opened",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "G019",
+   "class": "logic",
+   "triggers": [
+    "write"
+   ],
+   "check": "manual",
+   "text": "what another screen still says of an action now refused",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G020",
+   "class": "async",
+   "triggers": [
+    "jobs",
+    "async"
+   ],
+   "check": "manual",
+   "text": "whatever else waits behind the thing that fails (other jobs, other screens, any that say it was already sent)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G021",
+   "class": "copy",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "manual",
+   "text": "a warning the change takes away, and each screen that leaned on it",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G022",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "test",
+   "text": "a retry whose due time has already passed",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "retry|backoff|due_?at|next_?attempt"
+  },
+  {
+   "id": "G023",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "visual",
+   "text": "a line added for a state, seen without scrolling",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual"
+  },
+  {
+   "id": "G024",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "manual",
+   "text": "an element that changes kind (a link made a button), and every check that reads that kind on its page",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G026",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "visual",
+   "text": "a drawn length longer than the room before its neighbour",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual",
+   "when": "flex-wrap|whitespace-|truncate|gap-|justify-between",
+   "partly": "e2e/site-sizes.e2e.ts and e2e/holds.ts for the site; the apps by hand"
+  },
+  {
+   "id": "G027",
+   "class": "evidence",
+   "triggers": [
+    "ui"
+   ],
+   "check": "manual",
+   "text": "every state listed with a picture, given a test too",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G028",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "manual",
+   "text": "every new test file run against the repo's test guards (its data builders)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G029",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "test",
+   "text": "a thing that hangs, as well as one that fails at once, and each line that takes \"not sent yet\" for \"no signal\"",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "timeout|AbortController|pending|sent"
+  },
+  {
+   "id": "G030",
+   "class": "release",
+   "triggers": [
+    "api"
+   ],
+   "check": "test",
+   "text": "a field an answer no longer gives, read by the page or phone of the build before while a release goes out",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "interface |type \\w+ = \\{|z\\.object|select\\("
+  },
+  {
+   "id": "G031",
+   "class": "evidence",
+   "triggers": [
+    "ui"
+   ],
+   "check": "manual",
+   "text": "a picture whose data is really in the state it claims",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G032",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "test",
+   "text": "the page moving on by itself (an answer arriving, a part waking) while something is open over it",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "dialog|modal|sheet|popover|drawer"
+  },
+  {
+   "id": "G033",
+   "class": "data",
+   "triggers": [
+    "data"
+   ],
+   "check": "manual",
+   "text": "a rule a record claims is kept (locked, listed, marked), checked in the code that keeps it",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G034",
+   "class": "tests",
+   "triggers": [
+    "api",
+    "tests"
+   ],
+   "check": "manual",
+   "text": "a test elsewhere that holds a whole answer, list or order the change adds to (an exact match of an endpoint, a size pin, a table made again), found by its neighbours' names",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G035",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "mocks",
+    "api"
+   ],
+   "check": "manual",
+   "text": "a test that mounts a changed screen inside a bigger one, or fakes the answer of an endpoint that gained a field, found by the endpoint's address",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G036",
+   "class": "copy",
+   "triggers": [
+    "copy"
+   ],
+   "check": "manual",
+   "text": "words added to every page (a header, a footer), and every test that looks for those words across a page",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G037",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "manual",
+   "text": "every place that had made up for the fault being fixed (a size up, an offset), now wrong the other way",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G038",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "lint",
+   "text": "a test's limit that rests on how text is drawn, which CI's Linux draws wider",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "lint"
+  },
+  {
+   "id": "G039",
+   "class": "tests",
+   "triggers": [
+    "always"
+   ],
+   "check": "automated",
+   "text": "every test that imports a changed file, found by its path",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "ref": "lessons.mjs select (computed from the diff)"
+  },
+  {
+   "id": "G040",
+   "class": "tests",
+   "triggers": [
+    "move"
+   ],
+   "check": "automated",
+   "text": "a file moved, and each script or test that opens it by its path as text, which no typecheck sees",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "ref": "lessons.mjs select (computed from the diff)"
+  },
+  {
+   "id": "G041",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "shared"
+   ],
+   "check": "visual",
+   "text": "a bar newly pinned, or any shared style changed, pictured on every page and state that draws with it, the tallest one and text at 130% included",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual",
+   "when": "sticky|\\bfixed\\b|z-\\d|position:\\s*(sticky|fixed)"
+  },
+  {
+   "id": "G042",
+   "class": "tests",
+   "triggers": [
+    "mocks"
+   ],
+   "check": "test",
+   "text": "a preview or a mocked answer that leaves out what the API always sends, which hides a state people do get",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "mock|fixture|preview",
+   "partly": "test/node/front-ends/fakes-contract.test.ts for the ops and tech fixtures; the client app's mocks are still by hand"
+  },
+  {
+   "id": "G043",
+   "class": "ui",
+   "triggers": [
+    "scroll"
+   ],
+   "check": "test",
+   "text": "a page opened or returned to under a smooth scroll, its final place measured",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "scroll"
+  },
+  {
+   "id": "G044",
+   "class": "async",
+   "triggers": [
+    "async",
+    "nav"
+   ],
+   "check": "test",
+   "text": "work begun on a page that outlives it (a send, then Back): how it ends, failing too, opened again meanwhile, and what the page left for it says",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "navigate|history|unmount|useEffect"
+  },
+  {
+   "id": "G046",
+   "class": "copy",
+   "triggers": [
+    "copy"
+   ],
+   "check": "test",
+   "text": "code that reads the changed word itself (a pattern or list that makes a plural or a singular), tried at one of every unit",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "plural|=== 1 \\?|\\bs`|count \\?"
+  },
+  {
+   "id": "G048",
+   "class": "docs",
+   "triggers": [
+    "copy",
+    "docs"
+   ],
+   "check": "manual",
+   "text": "comments, READMEs and API descriptions that quote a changed line",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G049",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "visual",
+   "text": "a line the change makes shorter, where a mark after it or its last word now stands alone",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual"
+  },
+  {
+   "id": "G050",
+   "class": "evidence",
+   "triggers": [
+    "ui"
+   ],
+   "check": "manual",
+   "text": "a list that says every screen was looked at, when only the pages swept were",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G053",
+   "class": "form",
+   "triggers": [
+    "form"
+   ],
+   "check": "manual",
+   "text": "a button pressed, where the rule counts what a person wrote",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G054",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "test",
+   "text": "a job put first on a shared allowance (a run's calls, its time), and what the jobs after it have left when it is busy, refused or hangs",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "rate.?limit|quota|budget|allowance|maxCalls|timeout"
+  },
+  {
+   "id": "G056",
+   "class": "logic",
+   "triggers": [
+    "ui",
+    "messaging"
+   ],
+   "check": "manual",
+   "text": "two places said to follow the same rule (a banner and a phone), each tried in the case where they could part",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G058",
+   "class": "data",
+   "triggers": [
+    "data",
+    "jobs"
+   ],
+   "check": "test",
+   "text": "a state closed at its source, so every count that reads it agrees, with the rows left from before and a late event that would open it again",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "status|closed|state|count"
+  },
+  {
+   "id": "G059",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "test",
+   "text": "a queue with more waiting than fits, until the last in it has had a turn",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "limit\\(|batchSize|LIMIT\\b|queue"
+  },
+  {
+   "id": "G060",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "manual",
+   "text": "a test that says \"first\" where the thing would be first anyway",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G061",
+   "class": "copy",
+   "triggers": [
+    "copy"
+   ],
+   "check": "visual",
+   "text": "two words whose break turns the meaning round (\"not / delivered\")",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual"
+  },
+  {
+   "id": "G062",
+   "class": "a11y",
+   "triggers": [
+    "focus",
+    "form"
+   ],
+   "check": "test",
+   "text": "focus after every answer a button can get, a refusal included",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "\\.focus\\(|aria-live|role=\"alert\""
+  },
+  {
+   "id": "G063",
+   "class": "evidence",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a picture with the same bytes as another of a different name (compare their hashes)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "ref": "lessons.mjs select --evidence <dir> (sha256 of every picture)",
+   "automate": "lint",
+   "automated": "2026-12-13"
+  },
+  {
+   "id": "G064",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "visual",
+   "text": "a height limit lost between two breakpoints",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual",
+   "when": "max-h|max-height|min-h|@media|\\b(sm|md|lg|xl):"
+  },
+  {
+   "id": "G065",
+   "class": "code",
+   "triggers": [
+    "shared"
+   ],
+   "check": "lint",
+   "text": "a helper written again that a shared package already has",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "lint"
+  },
+  {
+   "id": "G066",
+   "class": "evidence",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "evidence older than the last commit that touches what it shows",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "ref": "lessons.mjs select --evidence <dir> (picture older than the last commit)",
+   "automate": "lint",
+   "automated": "2026-12-13"
+  },
+  {
+   "id": "G068",
+   "class": "logic",
+   "triggers": [
+    "form",
+    "write"
+   ],
+   "check": "test",
+   "text": "an answer the page never tells the server (an accept, where only a decline is sent), where a rule waits on it",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "onAccept|accept|decline|onConfirm"
+  },
+  {
+   "id": "G069",
+   "class": "data",
+   "triggers": [
+    "write"
+   ],
+   "check": "test",
+   "text": "an answer kept in two places, where one may fail to be written",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "\\.insert\\(|\\.update\\(|\\.upsert\\(|setItem|localStorage"
+  },
+  {
+   "id": "G070",
+   "class": "tests",
+   "triggers": [
+    "query"
+   ],
+   "check": "test",
+   "text": "each condition of a new query, taken out to see a test fail",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "\\.(eq|neq|in|is|or|filter|gte|lte)\\(|WHERE"
+  },
+  {
+   "id": "G072",
+   "class": "ui",
+   "triggers": [
+    "scroll"
+   ],
+   "check": "test",
+   "text": "a smooth scroll still running when the view changes",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "scroll"
+  },
+  {
+   "id": "G073",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a new test of a fix run once with the fix taken out",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "ref": "lessons.mjs prove (reverts the fix in a worktree; the fix's tests must fail)",
+   "automate": "test",
+   "automated": "2026-12-13"
+  },
+  {
+   "id": "G075",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "test",
+   "text": "a thing waiting in a queue whose reason has gone by its turn (they booked since)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "enqueue|queue|scheduled|due_?at"
+  },
+  {
+   "id": "G077",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "test",
+   "text": "two reads on one page, answered in either order, where the later one moves what is drawn",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "useEffect|Promise\\.all|useQuery"
+  },
+  {
+   "id": "G079",
+   "class": "form",
+   "triggers": [
+    "form"
+   ],
+   "check": "test",
+   "text": "Save pressed with nothing changed, on an answer already given",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "\\bSave\\b|onSubmit|isDirty"
+  },
+  {
+   "id": "G080",
+   "class": "copy",
+   "triggers": [
+    "copy"
+   ],
+   "check": "manual",
+   "text": "a line of words now read by people it was not written for",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G082",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "test",
+   "text": "the last of the rows listed going, and what was to be said by the part that went with it",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "\\.filter\\(|remove|delete"
+  },
+  {
+   "id": "G083",
+   "class": "async",
+   "triggers": [
+    "jobs",
+    "list"
+   ],
+   "check": "test",
+   "text": "a list changed elsewhere on the page while a run over it is under way",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "for \\(const|Promise\\.all|batch|run"
+  },
+  {
+   "id": "G084",
+   "class": "search",
+   "triggers": [
+    "search"
+   ],
+   "check": "test",
+   "text": "a choice that outlasts the search that found it, and what an action then reaches",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "select|pick|choose|onSelect"
+  },
+  {
+   "id": "G087",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "list"
+   ],
+   "check": "visual",
+   "text": "rows' heights at 1280, 1366 and 1024, not at 1440 alone",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual",
+   "when": "<table\\b|<tr\\b|<td\\b|role=\"row\""
+  },
+  {
+   "id": "G088",
+   "class": "logic",
+   "triggers": [
+    "list"
+   ],
+   "check": "test",
+   "text": "a count written one way in the rows and another in their total",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "\\btotal\\b|sum\\(|reduce\\("
+  },
+  {
+   "id": "G089",
+   "class": "copy",
+   "triggers": [
+    "copy"
+   ],
+   "check": "test",
+   "text": "a word put on by two wrappers (\"Code Code\"), which a test of part of the line passes",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "`[^`]*\\$\\{[^}]+\\}[^`]*`"
+  },
+  {
+   "id": "G090",
+   "class": "ui",
+   "triggers": [
+    "list",
+    "search"
+   ],
+   "check": "test",
+   "text": "a screen of nothing that matches, drawn as one of nothing to do",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "empty|no results|nothing|length === 0"
+  },
+  {
+   "id": "G091",
+   "class": "a11y",
+   "triggers": [
+    "focus"
+   ],
+   "check": "test",
+   "text": "focus moved by a rule meant for another control",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "\\.focus\\(|autoFocus"
+  },
+  {
+   "id": "G092",
+   "class": "evidence",
+   "triggers": [
+    "tests"
+   ],
+   "check": "manual",
+   "text": "a list's word \"tested\", checked against the tests that exist, table by table, the figures themselves and not only that the row is there",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G093",
+   "class": "async",
+   "triggers": [
+    "async",
+    "jobs"
+   ],
+   "check": "test",
+   "text": "a small change that puts a page back to loading while a run is under way on it, and what the run came to lost with it",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "isLoading|isPending|refetch|invalidate"
+  },
+  {
+   "id": "G094",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "test",
+   "text": "a read begun during a run that lands after it",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "useEffect|refetch|subscribe"
+  },
+  {
+   "id": "G095",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "test",
+   "text": "an answer that never came, counted as a refusal",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "timeout|AbortController|catch"
+  },
+  {
+   "id": "G096",
+   "class": "a11y",
+   "triggers": [
+    "focus"
+   ],
+   "check": "test",
+   "text": "a button that goes as it is pressed, and where the keyboard is left",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "disabled|\\.focus\\(|unmount"
+  },
+  {
+   "id": "G097",
+   "class": "nav",
+   "triggers": [
+    "search",
+    "nav"
+   ],
+   "check": "test",
+   "text": "all that a picked search result puts in the browser's history, not the name alone",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "history\\.|router\\.(push|replace)|searchParams"
+  },
+  {
+   "id": "G098",
+   "class": "layout",
+   "triggers": [
+    "search",
+    "ui"
+   ],
+   "check": "visual",
+   "text": "a results panel as narrow as its box on a phone",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual",
+   "when": "w-full|max-w|absolute|popover|dropdown"
+  },
+  {
+   "id": "G099",
+   "class": "evidence",
+   "triggers": [
+    "ui"
+   ],
+   "check": "manual",
+   "text": "a picture taken in a tab that had already done the thing",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G100",
+   "class": "tests",
+   "triggers": [
+    "mocks"
+   ],
+   "check": "manual",
+   "text": "a mocked state whose mock sets a field the page does not read",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G101",
+   "class": "evidence",
+   "triggers": [
+    "ui"
+   ],
+   "check": "manual",
+   "text": "a picture taken while its page was still loading or sending (the script waits until neither, and says so where it never comes)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G102",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "test",
+   "text": "a row put back in a list by the person's own press, announced as new",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "undo|restore|unarchive|re-?add"
+  },
+  {
+   "id": "G103",
+   "class": "ui",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "test",
+   "text": "a refusal that changes one part of the page while the column beside it still shows the old fact",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "isError|error|refuse|reject"
+  },
+  {
+   "id": "G104",
+   "class": "data",
+   "triggers": [
+    "write"
+   ],
+   "check": "test",
+   "text": "a write made before a later step that can still refuse",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "\\.insert\\(|\\.update\\(|\\.upsert\\("
+  },
+  {
+   "id": "G105",
+   "class": "data",
+   "triggers": [
+    "write"
+   ],
+   "check": "test",
+   "text": "the same press by two people at once, at each gap between a read and its write",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "\\.update\\(|\\.upsert\\(|for update|version|updated_at"
+  },
+  {
+   "id": "G108",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "test",
+   "text": "one item's failure ending a whole run",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "for \\(const|Promise\\.all|forEach|batch"
+  },
+  {
+   "id": "G109",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "visual",
+   "text": "a rule for a narrow width written above the rule it changes in the same stylesheet, and a size set on a shared part that another class outranks (measure the size drawn, never read it from the sheet)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual",
+   "when": "@media|\\b(sm|md|lg|xl):"
+  },
+  {
+   "id": "G110",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "visual",
+   "text": "a title run under what stands beside it on a phone",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual",
+   "when": "<h[1-3]\\b|title|justify-between"
+  },
+  {
+   "id": "G111",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "mocks"
+   ],
+   "check": "manual",
+   "text": "a test that fakes some of a page's reads, the rest answered by the real local API with the real clock",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G112",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "test",
+   "text": "a press that fails with no signal, and what the reads it sets off then blank",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "catch|onError|isError"
+  },
+  {
+   "id": "G113",
+   "class": "form",
+   "triggers": [
+    "form"
+   ],
+   "check": "test",
+   "text": "a value a form asked for because it was missing, given from elsewhere before Save",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "defaultValue|initialValues|prefill"
+  },
+  {
+   "id": "G114",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "test",
+   "text": "a run where every item fails, and who is told",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "for \\(const|Promise\\.all|forEach|batch"
+  },
+  {
+   "id": "G116",
+   "class": "logic",
+   "triggers": [
+    "query"
+   ],
+   "check": "test",
+   "text": "a condition loosened, and everything the old one was keeping out (a row erased between the read and the write)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "\\.(eq|neq|in|is|or|filter|gte|lte)\\(|WHERE|\\bif \\("
+  },
+  {
+   "id": "G117",
+   "class": "tests",
+   "triggers": [
+    "mocks"
+   ],
+   "check": "test",
+   "text": "a mocked answer for a state, held against what the API sends in that state (its own test says)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "mock|fixture|route\\.fulfill",
+   "partly": "test/node/front-ends/fakes-contract.test.ts for the ops and tech fixtures; the client app's mocks are still by hand"
+  },
+  {
+   "id": "G118",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "test",
+   "text": "two parts of a page that read themselves at different times, when a colleague changes what both show",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "useQuery|refetch|staleTime|subscribe"
+  },
+  {
+   "id": "G119",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "manual",
+   "text": "a pinned figure (a file's size, a count, a budget) that the change makes smaller, which its guard wants lowered too",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "G122",
+   "class": "data",
+   "triggers": [
+    "data",
+    "jobs"
+   ],
+   "check": "test",
+   "text": "a file whose row's state the change rewrites before its clean-up reads it",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "status|cleanup|delete|state"
+  },
+  {
+   "id": "G124",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "visual",
+   "text": "a warning or a refusal hidden under a pinned foot at a real browser's height (390 by 664)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual",
+   "when": "sticky|\\bfixed\\b|bottom-0|inset-x-0",
+   "partly": "e2e/keyboard-and-layout.e2e.ts for focus under the site's sticky bar; warnings and the apps by hand"
+  },
+  {
+   "id": "G125",
+   "class": "async",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "test",
+   "text": "leaving by the cross, Escape or another button while a write is on its way",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "dialog|modal|sheet|onClose|Escape"
+  },
+  {
+   "id": "G126",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "visual",
+   "text": "a word longer than its line on the smallest phone (a 16-letter name beside a button)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual",
+   "when": "<button\\b|whitespace-nowrap|truncate"
+  },
+  {
+   "id": "G127",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "two records joined: a safety answer (an allergy, a no) on either kept, and neither's answer said to be the other's",
+   "source": "review of feat/client-page, round 2, 13 Dec 2026 (maneman-web)",
+   "added": "2026-12-13",
+   "ref": "test/worker/merging/one-client.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "G128",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "two records joined: what one holds where the other holds nothing, value by value, the blanks filled and not only the rows moved",
+   "source": "review of feat/client-page, round 2, 13 Dec 2026 (maneman-web)",
+   "added": "2026-12-13",
+   "ref": "test/worker/merging/one-client.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "G129",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a thing held and not yet paid for, beside one booked: the booked one decides",
+   "source": "review of feat/client-page, round 2, 13 Dec 2026 (maneman-web)",
+   "added": "2026-12-13",
+   "ref": "test/worker/merging/one-client.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "G130",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "the last word on a consent once two records are one, for everything made under the one let go (a card, a file)",
+   "source": "review of feat/client-page, round 2, 13 Dec 2026 (maneman-web)",
+   "added": "2026-12-13",
+   "ref": "test/worker/merging/one-client.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "G131",
+   "class": "jobs",
+   "triggers": [
+    "jobs",
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a key or a path cleared in the row before the file it finds is deleted, with the store down",
+   "source": "review of feat/client-page, round 2, 13 Dec 2026 (maneman-web)",
+   "added": "2026-12-13",
+   "ref": "test/worker/merging/one-client.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "G132",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a value copied between a column of days and a column of instants",
+   "source": "review of feat/client-page, round 2, 13 Dec 2026 (maneman-web)",
+   "added": "2026-12-13",
+   "ref": "test/worker/merging/one-client.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "G133",
+   "class": "data",
+   "triggers": [
+    "jobs",
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a check that refuses (an erasure, a payout) run before the late rows it must count are moved in",
+   "source": "review of feat/client-page, round 2, 13 Dec 2026 (maneman-web)",
+   "added": "2026-12-13",
+   "ref": "test/worker/merging/merged-record.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "G134",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a page read again after an answer, blanking or switching what is being worked in (a chat being written in, the one chosen)",
+   "source": "review of feat/client-page, round 2, 13 Dec 2026 (maneman-web)",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/chats.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "G135",
+   "class": "list",
+   "triggers": [
+    "list",
+    "search",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "two rows of one list that look the same (one person's two chats), and what tells them apart",
+   "source": "review of feat/client-page, round 2, 13 Dec 2026 (maneman-web)",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-people.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "G136",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a move to another page at the end of a send, where the person has gone Back meanwhile",
+   "source": "own check before round 3 of feat/client-page, 13 Dec 2026 (maneman-web)",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-edit.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "G137",
+   "class": "form",
+   "triggers": [
+    "form",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a box given a value to open with, and every rule that fills in blanks: the opening value is nobody's answer, so one recorded since still takes its place",
+   "source": "review of fix/patch-size-length-first, round 1, 13 Dec 2026 (maneman-web)",
+   "added": "2026-12-13",
+   "ref": "test/node/packages/web-kit-hair-profile.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "G138",
+   "class": "form",
+   "triggers": [
+    "form",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a box that opens with a value, typed in with real keys before it and after it (fill() hides it), in Safari's engine too, where a tap drops any selection",
+   "source": "review of fix/patch-size-length-first, round 1, 13 Dec 2026 (maneman-web)",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/ios.e2e.ts",
+   "automate": "test"
+  }
+ ]
+}

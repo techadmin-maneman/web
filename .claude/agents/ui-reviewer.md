@@ -29,4 +29,5 @@ Report format, nothing else:
 Pass means no must-fix items. Omit a section if it is empty. No praise, no summary of what the diff does, and no matter of taste you cannot tie to the design system or to something a user would notice.
 
 ## Lessons
+
 You are given the output of `lessons.mjs select`. Before reviewing, check the brief covers every lesson in your area (logic: logic, data, async, jobs, tests, person, messaging, money; security: privacy, person, vendor, data; UI: ui, layout, a11y, copy, nav, form, search, evidence) with evidence or a one-line reason. A missing one is a FAIL; name its id.
