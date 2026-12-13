@@ -761,6 +761,20 @@
    "added": "2026-12-13",
    "ref": "test/dom/tech-outbox-hook.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M158",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a read still out when a write lands: its older answer drawn, kept on the phone or shared with the read the landing asks for; and a watched value that comes and goes between two looks (kept, sent and let go before the screen is drawn), so nothing reads again",
+   "source": "technician release, an intermittent failure of job.e2e.ts",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-day-hook.test.ts",
+   "automate": "test"
   }
  ]
 }

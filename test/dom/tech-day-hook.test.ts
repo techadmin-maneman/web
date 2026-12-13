@@ -1,12 +1,14 @@
 // What a screen of the technician app shows of a day and a card (apps/tech/src/lib/useDay.ts): what the app last knew of
-// them stands where neither the API nor the phone's store answers (apps/tech/src/store/last-known.ts).
+// them stands where neither the API nor the phone's store answers (apps/tech/src/store/last-known.ts), and an answer
+// asked for before a write of the job's landed never stands after it.
 
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useDay, useJob, useNames } from "../../apps/tech/src/lib/useDay.ts";
 import { clearing, wipe } from "../../apps/tech/src/store/db.ts";
 import { isStoreSilent } from "../../apps/tech/src/store/failing.ts";
-import { keepDay, keptDaySettled } from "../../apps/tech/src/store/jobs.ts";
+import { keepDay, keptDaySettled, keptJob, keptStates } from "../../apps/tech/src/store/jobs.ts";
+import { queue, replay } from "../../apps/tech/src/store/outbox.ts";
 import { card, JOB_ID, jobsToday, NOTHING_DONE, todayInIndia } from "../../e2e/tech/fixtures.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered, renderHook } from "./render-hook.ts";
@@ -123,6 +125,94 @@ describe("a day and a card, where neither the API nor the phone's store answers"
     hook.rerender(2);
     await turns();
     expect(hook.current().job).toMatchObject({ state: "failed", gone: true });
+    hook.unmount();
+  });
+});
+
+describe("a day and a card asked for before a close landed, and answered after", () => {
+  const START = "2030-09-19T04:05:00.000Z";
+  const CLOSED = { started_at: START, outcome: "done" as const };
+  const OTHER = jobsToday(TODAY)[1]?.id ?? "";
+
+  /** The API: a close lands at once, and each list and card is answered when told, as it stood when asked for. */
+  function slowApi() {
+    const closed = new Set<string>();
+    const out: (() => void)[] = [];
+    const reply = (url: string, init: RequestInit) => {
+      const id = /jobs\/([^/?]+)/.exec(url)?.[1] ?? JOB_ID;
+      if (init.method === "POST") {
+        closed.add(id);
+        const progress = { ...NOTHING_DONE, ...CLOSED };
+        const written = { write_state: "written", fsm_write_state: "written" };
+        return Response.json({ event_id: "e", replayed: false, ...written, progress }, { status: 202 });
+      }
+      const at = closed.has(JOB_ID) ? CLOSED : undefined;
+      const body = url.includes("/jobs?")
+        ? { date: TODAY, jobs: jobsToday(TODAY, "service", at), settled: true, sent_back: [] }
+        : card(TODAY, { ...NOTHING_DONE, ...at });
+      return new Promise<Response>((resolve) => {
+        out.push(() => {
+          resolve(Response.json(body));
+        });
+      });
+    };
+    vi.stubGlobal("fetch", contractChecked("tech", reply));
+    return {
+      /** Answers every read out. */
+      answer: async () => {
+        for (const each of out.splice(0)) each();
+        await turns();
+      },
+      out: () => out.length,
+    };
+  }
+
+  const close = async (jobId: string) => {
+    await queue("outcome", jobId, { outcome: "done" }, START);
+    await replay();
+    await turns();
+  };
+
+  it("are asked for again, and the older answer is neither shown nor kept", async () => {
+    const slow = slowApi();
+    const hook = renderHook(useAll, 1);
+    await turns();
+    expect(slow.out()).toBe(2);
+    await close(JOB_ID);
+    await slow.answer();
+    expect(hook.current().job.state).toBe("loading");
+    expect(await keptJob(JOB_ID)).toBeNull();
+    await slow.answer();
+
+    const { day, job } = hook.current();
+    expect(job).toMatchObject({ state: "loaded", value: { progress: CLOSED } });
+    expect(day).toMatchObject({ state: "loaded", value: [{ id: JOB_ID, progress: CLOSED }, {}, {}] });
+    expect((await keptJob(JOB_ID))?.progress.outcome).toBe("done");
+    expect((await keptStates()).get(JOB_ID)?.outcome).toBe("done");
+    hook.unmount();
+  });
+
+  it("are not shared with the read the landing asks for", async () => {
+    const slow = slowApi();
+    const hook = renderHook(useAll, 1);
+    await turns();
+    await close(JOB_ID);
+    hook.rerender(2);
+    await turns();
+    expect(slow.out()).toBe(4);
+    hook.unmount();
+    await slow.answer();
+    await slow.answer();
+  });
+
+  it("are asked for once where it was another job's close", async () => {
+    const slow = slowApi();
+    const hook = renderHook((read: number) => useJob(JOB_ID, read)[0], 1);
+    await turns();
+    await close(OTHER);
+    await slow.answer();
+    expect(hook.current()).toMatchObject({ state: "loaded", value: { id: JOB_ID } });
+    expect(slow.out()).toBe(0);
     hook.unmount();
   });
 });

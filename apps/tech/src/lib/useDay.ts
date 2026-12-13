@@ -21,6 +21,8 @@ import {
   keptJob,
   keptJobs,
   keptNames,
+  landedSince,
+  landings,
   type HeldJob,
 } from "../store/jobs.ts";
 import { sameHands } from "../store/db.ts";
@@ -86,9 +88,20 @@ async function keepAnswer(
   for (const keep of keeping) if (theirs()) await keep().catch(() => undefined);
 }
 
+/** The API's answer, asked for again where a write of one of its jobs landed while it was out: it may be from before. */
+async function sinceLandings<A>(ask: () => Promise<A>, jobsOf: (answer: A) => readonly string[]): Promise<A> {
+  const asked = landings();
+  const answer = await ask();
+  const before = landings() > asked && jobsOf(answer).some((id) => landedSince(asked, id));
+  return before ? sinceLandings(ask, jobsOf) : answer;
+}
+
 export async function loadDay(date: string): Promise<KeptLoad<readonly JobSummary[]>> {
   const theirs = sameHands();
-  const answer = await api.jobs(date);
+  const answer = await sinceLandings(
+    () => api.jobs(date),
+    (day) => (day.ok ? day.body.jobs.map((job) => job.id) : []),
+  );
   if (answer.ok) {
     const { jobs, settled, sent_back: sentBack } = answer.body;
     await Promise.race([keepAnswer(date, answer.body, theirs), waitOver()]);
@@ -104,21 +117,17 @@ export async function loadDay(date: string): Promise<KeptLoad<readonly JobSummar
 /** How long a card just fetched counts as fresh to keep: going back to Today does not fetch every card again. */
 const CARD_FRESH_MS = 60_000;
 
-/** When each card was last fetched, and each fetch under way, by job: Today and the job's own screen share them. */
+/** When each card was last fetched, by job. */
 const cardFetchedAt = new Map<string, number>();
-const cardsFetching = new Map<string, ReturnType<typeof api.job>>();
 
-/** A card from the API, joining the fetch of it already under way. */
-function fetchCard(id: string): ReturnType<typeof api.job> {
-  const under = cardsFetching.get(id);
-  if (under !== undefined) return under;
-  const fetching = api.job(id).then((answer) => {
-    cardsFetching.delete(id);
-    if (answer.ok) cardFetchedAt.set(id, Date.now());
-    return answer;
-  });
-  cardsFetching.set(id, fetching);
-  return fetching;
+/** A card from the API. Today's fetch and the job's own screen's, out together, are one call (../api.ts). */
+async function fetchCard(id: string): ReturnType<typeof api.job> {
+  const answer = await sinceLandings(
+    () => api.job(id),
+    (card) => (card.ok ? [id] : []),
+  );
+  if (answer.ok) cardFetchedAt.set(id, Date.now());
+  return answer;
 }
 
 /**

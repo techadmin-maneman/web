@@ -4,11 +4,12 @@
 import "fake-indexeddb/auto";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useOutboxSubscription } from "../../apps/tech/src/lib/useOutbox.ts";
+import { signatureOf, useOutboxSubscription } from "../../apps/tech/src/lib/useOutbox.ts";
 import { useReplayTriggers } from "../../apps/tech/src/lib/useReplayTriggers.ts";
 import { get, wipe } from "../../apps/tech/src/store/db.ts";
 import { isStoreSilent } from "../../apps/tech/src/store/failing.ts";
 import { keepFrame, queue, replay } from "../../apps/tech/src/store/outbox.ts";
+import { JOB_ID, NOTHING_DONE } from "../../e2e/tech/fixtures.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { renderHook, settled } from "./render-hook.ts";
 
@@ -52,6 +53,33 @@ describe("the outbox’s one reader", () => {
     await readsDone();
     expect(hook.current().events).toHaveLength(1);
     expect(hook.current().frames).toHaveLength(1);
+    hook.unmount();
+  });
+
+  it("has changed for the screens that watch it once a write has landed, though none was seen to wait", async () => {
+    const progress = { ...NOTHING_DONE, started_at: "2030-09-19T04:05:00.000Z" };
+    const landed = { event_id: "e", replayed: false, write_state: "written", fsm_write_state: "written", progress };
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("tech", () => Response.json(landed, { status: 202 })),
+    );
+    const accounts: ReturnType<typeof useOutboxSubscription>[] = [];
+    const hook = renderHook(() => {
+      const account = useOutboxSubscription();
+      accounts.push(account);
+      return account;
+    });
+    await readsDone();
+    const before = signatureOf(hook.current());
+
+    // Kept and landed before the page is drawn again.
+    await act(async () => {
+      await queue("start", JOB_ID, null);
+      await replay();
+    });
+    await readsDone();
+    expect(accounts.every((account) => account.events.length === 0)).toBe(true);
+    expect(signatureOf(hook.current())).not.toBe(before);
     hook.unmount();
   });
 

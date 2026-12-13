@@ -16,7 +16,7 @@ import { all, clear, put, remove, update } from "./db.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { synced } from "./last-sync.ts";
 import { allKnown, keepKnown, oneKnown } from "./last-known.ts";
-import type { KeptArrival, KeptDay } from "./records.ts";
+import type { KeptArrival, KeptClosure, KeptDay } from "./records.ts";
 import { allOfTheirs, oneOfTheirs } from "./settled.ts";
 
 const keptDays = () => allKnown("days", (day: KeptDay) => day.date);
@@ -73,6 +73,16 @@ export async function keptJob(id: string): Promise<Job | null> {
   return oneKnown("cards", id);
 }
 
+/** How many writes have landed since the app opened, and how many had once each job's latest did. */
+let landedCount = 0;
+const landedAt = new Map<string, number>();
+
+/** How many writes have landed: noted as an answer is asked for, for `landedSince`. */
+export const landings = (): number => landedCount;
+
+/** Whether a write of the job's landed since `asked` of them had: an answer asked for then may be from before it. */
+export const landedSince = (asked: number, jobId: string): boolean => (landedAt.get(jobId) ?? 0) > asked;
+
 /**
  * What a landed write leaves on the day and card the phone keeps: where the job stands, a one visit's choice from its
  * piece step, and the approval its ask was answered with (ADR 0358), kept on its card before the write leaves the
@@ -83,6 +93,8 @@ export async function keepWhatLanded(
   state: JobState | null,
   answer: unknown = null,
 ): Promise<void> {
+  landedCount += 1;
+  landedAt.set(event.job_id, landedCount);
   if (state !== null) await keepLanded(event.job_id, state);
   const choice = event.kind === "piece" ? choiceIn(event.body) : null;
   const asked = event.kind === "fit_approval" ? (answer as Job["fit_approval"]) : null;
@@ -135,12 +147,14 @@ export async function keepClosed(
   await put("closures", { job_id: jobId, at, outcome });
 }
 
+export const keptClosure = (jobId: string): Promise<KeptClosure | null> => oneOfTheirs("closures", jobId);
+
 export async function keptClosed(jobId: string): Promise<number | null> {
-  return (await oneOfTheirs("closures", jobId))?.at ?? null;
+  return (await keptClosure(jobId))?.at ?? null;
 }
 
 export async function keptOutcome(jobId: string): Promise<OutcomeRequest | null> {
-  return (await oneOfTheirs("closures", jobId))?.outcome ?? null;
+  return (await keptClosure(jobId))?.outcome ?? null;
 }
 
 /**

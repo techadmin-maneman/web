@@ -3,6 +3,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { isStoreSilent, onReadAgain, onStoreSilent } from "../store/failing.ts";
+import { landings } from "../store/jobs.ts";
 import { events, frames, onChange, type Frame, type Queued } from "../store/outbox.ts";
 
 interface Waiting {
@@ -16,18 +17,20 @@ interface Waiting {
    * synced, uploaded or saved.
    */
   readonly lost: boolean;
+  /** How many writes had landed: one can come and go between two looks at the outbox. */
+  readonly landed: number;
 }
 
-const NOTHING: Waiting = { events: [], frames: [], read: false, lost: false };
+const NOTHING: Waiting = { events: [], frames: [], read: false, lost: false, landed: 0 };
 
 /**
- * What the outbox holds, as one value that changes only when it does. A screen
+ * What the outbox holds and how many writes have left it, as one value that changes only when they do. A screen
  * that must re-read a job when a write lands watches this rather than the array
  * itself, which is new on every read (apps/tech/src/lib/useDay.ts).
  */
 export function signatureOf(waiting: Waiting): string {
   const events = waiting.events.map((event) => `${String(event.seq)}${event.state}`).join(",");
-  return `${events}|${String(waiting.frames.length)}`;
+  return `${events}|${String(waiting.frames.length)}|${String(waiting.landed)}`;
 }
 
 /** What the outbox holds, as App last read it (useOutboxSubscription). */
@@ -50,7 +53,7 @@ export function useOutboxSubscription(): Waiting {
       void Promise.all([events(), frames()])
         .then(
           ([queued, kept]) => {
-            if (current) setWaiting({ events: queued, frames: kept, read: true, lost: false });
+            if (current) setWaiting({ events: queued, frames: kept, read: true, lost: false, landed: landings() });
           },
           () => {
             // A store that would not be read this time keeps the last account, and no screen waits on it; the next

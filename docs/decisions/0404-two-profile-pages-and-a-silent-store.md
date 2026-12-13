@@ -53,6 +53,10 @@ answered.
    Safety are there with the step.
 8. **A tap being kept says so.** The step's action, the camera's controls and the sheets show that they are
    working until the phone has kept the tap, which on a silent store can take five seconds.
+9. **An answer asked for before a write landed is not shown after it.** A day or a card whose job had a write land
+   while it was out is asked for again, and the older answer is neither drawn nor kept. Every landing has the screens read
+   again, even one that came and went between two looks at the outbox. The close-out goes by the close made on the phone
+   where nothing read since says how the job closed, so it never says a job just closed is not.
 
 ## Consequences
 
@@ -61,4 +65,5 @@ answered.
 - Tests: `test/node/front-ends/tech-store.test.ts`, `test/node/front-ends/tech-cleared.test.ts`,
   `test/node/front-ends/tech-set-aside.test.ts`, `test/dom/tech-outbox-hook.test.ts`, `test/dom/tech-session.test.ts`, `test/dom/tech-asks.test.ts`,
   `test/dom/tech-day-hook.test.ts`, `test/node/front-ends/tech-outbox-replay.test.ts`,
-  `e2e/tech/store-silent.e2e.ts`, `e2e/tech/steps-hair-profile.e2e.ts`.
+  `test/dom/tech-close-out-result.test.ts`, `e2e/tech/store-silent.e2e.ts`, `e2e/tech/steps-hair-profile.e2e.ts`,
+  `e2e/tech/closed.e2e.ts`.

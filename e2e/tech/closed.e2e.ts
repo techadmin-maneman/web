@@ -3,8 +3,8 @@
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { JOB_ID } from "./fixtures.ts";
-import { fakeTech } from "./fake-tech.ts";
+import { card, JOB_ID, jobsToday, todayInIndia } from "./fixtures.ts";
+import { fakeTech, type Fake } from "./fake-tech.ts";
 import { stepAction, startedThrough, writesTo } from "./steps-fixtures.ts";
 import type { Page } from "@playwright/test";
 import * as techCopy from "../../apps/tech/src/content.ts";
@@ -364,6 +364,61 @@ test("never says the job isn't closed while its close lands, though the phone no
   await expect.poll(() => landed, { timeout: 5000 }).toBe(true);
   await page.waitForTimeout(1500);
   await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.closed })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+});
+
+/** Every list and card from here answers as the job stood now, `after` ms on, however it has moved on since. */
+async function answersFromNow(page: Page, fake: Fake, { after, cards }: { after: number; cards: number }) {
+  const today = todayInIndia();
+  const asItStood = structuredClone(fake.progress);
+  let asked = 0;
+  await page.route(`**/api/tech/jobs/${JOB_ID}`, async (route) => {
+    asked += 1;
+    if (asked > cards) return route.fallback();
+    await new Promise((resolve) => setTimeout(resolve, after));
+    return route.fulfill({ json: card(today, asItStood) });
+  });
+  await page.route(
+    (url) => url.pathname === "/api/tech/jobs" && url.searchParams.get("date") === today,
+    (route) => route.fulfill({ json: { date: today, jobs: jobsToday(today), settled: true, sent_back: [] } }),
+  );
+}
+
+/** Closes a service from its outcome, done, with its card and the day read as the close-out opens out of date. */
+async function closedMeanwhile(page: Page, late: { after: number; cards: number }) {
+  const fake = await fakeTech(page);
+  startedThrough(fake, "before_photos", "checklist", "consumables", "after_photos");
+  await page.goto(`/jobs/${JOB_ID}/outcome`);
+  const done = page.getByRole("radio", { name: techCopy.steps.outcome.done, exact: true });
+  await expect(done).toBeVisible();
+  await answersFromNow(page, fake, late);
+  await done.check();
+  await stepAction(page).click();
+}
+
+// The close landed while the card the close-out opened with was still out: it said "This job isn't closed yet", and
+// went on saying so, since the read after the landing was given that same answer.
+test("says the job closed where the card it opened with was asked for before the close landed", async ({ page }) => {
+  await closedMeanwhile(page, { after: 900, cards: 1 });
+  await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.closed })).toBeVisible();
+  await expect(page.getByText(closeOut.notClosed)).toHaveCount(0);
+});
+
+test("goes by the close made on this phone where nothing read since says so, and never says otherwise first", async ({
+  page,
+}) => {
+  await page.addInitScript((line) => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      if (document.body.innerText.includes(line)) seen.push(line);
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  }, closeOut.notClosed);
+  await closedMeanwhile(page, { after: 0, cards: Infinity });
+  const title = page.getByRole("heading", { level: 1, name: closeOut.titles.closed });
+  await expect(title).toBeVisible();
+  await page.reload();
+  await expect(title).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
 });
 
