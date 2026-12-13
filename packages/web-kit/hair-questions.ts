@@ -1,6 +1,6 @@
 // The questions before a visit, asked the same in the client app (docs/decisions/0385-the-questions-before-a-visit.md)
-// and on the site's booked page (docs/decisions/0395-the-questions-once-booked.md): their words, what is still to be
-// answered, and the answers as they are sent. The stages are named as the site's scale names them.
+// and on the site's booked page (docs/decisions/0395-the-questions-once-booked.md): their words, which of them are
+// still to be answered, and the answers as they are sent. The stages are named as the site's scale names them.
 
 import type { ClientStage, HairQuestions, Remedy } from "@rules/policy/hair-profile.ts";
 import { keptWhole } from "./kept-whole.ts";
@@ -30,12 +30,6 @@ export const HAIR_QUESTION_WORDS = {
     other: "Other",
   },
   skin: "Skin conditions and allergies (optional)",
-  /** What Send waits for. */
-  waiting: {
-    both: "Choose your stage, and what you’ve tried.",
-    stage: "Choose your stage first.",
-    remedies: "Choose any remedies, or None.",
-  },
   send: "Send",
   sending: "Sending…",
   failed: "That didn’t send. Try again.",
@@ -64,22 +58,11 @@ export interface HairAnswers {
 
 export const NO_ANSWERS: HairAnswers = { stage: null, remedies: [], skin: "" };
 
-/** The first question asked and not answered; null once all that need an answer have one. */
-export function firstUnanswered(asked: HairQuestions, answers: HairAnswers): "stage" | "remedies" | null {
-  if (asked.stage && answers.stage === null) return "stage";
-  return asked.remedies && answers.remedies.length === 0 ? "remedies" : null;
-}
-
-/** What Send waits for, in words; null once it may send. */
-export function waitingFor(
-  asked: HairQuestions,
-  answers: HairAnswers,
-  words: Readonly<Record<"both" | "stage" | "remedies", string>>,
-): string | null {
-  const first = firstUnanswered(asked, answers);
-  if (first !== "stage") return first === null ? null : words.remedies;
-  return asked.remedies && answers.remedies.length === 0 ? words.both : words.stage;
-}
+/** Which of the questions asked are still to be answered: the client's own words may be left empty. */
+export const unanswered = (asked: HairQuestions, answers: HairAnswers) => ({
+  stage: asked.stage && answers.stage === null,
+  remedies: asked.remedies && answers.remedies.length === 0,
+});
 
 /** The answers as the API takes them: "not sure" as no stage, and words left empty as none. */
 export function answersSent({ stage, remedies, skin }: HairAnswers) {

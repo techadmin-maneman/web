@@ -10,9 +10,13 @@
     gap: var(--sp-24);
   }
 
-  /* As a section's title: navy, at the design's 20 px. */
   .question {
-    margin: 0 0 var(--sp-12);
+    margin-bottom: var(--sp-12);
+  }
+
+  /* As a section's title: navy, at the design's 20 px. */
+  .title {
+    margin: 0;
     color: var(--navy-900);
     font-size: var(--fs-20);
     font-weight: var(--weight-semibold);

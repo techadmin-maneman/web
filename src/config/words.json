@@ -7304,30 +7304,6 @@
     "reviewed": false
   },
   {
-    "key": "site:referral/referral.questions.waiting.both",
-    "surface": "site",
-    "group": "Invite page",
-    "where": "referral",
-    "text": "Choose your stage, and what you’ve tried.",
-    "reviewed": false
-  },
-  {
-    "key": "site:referral/referral.questions.waiting.stage",
-    "surface": "site",
-    "group": "Invite page",
-    "where": "referral",
-    "text": "Choose your stage first.",
-    "reviewed": false
-  },
-  {
-    "key": "site:referral/referral.questions.waiting.remedies",
-    "surface": "site",
-    "group": "Invite page",
-    "where": "referral",
-    "text": "Choose any remedies, or None.",
-    "reviewed": false
-  },
-  {
     "key": "site:referral/referral.questions.send",
     "surface": "site",
     "group": "Invite page",
@@ -7349,6 +7325,22 @@
     "group": "Invite page",
     "where": "referral",
     "text": "That didn’t send. Try again.",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.missed.stage",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Choose one, or Not sure.",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.questions.missed.remedies",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Choose any, or None.",
     "reviewed": false
   },
   {

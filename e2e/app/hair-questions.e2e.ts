@@ -1,6 +1,6 @@
 // The questions before a visit (docs/decisions/0385-the-questions-before-a-visit.md): Home's line, their page, and the
 // answers sent. What is asked of whom, and what is kept, are test/worker/app/hair-questions.test.ts's; Home is answered
-// here as it stands once a visit is booked.
+// here as it stands the evening before.
 
 import type { Page } from "@playwright/test";
 import { expect, expectNothingPersonalSent, recordedOnward, test } from "../support.ts";
@@ -52,11 +52,11 @@ test("Home asks, and the answers are sent once there is one to each", async ({ p
   await row(page).click();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.questions })).toBeVisible();
   await expect(send(page)).toBeDisabled();
-  await expect(page.getByText(appCopy.questions.waiting.both)).toBeVisible();
+  await expect(page.getByText(appCopy.missing.questions(true, true))).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
   await stage(page, /Stage\sIV/).check();
-  await expect(page.getByText(appCopy.questions.waiting.remedies)).toBeVisible();
+  await expect(page.getByText(appCopy.missing.questions(false, true))).toBeVisible();
   await remedy(page, copy.remedyNames.minoxidil).click();
   await remedy(page, copy.remedyNames.none).click();
   await expect(remedy(page, copy.remedyNames.minoxidil)).toHaveAttribute("aria-pressed", "false");

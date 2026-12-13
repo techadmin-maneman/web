@@ -19,9 +19,10 @@ import {
   type HairQuestions as Asked,
   type Remedy,
 } from "@rules/policy/hair-profile.ts";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { ChoiceCard } from "./ChoiceCard.tsx";
 import { classes } from "./classes.ts";
+import { messageLook } from "./InlineMessage.tsx";
 import { ToggleButton } from "./ToggleButton.tsx";
 import { WordsField } from "./WordsField.tsx";
 import styles from "./hair-questions.module.css";
@@ -34,19 +35,50 @@ const PHOTOS: readonly (readonly [ClientStage, string])[] = [
   ["VII", stage7],
 ];
 
+/** What a question sent without its answer is told, by question; null for one answered, or not sent yet. */
+export interface Missed {
+  readonly stage: string | null;
+  readonly remedies: string | null;
+}
+
+/** A question's title, and beneath it what it is told once sent without an answer: a surface finds it by `data-missed`. */
+function Question({ id, missed, children }: { id: string; missed: string | null; children: ReactNode }) {
+  return (
+    <div className={styles.question}>
+      <h2 className={styles.title} id={id}>
+        {children}
+      </h2>
+      {missed !== null && (
+        <p className={messageLook({ tone: "error" })} id={`${id}-missed`} data-missed="">
+          {missed}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const describedBy = (id: string, missed: string | null) => (missed === null ? undefined : `${id}-missed`);
+
 function StageCards(props: {
   words: HairQuestionWords;
   chosen: StageChoice;
+  missed: string | null;
   onChoose: (stage: NonNullable<StageChoice>) => void;
 }) {
-  const { words, chosen, onChoose } = props;
+  const { words, chosen, missed, onChoose } = props;
   const titleId = useId();
   return (
     <section className={styles.stageQuestion}>
-      <h2 className={styles.question} id={titleId}>
+      <Question id={titleId} missed={missed}>
         {words.stage}
-      </h2>
-      <div className={styles.stages} role="radiogroup" aria-labelledby={titleId}>
+      </Question>
+      <div
+        className={styles.stages}
+        role="radiogroup"
+        aria-labelledby={titleId}
+        aria-describedby={describedBy(titleId, missed)}
+        aria-invalid={missed === null ? undefined : true}
+      >
         {PHOTOS.map(([stage, photo]) => (
           <ChoiceCard
             key={stage}
@@ -83,16 +115,22 @@ function StageCards(props: {
 function Remedies(props: {
   words: HairQuestionWords;
   chosen: readonly Remedy[];
+  missed: string | null;
   onChange: (remedies: readonly Remedy[]) => void;
 }) {
-  const { words, chosen, onChange } = props;
+  const { words, chosen, missed, onChange } = props;
   const titleId = useId();
   return (
     <section>
-      <h2 className={styles.question} id={titleId}>
+      <Question id={titleId} missed={missed}>
         {words.remedies}
-      </h2>
-      <div className={styles.chips} role="group" aria-labelledby={titleId}>
+      </Question>
+      <div
+        className={styles.chips}
+        role="group"
+        aria-labelledby={titleId}
+        aria-describedby={describedBy(titleId, missed)}
+      >
         {REMEDIES.map((remedy) => (
           <ToggleButton
             key={remedy}
@@ -110,20 +148,24 @@ function Remedies(props: {
   );
 }
 
+const NONE_MISSED: Missed = { stage: null, remedies: null };
+
 export function HairQuestions(props: {
   asked: Asked;
   answers: HairAnswers;
   words: HairQuestionWords;
+  missed?: Missed;
   className?: string | undefined;
   onAnswers: (answers: HairAnswers) => void;
 }) {
-  const { asked, answers, words, onAnswers } = props;
+  const { asked, answers, words, missed = NONE_MISSED, onAnswers } = props;
   return (
     <div className={classes(styles.questions, props.className, NOT_RECORDED)}>
       {asked.stage && (
         <StageCards
           words={words}
           chosen={answers.stage}
+          missed={missed.stage}
           onChoose={(stage) => {
             onAnswers({ ...answers, stage });
           }}
@@ -133,6 +175,7 @@ export function HairQuestions(props: {
         <Remedies
           words={words}
           chosen={answers.remedies}
+          missed={missed.remedies}
           onChange={(remedies) => {
             onAnswers({ ...answers, remedies });
           }}

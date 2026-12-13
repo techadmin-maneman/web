@@ -2,7 +2,7 @@
 // mocked API (./book-fixtures.ts): their line, their page, the answers sent, and the way on into the app. What is asked
 // of whom, and what is kept, are test/worker/site/booked-questions.test.ts's; e2e/book-api.e2e.ts answers them for real.
 
-import type { Page, Request } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 import { axeViolations } from "./a11y.ts";
 import {
   bookHere,
@@ -89,7 +89,9 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
-test("a booking stays to ask its questions, says what Send waits for, and thanks for the answers", async ({ page }) => {
+test("a booking stays to ask its questions, marks what Send waits for, and thanks for the answers", async ({
+  page,
+}) => {
   await asking(page);
   const handedOver = await signsIn(page);
   const sent = await answersTaken(page);
@@ -105,16 +107,19 @@ test("a booking stays to ask its questions, says what Send waits for, and thanks
   await expect(booked(page)).toHaveCount(0);
 
   await send(page).click();
-  await expect(page.getByText(copy.waiting.both)).toBeVisible();
+  await expect(page.getByText(copy.missed.stage)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(copy.missed.remedies)).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: copy.stage })).toHaveAccessibleDescription(copy.missed.stage);
   await expect(stage(page, /Stage\sIII/)).toBeFocused();
   await expect(stage(page, /Stage\sIII/)).toBeInViewport();
   expect(await axeViolations(page)).toEqual([]);
   await stage(page, /Stage\sIV/).check();
-  await expect(page.getByText(copy.waiting.both)).toHaveCount(0);
+  await expect(page.getByText(copy.missed.stage)).toHaveCount(0);
   await send(page).click();
-  await expect(page.getByText(copy.waiting.remedies)).toBeVisible();
+  await expect(page.getByText(copy.missed.remedies)).toBeInViewport({ ratio: 1 });
   await expect(remedy(page, copy.remedyNames.none)).toBeFocused();
   await remedy(page, copy.remedyNames.minoxidil).click();
+  await expect(page.getByText(copy.missed.remedies)).toHaveCount(0);
   await remedy(page, copy.remedyNames.transplant).click();
   await skin(page).fill("  Allergic to latex  ");
   expect(sent).toEqual([]);
@@ -134,6 +139,41 @@ test("a booking stays to ask its questions, says what Send waits for, and thanks
   ]);
 });
 
+/** Open the app, and the way back to the site, as a phone draws it. */
+const waysOn = (page: Page) => [
+  page.getByRole("link", { name: referral.booked.app }),
+  page.locator("main").getByRole("link", { name: referral.booked.back }).filter({ visible: true }),
+];
+
+test("a short phone keeps the ways on in sight beneath the questions’ line", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) > 760, "a laptop’s stand in the panel");
+  await page.setViewportSize({ width: 360, height: 640 });
+  await visit(page, "/book?state=booked");
+  await expect(row(page)).toBeInViewport({ ratio: 1 });
+  for (const way of waysOn(page)) await expect(way).toBeInViewport({ ratio: 1 });
+});
+
+test.describe("while the cookie bar asks", () => {
+  test.use({ consentBarAsks: true });
+
+  test("the ways on and Send scroll clear of it", async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) > 760, "a phone’s foot is where they meet");
+    await page.setViewportSize({ width: 360, height: 640 });
+    await visit(page, "/book?state=booked");
+    const bar = page.getByRole("region", { name: siteCopy.consentBar.label });
+    await expect(bar).toBeVisible();
+    /** How far `last` ends above the bar, with the page scrolled to its foot. */
+    const clear = async (last: Locator) => {
+      await page.mouse.wheel(0, 2000);
+      const [foot, over] = [await last.boundingBox(), await bar.boundingBox()];
+      return (over?.y ?? 0) - ((foot?.y ?? 0) + (foot?.height ?? 0));
+    };
+    for (const way of waysOn(page)) await expect.poll(() => clear(way)).toBeGreaterThanOrEqual(0);
+    await row(page).click();
+    await expect.poll(() => clear(send(page))).toBeGreaterThanOrEqual(0);
+  });
+});
+
 test("a stage not chosen is asked for alone, and only what we do not have is asked", async ({ page }) => {
   await asking(page, { token: TOKEN, stage: true, remedies: false, skin: false });
   const sent = await answersTaken(page);
@@ -141,7 +181,7 @@ test("a stage not chosen is asked for alone, and only what we do not have is ask
   await expect(page.getByRole("group", { name: copy.remedies })).toHaveCount(0);
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await send(page).click();
-  await expect(page.getByText(copy.waiting.stage)).toBeVisible();
+  await expect(page.getByText(copy.missed.stage)).toBeVisible();
   await stage(page, copy.notSure).check();
   await send(page).click();
   await expect(thanks(page)).toBeFocused();

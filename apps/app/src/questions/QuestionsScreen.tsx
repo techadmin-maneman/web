@@ -8,10 +8,10 @@ import { HairQuestions } from "@maneman/ui/HairQuestions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { answersSent, NO_ANSWERS, waitingFor } from "@maneman/web-kit/hair-questions";
+import { answersSent, NO_ANSWERS, unanswered } from "@maneman/web-kit/hair-questions";
 import { useEffect, useState } from "react";
 import { api, type Me } from "../api.ts";
-import { profile, questions as copy, titles } from "../content.ts";
+import { missing, profile, questions as copy, titles } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { questionsOf } from "../lib/counts.ts";
 import { go, redirect } from "../route.ts";
@@ -61,7 +61,8 @@ function Questions({ asked, onSent }: { asked: Asked; onSent: () => void }) {
   const [answers, setAnswers] = useState(NO_ANSWERS);
   const [failed, setFailed] = useState(false);
   const [busy, once] = useOneAtATime();
-  const waiting = waitingFor(asked, answers, copy.waiting);
+  const left = unanswered(asked, answers);
+  const waiting = left.stage || left.remedies ? missing.questions(left.stage, left.remedies) : null;
 
   const send = () =>
     once(async () => {

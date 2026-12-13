@@ -416,6 +416,8 @@ export const referral = {
   /** What a booking asks before its visit, in the client app's own words: the confirmation's line, their page, the thanks. */
   questions: {
     ...HAIR_QUESTION_WORDS,
+    /** Beneath a question Send was pressed without an answer to. */
+    missed: { stage: "Choose one, or Not sure.", remedies: "Choose any, or None." },
     thanks: "Thank you. Your technician will have your answers.",
   },
   /**

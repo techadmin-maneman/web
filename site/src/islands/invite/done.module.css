@@ -5,7 +5,7 @@
 .booked {
   display: flex;
   flex-direction: column;
-  /* The whole screen, less the cookie bar's room while it asks, so the way on stands above the bar. */
+  /* The whole screen, less the cookie bar's room while it asks, so the way on stands above the bar where it fits. */
   min-height: calc(100svh - var(--consent-reserve));
 }
 
@@ -125,12 +125,22 @@
   text-wrap: balance;
 }
 
-/* A phone's foot under a navy rule: Open the app, and the way back beneath it in words. */
+/* A phone's foot under a navy rule, pinned as a step's button is (./Invite.module.css): Open the app, and the way back
+   beneath it in words. */
 .actions {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-raised);
   display: grid;
   gap: var(--sp-4);
   padding: var(--sp-12) var(--gutter) calc(var(--sp-16) + var(--site-safe-bottom));
   border-top: var(--hairline) solid var(--site-navy-rule);
+  background: var(--site-navy);
+}
+
+/* While the cookie bar asks, they wait at the screen's foot, where the page's room beneath it keeps them clear. */
+:global(html[data-consent-asking]) .actions {
+  position: static;
 }
 
 .backWide {
@@ -222,6 +232,7 @@
   }
 
   .actions {
+    position: static;
     display: flex;
     flex-wrap: wrap;
     gap: var(--sp-12);
