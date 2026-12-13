@@ -312,14 +312,19 @@ test("shows the class chosen while it is set, and puts it back where it is refus
   });
   await page.getByRole("region", { name: copy.classesTitle }).getByRole("button", { name: copy.change }).click();
   const drawer = page.getByRole("dialog", { name: copy.classesTitle });
-  const box = drawer.getByLabel("Solvent");
+  const box = drawer.getByLabel("Item 11", { exact: true });
   await box.focus();
+  // Its box ends where the window does, so a line beneath it would be out of sight.
+  await box.evaluate((node) => {
+    let scroller = node.parentElement;
+    while (scroller !== null && scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement;
+    scroller?.scrollBy({ top: node.getBoundingClientRect().bottom - window.innerHeight, behavior: "instant" });
+  });
   await box.selectOption("weekly");
   await expect(box).toHaveValue("weekly");
   await expect(box).toBeDisabled();
   released.open();
-  // Its reason is on its own row, in a list longer than the window.
-  await expect(drawer.getByText(copy.errors.unknown, { exact: true })).toBeInViewport();
+  await expect(drawer.getByText(copy.errors.unknown, { exact: true })).toBeInViewport({ ratio: 1 });
   await expect(box).toHaveAccessibleDescription(copy.errors.unknown);
   await expect(box).toHaveValue("");
   await expect(box).toBeFocused();
