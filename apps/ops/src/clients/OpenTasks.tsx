@@ -5,15 +5,16 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { PanelFailed } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { type Task, type TaskGroup, type Tasks } from "../api.ts";
 import { clients, tasks as taskCopy } from "../content.ts";
 import { taskNeed, useAccess, useMayCall, whoami } from "../lib/access.ts";
 import { dueRule } from "../lib/due.ts";
 import { Left } from "../lib/Left.tsx";
 import { decidedAt } from "../lib/task-links.ts";
+import { useLatest } from "../lib/useLatest.ts";
 import { mayFollow } from "../route.ts";
-import { BookFromTask, DecideLink, TakeButton, subOf, type Acting } from "../tasks/index.ts";
+import { BookFromTask, DecideLink, ownedBy, TakeButton, subOf, without, type Acting } from "../tasks/index.ts";
 import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
 
@@ -23,6 +24,9 @@ interface Open {
   readonly group: Group;
   readonly task: Task;
 }
+
+/** What a change here makes of the client's tasks, until they are next read. */
+type OnBoard = (now: Tasks) => Tasks;
 
 const keyOf = (open: Open): string => `${open.group}/${open.task.id}`;
 
@@ -38,17 +42,13 @@ function Steps({ open, name, acting }: { open: Open; name: string; acting: Actin
   );
 }
 
-function List({ board, name }: { board: Tasks; name: string }) {
+function List({ board, onBoard, name }: { board: Tasks; onBoard: (change: OnBoard) => void; name: string }) {
   const now = new Date(apiNow());
   const access = useAccess();
   const mayCall = useMayCall();
   const [signedIn] = useLoad(whoami);
   const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as : null;
-  const [owners, setOwners] = useState<ReadonlyMap<string, string | null>>(new Map());
-  const [closed, setClosed] = useState<readonly string[]>([]);
-  const open = board.groups
-    .flatMap((group) => group.tasks.map((task) => ({ group: group.group, task })))
-    .filter((each) => !closed.includes(keyOf(each)));
+  const open = board.groups.flatMap((group) => group.tasks.map((task) => ({ group: group.group, task })));
   if (open.length === 0) return null;
   // A phone leaves a row's actions out: the row itself goes to where the task is decided.
   const placeOf = (each: Open): string | undefined => {
@@ -61,12 +61,12 @@ function List({ board, name }: { board: Tasks; name: string }) {
     mayOwn: access.reaches(taskNeed(each.group, "act")),
     closable: false,
     snoozable: board.groups.find((group) => group.group === each.group)?.snoozable ?? false,
-    owner: owners.has(keyOf(each)) ? (owners.get(keyOf(each)) ?? null) : each.task.owner,
+    owner: each.task.owner,
     onOwner: (owner) => {
-      setOwners((was) => new Map(was).set(keyOf(each), owner));
+      onBoard((now) => ownedBy(now, each, owner));
     },
     onClosed: () => {
-      setClosed((was) => [...was, keyOf(each)]);
+      onBoard((now) => without(now, each));
     },
   });
   return (
@@ -90,8 +90,9 @@ function List({ board, name }: { board: Tasks; name: string }) {
 function Read({ clientId, name }: { clientId: string; name: string }) {
   const load = useCallback(() => clientsApi.clientTasks(clientId), [clientId]);
   const [loaded, retry] = useLoad(load);
+  const [board, setBoard] = useLatest(loaded);
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  return loaded.state === "loaded" ? <List board={loaded.value} name={name} /> : null;
+  return board === null ? null : <List board={board} onBoard={setBoard} name={name} />;
 }
 
 export function OpenTasks({ clientId, name }: { clientId: string; name: string }) {

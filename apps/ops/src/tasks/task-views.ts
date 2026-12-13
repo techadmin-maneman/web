@@ -2,7 +2,7 @@
 // each with how many it holds; one kind; or a client found by name or number. A task names no city, so the board
 // narrows by these alone.
 
-import type { Task, TaskGroup } from "../api.ts";
+import type { Task, TaskGroup, Tasks } from "../api.ts";
 import { daysUntil } from "../lib/due.ts";
 import { subjectOf } from "../lib/task-links.ts";
 
@@ -25,6 +25,22 @@ export interface Row {
   readonly task: Task;
   readonly owner: string | null;
 }
+
+type OnBoard = Pick<Row, "group" | "task">;
+
+/** The board with one group's tasks changed. */
+const withTasks = (board: Tasks, group: Group, change: (tasks: readonly Task[]) => Task[]): Tasks => ({
+  ...board,
+  groups: board.groups.map((each) => (each.group === group ? { ...each, tasks: change(each.tasks) } : each)),
+});
+
+/** The board once a task is taken by somebody, given to them, or handed back. */
+export const ownedBy = (board: Tasks, { group, task }: OnBoard, owner: string | null): Tasks =>
+  withTasks(board, group, (tasks) => tasks.map((each) => (each.id === task.id ? { ...each, owner } : each)));
+
+/** The board once a task is closed, put off, or booked. */
+export const without = (board: Tasks, { group, task }: OnBoard): Tasks =>
+  withTasks(board, group, (tasks) => tasks.filter((each) => each.id !== task.id));
 
 /** Whether the row is one of the view's: the person's own, nobody's, or past its due day. */
 function inView(view: TaskView, row: Row, me: string | null, now: Date): boolean {

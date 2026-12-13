@@ -3,10 +3,11 @@
 // apps/ops/src/lib/useLatest.ts).
 
 import type { Page } from "@playwright/test";
-import { clients } from "../../apps/ops/src/content.ts";
+import { clients, tasks } from "../../apps/ops/src/content.ts";
 import { expect, test } from "../support.ts";
 import { glanceFigure, openClient, READ_RECORD, RECORD_PATH, visitRow } from "./clients-fixtures.ts";
-import { changedBy, CLIENT, empty, json, RECORD, type OpsReply } from "./fixtures.ts";
+import { changedBy, CLIENT, empty, json, RECORD, signedInLocally, TASKS_READ_ON, type OpsReply } from "./fixtures.ts";
+import { PLAIN } from "./tasks-fixtures.ts";
 
 const strip = (page: Page, title: string) => page.getByRole("region", { name: title });
 
@@ -91,4 +92,52 @@ test("shows a visit's discount code as next read, after one was taken off here",
   await expect(row).toContainText("WEDDNG25");
   await row.getByRole("button", { name: "Take the discount code off the visit of 25 Sep 2027" }).click();
   await expect(row).toContainText("DIWALI26");
+});
+
+test("shows whose their tasks are as next read, after one was taken here", async ({ page }) => {
+  type Board = OpsReply<"/api/tasks">;
+  const task = (nth: number, owner: string | null) => ({
+    id: `9100000${String(nth)}-0000-4000-8000-000000000001`,
+    person: { id: CLIENT.id, name: CLIENT.name },
+    detail: null,
+    since: "2027-09-21T06:00:00.000Z",
+    due: "2027-09-23T06:00:00.000Z",
+    owner,
+  });
+  const board = (replacement: string | null, number: string | null): Board => ({
+    overdue: 0,
+    truncated: false,
+    low_stock_places: 0,
+    lapsed: 0,
+    staff: ["ops@localhost", "anil@maneman.in"],
+    groups: [
+      {
+        group: "replacement_order",
+        count: 1,
+        ...PLAIN,
+        tasks: [
+          { ...task(1, replacement), facts: { group: "replacement_order", piece_code: "MM-1", due_on: "2027-09-23" } },
+        ],
+      },
+      {
+        group: "number_change",
+        count: 1,
+        ...PLAIN,
+        tasks: [{ ...task(2, number), facts: { group: "number_change" } }],
+      },
+    ],
+  });
+  // Handed back by a colleague since, who took the other.
+  const waiting = changedBy(board(null, null), board(null, "anil@maneman.in"), json({ owner: "ops@localhost" }));
+  await page.clock.setFixedTime(TASKS_READ_ON);
+  await openClient(page, `/clients/${CLIENT.id}`, {
+    "GET /api/whoami": signedInLocally([]),
+    "GET /api/tasks": waiting.read,
+    "PUT /api/tasks/{group}/{id}/owner": waiting.write,
+  });
+  const rows = page.getByRole("list", { name: clients.openTasks.title }).getByRole("listitem");
+  const take = (nth: number) => rows.nth(nth).getByRole("button", { name: new RegExp(`^${tasks.owner.take}`) });
+  await take(0).click();
+  await expect(take(1)).toHaveCount(0);
+  await expect(take(0)).toBeVisible();
 });

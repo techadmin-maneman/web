@@ -11,7 +11,7 @@ import {
   type OpsReply,
   LISTED_WHOLE,
 } from "./fixtures.ts";
-import { CLOSABLE, detail, NO_ALERTS, open, list, row, rows } from "./tasks-fixtures.ts";
+import { CLOSABLE, detail, keptBoard, NO_ALERTS, open, list, row, rows } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { ALERT_WORDS } from "../../src/config/alert-words.ts";
 
@@ -72,11 +72,9 @@ test("takes a task, and hands it back, from its drawer", async ({ page }) => {
 });
 
 test("gives a task to another member of staff who has signed in, and says so when it cannot", async ({ page }) => {
+  const board = keptBoard(TASKS);
   await open(page);
-  await answer(page, {
-    "GET /api/tasks": json(TASKS),
-    "PUT /api/tasks/{group}/{id}/owner": json({ owner: "anil@maneman.in" }),
-  });
+  await answer(page, { "GET /api/tasks": board.read, "PUT /api/tasks/{group}/{id}/owner": board.owned });
   const deepak = await detail(page, "Deepak Rao");
   await deepak.getByRole("button", { name: "Assign… · Deepak Rao" }).click();
   const whom = deepak.getByLabel("Assign to · Deepak Rao");
@@ -99,6 +97,26 @@ test("gives a task to another member of staff who has signed in, and says so whe
   });
   await (await detail(page, "Sanjay Bhatia")).getByRole("button", { name: "Take · Sanjay Bhatia" }).click();
   await expect(page.getByText("Already handled. Here’s the latest.")).toBeVisible();
+});
+
+// Whose a task is was kept as it was last changed here, so a colleague given it since was not shown.
+test("shows whose a task is as next read, after it was taken here", async ({ page }) => {
+  const given = TASKS.groups.map((group) => ({
+    ...group,
+    tasks: group.tasks.map((task) =>
+      task.person.name === "Deepak Rao" ? { ...task, owner: "anil@maneman.in" } : task,
+    ),
+  }));
+  const board = changedBy(TASKS, { ...TASKS, groups: given }, json({ owner: "ops@localhost" }));
+  await open(page, TASKS, undefined, {
+    "GET /api/tasks": board.read,
+    "PUT /api/tasks/{group}/{id}/owner": board.write,
+  });
+  const deepak = await detail(page, "Deepak Rao");
+  await deepak.getByRole("button", { name: "Take · Deepak Rao" }).click();
+  await expect(deepak).toContainText(new RegExp(`${opsCopy.tasks.columns.owner}\\s*Ops`));
+  await page.keyboard.press("Escape");
+  await expect(row(page, "Deepak Rao")).toContainText("Anil");
 });
 
 // A visit left partly done may be closed without a follow-up, with why.

@@ -25,6 +25,7 @@ import { taskNeed, useAccess, whoami } from "../lib/access.ts";
 import { dueRule } from "../lib/due.ts";
 import { Left } from "../lib/Left.tsx";
 import { useIsPhone } from "../lib/media.ts";
+import { useLatest } from "../lib/useLatest.ts";
 import { subjectOf } from "../lib/task-links.ts";
 import { useCity } from "../lib/city.ts";
 import { readTasks } from "../lib/waiting.ts";
@@ -34,7 +35,16 @@ import { keyOf, TaskTable, type Listed } from "./TaskTable.tsx";
 import { TaskDrawer, type Acting } from "./TaskDetail.tsx";
 import { TaskFilters } from "./TaskFilters.tsx";
 import { WriteTask } from "./WriteTask.tsx";
-import { filterOf, narrowed, NO_FILTER, viewCounts, type Row, type TaskFilter } from "./task-views.ts";
+import {
+  filterOf,
+  narrowed,
+  NO_FILTER,
+  ownedBy,
+  viewCounts,
+  without,
+  type Row,
+  type TaskFilter,
+} from "./task-views.ts";
 import { subOf } from "./task-subs.ts";
 import styles from "./tasks-screen.module.css";
 
@@ -70,16 +80,11 @@ function BoardNotes(props: { truncated: boolean; lapsed: number; shown: boolean;
   );
 }
 
-/** Every task on the board not closed here since, whose it is now, the longest overdue first. */
-function rowsOf(board: Tasks, closed: readonly string[], owners: ReadonlyMap<string, string | null>): Row[] {
+/** Every task on the board, and whose it is, the longest overdue first; none while it is read. */
+function rowsOf(board: Tasks | null): Row[] {
+  if (board === null) return [];
   return board.groups
-    .flatMap((group) =>
-      group.tasks.map((task) => {
-        const changed = owners.get(keyOf({ group: group.group, task }));
-        return { group: group.group, task, owner: changed === undefined ? task.owner : changed };
-      }),
-    )
-    .filter((row) => !closed.includes(keyOf(row)))
+    .flatMap((group) => group.tasks.map((task) => ({ group: group.group, task, owner: task.owner })))
     .sort((one, other) => Date.parse(one.task.due) - Date.parse(other.task.due));
 }
 
@@ -181,8 +186,7 @@ function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
   const [signedIn] = useLoad(whoami);
   const access = useAccess();
   const phone = useIsPhone();
-  const [owners, setOwners] = useState<ReadonlyMap<string, string | null>>(new Map());
-  const [closed, setClosed] = useState<readonly string[]>([]);
+  const [latest, setLatest] = useLatest(loaded);
   const [opened, setOpened] = useState<string | null>(null);
   const [snoozed, setSnoozed] = useState<{ until: string; count: number } | null>(null);
   const [all, setAll] = useState(false);
@@ -190,8 +194,8 @@ function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
   const board = loaded.state === "loaded" ? loaded.value : null;
   const now = new Date(apiNow());
   const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as : null;
-  const rows = board === null ? [] : rowsOf(board, closed, owners);
-  const asRead = { read: board === null ? [] : rowsOf(board, [], new Map()), now: rows };
+  const rows = rowsOf(latest);
+  const asRead = { read: rowsOf(board), now: rows };
   const whole = viewCounts(board?.groups ?? [], asRead, { filter: NO_FILTER, me, now });
   useOpenCount({ open: whole.all, overdue: whole.overdue }, alerts, onOpen);
   const found = narrowed(rows, filter, me, now);
@@ -202,7 +206,7 @@ function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
   if (board === null) return <PanelLoading />;
   const openRow = rows.find((row) => keyOf(row) === opened);
   const closeRow = (row: Row) => {
-    setClosed((was) => [...was, keyOf(row)]);
+    setLatest((now) => without(now, row));
     // The row is gone, so the keyboard goes to the list rather than to the top of the page.
     heading.current?.focus();
   };
@@ -212,7 +216,7 @@ function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
     board,
     access,
     onOwner: (row, owner) => {
-      setOwners((was) => new Map(was).set(keyOf(row), owner));
+      setLatest((now) => ownedBy(now, row, owner));
     },
     onClosed: closeRow,
     onSnoozed: (row, until) => {

@@ -293,7 +293,7 @@ test("books a consultation asked for from its Tasks row, at the first start in t
   const sent: unknown[] = [];
   await page.clock.setFixedTime(TASKS_READ_ON);
   await answer(page, {
-    "GET /api/tasks": json(asked),
+    "GET /api/tasks": (route) => json(sent.length === 0 ? asked : { ...TASKS, groups: [] })(route),
     [AVAILABILITY]: json(consultation),
     [BOOK]: async (route) => {
       sent.push(route.request().postDataJSON());
@@ -386,7 +386,7 @@ test("books a first fit left partly done again, free, from its Tasks row, and th
   const sent: unknown[] = [];
   await page.clock.setFixedTime(TASKS_READ_ON);
   await answer(page, {
-    "GET /api/tasks": json(partly),
+    "GET /api/tasks": (route) => json(sent.length === 0 ? partly : { ...TASKS, groups: [] })(route),
     [AVAILABILITY]: json(firstFit),
     [BOOK]: async (route) => {
       sent.push(route.request().postDataJSON());
