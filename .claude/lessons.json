@@ -560,6 +560,19 @@
   },
   {
    "id": "M143",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "A cache's key holds everything its reader goes by. hashFiles hashes what files hold and not their names: where the reader goes by names (wrangler knows an applied migration by its file name), hash the names into the key too, and name the action that makes the cache. The restored state must pass for what a fresh build makes.",
+   "source": "FAIL ci/cache-local-d1 round 1",
+   "added": "2026-12-13",
+   "ref": "test/node/tooling/ci-workflow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M144",
    "class": "async",
    "triggers": [
     "write",
@@ -573,7 +586,7 @@
    "automate": "test"
   },
   {
-   "id": "M144",
+   "id": "M145",
    "class": "data",
    "triggers": [
     "write",
@@ -587,7 +600,7 @@
    "automate": "test"
   },
   {
-   "id": "M145",
+   "id": "M146",
    "class": "async",
    "triggers": [
     "write",
@@ -601,7 +614,7 @@
    "automate": "test"
   },
   {
-   "id": "M146",
+   "id": "M147",
    "class": "ui",
    "triggers": [
     "ui",
@@ -615,7 +628,7 @@
    "automate": "test"
   },
   {
-   "id": "M147",
+   "id": "M148",
    "class": "ui",
    "triggers": [
     "ui",
@@ -629,7 +642,7 @@
    "automate": "test"
   },
   {
-   "id": "M148",
+   "id": "M149",
    "class": "async",
    "triggers": [
     "write",
@@ -643,7 +656,7 @@
    "automate": "test"
   },
   {
-   "id": "M149",
+   "id": "M150",
    "class": "data",
    "triggers": [
     "write",
@@ -657,7 +670,7 @@
    "automate": "test"
   },
   {
-   "id": "M150",
+   "id": "M151",
    "class": "async",
    "triggers": [
     "write"
@@ -670,7 +683,7 @@
    "automate": "test"
   },
   {
-   "id": "M151",
+   "id": "M152",
    "class": "async",
    "triggers": [
     "ui"
@@ -683,7 +696,7 @@
    "automate": "test"
   },
   {
-   "id": "M152",
+   "id": "M153",
    "class": "data",
    "triggers": [
     "write",
@@ -697,7 +710,7 @@
    "automate": "test"
   },
   {
-   "id": "M153",
+   "id": "M154",
    "class": "ui",
    "triggers": [
     "ui"
@@ -710,7 +723,7 @@
    "automate": "visual"
   },
   {
-   "id": "M154",
+   "id": "M155",
    "class": "ui",
    "triggers": [
     "ui"
@@ -723,7 +736,7 @@
    "automate": "visual"
   },
   {
-   "id": "M155",
+   "id": "M156",
    "class": "async",
    "triggers": [
     "write"
@@ -736,7 +749,7 @@
    "automate": "test"
   },
   {
-   "id": "M156",
+   "id": "M157",
    "class": "data",
    "triggers": [
     "write",
@@ -750,7 +763,7 @@
    "automate": "test"
   },
   {
-   "id": "M157",
+   "id": "M158",
    "class": "async",
    "triggers": [
     "async"
@@ -763,7 +776,7 @@
    "automate": "test"
   },
   {
-   "id": "M158",
+   "id": "M159",
    "class": "async",
    "triggers": [
     "write",
