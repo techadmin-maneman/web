@@ -45,7 +45,7 @@ export const coversOf = (code: DiscountCode): string => code.covers.map((kind) =
 export const dayOf = (instant: string | null): ReactNode =>
   instant === null ? <NoValue /> : shortDate(indiaDate(instant));
 export const usesOf = (code: DiscountCode): string =>
-  code.max_uses === null ? String(code.uses) : copy.usesOf(code.uses, code.max_uses);
+  code.max_uses === null ? quantity(code.uses) : copy.usesOf(code.uses, code.max_uses);
 
 export const endsOf = (code: DiscountCode, today: string): string =>
   code.expires_on === null
@@ -81,6 +81,7 @@ function CodeHead({ code, onOpen }: { code: DiscountCode; onOpen: (id: string) =
 /** Where a code stands, and as the table narrows the day it ends beneath: of one switched off, since when it has been. */
 function StateCell({ code, today }: { code: DiscountCode; today: string }) {
   const off = code.switched_off === null ? null : shortDate(indiaDate(code.switched_off.at));
+  const ends = code.expires_on === null ? copy.noEnd : copy.ends(shortDate(code.expires_on));
   return (
     <td>
       <Badge tone={STATE_TONES[stateOf(code, today)]}>
@@ -89,7 +90,7 @@ function StateCell({ code, today }: { code: DiscountCode; today: string }) {
           {off !== null && <span className={givesWay(ENDS)}>{copy.since(off)}</span>}
         </span>
       </Badge>
-      <CellDetail once={ENDS}>{off === null ? endsOf(code, today) : copy.sinceDay(off)}</CellDetail>
+      <CellDetail once={ENDS}>{off === null ? ends : copy.sinceDay(off)}</CellDetail>
     </td>
   );
 }
@@ -116,7 +117,7 @@ function CodeRow(props: {
           {code.last_used === null ? <NoValue /> : copy.last(dayMonth(indiaDate(code.last_used)))}
         </CellDetail>
       </td>
-      <td className={styles.figure}>{code.clients}</td>
+      <td className={styles.figure}>{quantity(code.clients)}</td>
       <td className={styles.figure}>
         {rupees(code.given)}
         <CellDetail once={REVENUE} name={columns.paid}>

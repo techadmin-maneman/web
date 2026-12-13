@@ -198,7 +198,7 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
         <td className={styles.figure}>{amountOf(statement.due)}</td>
         <td className={classes(styles.figure, givesWay(PAID))}>
           {paid ?? <NoValue />}
-          <CellDetail once={REFERENCE}>{reference}</CellDetail>
+          <CellDetail once={REFERENCE}>{payout === null ? "\u00a0" : reference}</CellDetail>
         </td>
         <td className={givesWay(REFERENCE)}>{payout?.reference ?? <NoValue />}</td>
         <td className={styles.figure}>{amountOf(statement.owed)}</td>

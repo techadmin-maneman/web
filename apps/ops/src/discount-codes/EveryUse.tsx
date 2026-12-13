@@ -233,7 +233,8 @@ function Uses({ query }: { query: Partial<Asked> }) {
   const filtered = Object.keys(query).length > 0;
   return (
     <Panel titleId="discount-uses" title={copy.title} titleHidden>
-      {uses.length === 0 && <EmptyState look="panel" line={filtered ? copy.noneFound : copy.none} />}
+      {uses.length === 0 && filtered && <EmptyState look="panel" icon={ACTION_ICONS.search} line={copy.noneFound} />}
+      {uses.length === 0 && !filtered && <EmptyState look="panel" line={copy.none} />}
       {uses.length > 0 && (phone ? <UsesRows uses={uses} /> : <UsesTable uses={uses} />)}
       {olderFailed !== null && next !== null && (
         <PanelFailed onRetry={() => void showOlder(next)} requestId={olderFailed.requestId} />

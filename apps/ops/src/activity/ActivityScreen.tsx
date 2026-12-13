@@ -15,7 +15,7 @@ import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { type ActivityEntry } from "../api.ts";
 import { activity } from "../content/activity.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
@@ -69,18 +69,20 @@ function DownloadCsv({ entries }: { entries: readonly ActivityEntry[] }) {
   );
 }
 
+const NOTHING_MATCHES = <EmptyState look="panel" icon={ACTION_ICONS.search} line={copy.empty} />;
+
 /**
  * The log as narrowed, a page at a time: older pages are added beneath as they are asked for. `empty` says there is
- * nothing, in words fit for where it stands; `onDays` makes it Activity's own, whose head says the days and offers
+ * nothing, as fits where it stands; `onDays` makes it Activity's own, whose head says the days and offers
  * the file.
  */
 function Log({
   filters,
-  empty = copy.empty,
+  empty = NOTHING_MATCHES,
   onDays,
 }: {
   filters: Filters;
-  empty?: string;
+  empty?: ReactNode;
   /** None where the entries did not come. */
   onDays?: (days: string | undefined) => void;
 }) {
@@ -107,11 +109,11 @@ function Log({
     if (!answer.ok) return;
     setOlder({ entries: [...(older?.entries ?? []), ...answer.body.entries], next: answer.body.next_cursor });
   };
-  if (entries.length === 0 && !page) return <EmptyState look="panel" line={empty} />;
+  if (entries.length === 0 && !page) return empty;
   if (entries.length === 0) {
     return (
       <Panel titleId="activity" title={copy.title}>
-        <EmptyState look="panel" line={empty} />
+        {empty}
       </Panel>
     );
   }
@@ -147,7 +149,11 @@ export function RecordActivity({ person }: { person: string }) {
       <Toolbar label={copy.filters.label} className={styles.barWithin}>
         <Narrow filters={chosen} onApply={setChosen} />
       </Toolbar>
-      <Log key={activityPath(filters)} filters={filters} empty={narrows(chosen) ? copy.empty : copy.recordEmpty} />
+      <Log
+        key={activityPath(filters)}
+        filters={filters}
+        empty={narrows(chosen) ? NOTHING_MATCHES : <EmptyState look="panel" line={copy.recordEmpty} />}
+      />
     </div>
   );
 }

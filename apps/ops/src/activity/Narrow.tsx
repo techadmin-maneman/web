@@ -17,7 +17,7 @@ import { useClientsFound } from "../lib/clients-found.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { staffName } from "../lib/who.ts";
 import { activityApi } from "./activity-api.ts";
-import { narrows, staffPicked, type Filters } from "./filters.ts";
+import { askedOf, narrows, staffPicked, type Filters } from "./filters.ts";
 import styles from "./narrow.module.css";
 
 const copy = activity.filters;
@@ -75,10 +75,13 @@ export function Narrow({
   const first = useRef<HTMLDivElement>(null);
   const shown = useRef(filters);
   useEffect(() => {
-    if (shown.current === filters) return;
+    const before = shown.current;
+    if (before === filters) return;
     shown.current = filters;
     // Clear, or a chip's cross, goes with what it took off: the keyboard goes to the first list, not to the page's top.
-    if (document.activeElement === document.body) first.current?.querySelector("select")?.focus();
+    // A choice made by a finger may leave nothing focused too, and moves nothing.
+    const takenOff = Object.keys(askedOf(filters)).length < Object.keys(askedOf(before)).length;
+    if (takenOff && document.activeElement === document.body) first.current?.querySelector("select")?.focus();
   }, [filters]);
   const picked = staffPicked(filters);
   const who = useWho(picked);

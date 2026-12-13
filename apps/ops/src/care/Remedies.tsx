@@ -291,7 +291,9 @@ export function RemediesPanel() {
       <Narrowing view={view} label={copy.narrow} search={copy.find} />
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {view.total > 0 && <RemediesTable view={view} mayDecide={mayDecide} retry={retry} />}
+      {read !== null && (view.asked || view.total > 0) && (
+        <RemediesTable view={view} mayDecide={mayDecide} retry={retry} />
+      )}
       {read !== null && <TableEnd view={view} empty={copy.none} />}
       {read?.more === true && <Note>{firstShown(read.remedies.length)}</Note>}
     </>

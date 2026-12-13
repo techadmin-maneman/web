@@ -135,6 +135,8 @@ describe("the Activity page", () => {
     expect(asked()).toEqual(["area=discount_codes", "from=2026-12-01", "kind=deleted", "to=2026-12-13"]);
     expect(reads).toHaveLength(5);
     expect(window.location.search).toBe(reads.at(-1));
+    // A finger's choice may leave nothing focused: the keyboard is not sent to the first list for it.
+    expect(document.activeElement).toBe(document.body);
     // A day cleared in the picker comes off on its own.
     await set("input", tables.from, "");
     expect(asked()).toEqual(["area=discount_codes", "kind=deleted", "to=2026-12-13"]);

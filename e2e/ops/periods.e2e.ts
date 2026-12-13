@@ -173,6 +173,7 @@ test("asks the API for the remedies of the days chosen", async ({ page }) => {
   await answer(page, {
     "GET /api/remedies": (route) => {
       const { from, to } = daysOf(route);
+      if (from === "2027-05-01") return json({ remedies: [], more: false })(route);
       return json({ remedies: from === "2027-03-01" && to === "2027-03-31" ? spring : latest, more: false })(route);
     },
   });
@@ -181,6 +182,10 @@ test("asks the API for the remedies of the days chosen", async ({ page }) => {
   await between(bar(page, care.remedy.narrow), { from: "2027-03-01", to: "2027-03-31" });
   await expect(row(page, "Vikram Sethi")).toBeVisible();
   await expect(row(page, "Rohit Malhotra")).toHaveCount(0);
+  // Days with none keep the table's heads, over words that say so.
+  await between(bar(page, care.remedy.narrow), { from: "2027-05-01", to: "2027-05-31" });
+  await expect(page.getByText(tables.none, { exact: true })).toBeVisible();
+  await expect(page.getByRole("columnheader").first()).toBeVisible();
 });
 
 test("asks the API for the no-shows decided on the days chosen, each with its day", async ({ page }) => {
@@ -193,8 +198,11 @@ test("asks the API for the no-shows decided on the days chosen, each with its da
   };
   await openCharges(page);
   await answer(page, {
-    "GET /api/no-shows/decided": (route) =>
-      json(daysOf(route).from === undefined ? DECIDED : { cases: [august], more: false })(route),
+    "GET /api/no-shows/decided": (route) => {
+      const { from } = daysOf(route);
+      if (from === undefined) return json(DECIDED)(route);
+      return json({ cases: from === "2027-08-01" ? [august] : [], more: false })(route);
+    },
   });
   const today = page.getByRole("region", { name: noShows.decided.title, exact: true });
   await expect(row(today, "Karan Bose")).toBeVisible();
@@ -202,4 +210,7 @@ test("asks the API for the no-shows decided on the days chosen, each with its da
   const ofPeriod = page.getByRole("region", { name: noShows.decided.ofPeriod, exact: true });
   await expect(row(ofPeriod, "Dev Anand")).toContainText("10 Aug");
   await expect(row(ofPeriod, "Karan Bose")).toHaveCount(0);
+  await between(bar(page, noShows.decided.narrow), { from: "2027-05-01", to: "2027-05-31" });
+  await expect(ofPeriod.getByText(tables.none, { exact: true })).toBeVisible();
+  await expect(ofPeriod.getByRole("columnheader").first()).toBeVisible();
 });

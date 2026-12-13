@@ -56,7 +56,8 @@ and for a payment's reference in a column of its own. Today/New pictures of each
 
 - Deleting forty codes is forty calls, a few seconds; nothing is half done, as each row is whole.
 - A list that gains a date names it as its column's `day`. One whose rows are sent in part asks the API instead
-  (`apps/ops/src/lib/days-asked.ts`), never narrows what it happens to hold.
+  (`apps/ops/src/lib/days-asked.ts`), never narrows what it happens to hold. Orders and claims past their latest 500
+  do narrow only those sent, as their search does, and the note over them says how many that is.
 - Tests: `e2e/ops/several-together.e2e.ts`, `e2e/ops/periods.e2e.ts` and `e2e/ops/table-fits.ts`, which each changed
   table's own tests call; `test/dom/ui-chosen-actions.test.ts`, `test/dom/ui-table-total.test.ts` and
   `test/dom/ops-launches.test.ts` (pincodes).
