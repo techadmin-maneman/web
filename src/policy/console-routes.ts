@@ -265,9 +265,9 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/clients/{id}/remedies": need("clients_care", "act"),
   "GET /api/remedies": need("clients_care", "view"),
   "GET /api/care-numbers": need("reports", "view"),
-  // The unanswered-lead alert: the banner on every screen, and the phone that takes the pushes (ADR 0323).
-  "GET /api/leads/waiting": need("clients_care", "view"),
-  "POST /api/leads/alerts-phone": need("clients_care", "act"),
+  // The messages waiting on us: what every page says of them, and the phone that rings (ADR 0388).
+  "GET /api/message-alerts": inOwnPlaces("clients_care", "view"),
+  "POST /api/message-alerts/phone": need("clients_care", "act"),
   "POST /api/remedies/{id}/approve": need("clients_care", "manage"),
   "POST /api/remedies/{id}/decline": need("clients_care", "manage"),
   "POST /api/quick-replies": need("settings_care", "manage"),

@@ -259,6 +259,13 @@ export async function erasePerson({
          WHERE person_id = ?1 AND state IN ('waiting', 'queued') RETURNING id`,
       )
       .bind(personId),
+    // That each message went stays, and its words go; so do those that told whoever invited them of them, by name.
+    db
+      .prepare(
+        `UPDATE outbound_messages SET text = NULL, buttons = NULL WHERE text IS NOT NULL AND (person_id = ?1
+           OR subject_id IN (SELECT id FROM referral_attributions WHERE referred_person_id = ?1))`,
+      )
+      .bind(personId),
     ...letGoOfBookings(db, personId, at),
     ...(await personalDataStatements(db, personId, at)),
     // After the blanking, so a grievance the caller closes keeps the words it is closed with.

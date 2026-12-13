@@ -92,7 +92,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "The consumables a technician recorded at a job's third step, with what its service expected and what one cost that day (ADR 0038, ADR 0087).",
   counters: "Fixed-window counters for the rate limits and the daily ceilings (ADR 0011).",
   conversations:
-    "The Care inbox: one thread for each number that writes to our WhatsApp number, matched to its client where we know the number (ADR 0129).",
+    "The Care inbox: one thread for each number that writes to our WhatsApp number, and for each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388).",
   chat_messages:
     "Every message in a Care inbox thread: what the client wrote, our replies, and notes only staff see (ADR 0129).",
   care_weekly_off: "Each Care team member's weekly days off, as a Customer Care manager sets them (ADR 0134).",
@@ -107,9 +107,9 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "The session that takes a client's pushes, one subscription a session, by the push service's address; a session signed out, revoked or ended takes none (ADR 0255).",
   care_names: "The first name each Care team member is known by to clients, as their Support card shows it (ADR 0136).",
   staff_push_subscriptions:
-    "The phones that take a Care person's unanswered-lead pushes, one subscription a phone, by the push service's address (ADR 0323).",
+    "The phones that ring for the messages waiting on us, one subscription a phone, by the push service's address and the phone's own keys (ADR 0388).",
   lead_alert_pushes:
-    "Each lead's wait already pushed to Care on shift, kept a week, so a lead is pushed once (ADR 0323).",
+    "No longer written or read: each lead's wait once pushed to Care on shift, until a later release drops it (ADR 0388).",
   tech_alert_kinds_off: "The kinds of alert a technician turned off; every kind is on until then (ADR 0250).",
   tech_alerts:
     "A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, running over, and a kit or items sent or a request declined; when each was pushed and read (ADR 0250, ADR 0378).",
@@ -206,7 +206,8 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   otp_challenges: "Each one-time code sent, as a hash, with its sends and attempts (ADR 0030, ADR 0052).",
   partial_reasons:
     "The reasons a job may be left partly done, as ops set them, one they took off kept as retired; none means the committed list (ADR 0087).",
-  outbound_messages: "Each WhatsApp message, from queued to sent, delivered and read (ADR 0041).",
+  outbound_messages:
+    "Each WhatsApp message, from queued to sent, delivered and read, with its words and buttons as it went (ADR 0041, ADR 0388).",
   pay_links:
     "Each payment link sent on WhatsApp, under the random token maneman.in/pay/<token> sends on to Razorpay by while it is open: the link, its amount, what it pays for and until when (ADR 0300).",
   payment_links:

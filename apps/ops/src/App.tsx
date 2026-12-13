@@ -12,6 +12,7 @@ import { MoreScreen } from "./frame/More.tsx";
 import { Shell } from "./frame/Shell.tsx";
 import { useAccessSettled, useMayCall } from "./lib/access.ts";
 import { useIsPhone } from "./lib/media.ts";
+import { MessageAlertsRead } from "./lib/message-alerts.tsx";
 import { PageRefresh } from "@maneman/ui/refresh";
 import { loadAfreshOnNextMove } from "@maneman/ui/router";
 import { watchBuild } from "@maneman/web-kit/new-build";
@@ -195,16 +196,18 @@ export function App() {
   // The frame stays as ops move between pages; the page inside it is keyed, so each opens at its top with its own
   // data, and a page that failed to draw is left behind with it.
   return (
-    <Shell route={route} flush={flushOf(route, mayCall)} note={shown.note}>
-      <PageRefresh value={refresh}>
-        <Fragment key={`${keyOf(route)} ${String(shown.round)}`}>
-          <PageBoundary>
-            <Suspense fallback={<PanelLoading />}>
-              <Page route={route} />
-            </Suspense>
-          </PageBoundary>
-        </Fragment>
-      </PageRefresh>
-    </Shell>
+    <MessageAlertsRead>
+      <Shell route={route} flush={flushOf(route, mayCall)} note={shown.note}>
+        <PageRefresh value={refresh}>
+          <Fragment key={`${keyOf(route)} ${String(shown.round)}`}>
+            <PageBoundary>
+              <Suspense fallback={<PanelLoading />}>
+                <Page route={route} />
+              </Suspense>
+            </PageBoundary>
+          </Fragment>
+        </PageRefresh>
+      </Shell>
+    </MessageAlertsRead>
   );
 }

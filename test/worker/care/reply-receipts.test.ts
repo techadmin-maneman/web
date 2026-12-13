@@ -11,6 +11,7 @@ import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import {
   appFor,
   captureLogs,
+  eraseByMobile,
   fakeDependencies,
   fakeQueue,
   LOCAL_SETTINGS,
@@ -159,6 +160,13 @@ describe("a Care reply WhatsApp refused", () => {
     await post(report("req-1", "failed", AGAIN));
     expect(await reply("req-1")).toEqual(expect.objectContaining({ delivery: "failed" }));
     expect((await thread()).conversation.state).toBe("waiting");
+  });
+
+  it("leaves closed the chat of a client erased meanwhile", async () => {
+    await replied("req-1");
+    await eraseByMobile("+919810000001");
+    await post(report("req-1", "failed", AGAIN));
+    expect((await thread()).conversation.state).toBe("closed");
   });
 
   it("changes nothing once it was delivered", async () => {

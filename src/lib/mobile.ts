@@ -19,6 +19,8 @@ export const goneNumberSql = (why: "erased" | "released", idColumn = "id"): stri
 
 /** Whether a stored number is one to send to, not a gone one. */
 export const hasNumber = (stored: string): boolean => stored.startsWith("+");
+/** The same of a column, in SQL. */
+export const hasNumberSql = (column: string): string => `${column} LIKE '+%'`;
 
 /** The number as E.164, however it was written, by a visitor or by Razorpay; null if it is not a mobile. */
 export function toE164(input: string): string | null {

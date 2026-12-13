@@ -25,6 +25,10 @@ const MemberSchema = z
     covered_by: z.union([z.string(), z.null()]).openapi({
       description: "Who covers them today; null while they are on, or the whole team is off.",
     }),
+    alert_devices: z
+      .number()
+      .int()
+      .openapi({ description: "How many of their devices ring for a message waiting on us; 0 for one off the team." }),
   })
   .strict()
   .openapi("CareMember");

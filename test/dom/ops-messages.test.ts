@@ -122,6 +122,7 @@ beforeEach(() => {
                 on_shift_since: "2026-09-21T03:30:00.000Z",
                 day_off: false,
                 open_chats: 1,
+                alert_devices: 2,
               },
               {
                 email: "asha@maneman.test",
@@ -135,6 +136,7 @@ beforeEach(() => {
                 on_shift_since: null,
                 day_off: false,
                 open_chats: 2,
+                alert_devices: 0,
               },
             ],
             me: "ravi@maneman.test",
@@ -199,6 +201,8 @@ beforeEach(() => {
                 kind: "auto",
                 at: "2026-09-20T04:00:01.000Z",
                 message: "visit_reminder",
+                text: "Hi Arjun, see you tomorrow.",
+                buttons: [],
                 state: "sent",
                 delivered_at: "2026-09-20T04:00:05.000Z",
                 read_at: null,
@@ -236,6 +240,9 @@ afterEach(() => {
 });
 
 const settle = () => answered();
+
+/** What an element says, its kept spaces as any other. */
+const plain = (element: Element | null | undefined): string => element?.textContent.replaceAll("\u00a0", " ") ?? "";
 
 /** Chooses a view by its chip. */
 async function view(name: keyof typeof copy.views) {
@@ -307,16 +314,19 @@ describe("the Messages page", () => {
       await answered();
     });
     expect(document.body.querySelector(`section[aria-label="${copy.thread.title("Arjun Mehta")}"]`)).not.toBeNull();
-    expect(document.body.textContent).toContain(copy.thread.auto("Visit reminder", [copy.thread.delivered]));
+    const reminder = [...document.body.querySelectorAll("li")].find((each) =>
+      each.textContent.includes("Hi Arjun, see you tomorrow."),
+    );
+    expect(plain(reminder)).toContain(`${copy.thread.automatic} · Visit reminder · 9:30 am · ${copy.thread.delivered}`);
     const [refused, delivered] = [...document.body.querySelectorAll("li")].filter((each) =>
       each.textContent.includes("6 pm."),
     );
     expect(refused?.textContent).toContain(copy.thread.refused("131047"));
-    expect(refused?.textContent).not.toContain(` · ${copy.thread.delivered}`);
-    expect(delivered?.textContent).toContain(` · ${copy.thread.delivered} · ${copy.thread.read}`);
+    expect(plain(refused)).not.toContain(` · ${copy.thread.delivered}`);
+    expect(plain(delivered)).toContain(` · ${copy.thread.delivered} · ${copy.thread.read}`);
     expect(delivered?.textContent).not.toContain("Not ");
     // Beneath what they wrote, who by their first name, and when.
-    expect(document.body.textContent).toContain("Arjun · ");
+    expect(plain(document.body)).toContain("Arjun · ");
   });
 
   // The list named a technician, the chat's head and the column beside it the client sharing their number, with a line
@@ -331,7 +341,7 @@ describe("the Messages page", () => {
     });
     const chat = document.body.querySelector(`section[aria-label="${copy.thread.title("Imran Qureshi")}"]`);
     expect(chat?.querySelector("h3")?.textContent).toBe("Imran Qureshi");
-    expect(chat?.textContent).toContain("Imran · ");
+    expect(plain(chat)).toContain("Imran · ");
     const beside = document.body.querySelector(`aside[aria-label="${copy.panel.title}"]`);
     expect(beside?.querySelector('a[href="/technicians/88000000-0000-4000-8000-000000000001"]')?.textContent).toBe(
       copy.thread.technicianPage,
@@ -607,6 +617,9 @@ describe("the Messages page", () => {
     expect(team.textContent).toContain(copy.team.period(...plainRange(LEAVE.from, LEAVE.to)));
     expect(team.textContent).toContain(copy.team.offShift + copy.team.coveredBy("ravi@maneman.test"));
     expect(team.textContent).toContain(copy.team.you.on("9 am"));
+    // How many of each member's devices ring for a message waiting on us.
+    const last = [...team.querySelectorAll("tbody tr")].map((row) => row.lastElementChild?.textContent);
+    expect(last).toEqual([copy.team.alerts.devices(2), copy.team.alerts.off]);
   });
 
   /** A member's record, opened from their row beside the table. */

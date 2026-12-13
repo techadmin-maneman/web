@@ -10,7 +10,9 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { FOLDS, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems, SideNav } from "@maneman/ui/SideNav";
 import { useState } from "react";
 import { shell } from "../content.ts";
+import type { MessageAlerts } from "../api.ts";
 import { useMayCall } from "../lib/access.ts";
+import { useMessageAlerts } from "../lib/message-alerts.tsx";
 import { useTaskBoard } from "../lib/waiting.ts";
 import {
   firstSetting,
@@ -84,14 +86,25 @@ function useFolded(): [boolean, () => void] {
 /** An entry's name read out with what waits in it: "Tasks, 8 waiting, some overdue". */
 export function waitingLabel(name: string, waiting: Waiting): string {
   if (waiting.of === "low_places") return shell.lowPlaces(name, waiting.count);
+  if (waiting.of === "chats") return shell.chatsWaiting(name, waiting.count, waiting.overdue);
   return shell.waiting(name, waiting.count, waiting.overdue);
+}
+
+/** The counts with Messages' own: every chat waiting on us, not the overdue ones alone, which are tasks. */
+function withChats(waiting: ReadonlyMap<SectionPath, Waiting>, chats: MessageAlerts | null) {
+  const counts = new Map(waiting);
+  counts.delete("/messages");
+  if (chats !== null && chats.waiting > 0)
+    counts.set("/messages", { count: chats.waiting, overdue: chats.urgent, of: "chats" });
+  return counts;
 }
 
 /** The entries, with what waits in each, as the person may open them; read again each minute a page is open. */
 export function useNavLines(route: Route): NavLine[] {
   const mayCall = useMayCall();
   const board = useTaskBoard(mayCall !== null && mayOpen(mayCall, "tasks"));
-  const waiting = board === null ? NOTHING_WAITING : waitingIn(board, new Date(apiNow()));
+  const chats = useMessageAlerts().inCity;
+  const waiting = withChats(board === null ? NOTHING_WAITING : waitingIn(board, new Date(apiNow())), chats);
   const page = route.page === "settings" || route.page === "more" ? null : route.page;
   return navLines(mayCall, page, waiting);
 }

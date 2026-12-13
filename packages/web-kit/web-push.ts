@@ -1,14 +1,14 @@
 // A phone's notifications for an app's alerts (docs/decisions/0250-guides-and-alerts.md; 0255-client-alerts-and-
 // push.md): asked for when the person taps Turn on, then the browser's push subscription, made with the API's key and
 // given to the API by the app's own route. Made again each time the app opens with notifications allowed, so an
-// address the browser renewed reaches the API. A push carries nothing; the app's service worker reads the alert from
-// the API and shows it.
+// address the browser renewed reaches the API. The apps' pushes carry nothing: the service worker
+// reads the alert from the API and shows it.
 
 /** Whether the phone shows the alerts; "failed" is allowed but not subscribed, which Turn on tries again. */
 export type OnThisPhone = "unsupported" | "off" | "on" | "blocked" | "failed";
 
-/** Gives the subscription's address to the API, as the app's own route takes it. */
-export type GiveSubscription = (endpoint: string) => Promise<{ readonly ok: boolean }>;
+/** Gives the subscription's address to the API, with whatever else of it the app's own route takes. */
+export type GiveSubscription = (endpoint: string, subscription: PushSubscription) => Promise<{ readonly ok: boolean }>;
 
 /** Whether this phone can show the alerts, and whether it has been allowed to. */
 export function notificationsHere(): OnThisPhone {
@@ -40,7 +40,7 @@ export async function keepSubscription(key: string, give: GiveSubscription): Pro
     subscription = null;
   }
   subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-  return (await give(subscription.endpoint)).ok;
+  return (await give(subscription.endpoint, subscription)).ok;
 }
 
 /** Asks the phone to show alerts, from the person's tap, and subscribes once allowed. */

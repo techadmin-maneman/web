@@ -29,6 +29,10 @@ const OUR_KEYS = "Our own keys to the record, which say nothing about the client
 
 /** How a chat stands for the team, and how the WhatsApp menu stands with its person. */
 const CHAT_STANDING = ["state", "opened_at", "last_inbound_at", "closed_by", "updated_at"];
+/** When Care's phones rang for a chat, and for which of its messages. */
+const CHAT_RINGS = ["rang_at", "rang_for", "everyone_rang_at"];
+/** How one of our messages was sent. */
+const MESSAGE_SENDING = ["queued_at", "due_at", "sending_at", "provider_message_id", "attempts", "last_error"];
 const CHAT_MENU = ["language", "asked_for_person_at", "menu_sent", "menu_sent_at"];
 
 const HAIR_PROFILE_FIELDS = [
@@ -251,9 +255,10 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "archived_messages",
       "archived_through",
       ...CHAT_MENU,
+      ...CHAT_RINGS,
     ],
     whyLeftOut:
-      "Our keys and their own number; how the thread stands for the team and who closed it; where a quiet thread's messages are kept; how the WhatsApp menu stands with them. What was said is in their chats, the archived messages with the rest.",
+      "Our keys and their own number; how the thread stands for the team, when their phones rang for it and who closed it; where a quiet thread's messages are kept; how the WhatsApp menu stands with them. What was said is in their chats, the archived messages with the rest.",
     erasure: {
       blanks: ["mobile_e164", "language", "menu_sent", "asked_for_person_at"],
       why: "The words of every message go, with the buttons pressed and the language chosen, and the thread's number becomes nobody's; that a thread was kept stays.",
@@ -458,21 +463,12 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     },
   },
   outbound_messages: {
-    leftOut: [
-      "id",
-      "person_id",
-      "subject_kind",
-      "subject_id",
-      "queued_at",
-      "due_at",
-      "sending_at",
-      "provider_message_id",
-      "attempts",
-      "last_error",
-    ],
-    whyLeftOut: "Our and WhatsApp's keys, and how each message was sent.",
+    leftOut: ["id", "person_id", "subject_kind", "subject_id", ...MESSAGE_SENDING, "buttons"],
+    whyLeftOut:
+      "Our and WhatsApp's keys, how each message was sent, and the words on its buttons, the same for everyone.",
     erasure: {
-      why: "Kept, as the record of what was sent: its kind and dates, never its words. Any not yet sent is cancelled.",
+      blanks: ["text", "buttons"],
+      why: "The words go, and those of a message that names them to whoever invited them; that each was sent stays, its kind and dates. Any not yet sent is cancelled.",
     },
   },
   payments: {

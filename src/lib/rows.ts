@@ -186,6 +186,7 @@ export interface Rows {
     readonly delivered_at: string | null;
     readonly read_at: string | null;
     readonly menu: string | null;
+    readonly buttons: string | null;
   };
   readonly checkins: {
     readonly id: string;
@@ -401,6 +402,9 @@ export interface Rows {
     readonly asked_for_person_at: string | null;
     readonly menu_sent: string | null;
     readonly menu_sent_at: string | null;
+    readonly rang_at: string | null;
+    readonly rang_for: string | null;
+    readonly everyone_rang_at: string | null;
   };
   readonly conversions: {
     readonly event_id: string;
@@ -1093,6 +1097,8 @@ export interface Rows {
     readonly delivered_at: string | null;
     readonly read_at: string | null;
     readonly due_at: string | null;
+    readonly text: string | null;
+    readonly buttons: string | null;
   };
   readonly packages: {
     readonly code: string;
@@ -1753,6 +1759,8 @@ export interface Rows {
     readonly endpoint: string;
     readonly email: string;
     readonly subscribed_at: string;
+    readonly p256dh: string | null;
+    readonly auth: string | null;
   };
   readonly staff_roles: {
     readonly id: number;
