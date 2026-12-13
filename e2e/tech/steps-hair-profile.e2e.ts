@@ -132,6 +132,37 @@ test.describe("the client’s hair profile", () => {
     await expect(skinOf(page)).toHaveValue("");
   });
 
+  test("opens what an earlier build's third page kept on the first page, as it was typed", async ({ page }) => {
+    await atTheProfile(page);
+    await stageOf(page, "IV").click();
+    await skinOf(page).fill("Dry at the crown");
+    await expect.poll(() => deviceRecordOnPhone(page, "profile_draft")).toContain("Dry at the crown");
+    await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve) => {
+        const request = indexedDB.open("mm-tech");
+        request.onsuccess = () => {
+          resolve(request.result);
+        };
+      });
+      await new Promise<void>((resolve) => {
+        const write = db.transaction("device", "readwrite");
+        const kept = write.objectStore("device").get("profile_draft") as IDBRequest<object>;
+        kept.onsuccess = () => {
+          write.objectStore("device").put({ ...kept.result, page: "history" });
+        };
+        write.oncomplete = () => {
+          resolve();
+        };
+      });
+      db.close();
+    });
+    await page.reload();
+    await headed(page, 1, techCopy.steps.titles.profile);
+    await expect(stageOf(page, "IV")).toBeChecked();
+    await expect(skinOf(page)).toHaveValue("Dry at the crown");
+    await toTheMatch(page);
+  });
+
   test("keeps Next dim until the Norwood stage is chosen", async ({ page }) => {
     await atTheProfile(page);
     await expect(page.getByText(techCopy.profile.chooseStage, { exact: true })).toBeVisible();
