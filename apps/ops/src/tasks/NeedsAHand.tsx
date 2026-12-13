@@ -18,6 +18,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { needsAHand as copy } from "../content.ts";
 import { alertNeed, markDoneNeed, useAccess, type Access } from "../lib/access.ts";
 import { alertTitle } from "../lib/alert-title.ts";
+import { useLatest } from "../lib/useLatest.ts";
 import { PanelFailed } from "@maneman/ui/States";
 import shared from "./tasks.module.css";
 import styles from "./needs-ahand.module.css";
@@ -97,23 +98,24 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
 
 function AlertList({ access, onCount }: { access: Access; onCount: (count: number) => void }) {
   const [loaded, retry] = useLoad(tasksApi.alerts);
-  const [closed, setClosed] = useState<readonly string[]>([]);
+  const [waiting, setWaiting] = useLatest(loaded);
   const heading = useRef<HTMLHeadingElement>(null);
-  const open = loaded.state === "loaded" ? Math.max(0, loaded.value.count - closed.length) : 0;
+  const count = waiting?.count ?? 0;
   useEffect(() => {
-    onCount(open);
-  }, [open, onCount]);
+    onCount(count);
+  }, [count, onCount]);
 
   // The task list below says it is loading; one spinner is enough.
-  if (loaded.state === "loading") return null;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (waiting === null || count === 0) return null;
 
-  const alerts = loaded.value.alerts.filter((alert) => !closed.includes(alert.id));
-  const count = loaded.value.count - closed.length;
-  if (count <= 0) return null;
-
+  const { alerts } = waiting;
   const onClosed = (id: string) => {
-    setClosed((was) => [...was, id]);
+    setWaiting((now) => {
+      const left = now.alerts.filter((alert) => alert.id !== id);
+      // One the alerts were read without since is counted no more already.
+      return { ...now, alerts: left, count: now.count - (now.alerts.length - left.length) };
+    });
     // The row is gone, so the keyboard goes to the list's heading rather than to the top of the page.
     heading.current?.focus();
   };

@@ -1,6 +1,16 @@
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, empty, fails, json, TASKS, TASKS_READ_ON, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
+import {
+  answer,
+  changedBy,
+  empty,
+  fails,
+  json,
+  TASKS,
+  TASKS_READ_ON,
+  type OpsReply,
+  LISTED_WHOLE,
+} from "./fixtures.ts";
 import { CLOSABLE, detail, NO_ALERTS, open, list, row, rows } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { ALERT_WORDS } from "../../src/config/alert-words.ts";
@@ -339,11 +349,14 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
     ],
   };
   const sentAgain: string[] = [];
-  await open(page, TASKS, alerts);
-  await answer(page, {
+  // Told of once more by the time the alerts are read again.
+  const left = alerts.alerts.slice(1).map((alert) => ({ ...alert, count: 4 }));
+  const waiting = changedBy(alerts, { count: 1, alerts: left }, empty());
+  await open(page, TASKS, alerts, {
+    "GET /api/alerts": waiting.read,
     "POST /api/alerts/{id}/send-again": (route) => {
       sentAgain.push(new URL(route.request().url()).pathname);
-      return empty()(route);
+      return waiting.write(route);
     },
   });
 
@@ -370,6 +383,8 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
 
   await needsAHand.getByRole("button", { name: "Send again · WhatsApp message failed" }).click();
   await expect(needsAHand.getByRole("listitem")).toHaveCount(1);
+  // The read after it has one fewer too, so the one sent is not taken off twice: the other still waits, and counts.
+  await expect(needsAHand.getByRole("listitem")).toContainText("4 times since Tue 21 Sep");
   await expect(page.getByText(opsCopy.tasks.openWithAlerts(listed, overdue, 1), { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: opsCopy.needsAHand.title })).toBeFocused();
   expect(sentAgain).toEqual(["/api/alerts/97000000-0000-4000-8000-000000000001/send-again"]);
