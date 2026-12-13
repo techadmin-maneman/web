@@ -81,6 +81,15 @@ describe("when ops switch a technician off", () => {
     expect(await deviceId()).not.toBe(phone);
   });
 
+  it("keeps it for who was signed in, on a phone with no room to keep who they are", async () => {
+    await aDaysWork(null);
+
+    expect(await leaveSignedOut("technician_inactive", { who: IMRAN, now: SWITCHED_OFF_AT })).toBe(true);
+
+    expect(await unsent()).toEqual({ steps: 1, photographs: 1 });
+    expect(await deviceRecord("set_aside")).toMatchObject({ technician_id: IMRAN });
+  });
+
   it("wipes the phone whole when it cannot tell whose the work is", async () => {
     await aDaysWork(null);
 

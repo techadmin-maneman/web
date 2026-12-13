@@ -12,10 +12,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { focusWas } from "./hold-open.ts";
-import { useModal } from "./useModal.ts";
-
-/** The dialog on top: each is drawn in the page after the one it was opened over. */
-const topmost = () => [...document.querySelectorAll("dialog[open]")].at(-1);
+import { topmost, useModal } from "./useModal.ts";
 
 /** How many frames a box still held is waited for: its form draws the answer a moment after the write is answered. */
 const FRAMES = 10;

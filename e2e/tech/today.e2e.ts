@@ -88,10 +88,10 @@ test("a job closed out on another phone is done with on Today, and the next is t
   await expect(page.getByRole("button", { name: techCopy.job.viewSummary })).toBeVisible();
 });
 
-/** The lines of the page whose last word is drawn alone, below the rest. */
-const endingOnOneWord = (page: Page) =>
+/** The lines of the page whose last word is drawn alone, below the rest, or with one that starts on a dot. */
+const wrappedBadly = (page: Page) =>
   page.getByRole("main").evaluate((main) => {
-    const alone: string[] = [];
+    const bad: string[] = [];
     const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     const top = (text: Node, at: number) => {
@@ -103,9 +103,11 @@ const endingOnOneWord = (page: Page) =>
       const text = texts.currentNode;
       const words = (text.textContent ?? "").trimEnd();
       const last = words.search(/\S+$/);
-      if (last > 1 && top(text, last) - top(text, last - 2) > 4) alone.push(words);
+      const dots = [...words.matchAll(/·/g)].map((dot) => dot.index);
+      if (last > 1 && top(text, last) - top(text, last - 2) > 4) bad.push(words);
+      else if (dots.some((at) => at > 1 && top(text, at) - top(text, at - 2) > 4)) bad.push(words);
     }
-    return alone;
+    return bad;
   });
 
 test("says when a job under way runs into the next", async ({ page }) => {
@@ -118,7 +120,24 @@ test("says when a job under way runs into the next", async ({ page }) => {
   await expect(nextJob(page)).toContainText(techCopy.today.runsOver("11 am", "11:30 am"));
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: 844 });
-    expect(await endingOnOneWord(page), `at ${String(width)} px`).toEqual([]);
+    expect(await wrappedBadly(page), `at ${String(width)} px`).toEqual([]);
+  }
+});
+
+test("starts no line on a dot, however narrow the phone", async ({ page }) => {
+  await fakeTech(page);
+  const today = todayInIndia();
+  const prepaid = jobsToday(today).map((job) => ({ ...job, badge: "prepaid" as const }));
+  // Registered after the fake, so it answers first.
+  await page.route(
+    (url) => url.pathname === "/api/tech/jobs" && url.searchParams.get("date") === today,
+    (route) => route.fulfill({ json: { date: today, jobs: prepaid, settled: true, sent_back: [] } }),
+  );
+  await page.goto("/");
+  await expect(laterRows(page).first()).toContainText(`DLF Phase 4 · ${techCopy.badgesLower.prepaid}`);
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await wrappedBadly(page), `at ${String(width)} px`).toEqual([]);
   }
 });
 

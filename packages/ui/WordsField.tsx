@@ -10,6 +10,8 @@ export function WordsField(props: {
   max: number;
   /** They may leave it empty. */
   optional?: boolean;
+  /** While what was written is on its way. */
+  disabled?: boolean;
   className?: string | undefined;
   onText: (text: string) => void;
 }) {
@@ -21,6 +23,7 @@ export function WordsField(props: {
           rows={4}
           maxLength={props.max}
           required={props.optional !== true}
+          disabled={props.disabled}
           value={props.text}
           onChange={(event) => {
             props.onText(event.target.value);
