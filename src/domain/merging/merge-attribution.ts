@@ -4,7 +4,7 @@
 // are worked out by withAttribution (../attribution/attribution.ts), which the merge's batch runs in.
 
 import { audienceLeaveStatement } from "../attribution/audiences.ts";
-import type { Pair } from "./merge-records.ts";
+import type { Pair } from "../clients/merged-people.ts";
 
 /** What the kept record has, else the other's: the answer to "how did you hear of us", and why they were lost. */
 const TOGETHER = [

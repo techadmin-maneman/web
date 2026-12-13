@@ -1,7 +1,7 @@
 // The invites of two records merged (docs/decisions/0048-referrals.md, 0397-merging-two-clients.md): those shared from
 // either, and the one the client came by.
 
-import type { Pair } from "./merge-records.ts";
+import type { Pair } from "../clients/merged-people.ts";
 
 /** An invite not yet settled, which makes way for one that is. */
 const UNSETTLED = "grant_state IN ('pending', 'held', 'expired')";
@@ -14,7 +14,7 @@ const invited = (person: 1 | 2, where = "1 = 1"): string =>
   ).join(" OR ")})`;
 
 /**
- * Who invited them, kept once a client (docs/decisions/0048-referrals.md): the invite that has been settled, else the
+ * Who invited them, kept once a client: the invite that has been settled, else the
  * kept record's own. One the two records gave each other is nobody's. An invite shared from the record let go is the
  * kept client's from now on, under their own code (inviteOf, ../referrals/referrals.ts).
  */

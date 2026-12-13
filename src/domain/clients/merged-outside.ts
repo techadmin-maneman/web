@@ -4,8 +4,8 @@
 // to it, which Books keeps, until the client is erased (../books/books-erasure.ts). The kept ones are written again with
 // the client as they now are.
 
-import { oweContactUpdate } from "../clients/contact-updates.ts";
-import type { Pair } from "./merge-records.ts";
+import { oweContactUpdate } from "./contact-updates.ts";
+import type { Pair } from "./merged-people.ts";
 
 interface OutsideIds {
   readonly lead: string | null;

@@ -4,8 +4,9 @@
 
 import { failureReason, type Logger } from "../../log.ts";
 import { refreshAttribution } from "../attribution/attribution.ts";
+import type { Pair } from "../clients/merged-people.ts";
 import { attributionStatements } from "./merge-attribution.ts";
-import { moveStatements, upkeepStatements, type Pair } from "./merge-records.ts";
+import { moveStatements, upkeepStatements } from "./merge-records.ts";
 
 /** A request lives minutes; a day also covers a message the queue goes on trying. */
 const LATE_MS = 24 * 60 * 60_000;

@@ -8,8 +8,9 @@ import { refreshAttribution, withAttribution } from "../attribution/attribution.
 import { paidToDateSql } from "../clients/client-list.ts";
 import { auditStatement, opsEntry, type Written } from "../platform/audit.ts";
 import { attributionStatements } from "./merge-attribution.ts";
-import { outsideStatements } from "./merge-outside.ts";
-import { mergeStatements, type Pair } from "./merge-records.ts";
+import { outsideStatements } from "../clients/merged-outside.ts";
+import type { Pair } from "../clients/merged-people.ts";
+import { mergeStatements } from "./merge-records.ts";
 
 /** What a merge puts together, as one record has it or as the client will. */
 interface Figures {
