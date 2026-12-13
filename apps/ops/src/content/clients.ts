@@ -650,8 +650,9 @@ export const clients = {
     copyColumn: "Copy",
     none: "No payment links yet.",
     unsent: "Not sent",
-    /** "Natural hair patch, visit of 25 Sep 2027". */
-    what: (product: string, day: string | null) => keptWhole(day === null ? product : `${product}, visit of ${day}`),
+    /** "Natural hair patch, visit of 25 Sep 2027", the visit on one line. */
+    what: (product: string, day: string | null) =>
+      keptWhole(day === null ? product : `${product}, visit\u00a0of\u00a0${day}`),
     states: {
       making: "Creating…",
       open: "Unpaid",

@@ -17,7 +17,7 @@ import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { useLoad } from "@maneman/ui/useLoad";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
-import { areaWhole, dotted } from "@maneman/web-kit/kept-whole";
+import { areaWhole, dotsKept } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { useState } from "react";
 import { type Partner, type Partners as PartnerList } from "../api.ts";
@@ -39,28 +39,31 @@ const SITE = new URL(BOOKING_URL[import.meta.env.MM_ENV]);
 const heads = copy.columns;
 
 /** As the table narrows: the commission beneath the partner, and what opened its link beneath the link; then the link
- * less our own site's name, and those fitted beneath those booked. */
+ * less our own site's name, those fitted beneath those booked, and Paused on a line of its own. */
 const COMMISSION = "early";
 const OPENS = "early";
 const HOST = "first";
 const FITTED = "first";
+const PAUSED = "first";
 
 function PartnerRow({ partner, onOpen }: { partner: Partner; onOpen: () => void }) {
-  const paused = partner.paused_at === null ? null : copy.paused;
+  const paused = partner.paused_at !== null;
   return (
     <tr>
       <th scope="row" className={styles.name}>
         <TextButton compact aria-label={copy.open(partner.name)} onClick={onOpen}>
           {areaWhole(partner.name)}
         </TextButton>
-        {paused !== null && (
+        {paused && (
           <span className={givesWay(COMMISSION)}>
-            <CellDetail>{paused}</CellDetail>
+            <CellDetail>{copy.paused}</CellDetail>
           </span>
         )}
         <CellDetail once={COMMISSION} name={heads.commission}>
-          {dotted(rupees(partner.commission), paused)}
+          {rupees(partner.commission)}
+          {paused && <span className={givesWay(PAUSED)}>{dotsKept(` · ${copy.paused}`)}</span>}
         </CellDetail>
+        {paused && <CellDetail once={PAUSED}>{copy.paused}</CellDetail>}
       </th>
       <td>
         <TextLink href={`${SITE.origin}/r/${partner.code}`} newTab>

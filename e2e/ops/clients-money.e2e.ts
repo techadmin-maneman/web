@@ -311,6 +311,8 @@ test("lists the payment links sent, and copies an open one’s address to send a
   const open = links.getByRole("row").nth(1);
   await expect(open).toContainText("21 Sep 2027");
   await expect(open).toContainText("Service visit, visit of 2 Oct 2027");
+  // "24 Dec" stood alone on a line of its own, "visit of" at the end of the one above.
+  expect(await open.textContent()).toContain("Service visit, visit\u00a0of\u00a02\u00a0Oct");
   await expect(open).toContainText("Rs. 2,360");
   // Its state a badge, as a payment's is, and its reference in a column of its own.
   await expect(open.getByText(opsCopy.clients.links.states.open, { exact: true })).toBeVisible();

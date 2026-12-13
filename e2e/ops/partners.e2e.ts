@@ -85,10 +85,13 @@ test("keeps the partners to the page, every row as tall, and says which is pause
   const table = page.getByRole("table");
   const paused = table.getByRole("row").filter({ hasText: "Truefitt" });
   await expect(paused.getByText(copy.paused, { exact: true }).filter({ visible: true })).toHaveCount(1);
-  await expectRowsAlike(page, table, { to: 1024 });
+  await expectRowsAlike(page, table, { to: 1180 });
+  const commission = `${copy.columns.commission}: Rs. 1,500`;
+  const head = paused.getByRole("rowheader");
+  await expect(head).toContainText(`${commission} · ${copy.paused}`, { useInnerText: true });
+  // On a small laptop the two no longer fit a line, so each has its own.
   await expectTableFits(page, table, { to: 1024 });
-  const words = `${copy.columns.commission}: Rs. 1,500 · ${copy.paused}`;
-  await expect(paused.getByText(words).filter({ visible: true })).toHaveCount(1);
+  await expect(head).toContainText(`${commission} ${copy.paused}`, { useInnerText: true });
   await expect(table.locator("tfoot")).toContainText("Rs. 24,500");
   // Thousands are marked in a row as in the total.
   await expect(paused.getByText("1,284").filter({ visible: true })).toHaveCount(1);
