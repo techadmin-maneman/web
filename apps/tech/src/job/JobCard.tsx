@@ -38,7 +38,7 @@ function fitLines(fit: HairProfile["fit"]): (Line | null)[] {
   return [
     fit.base_width_in === null || fit.base_length_in === null
       ? null
-      : { key: rows.base, value: rows.size(fit.base_width_in, fit.base_length_in) },
+      : { key: rows.base, value: rows.size(fit.base_length_in, fit.base_width_in) },
     fit.colour === null
       ? null
       : { key: rows.colour, value: rows.shade(profileCopy.colours[fit.colour], fit.grey_percent) },

@@ -24,7 +24,7 @@ import { sayKnown, theirs } from "../lang/index.ts";
 
 type Coming = Kit["coming"][number];
 
-/** A hair system's name split where its details begin: "Mane Man Essential", "8 × 10 in · #1B · 20% grey". */
+/** A hair system's name split where its details begin: "Mane Man Essential", "10 × 8 in · #1B · 20% grey". */
 function nameParts(name: string): readonly [string, string | null] {
   const at = name.indexOf(" · ");
   return at === -1 ? [name, null] : [name.slice(0, at), name.slice(at + " · ".length)];

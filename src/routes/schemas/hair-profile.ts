@@ -12,6 +12,7 @@ import {
   DENSITIES,
   GREY_PERCENT,
   MEASUREMENTS,
+  NO_GREY,
   NORWOOD_STAGES,
   REMEDIES,
   RETIRED_CENTIMETRES,
@@ -78,11 +79,15 @@ export const FitSpecWriteSchema = FitSpecSchema.extend({
   temple_to_temple_cm: retired,
 } satisfies Record<(typeof RETIRED_FIELDS)[number] | (typeof RETIRED_CENTIMETRES)[number], typeof retired>)
   .strict()
-  .openapi("HairFitSpecWrite", { description: "Every field is sent, null where it was not taken." });
+  .openapi("HairFitSpecWrite", {
+    description: "Every field is sent, null where it was not taken; a null grey is kept as 0.",
+  });
 
-/** The fit spec a write sent. */
-export const fitSent = (sent: z.infer<typeof FitSpecWriteSchema>): z.infer<typeof FitSpecSchema> =>
-  FitSpecSchema.strip().parse(sent);
+/** The fit spec a write sent, a grey left blank kept as none, 0. */
+export function fitSent(sent: z.infer<typeof FitSpecWriteSchema>): z.infer<typeof FitSpecSchema> {
+  const fit = FitSpecSchema.strip().parse(sent);
+  return { ...fit, grey_percent: fit.grey_percent ?? NO_GREY };
+}
 
 export const HistorySchema = z
   .object({

@@ -26,6 +26,7 @@ import {
   DENSITIES,
   FIRST_TRANSPLANT_YEAR,
   fitFilledIn,
+  greyBox,
   fitFormOf,
   fitOf,
   GREY_PERCENT,
@@ -54,7 +55,7 @@ type Page = "measure" | "match" | "history";
 
 type Draft = DraftOf<"profile_draft">;
 
-const BASE: readonly Measurement[] = ["base_width_in", "base_length_in"];
+const BASE: readonly Measurement[] = ["base_length_in", "base_width_in"];
 
 /** The name of the first of these figures typed outside its range; null if none is. */
 function outOfRange(form: FitForm, keys: readonly (Measurement | "grey_percent")[]): string | null {
@@ -195,6 +196,9 @@ function MatchFields({
 }) {
   const typed = typedFigures(form.figures);
   const { choose, chosen } = choosing(form, onChange);
+  const onGrey = (text: string) => {
+    onChange({ ...form, figures: { ...form.figures, grey_percent: text } });
+  };
   return (
     <>
       <PageHead title={copy.matchHead} />
@@ -210,9 +214,8 @@ function MatchFields({
           value={form.figures.grey_percent}
           invalid={typed.grey_percent === "invalid"}
           hint={copy.greyRange(GREY_PERCENT.min, GREY_PERCENT.max)}
-          onChange={(text) => {
-            onChange({ ...form, figures: { ...form.figures, grey_percent: text } });
-          }}
+          own={greyBox(form.figures.grey_percent, onGrey)}
+          onChange={onGrey}
         />
       </div>
       <Chips

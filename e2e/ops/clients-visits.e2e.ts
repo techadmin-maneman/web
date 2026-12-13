@@ -167,6 +167,30 @@ test.describe("the client’s hair profile", () => {
     await expect(section(page).getByRole("alert").locator("..")).toBeFocused();
   });
 
+  test("opens a first grey at 0, takes what is typed in its place, and 0 again where it is left blank", async ({
+    page,
+  }) => {
+    await openClient(page, `/clients/${CLIENT.id}/pieces`, { [CORRECT_HAIR_PROFILE]: json(HAIR_PROFILE) });
+    await change(page, words.rows.grey_percent).click();
+    const grey = page.getByRole("textbox", { name: words.rows.grey_percent });
+    await expect(grey).toBeFocused();
+    await expect(grey).toHaveValue("0");
+    await page.keyboard.type("20");
+    await expect(grey).toHaveValue("20");
+    // Its first digit alone changed, as a recorded grey is corrected.
+    await grey.press("Home");
+    await grey.press("Delete");
+    await page.keyboard.type("3");
+    await expect(grey).toHaveValue("30");
+    await grey.fill("");
+    await expect(grey).toHaveValue("0");
+    const sent = page.waitForRequest(
+      (request) => request.method() === "POST" && request.url().endsWith("/hair-profile"),
+    );
+    await page.getByRole("button", { name: words.save }).click();
+    expect((await sent).postDataJSON()).toMatchObject({ fit: { grey_percent: 0 } });
+  });
+
   test("sends nothing while a figure is no number at all, and marks it", async ({ page }) => {
     let sent = 0;
     page.on("request", (request) => {
@@ -407,7 +431,7 @@ test.describe("the client’s match to stock", () => {
       kind: "stocked" as const,
       missing: [],
       code: "hs_essential_8x10_1b_g20_d100",
-      name: "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density",
+      name: "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 100% density",
       city: "Gurgaon",
       held: [
         { place_id: "imran", name: "Imran Qureshi", kind: "kit", city: "Gurgaon", pieces: 1, reserved: 0 },
@@ -487,7 +511,7 @@ test.describe("the client’s custom orders", () => {
       note: null,
     });
     const row = section.getByRole("row").filter({ hasText: "CU-0001" });
-    await expect(row).toContainText("7.5×9 in, 1B, 30% grey, 120% density");
+    await expect(row).toContainText("9×7.5 in, 1B, 30% grey, 120% density");
     await expect(row).toContainText(customCopy.statuses.awaiting_payment);
     await expect(row.getByRole("link", { name: customCopy.link })).toHaveAttribute("href", "https://rzp.io/i/abc");
     expect(await axeViolations(page)).toEqual([]);

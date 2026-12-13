@@ -12580,7 +12580,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "attachment"
   ],
   "additionalProperties": false,
-  "description": "Every field is sent, null where it was not taken."
+  "description": "Every field is sent, null where it was not taken; a null grey is kept as 0."
 }
 ```
 

@@ -86,8 +86,8 @@ export const packagesCopy = {
     columns: { spec: "Hair patch", price: "Price", cost: "Cost", status: "Status" },
     add: "Add a hair patch",
     addTitle: "Add a hair patch",
-    width: "Base width, in",
     length: "Base length, in",
+    width: "Base width, in",
     colour: "Colour",
     grey: "Grey, %",
     density: "Density, %",
@@ -106,11 +106,11 @@ export const packagesCopy = {
       readonly grey_percent: number;
       readonly density_percent: number;
     }) =>
-      `${String(spec.base_width_in)} × ${String(spec.base_length_in)} in · #${spec.colour} · ` +
+      `${String(spec.base_length_in)} × ${String(spec.base_width_in)} in · #${spec.colour} · ` +
       `${String(spec.grey_percent)}% grey · ${String(spec.density_percent)}% density`,
-    /** Its row's name, "8 × 10 in · #1B", with its blend beneath. */
+    /** Its row's name, length by width, "10 × 8 in · #1B", with its blend beneath. */
     size: (spec: { readonly base_width_in: number; readonly base_length_in: number; readonly colour: string }) =>
-      keptWhole(`${String(spec.base_width_in)} × ${String(spec.base_length_in)} in · #${spec.colour}`),
+      keptWhole(`${String(spec.base_length_in)} × ${String(spec.base_width_in)} in · #${spec.colour}`),
     blend: (spec: { readonly grey_percent: number; readonly density_percent: number }) =>
       keptWhole(`${String(spec.grey_percent)}% grey · ${String(spec.density_percent)}% density`),
     offered: "On sale",

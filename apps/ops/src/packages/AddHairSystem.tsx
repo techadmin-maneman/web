@@ -7,7 +7,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { classes } from "@maneman/ui/classes";
 import { Field, NumberInput, Select } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
-import { DENSITIES } from "@maneman/web-kit/hair-profile";
+import { DENSITIES, greyBox } from "@maneman/web-kit/hair-profile";
 import { paiseFromRupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -50,6 +50,8 @@ function Figure(props: {
   readonly onChange: (value: string) => void;
   /** Rupees take an amount's box; inches and percentages a figure's. */
   readonly amount?: boolean;
+  /** What the box reads and how it is typed in, where it has a way of its own: the grey's. */
+  readonly own?: ReturnType<typeof greyBox>;
 }) {
   return (
     <Field label={props.label} className={form.field} box={props.box}>
@@ -64,6 +66,7 @@ function Figure(props: {
           onChange={(event) => {
             props.onChange(event.target.value);
           }}
+          {...props.own}
         />
       )}
     </Field>
@@ -110,15 +113,21 @@ function HairSystemBoxes({
 }) {
   return (
     <div className={classes(form.fields, styles.pairs)}>
-      <Figure label={copy.width} box="base_width_in" value={draft.width} onChange={edit("width")} />
       <Figure label={copy.length} box="base_length_in" value={draft.length} onChange={edit("length")} />
+      <Figure label={copy.width} box="base_width_in" value={draft.width} onChange={edit("width")} />
       <Choice
         label={copy.colour}
         value={draft.colour}
         options={COLOURS.map((each) => [each, `#${each}`] as const)}
         onChange={edit("colour")}
       />
-      <Figure label={copy.grey} box="grey_percent" value={draft.grey} onChange={edit("grey")} />
+      <Figure
+        label={copy.grey}
+        box="grey_percent"
+        value={draft.grey}
+        own={greyBox(draft.grey, edit("grey"))}
+        onChange={edit("grey")}
+      />
       <Choice
         label={copy.density}
         value={draft.density}
@@ -179,7 +188,7 @@ export function AddHairSystem(props: {
       title={copy.addTitle}
       words={{ add: copy.create }}
       errors={ERRORS}
-      boxes={["base_width_in", "base_length_in", "grey_percent", "price", "unit_cost"]}
+      boxes={["base_length_in", "base_width_in", "grey_percent", "price", "unit_cost"]}
       send={() => addHairSystem(draft, props)}
       onAdded={(added) => props.onAdded(added.unpriced)}
       onCancel={props.onCancel}

@@ -28,7 +28,7 @@ export const stockViews = {
     /** A kit short for its technician's visits already allotted: "Send 1 bottle to Sandeep". */
     send: (amount: string, name: string) => keptWhole(`Send ${amount} to ${name}`),
     atRisk: "Fits at risk",
-    /** "Thu 24 Sep, Gurgaon: Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density not in the city" */
+    /** "Thu 24 Sep, Gurgaon: Mane Man Essential · 10 × 8 in · #1B · 20% grey · 100% density not in the city" */
     fit: (date: string, city: string, what: string) => keptWhole(`${date}, ${city}: ${what}`),
   },
   expiring: {

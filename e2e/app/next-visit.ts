@@ -106,8 +106,8 @@ export async function seedNextVisit(): Promise<void> {
     `INSERT OR IGNORE INTO packages (code, service_every_days, replace_after_months, updated_by, updated_at) VALUES
        ${sqlRow("essential", 30, 6, "e2e", now)};`,
     `INSERT OR IGNORE INTO consumables (code, name, unit, unit_cost, created_at, updated_at) VALUES
-       ${sqlRow(hairSystem, "Mane Man Essential · 8 × 10 in, #1B", "piece", 800_000, now, now)},
-       ${sqlRow(standardHairSystem, "First fit · 8 × 10 in, #1B", "piece", 800_000, now, now)};`,
+       ${sqlRow(hairSystem, "Mane Man Essential · 10 × 8 in, #1B", "piece", 800_000, now, now)},
+       ${sqlRow(standardHairSystem, "First fit · 10 × 8 in, #1B", "piece", 800_000, now, now)};`,
     `INSERT OR IGNORE INTO hair_systems
        (code, product, base_width_in, base_length_in, colour, grey_percent, density_percent) VALUES
        ${sqlRow(hairSystem, "essential", 8, 10, "1B", 0, 100)},
