@@ -2260,7 +2260,7 @@ export interface paths {
                         "application/json": components["schemas"]["HandClosed"];
                     };
                 };
-                /** @description invalid_request: no reason, times that do not fit the visit's day or end after now, or no choice, or one not offered, where the close asks what was fitted */
+                /** @description invalid_request: no reason, times that do not fit the visit's day or end after now, or no choice, or one not offered, where the close asks what was fitted, or another than the technician's phone has recorded since */
                 400: {
                     headers: {
                         [name: string]: unknown;

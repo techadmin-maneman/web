@@ -3,7 +3,7 @@
 // close, or the phone's own close landing first, leaves the first standing. A one visit closed as done is then decided
 // by the client's choice: the one at its piece step, as the phone's own close decides it, or, where the phone sent
 // none, the one ops give, without which it does not close (docs/decisions/0401-what-was-fitted-is-asked.md): a piece
-// step landing as ops close begins the close again from it. A no-show
+// step landing as ops close begins the close again from it, and is asked of ops where it says another. A no-show
 // stands on the technician's check-in, once its wait has run out, as the phone's own does, and opens the case ops rule
 // on.
 
@@ -11,6 +11,7 @@ import { unsignedByHand } from "../field/sign-offs.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { CLOSED_BY_HAND, needsSignOff } from "../../policy/sign-off.ts";
 import { fitsToday, type Decision } from "../../policy/one-visit.ts";
+import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import type { Waits } from "../../policy/no-show.ts";
@@ -108,11 +109,23 @@ export async function fitAskedOf(db: D1Database, appointmentId: string): Promise
   return { hair_patches: [{ tier: product, name: service?.name ?? product }], paid };
 }
 
-/** A one visit's decision: its piece step's, else the one ops give; "bad_choice" where it needs one and has none. */
+/** Whether two decisions come to the same: the same hair patch fitted, or to be, or none. */
+function sameDecision(one: Decision, other: Decision): boolean {
+  const [a, b] = [decisionAudited(one), decisionAudited(other)];
+  return a.decision === b.decision && a.product === b.product;
+}
+
+/**
+ * A one visit's decision: its piece step's, else the one ops give; "bad_choice" where it needs one and has none, or
+ * where the technician's phone has recorded another than ops chose, who are then asked to close it knowing so.
+ */
 async function decisionToClose(db: D1Database, close: HandClose): Promise<Decision | "bad_choice" | null> {
-  const asked = await fitAskedOf(db, close.appointmentId);
-  if (asked === null) return decisionAtVisit(db, close.appointmentId);
   const { choice } = close;
+  const asked = await fitAskedOf(db, close.appointmentId);
+  if (asked === null) {
+    const recorded = await decisionAtVisit(db, close.appointmentId);
+    return choice === null || recorded === null || sameDecision(choice, recorded) ? recorded : "bad_choice";
+  }
   if (choice === null) return "bad_choice";
   if ("declined" in choice) return choice;
   return asked.hair_patches.some((each) => each.tier === choice.product) ? choice : "bad_choice";
@@ -151,15 +164,23 @@ const pieceSince = async (db: D1Database, appointmentId: string, counted: number
     .bind(appointmentId)
     .first<number>("n")) !== counted;
 
+async function tellOfLateFit(db: D1Database, deps: LinkDeps, visitId: string): Promise<void> {
+  const recorded = await decisionAtVisit(db, visitId);
+  if (recorded === null || !fitsToday(recorded)) return;
+  await deps.alertOnce({ key: `fit_undone:${visitId}`, message: ALERT_WORDS.fit_undone({ visit: visitId }) });
+}
+
 /**
  * What a one visit closed as done then comes to: its payment link, or what was paid given back. The close stands
  * whatever becomes of it, and cannot be made again: Finance are told of a link that may not have been made, and a
- * payment to give back is on the Tasks board.
+ * payment to give back is on the Tasks board. A fit the phone recorded just as the visit closed on another word charges
+ * nothing, as one it takes back itself does, so ops are told.
  */
 async function settleOneVisit(db: D1Database, deps: LinkDeps, job: ClosingJob, now: Date): Promise<void> {
   const { said = null } = job;
   try {
     await closeOneVisit(db, deps, job, now);
+    if (said !== null && !fitsToday(said)) await tellOfLateFit(db, deps, job.id);
   } catch (error) {
     deps.log.error("one_visit_unsettled", { appointment_id: job.id, error });
     if (said !== null && fitsToday(said)) await tellLinkStopped(deps, job);

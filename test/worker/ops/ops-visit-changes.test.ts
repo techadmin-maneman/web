@@ -569,9 +569,16 @@ describe("POST /api/visits/:id/close", () => {
       ]);
     });
 
-    it("begins again from what the phone says, where its piece step lands as ops close", async () => {
+    it("writes nothing where the phone records another choice as ops close, and then closes on that", async () => {
       const raced = { DB: racedBy(pieceLands, "INSERT INTO visit_outcomes") };
-      expect((await close({}, { ...TIMES, choice: { declined: true } }, raced)).status).toBe(200);
+      const refused = await close({}, { ...TIMES, choice: { declined: true } }, raced);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({ error: { fields: ["choice"] } });
+      expect(await stands()).toMatchObject({ type: "first_fit", one_visit: "booked" });
+      expect(await auditOf("visit.close")).toBeNull();
+      expect(await asks()).toBeNull();
+
+      expect((await close({}, TIMES)).status).toBe(200);
       expect(await statusOf()).toBe("completed");
       expect(await stands()).toEqual({
         type: "first_fit",
@@ -590,11 +597,20 @@ describe("POST /api/visits/:id/close", () => {
       expect(tasks.map((task) => task.group)).toEqual(expect.arrayContaining(["payment_owed", "fit_unsigned"]));
     });
 
-    it("stands on what ops said, where the piece step lands once the visit is closed", async () => {
+    it("closes once, where the phone records what ops chose as they close", async () => {
+      const raced = { DB: racedBy(pieceLands, "INSERT INTO visit_outcomes") };
+      expect((await close({}, { ...TIMES, choice: { product: "natural" } }, raced)).status).toBe(200);
+      expect(await stands()).toMatchObject({ type: "first_fit", tier: "natural", one_visit: "fitted" });
+      expect(payments.made.links).toMatchObject([{ amount: 4_500_000 }]);
+    });
+
+    it("stands on what ops said, where a fit lands once the visit is closed, and tells them of it", async () => {
       const late = { DB: followedBy(pieceLands) };
-      expect((await close({}, { ...TIMES, choice: { declined: true } }, late)).status).toBe(200);
+      const { deps, answer } = await closedWith({ ...TIMES, choice: { declined: true } }, late);
+      expect(answer.status).toBe(200);
       expect(await stands()).toMatchObject({ type: "consultation", one_visit: "declined", going_ahead: 0 });
       expect(payments.made.links).toEqual([]);
+      expect(deps.alerts).toEqual([ALERT_WORDS.fit_undone({ visit: VISIT })]);
     });
 
     it("changes nothing where the phone's own close lands just before it", async () => {
@@ -633,7 +649,8 @@ describe("POST /api/visits/:id/close", () => {
     it("closes on what the technician's phone says, where that came before ops' close did", async () => {
       expect(await asks()).not.toBeNull();
       await pieceLands();
-      expect((await close({}, { ...TIMES, choice: { product: "classic" } })).status).toBe(200);
+      expect((await close({}, { ...TIMES, choice: { product: "classic" } })).status).toBe(400);
+      expect((await close({}, TIMES)).status).toBe(200);
       expect(await stands()).toMatchObject({ tier: "natural", one_visit: "fitted" });
       expect(payments.made.links).toMatchObject([{ amount: 4_500_000 }]);
     });

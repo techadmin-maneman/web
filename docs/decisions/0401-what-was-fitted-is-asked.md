@@ -26,9 +26,12 @@ nothing, and no task said so.
 4. **An invoice is never raised for a visit nobody has decided.** Finance are told of one closed as done
    (`invoice_undecided`): a phone's close with no piece step, or one ops closed by hand before this.
 5. **A choice refused because the visit has changed since the panel opened** is asked again, against the visit as it
-   now stands, with the times and the reason kept.
+   now stands, with the times and the reason kept. One the technician's phone has since recorded otherwise is refused
+   too, so ops never close a visit on another choice than the one they made: they are told that the technician's record
+   has come in, and close it on that.
 6. **What fails after the close leaves it standing.** Finance are told of a payment link that may not have been made
-   (`payment_link:<visit>`); a payment to give back is on the Tasks board.
+   (`payment_link:<visit>`); a payment to give back is on the Tasks board. A fit the phone records just as ops close
+   the visit as fitting nothing charges nothing, and ops are told (`fit_undone:<visit>`).
 
 ## Consequences
 

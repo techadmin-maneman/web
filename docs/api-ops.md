@@ -2961,7 +2961,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: no reason, times that do not fit the visit's day or end after now, or no choice, or one not offered, where the close asks what was fitted
+**400**: invalid_request: no reason, times that do not fit the visit's day or end after now, or no choice, or one not offered, where the close asks what was fitted, or another than the technician's phone has recorded since
 
 ```json
 {
