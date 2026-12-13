@@ -273,6 +273,13 @@
   border-top: var(--hairline) solid var(--line-200);
 }
 
+/* The title over a line the client answers here (./OwnPatchCard.tsx). */
+.promptTitle {
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-16);
+  font-weight: var(--weight-semibold);
+}
+
 /* Home's one prompt: a line, and a quiet way on. */
 .promptLine {
   font-size: var(--fs-16);

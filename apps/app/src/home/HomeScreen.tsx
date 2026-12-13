@@ -7,9 +7,10 @@
 // steps to expect;
 // one booked on /book shows as booked before it is a visit, as the site's consultation does.
 //
-// Beneath the card, a one visit's payment while the client owes it, the credit tile while there is a balance, its one prompt, and an invoice just issued as a row
-// beneath that (src/domain/clients/home-prompt.ts). Where the prompt offers the next visit, it is Home's one way to book it,
-// with the sheet opened on its day and window; a replacement is booked here like any other visit.
+// Beneath the card, the line to accept before we service a patch we did not supply (ADR 0406), a one visit's payment
+// while the client owes it, the credit tile while there is a balance, its one prompt, and an invoice just issued as a
+// row beneath that (src/domain/clients/home-prompt.ts). Where the prompt offers the next visit, it is Home's one way to
+// book it, with the sheet opened on its day and window; a replacement is booked here like any other visit.
 
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { BookButton, BookNext, type ChangingVisit } from "../booking/index.ts";
@@ -45,6 +46,7 @@ import { InvoiceLine } from "./InvoiceLine.tsx";
 import { HeldBookingCard } from "./HeldBookingCard.tsx";
 import { RemakeCard } from "./RemakeCard.tsx";
 import { Missed, PaymentOwed } from "./HomeNotes.tsx";
+import { OwnPatchCard } from "./OwnPatchCard.tsx";
 import { HairSystemBlock } from "./HairSystemBlock.tsx";
 import { HomeRows } from "./HomeRows.tsx";
 import { QuestionsRow } from "./QuestionsRow.tsx";
@@ -73,6 +75,7 @@ export function HomeScreen() {
         {recallFirst !== null && <RemakeCard remake={recallFirst} />}
         {me.missed_visit !== null && <Missed missed={me.missed_visit} />}
         <HomeBody me={me} offline={offline} />
+        {me.own_patch?.accepted === false && <OwnPatchCard />}
         {owed !== null && <PaymentOwed owed={owed} />}
         {me.prompt !== null && <Prompt prompt={me.prompt} />}
         <HeldBookingCard />
@@ -433,17 +436,29 @@ function Consulted({
   );
 }
 
-/** Nothing booked yet: a consultation, in the app where the client books one themselves, else on the public site. */
+/**
+ * Nothing booked yet: a consultation, in the app where the client books one themselves, else on the public site; or a
+ * service of a patch they wear already, which we did not supply.
+ */
 function NothingBooked({ me, offline }: { me: Me; offline: boolean }) {
   return (
     <section className={styles.nothing}>
       <h2 className={styles.nothingTitle}>{home.nothing.title}</h2>
       {me.booking.self_serve_kinds.includes("consultation") || offline ? (
-        <BookButton className={styles.book} label={home.nothing.book} message={messages.book} />
+        <BookButton type="consultation" className={styles.book} label={home.nothing.book} message={messages.book} />
       ) : (
         <ButtonLink variant="primary" size="action" className={styles.book} href={BOOKING_URL[import.meta.env.MM_ENV]}>
           {home.nothing.book}
         </ButtonLink>
+      )}
+      {me.booking.services.some((service) => service.type === "service") && (
+        <BookButton
+          second
+          type="service"
+          className={styles.book}
+          label={home.nothing.ownPatch}
+          message={messages.bookOwnPatch}
+        />
       )}
     </section>
   );

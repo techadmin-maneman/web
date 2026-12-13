@@ -225,6 +225,13 @@ export const home = {
       keptWhole(`${technician ?? "We"} came by on ${date} and couldn’t reach you.`),
     next: "We’ll message you about what happens next.",
   },
+  /** What a client accepts once before we service a patch we did not supply. */
+  ownPatch: {
+    title: "Your own patch",
+    line: keptWhole("We’ll handle it with care. We can’t guarantee a patch we didn’t supply."),
+    agree: "I agree",
+    failed: "That didn’t go through. Try again.",
+  },
   /** A one visit the client was fitted at and has not paid for yet. */
   owed: {
     label: "To pay",
@@ -264,6 +271,7 @@ export const home = {
   nothing: {
     title: "Nothing booked",
     book: "Book a free consultation",
+    ownPatch: "Service my own patch",
   },
 } as const;
 

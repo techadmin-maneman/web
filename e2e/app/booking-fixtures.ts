@@ -195,3 +195,22 @@ export async function holdAs(page: Page, terms: Hold): Promise<() => Hold> {
 export async function scanOf(page: Page): Promise<void> {
   expect(await axeViolations(page)).toEqual([]);
 }
+
+const SAVED_ADDRESS = {
+  line1: "House 22, Block D",
+  line2: null,
+  locality: "Sector 65",
+  city: "Gurgaon",
+  pincode: "122018",
+  access_notes: null,
+  flat: "22",
+};
+
+/** Saves the signed-in client an address, which a booking asks for first. */
+export async function saveAddress(page: Page): Promise<void> {
+  const saved = await page.evaluate(async (address) => {
+    const headers = { "Content-Type": "application/json" };
+    return (await fetch("/api/profile/address", { method: "PATCH", headers, body: JSON.stringify(address) })).status;
+  }, SAVED_ADDRESS);
+  expect(saved).toBe(200);
+}

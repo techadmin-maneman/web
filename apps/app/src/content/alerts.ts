@@ -109,6 +109,11 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
     line: "Approve and pay before it’s fitted.",
     page: "/",
   },
+  own_patch_asked: {
+    title: "Your own patch",
+    line: "Read one line and agree before we start.",
+    page: "/",
+  },
 };
 
 /** A technician's word, with the minutes they gave where they gave some. */
@@ -137,6 +142,7 @@ const ON_THEIR_PAGE: ReadonlySet<string> = new Set([
   "arrival_notice",
   "sign_off_asked",
   "fit_approval_asked",
+  "own_patch_asked",
   "hair_questions",
 ]);
 
