@@ -118,12 +118,7 @@ function EntryCells({ entry }: { entry: SpendEntry }) {
       <td className={FIGURE}>{rupees(entry.amount)}</td>
       <td className={givesWay(FROM)}>{copy.from[entry.source]}</td>
       <td>
-        {entry.note ?? (
-          // Not over who added it, which stands here once its own column has given way.
-          <span className={givesWay(ADDED_BY)}>
-            <NoValue />
-          </span>
-        )}
+        {entry.note ?? <NoValue />}
         <CellDetail once={FROM} name={copy.columns.from}>
           {copy.from[entry.source]}
         </CellDetail>

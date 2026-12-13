@@ -10,7 +10,7 @@ import { spend as copy } from "../../apps/ops/src/content/spend.ts";
 import { fullDate } from "../../packages/web-kit/dates.ts";
 import { tables } from "../../packages/ui/words.ts";
 import { between } from "./period.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { pressTwice } from "./twice.ts";
 
 type List = OpsReply<"/api/spend">;
@@ -248,6 +248,12 @@ test("says a report holds a day too old to bring in", async ({ page }) => {
   const form = await chooseReport(page);
   await form.getByRole("button", { name: copy.import.submit }).click();
   await expect(form.getByText(copy.errors.rows)).toBeInViewport();
+});
+
+test("keeps an entry with no campaign or note as tall as the others on a laptop", async ({ page }) => {
+  const bare = { ...FLYERS, id: "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e50", campaign: null, note: null };
+  await open(page, { "GET /api/spend": json({ ...LIST, entries: [FLYERS, bare] }) });
+  await expectRowsAlike(page, page.getByRole("table"));
 });
 
 test("keeps the entries to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {
