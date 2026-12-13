@@ -9,7 +9,7 @@ import { classes } from "@maneman/ui/classes";
 import { NoSignal, Stopped, StorageFull, Unsaved } from "./frame/Banners.tsx";
 import { Interrupted } from "./frame/Interrupted.tsx";
 import { SharePosition } from "./frame/SharePosition.tsx";
-import { update } from "./content.ts";
+import { session as sessionCopy, update } from "./content.ts";
 import { useLanguage } from "./lang/index.ts";
 import { alertsBack, guideBack } from "./lib/opened-from.ts";
 import { OutboxContext, useOutboxSubscription } from "./lib/useOutbox.ts";
@@ -188,6 +188,12 @@ export function App() {
         <div className={styles.checking}>
           <Loading />
         </div>
+      );
+    case "leaving":
+      return (
+        <main className={styles.leaving} data-look="light">
+          <p role="status">{sessionCopy.signingOut}</p>
+        </main>
       );
     case "out":
       // The sign-in's one main landmark, so its heading and the code's status are inside one.

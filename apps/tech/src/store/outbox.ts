@@ -17,7 +17,7 @@ import {
   type JobState,
   type Phase,
 } from "../api.ts";
-import { addUnless, all, firstIn, get, put, remove, STEP_INDEX } from "./db.ts";
+import { addUnless, all, firstIn, get, put, remove, sameHands, STEP_INDEX } from "./db.ts";
 import {
   forgetMarks,
   forgetStartAtCheckIn,
@@ -73,11 +73,6 @@ export function onChange(listener: () => void): () => void {
 
 function changed(): void {
   for (const listener of listeners) listener();
-}
-
-/** Has the outbox read again, where it would not be before. */
-export function readAgain(): void {
-  changed();
 }
 
 export async function events(): Promise<Queued[]> {
@@ -268,8 +263,9 @@ async function markAs({
 /** A job ops moved to another time is read again, so the phone holds the start it moved to and can say so. */
 async function readAgainIfMoved(jobId: string, fields: readonly string[]): Promise<void> {
   if (!fields.includes("time")) return;
+  const theirs = sameHands();
   const answer = await api.job(jobId);
-  if (answer.ok) await keepJob(answer.body).catch(() => undefined);
+  if (answer.ok && theirs()) await keepJob(answer.body).catch(() => undefined);
 }
 
 /**
@@ -387,7 +383,8 @@ export function replay(): Promise<Replayed> {
     .finally(() => {
       running = null;
       changed();
-      void wakeForNextTry(stopped);
+      // A store that would not be read starts the next round once it answers (../lib/useReplayTriggers.ts).
+      void wakeForNextTry(stopped).catch(() => undefined);
       // A suggestion for finishing a visit, kept until its close had reached us (./finish-asks.ts).
       void sendFinishAsks(events).catch(() => undefined);
     });
@@ -446,7 +443,7 @@ function phaseOf(kind: EventKind): Phase | null {
  * names, kept with the frame so a round stopped after it sends only the no-show. One the API will not take is let go,
  * and the no-show goes without it: the close is what matters.
  */
-async function withDoorPhoto(event: Queued): Promise<{ readonly body: unknown } | Verdict> {
+async function withDoorPhoto(event: Queued, theirs: () => boolean): Promise<{ readonly body: unknown } | Verdict> {
   const door = (await frames()).find(
     (frame): frame is DoorFrame => frame.phase === "door" && frame.job_id === event.job_id,
   );
@@ -463,14 +460,19 @@ async function withDoorPhoto(event: Queued): Promise<{ readonly body: unknown } 
       await remove("frames", door.id);
       return { body };
     }
+    if (!theirs()) return { kind: "signed_out" };
     take = sent.body.take;
     await put("frames", { ...door, take } satisfies DoorFrame);
   }
   return { body: { ...body, door_photo: take } };
 }
 
-/** Sends one event, a photograph set's photographs, or a no-show's photograph of the door, first. Null once it has landed. */
+/**
+ * Sends one event, a photograph set's photographs, or a no-show's photograph of the door, first. Null once it has landed.
+ * Where they signed out meanwhile, what it was answered is not put back on a phone that has been cleared.
+ */
 async function send(event: Queued): Promise<Verdict | null> {
+  const theirs = sameHands();
   const phase = phaseOf(event.kind);
   if (phase !== null) {
     const trouble = await uploadFrames(event, phase);
@@ -478,13 +480,14 @@ async function send(event: Queued): Promise<Verdict | null> {
     if (trouble?.kind === "refused") return { ...trouble, note: "photo_rejected", fields: [] };
     if (trouble !== null) return trouble;
   }
-  const sending = event.kind === "no_show" ? await withDoorPhoto(event) : { body: event.body };
+  const sending = event.kind === "no_show" ? await withDoorPhoto(event, theirs) : { body: event.body };
   if ("kind" in sending) return sending;
   const answer = await api.send<unknown>(event.path, sending.body ?? undefined, {
     eventId: event.id,
     startsAt: event.starts_at ?? null,
   });
   if (!answer.ok) return classify(answer);
+  if (!theirs()) return { kind: "signed_out" };
   await landed(event, answer.body);
   if (event.kind === "no_show") await remove("frames", `${event.job_id}:door`);
   return null;

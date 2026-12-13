@@ -5,6 +5,17 @@
   background: var(--ink-deep);
 }
 
+/* Signing out, on the ground of the screen it was asked from and of the sign-in it opens. */
+.leaving {
+  flex: 1;
+  padding: var(--sp-16) var(--screen-gutter);
+}
+
+.leaving > p {
+  margin: 0;
+  font-size: var(--fs-16);
+}
+
 /* The sign-in's landmark: the column's full height, so its light ground reaches the foot. */
 .out {
   display: flex;

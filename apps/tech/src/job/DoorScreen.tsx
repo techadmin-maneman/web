@@ -351,12 +351,11 @@ function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
       {/* Over the screen, so what was typed for ops stays while the photograph is taken. */}
       {shooting && (
         <DoorCamera
-          onTaken={(photo) => {
+          onTaken={async (photo) => {
+            await Promise.all([keepDoorFrame(job.id, photo), keepPhotographed(job.id)]);
             buzz();
-            void Promise.all([keepDoorFrame(job.id, photo), keepPhotographed(job.id)]).then(() => {
-              setShooting(false);
-              again();
-            });
+            setShooting(false);
+            again();
           }}
           onCancel={() => {
             setShooting(false);

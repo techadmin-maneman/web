@@ -1,6 +1,8 @@
-// The moments the phone sends what it holds without being asked: signal coming back, and the app coming to the front.
+// The moments the phone sends what it holds without being asked: signal coming back, the app coming to the front, and
+// its own store answering again after it had stopped.
 
 import { useEffect, useRef } from "react";
+import { isStoreSilent, onStoreSilent } from "../store/db.ts";
 import { replay } from "../store/outbox.ts";
 
 export function useReplayTriggers(online: boolean, check: () => Promise<void>): void {
@@ -33,4 +35,12 @@ export function useReplayTriggers(online: boolean, check: () => Promise<void>): 
       document.removeEventListener("visibilitychange", back);
     };
   }, []);
+
+  useEffect(
+    () =>
+      onStoreSilent(() => {
+        if (!isStoreSilent()) void replay();
+      }),
+    [],
+  );
 }

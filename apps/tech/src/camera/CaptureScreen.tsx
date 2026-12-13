@@ -68,10 +68,10 @@ const sentBackNotice = (sentBack: string | null): string | null =>
  * While the phone has no room for another photograph, a red bar says so. The shutter stays: the phone learns it has
  * room again only by keeping a photograph.
  */
-function useFull(): boolean {
+function FullBar() {
   const [full, setFull] = useState(isStorageFull);
   useEffect(() => onStorageFull(setFull), []);
-  return full;
+  return full && <CameraStorageFull className={styles.alertBar} />;
 }
 
 /** The frames already taken: a capture interrupted resumes, and a refused set keeps what reached us. */
@@ -98,7 +98,7 @@ function useTaken(id: string, phase: Phase) {
 }
 
 /** A camera that would not open: asked for again, or the set goes without its photographs, and ops are told. */
-function NoCamera(props: { onRetry: () => void; onWithout: () => void }) {
+function NoCamera(props: { busy: boolean; onRetry: () => void; onWithout: () => void }) {
   return (
     <div className={styles.unavailable} role="alert">
       <p className={styles.unavailableTitle}>{copy.unavailableTitle}</p>
@@ -106,7 +106,7 @@ function NoCamera(props: { onRetry: () => void; onWithout: () => void }) {
       <Button variant="primary" size="action" onClick={props.onRetry}>
         {copy.retry}
       </Button>
-      <Button variant="outline" size="action" onClick={props.onWithout}>
+      <Button variant="outline" size="action" busy={props.busy} onClick={props.onWithout}>
         {copy.withoutPhotos}
       </Button>
       <p className={styles.unavailableLine}>{copy.opsTold}</p>
@@ -279,6 +279,8 @@ function Controls(props: {
   all: boolean;
   canRetake: boolean;
   canTake: boolean;
+  /** The last tap is still being kept on the phone. */
+  busy: boolean;
   onRetake: () => void;
   onTake: () => void;
   onDone: () => void;
@@ -290,17 +292,17 @@ function Controls(props: {
         variant="outline"
         size="action"
         className={styles.retake}
-        disabled={!props.canRetake}
+        disabled={!props.canRetake || props.busy}
         onClick={props.onRetake}
       >
         {copy.retake}
       </Button>
       {props.all ? (
-        <Button variant="primary" size="action" onClick={props.onDone}>
+        <Button variant="primary" size="action" busy={props.busy} onClick={props.onDone}>
           {copy.finish}
         </Button>
       ) : (
-        <Shutter label={copy.take} disabled={!props.canTake} onTake={props.onTake} />
+        <Shutter label={copy.take} disabled={!props.canTake || props.busy} onTake={props.onTake} />
       )}
       <span className={styles.saved}>{!lost && copy.saved}</span>
     </div>
@@ -338,8 +340,7 @@ export function CaptureScreen({ id, phase }: { id: string; phase: Phase }) {
   const [missed, setMissed] = useState<"missed" | "blank" | null>(null);
   const [comparing, setComparing] = useState(false);
   const [comparable, setComparable] = useState<string | null>(null);
-  const [, once] = useOneAtATime();
-  const full = useFull();
+  const [busy, once] = useOneAtATime();
   const pictures = useThumbnails(taken);
 
   const angle: Angle | undefined = ANGLES.find((each) => !taken.some((one) => one.angle === each));
@@ -359,6 +360,8 @@ export function CaptureScreen({ id, phase }: { id: string; phase: Phase }) {
       }
     });
 
+  const send = (set: Parameters<typeof finish>[0]) => once(() => finish(set));
+
   // Only a frame on the phone can be taken again: a photograph that reached us stays.
   const last = taken.at(-1);
   const lastOnPhone = last === undefined || last.sending ? null : last.frameId;
@@ -372,7 +375,6 @@ export function CaptureScreen({ id, phase }: { id: string; phase: Phase }) {
   if (loaded.state === "loading") return <Loading />;
   if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} />;
 
-  const all = angle === undefined;
   // A refused set says which angles to take again; one ops sent back, what they said (ADR 0246).
   const notice = refused === null ? sentBackNotice(sentBack) : refusalNotice(refusedAngles, taken);
   const canCompare = comparable !== null && comparable === compareUrl;
@@ -390,7 +392,7 @@ export function CaptureScreen({ id, phase }: { id: string; phase: Phase }) {
             }}
           />
         )}
-        {full && <CameraStorageFull className={styles.alertBar} />}
+        <FullBar />
         {notice !== null && (
           <p className={styles.alertBar} role="alert">
             {notice}
@@ -398,7 +400,7 @@ export function CaptureScreen({ id, phase }: { id: string; phase: Phase }) {
         )}
         <div className={classes(styles.stage, refusedCamera && styles.stageOff)}>
           {refusedCamera ? (
-            <NoCamera onRetry={reopen} onWithout={() => void finish({ phase, unavailable: true })} />
+            <NoCamera busy={busy} onRetry={reopen} onWithout={() => void send({ phase, unavailable: true })} />
           ) : (
             <LiveView
               attach={attach}
@@ -417,12 +419,13 @@ export function CaptureScreen({ id, phase }: { id: string; phase: Phase }) {
           <div className={styles.dock}>
             <Tiles taken={taken} now={angle} pictures={pictures} onRetake={(frameId) => void retake(frameId)} />
             <Controls
-              all={all}
+              all={angle === undefined}
               canRetake={lastOnPhone !== null}
               canTake={stream !== null && ready}
+              busy={busy}
               onRetake={() => void retake(lastOnPhone)}
               onTake={() => void take()}
-              onDone={() => void finish({ phase })}
+              onDone={() => void send({ phase })}
             />
           </div>
         )}

@@ -15,6 +15,7 @@
 
 .overlay[open] {
   display: flex;
+  flex-direction: column;
 }
 
 .screen {

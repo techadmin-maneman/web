@@ -5,12 +5,15 @@ import "fake-indexeddb/auto";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useOutboxSubscription } from "../../apps/tech/src/lib/useOutbox.ts";
+import { useReplayTriggers } from "../../apps/tech/src/lib/useReplayTriggers.ts";
 import { get, isStoreSilent, wipe } from "../../apps/tech/src/store/db.ts";
-import { keepFrame, queue, readAgain } from "../../apps/tech/src/store/outbox.ts";
+import { keepFrame, queue, replay } from "../../apps/tech/src/store/outbox.ts";
+import { contractChecked } from "./contract-fetch.ts";
 import { renderHook, settled } from "./render-hook.ts";
 
 afterEach(async () => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   await wipe();
 });
@@ -60,14 +63,15 @@ describe("the outbox’s one reader", () => {
     const refused = vi.spyOn(IDBObjectStore.prototype, "getAll").mockImplementation(() => {
       throw new DOMException("the store is gone", "UnknownError");
     });
-    readAgain();
+    await keepFrame({ jobId: "a", angle: "front", phase: "before", frame: new Blob(["frame"]) });
     await readsDone();
+    expect(isStoreSilent()).toBe(true);
     expect(hook.current()).toMatchObject({ lost: true, events: [expect.objectContaining({ kind: "start" })] });
 
     refused.mockRestore();
-    readAgain();
+    await act(() => get("device", "me"));
     await readsDone();
-    expect(hook.current().lost).toBe(false);
+    expect(hook.current()).toMatchObject({ lost: false, frames: [expect.objectContaining({ angle: "front" })] });
     hook.unmount();
   });
 
@@ -104,6 +108,34 @@ describe("the outbox’s one reader", () => {
     await act(() => get("device", "me"));
     await turnsAfter(0);
     expect(hook.current()).toMatchObject({ lost: false, events: [expect.objectContaining({ kind: "start" })] });
+    hook.unmount();
+  });
+});
+
+describe("the phone’s store answering again after it had stopped", () => {
+  it("sends what the phone holds, with nothing tapped", async () => {
+    const sent: string[] = [];
+    const offline = (url: string) => {
+      sent.push(url);
+      throw new TypeError("Failed to fetch");
+    };
+    vi.stubGlobal("fetch", contractChecked("tech", offline));
+    const refused = vi.spyOn(IDBObjectStore.prototype, "getAll").mockImplementation(() => {
+      throw new DOMException("the store is gone", "UnknownError");
+    });
+    const hook = renderHook(() => {
+      useReplayTriggers(true, () => Promise.resolve());
+    });
+    await queue("start", "a", null);
+    await act(() => expect(replay()).rejects.toThrow("gone"));
+    await readsDone();
+    expect(isStoreSilent()).toBe(true);
+    expect(sent).toEqual([]);
+
+    refused.mockRestore();
+    await act(() => get("device", "me"));
+    await readsDone();
+    expect(sent).toEqual([expect.stringMatching(/\/tech\/jobs\/a\/start$/)]);
     hook.unmount();
   });
 });

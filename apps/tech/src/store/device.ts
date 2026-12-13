@@ -9,7 +9,7 @@
 
 import { apiOffset, heardFromApi, startFrom } from "@maneman/web-kit/clock";
 import type { Me } from "../api.ts";
-import { deviceRecord, put } from "./db.ts";
+import { deviceRecord, put, sameHands } from "./db.ts";
 import { uuidv7 } from "./uuidv7.ts";
 
 /** This phone's device ID, made the first time it is asked for. */
@@ -23,8 +23,9 @@ export async function deviceId(): Promise<string> {
 
 /** Records that the backend accepted this device, so the screens can say since when. */
 export async function enrolled(at: number = Date.now()): Promise<void> {
+  const theirs = sameHands();
   const kept = await deviceRecord("device");
-  if (kept !== null) await put("device", { ...kept, enrolled_at: at });
+  if (kept !== null && theirs()) await put("device", { ...kept, enrolled_at: at });
 }
 
 export async function enrolledAt(): Promise<number | null> {

@@ -238,7 +238,7 @@ function Counting({
 }: {
   job: Job;
   refused: Queued | null;
-  onFinish: (body: EventBody<"consumables">) => void;
+  onFinish: (body: EventBody<"consumables">) => Promise<void>;
   onBack: () => void;
 }) {
   const offered = job.consumables;
@@ -264,9 +264,7 @@ function Counting({
       unfinished={copy.consumables.pickWhy}
       notice={refused === null ? null : copy.corrected.other}
       onBack={onBack}
-      onAction={() => {
-        onFinish(why.reason === null ? { items: used } : { items: used, short_reason: why.reason });
-      }}
+      onAction={() => onFinish(why.reason === null ? { items: used } : { items: used, short_reason: why.reason })}
     >
       <ul className={shared.list}>
         {listed.map((consumable) => (
@@ -328,5 +326,5 @@ export function Consumables({ id }: { id: string }) {
         consumables: loaded.value.consumables.map((each) => ({ ...each, expected: 0 })),
       }
     : loaded.value;
-  return <Counting job={job} refused={refused} onFinish={(body) => void finish(body)} onBack={back} />;
+  return <Counting job={job} refused={refused} onFinish={finish} onBack={back} />;
 }

@@ -188,6 +188,8 @@ export const me = localised({
     uploaded: "Everything is uploaded.",
     /** Work on the phone not yet sent, which signing out would lose: "5 uploads will be lost." */
     lost: (count: number) => `${String(count)} ${count === 1 ? "upload" : "uploads"} will be lost.`,
+    /** Where the phone's store has stopped, so what is still on it is not known. */
+    unknown: "Anything not uploaded yet will be lost.",
     cancel: "Cancel",
   },
   closeContact: "Close",
@@ -912,6 +914,8 @@ export const steps = localised({
     uncheckedAction: "Waiting for the label check",
     // The board draws no lookup with no signal.
     offline: "No signal. Saved as typed, not checked.",
+    /** The same where the phone has stopped saving. */
+    offlineUnsaved: "No signal. Not checked.",
     notThisClient: "That hair patch isn’t this client’s.",
     notThisClientAction: "That hair patch isn’t this client’s",
     // "MM-ESS-0000451-D · fitted 10 May": the piece a replacement takes off.
@@ -1282,6 +1286,8 @@ export const session = localised({
   workKept:
     "Your account is switched off. Unsent work stays on this phone for 7 days and sends once you’re switched back on and sign in.",
   checking: "Loading…",
+  /** From the tap on Sign out until the phone is cleared. */
+  signingOut: "Signing out…",
 } as const);
 
 // The kit (docs/decisions/0164-the-kit-screen.md). No board draws it; every line is ours.

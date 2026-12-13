@@ -13,6 +13,7 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { StepProgress, type StepState } from "@maneman/ui/Progress";
 import { Link } from "@maneman/ui/router";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Job } from "../api.ts";
 import { steps as copy, visit } from "../content.ts";
@@ -104,6 +105,38 @@ function labelOf(where: Where | null): string {
 const sentBackLine = (reason: string | null): string | null =>
   reason === null ? null : visit.fixIt(theirs(/[.!?]$/.test(reason.trim()) ? reason.trim() : `${reason.trim()}.`));
 
+/** The step's one action at the foot, dimmed while it waits on something, said above it, or is keeping the step. */
+function StepAction(props: {
+  readonly ready: boolean;
+  readonly settled: boolean;
+  readonly unfinished: string | undefined;
+  readonly onAction: () => void | Promise<void>;
+  readonly children: string;
+}) {
+  const [busy, once] = useOneAtATime();
+  const act = () =>
+    void once(async () => {
+      await props.onAction();
+    });
+  return (
+    <ActionBar helper={props.ready ? undefined : props.unfinished}>
+      {(helperId) => (
+        <Button
+          variant="primary"
+          size="action"
+          disabled={!props.ready}
+          busy={busy}
+          settling={!props.settled}
+          aria-describedby={helperId}
+          onClick={act}
+        >
+          {props.children}
+        </Button>
+      )}
+    </ActionBar>
+  );
+}
+
 export function StepFrame({
   job,
   title,
@@ -134,7 +167,8 @@ export function StepFrame({
   /** The API refused what this step sent, and it is being put right. */
   readonly notice?: string | null;
   readonly onBack: () => void;
-  readonly onAction: () => void;
+  /** Where the step is being kept on the phone, done once it is: the action says it is working until then. */
+  readonly onAction: () => void | Promise<void>;
   readonly children: ReactNode;
 }) {
   const heading = useScreen(title);
@@ -169,20 +203,9 @@ export function StepFrame({
         )}
         {children}
       </div>
-      <ActionBar helper={ready ? undefined : unfinished}>
-        {(helperId) => (
-          <Button
-            variant="primary"
-            size="action"
-            disabled={!ready}
-            settling={!settled}
-            aria-describedby={helperId}
-            onClick={onAction}
-          >
-            {label}
-          </Button>
-        )}
-      </ActionBar>
+      <StepAction ready={ready} settled={settled} unfinished={unfinished} onAction={onAction}>
+        {label}
+      </StepAction>
     </main>
   );
 }

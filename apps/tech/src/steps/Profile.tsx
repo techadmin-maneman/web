@@ -49,7 +49,7 @@ import styles from "./profile.module.css";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { dayMonth } from "@maneman/web-kit/dates";
 
-type Page = "ask" | "match";
+type Page = "ask" | "measure_and_match";
 
 type Draft = DraftOf<"profile_draft">;
 
@@ -72,7 +72,7 @@ function askUnfinished(form: FitForm, history: HistoryForm): string | null {
 }
 
 /** The page a draft was left on; one kept by a build that had other pages opens on the first. */
-const pageOf = (kept: Draft | null): Page => (kept?.page === "match" ? "match" : "ask");
+const pageOf = (kept: Draft | null): Page => (kept?.page === "measure_and_match" ? "measure_and_match" : "ask");
 
 /** A list's choices in the order its words are written, each code with its words. */
 function optionsOf<K extends string>(labels: Readonly<Record<K, string>>): Option<K>[] {
@@ -322,7 +322,7 @@ function ProfileForm({
   refused: Queued | null;
   /** What was typed before the app closed; a refusal being put right starts from what was sent instead. */
   draft: Draft | null;
-  onFinish: (body: ProfileRequest) => void;
+  onFinish: (body: ProfileRequest) => Promise<void>;
   onBack: () => void;
 }) {
   const start = startingPoint(job, refused);
@@ -345,7 +345,7 @@ function ProfileForm({
         notice={notice}
         onBack={onBack}
         onAction={() => {
-          setPage("match");
+          setPage("measure_and_match");
         }}
       >
         <AskFields job={job} fit={fit} history={history} onFit={setFit} onHistory={setHistory} />
@@ -356,7 +356,7 @@ function ProfileForm({
   const figure = outOfRange(fit, [...BASE, "grey_percent"]);
   return (
     <StepFrame
-      key="match"
+      key="measure_and_match"
       job={job}
       title={copy.match.title}
       ready={spec !== null && said !== null}
@@ -365,10 +365,10 @@ function ProfileForm({
       onBack={() => {
         setPage("ask");
       }}
-      onAction={() => {
+      onAction={async () => {
         if (spec === null || said === null) return;
         remove("device", "profile_draft").catch(() => undefined);
-        onFinish(bodyOf(spec, said, start.basedOn));
+        await onFinish(bodyOf(spec, said, start.basedOn));
       }}
     >
       <MatchFields form={fit} products={productOptions(job, job.profile)} onChange={setFit} />
@@ -390,7 +390,7 @@ export function Profile({ id }: { id: string }) {
       job={loaded.value}
       refused={refused}
       draft={kept.draft}
-      onFinish={(body) => void finish(body)}
+      onFinish={finish}
       onBack={back}
     />
   );

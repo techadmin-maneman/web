@@ -60,7 +60,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
 export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) {
   const [asked, setAsked] = useState<FinishAsk | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  const [, once] = useOneAtATime();
+  const [busy, once] = useOneAtATime();
   const ask = (what: FinishAsk) =>
     once(async () => {
       const answer = await api.finishAsk(job.id, what);
@@ -70,9 +70,12 @@ export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) 
         setAsked(what);
         setSaid(copy.finish.sent);
       } else if (unreachable(answer) || closing) {
-        await keepFinishAsk(job.id, what).catch(() => undefined);
-        setAsked(what);
-        setSaid(copy.finish.saved);
+        const kept = await keepFinishAsk(job.id, what).then(
+          () => true,
+          () => false,
+        );
+        if (kept) setAsked(what);
+        setSaid(kept ? copy.finish.saved : copy.finish.failed);
       } else setSaid(copy.finish.failed);
     });
   return (
@@ -81,7 +84,7 @@ export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) 
       <p className={styles.finishAsk}>{copy.finish.ask}</p>
       <div className={styles.asks}>
         {ASKS.map((each) => (
-          <ToggleButton key={each} filled pressed={asked === each} onClick={() => void ask(each)}>
+          <ToggleButton key={each} filled pressed={asked === each} disabled={busy} onClick={() => void ask(each)}>
             {copy.finish.asks[each]}
           </ToggleButton>
         ))}

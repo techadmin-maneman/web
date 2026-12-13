@@ -93,7 +93,7 @@ export function useFitAsk(
     action: sends || standing === "other_paid" ? copy.send : undefined,
     unfinished: unsent ?? waitsOn,
     send: () =>
-      void once(async () => {
+      once(async () => {
         if (product === null) return;
         // The ask held for another hair system goes, so the one chosen last is asked.
         await dropOtherAsk(job.id, { product });

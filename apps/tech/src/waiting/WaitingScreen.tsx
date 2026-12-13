@@ -16,7 +16,6 @@ import { useState } from "react";
 import { CardFrame } from "../frame/CardFrame.tsx";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { broken, queue as copy, reference, whatStopped } from "../content.ts";
-import { Failed } from "../frame/States.tsx";
 import { jobLabel } from "../lib/kind.ts";
 import { useHeldJobs } from "../lib/useDay.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
@@ -24,16 +23,7 @@ import { apiDate, clock, stamp } from "../lib/when.ts";
 import { lastSynced } from "../store/last-sync.ts";
 import { go, STEP_PATHS, stepPath, type InJobStep } from "../route.ts";
 import { useSession } from "../session.ts";
-import {
-  account,
-  forget,
-  readAgain,
-  replay,
-  sendAgain,
-  STUCK,
-  type EventKind,
-  type JobAccount,
-} from "../store/outbox.ts";
+import { account, forget, replay, sendAgain, STUCK, type EventKind, type JobAccount } from "../store/outbox.ts";
 import { Progress } from "./Progress.tsx";
 import { IN_A_SET, isSetWrite, photoSets, sentOf, type PhotoSet } from "../lib/sets.ts";
 import styles from "./waiting.module.css";
@@ -176,10 +166,13 @@ function WaitingJob(props: {
   );
 }
 
-/** Nothing waiting: that everything is uploaded, and when the phone's work last reached us, where the phone can say. */
+/**
+ * Nothing waiting: that everything is uploaded, and when the phone's work last reached us. Where the phone has stopped
+ * saving, that this could not be read: the line above every screen is the way on (../frame/Banners.tsx).
+ */
 function AllSent({ lost }: { readonly lost: boolean }) {
   const last = lastSynced();
-  if (lost) return <Failed message={broken.message} retry={copy.retry} onRetry={readAgain} />;
+  if (lost) return <p className={styles.nothing}>{broken.message}</p>;
   return (
     <>
       <p className={styles.nothing}>{copy.nothing}</p>

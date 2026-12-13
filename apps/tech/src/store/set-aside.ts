@@ -4,7 +4,7 @@
 
 import { reportClientError } from "@maneman/web-kit/client-errors";
 import { DEVICE_REVOKED, TECHNICIAN_INACTIVE } from "../api.ts";
-import { clear, deviceRecord, put, remove, wipe } from "./db.ts";
+import { clear, clearing, deviceRecord, put, remove, wipe } from "./db.ts";
 import { keptMe } from "./device.ts";
 import { dropCards, dropJobs } from "./jobs.ts";
 import { unsentJobs } from "./outbox.ts";
@@ -49,18 +49,28 @@ async function keepsWork(code: string | null, now: number): Promise<boolean> {
 }
 
 async function dropAllButWork(): Promise<void> {
+  clearing();
   await dropCards();
   await remove("device", "me");
 }
 
-/** On a sign-in: work set aside goes on if it is theirs and within its seven days, and is dropped otherwise. */
+/** What a technician leaves half done, under the device store's keys, and who they are. */
+const HALF_DONE = ["me", "finish_asks", "profile_draft", "checklist_draft", "options_draft"] as const;
+
+async function dropWork(): Promise<void> {
+  await clear("outbox");
+  await clear("frames");
+  await dropJobs();
+  for (const key of HALF_DONE) await remove("device", key);
+}
+
+/**
+ * On a sign-in: what the phone holds goes on if it is theirs, and work set aside within its seven days; it is dropped
+ * otherwise. Another technician's is here where ops switched them off, or where the phone would not be wiped.
+ */
 export async function settleSetAside(technicianId: string, now: number = Date.now()): Promise<void> {
   const aside = await setAside();
-  if (aside === null) return;
-  if (aside.technician_id !== technicianId || !stillKept(aside, now)) {
-    await clear("outbox");
-    await clear("frames");
-    await dropJobs();
-  }
-  await remove("device", "set_aside");
+  const left = aside?.technician_id ?? (await keptMe())?.id ?? technicianId;
+  if (left !== technicianId || (aside !== null && !stillKept(aside, now))) await dropWork();
+  if (aside !== null) await remove("device", "set_aside");
 }

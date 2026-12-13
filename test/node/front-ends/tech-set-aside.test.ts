@@ -4,9 +4,11 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CheckIn, Job, JobSummary, Me } from "../../../apps/tech/src/api.ts";
-import { wipe } from "../../../apps/tech/src/store/db.ts";
+import { deviceRecord, put, wipe } from "../../../apps/tech/src/store/db.ts";
 import { deviceId, keepMe, keptMe } from "../../../apps/tech/src/store/device.ts";
+import { keepFinishAsk } from "../../../apps/tech/src/store/finish-asks.ts";
 import { keepArrival, keepDay, keepJob, keptArrival, keptDay, keptJob } from "../../../apps/tech/src/store/jobs.ts";
+import type { DeviceRecord } from "../../../apps/tech/src/store/records.ts";
 import { events, frames, keepDoorFrame, keepFrame, queue } from "../../../apps/tech/src/store/outbox.ts";
 import { leaveSignedOut, settleSetAside } from "../../../apps/tech/src/store/set-aside.ts";
 import { settleFirst } from "../../../apps/tech/src/store/settled.ts";
@@ -15,6 +17,8 @@ afterEach(async () => {
   vi.restoreAllMocks();
   await wipe();
 });
+
+type ProfileDraft = Extract<DeviceRecord, { readonly key: "profile_draft" }>;
 
 const IMRAN = "33333333-3333-4333-8333-333333333331";
 const SAMEER = "33333333-3333-4333-8333-333333333332";
@@ -202,11 +206,30 @@ describe("signing in again", () => {
     expect(quick).toHaveBeenCalledOnce();
   });
 
-  it("changes nothing on a phone with nothing set aside", async () => {
+  it("changes nothing on their own phone with nothing set aside", async () => {
     await aDaysWork();
+
+    await settleSetAside(IMRAN, SWITCHED_OFF_AT);
+
+    expect(await unsent()).toEqual({ steps: 1, photographs: 1 });
+    expect(await keptMe()).toMatchObject({ id: IMRAN });
+  });
+
+  it("drops all another technician left where the phone would not be wiped, but for the phone’s own ID", async () => {
+    const phone = await aDaysWork();
+    await keepFinishAsk(JOB, "ops_call");
+    await put("device", { key: "checklist_draft", job_id: JOB, done: ["fold"] });
+    await put("device", { key: "options_draft", job_id: JOB, picked: "standard" });
+    const drafts = { fit: {}, history: { skin: "eczema" } } as unknown as Pick<ProfileDraft, "fit" | "history">;
+    await put("device", { key: "profile_draft", job_id: JOB, page: "ask", ...drafts });
 
     await settleSetAside(SAMEER, SWITCHED_OFF_AT);
 
-    expect(await unsent()).toEqual({ steps: 1, photographs: 1 });
+    expect(await unsent()).toEqual({ steps: 0, photographs: 0 });
+    expect(await keptJob(JOB)).toBeNull();
+    for (const key of ["me", "finish_asks", "profile_draft", "checklist_draft", "options_draft"] as const) {
+      expect(await deviceRecord(key), key).toBeNull();
+    }
+    expect(await deviceId()).toBe(phone);
   });
 });

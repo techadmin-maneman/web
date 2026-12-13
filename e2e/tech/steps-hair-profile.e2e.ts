@@ -117,6 +117,16 @@ test.describe("the client’s hair profile", () => {
     });
   });
 
+  test("keeps the first page's title on one line at 360 px, the consultation's day beneath it", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await atTheProfile(page, ROHITS_PROFILE);
+    const title = page.getByRole("heading", { level: 2, name: techCopy.profile.checkHead });
+    const day = page.getByText(techCopy.profile.fromConsultation("1 Jul"), { exact: true });
+    const [head, from] = [await title.boundingBox(), await day.boundingBox()];
+    expect(head?.height).toBeLessThan(40);
+    expect(from?.y).toBeGreaterThanOrEqual((head?.y ?? 0) + (head?.height ?? 0));
+  });
+
   test("opens the second page at its top and on its name, the first read to its end on a short phone", async ({
     page,
   }) => {
@@ -158,16 +168,19 @@ test.describe("the client’s hair profile", () => {
     await expect(skinOf(page)).toHaveValue("");
   });
 
-  test("opens what an earlier build's third page kept on the first page, as it was typed", async ({ page }) => {
+  test("opens a draft of an earlier build's pages on the first, as it was typed", async ({ page }) => {
     await atTheProfile(page);
     await stageOf(page, "IV").click();
     await skinOf(page).fill("Dry at the crown");
     await expect.poll(() => deviceRecordOnPhone(page, "profile_draft")).toContain("Dry at the crown");
-    await keepDraftAs(page, { page: "history" });
-    await page.reload();
-    await headed(page, 1, techCopy.steps.titles.profile);
-    await expect(stageOf(page, "IV")).toBeChecked();
-    await expect(skinOf(page)).toHaveValue("Dry at the crown");
+    // "match" was a second page that did not ask for the measurements.
+    for (const earlier of ["match", "history"]) {
+      await keepDraftAs(page, { page: earlier });
+      await page.reload();
+      await headed(page, 1, techCopy.steps.titles.profile);
+      await expect(stageOf(page, "IV")).toBeChecked();
+      await expect(skinOf(page)).toHaveValue("Dry at the crown");
+    }
     await toTheMatch(page);
   });
 
@@ -175,7 +188,10 @@ test.describe("the client’s hair profile", () => {
     await atTheProfile(page);
     await stageOf(page, "IV").click();
     await expect.poll(() => deviceRecordOnPhone(page, "profile_draft")).not.toBeNull();
-    await keepDraftAs(page, { page: "match", history: { remedies: ["transplant"], year: "1890", skin: "" } });
+    await keepDraftAs(page, {
+      page: "measure_and_match",
+      history: { remedies: ["transplant"], year: "1890", skin: "" },
+    });
     await page.reload();
     await headed(page, 1, techCopy.steps.titles.profile);
     const named = techCopy.profile.checkFigure(techCopy.profile.history.year);

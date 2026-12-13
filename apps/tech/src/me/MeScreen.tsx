@@ -15,7 +15,7 @@ import { useEffect, useId, useState } from "react";
 import { api } from "../api.ts";
 import { AlertsRow } from "../alerts/index.ts";
 import { LanguageRow } from "../lang/index.ts";
-import { guides, leaving as leavingCopy, me as copy, unsaved } from "../content.ts";
+import { guides, leaving as leavingCopy, me as copy } from "../content.ts";
 import { RowEnd } from "../frame/RowEnd.tsx";
 import { ReachOps } from "../frame/ReachOps.tsx";
 import { SyncLabel, useUnsent } from "../frame/SyncLabel.tsx";
@@ -33,22 +33,22 @@ type Leaving = "asking" | "going" | "stayed" | null;
 
 /**
  * The question before signing out, as the prototype asks it: that everything is uploaded, or how many uploads would be
- * lost; Cancel keeps them, and they send themselves once there is signal.
+ * lost; Cancel keeps them, and they send themselves once there is signal. Where the phone could not be read and nothing
+ * was known to wait, that anything still on it would be lost.
  */
 function SignOutSheet(props: {
   readonly unsent: number;
-  /** The phone could not be read, so what signing out would lose is not known. */
   readonly lost: boolean;
   readonly onLeave: () => void;
   readonly onStay: () => void;
 }) {
-  const known = props.unsent === 0 ? copy.sheet.uploaded : copy.sheet.lost(props.unsent);
+  const none = props.lost ? copy.sheet.unknown : copy.sheet.uploaded;
   return (
     <ConfirmSheet
       onPaper
       quietYes
       title={copy.sheet.title}
-      body={props.lost ? unsaved.line : known}
+      body={props.unsent > 0 ? copy.sheet.lost(props.unsent) : none}
       yes={copy.signOut}
       no={copy.sheet.cancel}
       onYes={props.onLeave}

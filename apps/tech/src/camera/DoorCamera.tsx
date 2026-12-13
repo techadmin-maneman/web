@@ -12,12 +12,14 @@ import { useCamera } from "@maneman/ui/useCamera";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useId, useRef, useState } from "react";
 import { notHome } from "../content.ts";
+import { StorageFull, Unsaved } from "../frame/Banners.tsx";
 import { captureFrame, openCamera } from "./capture.ts";
 import styles from "./door-camera.module.css";
 
 const copy = notHome.camera;
 
-export function DoorCamera({ onTaken, onCancel }: { onTaken: (photo: Blob) => void; onCancel: () => void }) {
+/** `onTaken` keeps the photograph; where the phone would not, the technician is asked for it again. */
+export function DoorCamera({ onTaken, onCancel }: { onTaken: (photo: Blob) => Promise<void>; onCancel: () => void }) {
   // Over the door's screen, so its heading takes the focus wherever it was.
   const heading = useCallback((element: HTMLHeadingElement | null) => {
     element?.focus({ preventScroll: true });
@@ -42,13 +44,16 @@ export function DoorCamera({ onTaken, onCancel }: { onTaken: (photo: Blob) => vo
     void once(async () => {
       if (video.current === null) return;
       try {
-        onTaken((await captureFrame(video.current)).photo.blob);
+        await onTaken((await captureFrame(video.current)).photo.blob);
       } catch {
         setMissed(true);
       }
     });
   return (
     <Dialog labelledBy={titleId} className={styles.overlay} canClose onDismiss={onCancel}>
+      {/* Why the photograph is not kept, which the app's own lines say beneath this screen. */}
+      <StorageFull />
+      <Unsaved />
       <div className={styles.screen} data-chrome="camera">
         <header className={styles.head}>
           <IconButton className={styles.close} d={ICONS.cross} size="lg" label={copy.cancel} onClick={onCancel} />

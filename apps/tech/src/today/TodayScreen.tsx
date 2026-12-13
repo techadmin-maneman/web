@@ -88,14 +88,15 @@ function Head(props: { readonly date: string; readonly title: string; readonly h
 
 /**
  * The visits ops sent steps back on, from whatever day, as cards at the top until the phone sends the steps again
- * (docs/decisions/0246-closed-and-sent-back.md). The list is the one the day's list last brought.
+ * (docs/decisions/0246-closed-and-sent-back.md). The list comes with the day's; with no signal, it is the last one kept.
  */
 function ToFix(props: {
-  readonly day: unknown;
+  readonly day: ReturnType<typeof useDay>[0];
   readonly queued: readonly Queued[];
   readonly names: ReadonlyMap<string, string>;
 }) {
-  const visits = valueOr(useAsync(keptToFix, props.day)[0], []);
+  const kept = valueOr(useAsync(keptToFix, props.day)[0], []);
+  const visits = (props.day.state === "loaded" ? props.day.sentBack : undefined) ?? kept;
   const resent = (id: string, step: string) =>
     props.queued.some((event) => event.job_id === id && event.kind === step && event.state === "waiting");
   return visits.flatMap((visit) => {

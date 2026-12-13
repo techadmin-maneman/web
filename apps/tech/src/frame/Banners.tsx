@@ -87,12 +87,17 @@ export function Unsaved() {
   );
 }
 
-/** No signal, and the work is kept: the prototype's navy line at the top of every screen, the camera's too. */
+/**
+ * No signal, and the work is kept: the prototype's navy line at the top of every screen, the camera's too. Where the
+ * phone is full or has stopped saving, it says no signal alone.
+ */
 export function NoSignal() {
+  const { lost } = useOutbox();
+  const full = useStorageFull();
   return (
     <p className={light.noSignal} role="status">
       <Icon d={GLYPHS.cloudOff} size="sm" />
-      <span>{todayCopy.offline.bar}</span>
+      <span>{lost || full ? todayCopy.offline.title : todayCopy.offline.bar}</span>
     </p>
   );
 }

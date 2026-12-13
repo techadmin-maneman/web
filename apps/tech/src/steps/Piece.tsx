@@ -305,7 +305,7 @@ function Fitting({
   matchTo: ReturnType<typeof profileToMatch>;
   refused: Queued | null;
   listen: Listen;
-  onFinish: (finish: Finish) => void;
+  onFinish: (finish: Finish) => Promise<void>;
   onBack: () => void;
 }) {
   const matched = { ...job, profile: matchTo };
@@ -315,14 +315,7 @@ function Fitting({
   const { looked, looking, look } = lookup;
   const missing = stillMissing(form, job, checkedOf(looked));
   const { noLabel: setNoLabel, stock: setStock, failure: setFailure } = set;
-  const cannotFit = (
-    <CannotFit
-      reasons={job.not_fitted_reasons}
-      onClose={(why) => {
-        onFinish({ cannotFit: why });
-      }}
-    />
-  );
+  const cannotFit = <CannotFit reasons={job.not_fitted_reasons} onClose={(why) => onFinish({ cannotFit: why })} />;
   const { paysFor, paid } = payFirstOf(job, { choice, later });
   const ask = useFitAsk(job, paysFor, listen);
   const fitsToday = !fitsNothingToday(form, job) && (!job.one_visit || choice !== null) && paid;
@@ -334,10 +327,7 @@ function Fitting({
       {...actionOf(ask, { paid, missing, nothingToday: fitsNothingToday(form, job) })}
       notice={refused === null ? null : noticeFor(refused.fields, refused.body, freeToPick(choice))}
       onBack={onBack}
-      onAction={() => {
-        if (ask.sends) ask.send();
-        else onFinish({ piece: pieceBody(form, job) });
-      }}
+      onAction={() => (ask.sends ? ask.send() : onFinish({ piece: pieceBody(form, job) }))}
     >
       {job.one_visit && <OneVisitAsk job={job} decided={{ choice, later }} decide={decide} ask={ask} listen={listen} />}
       {fitsToday && (
@@ -381,7 +371,7 @@ export function Piece({ id }: { id: string }) {
     return <JobFailed failed={loaded} onRetry={retry} />;
   }
   const finishing = (done: Finish) =>
-    void ("piece" in done ? finish(done.piece) : closeWith(cannotFitClose(done.cannotFit)));
+    "piece" in done ? finish(done.piece) : closeWith(cannotFitClose(done.cannotFit));
   const job = loaded.value;
   return (
     <Fitting

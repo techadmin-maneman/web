@@ -14,6 +14,7 @@
 //
 // What each holds is ./records.ts, and how the database reaches each version ./upgrades.ts.
 
+import { connectionTo, within, type Connection } from "./connection.ts";
 import type { DeviceRecord, Records } from "./records.ts";
 import { RECORD_VERSION, STEP_INDEX, UPGRADES } from "./upgrades.ts";
 
@@ -26,6 +27,8 @@ type StoreName = (typeof STORES)[number] & keyof Records;
 
 const VERSION = UPGRADES.length;
 
+const isNoRoom = (error: unknown) => error instanceof DOMException && error.name === "QuotaExceededError";
+
 /** A write the phone had no room for. The screens say so plainly, rather than that the camera failed. */
 export class StorageFull extends Error {
   constructor() {
@@ -35,39 +38,21 @@ export class StorageFull extends Error {
 }
 
 /**
- * How long the phone has to answer: an iPhone's store can stop, after a sleep, and never say so. An open may be moving
- * what an older build kept, and a write may be a photograph, so each has longer than a read; and one asked of a phone
- * that has just not answered has less, so a screen that asks several times does not wait for each in full.
+ * How long the phone has to answer: an iPhone's store can stop, after a sleep, and never say so. The first open may be
+ * moving what an older build kept, and a photograph is large, so each has longer; and one asked of a phone that has just
+ * not answered has less, so a screen that asks several times does not wait for each in full.
  */
-const READ_WAIT_MS = 3_000;
+const ASK_WAIT_MS = 3_000;
+const PHOTOGRAPH_WAIT_MS = 5_000;
 const OPEN_WAIT_MS = 5_000;
-const WRITE_WAIT_MS = 10_000;
 const NEXT_WAIT_MS = 2_000;
 
-/** The phone's store did not answer in its time. */
-export class StoreSilent extends Error {
-  constructor() {
-    super("the phone’s storage did not answer");
-    this.name = "StoreSilent";
-  }
-}
+let opening: Promise<Connection> | null = null;
 
-/** What was asked for, or StoreSilent once its time is up. */
-function within<T>(work: Promise<T>, patience: number): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      reject(new StoreSilent());
-    }, patience);
-    const settled = () => {
-      clearTimeout(timer);
-    };
-    work.then(resolve, reject).finally(settled);
-  });
-}
+/** Whether the phone's store has opened since the app was: whatever an older build kept has been moved by then. */
+let opened = false;
 
-let opening: Promise<IDBDatabase> | null = null;
-
-/** Whether the phone's store has stopped answering: set where it would not answer a fresh connection, until it does. */
+/** Whether the phone's store has stopped: it would not open, or failed a fresh connection too, and has not answered since. */
 let silent = false;
 const silentListeners = new Set<() => void>();
 
@@ -139,64 +124,72 @@ function connect(): Promise<IDBDatabase> {
 }
 
 /** The one connection every read and write shares. An open that failed is tried afresh next time, not kept. */
-export function open(): Promise<IDBDatabase> {
+export function open(): Promise<Connection> {
   if (opening !== null) return opening;
-  const connection = connect();
-  opening = within(connection, silent ? NEXT_WAIT_MS : OPEN_WAIT_MS).catch((error: unknown) => {
-    opening = null;
-    if (error instanceof StoreSilent) nowSilent(true);
-    // One that opens after all is nobody's.
-    connection.then(
-      (late) => {
-        late.close();
-      },
-      () => undefined,
-    );
-    throw error;
-  });
+  const connecting = connect();
+  opening = within(connecting, silent || opened ? NEXT_WAIT_MS : OPEN_WAIT_MS).then(
+    (db) => {
+      opened = true;
+      return connectionTo(db);
+    },
+    (error: unknown) => {
+      opening = null;
+      nowSilent(true);
+      // One that opens after all is nobody's.
+      connecting.then(
+        (late) => {
+          late.close();
+        },
+        () => undefined,
+      );
+      throw error;
+    },
+  );
   return opening;
 }
 
-/** How many times the phone has been wiped: what was asked of it before is not asked again after. */
-let wipes = 0;
+/** How many times the phone has been cleared for whoever has it next. */
+let clearings = 0;
+
+/** Whether the phone is still in the hands it was in at this call: what was begun before a clearing writes nothing after. */
+export function sameHands(): () => boolean {
+  const then = clearings;
+  return () => then === clearings;
+}
+
+/** Said as a clearing starts: at a wipe, and where a switched-off technician's unsent work is all that stays. */
+export function clearing(): void {
+  clearings += 1;
+}
 
 /**
- * One transaction on a store, with what is asked of it. Where an open store does not answer, its connection is let go
- * and it is asked once more on a fresh one: every ask here leaves the store the same asked twice.
+ * One transaction on a store, with what is asked of it. Where the connection does not answer, or fails it, the ask goes
+ * once more on a fresh one, after every ask begun before it: each leaves the store the same asked twice.
  */
 async function ask<T>(
   name: StoreName,
   mode: "readonly" | "readwrite",
   act: (target: IDBObjectStore, transaction: IDBTransaction) => Promise<T>,
 ): Promise<T> {
-  const patience = mode === "readonly" ? READ_WAIT_MS : WRITE_WAIT_MS;
-  const wiped = wipes;
+  const patience = name === "frames" && mode === "readwrite" ? PHOTOGRAPH_WAIT_MS : ASK_WAIT_MS;
+  const theirs = sameHands();
   for (let again = !silent; ; again = false) {
-    const connection = open();
-    const db = await connection;
-    const transaction = db.transaction(name, mode);
+    const asked = open();
+    const connection = await asked;
     try {
-      const answer = await within(act(transaction.objectStore(name), transaction), again ? patience : NEXT_WAIT_MS);
+      const transaction = connection.db.transaction(name, mode);
+      const work = act(transaction.objectStore(name), transaction);
+      const answer = await connection.answered(work, again ? patience : NEXT_WAIT_MS, transaction);
       nowSilent(false);
       return answer;
     } catch (error) {
-      if (!(error instanceof StoreSilent)) throw error;
-      if (opening === connection) opening = null;
-      letGo(db, transaction);
+      if (isNoRoom(error)) throw error;
+      if (opening === asked) opening = null;
+      connection.giveUp();
       if (!again) nowSilent(true);
-      if (!again || wiped !== wipes) throw error;
+      if (!again || !theirs()) throw error;
     }
   }
-}
-
-/** Lets go of a connection that stopped answering, and of what it was asked, so that cannot land late. */
-function letGo(db: IDBDatabase, transaction: IDBTransaction): void {
-  try {
-    transaction.abort();
-  } catch {
-    // It had ended already.
-  }
-  db.close();
 }
 
 // What a store answers is what this app put in it, in today's shape (./upgrades.ts): the one place it is taken on trust.
@@ -254,8 +247,6 @@ function roomIn(name: StoreName, found: boolean): void {
   else full.add(name);
   if (full.size > 0 !== wasFull) for (const listener of fullListeners) listener(full.size > 0);
 }
-
-const isNoRoom = (error: unknown) => error instanceof DOMException && error.name === "QuotaExceededError";
 
 /** One write, settled once it commits. A write the phone has no room for fails as StorageFull. */
 async function write<T>(name: StoreName, act: (target: IDBObjectStore) => Promise<T>): Promise<T> {
@@ -339,15 +330,13 @@ const WIPE_WAIT_MS = 3_000;
  * false when the browser refused the delete, or never answered it, so the caller can try again.
  */
 export async function wipe(patience: number = WIPE_WAIT_MS): Promise<boolean> {
-  wipes += 1;
-  const db = await open().catch(() => null);
-  db?.close();
+  clearing();
+  const connection = await opening?.catch(() => null);
+  connection?.db.close();
   opening = null;
-  const deleted = await new Promise<boolean>((resolve) => {
+  opened = false;
+  const deleting = new Promise<boolean>((resolve) => {
     const request = indexedDB.deleteDatabase(DATABASE);
-    setTimeout(() => {
-      resolve(false);
-    }, OPEN_WAIT_MS);
     request.onsuccess = () => {
       resolve(true);
     };
@@ -360,6 +349,10 @@ export async function wipe(patience: number = WIPE_WAIT_MS): Promise<boolean> {
         resolve(true);
       }, patience);
     };
+  });
+  const deleted = await within(deleting, silent ? NEXT_WAIT_MS : OPEN_WAIT_MS).catch(() => {
+    nowSilent(true);
+    return false;
   });
   // Whatever the phone was full of has just gone.
   if (deleted) for (const name of STORES) roomIn(name, true);

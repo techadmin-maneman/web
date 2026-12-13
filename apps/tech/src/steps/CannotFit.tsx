@@ -7,6 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { TextButton } from "@maneman/ui/TextLink";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useId, useState } from "react";
 import type { Job } from "../api.ts";
 import { steps } from "../content.ts";
@@ -17,11 +18,12 @@ const copy = steps.piece.cannotFit;
 
 function CannotFitSheet(props: {
   readonly reasons: Job["not_fitted_reasons"];
-  readonly onClose: (reason: string | null) => void;
+  readonly onClose: (reason: string | null) => Promise<void>;
   readonly onCancel: () => void;
 }) {
   const titleId = useId();
   const [reason, setReason] = useState<string | null>(null);
+  const [busy, once] = useOneAtATime();
   const asks = props.reasons.length > 0;
   return (
     <Sheet labelledBy={titleId} rises={false} onClose={props.onCancel}>
@@ -57,9 +59,8 @@ function CannotFitSheet(props: {
           variant="primary"
           size="action"
           disabled={asks && reason === null}
-          onClick={() => {
-            props.onClose(reason);
-          }}
+          busy={busy}
+          onClick={() => void once(() => props.onClose(reason))}
         >
           {copy.close}
         </Button>
@@ -74,7 +75,7 @@ export function CannotFit({
   onClose,
 }: {
   readonly reasons: Job["not_fitted_reasons"];
-  readonly onClose: (reason: string | null) => void;
+  readonly onClose: (reason: string | null) => Promise<void>;
 }) {
   const [asking, setAsking] = useState(false);
   return (

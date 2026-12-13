@@ -17,9 +17,9 @@ import {
   RECORD_VERSION,
   STEP_INDEX,
   StorageFull,
-  StoreSilent,
   wipe,
 } from "../../../apps/tech/src/store/db.ts";
+import { connectionTo, StoreSilent } from "../../../apps/tech/src/store/connection.ts";
 import type { Frame } from "../../../apps/tech/src/store/records.ts";
 import { firstRelease } from "./tech-first-release.ts";
 
@@ -47,7 +47,7 @@ function deletedFromOutside(): Promise<"deleted" | "blocked"> {
 
 describe("the phone’s store", () => {
   it("opens with the stores the app keeps", async () => {
-    const db = await open();
+    const { db } = await open();
     expect([...db.objectStoreNames].sort()).toEqual([
       "arrivals",
       "cards",
@@ -85,7 +85,7 @@ describe("the phone’s store", () => {
     expect(await get("arrivals", "a")).toMatchObject({ job_id: "a", arrival: { passed: true } });
     expect(await get("closures", "a")).toMatchObject({ job_id: "a", at: 5 });
     expect(await get("starts", "a")).toMatchObject({ job_id: "a", starts_at: "t" });
-    expect([...(await open()).objectStoreNames]).not.toContain("jobs");
+    expect([...(await open()).db.objectStoreNames]).not.toContain("jobs");
   });
 
   it("finds an event the first release queued by its job, kind and state, with what it lacked filled in as none", async () => {
@@ -148,7 +148,7 @@ describe("a phone with no room left", () => {
   });
 
   it("passes any other failure on as it is", async () => {
-    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementationOnce(() => {
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
       throw new DOMException("not cloneable", "DataCloneError");
     });
     await expect(put("frames", FRAME)).rejects.toMatchObject({ name: "DataCloneError" });
@@ -167,6 +167,13 @@ async function after(ms: number): Promise<void> {
   await turns();
   await vi.advanceTimersByTimeAsync(ms);
   await turns();
+}
+
+/** From here this connection answers nothing, and a fresh one answers as it should. */
+function silence(db: IDBDatabase): void {
+  const store = { get: unanswered, put: unkept };
+  const transaction = { objectStore: () => store, abort: () => undefined };
+  vi.spyOn(db, "transaction").mockReturnValue(transaction as unknown as IDBTransaction);
 }
 
 describe("a phone whose store stops answering", () => {
@@ -206,6 +213,51 @@ describe("a phone whose store stops answering", () => {
     stop();
   });
 
+  it("is asked again for all of it in the order it was asked, so an older write never lands over a newer", async () => {
+    silence((await open()).db);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const older = put("device", { ...PHONE, id: "older" });
+    const read = get("device", "device");
+    await after(2_900);
+    const newer = put("device", { ...PHONE, id: "newer" });
+    await after(100);
+    await older;
+    expect(await read).toMatchObject({ id: "older" });
+    await newer;
+    await after(10_000);
+    expect(await get("device", "device")).toMatchObject({ id: "newer" });
+    expect(isStoreSilent()).toBe(false);
+  });
+
+  it("is asked once more where a connection fails, and said to have stopped where the next one does too", async () => {
+    const fails = () => {
+      throw new DOMException("Connection to Indexed Database server lost", "UnknownError");
+    };
+    await put("device", PHONE);
+    vi.spyOn(IDBObjectStore.prototype, "get").mockImplementationOnce(fails);
+    expect(await get("device", "device")).toMatchObject(PHONE);
+    expect(isStoreSilent()).toBe(false);
+
+    const lost = vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(fails);
+    await expect(get("device", "device")).rejects.toMatchObject({ name: "UnknownError" });
+    expect(isStoreSilent()).toBe(true);
+    lost.mockRestore();
+    expect(await get("device", "device")).toMatchObject(PHONE);
+    expect(isStoreSilent()).toBe(false);
+  });
+
+  it("has two seconds to open again, not the first open’s five", async () => {
+    silence((await open()).db);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.spyOn(indexedDB, "open").mockImplementation(unanswered);
+    const read = expect(get("device", "device")).rejects.toBeInstanceOf(StoreSilent);
+    await after(3_000);
+    expect(isStoreSilent()).toBe(false);
+    await after(2_000);
+    await read;
+    expect(isStoreSilent()).toBe(true);
+  });
+
   it("is not kept waiting for by an open that never ends, which is closed should it come late", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const asked = unanswered();
@@ -240,6 +292,31 @@ describe("a phone whose store stops answering", () => {
     const wiped = wipe();
     await after(5_000);
     expect(await wiped).toBe(false);
+  });
+});
+
+describe("one connection to the store", () => {
+  const ended = { abort: vi.fn() };
+
+  it("counts an ask’s time from when those before it were answered, as behind a photograph being written", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const close = vi.fn();
+    const connection = connectionTo({ close } as unknown as IDBDatabase);
+    const asked = (work: Promise<string>, patience: number) =>
+      connection.answered(work, patience, ended as unknown as IDBTransaction);
+    const { promise: photograph, resolve: written } = Promise.withResolvers<string>();
+    const first = asked(photograph, 5_000);
+    const second = expect(asked(new Promise(() => undefined), 3_000)).rejects.toThrow(StoreSilent);
+    await after(4_900);
+    written("kept");
+    expect(await first).toBe("kept");
+    await after(2_900);
+    expect(close).not.toHaveBeenCalled();
+    await after(100);
+    await second;
+    expect(close).toHaveBeenCalledOnce();
+    // What was never answered cannot land later.
+    expect(ended.abort).toHaveBeenCalledOnce();
   });
 });
 
