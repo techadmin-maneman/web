@@ -92,10 +92,12 @@ interface ClosingProps {
   visitId: string;
   date: string;
   onClosed: (outcome: Outcome) => void;
+  /** The close begun, and answered. */
+  onSending: (sending: boolean) => void;
 }
 
 /** The close as ops fill it in and send it, its choice asked again where the visit has changed since the panel opened. */
-function useClosing({ visitId, date, asks, onClosed }: ClosingProps & { asks: CloseAsks }) {
+function useClosing({ visitId, date, asks, onClosed, onSending }: ClosingProps & { asks: CloseAsks }) {
   const [fitAsked, setFitAsked] = useState(asks.fit);
   const [outcome, setOutcome] = useState<Outcome>("done");
   const [choice, setChoice] = useState<ClientChoice | null>(null);
@@ -127,18 +129,27 @@ function useClosing({ visitId, date, asks, onClosed }: ClosingProps & { asks: Cl
     setFailure(now.body.fit === null ? { code: "settled" } : { code: "invalid_request", fields: ["choice"] });
   };
 
+  const send = async () => {
+    setFailure(null);
+    const answer = await clientsApi.closeVisit(visitId, {
+      outcome,
+      ...(timed ? { started_at: instantOf(date, started), ended_at: instantOf(date, ended) } : {}),
+      ...(chosen === null ? {} : { choice: chosen }),
+      reason: reason.trim(),
+    });
+    if (answer.ok) onClosed(outcome);
+    else if (answer.fields.includes("choice")) await askAgain();
+    else setFailure({ code: answer.code, fields: answer.fields });
+  };
+
   const close = () =>
     once(async () => {
-      setFailure(null);
-      const answer = await clientsApi.closeVisit(visitId, {
-        outcome,
-        ...(timed ? { started_at: instantOf(date, started), ended_at: instantOf(date, ended) } : {}),
-        ...(chosen === null ? {} : { choice: chosen }),
-        reason: reason.trim(),
-      });
-      if (answer.ok) onClosed(outcome);
-      else if (answer.fields.includes("choice")) await askAgain();
-      else setFailure({ code: answer.code, fields: answer.fields });
+      onSending(true);
+      try {
+        await send();
+      } finally {
+        onSending(false);
+      }
     });
 
   const choose = (next: ClientChoice) => {
@@ -263,7 +274,10 @@ function Body(props: ClosingProps) {
   return <Failed className={shared.unread} message={unreadable.said} retry={copy.retry} onRetry={readAgain} />;
 }
 
-/** The panel ops close one visit by hand in. Closing the panel says whether the visit was closed. */
+/**
+ * The panel ops close one visit by hand in. Closing the panel says whether the visit was closed, so it stays open while
+ * the close is on its way: neither the cross nor Escape closes it.
+ */
 export function CloseVisit({
   visitId,
   name,
@@ -277,13 +291,14 @@ export function CloseVisit({
   onClose: (closed: boolean) => void;
 }) {
   const [closed, setClosed] = useState<Outcome | null>(null);
+  const [sending, setSending] = useState(false);
   const dismiss = () => {
     onClose(closed !== null);
   };
   return (
-    <Drawer titleId="close-visit-title" title={copy.title(name)} close={CLOSE} onDismiss={dismiss}>
+    <Drawer titleId="close-visit-title" title={copy.title(name)} close={sending ? null : CLOSE} onDismiss={dismiss}>
       {closed === null ? (
-        <Body visitId={visitId} date={date} onClosed={setClosed} />
+        <Body visitId={visitId} date={date} onClosed={setClosed} onSending={setSending} />
       ) : (
         <InlineMessage tone="saved">{copy.done[closed]}</InlineMessage>
       )}

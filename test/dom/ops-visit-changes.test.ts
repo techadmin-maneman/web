@@ -432,7 +432,7 @@ describe("closing a visit by hand from the console", () => {
     expect((field("Started") as HTMLInputElement).value).toBe("09:20");
   });
 
-  it("lets nothing be changed while it closes, and takes one press", async () => {
+  it("lets nothing be changed while it closes, nor the panel be left, and takes one press", async () => {
     asks = asking({ hair_patches: HAIR_PATCHES, paid: false });
     await show(closePanel());
     told();
@@ -452,12 +452,23 @@ describe("closing a visit by hand from the console", () => {
     ]) {
       expect(field(label).matches(":disabled"), label).toBe(true);
     }
+    expect(() => button("Close panel")).toThrow("No button");
+    const escape = () => {
+      act(() => {
+        page.querySelector("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
+      });
+    };
+    escape();
+    expect(closedWith).toEqual([]);
     act(() => {
       close.click();
     });
     await settle();
     expect(sent).toHaveLength(1);
     expect(text()).toContain("Closed as done.");
+    expect(button("Close panel").disabled).toBe(false);
+    escape();
+    expect(closedWith).toEqual([true]);
   });
 
   it("offers the hair patch the client has paid for, and says their payment goes back if it was not fitted", async () => {
