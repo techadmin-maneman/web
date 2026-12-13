@@ -109,6 +109,14 @@ describe("a patch that can't be serviced", () => {
     expect(visits.past).toMatchObject([{ id: JOB, outcome: "partial", cannot_service: true, not_fitted_reason: null }]);
   });
 
+  it("gives back what is left where ops had given part of it back before", async () => {
+    const { job, payments } = await atTheChecklist(true);
+    await env.DB.prepare("UPDATE payments SET status = 'partially_refunded', refunded_amount = 20000").run();
+    await photographed();
+    expect((await job.post(path("outcome"), CLOSE, "event-outcome-01")).status).toBe(202);
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_own_1", amount: 100_000 }]);
+  });
+
   it("gives back the credit it was booked on, once, where no money was paid", async () => {
     const { job, payments } = await atTheChecklist(true);
     await env.DB.prepare("DELETE FROM payments").run();
