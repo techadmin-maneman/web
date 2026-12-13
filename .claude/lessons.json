@@ -27,6 +27,12 @@
    "paths": [
     "**/*.{ts,tsx,js,jsx,mjs,sql}"
    ]
+  },
+  "ci": {
+   "paths": [
+    ".github/**",
+    "scripts/ci/**"
+   ]
   }
  },
  "lessons": [
@@ -385,6 +391,45 @@
    "source": "PR #1099, found answering G125",
    "added": "2026-12-13",
    "ref": "test/dom/ops-visit-changes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M131",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "the one check the branch rules require, held to every job a run has: one it does not wait on can fail and still merge",
+   "source": "ci/review-in-ci, code-reviewer FAIL round 1",
+   "added": "2026-12-13",
+   "ref": "test/node/tooling/ci-workflow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M132",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a job that waits a set time for something outside CI: what starts it again once that comes late, said where it fails",
+   "source": "ci/review-in-ci, code-reviewer FAIL round 1",
+   "added": "2026-12-13",
+   "ref": "test/node/tooling/ci-workflow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M133",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a workflow called by another, tried for each caller: the permissions the caller holds, and a job skipped there that skips every job behind it",
+   "source": "ci/review-in-ci, found before the review",
+   "added": "2026-12-13",
+   "ref": "test/node/tooling/ci-workflow.test.ts",
    "automate": "test"
   }
  ]

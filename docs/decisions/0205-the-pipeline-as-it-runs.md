@@ -23,15 +23,15 @@ ADR 0006 set the pipeline on 21 September 2026 and was amended in place eight ti
 - **build**: every Worker bundled for every environment without deploying, and production's built pages opened in Chromium (`scripts/ci/production-pages.ts`).
 - **browser tests**, in two halves, every project, with Lighthouse in the first against each page's budget; Playwright tries a failed test once more, and the nightly run (`nightly-browser.yml`) fails on any test that needed it.
 - **smoke (local)**: every migration on an empty D1, the Workers under `wrangler dev`, the smoke suite, and a production-with-stubs Worker that must refuse to start.
-- **full suite**: passes once every job above passed or was rightly skipped. It is the one job a merge and a deploy look for.
+- **full suite**: passes once every job above passed or was rightly skipped, and fails when the review did not. It is the one job a merge and a deploy look for.
 
 CI warns past 800 changed lines in files people wrote (`scripts/lib/pr-size.ts`); a pull request is one batch of related work (CONTRIBUTING.md, "Keep it small").
 
 ### Merging
 
-main's branch rules (the ruleset `ci-standard`, set by `scripts/ci/apply-ruleset.ts`) take a pull request only, with `claude-review` and the full suite passed on a head that holds all of main, and let nobody past them, admins included. So a pull request that falls behind main is rebased and reviewed again.
+main's branch rules (the ruleset `ci-standard`, set by `scripts/ci/apply-ruleset.ts`) take a pull request only, with `claude-review` and the full suite passed on a head that holds all of main and a linear history, and no one, an admin included, may bypass them. GitHub takes the status from anyone who can write to the repository. A pull request that falls behind has main merged into it and is reviewed again. One whose review came after CI had stopped waiting, as Renovate's does, has its failed run run again (`gh run rerun <run id> --failed`): a status starts no run.
 
-A ready pull request whose branch is in this repository merges once the full suite passed on its current head (`.github/workflows/auto-merge.yml`, `scripts/lib/auto-merge.ts`). One that touches money or personal data (`SENSITIVE_PATHS`), or updates a dependency, waits for the `reviewed` label, which any later push takes off (`.github/workflows/review-label.yml`); whoever lands it gives it, once they have read it through (CONTRIBUTING.md, "When a person must look"). `hold-for-review` holds any pull request. It lands as a merge commit, so each commit in it stays revertable.
+A ready pull request whose branch is in this repository merges once the full suite passed on its current head (`.github/workflows/auto-merge.yml`, `scripts/lib/auto-merge.ts`). One that touches money or personal data (`SENSITIVE_PATHS`), or updates a dependency, waits for the `reviewed` label, which any later push takes off (`.github/workflows/review-label.yml`); whoever lands it gives it, once they have read it through (CONTRIBUTING.md, "When a person must look"). `hold-for-review` holds any pull request. It lands squashed, one commit on main, which reverts it whole.
 
 ### Staging, on every merge
 

@@ -13,10 +13,10 @@
 # job's time rather than every job's. The browser tests are the longest, and
 # they start at once: nothing waits behind a check it does not need.
 #
-# `checks` is the one job to depend on. It needs all the others and passes when
-# each of them passed or had nothing it could affect, so a documentation-only
-# pull request, which skips the jobs a browser or a build would run, is still
-# green (docs/decisions/0006-deployment-pipeline.md, "Parallel jobs").
+# `full suite` is the one job to depend on. It needs all the others and passes
+# when each of them passed or had nothing it could affect, so a
+# documentation-only pull request, which skips the jobs a browser or a build
+# would run, is still green (docs/decisions/0205-the-pipeline-as-it-runs.md).
 #
 # Jobs run on GitHub's runners, named in each job: nothing can send them to the
 # owner's retired machine, where on a public repository a fork's pull request
@@ -466,15 +466,16 @@ jobs:
             if [ -f "$pid" ]; then kill "$(cat "$pid")" 2> /dev/null || true; fi
           done
 
-  # The job a later run looks for before it takes the build, the browser tests and the smoke as passed on the same
-  # files (scripts/lib/already-checked.ts). A job skipped here had nothing it could affect, as the browser tests have
-  # for a documentation-only change, or had passed on these files already.
+  # The check main's branch rules require, so it waits on every job above. A later run also looks for it before it takes
+  # the build, the browser tests and the smoke as passed on the same files (scripts/lib/already-checked.ts). A job skipped
+  # here had nothing it could affect, as the browser tests have for a documentation-only change, or had passed on these
+  # files already.
   full-suite:
     name: full suite
-    needs: [review, changes, old-code-on-new-schema, build, browser, smoke]
+    needs: [review, changes, static, unit, tests, old-code-on-new-schema, build, browser, smoke]
     # When the review or `what changed` did not pass, every job here was skipped without deciding anything. This one
-    # still runs, and fails, since the branch rules take a skipped job as a pass.
-    if: ${{ !cancelled() }}
+    # still runs, and fails, in a cancelled run too, since the branch rules take a skipped job as a pass.
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -483,7 +484,7 @@ jobs:
           REVIEW: ${{ needs.review.result }}
           CHANGES: ${{ needs.changes.result }}
         run: |
-          if [ "$REVIEW" != success ]; then echo "::error::the review is $REVIEW: run /review, which posts claude-review"; exit 1; fi
+          if [ "$REVIEW" != success ]; then echo "::error::the review is $REVIEW: see the job 'review / reviewed'"; exit 1; fi
           if [ "$CHANGES" != success ]; then echo "::error::what changed is $CHANGES"; exit 1; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -499,15 +500,17 @@ jobs:
       - name: Each job of the full suite passed, or had nothing to do
         env:
           RESULTS: |
+            static ${{ needs.static.result }}
+            unit ${{ needs.unit.result }}
+            tests ${{ needs.tests.result }}
             old-code-on-new-schema ${{ needs.old-code-on-new-schema.result }}
             build ${{ needs.build.result }}
             browser ${{ needs.browser.result }}
             smoke ${{ needs.smoke.result }}
         run: node scripts/ci/ci-gate.ts "jobs of the full suite"
 
-  # The gate: deploy-staging.yml waits for this workflow, and main's protection
-  # waits for this job's name (docs/decisions/0008, when the plan allows it).
-  # A job that was skipped had nothing it could affect, or had passed on these files already, which is a pass.
+  # Every job of the run, in one line. A job that was skipped had nothing it could affect, or had passed on these files
+  # already, which is a pass. main's branch rules wait for `full suite`, and deploy-staging.yml for this whole workflow.
   checks:
     name: checks
     needs: [changes, static, unit, tests, old-code-on-new-schema, build, browser, smoke, full-suite]

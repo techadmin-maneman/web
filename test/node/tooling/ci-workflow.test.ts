@@ -62,7 +62,7 @@ state=\${states[$((n - 1))]:-${states.at(-1) ?? ""}}; [ "$state" = down ] && exi
         date: `echo $(( 60 * $(wc -l < "$(dirname "$0")/../date.calls") ))`,
         sleep: "true",
       },
-      { EVENT: event, SHA: "abc", REPO: "o/r", CONTEXT: "claude-review", WAIT: "3" },
+      { EVENT: event, SHA: "abc", REPO: "o/r", CONTEXT: "claude-review", WAIT: "3", GITHUB_RUN_ID: "7" },
     );
 
   it("passes a head its review passed, also one whose status comes a moment after the push", () => {
@@ -70,7 +70,10 @@ state=\${states[$((n - 1))]:-${states.at(-1) ?? ""}}; [ "$state" = down ] && exi
     const late = look(["missing", "missing", "success"]);
     expect(late.status).toBe(0);
     expect(late.calls.gh).toHaveLength(3);
-    expect(late.calls.gh?.[0]).toContain("repos/o/r/commits/abc/statuses");
+    // GitHub answers with the newest first; the claude-review ones alone are read, and the newest of them counts.
+    expect(late.calls.gh?.[0]).toBe(
+      'api repos/o/r/commits/abc/statuses --jq [.[] | select(.context == "claude-review")][0].state // "missing"',
+    );
   });
 
   it("asks again when GitHub drops the read", () => {
@@ -78,13 +81,16 @@ state=\${states[$((n - 1))]:-${states.at(-1) ?? ""}}; [ "$state" = down ] && exi
     expect(look(["down"]).status).toBe(1);
   });
 
-  it("fails a head whose review failed, at once, and one with no review once the wait is over", () => {
+  // A status starts no run of its own, so one posted after the wait needs the failed run run again.
+  it("fails a head whose review failed, at once, and one with no review once the wait is over, saying how to go on", () => {
     const failed = look(["failure"]);
     expect(failed.status).toBe(1);
     expect(failed.calls.gh).toHaveLength(1);
     const never = look(["missing"]);
     expect(never.status).toBe(1);
     expect(never.calls.gh).toHaveLength(3);
+    expect(never.output).toContain("run /review");
+    expect(never.output).toContain("gh run rerun 7 --failed");
   });
 
   it("passes a run with no pull request, as a staging deploy's, without asking", () => {
@@ -103,11 +109,19 @@ state=\${states[$((n - 1))]:-${states.at(-1) ?? ""}}; [ "$state" = down ] && exi
     for (const [key, job] of others) expect(needsOf(job), key).toContain("changes");
   });
 
-  it("fails the full suite, the check a merge needs, when the review or `what changed` did not pass", () => {
+  // main's branch rules require the full suite alone of CI's jobs: one it did not wait on could fail and still merge.
+  it("holds the full suite, the check a merge needs, to every other job in ci.yml", () => {
     const full = jobOf(CI, "full-suite");
-    expect(needsOf(full)).toEqual(expect.arrayContaining(["review", "changes"]));
-    // A skipped job reads as a pass to the branch rules, so it runs whatever became of the others.
-    expect(full.if).toBe("${{ !cancelled() }}");
+    const others = Object.keys(CI.jobs).filter((key) => key !== "full-suite" && key !== "checks");
+    expect(needsOf(full).sort()).toEqual(others.sort());
+    const read = (full.steps ?? []).flatMap((step) => Object.values(step.env ?? {})).join("\n");
+    for (const key of others) expect(read, key).toContain(`\${{ needs.${key}.result }}`);
+  });
+
+  it("fails the full suite when the review or `what changed` did not pass", () => {
+    const full = jobOf(CI, "full-suite");
+    // A skipped job reads as a pass to the branch rules, so it runs whatever became of the others, or of the run.
+    expect(full.if).toBe("${{ always() }}");
     const step = stepOf(full, "The review passed, and what changed was read");
     expect(step.env).toEqual({
       REVIEW: "${{ needs.review.result }}",
@@ -118,6 +132,7 @@ state=\${states[$((n - 1))]:-${states.at(-1) ?? ""}}; [ "$state" = down ] && exi
     expect(answer("failure", "skipped")).toBe(1);
     expect(answer("skipped", "success")).toBe(1);
     expect(answer("success", "failure")).toBe(1);
+    expect(answer("cancelled", "cancelled")).toBe(1);
   });
 });
 

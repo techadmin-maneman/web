@@ -26,8 +26,9 @@ until all three pass; a push to a branch with no PR yet is not.
 5. Fix rounds: fix what they return, commit, push. Re-shoot only the states the fix touches. All three reviewers
    review every fix round in full, told the commit they last reviewed and what they found. A secret found in a commit is
    not fixed by a later commit: rebuild the branch without it and have the secret rotated.
-6. Once all three pass, `gh pr create`. The status is on that one commit: a later push to the PR, a rebase on main
-   included, is a new head and needs `/review` again before its CI runs.
+6. Once all three pass, `gh pr create`. The status is on that one commit: a later push to the PR, main merged in
+   included, is a new head and needs `/review` again before its CI runs. CI waits ten minutes for the status; a PR whose
+   review came later (Renovate's, always) is started again with `gh run rerun <run id> --failed`.
 
 The repo's own gate (`.claude/hooks/review-gate.mjs`, `.git/claude-gate`) is retired: its hook is removed from
 `.claude/settings.json` and `settings.local.json`, and git's `core.hooksPath` no longer points at it.
