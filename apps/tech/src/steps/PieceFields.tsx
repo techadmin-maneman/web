@@ -77,6 +77,10 @@ export function ChoiceList({
   );
 }
 
+/** A hair system as the kit offers it, "Mane Man Essential · 10 × 8 in · #1B · 2 in kit", no size or count broken in two. */
+const kitLine = ({ name, held }: KitHairSystem) =>
+  `${keptWhole(name)} · ${copy.piece.kit.held(held).replaceAll(" ", "\u00a0")}`;
+
 type KitChoice = { readonly hairSystem: KitHairSystem; readonly matches: boolean };
 
 /**
@@ -96,7 +100,7 @@ function KitPick(props: {
           <Radio
             key={hairSystem.code}
             name="kit-piece"
-            label={`${keptWhole(hairSystem.name)} · ${copy.piece.kit.held(hairSystem.held)}`}
+            label={kitLine(hairSystem)}
             detail={matches ? copy.piece.kit.matches : undefined}
             checked={props.stock === hairSystem.code}
             onChange={() => {
@@ -153,7 +157,7 @@ export function KitPieces({
             {/* The one made to the client's profile says so first, before the strings of figures that set it apart. */}
             <span>
               {matches && <span className={shared.matches}>{copy.piece.kit.matches} · </span>}
-              {keptWhole(hairSystem.name)} · <span className={shared.held}>{copy.piece.kit.held(hairSystem.held)}</span>
+              {kitLine(hairSystem)}
             </span>
           </ToggleButton>
         ))}

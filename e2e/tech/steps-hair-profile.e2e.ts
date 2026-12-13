@@ -55,8 +55,17 @@ test.describe("the client’s hair profile", () => {
       techCopy.profile.colours["8"],
     ]);
     await page.getByRole("radio", { name: techCopy.profile.colours["1B"] }).click();
-    // Left as it opens, the grey is none.
-    await expect(page.getByRole("textbox", { name: techCopy.profile.sections.grey })).toHaveValue("0");
+    // The grey opens at none: what is typed takes its place, and left blank it is none again.
+    const grey = page.getByRole("textbox", { name: techCopy.profile.sections.grey });
+    await expect(grey).toHaveValue("0");
+    await grey.click();
+    await page.keyboard.type("20");
+    await expect(grey).toHaveValue("20");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    await expect(grey).toHaveValue("");
+    await grey.press("Tab");
+    await expect(grey).toHaveValue("0");
     await page.getByRole("radio", { name: techCopy.profile.densities["120"] }).click();
     await page.getByRole("radio", { name: "Mane Man Natural" }).click();
     await page.getByRole("radio", { name: techCopy.profile.attachments.tape, exact: true }).click();
@@ -226,14 +235,15 @@ test.describe("the client’s hair profile", () => {
 
     // And read before it is opened again.
     fake.slowCardMs = 0;
-    fake.profile = { ...ANSWERS, id: "d0000000-0000-4000-8000-000000000003" };
+    const recorded = { ...ANSWERS.fit, grey_percent: 30 };
+    fake.profile = { ...ANSWERS, id: "d0000000-0000-4000-8000-000000000003", fit: recorded };
     await page.reload();
     await expect(stage).toBeChecked();
     await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in })).toHaveValue("8");
     for (let pages = 0; pages < 3; pages += 1) await next(page).click();
     await expect.poll(() => writesTo(fake, "profile").length).toBe(1);
     expect(writesTo(fake, "profile")[0]?.body).toMatchObject({
-      fit: { norwood_stage: "V", base_width_in: 8 },
+      fit: { norwood_stage: "V", base_width_in: 8, grey_percent: 30 },
       history: ANSWERS.history,
       based_on: fake.profile.id,
     });

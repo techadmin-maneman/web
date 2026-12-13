@@ -7,7 +7,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { classes } from "@maneman/ui/classes";
 import { Field, NumberInput, Select } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
-import { DENSITIES } from "@maneman/web-kit/hair-profile";
+import { DENSITIES, greyBox } from "@maneman/web-kit/hair-profile";
 import { paiseFromRupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -50,6 +50,8 @@ function Figure(props: {
   readonly onChange: (value: string) => void;
   /** Rupees take an amount's box; inches and percentages a figure's. */
   readonly amount?: boolean;
+  /** How the box is typed in, where it has a way of its own: the grey's. */
+  readonly events?: ReturnType<typeof greyBox>;
 }) {
   return (
     <Field label={props.label} className={form.field} box={props.box}>
@@ -64,6 +66,7 @@ function Figure(props: {
           onChange={(event) => {
             props.onChange(event.target.value);
           }}
+          {...props.events}
         />
       )}
     </Field>
@@ -118,7 +121,13 @@ function HairSystemBoxes({
         options={COLOURS.map((each) => [each, `#${each}`] as const)}
         onChange={edit("colour")}
       />
-      <Figure label={copy.grey} box="grey_percent" value={draft.grey} onChange={edit("grey")} />
+      <Figure
+        label={copy.grey}
+        box="grey_percent"
+        value={draft.grey}
+        events={greyBox(draft.grey, edit("grey"))}
+        onChange={edit("grey")}
+      />
       <Choice
         label={copy.density}
         value={draft.density}

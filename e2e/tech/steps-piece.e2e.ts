@@ -141,7 +141,7 @@ test.describe("the hair system step", () => {
     const kit = page.getByRole("region", { name: techCopy.steps.piece.kit.title });
     const choices = kit.getByRole("button");
     await expect(choices.first()).toContainText(`${techCopy.steps.piece.kit.matches} · `);
-    expect(await choices.first().textContent()).toMatch(/10\u00a0×\u00a08\u00a0in .* 2\u00a0in kit$/);
+    expect(await choices.first().textContent()).toMatch(/10\u00a0×\u00a08\u00a0in .* 2\u00a0in\u00a0kit$/);
     await choices.first().click();
     await expect(choices.first()).toHaveAttribute("aria-pressed", "true");
     await typeCode(page, "MM-STD-5120-A");

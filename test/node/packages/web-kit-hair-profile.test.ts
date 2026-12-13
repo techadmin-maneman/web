@@ -9,6 +9,7 @@ import {
   COLOURS,
   figureOf,
   fitFilledIn,
+  greyBox,
   fitFormOf,
   fitOf,
   historyFilledIn,
@@ -53,6 +54,37 @@ describe("the profile form", () => {
     expect([typed(""), typed(" "), typed("20"), typed("0")].map((fit) => fit?.grey_percent)).toEqual([0, 0, 20, 0]);
   });
 
+  // Typed before the 0 it opened with, a 5 read 50 and was sent.
+  it("takes what is typed in place of the grey's 0, and leaves the box a figure", () => {
+    const typedIn = (value: string, held: string, data: string | null) => {
+      let grey = value;
+      greyBox(value, (next) => {
+        grey = next;
+      }).onChange({ currentTarget: { value: held }, nativeEvent: { data } });
+      return grey;
+    };
+    expect([typedIn("0", "50", "5"), typedIn("0", "05", "5"), typedIn("0", "", null)]).toEqual(["5", "5", ""]);
+    // Only the 0 gives way: a 0 typed after a 5 is 50.
+    expect([typedIn("5", "50", "0"), typedIn("20", "205", "5")]).toEqual(["50", "205"]);
+
+    const left = (value: string) => {
+      let grey = value;
+      greyBox(value, (next) => {
+        grey = next;
+      }).onBlur();
+      return grey;
+    };
+    expect(["", " ", "0", "020", "20", "200", "twenty"].map(left)).toEqual([
+      "0",
+      "0",
+      "0",
+      "20",
+      "20",
+      "200",
+      "twenty",
+    ]);
+  });
+
   // The chips ran #1 … #8, #1B, as an object's integer-like keys come first.
   it("offers the colours in the suppliers' order, #1B after #1", () => {
     expect(COLOURS.slice(0, 3)).toEqual(["1", "1B", "2"]);
@@ -71,6 +103,12 @@ describe("the profile form", () => {
       figures: begun.figures,
     });
     expect(fitFilledIn(begun, null)).toEqual(begun);
+
+    // The grey's opening 0 is nobody's answer: one recorded since takes its place, and one typed stays.
+    const recorded = fitOf({ ...form, figures: { ...form.figures, grey_percent: "30" } });
+    const filled = (grey_percent: string) =>
+      fitFilledIn({ ...form, figures: { ...form.figures, grey_percent } }, recorded).figures.grey_percent;
+    expect(["0", "", "20"].map(filled)).toEqual(["30", "30", "20"]);
 
     const answered = { remedies: ["none" as const], transplant_year: null, skin_and_allergies: "Dry" };
     const blank = { remedies: [], year: "", skin: "" };

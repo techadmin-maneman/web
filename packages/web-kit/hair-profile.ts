@@ -107,6 +107,31 @@ export function typedFigures(figures: Figures): Record<FigureName, Typed> {
   };
 }
 
+/** A box's input event as React hands it on: what the box holds now, and the event itself, with the text just typed. */
+interface Typing {
+  readonly currentTarget: { readonly value: string };
+  readonly nativeEvent: object;
+}
+
+/**
+ * How the grey's box is typed in, on the phone and in the console. What is typed takes the place of the 0 it opens with,
+ * wherever the caret stood: a 5 typed before it read 50, and no selection of the 0 outlasts a tap in Safari. As the box
+ * is left a blank reads 0, and one out of its range stays as typed.
+ */
+export function greyBox(value: string, onChange: (text: string) => void) {
+  return {
+    onChange: ({ currentTarget, nativeEvent }: Typing) => {
+      const typed = "data" in nativeEvent && typeof nativeEvent.data === "string" ? nativeEvent.data : "";
+      onChange(value === String(NO_GREY) && typed !== "" ? typed : currentTarget.value);
+    },
+    onBlur: () => {
+      const typed = wholeOf(value, GREY_PERCENT);
+      const left = typed === "invalid" ? value : String(typed ?? NO_GREY);
+      if (left !== value) onChange(left);
+    },
+  };
+}
+
 const FIGURE_NAMES: readonly FigureName[] = ["base_width_in", "base_length_in", "grey_percent"];
 
 /** The figures typed that the API would refuse. */
@@ -185,7 +210,7 @@ export function historyFormOf(history: HistoryRead | null): HistoryForm {
   };
 }
 
-/** A form with what it leaves blank filled in from a profile. */
+/** A form with what it leaves blank filled in from a profile; its grey is blank at 0, as it opens. */
 export function fitFilledIn(form: FitForm, fit: FitSpec | null): FitForm {
   const read = fitFormOf(fit);
   const figure = (name: FigureName) => (form.figures[name] === "" ? read.figures[name] : form.figures[name]);
@@ -200,7 +225,7 @@ export function fitFilledIn(form: FitForm, fit: FitSpec | null): FitForm {
     figures: {
       base_width_in: figure("base_width_in"),
       base_length_in: figure("base_length_in"),
-      grey_percent: figure("grey_percent"),
+      grey_percent: form.figures.grey_percent === String(NO_GREY) ? read.figures.grey_percent : figure("grey_percent"),
     },
   };
 }

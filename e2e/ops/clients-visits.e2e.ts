@@ -167,6 +167,26 @@ test.describe("the client’s hair profile", () => {
     await expect(section(page).getByRole("alert").locator("..")).toBeFocused();
   });
 
+  test("opens a first grey at 0, takes what is typed in its place, and 0 again where it is left blank", async ({
+    page,
+  }) => {
+    await openClient(page, `/clients/${CLIENT.id}/pieces`, { [CORRECT_HAIR_PROFILE]: json(HAIR_PROFILE) });
+    await change(page, words.rows.grey_percent).click();
+    const grey = page.getByRole("textbox", { name: words.rows.grey_percent });
+    await expect(grey).toBeFocused();
+    await expect(grey).toHaveValue("0");
+    await page.keyboard.type("20");
+    await expect(grey).toHaveValue("20");
+    await grey.fill("");
+    await page.keyboard.press("Tab");
+    await expect(grey).toHaveValue("0");
+    const sent = page.waitForRequest(
+      (request) => request.method() === "POST" && request.url().endsWith("/hair-profile"),
+    );
+    await page.getByRole("button", { name: words.save }).click();
+    expect((await sent).postDataJSON()).toMatchObject({ fit: { grey_percent: 0 } });
+  });
+
   test("sends nothing while a figure is no number at all, and marks it", async ({ page }) => {
     let sent = 0;
     page.on("request", (request) => {

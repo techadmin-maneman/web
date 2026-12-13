@@ -24,6 +24,7 @@ import { fakeTech } from "./fake-tech.ts";
 import { heldOnPhone, keepPhotographs, pageScrolls, queuedOnPhone } from "./on-phone.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { ANGLES } from "../../apps/tech/src/lib/sets.ts";
+import { startedThrough, stepAction } from "./steps-fixtures.ts";
 import { signOut } from "./tabs.ts";
 
 /** A 401 with no session: what an installed iOS app's own cookie jar produces on its first call. */
@@ -51,6 +52,25 @@ test("serves the manifest that makes a home-screen copy a standalone app", async
   expect(served.status, "no manifest is served").toBe(200);
   expect(JSON.parse(served.body)).toMatchObject({ display: "standalone", start_url: "/", scope: "/" });
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+});
+
+// Safari puts the caret where the tap fell, after every event of it: a 5 typed before the 0 read 50, and was sent.
+test("takes a grey typed in place of the 0 it opens with, wherever the box is tapped", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.type = "consultation";
+  startedThrough(fake, "before_photos", "checklist", "consumables");
+  await page.goto(`/jobs/${JOB_ID}/profile`);
+  await page.getByRole("radio", { name: techCopy.profile.stages.IV, exact: true }).click();
+  await stepAction(page).click();
+  const grey = page.getByRole("textbox", { name: techCopy.profile.sections.grey });
+  for (const x of [8, 300]) {
+    await expect(grey).toHaveValue("0");
+    await grey.click({ position: { x, y: 28 } });
+    await page.keyboard.type("5");
+    await expect(grey).toHaveValue("5");
+    await grey.fill("");
+    await grey.blur();
+  }
 });
 
 test("opens the route from Navigate, which the geo: link it replaced never did", async ({ page, context }) => {

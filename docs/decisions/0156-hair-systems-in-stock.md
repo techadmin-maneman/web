@@ -25,6 +25,6 @@ The stock ledger counted consumables only (ADR 0087), so the pieces a kit carrie
 
 The owner ruled that a size is its length, then its width: 8 × 6 is 8 in front to back and 6 in side to side. Names, the console's table and forms, a custom order and the technician's card and kit all read and ask for it so.
 
-The stock codes in production had been typed length first into boxes that asked for the width first, so each was held wider than long, and no client measured on the head could match one. Migration 0275 turns round every stock code wider than it is long, but one made for a custom order, which keeps its client's own measurements, and one whose size the right way round is a code already. It writes every name again. A code never changes, so one made before reads as it was typed.
+The stock codes in production had been typed length first into boxes that asked for the width first, so each was held wider than long, and no client measured on the head could match one. No client's profile in production is wider than long, so none is turned round. Migration 0275 turns round every stock code wider than it is long, but one made for a custom order, which keeps its client's own measurements, and one whose size the right way round is a code already. It writes every name again. A code never changes, so one made before reads as it was typed, and a piece fitted before its package was renamed keeps the name it was fitted under.
 
 Tests: `test/node/database/migration-0275.test.ts`.

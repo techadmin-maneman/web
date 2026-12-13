@@ -26,6 +26,7 @@ import {
   DENSITIES,
   FIRST_TRANSPLANT_YEAR,
   fitFilledIn,
+  greyBox,
   fitFormOf,
   fitOf,
   GREY_PERCENT,
@@ -195,6 +196,9 @@ function MatchFields({
 }) {
   const typed = typedFigures(form.figures);
   const { choose, chosen } = choosing(form, onChange);
+  const onGrey = (text: string) => {
+    onChange({ ...form, figures: { ...form.figures, grey_percent: text } });
+  };
   return (
     <>
       <PageHead title={copy.matchHead} />
@@ -210,9 +214,8 @@ function MatchFields({
           value={form.figures.grey_percent}
           invalid={typed.grey_percent === "invalid"}
           hint={copy.greyRange(GREY_PERCENT.min, GREY_PERCENT.max)}
-          onChange={(text) => {
-            onChange({ ...form, figures: { ...form.figures, grey_percent: text } });
-          }}
+          events={greyBox(form.figures.grey_percent, onGrey)}
+          onChange={onGrey}
         />
       </div>
       <Chips

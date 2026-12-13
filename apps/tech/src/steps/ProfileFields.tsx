@@ -5,6 +5,7 @@ import { sayKnown } from "../lang/index.ts";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { capsLook } from "@maneman/ui/Caps";
+import type { greyBox } from "@maneman/web-kit/hair-profile";
 import { useId, type KeyboardEvent } from "react";
 import shared from "./steps.module.css";
 import styles from "./profile-fields.module.css";
@@ -86,6 +87,7 @@ export function Figure({
   invalid,
   hint,
   describedBy,
+  events,
   onChange,
 }: {
   label: string;
@@ -93,6 +95,8 @@ export function Figure({
   invalid: boolean;
   hint: string;
   describedBy?: string;
+  /** How the box is typed in, where it has a way of its own: the grey's. */
+  events?: ReturnType<typeof greyBox>;
   onChange: (text: string) => void;
 }) {
   return (
@@ -113,6 +117,7 @@ export function Figure({
           onChange={(event) => {
             onChange(event.target.value);
           }}
+          {...events}
         />
       )}
     </Field>
