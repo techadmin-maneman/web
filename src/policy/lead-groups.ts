@@ -27,5 +27,8 @@ export const leadGroupNamed = (id: LeadGroupId): string => LEAD_GROUPS.find((gro
 export const leadGroupNameSql = (column: string): string =>
   `CASE ${column} ${LEAD_GROUPS.map((group) => `WHEN '${group.id}' THEN '${group.name}'`).join(" ")} END`;
 
-/** How many days a person stays in their cohort after leaving us their details, or last writing. */
+/**
+ * How many days a person stays in their cohort after leaving us their details, or last writing, until ops say otherwise
+ * in Settings › Growth › Cohorts (`lead_group_days`, ./ops-settings-clients.ts).
+ */
 export const LEAD_GROUP_DAYS = 30;

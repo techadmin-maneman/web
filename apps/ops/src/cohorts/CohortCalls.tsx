@@ -1,6 +1,6 @@
 // A cohort's members to call rather than message (docs/decisions/0367-messaging-a-cohort.md): those who let us contact
-// them and never turned our WhatsApp off, each with their number. A call is about their own visit, quote or problem,
-// never a sales pitch (India's telemarketing rules), and the list says so first.
+// them and never turned our WhatsApp off, each with their number. A call is about their own business with us, never a
+// sales pitch (India's telemarketing rules), and the list says so first.
 
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -22,13 +22,15 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
 import type { CohortCall, CohortCallsAnswer } from "./cohorts-api.ts";
-import { calledOf } from "./cells.ts";
+import { calledOf, foundBy } from "./cells.ts";
 import styles from "./cohorts.module.css";
 
 const copy = words.calls;
 
 /** Who is on the list: clients, or people who have not booked yet. */
 export interface CohortCallList {
+  /** What a call to them may be about, said before the list. */
+  readonly rule: string;
   readonly columns: { readonly name: string; readonly mobile: string; readonly city: string };
   readonly find: string;
   /** Kept the same while its cohort is open, since it is read again when it changes. */
@@ -45,7 +47,7 @@ const columnsOf = (heads: CohortCallList["columns"]): readonly Column<CohortCall
 
 function CallsTable(props: { calls: readonly CohortCall[]; list: CohortCallList; titleId: string }) {
   const { calls, list, titleId } = props;
-  const view = useTableView(calls, columnsOf(list.columns), { search: nameOf });
+  const view = useTableView(calls, columnsOf(list.columns), { search: (call) => foundBy(call.name, call.mobile) });
   if (calls.length === 0) return <EmptyState look="panel" line={copy.none} />;
   return (
     <>
@@ -97,7 +99,7 @@ export function CohortCalls({ list }: { readonly list: CohortCallList }) {
       <h3 className={typeLook("title-4", styles.callsTitle)} id={titleId} ref={heading} tabIndex={-1}>
         {copy.open}
       </h3>
-      <Notice>{copy.rule}</Notice>
+      <Notice>{list.rule}</Notice>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <CallsTable calls={loaded.value.calls} list={list} titleId={titleId} />}

@@ -459,6 +459,18 @@ describe("How they found us", () => {
     expect(sent).toHaveLength(before);
   });
 
+  it("keeps what they said on the call where Save is pressed on it, and sends nothing", async () => {
+    const called = { ...FOUND.first_touch, via: "call", link_name: null, channel: "direct" };
+    await heardRow({ first_touch: called, attributed_channel: "direct" });
+    await click(`Change ${copy.rows.heardFrom}`);
+    const before = sent.length;
+    await click("Save");
+    expect(page.textContent).not.toContain(copy.errors.heard_from);
+    expect(page.textContent).toContain("Already knew us");
+    expect(page.querySelector("select")).toBeNull();
+    expect(sent).toHaveLength(before);
+  });
+
   it("offers Not asked yet only while no answer is kept", async () => {
     const choices = () => [...(box(copy.rows.heardFrom) as HTMLSelectElement).options].map((each) => each.text);
     answers.set(`GET /api/clients/${PERSON}/attribution`, () =>

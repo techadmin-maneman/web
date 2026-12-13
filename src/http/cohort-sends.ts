@@ -36,8 +36,8 @@ export async function sendToCohort(
   const db = c.env.DB;
   const now = c.var.deps.now();
   const [reached, inputs] = await Promise.all([routeReach(c), opsInputs(c)]);
-  const gapDays = inputs.cohortMessageDays;
-  const plan = await cohortSendPlan(db, { to, template, reach: reachBinding(reached), gapDays, now });
+  const { cohortMessageDays: gapDays, leadGroupDays } = inputs;
+  const plan = await cohortSendPlan(db, { to, template, reach: reachBinding(reached), gapDays, leadGroupDays, now });
   if (plan === null) return "not_found";
   // MSG91 skips a template WhatsApp has not approved, yet the send would hold its members back for the gap.
   if (c.var.config.settings.messaging.msg91 !== null && AWAITING_APPROVAL.has(template)) return "template_awaiting";
@@ -66,10 +66,8 @@ export async function sendToCohort(
 
 /** A cohort's members the caller reaches by a call, newest first; null for one closed or unknown. */
 export async function callsOf(c: Context<AppEnv>, to: CohortSentTo) {
-  const calls = await cohortCalls(c.env.DB, {
-    to,
-    reach: reachBinding(await routeReach(c)),
-    now: c.var.deps.now(),
-  });
+  const [reached, { leadGroupDays }] = await Promise.all([routeReach(c), opsInputs(c)]);
+  const asked = { to, reach: reachBinding(reached), leadGroupDays, now: c.var.deps.now() };
+  const calls = await cohortCalls(c.env.DB, asked);
   return calls?.map(({ id, name, city, mobile_e164 }) => ({ id, name, city, mobile: mobile_e164 })) ?? null;
 }

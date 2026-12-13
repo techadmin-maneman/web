@@ -20646,6 +20646,7 @@
               "referral_monthly_cap",
               "tryon_look_days",
               "cohort_message_days",
+              "lead_group_days",
               "whatsapp_menu",
               "leave_notice_min",
               "day_ahead_hour",
@@ -20851,6 +20852,7 @@
               "referral_monthly_cap",
               "tryon_look_days",
               "cohort_message_days",
+              "lead_group_days",
               "whatsapp_menu",
               "leave_notice_min",
               "day_ahead_hour",
@@ -31881,7 +31883,8 @@
     },
     "/api/lead-groups": {
       "get": {
-        "summary": "The people who have not booked yet, by how far they got in the last 30 days: each cohort, an empty one too",
+        "summary": "The people who have not booked yet, by how far they got of late: each cohort, an empty one too",
+        "description": "How long each person stays in their cohort is Settings › Growth › Cohorts' (`lead_group_days`).",
         "responses": {
           "200": {
             "description": "The cohorts, in the page's order",
@@ -61374,6 +61377,7 @@
                 "referral_monthly_cap",
                 "tryon_look_days",
                 "cohort_message_days",
+                "lead_group_days",
                 "whatsapp_menu",
                 "leave_notice_min",
                 "day_ahead_hour",

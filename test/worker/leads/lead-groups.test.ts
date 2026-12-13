@@ -4,12 +4,13 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
-import { leadsInGroup, listLeadGroups } from "../../../src/domain/leads/lead-groups.ts";
-import { LEAD_GROUP_IDS, type LeadGroupId } from "../../../src/policy/lead-groups.ts";
+import { leadGroupOf, leadsInGroup, listLeadGroups } from "../../../src/domain/leads/lead-groups.ts";
+import { LEAD_GROUP_DAYS, LEAD_GROUP_IDS, type LeadGroupId } from "../../../src/policy/lead-groups.ts";
 import { aConsent, aHold, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow, type RowOf } from "../fixtures/rows.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
+const WINDOW = { days: LEAD_GROUP_DAYS, now: NOW };
 const TODAY = "2026-09-20T18:30:00.000Z";
 const ago = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
 
@@ -44,16 +45,18 @@ const wrote = (personId: string | null, at: string | null, mobile = "+9198000000
     {},
   );
 
-const listed = (reach: string | null = null) => listLeadGroups(env.DB, { reach, todayFrom: TODAY, now: NOW });
+const listed = (reach: string | null = null) => listLeadGroups(env.DB, { ...WINDOW, reach, todayFrom: TODAY });
 const peopleIn = async (group: LeadGroupId, reach: string | null = null) =>
-  (await leadsInGroup(env.DB, group, { reach, now: NOW })).map((lead) => lead.id);
+  (await leadsInGroup(env.DB, group, { ...WINDOW, reach })).map((lead) => lead.id);
 
-/** The cohorts this person is in: one, or none. */
+/** The cohorts this person is in: one, or none, and the same read of them alone. */
 async function cohortsOf(personId: string): Promise<LeadGroupId[]> {
   const each = await Promise.all(
     LEAD_GROUP_IDS.map(async (id) => ((await peopleIn(id)).includes(personId) ? [id] : [])),
   );
-  return each.flat();
+  const groups = each.flat();
+  expect(await leadGroupOf(env.DB, personId, WINDOW)).toBe(groups[0] ?? null);
+  return groups;
 }
 
 beforeEach(async () => {
@@ -73,13 +76,14 @@ describe("the cohort someone is in", () => {
     [
       "gave a pincode we serve, and never pressed Book",
       { pincode: "122018", pincode_at: ago(2), pincode_served: 1, number_proved_at: ago(2) },
-      "pincode",
+      "times",
     ],
     [
       "pressed Book, and picked no time",
       { city: "Gurgaon", pincode: "122018", pincode_at: ago(2), pincode_served: 1 },
       "times",
     ],
+    ["pressed Book before pincodes were kept", { city: "Gurgaon" }, "times"],
     [
       "gave a pincode we do not serve",
       { pincode: "400050", pincode_at: ago(2), pincode_served: 0, number_proved_at: ago(2) },
@@ -164,7 +168,9 @@ describe("who is in none", () => {
     const old = await reached({ created_at: ago(31) });
     await wrote(old, ago(31));
     expect(await cohortsOf(old)).toEqual([]);
-    expect(await cohortsOf(await reached({ created_at: ago(29) }))).toEqual(["code"]);
+    const recent = await reached({ created_at: ago(29) });
+    expect(await cohortsOf(recent)).toEqual(["code"]);
+    expect(await leadGroupOf(env.DB, recent, { days: 28, now: NOW })).toBeNull();
   });
 });
 
@@ -194,7 +200,7 @@ describe("what the page lists", () => {
     await aConsent(second, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" });
     await writeRow("person_attribution", { person_id: first, attributed_channel: "meta_ads", updated_at: ago(1) }, {});
 
-    expect(await leadsInGroup(env.DB, "outside", { reach: null, now: NOW })).toEqual([
+    expect(await leadsInGroup(env.DB, "outside", { ...WINDOW, reach: null })).toEqual([
       {
         id: second,
         name: "",
@@ -232,29 +238,26 @@ describe("what the page lists", () => {
       },
       {},
     );
-    expect(await leadsInGroup(env.DB, "outside", { reach: null, now: NOW })).toMatchObject([
+    expect(await leadsInGroup(env.DB, "outside", { ...WINDOW, reach: null })).toMatchObject([
       { city: null, pincode: "400051" },
     ]);
   });
 
   it("only the people in the caller's cities, found by the pincode they gave, else the city of their lead", async () => {
-    const gurgaon = await reached({
-      pincode: "122018",
-      pincode_at: ago(1),
-      pincode_served: 1,
-      number_proved_at: ago(1),
-    });
-    await reached({ pincode: "110017", pincode_at: ago(1), pincode_served: 1, number_proved_at: ago(1) });
+    const gurgaon = await reached({ pincode: "122018", pincode_at: ago(1), pincode_served: 1 });
+    const delhi = await reached({ pincode: "110017", pincode_at: ago(1), pincode_served: 1 });
     await reached({ number_proved_at: ago(1) });
     const beforePincodes = await reached({ city: "Gurgaon" });
     const reach = JSON.stringify(["Gurgaon"]);
 
-    expect(await peopleIn("pincode", reach)).toEqual([gurgaon]);
-    expect(await leadsInGroup(env.DB, "times", { reach, now: NOW })).toMatchObject([
+    expect(await leadsInGroup(env.DB, "times", { ...WINDOW, reach })).toMatchObject([
+      { id: gurgaon, city: "Gurgaon", pincode: "122018" },
       { id: beforePincodes, city: "Gurgaon", pincode: null },
     ]);
-    expect(await peopleIn("times", JSON.stringify(["Delhi"]))).toEqual([]);
-    expect((await listed(reach)).find((group) => group.id === "pincode")?.leads).toBe(1);
-    expect((await listed()).find((group) => group.id === "pincode")?.leads).toBe(3);
+    expect(await peopleIn("times", JSON.stringify(["Delhi"]))).toEqual([delhi]);
+    const counted = async (only: string | null) =>
+      Object.fromEntries((await listed(only)).map((group) => [group.id, group.leads]));
+    expect(await counted(reach)).toMatchObject({ times: 2, pincode: 0 });
+    expect(await counted(null)).toMatchObject({ times: 3, pincode: 1 });
   });
 });

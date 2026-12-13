@@ -13,7 +13,8 @@ type CohortPage = Success<paths["/api/cohorts/{id}"]["get"]>;
 export type CohortMember = CohortPage["members"][number];
 export type CohortSendResult = components["schemas"]["CohortSendResult"];
 export type CohortCall = components["schemas"]["CohortCalls"]["calls"][number];
-export type LeadGroup = components["schemas"]["LeadGroups"]["groups"][number];
+export type LeadGroupList = components["schemas"]["LeadGroups"];
+export type LeadGroup = LeadGroupList["groups"][number];
 export type Lead = components["schemas"]["LeadGroupPage"]["leads"][number];
 
 export const cohortsApi = {

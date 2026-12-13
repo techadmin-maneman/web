@@ -4,6 +4,8 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { leadPincode } from "../../../src/domain/booking/public-lead.ts";
+import { aHold, aTechnician } from "../fixtures/index.ts";
 import { fakeQueue, markDatabase, NOW, provedNumberCode, request } from "../helpers.ts";
 import { PERSON_KEY, pincode, post, site, VISITOR } from "./consultations-fixtures.ts";
 
@@ -171,6 +173,25 @@ describe("a lead left with a number proved already", () => {
     await leave();
     expect(await marks()).toEqual([UNMARKED]);
   });
+
+  it("is marked where they left it earlier that day and proved the number elsewhere since", async () => {
+    await leave();
+    expect(await marks()).toEqual([UNMARKED]);
+    await provedNumberCode(MOBILE);
+    await leave();
+    expect(await marks()).toEqual([{ ...UNMARKED, number_proved_at: AT }]);
+  });
+
+  it("is kept all the same where it cannot be marked", async () => {
+    await provedNumberCode(MOBILE);
+    await env.DB.exec("CREATE TRIGGER no_marks BEFORE UPDATE ON leads BEGIN SELECT RAISE(ABORT, 'down'); END");
+    try {
+      expect((await leave()).status).toBe(201);
+    } finally {
+      await env.DB.exec("DROP TRIGGER no_marks");
+    }
+    expect(await marks()).toEqual([UNMARKED]);
+  });
 });
 
 describe("POST /api/lead/pincode", () => {
@@ -230,6 +251,23 @@ describe("POST /api/lead/pincode", () => {
     const proof = await provedNumberCode(`+91${nobody}`);
     expect((await give("122018", { mobile: nobody, number_code_id: proof })).status).toBe(204);
     expect(await marks()).toEqual([UNMARKED]);
+  });
+
+  it("is kept for someone whose time held was let go unpaid, and for no one erased since", async () => {
+    await leave();
+    const [{ id: person_id }] = (await rows("SELECT id FROM people")) as [{ id: string }];
+    const { id: technician_id = "" } = await aTechnician();
+    await aHold({ person_id, technician_id });
+    await give("122018");
+    expect(await marks()).toEqual([UNMARKED]);
+
+    await env.DB.prepare("UPDATE slot_holds SET state = 'released'").run();
+    await give("122018");
+    expect(await marks()).toMatchObject([{ pincode: "122018" }]);
+
+    await env.DB.prepare("UPDATE people SET erased_at = ?1").bind(AT).run();
+    await leadPincode(env.DB, { personId: person_id, pincode: "400050", served: false, now: NOW });
+    expect(await marks()).toMatchObject([{ pincode: "122018" }]);
   });
 
   it("refuses a thirty-first pincode in a day for one number", async () => {

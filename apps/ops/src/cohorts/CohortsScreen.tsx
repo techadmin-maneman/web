@@ -27,7 +27,7 @@ import { CohortDrawer } from "./CohortDrawer.tsx";
 import type { CohortMessage } from "./CohortSend.tsx";
 import { LeadGroups } from "./LeadGroups.tsx";
 import { dayOf, whenOf } from "./cells.ts";
-import { cohortsApi, type Cohort, type CohortMember } from "./cohorts-api.ts";
+import { cohortsApi, leadGroupsApi, type Cohort, type CohortMember } from "./cohorts-api.ts";
 import styles from "./cohorts.module.css";
 
 const COLUMNS: readonly Column<Cohort>[] = [
@@ -142,7 +142,12 @@ function OpenCohort({ cohort, onClose }: { cohort: Cohort; onClose: () => void }
     [id],
   );
   const calls = useMemo<CohortCallList>(
-    () => ({ columns: copy.calls.columns, find: copy.members.find, read: () => cohortsApi.calls(id) }),
+    () => ({
+      rule: copy.calls.rule,
+      columns: copy.calls.columns,
+      find: copy.members.find,
+      read: () => cohortsApi.calls(id),
+    }),
     [id],
   );
   return (
@@ -160,14 +165,18 @@ function OpenCohort({ cohort, onClose }: { cohort: Cohort; onClose: () => void }
   );
 }
 
-/** The PostHog cohorts marked for the console; nothing while none is, or while they are read. */
-function PosthogCohorts() {
+/**
+ * The PostHog cohorts marked for the console; nothing while none is, or while they are read. `held` while the list above
+ * is read: its rows would move them from under a finger.
+ */
+function PosthogCohorts({ held }: { readonly held: boolean }) {
   const [loaded, retry] = useLoad(cohortsApi.list);
   const [open, setOpen] = useState<number | null>(null);
   // Read again after a failure, the panel stays where it was while the answer comes.
   const [again, setAgain] = useState(false);
   const list = loaded.state === "loaded" ? loaded.value.cohorts : [];
   const opened = list.find((cohort) => cohort.id === open);
+  if (held) return null;
   if (loaded.state === "loading" ? !again : loaded.state === "loaded" && list.length === 0) return null;
   return (
     <Panel titleId="cohorts" title={copy.title}>
@@ -195,10 +204,11 @@ function PosthogCohorts() {
 }
 
 export function CohortsScreen() {
+  const [leads, retry] = useLoad(leadGroupsApi.list);
   return (
     <div className={form.screen}>
-      <LeadGroups />
-      <PosthogCohorts />
+      <LeadGroups loaded={leads} onRetry={retry} />
+      <PosthogCohorts held={leads.state === "loading"} />
     </div>
   );
 }

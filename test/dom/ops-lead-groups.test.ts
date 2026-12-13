@@ -8,6 +8,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CohortsScreen } from "../../apps/ops/src/cohorts/CohortsScreen.tsx";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
+import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { DISMISS, review, states } from "../../packages/ui/words.ts";
 import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { LEAD_GROUPS } from "../../src/policy/lead-groups.ts";
@@ -62,9 +63,12 @@ let answers: Record<string, unknown>;
 let sends: unknown[];
 /** What holds back the PostHog cohorts' answer, where a test does. */
 let held: Promise<unknown>;
+/** And what holds back the list of those who have not booked. */
+let leadsHeld: Promise<unknown>;
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  forgetKept();
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   openDialogsAsJsdomCan();
   answers = {
@@ -77,6 +81,7 @@ beforeEach(() => {
   };
   sends = [];
   held = Promise.resolve();
+  leadsHeld = Promise.resolve();
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", async (url: string, init: RequestInit) => {
@@ -87,6 +92,7 @@ beforeEach(() => {
         return Response.json({ members: 3, sending: 1, to_call: 1, had_it: 0, sent: asked.confirm });
       }
       if (pathname === "/api/cohorts") await held;
+      if (pathname === "/api/lead-groups") await leadsHeld;
       const answer = answers[pathname];
       if (answer !== undefined) return Response.json(answer);
       return Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 });
@@ -181,8 +187,10 @@ describe("the people who have not booked yet", () => {
     const search = drawer()?.querySelector<HTMLInputElement>('input[type="search"]');
     await type(search, "ravi");
     expect(namesIn(drawer())).toEqual(["Ravi Kumar"]);
-    await type(search, "00002");
-    expect(namesIn(drawer())).toEqual(["+91 98100 00002"]);
+    for (const typed of ["00002", "9810000002", "+919810000002", "+91 98100 00002"]) {
+      await type(search, typed);
+      expect(namesIn(drawer())).toEqual(["+91 98100 00002"]);
+    }
   });
 
   it("offers no message and no call list where no one is in it", async () => {
@@ -231,10 +239,21 @@ describe("their call list", () => {
     expect(drawer()?.querySelector('a[href="tel:+919810000002"]')?.getAttribute("aria-label")).toBe(
       keptWhole("Call +91 98100 00002"),
     );
+    expect(drawer()?.textContent).toContain(copy.leads.rule);
 
     await press(buttonIn(drawer(), DISMISS.back));
     expect(namesIn(drawer())).toHaveLength(3);
     expect(document.activeElement).toBe(buttonIn(drawer(), copy.calls.open));
+  });
+
+  it("finds someone by the number beside their name", async () => {
+    answers["/api/lead-groups/times/calls"] = {
+      calls: [...CALLS.calls, { id: RAVI, name: "Ravi Kumar", city: "Gurgaon", mobile: "+919810000001" }],
+    };
+    await openGroup();
+    await press(buttonIn(drawer(), copy.calls.open));
+    await type(drawer()?.querySelector<HTMLInputElement>('input[type="search"]'), "9810000001");
+    expect(namesIn(drawer())).toEqual(["Ravi Kumar"]);
   });
 });
 
@@ -249,6 +268,33 @@ describe("the PostHog cohorts beneath", () => {
     release(undefined);
     await answered();
     expect(titles()).toEqual([copy.leads.title]);
+  });
+
+  it("wait for the list above them, whose rows would move them, and for it again after it fails", async () => {
+    const marked = { id: 41, name: "Booked, never paid", posthog_count: 14, synced_at: null, members: 3 };
+    answers["/api/cohorts"] = { cohorts: [{ ...marked, joined_today: 1 }] };
+    const hold = () => {
+      const { promise, resolve: release } = Promise.withResolvers<undefined>();
+      leadsHeld = promise;
+      return async () => {
+        release(undefined);
+        await answered();
+      };
+    };
+    Reflect.deleteProperty(answers, "/api/lead-groups");
+    const refuse = hold();
+    await show();
+    expect(titles()).toEqual([copy.leads.title]);
+    await refuse();
+    expect(titles()).toEqual([copy.leads.title, copy.title]);
+
+    answers["/api/lead-groups"] = GROUPS;
+    const answer = hold();
+    await press(buttonIn(page, states.retry));
+    expect(titles()).toEqual([copy.leads.title]);
+    await answer();
+    expect(titles()).toEqual([copy.leads.title, copy.title]);
+    expect(page.textContent).toContain("Booked, never paid");
   });
 
   it("say when they cannot be read, and stay while they are read again", async () => {

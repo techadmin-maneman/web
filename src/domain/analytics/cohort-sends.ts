@@ -6,13 +6,15 @@ import { PUBLIC_ORIGIN, type EnvironmentName } from "../../config/environments.t
 import { COHORT_TEMPLATES, type CohortTemplate } from "../../config/message-templates.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { firstNameOf } from "../../lib/names.ts";
+import { isOneOf } from "../../lib/one-of.ts";
 import { hasName } from "../../lib/person-name.ts";
-import type { LeadGroupId } from "../../policy/lead-groups.ts";
+import { MESSAGED_LEAD_GROUPS, type LeadGroupId } from "../../policy/lead-groups.ts";
 import { clientCityOf } from "../clients/places.ts";
-import { leadsInGroup } from "../leads/lead-groups.ts";
+import { leadGroupOf, leadsInGroup } from "../leads/lead-groups.ts";
 import { joinPacedLine } from "../messages/paced-line.ts";
 import { queueCohortMessage } from "../messages/queued-messages.ts";
 import type { Composed } from "../messages/visit-message-text.ts";
+import { readOpsInputs } from "../platform/ops-settings.ts";
 import { consentGiven } from "../privacy/consents.ts";
 import { REACH, type Reached } from "../privacy/reached-by.ts";
 import { IN_NOW } from "./usage-console.ts";
@@ -20,27 +22,36 @@ import { IN_NOW } from "./usage-console.ts";
 const isCohortTemplate = (name: string): name is CohortTemplate =>
   (COHORT_TEMPLATES as readonly string[]).includes(name);
 
+/** Whether someone is still in a cohort we invite to book: not once they book or are lost, nor found outside our area. */
+async function stillInvited(db: D1Database, personId: string, now: Date): Promise<boolean> {
+  const { leadGroupDays: days } = await readOpsInputs(db, now);
+  const group = await leadGroupOf(db, personId, { days, now });
+  return group !== null && isOneOf(MESSAGED_LEAD_GROUPS, group);
+}
+
 /**
- * What a cohort's message says. It leaves minutes after the send, in the paced line, so the consent is read again
- * here: one withdrawn meanwhile stops it, and an erased client's send is gone.
+ * What a cohort's message says. It leaves minutes after the send, in the paced line, so what it rests on is read again
+ * here: a consent withdrawn meanwhile stops it, as does a booking made by one of those who had made none, and an erased
+ * client's send is gone.
  */
 export async function composeCohortMessage(
   db: D1Database,
   sendId: string,
   personId: string,
-  environment: EnvironmentName,
+  { environment, now }: { readonly environment: EnvironmentName; readonly now: Date },
 ): Promise<Composed> {
   if (!(await consentGiven(db, personId, "whatsapp_launches")))
     return { skip: "no consent to WhatsApp about launches" };
   const row = await db
     .prepare(
-      `SELECT s.template, p.name FROM cohort_sends s JOIN people p ON p.id = s.person_id
+      `SELECT s.template, s.lead_group, p.name FROM cohort_sends s JOIN people p ON p.id = s.person_id
        WHERE s.id = ?1 AND s.person_id = ?2`,
     )
     .bind(sendId, personId)
-    .first<{ template: string; name: string }>();
+    .first<{ template: string; lead_group: string | null; name: string }>();
   if (row === null) return { skip: "no such send" };
   if (!isCohortTemplate(row.template)) return { skip: "not a cohort template" };
+  if (row.lead_group !== null && !(await stillInvited(db, personId, now))) return { skip: "no longer to be invited" };
   // WhatsApp refuses a template with an empty word in it.
   const name = hasName(row.name) ? firstNameOf(row.name) : "there";
   return row.template === "cohort_consultation_v1"
@@ -88,13 +99,18 @@ interface Asked {
   readonly to: CohortSentTo;
   /** What the caller reaches (reachBinding). */
   readonly reach: string | null;
+  /** The days someone who has not booked stays in their cohort (`lead_group_days`). */
+  readonly leadGroupDays: number;
   readonly now: Date;
 }
 
 /** Its members the caller reaches, newest to it first; null for a PostHog cohort closed or unknown. */
-async function membersOf(db: D1Database, { to, reach, now }: Asked): Promise<readonly MemberRow[] | null> {
+async function membersOf(
+  db: D1Database,
+  { to, reach, leadGroupDays: days, now }: Asked,
+): Promise<readonly MemberRow[] | null> {
   if (to.kind === "lead_group") {
-    const leads = await leadsInGroup(db, to.id, { reach, now });
+    const leads = await leadsInGroup(db, to.id, { reach, days, now });
     return leads.map((lead) => ({ ...lead, city: lead.city ?? lead.pincode }));
   }
   if (!(await isOpen(db, to.id))) return null;

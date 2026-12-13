@@ -10,7 +10,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, type Loaded } from "@maneman/ui/useLoad";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { quantity } from "@maneman/web-kit/figures";
 import { useCallback, useMemo, useState } from "react";
@@ -22,13 +22,12 @@ import { cohorts } from "../content/cohorts.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
-import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
 import type { CohortCallList } from "./CohortCalls.tsx";
 import { CohortDrawer } from "./CohortDrawer.tsx";
 import type { CohortMessage } from "./CohortSend.tsx";
-import { calledOf, whenOf } from "./cells.ts";
-import { leadGroupsApi, type Lead, type LeadGroup } from "./cohorts-api.ts";
+import { calledOf, foundBy, whenOf } from "./cells.ts";
+import { leadGroupsApi, type Lead, type LeadGroup, type LeadGroupList } from "./cohorts-api.ts";
 import styles from "./cohorts.module.css";
 
 const copy = cohorts.leads;
@@ -48,9 +47,6 @@ const LEAD_COLUMNS: readonly Column<Lead>[] = [
   { label: copy.people.when, sort: (lead) => lead.at },
   { label: copy.people.reach, choice: (lead) => cohorts.members.reach[lead.reach] },
 ];
-
-/** Found by their name, or by their number as it is read out. */
-const searchOf = (lead: Lead): string => `${lead.name} ${lead.mobile === null ? "" : phoneWords(lead.mobile)}`;
 
 /** A cohort's people, each by their name over where they are. */
 function LeadsTable({ view, titleId }: { view: TableView<Lead>; titleId: string }) {
@@ -96,7 +92,7 @@ function OpenLeadGroup({ group, onClose }: { group: LeadGroup; onClose: () => vo
   const [loaded, retry] = useLoad(read);
   const leads = loaded.state === "loaded" ? loaded.value.leads : NO_LEADS;
   // Kept here, so the people come back from the message or the call list as they were searched and narrowed.
-  const view = useTableView(leads, LEAD_COLUMNS, { search: searchOf });
+  const view = useTableView(leads, LEAD_COLUMNS, { search: (lead) => foundBy(lead.name, lead.mobile) });
   const access = useAccess();
   const message = useMemo<CohortMessage<LeadTemplate> | null>(
     () =>
@@ -106,7 +102,7 @@ function OpenLeadGroup({ group, onClose }: { group: LeadGroup; onClose: () => vo
     [id],
   );
   const calls = useMemo<CohortCallList>(
-    () => ({ columns: copy.calls, find: copy.find, read: () => leadGroupsApi.calls(id) }),
+    () => ({ rule: copy.rule, columns: copy.calls, find: copy.find, read: () => leadGroupsApi.calls(id) }),
     [id],
   );
   return (
@@ -162,8 +158,14 @@ function GroupsTable({ groups, onOpen }: { groups: readonly LeadGroup[]; onOpen:
   );
 }
 
-export function LeadGroups() {
-  const [loaded, retry] = useLoad(leadGroupsApi.list);
+/** The cohorts, read by the page, which draws what is beneath them once their rows have come. */
+export function LeadGroups({
+  loaded,
+  onRetry,
+}: {
+  readonly loaded: Loaded<LeadGroupList>;
+  readonly onRetry: () => void;
+}) {
   const [open, setOpen] = useState<LeadGroup["id"] | null>(null);
   const groups = loaded.state === "loaded" ? loaded.value.groups : [];
   const leads = groups.reduce((sum, group) => sum + group.leads, 0);
@@ -172,7 +174,7 @@ export function LeadGroups() {
   return (
     <Panel titleId="not-booked" title={copy.title}>
       {loaded.state === "loading" && <PanelLoading />}
-      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      {loaded.state === "failed" && <PanelFailed onRetry={onRetry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <GroupsTable groups={groups} onOpen={setOpen} />}
       {opened !== undefined && (
         <OpenLeadGroup

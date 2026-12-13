@@ -15,11 +15,12 @@ could call today. Growth work on the people who have not booked, and our own rec
 ## Decision
 
 1. **Seven cohorts of our own**, under "Not booked yet", read from our records as the page opens
-   (`src/domain/leads/lead-groups.ts`): saw the times and picked none, stopped at the pincode, stopped at the WhatsApp
-   code, outside our area, tried a look, wrote on WhatsApp, met or called.
-2. **Each person is in one, the furthest they got**, for 30 days from when they left us their details or last wrote.
-   Booking or asking for a visit takes them out, as does Care marking them lost; a time held and let go unpaid is no
-   booking. A test record is in none.
+   (`src/domain/leads/lead-groups.ts`): saw the times and picked none, who gave a pincode we serve; stopped at the
+   pincode, who proved their number and gave none; stopped at the WhatsApp code; outside our area; tried a look; wrote
+   on WhatsApp; met or called.
+2. **Each person is in one, the furthest they got**, for 30 days from when they left us their details or last wrote,
+   which Growth may change (`lead_group_days`). Booking or asking for a visit takes them out, as does Care marking them
+   lost; a time held and let go unpaid is no booking. A test record is in none.
 3. **A lead is marked as it goes on:** when the WhatsApp code proves its number, and at each pincode given after it,
    with whether we took new clients there then. Book, which opens the times, still gives it the pincode's city. A
    client's number is answered alike, and nothing is written.
@@ -28,11 +29,14 @@ could call today. Growth work on the people who have not booked, and our own rec
 5. **A cohort is messaged and called as a PostHog cohort is** (ADR 0367): the consent, the gap, the paced line and the
    call rule are the same, and a message had from one kind of cohort holds back the other's. Only the invitation to book
    is offered. The people outside our area are sent none, since it would ask them to book where we do not go: the
-   launch's own message is theirs.
+   launch's own message is theirs. Each message is checked again as its turn in the line comes: someone who has booked,
+   been lost or given a pincode we do not serve since the send gets none. A call is about their own enquiry, since they
+   have no visit or quote yet.
 6. **The PostHog cohorts stay**, beneath, only while one is marked for the console.
 
 ## Consequences
 
+- How a person is reached, which ADR 0367 reads for a cohort's members, is now in `src/domain/privacy/reached-by.ts`.
 - A number typed wrong, or somebody else's, is a person here until 30 days pass: "Stopped at the WhatsApp code" says the
   number was never proved.
 - A lead from before this release holds no marks, so one with no city is under "Stopped at the WhatsApp code", whether or

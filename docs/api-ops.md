@@ -1706,7 +1706,7 @@ What PostHog knows of the client: their cohorts and ten newest named actions
 
 ### GET /api/lead-groups
 
-The people who have not booked yet, by how far they got in the last 30 days: each cohort, an empty one too
+The people who have not booked yet, by how far they got of late: each cohort, an empty one too
 
 **200**: The cohorts, in the page's order
 
@@ -65837,6 +65837,7 @@ Request body:
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
+        "lead_group_days",
         "whatsapp_menu",
         "leave_notice_min",
         "day_ahead_hour",
@@ -66047,6 +66048,7 @@ Request body:
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
+        "lead_group_days",
         "whatsapp_menu",
         "leave_notice_min",
         "day_ahead_hour",

@@ -3,13 +3,15 @@
 // who take one, and those to call.
 
 import { z } from "@hono/zod-openapi";
+import type { Context } from "hono";
 import { LEAD_TEMPLATES } from "../../config/message-templates.ts";
 import { reachBinding } from "../../domain/clients/places.ts";
 import { leadsInGroup, listLeadGroups } from "../../domain/leads/lead-groups.ts";
 import { callsOf, sendToCohort } from "../../http/cohort-sends.ts";
-import type { App } from "../../http/context.ts";
+import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
+import { opsInputs } from "../../http/ops-inputs.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { routeReach } from "../../http/staff-access.ts";
 import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
@@ -62,7 +64,8 @@ const groupId = z.object({ id: z.enum(LEAD_GROUP_IDS) });
 const listRoute = opsRoute({
   method: "get",
   path: "/api/lead-groups",
-  summary: "The people who have not booked yet, by how far they got in the last 30 days: each cohort, an empty one too",
+  summary: "The people who have not booked yet, by how far they got of late: each cohort, an empty one too",
+  description: "How long each person stays in their cohort is Settings › Growth › Cohorts' (`lead_group_days`).",
   responses: { 200: { description: "The cohorts, in the page's order", ...json(LeadGroupsSchema) } },
 });
 
@@ -115,17 +118,21 @@ const callsRoute = opsRoute({
   },
 });
 
+/** Whom the caller reaches, and the days each person stays in their cohort, counted back from now. */
+async function askedBy(c: Context<AppEnv>) {
+  const [reached, { leadGroupDays: days }] = await Promise.all([routeReach(c), opsInputs(c)]);
+  return { reach: reachBinding(reached), days, now: c.var.deps.now() };
+}
+
 export function registerOpsLeadGroups(app: App): void {
   app.openapi(listRoute, async (c) => {
-    const now = c.var.deps.now();
-    const todayFrom = indiaInstant(indiaDate(now), "00:00").toISOString();
-    const reach = reachBinding(await routeReach(c));
-    return c.json({ groups: await listLeadGroups(c.env.DB, { reach, todayFrom, now }) }, 200);
+    const asked = await askedBy(c);
+    const todayFrom = indiaInstant(indiaDate(asked.now), "00:00").toISOString();
+    return c.json({ groups: await listLeadGroups(c.env.DB, { ...asked, todayFrom }) }, 200);
   });
 
   app.openapi(groupRoute, async (c) => {
-    const reach = reachBinding(await routeReach(c));
-    const leads = await leadsInGroup(c.env.DB, c.req.valid("param").id, { reach, now: c.var.deps.now() });
+    const leads = await leadsInGroup(c.env.DB, c.req.valid("param").id, await askedBy(c));
     return c.json(
       {
         leads: leads.map(({ id, name, mobile_e164, city, pincode, channel, at, reach: by }) => ({

@@ -15,9 +15,10 @@ import { CONSULTATION_NOTICES, type LANDING_LINE } from "../../config/notices.ts
 import { DAY_MS } from "../../lib/durations.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 import type { Pincode } from "../clients/service-area.ts";
+import { bookedSql } from "../leads/lead-groups.ts";
 import type { LeadAttribution } from "../leads/leads.ts";
 import { touchForLead } from "../attribution/lead-touch.ts";
-import { askedForAVisitSql, hasAskedForAVisit } from "../referrals/referrals.ts";
+import { hasAskedForAVisit } from "../referrals/referrals.ts";
 import { formPerson, personWithMobile } from "./form-person.ts";
 import { type FormRefusalCode, type FormRequest, type Refusal, recordLead } from "./public-booking.ts";
 
@@ -38,15 +39,15 @@ interface LeadRequest {
   readonly notice: typeof LANDING_LINE.version | null;
 }
 
-/** The leads this step left for person ?1: a form's, with no date or window yet. */
+/** The leads this step left for person ?1, while we still hold them: a form's, with no date or window yet. */
 const LEFT_HERE = `SELECT id FROM leads
-  WHERE person_id = ?1 AND source = 'form' AND proposed_visit_date IS NULL AND first_choice_window IS NULL`;
+  WHERE person_id = (SELECT id FROM people WHERE id = ?1 AND erased_at IS NULL) AND source = 'form' AND proposed_visit_date IS NULL AND first_choice_window IS NULL`;
 
 /** Of those, the ones left since ?2. */
 const LEFT_HERE_SINCE = `${LEFT_HERE} AND created_at > ?2`;
 
-/** The lead a step on the way to a booking marks: the last they left here, and none of someone followed up already. */
-const MARKED = `WHERE id = (${LEFT_HERE} ORDER BY created_at DESC LIMIT 1) AND NOT ${askedForAVisitSql("?1")}`;
+/** The lead a step on the way to a booking marks: the last they left here, and none of someone who has booked. */
+const MARKED = `WHERE id = (${LEFT_HERE} ORDER BY created_at DESC LIMIT 1) AND NOT ${bookedSql("?1")}`;
 
 const aDayBefore = (now: Date): string => new Date(now.getTime() - DAY_MS).toISOString();
 

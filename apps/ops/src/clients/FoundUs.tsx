@@ -95,7 +95,12 @@ function Rows(props: { clientId: string; name: string; found: ClientAttribution;
           mayChange={mayTell}
           value={toldUs(found) ?? ""}
           choices={heardChoices(found)}
-          save={(chosen) => save(chosen, chosen === "other" ? found.heard_from_other : null)}
+          save={(chosen) =>
+            // What they said on the call, left as it is: told already, and kept.
+            chosen === "" && saidOnCall(found) !== null
+              ? Promise.resolve(null)
+              : save(chosen, chosen === "other" ? found.heard_from_other : null)
+          }
         />
         {found.heard_from === "other" && (
           <TextRow

@@ -124,6 +124,30 @@ describe("GET /api/lead-groups/{id}", () => {
   });
 });
 
+describe("how long someone stays in their cohort", () => {
+  it("is ops' to set, for the list, its people, their call list and their message alike", async () => {
+    await sawTimes("Rohit Malhotra", "Gurgaon");
+    const eightDaysAgo = new Date(NOW.getTime() - 8 * 86_400_000).toISOString();
+    await env.DB.prepare("UPDATE leads SET created_at = ?1, pincode_at = ?1").bind(eightDaysAgo).run();
+    const seen = async (app: App) => {
+      const answers = ["/api/lead-groups", "/api/lead-groups/times", "/api/lead-groups/times/calls"].map(async (path) =>
+        (await request(app, path)).json<{ groups?: { leads: number }[]; leads?: []; calls?: [] }>(),
+      );
+      const [list, people, toCall] = await Promise.all(answers);
+      const plan = await (await sendTo(app, "times", { ...SENT, confirm: false })).json<{ members: number }>();
+      return [list?.groups?.[0]?.leads, people?.leads?.length, toCall?.calls?.length, plan.members];
+    };
+    expect(await seen(ops)).toEqual([1, 1, 1, 1]);
+
+    await env.DB.prepare(
+      "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('lead_group_days', '7', 'ops@localhost', ?1)",
+    )
+      .bind(AT)
+      .run();
+    expect(await seen(appFor("local", fakeDependencies(), {}, "ops"))).toEqual([0, 0, 0, 0]);
+  });
+});
+
 describe("POST /api/lead-groups/{id}/sends", () => {
   it("says who it would reach, then sends it once, named in Activity and in their copy of their data", async () => {
     const rohit = await sawTimes("Rohit Malhotra", "Gurgaon");
