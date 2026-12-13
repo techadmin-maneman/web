@@ -1,10 +1,12 @@
 // What Today opens on (apps/ops/src/lib/waiting.ts's useTaskRead): a read of its own, in the city chosen. An earlier one
-// that did not come, left by a page since closed, was drawn as Today's own for a frame.
+// that did not come, left by a page since closed, was drawn as Today's own for a frame. And the board read after a
+// write, which a read from before it must not stand in for: a task just closed stayed on the list.
 
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCity } from "../../apps/ops/src/lib/city.ts";
-import { useTaskRead } from "../../apps/ops/src/lib/waiting.ts";
+import { readTasks, useTaskRead } from "../../apps/ops/src/lib/waiting.ts";
+import { tasksApi } from "../../apps/ops/src/tasks/tasks-api.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered, renderHook } from "./render-hook.ts";
 
@@ -92,5 +94,47 @@ describe("what Today opens on", () => {
     });
     expect(drawn.at(-1)).toBe("loading");
     today.unmount();
+  });
+});
+
+describe("the board read after a write", () => {
+  it("is read afresh where a read from before the write is still out, and that one's answer is let go", async () => {
+    const board = (lapsed: number) =>
+      Response.json({ overdue: 0, truncated: false, low_stock_places: 0, lapsed, staff: [], groups: [] });
+    const out: ((answer: Response) => void)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("ops", (url, { method }) => {
+        if (new URL(url, location.href).pathname === "/api/whoami") return Response.json(WHO);
+        if (method === "POST") return new Response(null, { status: 204 });
+        return new Promise<Response>((resolve) => {
+          out.push(resolve);
+        });
+      }),
+    );
+    const city = "Gurgaon";
+    const header = renderHook(useCity);
+    await answered();
+    act(() => {
+      header.current().choose(city);
+    });
+    header.unmount();
+    const before = readTasks(city);
+    expect(readTasks(city)).toBe(before);
+    await answered();
+    expect(out).toHaveLength(1);
+
+    await tasksApi.markTaskDone("98000000-0000-4000-8000-000000000001");
+    const after = readTasks(city);
+    await answered();
+    expect(out).toHaveLength(2);
+    out[1]?.(board(2));
+    await expect(after).resolves.toMatchObject({ body: { lapsed: 2 } });
+    out[0]?.(board(1));
+    await before;
+
+    const shown = renderHook(() => useTaskRead()[0]);
+    expect(shown.current()).toMatchObject({ value: { lapsed: 2 } });
+    shown.unmount();
   });
 });
