@@ -62,7 +62,7 @@ Every implementation calls `assertStatusAllowed` before writing. It throws if a 
 
 - The consumer marks the lead `failed` and stores `Zoho {status} {code}: {message}`, scrubbed of numbers and e-mails. It never stores record data. A timeout is `Zoho 0 TIMEOUT: {step} got no answer within 20 s`.
 - A lead's first failure goes back on the queue with a 30-second delay (`message.retry`), so a passing slowdown still lands the lead within about a minute.
-- After that, the sweeper re-enqueues failed leads every five minutes until 10 attempts. The tenth failure raises an alert.
+- After that, the sweeper re-enqueues failed leads every fifteen minutes until 10 attempts. The tenth failure raises an alert.
 - The consumer asks for one batch at a time (`max_concurrency: 1`). That is not a guarantee: on staging, Queues started a second invocation while the first was still running (below). The unique `D1_Person_ID` keeps a race harmless. The worst outcome is an extra update and note on the same record, and a later `synced_at`.
 
 **Timeouts and timing:** each Zoho request has 20 seconds. Every request is logged as `zoho_call` with its step, status and duration, never its URL (the token URL carries the client secret).

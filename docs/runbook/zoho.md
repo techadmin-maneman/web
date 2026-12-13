@@ -44,7 +44,7 @@ Symptoms: calls fail with `Zoho 400 Access Denied: could not refresh the access 
 
 ## Replaying failed leads
 
-One lead: **Send again** on its alert, under Tasks' Needs a hand. Many, after an outage:
+One lead: **Send again** on its alert, under Tasks' Alerts. Many, after an outage:
 
 ```sql
 UPDATE leads SET sync_attempts = 0 WHERE sync_state = 'failed';
