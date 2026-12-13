@@ -10,6 +10,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, fails, HELD, json, REFERRERS, TASKS_READ_ON, type Call } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
+import { expectTotals } from "./table-fits.ts";
 
 const FIRST = "Rohit Malhotra → Vikram Sethi";
 const GRANT = HELD.held[0]?.id ?? "";
@@ -170,7 +171,7 @@ test("reads the referrers a page at a time", async ({ page }) => {
   await expect(page.getByRole("row").filter({ hasText: "Nikhil Arora" })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Karan Bose" })).toBeVisible();
   await expect(page.getByRole("button", { name: opsCopy.referrals.table.more })).toBeHidden();
-  await expect(total).toBeVisible();
+  await expectTotals(page, page.getByRole("table"), [tables.total, "36", "15", "10", "27", "10"]);
 });
 
 test("says nothing is held when the queue is empty", async ({ page }) => {

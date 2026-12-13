@@ -166,7 +166,10 @@ test("draws the claims' total whole on a narrow phone, its long name on two line
   const rejected = { ...CLAIM, id: "cl-3", number: 3, state: "rejected" as const };
   await open(page, { "GET /api/supplier-claims": json({ ...CLAIMS, claims: [CLAIM, rupees, rejected] }) });
   const claims = page.getByRole("region", { name: copy.claims.title }).getByRole("table");
-  await expect(claims.locator("tfoot")).toContainText(copy.claims.totalOn);
+  const total = claims.locator("tfoot");
+  await expect(total).toContainText(copy.claims.totalOn);
+  // Two at USD 2.50, and two at Rs. 12,345.67; the one rejected adds nothing.
+  await expect(total).toContainText(/Rs\.\s24,691\.34 \+ USD\s5/);
   const past = await claims.evaluate((table) => {
     const room = (table.parentElement ?? table).getBoundingClientRect().right;
     return (

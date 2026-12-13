@@ -8,7 +8,7 @@ import { answer, json, type OpsReply } from "./answer.ts";
 import { funnel as copy } from "../../apps/ops/src/content/funnel.ts";
 import { roundRupees, rupees } from "../../packages/web-kit/money.ts";
 import { channelNamed } from "../../src/policy/channels.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { expectTableFits, expectTotals } from "./table-fits.ts";
 
 const NO_STEPS = { fitted: 0, no_shows: 0, leads_fitted: 0, first_reply_minutes: null, tiers: [], lost: [] };
 const NONE = {
@@ -171,6 +171,20 @@ test("shows try-on to fit, each channel's spend and what it brought, cohorts, wh
   await expect(channels.getByRole("rowheader")).toHaveText([
     ...FIGURES.rows.map((row) => channelNamed(row.channel)),
     copy.channels.total,
+  ]);
+  await expectTotals(page, channels.getByRole("table"), [
+    copy.channels.total,
+    "Rs. 62,000",
+    "10",
+    "Rs. 6,200",
+    "6",
+    "4",
+    "Rs. 15,500",
+    "2",
+    "Rs. 31,000",
+    "Rs. 60,000",
+    "Rs. 73,500",
+    copy.roas(6_000_000, 6_200_000),
   ]);
   await expect(channels.getByRole("row", { name: new RegExp(`^${channelNamed("google_ads")}`) })).toContainText(
     copy.roas(6_000_000, 5_000_000),
