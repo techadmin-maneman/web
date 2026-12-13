@@ -1,0 +1,391 @@
+{
+ "version": 1,
+ "cap_manual": 40,
+ "bundles": {
+  "person": {
+   "paths": [
+    "src/policy/personal-data/**"
+   ],
+   "diff": [
+    "eras(e|ure)|consent|personal.?data|\\bpii\\b|merged?_?(person|client)|phone_number"
+   ]
+  },
+  "vendor": {
+   "diff": [
+    "webhook|frappe|zoho|msg91|evolution|razorpay"
+   ]
+  },
+  "money": {
+   "paths": [
+    "src/domain/money/**"
+   ],
+   "diff": [
+    "refund|razorpay|\\bpaise\\b|crore|\\bamount\\b"
+   ]
+  },
+  "code": {
+   "paths": [
+    "**/*.{ts,tsx,js,jsx,mjs,sql}"
+   ]
+  }
+ },
+ "lessons": [
+  {
+   "id": "M001",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "test",
+   "text": "rows written before the change that a new rule must cover (backfill or ruling)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M007",
+   "class": "vendor",
+   "triggers": [
+    "vendor"
+   ],
+   "check": "test",
+   "text": "a vendor's silence told from its refusal, so nothing goes twice",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M013",
+   "class": "privacy",
+   "triggers": [
+    "always"
+   ],
+   "check": "lint",
+   "text": "private names (a supplier, a model, a price) in anything a public repo is sent, a test's ban list and commit messages included",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "lint",
+   "when": "supplier|vendor|model|price|cost|margin"
+  },
+  {
+   "id": "M025",
+   "class": "person",
+   "triggers": [
+    "person"
+   ],
+   "check": "test",
+   "text": "a past record read through something that has changed since (a client's address after a move), and what that gives away, at every place that reads it",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M045",
+   "class": "tests",
+   "triggers": [
+    "ui"
+   ],
+   "check": "manual",
+   "text": "a script that walks the same screens outside CI (a timelapse, a seed)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "when": "\\bsite/|apps/|screens?"
+  },
+  {
+   "id": "M047",
+   "class": "copy",
+   "triggers": [
+    "copy"
+   ],
+   "check": "manual",
+   "text": "a \"last changed\" date published with the words",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "when": "privacy|terms|policy|legal"
+  },
+  {
+   "id": "M051",
+   "class": "person",
+   "triggers": [
+    "person",
+    "messaging"
+   ],
+   "check": "test",
+   "text": "a person's name kept in somebody else's record or message when that person is erased, also in one being sent at the time",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M052",
+   "class": "person",
+   "triggers": [
+    "person",
+    "query"
+   ],
+   "check": "test",
+   "text": "an erased or moved person in every new read that lists, counts, rings or alerts",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M055",
+   "class": "vendor",
+   "triggers": [
+    "vendor"
+   ],
+   "check": "manual",
+   "text": "a behaviour proved only on the local provider, when production goes by another",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "M057",
+   "class": "person",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "test",
+   "text": "a record a fix hides, moves or lets go, tried with everything that can already stand in its place (nothing, theirs, somebody else's, an old one), and the person still found afterwards on every screen",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M067",
+   "class": "person",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "test",
+   "text": "a stored value that stands for nothing (a number given up, an erased name), in every new place that reads it out",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M071",
+   "class": "messaging",
+   "triggers": [
+    "messaging"
+   ],
+   "check": "test",
+   "text": "a message switched off, merged or replaced, and everything its row set going (an app alert, a push, a count), for the people that message does not reach",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M074",
+   "class": "tests",
+   "triggers": [
+    "style",
+    "tests"
+   ],
+   "check": "manual",
+   "text": "every guard that walks a whole folder the diff touches (a stylesheet, a component), found by what it reads, not by its name or place (the console's styles are checked by a test filed under the client app)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "M076",
+   "class": "copy",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "manual",
+   "text": "the written words of an approved drawing, read as definitions against the code",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "when": "design|figma|copy"
+  },
+  {
+   "id": "M078",
+   "class": "search",
+   "triggers": [
+    "search",
+    "person"
+   ],
+   "check": "test",
+   "text": "a number searched as shown and as pasted",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "phone|number|digits|\\+91"
+  },
+  {
+   "id": "M081",
+   "class": "code",
+   "triggers": [
+    "code"
+   ],
+   "check": "lint",
+   "text": "a number of the business's left in code, not a setting",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "lint",
+   "when": "\\b\\d{3,}\\b|\\b0\\.\\d+\\b"
+  },
+  {
+   "id": "M085",
+   "class": "money",
+   "triggers": [
+    "money",
+    "list"
+   ],
+   "check": "visual",
+   "text": "a table pictured with every kind of row it can hold (a refund, a kept charge, a code), with long names and amounts in crores",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual"
+  },
+  {
+   "id": "M086",
+   "class": "money",
+   "triggers": [
+    "money",
+    "ui"
+   ],
+   "check": "visual",
+   "text": "a total standing where its values stand at every fold, and on a phone naming only what adds up",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual"
+  },
+  {
+   "id": "M106",
+   "class": "person",
+   "triggers": [
+    "person",
+    "search"
+   ],
+   "check": "test",
+   "text": "someone marked on one screen still called the old thing in search, recents and pickers",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M107",
+   "class": "messaging",
+   "triggers": [
+    "messaging"
+   ],
+   "check": "test",
+   "text": "a no or a STOP given before the person was known",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "STOP|opt.?out|unsubscribe|consent"
+  },
+  {
+   "id": "M115",
+   "class": "person",
+   "triggers": [
+    "person",
+    "ui"
+   ],
+   "check": "test",
+   "text": "someone with neither name nor number, drawn everywhere a person is (the title, the facts beneath it, the initials)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M120",
+   "class": "person",
+   "triggers": [
+    "person"
+   ],
+   "check": "test",
+   "text": "a signed link or token that names a record since merged or moved",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M121",
+   "class": "person",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "test",
+   "text": "every \"one at a time\" rule (the current address, what is worn, the kept choice, the latest version) once two records' rows are put together",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M123",
+   "class": "person",
+   "triggers": [
+    "person",
+    "search"
+   ],
+   "check": "test",
+   "text": "every screen that finds a person by one number, once they may have two",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M127",
+   "class": "tests",
+   "triggers": [
+    "jobs",
+    "tests"
+   ],
+   "check": "manual",
+   "text": "a guard that follows imports from an entry point (the cron), which a new job's imports join though no guard names them",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "when": "cron|job|worker|entry"
+  },
+  {
+   "id": "M128",
+   "class": "data",
+   "triggers": [
+    "data"
+   ],
+   "check": "test",
+   "text": "a new table's lines in every list of tables (purposes, restore groups, seeded history)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "create table|CREATE TABLE"
+  },
+  {
+   "id": "M129",
+   "class": "copy",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a line of a console alert ending on \"no\" or \"not\" (each alert is drawn at 390 and no line may end there)",
+   "source": "PR #1099, ui-reviewer FAIL round 5 (G061)",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/tasks-owners.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M130",
+   "class": "async",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "the console's close-visit panel left by its cross or Escape while the close is being sent",
+   "source": "PR #1099, found answering G125",
+   "added": "2026-12-13",
+   "ref": "test/dom/ops-visit-changes.test.ts",
+   "automate": "test"
+  }
+ ]
+}
