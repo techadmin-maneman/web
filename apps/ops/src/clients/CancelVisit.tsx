@@ -29,6 +29,9 @@ type Terms =
   | { readonly state: "failed"; readonly code: string }
   | { readonly state: "loaded"; readonly value: CancelTerms };
 
+/** Whether the cancel is on its way, and how it is sent: the panel's, so it cannot be left meanwhile. */
+type Sending = ReturnType<typeof useOneAtATime>;
+
 /** How the visit was paid for. */
 function paidLine(terms: CancelTerms): string {
   if (terms.paid > 0) return copy.paid.money(rupees(terms.paid), destinationOf(terms));
@@ -58,15 +61,16 @@ function CancelForm({
   terms,
   onCancelled,
   onTermsChanged,
+  sending: [busy, once],
 }: {
   terms: CancelTerms;
   onCancelled: (gives: string) => void;
   onTermsChanged: () => void;
+  sending: Sending;
 }) {
   const [onClientTerms, setOnClientTerms] = useState(false);
   const [reason, setReason] = useState("");
   const [failed, setFailed] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
   const offerLateTerms = lateTermsDiffer(terms);
   const chosen = onClientTerms ? terms.client_terms : terms.free;
   const gives = givesOf(chosen, terms);
@@ -164,7 +168,8 @@ function useTerms(visitId: string): readonly [Terms, () => void] {
   return [terms, readAgain] as const;
 }
 
-function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: string) => void }) {
+function Body(props: { visitId: string; onCancelled: (gives: string) => void; sending: Sending }) {
+  const { visitId, onCancelled, sending } = props;
   const [terms, readAgain] = useTerms(visitId);
   const [changed, setChanged] = useState(false);
 
@@ -190,6 +195,7 @@ function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: 
       <CancelForm
         terms={terms.value}
         onCancelled={onCancelled}
+        sending={sending}
         onTermsChanged={() => {
           setChanged(true);
           readAgain();
@@ -199,7 +205,10 @@ function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: 
   );
 }
 
-/** The panel ops cancel one client's visit in. Closing it says whether the visit was cancelled. */
+/**
+ * The panel ops cancel one client's visit in. Closing it says whether the visit was cancelled, so it stays open while
+ * the cancel is on its way: neither the cross nor Escape closes it.
+ */
 export function CancelVisit({
   visitId,
   name,
@@ -210,13 +219,14 @@ export function CancelVisit({
   onClose: (cancelled: boolean) => void;
 }) {
   const [cancelled, setCancelled] = useState<string | null>(null);
+  const sending = useOneAtATime();
   const close = () => {
     onClose(cancelled !== null);
   };
   return (
-    <Drawer titleId="cancel-visit-title" title={copy.title(name)} close={CLOSE} onDismiss={close}>
+    <Drawer titleId="cancel-visit-title" title={copy.title(name)} close={sending[0] ? null : CLOSE} onDismiss={close}>
       {cancelled === null ? (
-        <Body visitId={visitId} onCancelled={setCancelled} />
+        <Body visitId={visitId} onCancelled={setCancelled} sending={sending} />
       ) : (
         <InlineMessage tone="saved">{copy.done(cancelled)}</InlineMessage>
       )}

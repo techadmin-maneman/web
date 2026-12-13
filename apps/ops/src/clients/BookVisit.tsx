@@ -286,14 +286,17 @@ interface BookingDrawerProps extends BookedFor {
   readonly onDismiss: () => void;
 }
 
-/** The panel while it books: a name where they have none, the three steps, what it may make good, a code, and its foot. */
+/**
+ * The panel while it books: a name where they have none, the three steps, what it may make good, a code, and its foot.
+ * It stays open as the booking is sent: left then, a visit would be booked with ops never told, and booked again.
+ */
 function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismiss }: BookingDrawerProps) {
   const { choice, setChoice, from, setFrom, picked, setPicked, code, setCode, covers, setCovers } = useAsked(prefill);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const asked = useNameAsked(name, busy);
   const { loaded, retry, refuse, reading } = useAvailability(clientId, choice, picked.tier, from);
-  const frame = { titleId: TITLE_ID, title: copy.title(calledOf(name, mobile)), close: CLOSE, onDismiss };
+  const frame = { titleId: TITLE_ID, title: copy.title(calledOf(name, mobile)), close: busy ? null : CLOSE, onDismiss };
 
   const choose = (next: Partial<Picked>) => {
     setFailed(null);

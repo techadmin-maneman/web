@@ -146,6 +146,13 @@ async function press(name: string) {
   await settle();
 }
 
+/** Escape, as the browser tells a dialog of it. */
+function escape() {
+  act(() => {
+    page.querySelector("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
+  });
+}
+
 const cancelPanel = () =>
   createElement(CancelVisit, {
     visitId: VISIT,
@@ -178,6 +185,26 @@ describe("cancelling a client’s visit from the console", () => {
     });
     expect(plain(text())).toContain("Cancelled. Rs. 2,000 refunded to their UPI.");
     await press(CLOSE);
+    expect(closedWith).toEqual([true]);
+  });
+
+  it("cannot be left by the cross or Escape while the cancel is on its way", async () => {
+    answers.push(() => Response.json(LATE_TERMS));
+    await show(cancelPanel());
+    fill("Reason", "Client phoned: their father is unwell");
+    answers.push(() => Response.json({ ...LATE_TERMS, cancelled: true }));
+    const confirm = button("Confirm cancellation");
+    act(() => {
+      confirm.click();
+    });
+
+    expect(() => button(CLOSE)).toThrow("No button");
+    escape();
+    expect(closedWith).toEqual([]);
+
+    await settle();
+    expect(plain(text())).toContain("Cancelled.");
+    escape();
     expect(closedWith).toEqual([true]);
   });
 
@@ -453,11 +480,6 @@ describe("closing a visit by hand from the console", () => {
       expect(field(label).matches(":disabled"), label).toBe(true);
     }
     expect(() => button("Close panel")).toThrow("No button");
-    const escape = () => {
-      act(() => {
-        page.querySelector("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
-      });
-    };
     escape();
     expect(closedWith).toEqual([]);
     act(() => {
