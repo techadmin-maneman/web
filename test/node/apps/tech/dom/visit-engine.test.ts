@@ -7,6 +7,7 @@ import { screensOf } from "../../../../../apps/tech/src/visit/engine.ts";
 import { done, nextStep, signedOff, stepsOf } from "../../../../../apps/tech/src/lib/progress.ts";
 import { declinedWhy, heldOf, standingOf } from "../../../../../apps/tech/src/steps/sign-off-standing.ts";
 import { fitPaidFor, fitStandingOf } from "../../../../../apps/tech/src/steps/fit-approval-standing.ts";
+import { ownPatchOf, waitsToAccept } from "../../../../../apps/tech/src/steps/own-patch-standing.ts";
 import type { Queued } from "../../../../../apps/tech/src/store/outbox.ts";
 import type { Job } from "../../../../../apps/tech/src/api.ts";
 import { cardStepsFor, stepBefore } from "../../../../../src/policy/in-job-steps.ts";
@@ -171,6 +172,23 @@ describe("a fit's sign-off on the phone", () => {
     expect(
       declinedWhy(card({ state: "declined", declined_reason: "Client in a hurry" }), heldOf(fit, [declined])),
     ).toBe("Client in a hurry");
+  });
+});
+
+describe("a patch we did not supply, whose client accepts a line first (ADR 0406)", () => {
+  const card = (acceptedAt: string | null) =>
+    ({ ...jobOf("service"), own_patch: { accepted_at: acceptedAt, asked_at: null, asks: 0 } }) as unknown as Job;
+
+  it("waits only until they have accepted it", () => {
+    expect(waitsToAccept(card(null))).toBe(true);
+    expect(waitsToAccept(card("2026-12-14T04:00:00.000Z"))).toBe(false);
+    expect(waitsToAccept({ ...card(null), own_patch: null })).toBe(false);
+  });
+
+  it("holds up no visit whose card the phone kept before it was on one", () => {
+    const kept = jobOf("service");
+    expect("own_patch" in kept).toBe(false);
+    expect([waitsToAccept(kept), ownPatchOf(kept)]).toEqual([false, null]);
   });
 });
 

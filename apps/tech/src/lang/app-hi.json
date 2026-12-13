@@ -537,7 +537,22 @@
     "wipes": "वाइप",
     "pairs": "जोड़ी",
     "sheets": "शीट",
-    "That didn’t reach ops. Try again.": "ऑप्स तक नहीं पहुँचा। फिर से कोशिश करें।"
+    "That didn’t reach ops. Try again.": "ऑप्स तक नहीं पहुँचा। फिर से कोशिश करें।",
+    "Waiting for the client to accept": "क्लाइंट की मंज़ूरी का इंतज़ार",
+    "Send again": "फिर से भेजें",
+    "What they accept": "वे क्या मंज़ूर करते हैं",
+    "We’ll handle it with care. We can’t guarantee a patch we didn’t supply.": "हम इसे ध्यान से संभालेंगे। जो पैच हमने नहीं दिया, उसकी गारंटी नहीं दे सकते।",
+    "The client hasn’t accepted in their app yet.": "क्लाइंट ने अभी अपने ऐप में मंज़ूरी नहीं दी है।",
+    "Can’t be serviced": "सर्विस नहीं हो सकती",
+    "Photo of the patch": "पैच की फ़ोटो",
+    "The visit closes and the client is refunded in full.": "विज़िट बंद होगी और क्लाइंट को पूरा रिफ़ंड मिलेगा।",
+    "Take a photo of the patch first": "पहले पैच की फ़ोटो लें",
+    "Close and refund": "बंद करें और रिफ़ंड दें",
+    "The whole patch in the frame": "पूरा पैच फ़्रेम में",
+    "The camera’s view of the patch": "कैमरे में पैच",
+    "Closed, not serviced": "बंद, सर्विस नहीं हुई",
+    "not serviced": "सर्विस नहीं हुई",
+    "Refunded in full": "पूरा रिफ़ंड"
   },
   "templates": {
     "{rejectBody} Fix it and tap Next.": "{rejectBody} ठीक करें और अगला दबाएँ।"

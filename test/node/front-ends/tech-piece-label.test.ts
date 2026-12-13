@@ -73,6 +73,15 @@ describe("a photograph set on its way", () => {
     ]);
   });
 
+  // docs/decisions/0406-service-your-own-patch.md: it goes with the close, and no after set was begun.
+  it("counts no set for the photograph a visit closes as one that can't be serviced with", () => {
+    const body = { outcome: "partial", reason: "cannot_service", cannot_service: true };
+    const close: Queued = { ...setWrite("a", "before_photos"), kind: "outcome", body };
+    const held = [frame("a", "after", "hair", 1), frame("b", "after", "hair", 2)];
+    expect(photoSets(held, [close]).map((set) => set.job)).toEqual(["b"]);
+    expect(photoSets(held, []).map((set) => set.job)).toEqual(["a", "b"]);
+  });
+
   // A set read "0 of 5 sent" while photographs were already on the server.
   it("counts a photograph whose thumbnail is still to go as sent: the photograph has reached us", () => {
     const up: Frame = { ...frame("a", "before", "top", 0), take: "t" };

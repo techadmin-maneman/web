@@ -16,7 +16,7 @@ import { useDay, useJob, useNames, type KeptLoad } from "../lib/useDay.ts";
 import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { clock, dayAfter, lengthOf, metres, todayInIndia, where } from "../lib/when.ts";
-import { NO_PIECE } from "@rules/policy/in-job-steps.ts";
+import { CANNOT_SERVICE, NO_PIECE } from "@rules/policy/in-job-steps.ts";
 import { go } from "../route.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { FitToday, useFitToday, type FitTodayAt } from "./FitToday.tsx";
@@ -61,22 +61,29 @@ function nextAfter(jobs: readonly JobSummary[], after: Job, heard: ReadonlyMap<s
   return atTheDoor ?? jobs.find((job) => job.starts_at > after.starts_at && open(job)) ?? null;
 }
 
+/** A visit closed from a step before its outcome: "Can't fit today" at the piece, "Can't be serviced" at the tasks. */
+type Early = "not_fitted" | "not_serviced";
+
+function earlyOf(outcome: Outcome, said: OutcomeRequest | null): Early | null {
+  if (outcome !== "partial" || said?.outcome !== "partial") return null;
+  if (said.reason === CANNOT_SERVICE) return "not_serviced";
+  return said.reason === NO_PIECE ? "not_fitted" : null;
+}
+
 /**
  * How the job closed, in a word: a one visit done once the client declined is a free consultation, and one whose fit
  * was booked for another day a consultation with the fit to book.
  */
-function closedAs(job: Job, outcome: Outcome, queued: readonly Queued[], notFitted: boolean): string {
-  if (notFitted) return copy.notFitted;
+function closedAs(job: Job, outcome: Outcome, queued: readonly Queued[], early: Early | null): string {
+  if (early !== null) return copy.early[early];
   if (outcome === "done" && declinedTheFit(job, queued)) return copy.freeConsultation;
   if (outcome === "done" && fitBookedLater(job, queued)) return copy.fitToBook;
   return copy.outcomes[outcome];
 }
 
-/** The heading: a no-show's, a fit closed at its piece's, or any other visit's. */
-function titleOf(outcome: Outcome, notFitted: boolean): string {
-  if (outcome === "no_show") return copy.titles.no_show;
-  return notFitted ? copy.titles.not_fitted : copy.titles.closed;
-}
+/** The heading: a no-show's, one closed before its outcome's, or any other visit's. */
+const titleOf = (outcome: Outcome, early: Early | null): string =>
+  copy.titles[outcome === "no_show" ? "no_show" : (early ?? "closed")];
 
 function Row({ name, value }: { name: string; value: string }) {
   return <Fact term={name} details={value} />;
@@ -256,6 +263,17 @@ function NotFittedRows({ job, said, photos }: { job: Job; said: OutcomeRequest |
   );
 }
 
+/** A service closed with "Can't be serviced": its photographs, and what the client paid on its way back. */
+function NotServicedRows({ photos }: { photos: string }) {
+  return (
+    <dl className={classes(endsLook, shared.rows, styles.rows)}>
+      <Row name={copy.result} value={copy.cannotService} />
+      <Row name={copy.photos} value={photos} />
+      <Row name={copy.paymentRow} value={copy.refunded} />
+    </dl>
+  );
+}
+
 /**
  * The piece fitted at this visit, by its label: the piece step still on the phone, by its hair system where it went
  * with no label, else the client's newest piece once it is one fitted on the visit's day or after.
@@ -342,7 +360,7 @@ export function CloseOut({ id }: { id: string }) {
   const [keptHere] = useAsync(readKept);
   const kept = valueOr(keptHere, null);
   const close = kept?.close ?? null;
-  // A fit closed at its piece, "Can't fit today", as the phone kept its close.
+  // One closed before its outcome, as the phone kept its close.
   const said = close?.outcome ?? null;
 
   if (loaded.state === "loading") return <ScreenLoading />;
@@ -363,31 +381,32 @@ export function CloseOut({ id }: { id: string }) {
 
   const sets = job.progress.steps_done.filter((step) => step === "before_photos" || step === "after_photos").length;
   const queuedFrames = waiting.frames.filter((frame) => frame.job_id === id).length;
-  const photos = queuedFrames > 0 ? copy.queued(queuedFrames) : copy.sent(sets * IN_A_SET);
   const later = day.state === "loaded" ? nextAfter(day.value, job, states ?? NOTHING_HEARD) : null;
-  const notFitted = outcome === "partial" && said?.outcome === "partial" && said.reason === NO_PIECE;
+  const early = earlyOf(outcome, said);
+  // One closed as "Can't be serviced" sent the photograph of its patch beside its sets.
+  const sent = sets * IN_A_SET + (early === "not_serviced" ? 1 : 0);
+  const photos = queuedFrames > 0 ? copy.queued(queuedFrames) : copy.sent(sent);
   const closing = waiting.events.some((event) => event.job_id === id && event.kind === "outcome");
 
   return (
     <main className={classes(frame.screen, light.paperScreen)} data-look="light">
       <section className={styles.closed}>
-        <span className={outcome === "no_show" || notFitted ? styles.markQuiet : styles.mark} aria-hidden="true">
+        <span className={outcome === "no_show" || early !== null ? styles.markQuiet : styles.mark} aria-hidden="true">
           <Icon d={ICONS.tick} size="lg" weight="heavy" />
         </span>
         <h1 className={styles.title} ref={heading} tabIndex={-1}>
-          {titleOf(outcome, notFitted)}
+          {titleOf(outcome, early)}
         </h1>
-        <p className={styles.sub}>
-          {copy.sub(who, kindNameLower(job), closedAs(job, outcome, waiting.events, notFitted))}
-        </p>
+        <p className={styles.sub}>{copy.sub(who, kindNameLower(job), closedAs(job, outcome, waiting.events, early))}</p>
         {outcome === "no_show" && <Evidence job={job} />}
-        {notFitted && <NotFittedRows job={job} said={said} photos={photos} />}
-        {outcome !== "no_show" && !notFitted && (
+        {early === "not_fitted" && <NotFittedRows job={job} said={said} photos={photos} />}
+        {early === "not_serviced" && <NotServicedRows photos={photos} />}
+        {outcome !== "no_show" && early === null && (
           <Rows job={job} took={took} photos={photos} piece={fittedPiece(job, waiting.events)} closing={closing} />
         )}
         {/* A card the phone kept from before one visits names no link. */}
         {job.one_visit && job.payment_link !== null && <PaymentLink job={job} link={job.payment_link} />}
-        {outcome === "partial" && <FinishTheWork job={job} closing={closing} />}
+        {outcome === "partial" && early !== "not_serviced" && <FinishTheWork job={job} closing={closing} />}
         {/* Asked once the close has reached us, which the offer reads. */}
         {outcome === "done" && !closing && job.type === "consultation" && !job.one_visit && <FitToday job={job} />}
         <WhatsNext later={later} todayLoaded={day.state === "loaded"} names={names} />

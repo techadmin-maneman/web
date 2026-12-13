@@ -11,6 +11,7 @@ import {
   job,
   me,
   notHome,
+  onePhoto,
   profile,
   queue,
   session,
@@ -312,6 +313,7 @@ test("says an ask on the phone is still to upload, and not that it is saved, wit
 /** A sheet whose answer the phone keeps: how it is reached, and the answer tapped. */
 interface Asked {
   readonly type: Fake["type"];
+  readonly ownPatch?: Fake["ownPatch"];
   readonly through: readonly Step[];
   readonly path: string;
   readonly title: string;
@@ -331,6 +333,26 @@ const sheets: readonly (readonly [string, Asked])[] = [
       answer: async (sheet) => {
         await sheet.getByRole("button", { name: "Piece damaged" }).click();
         return sheet.getByRole("button", { name: steps.piece.cannotFit.close });
+      },
+    },
+  ],
+  [
+    "Can't be serviced",
+    {
+      type: "service",
+      ownPatch: { accepted_at: "2026-11-01T06:00:00.000Z", asked_at: null, asks: 0 },
+      through: ["before_photos"],
+      path: "/checklist",
+      title: steps.cannotService.title,
+      open: async (page) => {
+        await page.getByRole("button", { name: steps.cannotService.action }).click();
+        await page.getByRole("button", { name: steps.cannotService.take, exact: true }).click();
+        await page.getByRole("button", { name: onePhoto.shutter }).click();
+      },
+      answer: async (sheet) => {
+        const close = sheet.getByRole("button", { name: steps.cannotService.close });
+        await expect(close).toBeEnabled();
+        return close;
       },
     },
   ],
@@ -367,6 +389,7 @@ for (const [name, asked] of sheets) {
   }) => {
     const fake = await fakeTech(page);
     fake.type = asked.type;
+    fake.ownPatch = asked.ownPatch ?? null;
     fake.pieces = [ROHITS_PIECE];
     if (asked.through.length > 0) startedThrough(fake, ...asked.through);
     await page.goto(`/jobs/${JOB_ID}${asked.path}`);
@@ -445,13 +468,13 @@ test("asks for the photograph of the door again where the phone did not keep it"
   await page.goto(`/jobs/${JOB_ID}`);
   await page.getByRole("button", { name: notHome.arrived.action }).click();
   await page.getByRole("button", { name: notHome.door.take, exact: true }).click();
-  const shutter = page.getByRole("button", { name: notHome.camera.shutter });
+  const shutter = page.getByRole("button", { name: onePhoto.shutter });
   await expect(shutter).toBeEnabled({ timeout: 10_000 });
 
   await page.evaluate(silence);
   await shutter.click();
   await expect(shutter).toBeDisabled();
-  await expect(page.getByText(notHome.camera.missed, { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(onePhoto.missed, { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(shutter).toBeEnabled();
   // The camera covers the app's own line, so it says why as well, with the way on.
   const camera = page.getByRole("dialog", { name: notHome.camera.title });
@@ -465,7 +488,7 @@ test("asks for the photograph of the door again where the phone did not keep it"
   await expect(shutter).toBeInViewport({ ratio: 1 });
   const guide = camera.locator("video + span");
   const clearOfThePrompt = async () => {
-    const [frame, prompt] = [await guide.boundingBox(), await camera.getByText(notHome.camera.missed).boundingBox()];
+    const [frame, prompt] = [await guide.boundingBox(), await camera.getByText(onePhoto.missed).boundingBox()];
     if (frame === null || prompt === null) throw new Error("the frame and its prompt are not drawn");
     expect(frame.y + frame.height).toBeLessThanOrEqual(prompt.y);
   };
@@ -484,7 +507,7 @@ test("asks for the photograph of the door again where the phone did not keep it"
   // The line is the one the app's own frame draws, its button's size and focus ring included.
   const overTheCamera = await lookOf(page, reload);
   expect(overTheCamera.outlineStyle).toBe("solid");
-  await camera.getByRole("button", { name: notHome.camera.cancel }).click();
+  await camera.getByRole("button", { name: onePhoto.cancel }).click();
   expect(overTheCamera).toEqual(await lookOf(page, unsavedLine(page).getByRole("button", { name: broken.reload })));
 });
 

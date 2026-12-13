@@ -348,6 +348,9 @@ const stopped: Readonly<Record<string, string>> = {
   too_early_to_arrive: "Too early for this job. Tap again from the time on its card.",
   already_started: "This job was started, so it can’t close as a no-show.",
   photo_rejected: "The photos wouldn’t upload.",
+  // A close as "Can't be serviced" whose photograph never reached us.
+  photo: "The photos wouldn’t upload.",
+  own_patch_not_accepted: "The client hasn’t accepted in their app yet.",
   // Failed at our end after several tries: nothing is wrong with what was done.
   stuck: "This couldn’t reach us after several tries. Send it again.",
   not_found: "This job is no longer on your list.",
@@ -600,6 +603,15 @@ export const job = localised({
   backToToday: "Back to today",
 } as const);
 
+/** A photograph taken on a screen of its own (camera/OnePhoto.tsx): the door's, or a patch that can't be serviced. */
+export const onePhoto = localised({
+  shutter: "Take photo",
+  cancel: "Cancel",
+  noCamera: "The camera wouldn’t open.",
+  again: "Try again",
+  missed: "That didn’t take. Try again.",
+} as const);
+
 /** Checking in at the door, and the no-show's evidence while the client does not answer. */
 export const notHome = localised({
   arrived: {
@@ -662,12 +674,7 @@ export const notHome = localised({
   camera: {
     title: "Door photo",
     prompt: "Door and flat number in the frame",
-    shutter: "Take photo",
-    cancel: "Cancel",
     view: "The camera’s view of the door",
-    noCamera: "The camera wouldn’t open.",
-    again: "Try again",
-    missed: "That didn’t take. Try again.",
   },
   // Closing as a no-show can bring the client a charge.
   confirm: {
@@ -853,6 +860,25 @@ export const steps = localised({
       other: "Other",
     },
   },
+  /** A client's own patch too worn to work on (docs/decisions/0406-service-your-own-patch.md). */
+  cannotService: {
+    action: "Can’t be serviced",
+    title: "Can’t be serviced",
+    photo: "Photo of the patch",
+    notTaken: "Not taken",
+    taken: (time: string) => `Taken ${time}`,
+    take: "Take",
+    body: "The visit closes and the client is refunded in full.",
+    /** Above the close while it waits for the photograph. */
+    photoFirst: "Take a photo of the patch first",
+    close: "Close and refund",
+    dismiss: "Close",
+    camera: {
+      title: "Photo of the patch",
+      prompt: "The whole patch in the frame",
+      view: "The camera’s view of the patch",
+    },
+  },
   piece: {
     // Scan-first, as the prototype draws it (docs/decisions/0270-the-design-checks-api-side.md): a label is read by its
     // QR code, or typed (docs/decisions/0163-pieces-scanned-from-the-kit.md).
@@ -968,11 +994,20 @@ export const steps = localised({
 /** The close-out, once the outcome is taken. */
 export const closeOut = localised({
   /** The heading, by how the visit closed. */
-  titles: { closed: "Visit closed", no_show: "Closed as no-show", not_fitted: "Closed, not fitted" },
+  titles: {
+    closed: "Visit closed",
+    no_show: "Closed as no-show",
+    not_fitted: "Closed, not fitted",
+    not_serviced: "Closed, not serviced",
+  },
   /** "Rohit M. · service visit · done", beneath the heading; without the name where the card no longer has it. */
   sub: (who: string, kind: string, result: string) => [who, kind, result].filter((part) => part !== "").join(" · "),
   outcomes: { done: "done", partial: "partly done", no_show: "no-show" },
-  notFitted: "not fitted",
+  /** The same for one closed before its outcome. */
+  early: { not_fitted: "not fitted", not_serviced: "not serviced" },
+  /** A patch too worn to service, and what the client paid, on its way back. */
+  cannotService: "Can’t be serviced",
+  refunded: "Refunded in full",
   /** A fit closed with "Can't fit today": "Not fitted · Piece damaged", and what follows. */
   result: "Result",
   notFittedWhy: (why: string | null) => (why === null ? "Not fitted" : `Not fitted · ${why}`),
@@ -1458,6 +1493,15 @@ export const signOff = localised({
     record: "Record and go on",
     close: "Close",
   },
+} as const);
+
+/** The line a client accepts in their app before we service a patch we did not supply. */
+export const ownPatch = localised({
+  waiting: "Waiting for the client to accept",
+  waitingLine: "In their Mane Man app",
+  sendAgain: "Send again",
+  accepts: "What they accept",
+  line: "We’ll handle it with care. We can’t guarantee a patch we didn’t supply.",
 } as const);
 
 /**

@@ -34,7 +34,7 @@ export function openCamera(): Promise<MediaStream> {
   });
 }
 
-interface Captured {
+export interface Captured {
   /** The photograph, at or about 250 KB. */
   readonly photo: SmallJpeg;
   /** Its thumbnail, from the same frame. */

@@ -1,0 +1,170 @@
+// The service of a patch we did not supply (docs/decisions/0406-service-your-own-patch.md): its tasks wait until the
+// client has accepted one line in their app, and a patch too worn to work on closes the visit with its photograph, what
+// was paid on its way back.
+
+import type { Page } from "@playwright/test";
+import {
+  capture,
+  changed,
+  closeOut,
+  onePhoto,
+  ownPatch,
+  queue,
+  steps,
+  today,
+  visit,
+} from "../../apps/tech/src/content.ts";
+import { axeViolations } from "../a11y.ts";
+import { expect, test } from "../support.ts";
+import { fakeTech, type Fake } from "./fake-tech.ts";
+import { JOB_ID } from "./fixtures.ts";
+import { ago, startedThrough, stepAction, throughTheTasks, writesTo } from "./steps-fixtures.ts";
+
+const copy = steps.cannotService;
+const NOT_ASKED: Fake["ownPatch"] = { accepted_at: null, asked_at: null, asks: 0 };
+const ACCEPTED: Fake["ownPatch"] = { accepted_at: ago(2 * 24 * 60), asked_at: null, asks: 0 };
+
+async function openTheService(page: Page, fake: Fake, standing: Fake["ownPatch"]): Promise<void> {
+  fake.type = "service";
+  fake.service = { tier: "own_patch", name: "Service, your own patch" };
+  fake.ownPatch = standing;
+  startedThrough(fake, "before_photos");
+  await page.goto(`/jobs/${JOB_ID}/checklist`);
+  await expect(page.getByRole("heading", { level: 1, name: steps.checklistTitles.service })).toBeVisible();
+}
+
+async function onTheService(page: Page, standing: Fake["ownPatch"]): Promise<Fake> {
+  const fake = await fakeTech(page);
+  await openTheService(page, fake, standing);
+  return fake;
+}
+
+const asked = (page: Page) => page.getByRole("status").filter({ hasText: ownPatch.waiting });
+/** The card, read again as the step listens. */
+const cardRead = (page: Page) =>
+  page.waitForResponse((answer) => answer.url().endsWith(`/api/tech/jobs/${JOB_ID}`) && answer.ok());
+const tasks = (page: Page) => page.getByText(/^Task \d+\sof \d+$/);
+
+test.describe("waiting for the client to accept", () => {
+  test("asks once as the step opens, holds the tasks, and goes on as the client accepts", async ({ page }) => {
+    const fake = await onTheService(page, NOT_ASKED);
+    await expect(asked(page)).toContainText(ownPatch.waitingLine);
+    await expect(page.getByText(ownPatch.line)).toBeVisible();
+    await expect(stepAction(page)).toBeDisabled();
+    await expect(tasks(page)).toHaveCount(0);
+    await expect.poll(() => writesTo(fake, "own-patch-request").length).toBe(1);
+    // Nor once the phone has let the ask go, before the card has been read again.
+    await cardRead(page);
+    await cardRead(page);
+    expect(writesTo(fake, "own-patch-request")).toHaveLength(1);
+    expect(await axeViolations(page)).toEqual([]);
+
+    await page.getByRole("button", { name: ownPatch.sendAgain }).click();
+    await expect.poll(() => writesTo(fake, "own-patch-request").length).toBe(2);
+
+    fake.ownPatch = { accepted_at: new Date().toISOString(), asked_at: ago(0), asks: 2 };
+    await expect(tasks(page)).toHaveText(visit.task(1, 3), { timeout: 10_000 });
+    await expect(stepAction(page)).toBeEnabled();
+  });
+
+  test("asks once alone where the API would not take the ask", async ({ page }) => {
+    const fake = await fakeTech(page);
+    const refused: string[] = [];
+    page.on("response", (answer) => {
+      if (answer.url().endsWith("/own-patch-request")) refused.push(String(answer.status()));
+    });
+    fake.closedByOps = true;
+    await openTheService(page, fake, NOT_ASKED);
+    await expect.poll(() => refused).toEqual(["409"]);
+    await cardRead(page);
+    await cardRead(page);
+    expect(refused).toEqual(["409"]);
+  });
+
+  test("asks nobody again by itself, and says with no signal that the ask is still on the phone", async ({
+    page,
+    context,
+  }) => {
+    const fake = await onTheService(page, { accepted_at: null, asked_at: ago(1), asks: 1 });
+    await expect(asked(page)).toBeVisible();
+    expect(writesTo(fake, "own-patch-request")).toEqual([]);
+    fake.online = false;
+    await context.setOffline(true);
+    await page.getByRole("button", { name: ownPatch.sendAgain }).click();
+    await expect(asked(page)).toContainText(today.sync.offline(1));
+    await expect(page.getByRole("button", { name: ownPatch.sendAgain })).toBeDisabled();
+  });
+});
+
+test.describe("a patch that can’t be serviced", () => {
+  const sheetOf = (page: Page) => page.getByRole("dialog", { name: copy.title });
+  const closeOf = (page: Page) => sheetOf(page).getByRole("button", { name: copy.close });
+
+  async function takeIt(page: Page): Promise<void> {
+    await sheetOf(page).getByRole("button", { name: copy.take, exact: true }).click();
+    const camera = page.getByRole("dialog", { name: copy.camera.title });
+    await expect(camera.getByText(copy.camera.prompt)).toBeVisible();
+    await camera.getByRole("button", { name: onePhoto.shutter }).click();
+    await expect(sheetOf(page).getByText(/^Taken /)).toBeVisible();
+  }
+
+  test("closes with a photograph of the patch, and says the client is refunded", async ({ page }) => {
+    const fake = await onTheService(page, ACCEPTED);
+    await page.getByRole("button", { name: copy.action }).click();
+    await expect(sheetOf(page).getByText(copy.notTaken)).toBeVisible();
+    await expect(sheetOf(page).getByText(copy.photoFirst)).toBeVisible();
+    await expect(closeOf(page)).toBeDisabled();
+    // The sheet's Close sits on the dialog's backdrop, which axe cannot see, as the reschedule sheet's does.
+    expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+
+    await takeIt(page);
+    await expect(sheetOf(page).getByText(copy.photoFirst)).toHaveCount(0);
+    await closeOf(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
+    await expect(page.getByText(closeOut.refunded, { exact: true })).toBeVisible();
+    await expect
+      .poll(() => writesTo(fake, "outcome").at(-1)?.body)
+      .toEqual({
+        outcome: "partial",
+        reason: "cannot_service",
+        cannot_service: true,
+      });
+    expect(fake.photos).toEqual(["after-hair"]);
+  });
+
+  test("is offered on the first task alone, and lets its photograph go where the service goes ahead", async ({
+    page,
+  }) => {
+    const fake = await onTheService(page, ACCEPTED);
+    await page.getByRole("button", { name: copy.action }).click();
+    await takeIt(page);
+    await sheetOf(page).getByRole("button", { name: copy.dismiss, exact: true }).click();
+    await throughTheTasks(page);
+    await expect(page.getByRole("button", { name: copy.action })).toHaveCount(0);
+    await stepAction(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: steps.titles.consumables })).toBeVisible();
+    await page.goto(`/jobs/${JOB_ID}/after-photos`);
+    await expect(page.getByText(capture.taking(1, "front"), { exact: true })).toBeVisible();
+    expect(fake.photos).toEqual([]);
+  });
+
+  test("asks for the photograph again where the API would not take it, and closes once it has", async ({ page }) => {
+    const fake = await onTheService(page, ACCEPTED);
+    fake.refusedPhoto = "after-hair";
+    await page.getByRole("button", { name: copy.action }).click();
+    await takeIt(page);
+    await closeOf(page).click();
+    await page.getByRole("link", { name: changed.open }).click();
+    // Its photograph goes with the close: one thing to put right, and no set of five half taken.
+    await expect(page.getByText(queue.states.failed)).toHaveCount(1);
+    await expect(page.getByText(queue.taken(1, 5))).toHaveCount(0);
+    fake.refusedPhoto = null;
+    await page.getByRole("button", { name: queue.correct }).click();
+    await page.getByRole("button", { name: copy.action }).click();
+    await expect(sheetOf(page).getByText(copy.notTaken)).toBeVisible();
+    await takeIt(page);
+    await closeOf(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
+    await expect.poll(() => writesTo(fake, "outcome").length).toBe(1);
+  });
+});

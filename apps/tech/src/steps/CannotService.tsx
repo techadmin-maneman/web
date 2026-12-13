@@ -1,0 +1,134 @@
+// "Can't be serviced" (docs/decisions/0406-service-your-own-patch.md): a client's own patch too worn to work on. A link
+// beneath the first task, then a light sheet that asks for a photograph of the patch; the visit closes from it, and what
+// the client paid goes back in full. The photograph goes up as the visit's after photograph of the hair patch, and one
+// the API refused is asked for again.
+
+import { Button } from "@maneman/ui/Button";
+import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { StepMark } from "@maneman/ui/StepMark";
+import { TextButton } from "@maneman/ui/TextLink";
+import { useId, useState } from "react";
+import type { EventBody, Job } from "../api.ts";
+import { OnePhoto } from "../camera/index.ts";
+import { steps } from "../content.ts";
+import { buzz } from "../lib/haptics.ts";
+import { useOutbox } from "../lib/useOutbox.ts";
+import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
+import { clock } from "../lib/when.ts";
+import { dropFrame, keepFrame } from "../store/outbox.ts";
+import styles from "./cannot-service.module.css";
+
+const copy = steps.cannotService;
+
+const OF_THE_PATCH = { angle: "hair", phase: "after" } as const;
+
+const CLOSE: EventBody<"outcome"> = { outcome: "partial", reason: "cannot_service", cannot_service: true };
+
+/** The photograph of the patch on the phone, good to send; undefined before it is taken, or once the API refused it. */
+function usePatchPhoto(jobId: string) {
+  return useOutbox().frames.find(
+    (frame) =>
+      frame.job_id === jobId &&
+      frame.phase === OF_THE_PATCH.phase &&
+      frame.angle === OF_THE_PATCH.angle &&
+      frame.refused !== true,
+  );
+}
+
+/** Lets a photograph of the patch go where the service went ahead after all: the after photographs are taken then. */
+export const dropPatchPhoto = (jobId: string): Promise<void> =>
+  dropFrame(`${jobId}:${OF_THE_PATCH.phase}:${OF_THE_PATCH.angle}`);
+
+function CannotServiceSheet(props: {
+  /** When the photograph was taken, as the row says it; null before. */
+  readonly takenAt: string | null;
+  readonly onTake: () => void;
+  readonly onClose: () => Promise<void>;
+  readonly onCancel: () => void;
+}) {
+  const titleId = useId();
+  const [busy, keep] = useSheetKeeps(props.onCancel);
+  const { takenAt } = props;
+  return (
+    <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onCancel}>
+      <SheetClose onClose={props.onCancel}>{copy.dismiss}</SheetClose>
+      <SheetPanel className={styles.panel}>
+        <h2 className={styles.title} id={titleId}>
+          {copy.title}
+        </h2>
+        <div className={styles.photo}>
+          <StepMark state={takenAt === null ? "todo" : "done"} />
+          <span className={styles.words}>
+            <span className={styles.name}>{copy.photo}</span>
+            <span className={styles.state}>{takenAt === null ? copy.notTaken : copy.taken(takenAt)}</span>
+          </span>
+          {takenAt === null && (
+            <Button variant="outline" size="control" onClick={props.onTake}>
+              {copy.take}
+            </Button>
+          )}
+        </div>
+        <p className={styles.body}>{copy.body}</p>
+        {takenAt === null && <p className={styles.missing}>{copy.photoFirst}</p>}
+        <Button
+          variant="primary"
+          size="action"
+          disabled={takenAt === null}
+          busy={busy}
+          onClick={() => void keep(props.onClose)}
+        >
+          {copy.close}
+        </Button>
+      </SheetPanel>
+    </Sheet>
+  );
+}
+
+/** The link, the sheet it opens, and the camera in the sheet's place while the photograph is taken. */
+export function CannotService({
+  job,
+  onClose,
+}: {
+  readonly job: Job;
+  readonly onClose: (outcome: EventBody<"outcome">) => Promise<void>;
+}) {
+  const [showing, setShowing] = useState<"sheet" | "camera" | null>(null);
+  const photo = usePatchPhoto(job.id);
+  return (
+    <>
+      <TextButton
+        className={styles.action}
+        onClick={() => {
+          setShowing("sheet");
+        }}
+      >
+        {copy.action}
+      </TextButton>
+      {showing === "sheet" && (
+        <CannotServiceSheet
+          takenAt={photo === undefined ? null : clock(new Date(photo.kept_at).toISOString())}
+          onTake={() => {
+            setShowing("camera");
+          }}
+          onClose={() => onClose(CLOSE)}
+          onCancel={() => {
+            setShowing(null);
+          }}
+        />
+      )}
+      {showing === "camera" && (
+        <OnePhoto
+          words={copy.camera}
+          onTaken={async (taken) => {
+            await keepFrame({ jobId: job.id, ...OF_THE_PATCH, frame: taken.photo.blob, small: taken.small.blob });
+            buzz();
+            setShowing("sheet");
+          }}
+          onCancel={() => {
+            setShowing("sheet");
+          }}
+        />
+      )}
+    </>
+  );
+}

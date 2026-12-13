@@ -10,7 +10,7 @@
 // the piece step before it.
 
 import { ProblemCard } from "@maneman/ui/ProblemCard";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { EventBody, Job } from "../api.ts";
 import { clientRecord, oneVisit, steps as copy, visit } from "../content.ts";
 import { fitsNothingToday } from "../lib/progress.ts";
@@ -21,6 +21,9 @@ import { taskFor } from "../visit/index.ts";
 import { TaskGuide } from "./TaskGuide.tsx";
 import type { Queued } from "../store/outbox.ts";
 import { useDraft, type Draft } from "./drafts.ts";
+import { CannotService, dropPatchPhoto } from "./CannotService.tsx";
+import { ownPatchOf, waitsToAccept } from "./own-patch-standing.ts";
+import { OwnPatchAsk } from "./OwnPatchAsk.tsx";
 import { checklistSent } from "./sent-before.ts";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
@@ -44,6 +47,7 @@ function Tasks({
   refused,
   draft,
   onFinish,
+  onClose,
   onBack,
 }: {
   job: Job;
@@ -52,6 +56,8 @@ function Tasks({
   refused: Queued | null;
   draft: Draft<"checklist_draft"> | null;
   onFinish: (body: EventBody<"checklist">) => Promise<void>;
+  /** Closes the visit from its first task, as "Can't be serviced". */
+  onClose: (outcome: EventBody<"outcome">) => Promise<void>;
   onBack: () => void;
 }) {
   // The list it opened with, while it is open, but for the client's no heard since, which only shortens it: the choice
@@ -95,10 +101,15 @@ function Tasks({
           return;
         }
         remove("device", "checklist_draft").catch(() => undefined);
+        if (ownPatchOf(job) !== null) await dropPatchPhoto(job.id);
         await onFinish({ done: items.map((each) => each.id) });
       }}
     >
-      {item !== undefined && <Task job={job} item={item} at={at} total={items.length} />}
+      {item !== undefined && (
+        <Task job={job} item={item} at={at} total={items.length}>
+          {at === 0 && ownPatchOf(job) !== null && <CannotService job={job} onClose={onClose} />}
+        </Task>
+      )}
     </StepFrame>
   );
 }
@@ -113,8 +124,14 @@ function Alerts({ job }: { job: Job }) {
   );
 }
 
-/** One guided task: how far through, its name, the client's alerts, and its words from the training lead's file. */
-function Task(props: { job: Job; item: { readonly id: string; readonly label: string }; at: number; total: number }) {
+/** One guided task: how far through, its name, the client's alerts, the training lead's words on it, and a way out. */
+function Task(props: {
+  job: Job;
+  item: { readonly id: string; readonly label: string };
+  at: number;
+  total: number;
+  children: ReactNode;
+}) {
   const words = taskFor(props.item);
   return (
     <section className={styles.task} aria-labelledby="task-title">
@@ -124,12 +141,13 @@ function Task(props: { job: Job; item: { readonly id: string; readonly label: st
       </h2>
       <Alerts job={props.job} />
       <TaskGuide words={words} />
+      {props.children}
     </section>
   );
 }
 
 export function Checklist({ id }: { id: string }) {
-  const { loaded, retry, refused, queued, finish, back } = useStep(id, "checklist");
+  const { loaded, retry, readAgain, refused, queued, finish, closeWith, back } = useStep(id, "checklist");
   const kept = useDraft("checklist_draft", id);
 
   if (loaded.state === "loading" || !kept.read) return <ScreenLoading />;
@@ -137,6 +155,9 @@ export function Checklist({ id }: { id: string }) {
     return <JobFailed failed={loaded} onRetry={retry} />;
   }
   const job = loaded.value;
+  if (waitsToAccept(job)) {
+    return <OwnPatchAsk job={job} title={titleOf(job, false)} queued={queued} readAgain={readAgain} onBack={back} />;
+  }
   return (
     <Tasks
       job={job}
@@ -144,6 +165,7 @@ export function Checklist({ id }: { id: string }) {
       refused={refused}
       draft={kept.draft}
       onFinish={finish}
+      onClose={closeWith}
       onBack={back}
     />
   );

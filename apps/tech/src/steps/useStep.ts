@@ -39,7 +39,8 @@ interface Standing<K extends InJobStep> {
   readonly queued: readonly Queued[];
   /** Queues this step's write, once however often it is tapped, and opens the next screen. */
   readonly finish: (body: EventBody<WrittenAs<K>>) => Promise<void>;
-  /** Closes the job from this step, as "Can't fit today" does at the piece, and opens the close-out. */
+  /** Closes the job from this step, as "Can't fit today" does at the piece, and opens the close-out; again, where the
+   * API refused the close. */
   readonly closeWith: (outcome: EventBody<"outcome">) => Promise<void>;
   readonly back: () => void;
 }
@@ -90,7 +91,11 @@ export function useStep<K extends InJobStep>(id: string, step: K): Standing<K> {
     once(async () => {
       if (job === null) return;
       setFinishing(true);
-      await queue("outcome", id, outcome, job.starts_at);
+      const stopped = waiting.events.find(
+        (event) => event.job_id === id && event.kind === "outcome" && event.state === "refused",
+      );
+      if (stopped === undefined) await queue("outcome", id, outcome, job.starts_at);
+      else await correct(stopped.seq, outcome);
       await keepClosed(id, apiNow(), outcome);
       void replay();
       redirect(`/jobs/${id}/done`);

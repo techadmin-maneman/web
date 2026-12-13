@@ -31,6 +31,7 @@ import { fileOf, uploadFrame } from "./frame-upload.ts";
 import { isSetFrame, type DoorFrame, type Frame } from "./records.ts";
 import {
   account,
+  closesUnserviced,
   MOST_TRIES,
   nextToSend,
   nextTryAt,
@@ -436,10 +437,13 @@ async function landed(event: Queued, body: unknown): Promise<void> {
   await dropEarlier(event);
 }
 
-function phaseOf(kind: EventKind): Phase | null {
-  if (kind === "before_photos") return "before";
-  if (kind === "after_photos") return "after";
-  return null;
+/**
+ * Which of a visit's photographs a write goes with: a set's, or the one of a patch that can't be serviced, which is the
+ * visit's after photograph (docs/decisions/0406-service-your-own-patch.md).
+ */
+function phaseOf(event: Queued): Phase | null {
+  if (event.kind === "before_photos") return "before";
+  return event.kind === "after_photos" || closesUnserviced(event) ? "after" : null;
 }
 
 /**
@@ -476,7 +480,7 @@ async function withDoorPhoto(event: Queued, theirs: () => boolean): Promise<{ re
  * Where they signed out meanwhile, what it was answered is not put back on a phone that has been cleared.
  */
 async function send(event: Queued, theirs: () => boolean): Promise<Verdict | null> {
-  const phase = phaseOf(event.kind);
+  const phase = phaseOf(event);
   if (phase !== null) {
     const trouble = await uploadFrames(event, phase, theirs);
     // A photograph the API would not take is the set's refusal, whatever its code for the file.

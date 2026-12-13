@@ -1,0 +1,26 @@
+/* The line a client accepts before we service their own patch (./OwnPatchAsk.tsx): the wait, the way to send it again,
+   and what they accept, at the step's gutter as the sign-off's (./sign-off.module.css). */
+
+.content {
+  padding: var(--sp-20) var(--screen-gutter) 0;
+}
+
+.again {
+  min-height: var(--tech-min);
+  margin-top: var(--sp-16);
+  font-size: var(--fs-15);
+  font-weight: var(--weight-semibold);
+}
+
+.title {
+  margin: var(--sp-40) 0 0;
+  font-size: var(--fs-18);
+  font-weight: var(--weight-semibold);
+  line-height: var(--lh-130);
+}
+
+.line {
+  margin: var(--sp-20) 0 0;
+  font-size: var(--fs-16);
+  line-height: var(--lh-145);
+}

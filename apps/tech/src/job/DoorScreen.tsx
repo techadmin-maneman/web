@@ -16,7 +16,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Job } from "../api.ts";
-import { DoorCamera } from "../camera/index.ts";
+import { OnePhoto } from "../camera/index.ts";
 import { notHome as copy, job as jobCopy } from "../content.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
@@ -350,9 +350,10 @@ function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
       {arrived !== undefined && <Toast fullWidth>{copy.door.arrived(arrived === null ? null : metres(arrived))}</Toast>}
       {/* Over the screen, so what was typed for ops stays while the photograph is taken. */}
       {shooting && (
-        <DoorCamera
-          onTaken={async (photo) => {
-            await Promise.all([keepDoorFrame(job.id, photo), keepPhotographed(job.id)]);
+        <OnePhoto
+          words={copy.camera}
+          onTaken={async ({ photo }) => {
+            await Promise.all([keepDoorFrame(job.id, photo.blob), keepPhotographed(job.id)]);
             buzz();
             setShooting(false);
             again();

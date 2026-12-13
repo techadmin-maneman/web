@@ -142,6 +142,7 @@ const card = (id: string, date: string) =>
     sign_off: null,
     pay_before_fit: false,
     fit_approval: null,
+    own_patch: null,
     client_visits: { count: 0, first: null },
     booked_via: null,
   }) as Job;
