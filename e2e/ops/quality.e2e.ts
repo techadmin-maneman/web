@@ -117,6 +117,20 @@ test("recalls a lot with why, and shows where it is and who wears it", async ({ 
   expect(await axeViolations(page)).toEqual([]);
 });
 
+// "100%" stood at a line's end on a small phone, "density" alone beneath it.
+test("keeps each value of a hair patch's name whole in the failure rates", async ({ page }) => {
+  const patch = { ...GROUP, name: "Classic · 7 × 9 in · #1B · 0% grey · 100% density" };
+  await answer(page, {
+    "GET /api/recalls": json(BOOK),
+    "GET /api/quality/failures": json({ ...RATES, by_code: [patch] }),
+    "GET /api/stock/expiry-risk": json(RISK),
+  });
+  await page.goto("/quality");
+  const failures = page.getByRole("region", { name: copy.failures });
+  await expect(failures.getByRole("rowheader")).toContainText("Classic");
+  expect(await failures.getByRole("rowheader").textContent()).toContain("100%\u00a0density");
+});
+
 test("narrows the recalls to the days they were started on", async ({ page }) => {
   const { held: _held, worn: _worn, ...recall } = DETAIL;
   const march = { ...recall, id: "rc-2", number: 2, raised_at: "2026-03-04T06:30:00.000Z" };

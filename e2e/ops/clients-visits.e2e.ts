@@ -240,6 +240,15 @@ test("keeps the visits to the page on a narrow screen, their time and technician
   await expect(coming.getByText("Imran Qureshi").filter({ visible: true })).toHaveCount(1);
 });
 
+// "9:30" stood at a line's end on a small phone, "am" alone beneath it.
+test("keeps a visit's time whole on a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openClient(page, `/clients/${CLIENT.id}/visits`);
+  const visits = page.getByRole("region", { name: opsCopy.clients.tabs[0].label, exact: true });
+  await expect(visits).toContainText("25 Sep");
+  expect(await visits.textContent()).toContain("9\u00a0am");
+});
+
 // Who takes a visit is a draft until the evening before (docs/decisions/0290-allotted-the-evening-before.md).
 test("marks a visit whose technician is still a draft beneath the technician's name", async ({ page }) => {
   const drafted = RECORD.visits.upcoming.map((visit) => ({ ...visit, technician_pending: true }));

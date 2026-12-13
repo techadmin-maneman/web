@@ -44,7 +44,7 @@ import { isGoingAhead, LostReason, LostReasonButton, LostReasonLine } from "./Lo
 import { CodeLines, codeOf, EnterCode, EnterCodeButton, type CodesSince } from "./VisitCode.tsx";
 import { isFittedStage } from "./client-states.ts";
 import { apiNow } from "@maneman/web-kit/clock";
-import { dotted } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 
 const copy = clients.visits;
 
@@ -255,7 +255,7 @@ function VisitLine(props: RowProps) {
   const what = dotted(whatOf(visit), visit.technician?.name, pending ? copy.draft : null);
   return (
     <ListRow
-      title={dotted(plainDay(visit.date), indiaClock(visit.starts_at))}
+      title={keptWhole(dotted(plainDay(visit.date), indiaClock(visit.starts_at)))}
       meta={
         <>
           {what === "" ? <NoValue /> : what}
