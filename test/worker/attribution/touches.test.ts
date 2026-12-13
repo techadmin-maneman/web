@@ -24,9 +24,9 @@ const VISITOR = "0f8c2b1e-1111-4111-8111-111111111111";
 const OTHER_VISITOR = "0f8c2b1e-2222-4222-8222-222222222222";
 const EVENT_ID = "6c1f2b8e-3333-4333-8333-333333333333";
 
-const headers = (visitor: string | null) => ({
+const headers = (visitor: string | null, browser = "Mozilla/5.0 (iPhone) Test") => ({
   "Content-Type": "application/json",
-  "User-Agent": "Mozilla/5.0 (iPhone) Test",
+  "User-Agent": browser,
   "CF-Connecting-IP": "203.0.113.7",
   ...(visitor === null ? {} : { Cookie: `mm_vid_local=${visitor}` }),
 });
@@ -57,6 +57,19 @@ beforeEach(async () => {
 });
 
 describe("a page's landing", () => {
+  it("is nobody's where the browser says it is a robot", async () => {
+    const answer = await request(site(), "/api/landings", {
+      method: "POST",
+      headers: headers(VISITOR, "Mozilla/5.0 (compatible; AdsBot-Google; +http://www.google.com/adsbot.html)"),
+      body: JSON.stringify({ landing_path: "/try", gclid: "Cj0KCQ_test" }),
+    });
+
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ ref: null });
+    expect(await rows("SELECT 1 FROM touches")).toEqual([]);
+    expect(await rows("SELECT 1 FROM visitors")).toEqual([]);
+  });
+
   it("is its visitor's first touch, with the reference their WhatsApp message ends with", async () => {
     const answer = await visit({ landing_path: "/try", gclid: "Cj0KCQ_test", utm_source: "google", utm_medium: "cpc" });
 

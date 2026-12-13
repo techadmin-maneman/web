@@ -34,11 +34,14 @@ Production's first fortnight, read on 13 December 2026, showed what brought a vi
    Reddit, X and WhatsApp are social.
 6. **A campaign's city is the one its name starts with, else its link's**, and none where the name starts with
    `national`. Spend and the nightly copy read it from one place, `src/domain/growth/campaign-cities.ts`.
-7. **The visits already kept are put right by the same rules**, with each client's last touch and each conversion's
+7. **A browser that says it is a robot is no visitor.** A search engine's or an ad platform's crawler, a page tester
+   and an automated browser run the page's script as a person's does. Their reports are answered, and nothing is kept.
+8. **The visits already kept are put right by the same rules**, with each client's last touch and each conversion's
    (migration 0275). No first touch moves, so no client changes channel but by point 5.
 
 ## Consequences
 
 - What was already sent to Meta and Google stands: neither takes a channel.
-- Tests: `test/dom/site-visit.test.ts`, `test/dom/site-campaign-tags.test.ts`, `test/node/policy/channels.test.ts`,
+- The robots already kept as visitors cannot be told apart: a landing keeps no browser. They stay.
+- Tests: `test/node/policy/policy-robots.test.ts`, `test/dom/site-visit.test.ts`, `test/dom/site-campaign-tags.test.ts`, `test/node/policy/channels.test.ts`,
   `test/worker/attribution/touches.test.ts`, `test/node/database/migration-visits-put-right.test.ts`.

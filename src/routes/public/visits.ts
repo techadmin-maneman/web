@@ -2,7 +2,7 @@
 //
 // - POST /api/landings: a landing, from the page's own script, kept as a touch where it is the visitor's first or a
 //   campaign's; it answers the reference the visitor's WhatsApp message ends with. A browser the site's Worker gave no
-//   visitor cookie, or an address past its hour's reports, is answered with nothing kept.
+//   visitor cookie, one that says it is a robot, or an address past its hour's reports, is answered with nothing kept.
 // - POST /api/landings/declined: the visitor declined the cookie bar, so what their browser's touches kept for Meta
 //   goes, and nothing kept before is sent.
 // - GET /api/links/{kind}/{slug}: where a campaign link sends the visitor, for the site's Worker, which redirects
@@ -18,6 +18,7 @@ import { visitContextOf } from "../../http/visit-context.ts";
 import { visitorOf } from "../../http/visitor.ts";
 import { LandingSchema } from "../schemas/attribution.ts";
 import { LANDING_PAGE } from "../../policy/campaign-links.ts";
+import { saysItIsARobot } from "../../policy/robots.ts";
 
 const VisitAnswerSchema = z
   .object({
@@ -76,8 +77,8 @@ const linkRoute = createRoute({
 
 export function registerVisits(app: App): void {
   app.openapi(visitRoute, async (c) => {
-    const { visitorId } = visitContextOf(c);
-    if (visitorId === null) return c.json({ ref: null }, 200);
+    const { visitorId, userAgent } = visitContextOf(c);
+    if (visitorId === null || saysItIsARobot(userAgent)) return c.json({ ref: null }, 200);
     const db = c.env.DB;
     const now = c.var.deps.now();
     const { ipHash } = await visitorOf(c);
