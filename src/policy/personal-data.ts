@@ -67,9 +67,12 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "client_since",
       "test_record",
       "package",
+      "name_from_whatsapp",
+      "not_client_at",
+      "not_client_by",
     ],
     whyLeftOut:
-      "Our keys to the client's record here and in the CRM and Books, how an erasure of it is going, and when they first had a visit or a payment, which decides how long the record is kept, whether staging made it for a test, and the code of the package they are on, whose name the export gives.",
+      "Our keys to the client's record here and in the CRM and Books, how an erasure of it is going, and when they first had a visit or a payment, which decides how long the record is kept, whether staging made it for a test, the code of the package they are on, whose name the export gives, whether their name is WhatsApp's, and whether staff marked them no client to be, and who.",
     erasure: {
       blanks: ["name", "email", "mobile_e164", "contactable", "pincode"],
       why: "The name, e-mail, number and pincode go. The row stays, marked erased, for the records that point at it.",

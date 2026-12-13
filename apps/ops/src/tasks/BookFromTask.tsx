@@ -87,6 +87,7 @@ export function BookFromTask({
           <BookVisit
             clientId={person.id}
             name={person.name}
+            mobile={person.mobile}
             prefill={prefill}
             onClose={(booked) => {
               setOpen(false);

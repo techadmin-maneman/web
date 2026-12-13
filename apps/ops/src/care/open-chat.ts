@@ -17,7 +17,7 @@ const pageOf = (pane: Pane): HTMLElement | null => pane.current?.closest("main")
  * us to waiting on the client, leaves it open until Care close it or open another. On a phone it stands in the list's
  * place: Back, the chat's own or the phone's, returns to the list where it was left, on that chat's row.
  */
-export function useOpenChat(pane: Pane, drawn: boolean) {
+export function useOpenChat(pane: Pane, drawn: boolean, readList: () => void) {
   const [opened, setOpened] = useState<Conversation | null>(null);
   const filling = useIsPhone() && drawn && opened !== null;
   const listAt = useRef(0);
@@ -32,6 +32,14 @@ export function useOpenChat(pane: Pane, drawn: boolean) {
   const close = useCallback(() => {
     setOpened(null);
   }, []);
+  /** The chat open as an action left it, the list read again; one gone back from meanwhile stays closed. */
+  const changed = useCallback(
+    (chat: Conversation) => {
+      setOpened((was) => (was?.id === chat.id ? chat : was));
+      readList();
+    },
+    [readList],
+  );
   const filler = filling ? opened.id : null;
   const none = opened === null;
   useLayoutEffect(() => {
@@ -50,7 +58,7 @@ export function useOpenChat(pane: Pane, drawn: boolean) {
     filledBy.current = null;
     return undefined;
   }, [filler, none, pane, close]);
-  return { opened, open, close, filling };
+  return { opened, open, close, changed, filling };
 }
 
 /**

@@ -17,6 +17,8 @@ export const RECORD = {
   ...CLIENT,
   stage: "active",
   known_since: "2026-11-01T06:00:00.000Z",
+  lead: null,
+  not_a_client: false,
   address: {
     line1: "House 1204",
     line2: null,

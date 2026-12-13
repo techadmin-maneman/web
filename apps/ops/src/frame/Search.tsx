@@ -8,12 +8,14 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { go, usePath } from "@maneman/ui/router";
 import { SearchMenu, type SearchGroup } from "@maneman/ui/SearchMenu";
+import { hasName } from "@rules/lib/person-name.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type ClientsFound } from "../api.ts";
 import { CLOSE, shell } from "../content.ts";
 import { useAccess, useMayCall } from "../lib/access.ts";
 import { recentClients } from "../lib/client-search.ts";
 import { phoneWords } from "../lib/phone.ts";
+import { calledOf } from "../lib/called.ts";
 import {
   clientPath,
   mayOpen,
@@ -103,8 +105,8 @@ function useResults(text: string, onGo: () => void): SearchGroup[] {
         }))
       : found.map((each) => ({
           key: each.id,
-          label: each.name,
-          detail: phoneWords(each.mobile),
+          label: calledOf(each.name, each.mobile),
+          ...(hasName(each.name) ? { detail: phoneWords(each.mobile) } : {}),
           onChoose: open(clientPath(each.id, "visits")),
         }));
   const technicians = useTechnicians(access.mayCall("GET /api/technicians") && asked !== "")

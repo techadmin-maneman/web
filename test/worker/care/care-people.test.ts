@@ -88,10 +88,12 @@ describe("a client's Care person", () => {
     expect(await ownerOf(ARJUN)).toEqual({ email: LEAD, assigned_by: "system" });
   });
 
-  it("is nobody's for a number we don't know", async () => {
+  it("is given to someone new too, whose first message makes them a lead", async () => {
     await written("919899999999");
-    const { results } = await env.DB.prepare("SELECT person_id FROM care_owners").all();
-    expect(results).toEqual([]);
+    const { results } = await env.DB.prepare(
+      "SELECT p.mobile_e164, o.email FROM care_owners o JOIN people p ON p.id = o.person_id",
+    ).all();
+    expect(results).toEqual([{ mobile_e164: "+919899999999", email: ASHA }]);
   });
 
   it("lists the Care team, each with how many clients are theirs, the fewest first", async () => {

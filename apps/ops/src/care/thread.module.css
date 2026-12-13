@@ -17,10 +17,16 @@
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
-/* Close's own room until the chat is read, so the words beside it stay where they are as it comes. */
-.closeRoom {
+/* An action's own room until the chat is read, so the words beside it stay where they are as it comes. */
+.actionRoom {
   flex: 0 0 var(--small-height);
   height: var(--small-height);
+}
+
+/* Why Not a client was refused, beneath the head whose button it was. */
+.refused {
+  padding: 0 var(--sp-20) var(--sp-12);
+  border-bottom: var(--hairline) solid var(--ui-line);
 }
 
 .headWords {

@@ -7,6 +7,7 @@ import { newLoginCode } from "../../policy/one-time-code.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { verifyCode, type Verification } from "../sign-in/login.ts";
 import { createChallenge, type Challenge, type ChallengePurpose } from "../sign-in/one-time-codes.ts";
+import { notAClientStatements } from "./not-a-client.ts";
 import { reachBinding, withinReach } from "./places.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { failedUniqueOn } from "../../lib/d1-errors.ts";
@@ -289,7 +290,8 @@ type Decision = "confirm" | "reject";
  *
  * A record that holds the new number but never became a client, with a try-on or a waitlist entry and nothing
  * booked, gives the number up, since the client has proved it is now theirs. That record keeps what it holds, has no
- * number, is signed out, and is sent nothing more.
+ * number, is signed out, and is sent nothing more. One who only ever wrote to us from it is
+ * then no one's lead (./not-a-client.ts).
  *
  * `alongside` is what else moves with a number confirmed, written in its batch while the client still has the old one.
  */
@@ -329,7 +331,7 @@ export async function decideNumberChange(
     .first<{ id: string; never_a_client: number }>();
   if (holder !== null && holder.never_a_client !== 1) return "number_in_use";
   const client = { kind: "client", id: change.personId } as const;
-  const released = holder === null ? [] : releaseNumber(db, holder.id, options.now);
+  const released = holder === null ? [] : releaseNumber(db, holder.id, options);
   const decision = holder === null ? audit : auditStatement(db, releasedIn(options.audit, holder.id), options.now);
   try {
     await db.batch([
@@ -359,8 +361,13 @@ export async function decideNumberChange(
  * with a mark of its own, which no message is sent to, and the record signed out. Written only while it is still no
  * client's, so a record that became one meanwhile keeps its number, and the client's change fails as in use.
  */
-function releaseNumber(db: D1Database, personId: string, now: Date): D1PreparedStatement[] {
+function releaseNumber(
+  db: D1Database,
+  personId: string,
+  { staff, now }: { readonly staff: string; readonly now: Date },
+): D1PreparedStatement[] {
   return [
+    ...notAClientStatements(db, { personId, by: staff, at: now.toISOString() }),
     db
       .prepare(`UPDATE people SET mobile_e164 = ${goneNumberSql("released")} WHERE id = ?1 AND client_since IS NULL`)
       .bind(personId),

@@ -11,15 +11,15 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, minutesBetween, shortDate } from "@maneman/web-kit/dates";
 import { care as copy } from "../content/care.ts";
 import { today } from "../content/today.ts";
+import { calledOf } from "../lib/called.ts";
 import { messageKindName } from "../lib/message-kind.ts";
-import { phoneWords } from "../lib/phone.ts";
 import type { Conversation } from "./care-api.ts";
 import styles from "./messages-screen.module.css";
 
-/** Who the chat is with, as the list names them: the client, one of our technicians, or, not one we know, the number. */
+/** Who the chat is with, as the list names them: the client, one of our technicians, or, with no name, the number. */
 const nameOf = (conversation: Conversation): string =>
   conversation.technician === null
-    ? (conversation.person?.name ?? phoneWords(conversation.mobile))
+    ? calledOf(conversation.person?.name ?? "", conversation.mobile)
     : copy.technicianName(conversation.technician.name);
 
 /** What was last said; where only we have written and the words were never kept, the message's name. */
@@ -53,7 +53,7 @@ function ChatRow({ conversation, open, onOpen }: RowProps) {
   return (
     <ListRow
       id={rowId("chat", conversation.id)}
-      mark={<Initials name={conversation.person === null && conversation.technician === null ? "#" : name} small />}
+      mark={<Initials name={name} small />}
       title={
         priority === null ? (
           name

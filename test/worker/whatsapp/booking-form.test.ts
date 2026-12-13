@@ -578,6 +578,14 @@ describe("Book, in the form", () => {
     ]);
   });
 
+  it("takes the name they book under in place of the one their first message came with", async () => {
+    await aPerson({ id: "p1", mobile_e164: MOBILE, name: "Karan", name_from_whatsapp: 1 });
+    expect(await pressed("book", ADDRESS)).toMatchObject(DONE);
+    expect(await rows("SELECT name, name_from_whatsapp FROM people")).toEqual([
+      { name: "Karan Bhatia", name_from_whatsapp: 0 },
+    ]);
+  });
+
   it("is over where a press cannot be read", async () => {
     for (const data of [
       { step: "pay" },

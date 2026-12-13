@@ -16,7 +16,7 @@ import { MOST_REMEDY_VISITS, REMEDY_REASONS } from "../../policy/remedies.ts";
 const RemedySchema = z
   .object({
     id: z.uuid(),
-    person: z.object({ id: z.uuid(), name: z.string() }).strict(),
+    person: z.object({ id: z.uuid(), name: z.string(), mobile: z.string() }).strict(),
     visits: z.number().int(),
     reason: z.enum(REMEDY_REASONS),
     note: z.union([z.string(), z.null()]),

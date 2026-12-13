@@ -1,5 +1,5 @@
 // One chat in the Care inbox (docs/decisions/0129-the-care-inbox.md): its head with why it comes first, how long it has
-// waited and Close chat; what was said (./ThreadItems.tsx); and at its foot the reply box, or, for a client who has
+// waited, Not a client and Close chat; what was said (./ThreadItems.tsx); and at its foot the reply box, or, for a client who has
 // never written, the way to call them (docs/decisions/0388-every-message-in-the-chat.md). Who it is with is beside it
 // (./ChatClient.tsx).
 
@@ -23,9 +23,15 @@ import { clients } from "../content/clients.ts";
 import { today } from "../content/today.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { Refused } from "@maneman/ui/Refusal";
+import type { Failure } from "@maneman/web-kit/refusal";
+import { hasName } from "@rules/lib/person-name.ts";
+import { firstNameOf } from "@rules/lib/names.ts";
 import { CloseChat, Composer } from "./Composer.tsx";
+import { NotAClient } from "./NotAClient.tsx";
 import { ThreadItems } from "./ThreadItems.tsx";
 import styles from "./thread.module.css";
+import { calledOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { useSaid } from "../lib/said.ts";
 
@@ -36,15 +42,15 @@ const THREAD_EVERY_MS = 10_000;
 
 /**
  * Who the chat is with, as the list, its head and the column beside it all name them: one of our technicians, the
- * client, or the number we don't know.
+ * client, or, for one with no name, their number.
  */
 export const whoOf = (conversation: Conversation): string =>
-  conversation.technician?.name ?? conversation.person?.name ?? phoneWords(conversation.mobile);
+  conversation.technician?.name ?? calledOf(conversation.person?.name ?? "", conversation.mobile);
 
-/** Beneath what they wrote: their first name, or the number we don't know. */
+/** Beneath what they wrote: their first name, or Client for one with none. */
 const themOf = (conversation: Conversation): string => {
-  const named = conversation.technician?.name ?? conversation.person?.name;
-  return named === undefined ? thread.client : (named.split(" ")[0] ?? named);
+  const named = conversation.technician?.name ?? conversation.person?.name ?? "";
+  return hasName(named) ? firstNameOf(named) : thread.client;
 };
 
 /** When our reply is due: "12:31 pm" today, else "21 Sep, 11:42 am", the date and the time each on one line. */
@@ -70,11 +76,11 @@ function StateLine({ conversation }: { conversation: Conversation }) {
   );
 }
 
-/** The chat's head: the way back to the list on a phone, who it is with, where it stands, and Close once it is read. */
+/** The chat's head: the way back to the list on a phone, who it is with, where it stands, and what may be done with it. */
 function Head(props: {
   readonly conversation: Conversation;
   readonly onBack: (() => void) | undefined;
-  readonly close: ReactNode;
+  readonly actions: ReactNode;
 }) {
   const { conversation, onBack } = props;
   const who = whoOf(conversation);
@@ -87,7 +93,7 @@ function Head(props: {
       )}
       <div className={styles.headWords}>
         <h3 className={typeLook("title-4", styles.name)}>
-          {/* A client's name opens their page; a technician's or a stranger's is words alone. */}
+          {/* A client's name opens their page; a technician's, or a number nobody is known by, is words alone. */}
           {conversation.person !== null && conversation.technician === null ? (
             <OpsLink className={textLinkLook({ tight: true })} to={clientPath(conversation.person.id, "visits")}>
               {who}
@@ -101,11 +107,67 @@ function Head(props: {
               <Badge tone="error">{copy.why[conversation.priority]}</Badge>
             </>
           )}
+          {conversation.not_a_client === true && (
+            <>
+              {" "}
+              <Badge>{copy.notAClient.label}</Badge>
+            </>
+          )}
         </h3>
         <StateLine conversation={conversation} />
       </div>
-      {props.close}
+      {props.actions}
     </header>
+  );
+}
+
+/**
+ * The chat's head with what Care may do with it, each in its own room until the chat is read, so the words beside them
+ * stay where they are as they come; beneath it, why Not a client was refused. One head from loading to read, so Back
+ * keeps the keyboard.
+ */
+function ActingHead(props: {
+  /** The chat as the list has it, until it is read. */
+  readonly listed: Conversation;
+  readonly chat: ChatThread | null;
+  readonly onBack: (() => void) | undefined;
+  readonly mayAct: boolean;
+  readonly onThread: (thread: ChatThread, said: string) => void;
+}) {
+  const { chat, onThread } = props;
+  const conversation = chat?.conversation ?? props.listed;
+  const { id, not_a_client: marked } = conversation;
+  const [refused, setRefused] = useState<Failure | null>(null);
+  const room = <span className={styles.actionRoom} />;
+  const actions = (
+    <>
+      {marked !== null &&
+        (chat === null ? (
+          room
+        ) : (
+          <NotAClient conversationId={id} marked={marked} onThread={onThread} onFailure={setRefused} />
+        ))}
+      {chat === null ? (
+        room
+      ) : (
+        <CloseChat
+          conversationId={id}
+          suggested={chat.close_reason}
+          pieceOf={chat.piece_report === null ? null : (conversation.person?.id ?? null)}
+          onThread={onThread}
+        />
+      )}
+    </>
+  );
+  return (
+    <>
+      <Head conversation={conversation} onBack={props.onBack} actions={props.mayAct && actions} />
+      {refused !== null && (
+        <div className={styles.refused}>
+          <Refused failed={refused} errors={copy.notAClient.errors} />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -128,8 +190,8 @@ export function Thread({
   onBack,
 }: {
   conversation: Conversation;
-  /** The chat became a client's: the list is read again. */
-  onChanged: () => void;
+  /** The chat as Care's reply, note or other action left it: the list is read again. */
+  onChanged: (conversation: Conversation) => void;
   /** Where the chat stands in the list's place, on a phone: the way back to it. */
   onBack?: (() => void) | undefined;
 }) {
@@ -144,42 +206,26 @@ export function Thread({
   const mayAct = useAccess().mayCall("POST /api/conversations/{id}/replies");
   const who = whoOf(conversation);
   const label = thread.title(who);
-  if (loaded.state !== "loaded")
-    return (
-      <section className={styles.chat} aria-label={label}>
-        <Head conversation={conversation} onBack={onBack} close={mayAct && <span className={styles.closeRoom} />} />
-        {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      </section>
-    );
-  const {
-    conversation: asItStands,
-    items,
-    close_reason: closeReason,
-    piece_report: pieceReport,
-  } = changed ?? loaded.value;
   const applied = (next: ChatThread, words: string) => {
     setChanged(next);
     say(words);
     // Read again at once, so a read begun before the change cannot put the chat back as it was.
     refresh();
-    onChanged();
+    onChanged(next.conversation);
   };
+  const chat = loaded.state === "loaded" ? (changed ?? loaded.value) : null;
+  const head = <ActingHead listed={conversation} chat={chat} onBack={onBack} mayAct={mayAct} onThread={applied} />;
+  if (loaded.state !== "loaded" || chat === null)
+    return (
+      <section className={styles.chat} aria-label={label}>
+        {head}
+        {loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />}
+      </section>
+    );
+  const { conversation: asItStands, items } = chat;
   return (
     <section className={styles.chat} aria-label={label}>
-      <Head
-        conversation={asItStands}
-        onBack={onBack}
-        close={
-          mayAct && (
-            <CloseChat
-              conversationId={conversation.id}
-              suggested={closeReason}
-              pieceOf={pieceReport === null ? null : (conversation.person?.id ?? null)}
-              onThread={applied}
-            />
-          )
-        }
-      />
+      {head}
       {items.length === 0 ? (
         <div className={styles.none}>
           <Note>{thread.empty}</Note>

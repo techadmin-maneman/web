@@ -18,6 +18,7 @@ import { ListRow, ListRows, type EndTone } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { hasName } from "@rules/lib/person-name.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { type ClientList as Listed, type ClientListQuery, type TaskGroup, type Tasks } from "../api.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
@@ -28,6 +29,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clients, tasks } from "../content.ts";
 import { useCity } from "../lib/city.ts";
+import { calledOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -168,7 +170,7 @@ function PhoneRows({ listed, needs }: { listed: Listed; needs: Needs }) {
           <ListRow
             key={client.id}
             mark={<Initials name={client.name} small />}
-            title={client.name}
+            title={calledOf(client.name, client.mobile)}
             meta={dotted(stageOf(client), client.city)}
             end={
               <span className={styles.listEnd}>
@@ -223,9 +225,12 @@ function Rows({ listed, needs }: { listed: Listed; needs: Needs }) {
             const rule = ruleOf(client, need, now);
             return (
               <tr key={client.id} className={rowRule(rule)}>
-                <RowHead meta={phoneWords(client.mobile)} mark={<Initials name={client.name} small />}>
+                <RowHead
+                  meta={hasName(client.name) ? phoneWords(client.mobile) : undefined}
+                  mark={<Initials name={client.name} small />}
+                >
                   <OpsLink className={textLinkLook({ compact: true })} to={clientPath(client.id, "visits")}>
-                    {client.name}
+                    {calledOf(client.name, client.mobile)}
                   </OpsLink>
                 </RowHead>
                 <td>{client.city ?? <NoValue />}</td>

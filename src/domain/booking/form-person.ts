@@ -2,6 +2,7 @@
 // consent they gave on the page and the terms they agreed to there.
 
 import type { ConsentSource } from "../../policy/consents.ts";
+import { nameTyped } from "../clients/people.ts";
 import { recordConsent } from "../privacy/consents.ts";
 import { acceptTerms } from "../privacy/terms-acceptances.ts";
 
@@ -21,8 +22,8 @@ export async function personWithMobile(db: D1Database, mobile: string): Promise<
 /**
  * The person with this number, new or known, the consent they gave, on the page they gave it, and their agreement to
  * the terms and the privacy policy, which every form that books asks for. Its record names three places alone, so one
- * given inside WhatsApp is kept as the site's, whose words it is. A person we know keeps their name: a form
- * anyone can fill in with a number never renames the one it belongs to.
+ * given inside WhatsApp is kept as the site's, whose words it is. A person we know keeps their name, unless it
+ * is WhatsApp's or they have none (nameTyped, ../clients/people.ts).
  */
 export function formPerson(
   db: D1Database,
@@ -30,6 +31,8 @@ export function formPerson(
     knownId: string | null;
     mobile: string;
     name: string;
+    /** Whether the number is theirs for certain: by its code, or as they wrote to us from it. */
+    proved: boolean;
     testRecord: boolean;
     purpose: "whatsapp_visits" | "contact";
     notice: string;
@@ -44,13 +47,18 @@ export function formPerson(
   const id = input.knownId ?? crypto.randomUUID();
   const person =
     input.knownId === null
-      ? db
-          .prepare(
-            `INSERT INTO people (id, created_at, mobile_e164, name, contactable, test_record)
-             VALUES (?1, ?2, ?3, ?4, 1, ?5)`,
-          )
-          .bind(id, at, input.mobile, input.name, input.testRecord ? 1 : 0)
-      : db.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(id);
+      ? [
+          db
+            .prepare(
+              `INSERT INTO people (id, created_at, mobile_e164, name, contactable, test_record)
+               VALUES (?1, ?2, ?3, ?4, 1, ?5)`,
+            )
+            .bind(id, at, input.mobile, input.name, input.testRecord ? 1 : 0),
+        ]
+      : [
+          db.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(id),
+          nameTyped(db, { mobile: input.mobile, name: input.name, proved: input.proved }),
+        ];
   const consent = recordConsent(db, {
     person: { id },
     purpose: input.purpose,
@@ -67,5 +75,5 @@ export function formPerson(
     ipHash: input.ipHash,
     at,
   });
-  return { id, statements: [person, consent.statement, ...(input.agreesToTerms === false ? [] : [terms])] };
+  return { id, statements: [...person, consent.statement, ...(input.agreesToTerms === false ? [] : [terms])] };
 }

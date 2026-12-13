@@ -25,6 +25,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { PageActions, PageAside, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
 import { clients } from "../content.ts";
 import { rememberClient } from "../lib/client-search.ts";
+import { calledOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath, type ClientTab } from "../route.ts";
 import shared from "./clients.module.css";
@@ -61,7 +62,9 @@ function headOf(record: ClientRecord, care: string | null): RecordHead {
   const late = due !== null && due.on < todayInIndia(apiNow());
   return {
     badges: [
-      { words: clients.stages[record.stage], tone: STAGE_TONES[record.stage] },
+      record.not_a_client
+        ? { words: clients.notAClient, tone: "neutral" as const }
+        : { words: clients.stages[record.stage], tone: STAGE_TONES[record.stage] },
       ...(late ? [{ words: clients.head.replacementLate, tone: "error" as const }] : []),
     ],
     facts: [
@@ -221,7 +224,7 @@ function TabBody(props: TabProps) {
 function ClientPage({
   clientId,
   tab,
-  record,
+  record: read,
   retry,
   photos,
   onErased,
@@ -238,16 +241,20 @@ function ClientPage({
   const [attached, setAttached] = useState<Attached | null>(null);
   // An address a client gave on the phone, saved on this page, which stands over the one read on opening.
   const [given, setGiven] = useState<{ address: NonNullable<Address> } | null>(null);
-  const booking = useBookVisit(clientId, record, retry);
+  const booking = useBookVisit(clientId, read, retry);
+  // Named by their number all over the page where they have given no name.
+  const record = useMemo(() => ({ ...read, name: calledOf(read.name, read.mobile) }), [read]);
   const credits = adjusted === null ? record.credits : adjusted.credits;
   return (
     <div className={shared.client}>
       <Head record={record} booking={booking} />
-      <NamedSteps
-        names={STAGES.map((stage) => clients.journey.steps[stage])}
-        reached={STAGES.indexOf(record.stage)}
-        label={clients.journey.label}
-      />
+      {!record.not_a_client && (
+        <NamedSteps
+          names={STAGES.map((stage) => clients.journey.steps[stage])}
+          reached={STAGES.indexOf(record.stage)}
+          label={clients.journey.label}
+        />
+      )}
       {booking.panel}
       <OpenTasks clientId={clientId} name={record.name} />
       <TabBody
@@ -287,7 +294,7 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
   const [erasedId, setErasedId] = useState<string | null>(null);
   // Offered again on the Clients page, for the rest of the session.
   const opened = loaded.state === "loaded" && !isErased(loaded.value) ? loaded.value : null;
-  const openedName = opened?.name ?? null;
+  const openedName = opened === null ? null : calledOf(opened.name, opened.mobile);
   const openedStage = opened?.stage ?? null;
   useEffect(() => {
     if (openedName !== null && openedStage !== null)

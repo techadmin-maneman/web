@@ -38,7 +38,7 @@ const LATE = {
 
 const AWAITING = {
   id: "6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e",
-  person: { id: "11111111-1111-4111-8111-111111111111", name: "Arjun Mehta" },
+  person: { id: "11111111-1111-4111-8111-111111111111", name: "Arjun Mehta", mobile: "+919810000001" },
   visits: 2,
   reason: "fit_problem",
   note: "Edge lifting.",
@@ -72,24 +72,10 @@ beforeEach(() => {
       if (init?.method === "POST" && typeof init.body === "string") {
         posted.push({ path: address.pathname, body: JSON.parse(init.body) as unknown });
         if (address.pathname.endsWith("/city-matter")) return Promise.resolve(Response.json({ city: "Gurgaon" }));
-        if (address.pathname === "/api/clients/find") {
-          const found = {
-            id: ARJUN.person?.id,
-            name: "Arjun Mehta",
-            mobile: "+919810000001",
-            stage: "active",
-            next_visit: null,
-            under_way: false,
-          };
-          return Promise.resolve(Response.json({ clients: [found], more: false }));
-        }
         if (address.pathname === "/api/quick-replies") return Promise.resolve(Response.json(LATE));
         if (address.pathname.endsWith("/remedies"))
           return Promise.resolve(Response.json({ id: AWAITING.id, state: "given" }));
         if (address.pathname.startsWith("/api/remedies/")) return Promise.resolve(Response.json({ ok: true }));
-        if (address.pathname.endsWith("/link") || address.pathname.endsWith("/save")) {
-          return Promise.resolve(Response.json({ person_id: ARJUN.person?.id }));
-        }
         if (address.pathname.endsWith("/care-person")) {
           return Promise.resolve(Response.json({ care_person: "ravi@maneman.test" }));
         }
@@ -563,50 +549,6 @@ describe("the Messages page", () => {
       body: { note: "Needs a re-fit." },
     });
     expect(document.body.textContent).toContain(copy.cityMatter.sent("Gurgaon"));
-  });
-
-  it("links a stranger’s chat to the client it turns out to be, or saves them as someone new", async () => {
-    await show();
-    const click = async (element: Element | null | undefined) => {
-      await act(async () => {
-        (element as HTMLElement | null | undefined)?.click();
-        await answered();
-      });
-    };
-    const type = (input: HTMLInputElement | undefined, value: string) => {
-      act(() => {
-        if (input === undefined) return;
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-    };
-    // The list's own search box sits above, so each box is looked for in the stranger's panel.
-    const panel = () => document.body.querySelector(`section[aria-label="${copy.stranger.title}"]`) ?? page;
-    const named = (text: string) =>
-      [...panel().querySelectorAll("button")].find((each) => each.textContent.trim() === text);
-    await click(chatButton(phoneWords(STRANGER.mobile)));
-    expect(document.body.textContent).toContain(copy.stranger.title);
-    type(panel().querySelector<HTMLInputElement>('input[maxlength="60"]') ?? undefined, "Arjun");
-    await click(named(copy.stranger.search));
-    await click(document.body.querySelector(`button[aria-label="${copy.stranger.linkLabel("Arjun Mehta")}"]`));
-    expect(posted.at(-1)).toEqual({
-      path: `/api/conversations/${STRANGER.id}/link`,
-      body: { person_id: ARJUN.person?.id },
-    });
-    type(panel().querySelector<HTMLInputElement>('input[maxlength="80"]') ?? undefined, "Meera Iyer");
-    const heardFrom = [...panel().querySelectorAll("select")].find((each) =>
-      each.querySelector('option[value="salon_partner"]'),
-    );
-    act(() => {
-      if (heardFrom === undefined) return;
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(heardFrom, "salon_partner");
-      heardFrom.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    await click(named(copy.stranger.save));
-    expect(posted.at(-1)).toEqual({
-      path: `/api/conversations/${STRANGER.id}/save`,
-      body: { name: "Meera Iyer", heard_from: "salon_partner" },
-    });
   });
 
   it("lists the Care team with their days off and leave", async () => {

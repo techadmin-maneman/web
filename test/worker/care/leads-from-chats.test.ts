@@ -1,0 +1,177 @@
+// Whoever writes to our number is a lead (src/domain/care/leads-from-chats.ts;
+// docs/decisions/0396-whoever-writes-is-a-lead.md): at their first message, under their WhatsApp name, with the chat
+// theirs and a Care person; and by the cron, for those who wrote and are none yet. Every name and number is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fileInbound } from "../../../src/domain/care/inbox.ts";
+import { leadsFromChats } from "../../../src/domain/care/leads-from-chats.ts";
+import { MINUTE_MS } from "../../../src/lib/durations.ts";
+import { aPerson, aTechnician } from "../fixtures/index.ts";
+import { captureLogs, fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
+import { listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
+import { post, site } from "../site/consultations-fixtures.ts";
+import { rows, WRITER, writerOf, writes } from "./whatsapp-writer.ts";
+
+const CARE = "care@maneman.test";
+const later = (minutes: number) => new Date(NOW.getTime() + minutes * MINUTE_MS);
+const sweep = (now = NOW) => leadsFromChats(env.DB, { environment: "local", requestId: "chat-leads", now });
+
+beforeEach(async () => {
+  captureLogs();
+  await markDatabase();
+  await listStaff(CARE, ["customer_care:manage:national"]);
+});
+
+describe("a first message", () => {
+  it("makes its writer a lead under their WhatsApp name, with the chat theirs and a Care person", async () => {
+    await writes("Do you come to Sector 57?", { name: "🔥 Rohit Verma 🔥" });
+
+    const writer = await writerOf();
+    expect(writer).toMatchObject({
+      name: "Rohit Verma",
+      created_at: NOW.toISOString(),
+      contactable: 0,
+      name_from_whatsapp: 1,
+    });
+    expect(await rows("SELECT person_id, source, created_at, city FROM leads")).toEqual([
+      { person_id: writer?.id, source: "whatsapp", created_at: NOW.toISOString(), city: null },
+    ]);
+    expect(await rows("SELECT name, payload_json FROM events")).toEqual([
+      { name: "lead_created", payload_json: JSON.stringify({ source: "whatsapp", city: null }) },
+    ]);
+    expect(await rows("SELECT person_id, state FROM conversations")).toEqual([
+      { person_id: writer?.id, state: "open" },
+    ]);
+    expect(await rows("SELECT person_id, email FROM care_owners")).toEqual([{ person_id: writer?.id, email: CARE }]);
+    expect(await rows("SELECT t.via, t.channel, t.person_id FROM leads l JOIN touches t ON t.id = l.touch_id")).toEqual(
+      [{ via: "whatsapp", channel: "whatsapp", person_id: writer?.id }],
+    );
+  });
+
+  it("makes one lead, however many follow or come at once", async () => {
+    await Promise.all([writes("Hello", { name: "Rohit" }), writes("Anyone there?", { name: "Rohit" })]);
+    await writes("Hello again", { name: "Rohit", at: later(5) });
+
+    expect(await rows("SELECT COUNT(*) AS n FROM people")).toEqual([{ n: 1 }]);
+    expect(await rows("SELECT COUNT(*) AS n FROM leads")).toEqual([{ n: 1 }]);
+    expect(await rows("SELECT COUNT(*) AS n FROM chat_messages")).toEqual([{ n: 3 }]);
+  });
+
+  it("keeps the name empty where WhatsApp gives none, until a message brings one, and never changes it after", async () => {
+    await writes("Hello");
+    expect(await writerOf()).toMatchObject({ name: "", name_from_whatsapp: 1 });
+    await writes("It's Rohit", { name: "Rohit" });
+    expect(await writerOf()).toMatchObject({ name: "Rohit", name_from_whatsapp: 1 });
+    await writes("Hello?", { name: "The Boss" });
+    expect(await writerOf()).toMatchObject({ name: "Rohit" });
+  });
+
+  it("makes no lead when it is a STOP; their first words after one do", async () => {
+    await writes("STOP", { name: "Rohit" });
+    expect(await writerOf()).toBeNull();
+    await writes("Actually, do you come to Noida?", { name: "Rohit", at: later(3) });
+    expect(await writerOf()).toMatchObject({ name: "Rohit", created_at: later(3).toISOString() });
+  });
+
+  it("from one of our technicians, or one who has left, makes no lead", async () => {
+    await aTechnician({ mobile_e164: WRITER });
+    await aTechnician({ mobile_e164: "+919811113333", active: 0 });
+    await writes("Running late", { name: "Sohail" });
+    await writes("My last salary?", { name: "Imran", from: "+919811113333" });
+
+    expect(await rows("SELECT id FROM people")).toEqual([]);
+    expect(await sweep()).toBe(0);
+  });
+
+  it("from someone we know adds no lead and leaves their name", async () => {
+    await aPerson({ mobile_e164: WRITER, name: "Rohit Malhotra" });
+    await writes("Hello", { name: "Rohit M" });
+    expect(await writerOf()).toMatchObject({ name: "Rohit Malhotra", name_from_whatsapp: 0 });
+    expect(await rows("SELECT id FROM leads")).toEqual([]);
+  });
+
+  it("is kept and answered where the lead could not be made, which the cron then makes", async () => {
+    const failing = new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "prepare") {
+          const value: unknown = Reflect.get(db, key);
+          return typeof value === "function" ? (value.bind(db) as unknown) : value;
+        }
+        return (sql: string) => {
+          if (sql.includes("INSERT INTO leads")) throw new Error("D1 is away");
+          return db.prepare(sql);
+        };
+      },
+    });
+    expect((await writes("Hello", { name: "Rohit", db: failing })).status).toBe(204);
+    expect(await rows("SELECT text FROM chat_messages")).toEqual([{ text: "Hello" }]);
+    expect(await writerOf()).toBeNull();
+
+    expect(await sweep(later(15))).toBe(1);
+    expect(await writerOf()).toMatchObject({ name: "", created_at: NOW.toISOString() });
+  });
+});
+
+describe("the cron", () => {
+  it("makes leads of those who wrote before the rule, from when they did, once", async () => {
+    const wrote = (mobileE164: string, text: string, at: Date) =>
+      fileInbound(env.DB, { mobileE164, text, providerMessageId: crypto.randomUUID(), at });
+    await wrote(WRITER, "STOP", NOW);
+    await wrote(WRITER, "Do you come to Noida?", later(1));
+    await wrote("+919811113333", "Stop", later(2));
+
+    expect(await sweep(later(60))).toBe(1);
+    const writer = await writerOf();
+    expect(writer).toMatchObject({ name: "", name_from_whatsapp: 1, created_at: later(1).toISOString() });
+    expect(await rows("SELECT person_id, source, created_at FROM leads")).toEqual([
+      { person_id: writer?.id, source: "whatsapp", created_at: later(1).toISOString() },
+    ]);
+    expect(await rows("SELECT person_id FROM conversations ORDER BY last_message_at")).toEqual([
+      { person_id: writer?.id },
+      { person_id: null },
+    ]);
+    expect(await sweep(later(75))).toBe(0);
+  });
+});
+
+describe("a name typed later", () => {
+  const formLead = (name: string) =>
+    request(
+      site(),
+      "/api/lead",
+      post({ name, mobile: WRITER.slice(3), consent: true, terms: true, turnstile_token: "token" }),
+      { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() },
+    );
+  const call = (name: string, pincode?: string) =>
+    request(
+      opsAs(person(CARE)),
+      "/api/leads/call",
+      {
+        method: "POST",
+        headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+        body: JSON.stringify({ name, mobile: WRITER.slice(3), channel: "direct", pincode }),
+      },
+      { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() },
+    );
+
+  it("in a form anyone can fill in fills a missing name, and never takes the place of WhatsApp's", async () => {
+    await writes("Hello");
+    expect((await formLead("Rohit Verma")).status).toBe(201);
+    expect(await writerOf()).toMatchObject({ name: "Rohit Verma", name_from_whatsapp: 1 });
+    await formLead("Somebody Else");
+    expect(await writerOf()).toMatchObject({ name: "Rohit Verma" });
+  });
+
+  it("on a call takes the place of WhatsApp's for good, with the pincode they gave", async () => {
+    await writes("Hello", { name: "Ro" });
+    expect(await (await call("Rohit Verma", "122018")).json()).toMatchObject({ known: true });
+    expect(await writerOf()).toMatchObject({ name: "Rohit Verma", name_from_whatsapp: 0 });
+    expect(await rows("SELECT pincode FROM people")).toEqual([{ pincode: "122018" }]);
+    expect(await rows("SELECT source FROM leads")).toEqual([{ source: "whatsapp" }]);
+
+    await call("Someone Else", "110001");
+    expect(await writerOf()).toMatchObject({ name: "Rohit Verma" });
+    expect(await rows("SELECT pincode FROM people")).toEqual([{ pincode: "122018" }]);
+  });
+});

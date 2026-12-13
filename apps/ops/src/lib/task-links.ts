@@ -8,6 +8,7 @@ import { tasks } from "../content.ts";
 import { rowPath } from "@maneman/ui/target";
 import { clientPath, dispatchPath, technicianPath, type ClientTab } from "../route.ts";
 import { DECIDED_IN } from "../tasks/decided.ts";
+import { calledOf } from "./called.ts";
 
 type Group = TaskGroup["group"];
 
@@ -68,7 +69,7 @@ export function technicianOf({ facts }: Task): string | null {
  * the number a chat came from.
  */
 export function subjectOf(group: Group, task: Task): string {
-  if (task.person !== null) return task.person.name;
+  if (task.person !== null) return calledOf(task.person.name, task.person.mobile ?? "");
   const technician = technicianOf(task);
   if (technician !== null) return technician;
   if (group === "no_show_dispute") return tasks.disputeErased;

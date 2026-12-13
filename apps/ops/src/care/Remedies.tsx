@@ -29,6 +29,7 @@ import { shortDate, indiaDate } from "@maneman/web-kit/dates";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
 import { care } from "../content/care.ts";
+import { calledOf } from "../lib/called.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { Refused } from "@maneman/ui/Refusal";
@@ -181,9 +182,12 @@ type Remedy = Success<paths["/api/remedies"]["get"]>["remedies"][number];
 
 const [client, visits, why, given, status, note] = copy.columns;
 
+/** Whom a remedy is for: their name, or their number where they have given none. */
+const whom = ({ person }: Remedy): string => calledOf(person.name, person.mobile);
+
 /** Each column sorts; why and where it stands narrow the list. */
 const COLUMNS: readonly Column<Remedy>[] = [
-  { label: client, sort: (remedy) => remedy.person.name },
+  { label: client, sort: whom },
   { label: visits, sort: (remedy) => remedy.visits, figure: true, width: "count" },
   {
     label: why,
@@ -203,7 +207,7 @@ const COLUMNS: readonly Column<Remedy>[] = [
 
 function RemediesTable(props: { remedies: readonly Remedy[]; mayDecide: boolean; retry: () => void }) {
   const { mayDecide, retry } = props;
-  const view = useTableView(props.remedies, COLUMNS, { search: (remedy) => remedy.person.name });
+  const view = useTableView(props.remedies, COLUMNS, { search: whom });
   return (
     <>
       <Narrowing view={view} label={copy.find} />
@@ -219,7 +223,7 @@ function RemediesTable(props: { remedies: readonly Remedy[]; mayDecide: boolean;
         <tbody>
           {view.shown.map((remedy) => (
             <tr key={remedy.id}>
-              <RowHead>{remedy.person.name}</RowHead>
+              <RowHead>{whom(remedy)}</RowHead>
               <td className={FIGURE}>{remedy.visits}</td>
               <td>{copy.reasons[remedy.reason]}</td>
               <td>{shortDate(indiaDate(remedy.given_at))}</td>
@@ -232,14 +236,14 @@ function RemediesTable(props: { remedies: readonly Remedy[]; mayDecide: boolean;
                   <RowActions>
                     <RowButton
                       icon={ACTION_ICONS.circleCheck}
-                      aria-label={copy.approveLabel(remedy.person.name)}
+                      aria-label={copy.approveLabel(whom(remedy))}
                       onClick={() => void api.decideRemedy(remedy.id, true).then(retry)}
                     >
                       {copy.approve}
                     </RowButton>
                     <RowButton
                       icon={ACTION_ICONS.circleX}
-                      aria-label={copy.declineLabel(remedy.person.name)}
+                      aria-label={copy.declineLabel(whom(remedy))}
                       onClick={() => void api.decideRemedy(remedy.id, false).then(retry)}
                     >
                       {copy.decline}

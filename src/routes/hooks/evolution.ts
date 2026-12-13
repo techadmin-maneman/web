@@ -44,6 +44,8 @@ const MessageSchema = z.object({
       fromMe: z.boolean().optional(),
     })
     .optional(),
+  /** The sender's name on WhatsApp. */
+  pushName: z.string().nullish().catch(null),
   message: z
     .object({
       conversation: z.string().optional(),
@@ -124,7 +126,7 @@ function messagesIn(c: Context<AppEnv>, body: unknown): Inbound[] {
     const text = message.message?.conversation ?? message.message?.extendedTextMessage?.text;
     const mobileE164 = senderNumber(message.key);
     if (text === undefined || mobileE164 === null) return [];
-    return [{ kind: "message", mobileE164, text, providerMessageId: message.key.id ?? null }];
+    return [{ kind: "message", mobileE164, text, name: message.pushName, providerMessageId: message.key.id ?? null }];
   });
 }
 

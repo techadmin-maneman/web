@@ -216,6 +216,32 @@ describe("POST /api/visits: what is booked at once", () => {
 });
 
 describe("POST /api/visits: what is refused", () => {
+  it("refuses to book someone who has given no name until one is typed for them, which is then theirs", async () => {
+    await rohit();
+    await env.DB.prepare("UPDATE people SET name = '', name_from_whatsapp = 1").run();
+    const asked = { client: ROHIT, kind: "consultation", date: WEDNESDAY, window: "morning" };
+    const refused = await book(asked);
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: ["name"] } });
+    expect(await holdsCount()).toBe(0);
+    expect((await book({ ...asked, name: "98100 00001" })).status).toBe(400);
+
+    expect((await book({ ...asked, name: " Rohit Malhotra " })).status).toBe(201);
+    const nameOf = () => env.DB.prepare("SELECT name, name_from_whatsapp FROM people").first();
+    expect(await nameOf()).toEqual({ name: "Rohit Malhotra", name_from_whatsapp: 0 });
+    const named = await env.DB.prepare("SELECT subject_id FROM audit_log WHERE action = 'client.named'").all();
+    expect(named.results).toEqual([{ subject_id: ROHIT }]);
+  });
+
+  it("never renames someone who has a name", async () => {
+    await rohit();
+    await book({ client: ROHIT, kind: "consultation", date: WEDNESDAY, window: "morning", name: "Somebody Else" });
+    expect(await env.DB.prepare("SELECT name FROM people").first()).toEqual({ name: "Rohit Malhotra" });
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'client.named'").first("n")).toBe(
+      0,
+    );
+  });
+
   it("refuses a second first fit while one is still to come", async () => {
     await rohit("consulted");
     await visit(ROHIT, "first_fit", "scheduled", "2026-09-28T03:30:00.000Z", IMRAN);

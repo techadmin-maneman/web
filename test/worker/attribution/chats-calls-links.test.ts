@@ -86,7 +86,7 @@ beforeEach(async () => {
 });
 
 describe("a WhatsApp message", () => {
-  it("with a visitor's reference makes the visitor's touches the number's, and the person's once Care save them", async () => {
+  it("with a visitor's reference makes the writer a lead, and the visitor's touches theirs", async () => {
     const landed = await request(site(), "/api/landings", {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: `mm_vid_local=${VISITOR}` },
@@ -95,24 +95,18 @@ describe("a WhatsApp message", () => {
     const { ref } = await landed.json<{ ref: string }>();
     await whatsApp("919811112222", `Hi, I’d like to know more. ${refLine(ref)}`);
 
+    const [writer] = await rows("SELECT id FROM people WHERE mobile_e164 = '+919811112222'");
     expect(await rows("SELECT via, visitor_id, mobile_e164, person_id, channel FROM touches ORDER BY rowid")).toEqual([
-      { via: "site", visitor_id: VISITOR, mobile_e164: null, person_id: null, channel: "google_ads" },
-      { via: "whatsapp", visitor_id: VISITOR, mobile_e164: "+919811112222", person_id: null, channel: "whatsapp" },
+      { via: "site", visitor_id: VISITOR, mobile_e164: null, person_id: writer?.id, channel: "google_ads" },
+      { via: "whatsapp", visitor_id: VISITOR, mobile_e164: null, person_id: writer?.id, channel: "whatsapp" },
     ]);
-
-    const chat = await env.DB.prepare("SELECT id FROM conversations").first<{ id: string }>();
-    const saved = await post(care(), `/api/conversations/${chat?.id ?? ""}/save`, {
-      name: "Meera Iyer",
-      heard_from: "instagram_facebook",
-    });
-    const { person_id: personId } = await saved.json<{ person_id: string }>();
-    // The landing, the chat, and the lead Care made from it.
-    expect(await rows("SELECT COUNT(*) AS theirs FROM touches WHERE person_id IS NOT NULL")).toEqual([{ theirs: 3 }]);
-    expect(
-      await env.DB.prepare("SELECT attributed_channel, heard_from FROM person_attribution WHERE person_id = ?1")
-        .bind(personId)
-        .first(),
-    ).toEqual({ attributed_channel: "google_ads", heard_from: "instagram_facebook" });
+    // The lead's own touch is the chat's, and the client's channel is their landing's.
+    expect(await rows("SELECT t.via, l.source FROM leads l JOIN touches t ON t.id = l.touch_id")).toEqual([
+      { via: "whatsapp", source: "whatsapp" },
+    ]);
+    expect(await rows("SELECT person_id, attributed_channel FROM person_attribution")).toEqual([
+      { person_id: writer?.id, attributed_channel: "google_ads" },
+    ]);
   });
 
   it("after the visitor declined the cookie bar brings none of what their landing kept for Meta to the person", async () => {
@@ -125,11 +119,12 @@ describe("a WhatsApp message", () => {
     const { ref } = await landed.json<{ ref: string }>();
     expect((await request(site(), "/api/landings/declined", { method: "POST", headers: cookie })).status).toBe(204);
     await whatsApp("919811112222", `Hi. Ref ${ref}`);
-    const chat = await env.DB.prepare("SELECT id FROM conversations").first<{ id: string }>();
-    await post(care(), `/api/conversations/${chat?.id ?? ""}/save`, { name: "Meera Iyer" });
 
     expect(
-      await rows("SELECT via, fbc, fbp, client_ip, user_agent, ad_consent FROM touches WHERE via = 'site'"),
+      await rows(
+        `SELECT via, fbc, fbp, client_ip, user_agent, ad_consent FROM touches
+         WHERE via = 'site' AND person_id IS NOT NULL`,
+      ),
     ).toEqual([{ via: "site", fbc: null, fbp: null, client_ip: null, user_agent: null, ad_consent: "denied" }]);
   });
 
@@ -183,15 +178,14 @@ describe("a WhatsApp message", () => {
 });
 
 describe("erasure", () => {
-  it("makes a chat the number sent before we knew them theirs, and leaves nothing of the number in it", async () => {
+  it("leaves nothing of the number in the touch of someone who only wrote to us", async () => {
     await whatsApp("919811112222", "Hello", { ctwa_clid: "ARAkLkA_test" });
-    await insertPerson("22222222-2222-4222-8222-222222222222", "+919811112222", "Meera Iyer");
-    expect(await rows("SELECT person_id FROM touches")).toEqual([{ person_id: null }]);
+    const [writer] = await rows("SELECT id FROM people WHERE mobile_e164 = '+919811112222'");
 
     await eraseByMobile("+919811112222");
 
     expect(await rows("SELECT person_id, mobile_e164, ctwa_clid, channel FROM touches")).toEqual([
-      { person_id: "22222222-2222-4222-8222-222222222222", mobile_e164: null, ctwa_clid: null, channel: "meta_ads" },
+      { person_id: writer?.id, mobile_e164: null, ctwa_clid: null, channel: "meta_ads" },
     ]);
   });
 });

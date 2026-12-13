@@ -172,6 +172,22 @@ describe("GET /api/clients/{id}", () => {
     expect(await stageNow()).toBe("consulted");
   });
 
+  it("says when they became a lead, and by what, until they have booked", async () => {
+    const leadNow = async () => (await (await request(ops, `/api/clients/${PERSON}`)).json<{ lead: unknown }>()).lead;
+    expect(await leadNow()).toBeNull();
+    const lead = env.DB.prepare(
+      "INSERT INTO leads (id, person_id, created_at, source, request_id) VALUES (?1, ?2, ?3, ?4, 'r')",
+    );
+    await env.DB.batch([
+      lead.bind("l-2", PERSON, "2026-09-20T06:30:00.000Z", "tryon"),
+      lead.bind("l-1", PERSON, "2026-09-18T06:30:00.000Z", "whatsapp"),
+    ]);
+    expect(await leadNow()).toEqual({ since: "2026-09-18T06:30:00.000Z", source: "whatsapp" });
+
+    await aVisit({ person_id: PERSON, type: "consultation", status: "scheduled" });
+    expect(await leadNow()).toBeNull();
+  });
+
   it("answers 404 for a client we do not have", async () => {
     const answer = await request(ops, `/api/clients/${UNKNOWN}`);
     expect(answer.status).toBe(404);

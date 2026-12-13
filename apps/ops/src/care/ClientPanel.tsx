@@ -1,11 +1,11 @@
-// The client beside their chat (docs/decisions/0140-the-client-panel.md): their next and last visit, free service
-// visits, city and Care person; a link to each part of their page where Care book, move or take payment; and their use
-// of the site and the app (ADR 0366).
+// The client beside their chat (docs/decisions/0140-the-client-panel.md): since when someone is a lead, and what made
+// them one; their next and last visit, free service visits, city and Care person; a link to each part of their page where
+// Care book, move or take payment; and their use of the site and the app (ADR 0366).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { buttonLook } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
-import { indiaClock, shortDate } from "@maneman/web-kit/dates";
+import { fullDate, indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { useCallback, useId } from "react";
 import { api, isErased, type ClientVisit } from "../api.ts";
 import { clientsApi, cohortLines, PostHogLink, RecordingLink, whenOf } from "../clients/index.ts";
@@ -56,6 +56,14 @@ export function ClientPanel({ personId, carePerson }: { readonly personId: strin
     <dl className={styles.facts} aria-label={copy.title}>
       {record !== null && (
         <>
+          {record.lead !== null && (
+            <>
+              <dt>{copy.leadSince}</dt>
+              <dd>{fullDate(indiaDate(record.lead.since))}</dd>
+              <dt>{copy.source}</dt>
+              <dd>{copy.sources[record.lead.source]}</dd>
+            </>
+          )}
           <dt>{copy.next}</dt>
           <dd>{next === undefined ? copy.none : visitLine(next)}</dd>
           <dt>{copy.last}</dt>

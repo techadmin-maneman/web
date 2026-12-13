@@ -215,6 +215,12 @@ export const care = {
     city: "City",
     none: "None",
     noAddress: "No address yet",
+    leadSince: "Lead since",
+    source: "Source",
+    /** What made them a lead: the site's form, or what they did instead. */
+    sources: { form: "Site", waitlist: "Waitlist", tryon: "Try-on", whatsapp: "WhatsApp", phone: "Phone" },
+    /** Beside the chat of a number nobody is known by, as one that only wrote STOP. */
+    noRecord: "No client record.",
     /** "Thu 24 Sep, 12 pm · Service visit": the dot held to the time, so a narrow column breaks after it. */
     visit: (when: string, kind: string) => keptWhole(kind === "" ? when : `${when}\u00a0· ${kind}`),
     links: {
@@ -233,25 +239,14 @@ export const care = {
     alt: (reference: string, n: number) => `Photo ${String(n)} sent with ${reference}`,
     failed: "Some photos didn’t open. Show them again.",
   },
-  /** A chat from a number we don't know (docs/decisions/0138-strangers-in-the-inbox.md). */
-  stranger: {
-    title: "Link this number to a client, or save it as someone new.",
-    find: "Find a client by name or number",
-    search: "Search",
-    noneFound: "No client matches.",
-    /** "Arjun Mehta · +91 98100 00001" */
-    client: (name: string, mobile: string) => keptWhole(`${name} · ${mobile}`),
-    link: "Link",
-    linkLabel: (name: string) => keptWhole(`Link this chat to ${name}`),
-    name: "Their name",
-    heardFrom: "How they heard of us",
-    /** The pick where they did not say; the answers themselves are src/policy/heard-from.ts's. */
-    didNotSay: "Didn’t say",
-    save: "Save as someone new",
+  /** A supplier's chat, or a wrong number's, marked so (docs/decisions/0396-whoever-writes-is-a-lead.md). */
+  notAClient: {
+    /** The button, and the chip beside their name once marked. */
+    label: "Not a client",
+    marked: "Not a client. Chat closed.",
+    aLeadAgain: "A lead again.",
     errors: {
-      conversation: changed("This chat is a client’s already."),
-      number_in_use: "A client has this number. Link the chat instead.",
-      invalid_request: "Type two letters of a name, or four digits of a number.",
+      not_a_client: changed("They’ve booked or left their number since."),
       not_found: changed("Not found."),
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,

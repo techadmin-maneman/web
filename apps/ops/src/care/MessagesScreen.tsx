@@ -164,7 +164,7 @@ function Conversations(props: {
   const { loaded, refresh, retry } = useLiveLoad(load, LIST_EVERY_MS, `conversations ${view} ${search}`);
   const { older, loadingOlder, showOlder } = useOlder(view, search);
   const pane = useRef<HTMLDivElement>(null);
-  const { opened, open: openChat, close, filling } = useOpenChat(pane, loaded.state === "loaded");
+  const { opened, open: openChat, close, changed, filling } = useOpenChat(pane, loaded.state === "loaded", refresh);
   useLinkedChat(openChat, pane, loaded.state === "loaded");
   useFirstChat(loaded.state === "loaded" ? loaded.value.conversations : null, { opened, open: openChat });
   useCounted(loaded.state === "loaded" ? loaded.value.counts : null, onCounts);
@@ -219,10 +219,10 @@ function Conversations(props: {
         {open === null ? (
           <Note>{copy.choose}</Note>
         ) : (
-          <Thread key={open.id} conversation={open} onChanged={refresh} onBack={filling ? close : undefined} />
+          <Thread key={open.id} conversation={open} onChanged={changed} onBack={filling ? close : undefined} />
         )}
       </div>
-      {open !== null && <ChatClient key={open.id} conversation={open} onChanged={refresh} />}
+      {open !== null && <ChatClient key={open.id} conversation={open} />}
       {arrived !== null && <Toast key={arrived}>{arrived}</Toast>}
     </div>
   );

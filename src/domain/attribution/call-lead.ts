@@ -1,11 +1,13 @@
 // A lead ops take on a call (docs/decisions/0288-attribution-and-conversions.md): the caller's name and number, and
 // the channel the call came from, which ops must pick, since a call carries nothing else, until a tracking number per
 // channel says it instead. A new number is a person and a phone lead, answered on the call and never chased, as a
-// WhatsApp lead is (docs/decisions/0138-strangers-in-the-inbox.md); a number one of our people has is a touch of theirs
-// alone, their first touch left as it was. Both are audited.
+// WhatsApp lead is (docs/decisions/0396-whoever-writes-is-a-lead.md); a number one of our people has is a touch of
+// theirs, their first touch left as it was; one who had only written to us takes the name and the pincode. Someone
+// marked not a client who then calls is a phone lead too. Both are audited.
 
 import type { DeclaredChannel } from "../../policy/channels.ts";
-import { personByMobile } from "../clients/people.ts";
+import { notAClientSql } from "../clients/not-a-client.ts";
+import { nameTyped, personByMobile, pincodeTold } from "../clients/people.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { withAttribution } from "./attribution.ts";
 import { NOTHING_CARRIED, NO_CODES, numberClaimStatements, resolveCodes, touchStatement } from "./touches.ts";
@@ -14,7 +16,7 @@ export interface CallLead {
   readonly name: string;
   readonly mobileE164: string;
   readonly channel: DeclaredChannel;
-  /** Where they are, as they said; a known number keeps the record it has. */
+  /** Where they are, as they said; a known number keeps the pincode it has. */
   readonly pincode?: string | undefined;
   readonly testRecord: boolean;
   readonly actor: AuditActor;
@@ -45,7 +47,44 @@ async function callTouch(db: D1Database, call: CallLead, personId: string, leadI
   await withAttribution(db, personId, [statement, ...numberClaimStatements(db, personId), ...lead], call.now);
 }
 
-/** Takes the call: the person it is, and the lead made for a new number, which the CRM is to hear of; none for a known one. */
+/** The lead a call made, and its event. */
+const leadStatements = (
+  db: D1Database,
+  call: CallLead,
+  lead: { readonly id: string; readonly personId: string },
+): D1PreparedStatement[] => {
+  const at = call.now.toISOString();
+  return [
+    db
+      .prepare("INSERT INTO leads (id, person_id, created_at, source, request_id) VALUES (?1, ?2, ?3, 'phone', ?4)")
+      .bind(lead.id, lead.personId, at, call.requestId),
+    db
+      .prepare(
+        "INSERT INTO events (id, created_at, name, subject_id, payload_json) VALUES (?1, ?2, 'lead_created', ?3, ?4)",
+      )
+      .bind(crypto.randomUUID(), at, lead.id, JSON.stringify({ source: "phone", city: null })),
+  ];
+};
+
+/**
+ * What the call says of someone we know: the name and the pincode of one who had none but WhatsApp's name; and a lead,
+ * for one marked not a client.
+ */
+async function knownCaller(
+  db: D1Database,
+  call: CallLead,
+  known: { readonly id: string; readonly not_a_client: number },
+): Promise<string | null> {
+  const leadId = known.not_a_client === 1 ? crypto.randomUUID() : null;
+  await db.batch([
+    pincodeTold(db, known.id, call.pincode),
+    nameTyped(db, { mobile: call.mobileE164, name: call.name, proved: true }),
+    ...(leadId === null ? [] : leadStatements(db, call, { id: leadId, personId: known.id })),
+  ]);
+  return leadId;
+}
+
+/** Takes the call: the person it is, and the lead it made, which the CRM is to hear of; none for one we know. */
 export async function leadFromCall(
   db: D1Database,
   call: CallLead,
@@ -65,13 +104,16 @@ export async function leadFromCall(
       call.now,
     );
   const known = await db
-    .prepare("SELECT id FROM people WHERE mobile_e164 = ?1 AND erased_at IS NULL")
+    .prepare(
+      `SELECT p.id, ${notAClientSql("p")} AS not_a_client FROM people p WHERE p.mobile_e164 = ?1 AND p.erased_at IS NULL`,
+    )
     .bind(call.mobileE164)
-    .first<{ id: string }>();
+    .first<{ id: string; not_a_client: number }>();
   if (known !== null) {
-    await callTouch(db, call, known.id, null);
+    const leadId = await knownCaller(db, call, known);
+    await callTouch(db, call, known.id, leadId);
     await audited(known.id, true).run();
-    return { personId: known.id, leadId: null };
+    return { personId: known.id, leadId };
   }
   const personId = crypto.randomUUID();
   const leadId = crypto.randomUUID();
@@ -85,14 +127,7 @@ export async function leadFromCall(
       at,
       pincode: call.pincode,
     }),
-    db
-      .prepare("INSERT INTO leads (id, person_id, created_at, source, request_id) VALUES (?1, ?2, ?3, 'phone', ?4)")
-      .bind(leadId, personId, at, call.requestId),
-    db
-      .prepare(
-        "INSERT INTO events (id, created_at, name, subject_id, payload_json) VALUES (?1, ?2, 'lead_created', ?3, ?4)",
-      )
-      .bind(crypto.randomUUID(), at, leadId, JSON.stringify({ source: "phone", city: null })),
+    ...leadStatements(db, call, { id: leadId, personId }),
     audited(personId, false),
   ]);
   await callTouch(db, call, personId, leadId);

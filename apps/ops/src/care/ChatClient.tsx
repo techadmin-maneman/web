@@ -1,11 +1,12 @@
 // Who a chat is with, at the inbox's right (docs/decisions/0140-the-client-panel.md). The chat's head names them, so
 // the column starts at their facts: a client's next and last visit, free service visits, city and Care person, then
 // what Care do for them, the photographs they sent with their reports, and last their use of the site and the app.
-// One of our technicians: their city and their page. A number we don't know: made a client here.
+// One of our technicians: their city and their page. A number nobody is known by: said so.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { buttonLook } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
+import { Note } from "@maneman/ui/Note";
 import { useState } from "react";
 import { api } from "../api.ts";
 import { type Conversation } from "./care-api.ts";
@@ -18,7 +19,6 @@ import { CityMatter } from "./CityMatter.tsx";
 import { ClientLinks, ClientPanel, ClientUse } from "./ClientPanel.tsx";
 import { RemedyForm } from "./Remedies.tsx";
 import { ReportPhotos } from "./ReportPhotos.tsx";
-import { Stranger } from "./Stranger.tsx";
 import care from "./care.module.css";
 import styles from "./thread.module.css";
 
@@ -52,9 +52,11 @@ function TechnicianSide({ id }: { id: string }) {
 /** A client: their facts with their Care person among them, what Care do for them, moving them on, then their use. */
 function ClientSide({ conversation, mayAct }: { conversation: Conversation; mayAct: boolean }) {
   const personId = conversation.person?.id ?? "";
-  const [carePerson, setCarePerson] = useState<Named | null>(
-    conversation.care_person === null ? null : { email: conversation.care_person, name: conversation.care_name },
-  );
+  const { care_person: email, care_name: name } = conversation;
+  /** Whom Care moved them to here, until the chat is read again and says so itself. */
+  const [moved, setMoved] = useState<{ readonly from: string | null; readonly to: Named } | null>(null);
+  const read = email === null ? null : { email, name };
+  const carePerson = moved !== null && moved.from === email ? moved.to : read;
   return (
     <>
       <ClientPanel
@@ -67,23 +69,27 @@ function ClientSide({ conversation, mayAct }: { conversation: Conversation; mayA
         {mayAct && <CityMatter conversationId={conversation.id} />}
       </div>
       <ReportPhotos conversationId={conversation.id} />
-      <CareMove personId={personId} now={carePerson} onMoved={setCarePerson} />
+      <CareMove
+        personId={personId}
+        now={carePerson}
+        onMoved={(to) => {
+          setMoved({ from: email, to });
+        }}
+      />
       {/* Last: it waits on PostHog, so nothing above it moves when it lands. */}
       <ClientUse personId={personId} />
     </>
   );
 }
 
-export function ChatClient({ conversation, onChanged }: { conversation: Conversation; onChanged: () => void }) {
+export function ChatClient({ conversation }: { conversation: Conversation }) {
   const mayAct = useAccess().mayCall("POST /api/conversations/{id}/replies");
   const { person, technician } = conversation;
   return (
     <aside className={styles.client} aria-label={copy.panel.title}>
       {technician !== null && <TechnicianSide id={technician.id} />}
       {technician === null && person !== null && <ClientSide conversation={conversation} mayAct={mayAct} />}
-      {mayAct && person === null && technician === null && (
-        <Stranger conversationId={conversation.id} onDone={onChanged} />
-      )}
+      {technician === null && person === null && <Note>{copy.panel.noRecord}</Note>}
     </aside>
   );
 }

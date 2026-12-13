@@ -36,6 +36,7 @@ import {
   type Sale,
   type VisitAsked,
 } from "../../domain/booking/visit-booking.ts";
+import { isNamed } from "../../domain/clients/client-names.ts";
 import { isWithin, techniciansWithin } from "../../domain/clients/places.ts";
 import { spendableCredits } from "../../domain/money/credits.ts";
 import { auditStatement } from "../../domain/platform/audit.ts";
@@ -44,68 +45,21 @@ import { bookHold } from "../../http/book-hold.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { errorBody, errorResponse, refuse } from "../../http/errors.ts";
-import { json } from "../../http/openapi.ts";
+import { json, PersonNameSchema } from "../../http/openapi.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { clientInReach, routeReach, withinRouteReach } from "../../http/staff-access.ts";
 import { stripStart } from "../../policy/next-visit.ts";
 import { PRICE_TIER } from "../../policy/services.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
-import { ServiceSchema } from "../schemas/booking.ts";
 import { fittingOf } from "../../domain/booking/occupancy.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
 import {
   type AvailabilityQuery,
   AvailabilityQuerySchema,
   OpsAvailabilitySchema,
-  PaysSchema,
-  PriceSchema,
-  TechnicianSchema,
+  OpsBookingSchema,
 } from "./visits.schemas.ts";
 import { driveCheckOf } from "../../http/drive-check.ts";
-
-const OUTCOMES = ["booked", "being_booked", "awaiting_payment"] as const;
-
-const OpsBookingSchema = z
-  .object({
-    hold_id: z.uuid(),
-    outcome: z.enum(OUTCOMES).openapi({
-      description:
-        "booked: the visit is written. being_booked: it is on its way to the field record, within a minute. " +
-        "awaiting_payment: the slot is held and the link sent; the visit is booked once the client pays.",
-    }),
-    visit_id: z.union([z.uuid(), z.null()]).openapi({ description: "The visit, once booked." }),
-    pays: PaysSchema,
-    service: ServiceSchema,
-    price: PriceSchema.openapi({ description: "What the client pays: the service's price less any code." }),
-    date: z.iso.date(),
-    window: z.enum(BOOKING_WINDOWS),
-    starts_at: z.iso.datetime().openapi({ description: "The start the visit is booked at." }),
-    technician: TechnicianSchema,
-    technician_draft: z.boolean().openapi({
-      description:
-        "Whether the technician is a draft the evening's re-plan may still change, fixed the evening before " +
-        "(ADR 0290); never where ops chose them.",
-    }),
-    link: z
-      .union([
-        z
-          .object({
-            url: z.string(),
-            open_until: z.iso.datetime(),
-            texted: z.boolean().openapi({
-              description:
-                "Whether Razorpay texted it: never to a number messaging may not text (a staging test record).",
-            }),
-          })
-          .strict(),
-        z.null(),
-      ])
-      .openapi({
-        description: "The payment link for the client, whether it was texted, and when it closes and the slot goes.",
-      }),
-  })
-  .strict()
-  .openapi("OpsBooking");
 
 const availabilityRoute = opsRoute({
   method: "get",
@@ -147,6 +101,9 @@ const VisitToBookSchema = z
       .optional()
       .openapi({ description: "A consultation and fit in one visit: a first fit, morning or afternoon." }),
     code: z.string().min(1).max(40).optional().openapi({ description: "A discount code the client gave." }),
+    name: PersonNameSchema.optional().openapi({
+      description: "The client's name, which a booking needs: for one who has given none, as they may on WhatsApp.",
+    }),
     covers: z.string().min(1).max(64).optional().openapi({
       description:
         "One of availability's `owed`, which the visit makes good: free, with no late fee. Not with a one visit or a code.",
@@ -164,7 +121,8 @@ const bookRoute = opsRoute({
   responses: {
     201: { description: "Booked, on its way, or waiting for the link to be paid", ...json(OpsBookingSchema) },
     400: errorResponse(
-      "invalid_request: a one visit that is not a first fit, or in the evening; covers for nothing owed of the kind, or with a one visit or a code",
+      "invalid_request: a one visit that is not a first fit, or in the evening; covers for nothing owed of the kind, or " +
+        "with a one visit or a code; name, for a client who has given none",
     ),
     404: errorResponse("not_found: no such client in the caller's cities, or one who has been erased"),
     409: errorResponse(
@@ -219,7 +177,7 @@ async function letGo(c: Context<AppEnv>, holdId: string, reason: string): Promis
 interface Answer {
   readonly hold: Hold;
   readonly sale: Sale;
-  readonly outcome: (typeof OUTCOMES)[number];
+  readonly outcome: z.infer<typeof OpsBookingSchema>["outcome"];
   readonly visitId: string | null;
   readonly link: { readonly url: string; readonly open_until: string; readonly texted: boolean } | null;
   readonly draft: boolean;
@@ -295,7 +253,7 @@ async function windowsOffered({
   });
 }
 
-const askedOf = (body: z.infer<typeof VisitToBookSchema>): VisitAsked => ({
+const askedOf = (body: Omit<z.infer<typeof VisitToBookSchema>, "name">): VisitAsked => ({
   personId: body.client,
   kind: body.kind,
   tier: body.tier,
@@ -385,7 +343,8 @@ export function registerOpsVisits(app: App): void {
   app.openapi(availabilityRoute, (c) => availability(c, c.req.valid("query")));
 
   app.openapi(bookRoute, async (c) => {
-    const asked = askedOf(c.req.valid("json"));
+    const { name, ...body } = c.req.valid("json");
+    const asked = askedOf(body);
     const db = c.env.DB;
     const now = c.var.deps.now();
     const elsewhere = await refusedElsewhere(c, asked);
@@ -401,6 +360,8 @@ export function registerOpsVisits(app: App): void {
     if (sale.pays === "link" && closesAt === null) return refuse(c, "not_bookable");
 
     const by = { actor: actorOf(c), requestId: c.var.requestId };
+    if (!(await isNamed(db, { personId: asked.personId, name, ...by, now })))
+      return refuse(c, "invalid_request", ["name"]);
     const graceSeconds = inputs.paymentHold.grace * 60;
     const hold = await holdForSale({
       db,

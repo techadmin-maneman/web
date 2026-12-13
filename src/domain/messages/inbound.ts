@@ -3,7 +3,8 @@
 // refusal of one, which marks it failed with WhatsApp's code for Care to tell the client another way, a Care reply's
 // putting its chat back to waiting on us (docs/decisions/0276-a-message-whatsapp-refuses.md); or a message
 // someone sent our number, filed in the Care inbox, answered out of hours, and, a STOP among them, withdrawing its
-// sender's WhatsApp consents (src/domain/messages/stop-messages.ts). Someone new gets the WhatsApp menu
+// sender's WhatsApp consents (src/domain/messages/stop-messages.ts). Someone new is made a lead
+// (src/domain/care/leads-from-chats.ts) and gets the WhatsApp menu
 // (src/domain/whatsapp/menu.ts), and a client who presses Answer here the questions before their visit
 // (src/domain/whatsapp/questions-in-chat.ts). Each provider's hook reads its own payloads into
 // these (src/routes/hooks/), so receipts, replies and STOP work the same whichever sends.
@@ -14,6 +15,7 @@ import { refusalError } from "../../policy/message-refusals.ts";
 import { isStopReply } from "../../policy/consents.ts";
 import { answerAfterHours, AUTO_REPLY } from "../care/after-hours.ts";
 import { fileInbound } from "../care/inbox.ts";
+import { leadFromMessage } from "../care/leads-from-chats.ts";
 import { menuTurn, sendMenu, type MenuTurn } from "../whatsapp/menu.ts";
 import { answerHerePressed, sendQuestions, type QuestionsContext } from "../whatsapp/questions-in-chat.ts";
 import { stopByReply } from "./stop-messages.ts";
@@ -71,6 +73,19 @@ async function chatTouch(context: InboundContext, event: Extract<Inbound, { kind
   }
 }
 
+/**
+ * Whoever wrote, made a lead where we have no record of them (docs/decisions/0396-whoever-writes-is-a-lead.md). It
+ * never stops the message being answered: the cron makes the lead this could not.
+ */
+async function writerKept(context: InboundContext, event: Extract<Inbound, { kind: "message" }>): Promise<void> {
+  const { db, environment, requestId, now } = context;
+  try {
+    await leadFromMessage(db, { mobileE164: event.mobileE164, name: event.name ?? null, environment, requestId, now });
+  } catch (error) {
+    context.log?.warn("lead_from_message_failed", { reason: error instanceof Error ? error.name : "unknown" });
+  }
+}
+
 /** Answers a message: with the menu, where its turn has an answer; otherwise as Care's, outside their hours. */
 async function answer(
   context: InboundContext,
@@ -111,6 +126,7 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
     if (!(await fileInbound(context.db, { ...event, at: context.now, press }))) continue;
     filed += 1;
     await chatTouch(context, event);
+    if (!stop) await writerKept(context, event);
     if (answerHere !== null) {
       await sendQuestions(context, answerHere);
       continue;

@@ -95,6 +95,7 @@ export async function joinTheWaitlist(
     knownId,
     mobile: checked.mobile,
     name: request.name,
+    proved: request.source === "whatsapp_booking",
     testRecord: testRecordAtCreation(form.environment, request.name),
     purpose: "contact",
     notice: request.notices?.contact ?? LANDING_NOTICES.waitlist,

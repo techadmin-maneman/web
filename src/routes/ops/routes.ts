@@ -95,7 +95,6 @@ import { registerOpsStockTransit } from "./stock.transit.ts";
 import { registerOpsStock } from "./stock.ts";
 import { registerOpsStockUnits } from "./stock.units.ts";
 import { registerOpsStorage } from "./storage.ts";
-import { registerOpsStrangers } from "./strangers.ts";
 import { registerOpsSuppliers } from "./suppliers.ts";
 import { registerOpsSupplyPlan } from "./supply-plan.ts";
 import { registerOpsTargets } from "./targets.ts";
@@ -178,7 +177,6 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsCarePeople,
   registerOpsCareRota,
   registerOpsCityMatters,
-  registerOpsStrangers,
   registerOpsQuickReplies,
   registerOpsSpend,
   registerOpsFunnel,

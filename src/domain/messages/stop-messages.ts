@@ -6,6 +6,7 @@
 import type { Composed } from "./visit-message-text.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { firstNameOf } from "../../lib/names.ts";
+import { hasName } from "../../lib/person-name.ts";
 import { signToken, verifyToken, type SigningSecret } from "../../lib/signed-token.ts";
 import { isMessagePurpose, MESSAGE_PURPOSES, type ConsentSource, type MessagePurpose } from "../../policy/consents.ts";
 import { auditStatementIfWritten } from "../platform/audit.ts";
@@ -158,5 +159,5 @@ export async function stopByReply(
 export async function composeMessagesStopped(db: D1Database, personId: string): Promise<Composed> {
   const person = await db.prepare("SELECT name FROM people WHERE id = ?1").bind(personId).first<{ name: string }>();
   if (person === null) return { skip: "no such person" };
-  return { template: "messages_stopped_v1", params: [firstNameOf(person.name)] };
+  return { template: "messages_stopped_v1", params: [hasName(person.name) ? firstNameOf(person.name) : "there"] };
 }

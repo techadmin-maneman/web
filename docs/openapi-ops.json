@@ -632,6 +632,42 @@
             "format": "date-time",
             "description": "When the person's record was first written."
           },
+          "lead": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "since": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "form",
+                      "waitlist",
+                      "tryon",
+                      "whatsapp",
+                      "phone"
+                    ]
+                  }
+                },
+                "required": [
+                  "since",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When they became a lead, and by what; null once they have booked, and for one marked not a client."
+          },
+          "not_a_client": {
+            "type": "boolean",
+            "description": "Whether they only wrote to us, and Care marked them no client."
+          },
           "address": {
             "anyOf": [
               {
@@ -870,6 +906,8 @@
           "mobile",
           "stage",
           "known_since",
+          "lead",
+          "not_a_client",
           "address",
           "credits",
           "visits",
@@ -4564,6 +4602,12 @@
             "minLength": 1,
             "maxLength": 40,
             "description": "A discount code the client gave."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "The client's name, which a booking needs: for one who has given none, as they may on WhatsApp."
           },
           "covers": {
             "type": "string",
@@ -9766,6 +9810,17 @@
             ],
             "description": "The first name clients know the Care person by, once a manager has set it; null until then."
           },
+          "not_a_client": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether Care marked them not a client; null where they may not be: they have done more than write, or we have no record of them."
+          },
           "technician": {
             "anyOf": [
               {
@@ -9880,6 +9935,7 @@
           "state",
           "care_person",
           "care_name",
+          "not_a_client",
           "technician",
           "covered_by",
           "last_message_at",
@@ -10175,6 +10231,18 @@
         },
         "required": [
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "NotAClient": {
+        "type": "object",
+        "properties": {
+          "not_a_client": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "not_a_client"
         ],
         "additionalProperties": false
       },
@@ -10508,53 +10576,6 @@
         },
         "required": [
           "note"
-        ],
-        "additionalProperties": false
-      },
-      "ChatLink": {
-        "type": "object",
-        "properties": {
-          "person_id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "person_id"
-        ],
-        "additionalProperties": false
-      },
-      "ChatSave": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "heard_from": {
-            "type": "string",
-            "enum": [
-              "google",
-              "instagram_facebook",
-              "youtube",
-              "friend",
-              "society",
-              "salon_partner",
-              "whatsapp",
-              "flyer",
-              "other"
-            ],
-            "description": "How they told Care they heard of us; left out where they did not say."
-          },
-          "heard_from_other": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          }
-        },
-        "required": [
-          "name"
         ],
         "additionalProperties": false
       },
@@ -12990,11 +13011,15 @@
               },
               "name": {
                 "type": "string"
+              },
+              "mobile": {
+                "type": "string"
               }
             },
             "required": [
               "id",
-              "name"
+              "name",
+              "mobile"
             ],
             "additionalProperties": false
           },
@@ -13892,6 +13917,8 @@
               "chat.close",
               "chat.link",
               "chat.save",
+              "chat.not_a_client",
+              "chat.a_lead_again",
               "care_person.move",
               "care_person.move_all",
               "care_rota.set",
@@ -13920,6 +13947,7 @@
               "campaign_link.delete",
               "lead.call",
               "client.heard_from",
+              "client.named",
               "client.sharing_stop",
               "client.lost",
               "client.lost_taken_back",
@@ -17193,7 +17221,7 @@
                   },
                   "mobile": {
                     "type": "string",
-                    "description": "On a move the client has not heard of, their mobile, for the call. Left out elsewhere."
+                    "description": "On a move the client has not heard of, their mobile, for the call; and for one who has given no name, to name them by. Left out elsewhere."
                   }
                 },
                 "required": [
@@ -32123,7 +32151,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: a one visit that is not a first fit, or in the evening; covers for nothing owed of the kind, or with a one visit or a code",
+            "description": "invalid_request: a one visit that is not a first fit, or in the evening; covers for nothing owed of the kind, or with a one visit or a code; name, for a client who has given none",
             "content": {
               "application/json": {
                 "schema": {
@@ -43418,6 +43446,159 @@
         }
       }
     },
+    "/api/conversations/{id}/not-a-client": {
+      "post": {
+        "summary": "Mark whoever wrote not a client, which takes them off the leads and closes the thread; or take the mark back",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotAClient"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The thread as it now stands",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationThread"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: they have done more than write to us: booked, left their number or held a time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "access_required",
+                                "not_permitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such thread, or nobody on record wrote it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/conversations": {
       "get": {
         "summary": "The Care inbox's threads of a view: those waiting on us, then the latest first, a page at a time",
@@ -44787,370 +44968,6 @@
                               "type": "string",
                               "enum": [
                                 "not_found"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/conversations/{id}/link": {
-      "post": {
-        "summary": "Link a chat from a number we don't know to the client it turns out to be",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChatLink"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Linked",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "person_id": {
-                      "type": "string",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "person_id"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "invalid_request: fields names conversation when the chat is a client's already",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "invalid_request"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "access_required",
-                                "not_permitted"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "not_found: no such chat, or no such client",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "not_found"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/conversations/{id}/save": {
-      "post": {
-        "summary": "Save the person behind a chat from a number we don't know as someone new, and their WhatsApp lead",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChatSave"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Saved",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "person_id": {
-                      "type": "string",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "person_id"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "invalid_request: fields names conversation when the chat is a client's already",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "invalid_request"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "access_required",
-                                "not_permitted"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "not_found: no such chat",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "not_found"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "number_in_use: one of our people has this number already; link the chat to them",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "number_in_use"
                               ]
                             }
                           },
@@ -50901,6 +50718,8 @@
                 "chat.close",
                 "chat.link",
                 "chat.save",
+                "chat.not_a_client",
+                "chat.a_lead_again",
                 "care_person.move",
                 "care_person.move_all",
                 "care_rota.set",
@@ -50929,6 +50748,7 @@
                 "campaign_link.delete",
                 "lead.call",
                 "client.heard_from",
+                "client.named",
                 "client.sharing_stop",
                 "client.lost",
                 "client.lost_taken_back",

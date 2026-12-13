@@ -11,11 +11,13 @@ import { Initials } from "@maneman/ui/Initials";
 import { tileLook } from "@maneman/ui/Tile";
 import { errorText } from "@maneman/web-kit/refusal";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { hasName } from "@rules/lib/person-name.ts";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { api, type ClientsFound } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
 import { keepSearch, keptSearch, recentClients, type KeptSearch } from "../lib/client-search.ts";
+import { calledOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -69,11 +71,11 @@ function Found({ text, found }: { text: string; found: ClientsFound }) {
           <li className={styles.foundRow} key={client.id}>
             <span className={styles.foundWho}>
               <OpsLink className={styles.foundName} to={clientPath(client.id, "visits")}>
-                {client.name}
+                {calledOf(client.name, client.mobile)}
               </OpsLink>
               <span className={styles.foundStanding}>{standing(client)}</span>
             </span>
-            <span className={styles.foundMobile}>{phoneWords(client.mobile)}</span>
+            {hasName(client.name) && <span className={styles.foundMobile}>{phoneWords(client.mobile)}</span>}
           </li>
         ))}
       </ul>

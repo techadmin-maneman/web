@@ -68,9 +68,14 @@ const TaskSchema = z
           .object({
             id: z.uuid(),
             name: z.string(),
-            mobile: z.string().optional().openapi({
-              description: "On a move the client has not heard of, their mobile, for the call. Left out elsewhere.",
-            }),
+            mobile: z
+              .string()
+              .optional()
+              .openapi({
+                description:
+                  "On a move the client has not heard of, their mobile, for the call; and for one who has given no name, " +
+                  "to name them by. Left out elsewhere.",
+              }),
           })
           .strict(),
         z.null(),

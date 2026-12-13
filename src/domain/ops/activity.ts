@@ -85,13 +85,13 @@ const ACTIVITY_SQL = `
     (SELECT r.detail FROM audit_log r INDEXED BY audit_log_by_request
       WHERE r.request_id = a.request_id AND r.action = 'call.refused') AS refused,
     CASE a.actor_kind
-      WHEN 'client' THEN (SELECT name FROM people WHERE id = a.actor AND erased_at IS NULL)
+      WHEN 'client' THEN (SELECT NULLIF(name, '') FROM people WHERE id = a.actor AND erased_at IS NULL)
       WHEN 'technician' THEN (SELECT name FROM technicians WHERE id = a.actor)
       WHEN 'service' THEN (SELECT label FROM staff_service_tokens WHERE client_id = a.actor)
     END AS actor_name,
     CASE a.subject_kind
-      WHEN 'person' THEN (SELECT name FROM people WHERE id = a.subject_id AND erased_at IS NULL)
-      WHEN 'appointment' THEN (SELECT p.name FROM appointments v JOIN people p ON p.id = v.person_id
+      WHEN 'person' THEN (SELECT NULLIF(name, '') FROM people WHERE id = a.subject_id AND erased_at IS NULL)
+      WHEN 'appointment' THEN (SELECT NULLIF(p.name, '') FROM appointments v JOIN people p ON p.id = v.person_id
                                 WHERE v.id = a.subject_id AND p.erased_at IS NULL)
       WHEN 'consumable' THEN (SELECT name FROM consumables WHERE code = a.subject_id)
       WHEN 'tool' THEN (SELECT code FROM stock_units WHERE id = a.subject_id)
@@ -120,7 +120,7 @@ const ACTIVITY_SQL = `
       WHEN 'custom_order' THEN (SELECT 'CU-' || printf('%04d', number) FROM custom_orders WHERE id = a.subject_id)
       WHEN 'leave_request' THEN (SELECT t.name FROM leave_requests l JOIN technicians t ON t.id = l.technician_id
                                   WHERE l.id = a.subject_id)
-      WHEN 'conversation' THEN (SELECT p.name FROM conversations c JOIN people p ON p.id = c.person_id
+      WHEN 'conversation' THEN (SELECT NULLIF(p.name, '') FROM conversations c JOIN people p ON p.id = c.person_id
                                  WHERE c.id = a.subject_id AND p.erased_at IS NULL)
       WHEN 'grievance' THEN (SELECT p.name FROM grievances g JOIN people p ON p.id = g.person_id
                               WHERE g.id = a.subject_id AND p.erased_at IS NULL)

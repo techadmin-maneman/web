@@ -5,6 +5,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
+import { fileInbound } from "../../../src/domain/care/inbox.ts";
+import { leadsFromChats } from "../../../src/domain/care/leads-from-chats.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import {
   appFor,
@@ -316,6 +318,29 @@ describe("a number change", () => {
       .bind(body.request_id)
       .first<string>("detail");
     expect(JSON.parse(detail ?? "{}")).toMatchObject({ decision: "confirm", released_from: "p2" });
+  });
+
+  it("leaves no lead behind of someone who only ever wrote to us from the number", async () => {
+    const { body } = await start();
+    await verify(body.request_id, "old", codeTo(OLD));
+    await verify(body.request_id, "new", codeTo(NEW));
+    await fileInbound(env.DB, { mobileE164: NEW, text: "Hi, it's me", providerMessageId: "wa-1", at: NOW });
+    await leadsFromChats(env.DB, { environment: "local", requestId: "r", now: NOW });
+    const writer = await env.DB.prepare("SELECT id FROM people WHERE mobile_e164 = ?1").bind(NEW).first<string>("id");
+
+    const res = await send(ops, "POST", `/api/number-changes/${body.request_id}/decision`, {
+      decision: "confirm",
+      reason: null,
+    });
+
+    expect(res.status).toBe(200);
+    expect(
+      await env.DB.prepare("SELECT mobile_e164, not_client_at FROM people WHERE id = ?1").bind(writer).first(),
+    ).toEqual({ mobile_e164: `released:${writer ?? ""}`, not_client_at: NOW.toISOString() });
+    const leads = await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE person_id = ?1").bind(writer).first("n");
+    expect(leads).toBe(0);
+    // What they wrote from it is recent enough to be the client's own words.
+    expect(await env.DB.prepare("SELECT person_id FROM conversations").first()).toEqual({ person_id: "p1" });
   });
 
   it("needs a reason to be rejected", async () => {

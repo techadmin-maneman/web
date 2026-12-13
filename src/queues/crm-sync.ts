@@ -15,6 +15,7 @@
 import type { LossExtent, VisitWindow } from "../config/booking.ts";
 import type { BookingWindow } from "../config/scheduling.ts";
 import type { Dependencies } from "../dependencies.ts";
+import { hasName } from "../lib/person-name.ts";
 import type { Logger } from "../log.ts";
 import type { Plan } from "../policy/one-visit.ts";
 import type { CrmLead, LeadSource } from "../providers/crm/index.ts";
@@ -285,7 +286,8 @@ function toCrmLead(row: LeadRow, asked: AskedPlan | null): CrmLead {
   return {
     personId: row.person_id,
     leadId: row.lead_id,
-    name: row.name,
+    // The CRM takes no lead without a name.
+    name: hasName(row.name) ? row.name : row.mobile_e164,
     mobileE164: row.mobile_e164,
     email: row.email,
     source: row.source,

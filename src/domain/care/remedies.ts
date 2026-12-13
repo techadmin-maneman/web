@@ -18,7 +18,7 @@ interface Change {
 
 export interface Remedy {
   readonly id: string;
-  readonly person: { readonly id: string; readonly name: string };
+  readonly person: { readonly id: string; readonly name: string; readonly mobile: string };
   readonly visits: number;
   readonly reason: RemedyReason;
   readonly note: string | null;
@@ -127,14 +127,14 @@ const grantRemedy = (db: D1Database, remedy: { id: string; personId: string; vis
 export async function listRemedies(db: D1Database, now: Date): Promise<Remedy[]> {
   const { results } = await db
     .prepare(
-      `SELECT r.id, r.person_id, p.name, r.visits, r.reason, r.note, r.given_by, r.given_at, r.state
+      `SELECT r.id, r.person_id, p.name, p.mobile_e164 AS mobile, r.visits, r.reason, r.note, r.given_by, r.given_at, r.state
        FROM remedies r JOIN people p ON p.id = r.person_id
        WHERE p.erased_at IS NULL AND (r.state = 'awaiting' OR r.given_at >= ?1)
        ORDER BY r.state = 'awaiting' DESC, r.given_at DESC LIMIT 100`,
     )
     .bind(new Date(now.getTime() - 30 * DAY_MS).toISOString())
-    .all<Omit<Remedy, "person"> & { person_id: string; name: string }>();
-  return results.map(({ person_id: id, name, ...rest }) => ({ ...rest, person: { id, name } }));
+    .all<Omit<Remedy, "person"> & { person_id: string; name: string; mobile: string }>();
+  return results.map(({ person_id: id, name, mobile, ...rest }) => ({ ...rest, person: { id, name, mobile } }));
 }
 
 /**
