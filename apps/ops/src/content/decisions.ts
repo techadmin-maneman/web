@@ -21,6 +21,7 @@ export const grievances = {
     empty: "No open concerns.",
     /** A row each, as the redesign draws them; the client's name opens the concern in a drawer. */
     columns: ["Client", "Concern", "Raised", "Answer by"] as const,
+    narrow: "Filter concerns",
     /** Beside the page's title. */
     openCount: (count: number) => keptWhole(`${String(count)} open`),
     openLabel: (name: string) => keptWhole(`Open ${name}’s concern`),
@@ -96,6 +97,7 @@ export const deletions = {
     empty: "No deletion requests.",
     /** A row each, as the redesign draws them; the client's name opens the request in a drawer. */
     columns: ["Client", "Asked", "Decide by", "To settle"] as const,
+    narrow: "Filter requests",
     actions: "Decision",
     /** Beside the page's title. */
     toDecide: (count: number) => keptWhole(`${String(count)} to decide`),
@@ -150,6 +152,7 @@ export const numberChanges = {
     empty: "No number changes.",
     /** A row each, as the redesign draws them; the client's name opens the change in a drawer. */
     columns: ["Client", "From", "To", "Asked", "Check", "Answer by"] as const,
+    narrow: "Filter number changes",
     actions: "Decision",
     /** Beside the page's title. */
     toDecide: (count: number) => keptWhole(`${String(count)} to decide`),

@@ -1,5 +1,7 @@
-// Movements from a file, behind Access (docs/decisions/0349-stock-movements-from-a-file.md): the console reads a CSV
-// of deliveries, transfers, counts and write-offs and sends its rows here a few at a time, in the file's order.
+// Movements, behind Access: those of a period, read for the console's Movements
+// (docs/decisions/0392-rows-deleted-together-totals-and-periods.md), and those from a file
+// (docs/decisions/0349-stock-movements-from-a-file.md): the console reads a CSV of deliveries, transfers, counts and
+// write-offs and sends its rows here a few at a time, in the file's order.
 //
 // Each row is a movement as Record a movement makes it, through the same domain calls and with the same audit entry.
 // The rows are checked together first: one naming a place outside the caller's cities, or a hair system, which moves
@@ -12,16 +14,18 @@ import type { Context } from "hono";
 import { CONSUMABLE_BOUNDS } from "../../config/consumables.ts";
 import { hairSystemSpecs } from "../../domain/inventory/hair-systems.ts";
 import { count, receiveStock, tellOfLowStock, writeOff, type Moved } from "../../domain/inventory/stock.ts";
-import { isPlaceWithin, placesWithin, WAREHOUSE, type Place } from "../../domain/inventory/stock-places.ts";
+import { stockMovements } from "../../domain/inventory/stock-movements.ts";
+import { allPlaces, isPlaceWithin, placesWithin, WAREHOUSE, type Place } from "../../domain/inventory/stock-places.ts";
 import { sendStock } from "../../domain/inventory/stock-transit.ts";
 import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { routeReach } from "../../http/staff-access.ts";
+import { DaysQuery } from "../schemas/days.ts";
 import { Code, Note, PlaceId } from "../schemas/stock.ts";
-import { LotCode, Quantity, StockSchema } from "./stock.schemas.ts";
-import { stockAnswer } from "./stock.ts";
+import { LotCode, MovementsSchema, Quantity, StockSchema } from "./stock.schemas.ts";
+import { movementJson, placeJson, stockAnswer, supplyPlaces } from "./stock.ts";
 
 /** How many rows one request takes: each is a few reads and a batch, and a request has its own budget of queries. */
 const MOVEMENTS_PER_REQUEST = 50;
@@ -73,7 +77,18 @@ const RecordedSchema = StockSchema.extend({
     .nullable(),
 }).openapi("StockMovementsRecorded");
 
-const movementsRoute = opsRoute({
+const periodRoute = opsRoute({
+  method: "get",
+  path: "/api/stock/movements",
+  summary: "The movements between two days, newest first, within the caller's cities",
+  request: { query: z.object(DaysQuery) },
+  responses: {
+    200: { description: "The movements of those days", ...json(MovementsSchema) },
+    400: errorResponse("invalid_request: a day that is not one"),
+  },
+});
+
+const fileRoute = opsRoute({
   method: "post",
   path: "/api/stock/movements",
   summary: "Movements from a file, written in order: a delivery, transfer, count or write-off each",
@@ -84,7 +99,7 @@ const movementsRoute = opsRoute({
     },
   },
   responses: {
-    200: { description: "The stock as it now stands, and how many rows landed", ...json(RecordedSchema) },
+    201: { description: "The stock as it now stands, and how many rows landed", ...json(RecordedSchema) },
     400: errorResponse(
       "invalid_request: fields names movements.N.consumable_code for a hair system, which moves by its labels, or " +
         "movements.N.to for a transfer to the place it leaves; nothing is written",
@@ -161,7 +176,24 @@ async function writeInOrder(c: Context<AppEnv>, movements: readonly Line[]) {
 }
 
 export function registerOpsStockMovements(app: App): void {
-  app.openapi(movementsRoute, async (c) => {
+  app.openapi(periodRoute, async (c) => {
+    const within = await supplyPlaces(c, "view");
+    const [read, every] = await Promise.all([
+      stockMovements(c.env.DB, { within, ...c.req.valid("query") }),
+      allPlaces(c.env.DB),
+    ]);
+    const named = new Set(read.movements.map((movement) => movement.place));
+    return c.json(
+      {
+        movements: read.movements.map(movementJson),
+        more: read.more,
+        other_places: every.filter((place) => named.has(place.id)).map(placeJson),
+      },
+      200,
+    );
+  });
+
+  app.openapi(fileRoute, async (c) => {
     const { movements } = c.req.valid("json");
     const within = await placesWithin(c.env.DB, await routeReach(c));
     if (movements.some((line) => placesOf(line).some((place) => !isPlaceWithin(within, place)))) {
@@ -177,6 +209,6 @@ export function registerOpsStockMovements(app: App): void {
       c.var.log.error("low_stock_check_failed", { error });
     }
     const recorded = stopped?.index ?? movements.length;
-    return c.json({ ...(await stockAnswer(c)), recorded, refused: stopped }, 200);
+    return c.json({ ...(await stockAnswer(c)), recorded, refused: stopped }, 201);
   });
 }

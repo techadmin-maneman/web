@@ -204,6 +204,8 @@ export const stock = {
   },
   movements: {
     title: "Latest movements",
+    /** The title once days are chosen, which the API is asked for. */
+    ofPeriod: "Movements",
     narrow: "Filter movements",
     columns: ["When", "Item", "Where", "Change", "Why", "Who"],
     reasons: {

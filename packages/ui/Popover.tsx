@@ -1,5 +1,6 @@
 // A button that opens a small panel beside it (WAI-ARIA's disclosure pattern): the account's menu, a row's further
-// actions. Escape, a press outside it, or choosing inside it closes it, and the keyboard goes back to the button.
+// actions. Escape, a press outside it, or choosing inside it closes it, and the keyboard goes back to the button. A
+// panel that would run past the page's edge, as from a button at a phone's right, moves in from it.
 //
 //   <Popover label={copy.account} button={initials}>
 //     {(close) => <PopoverItem onClick={() => { close(); signOut(); }}>{copy.signOut}</PopoverItem>}
@@ -12,10 +13,40 @@
 //   </Popover>
 
 import { ICONS } from "@maneman/brand/icons";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import styles from "./popover.module.css";
+
+/** The room kept between the page's edge and a panel moved in from it, in pixels. */
+const GAP = 8;
+
+/** Moves a panel in from an edge of the page it runs past; one within the page stays at its button. */
+function keepOnPage(panel: HTMLElement): void {
+  panel.style.setProperty("--panel-x", "0px");
+  const { left, right } = panel.getBoundingClientRect();
+  const page = document.documentElement.clientWidth;
+  if (left >= 0 && right <= page) return;
+  const by = right > page ? Math.max(page - GAP - right, GAP - left) : GAP - left;
+  panel.style.setProperty("--panel-x", `${String(Math.round(by))}px`);
+}
+
+/** The panel, kept on the page from before it is first seen, and as the window changes size. */
+function usePanelOnPage(open: boolean) {
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      if (panel.current !== null) keepOnPage(panel.current);
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("resize", place);
+    };
+  }, [open]);
+  return panel;
+}
 
 const TRIGGERS = { plain: styles.trigger, field: styles.field, box: styles.box, ink: styles.ink } as const;
 
@@ -61,6 +92,7 @@ export function Popover({
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const panel = usePanelOnPage(open);
   const close = () => {
     setOpen(false);
     trigger.current?.focus();
@@ -101,7 +133,12 @@ export function Popover({
         {look === "field" && <Icon d={ICONS.selectArrow} size="xs" />}
         {look !== "field" && count !== undefined && count > 0 && <span className={styles.count}>{count}</span>}
       </button>
-      <div id={id} className={classes(styles.panel, styles[align], side === "above" && styles.above)} hidden={!open}>
+      <div
+        ref={panel}
+        id={id}
+        className={classes(styles.panel, styles[align], side === "above" && styles.above)}
+        hidden={!open}
+      >
         {open && children(close)}
       </div>
     </div>

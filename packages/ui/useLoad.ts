@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useAsync, type Settled } from "./useAsync.ts";
 
 /** A call's answer, as packages/web-kit/api.ts gives it, cut to what a page needs. */
-type Answered<T> =
+export type Answered<T> =
   | { readonly ok: true; readonly body: T }
   | { readonly ok: false; readonly status: number; readonly requestId: string | null };
 
@@ -38,19 +38,40 @@ const showing = new Set<() => void>();
 const SETTLE_MS = 250;
 let settling: ReturnType<typeof setTimeout> | null = null;
 
+/** How many runs of writes are under way that draw their own end. */
+let held = 0;
+
+/**
+ * Holds what writes, a page's timer or a return to its tab would have read again until let go, as while several rows
+ * are deleted one by one: a read begun part way would come back after the last with rows gone since. Whoever holds lets
+ * go as the page it is on closes.
+ */
+export function holdReads(): () => void {
+  let holding = true;
+  held += 1;
+  return () => {
+    if (holding) held -= 1;
+    holding = false;
+  };
+}
+
 /**
  * A write the API took (the apps' clients call this on each, packages/web-kit/api.ts's onWrite): whatever page shows
  * data reads it again, keeping what it shows until the answer comes, and nothing kept from before is shown again. While
  * a sheet or a drawer is open the read waits for it to close, so what someone is in the middle of is never redrawn
- * from under them, as a cancelled visit's card would take its own sheet with it.
+ * from under them, as a cancelled visit's card would take its own sheet with it; and while reads are held.
  */
 export function dataChanged(): void {
   forgetKept();
+  readOnceSettled();
+}
+
+function readOnceSettled(): void {
   settling ??= setTimeout(tellOnceSettled, SETTLE_MS);
 }
 
 function tellOnceSettled(): void {
-  if (typeof document !== "undefined" && document.querySelector("dialog[open]") !== null) {
+  if (held > 0 || (typeof document !== "undefined" && document.querySelector("dialog[open]") !== null)) {
     settling = setTimeout(tellOnceSettled, SETTLE_MS);
     return;
   }
@@ -131,9 +152,9 @@ const NOT_ANSWERED = { state: "failed", notFound: false, requestId: null } as co
 
 /**
  * A page's data that keeps itself current: fetched when the page opens, again every `everyMs` while the page is in
- * view and as soon as it comes back into view, and on `refresh`. Only the first read, and "Try again", show loading
- * or a failure; a read again keeps what is shown, so a list being worked through never blanks. `load` keeps its
- * identity from one render to the next, as useLoad's does, and `key` is as useLoad's.
+ * view and as soon as it comes back into view, either waiting while reads are held, and on `refresh`. Only the first
+ * read, and "Try again", show loading or a failure; a read again keeps what is shown, so a list being worked through
+ * never blanks. `load` keeps its identity from one render to the next, as useLoad's does, and `key` is as useLoad's.
  */
 export function useLiveLoad<T>(load: () => Promise<Answered<T>>, everyMs: number, key?: string): LiveLoad<T> {
   const [loaded, setLoaded] = useState<Loaded<T>>(() => {
@@ -167,7 +188,9 @@ export function useLiveLoad<T>(load: () => Promise<Answered<T>>, everyMs: number
   }, [changed, read]);
   useEffect(() => {
     const quietly = () => {
-      if (document.visibilityState === "visible") void read(true);
+      if (document.visibilityState !== "visible") return;
+      if (held > 0) readOnceSettled();
+      else void read(true);
     };
     const timer = window.setInterval(quietly, everyMs);
     document.addEventListener("visibilitychange", quietly);

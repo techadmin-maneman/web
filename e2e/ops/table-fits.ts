@@ -5,19 +5,25 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "../support.ts";
 import { tables } from "../../packages/ui/words.ts";
+import { plainSpaces } from "../../packages/web-kit/kept-whole.ts";
 
-/** From a narrow laptop down to the first width past a phone's. */
-const WIDTHS = [1180, 1024, 900, 768, 700, 601];
+/** From a desk, by the widths a laptop has, down to the first past a phone's: 1410 is where a whole page's table has the
+ * least room with every column still its own. */
+const WIDTHS = [1440, 1410, 1366, 1280, 1180, 1024, 900, 768, 700, 601];
 
 /** Expects the table to be no wider than what holds it, no words past their own cell, and every column that sorts to sort
- * still, at each width; leaves the window at the narrowest. */
-export async function expectTableFits(page: Page, table: Locator): Promise<void> {
-  for (const width of WIDTHS) {
+ * still, at each width; leaves the window at the narrowest. `to` is the narrowest a table of many columns keeps to its
+ * panel: below that it scrolls across. */
+export async function expectTableFits(page: Page, table: Locator, { to = 601 } = {}): Promise<void> {
+  for (const width of WIDTHS.filter((each) => each >= to)) {
     await page.setViewportSize({ width, height: 900 });
     await expect(table).toBeVisible();
     const past = await table.evaluate((drawn, sortBy) => {
       const room = drawn.parentElement;
-      const over = [...drawn.querySelectorAll("th, td")].filter((cell) => cell.scrollWidth > cell.clientWidth);
+      // A cell that cuts its one line short with an ellipsis, as a concern's words are, holds more than it shows.
+      const over = [...drawn.querySelectorAll("th, td")].filter(
+        (cell) => cell.scrollWidth > cell.clientWidth && getComputedStyle(cell).textOverflow !== "ellipsis",
+      );
       const label = [...document.querySelectorAll("label")].find(
         (each) => each.textContent === sortBy && drawn.closest("main section")?.contains(each) === true,
       );
@@ -34,4 +40,33 @@ export async function expectTableFits(page: Page, table: Locator): Promise<void>
       past.headGone,
     );
   }
+}
+
+/** Expects every row to be as tall as the others, no words on a second line for want of room, from a desk down to `to`;
+ * save the rows that say `but`, a fact of their own. */
+export async function expectRowsAlike(
+  page: Page,
+  table: Locator,
+  { to = 1280, but }: { to?: number; but?: string } = {},
+): Promise<void> {
+  const all = table.locator("tbody tr");
+  const rows = but === undefined ? all : all.filter({ hasNotText: but });
+  for (const width of WIDTHS.filter((each) => each >= to)) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(table).toBeVisible();
+    const heights = await rows.evaluateAll((each) => each.map((row) => Math.round(row.getBoundingClientRect().height)));
+    expect([...new Set(heights)], `the rows' heights, the window ${String(width)} px wide`).toHaveLength(1);
+  }
+}
+
+/** The table's last row as it is read at a desk: its name, then what each column that adds up comes to. */
+export async function expectTotals(page: Page, table: Locator, cells: readonly string[]): Promise<void> {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const foot = table.locator("tfoot :is(th, td)");
+  await expect
+    .poll(async () => {
+      const read = await foot.evaluateAll((all) => all.map((cell) => (cell as HTMLElement).innerText.trim()));
+      return read.filter((words) => words !== "").map(plainSpaces);
+    })
+    .toEqual(cells.map(plainSpaces));
 }

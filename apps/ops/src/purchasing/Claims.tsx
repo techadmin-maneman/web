@@ -6,12 +6,16 @@ import { Panel } from "@maneman/ui/Panel";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
-import { FIGURE, Table } from "@maneman/ui/Table";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad } from "@maneman/ui/useLoad";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import { indiaDate } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { inCurrency } from "@maneman/web-kit/money";
+import { plainDate } from "@maneman/web-kit/plain-date";
+import { firstShown } from "@maneman/ui/words";
 import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -23,34 +27,29 @@ import type { Claim, SupplierClaims, Orders } from "./types.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { purchasingApi } from "./purchasing-api.ts";
+import { inEachCurrency, leavesSomeOut, standingOnes } from "./totals.ts";
 import { WholeWords } from "@maneman/ui/WholeWords";
 
-/** Why it is claimed, with what a hair system's pieces failed where the claim names it. */
-const reasonWords = (claim: Claim) =>
-  claim.failed_points === null || claim.failed_points.length === 0
-    ? copy.claims.reasons[claim.reason]
-    : copy.claims.failedOn(claim.failed_points.join(", "));
+/** What a hair patch's pieces failed, where the claim names it: "Colour against the ring, Density". */
+const failedOn = (claim: Claim): string => (claim.failed_points ?? []).map(keptWhole).join(", ");
+
+/** As the table narrows, the day a claim was drafted stands beneath its number. */
+const DRAFTED = "early";
 
 const loadClaims = () => purchasingApi.claims();
 
 /** What a claim is worth: the credit given, else what was claimed at the order's price. */
-const valueOf = (claim: Claim) => inCurrency(claim.credit_amount ?? claim.unit_price * claim.quantity, claim.currency);
+const worthOf = (claim: Claim): number => claim.credit_amount ?? claim.unit_price * claim.quantity;
+
+const isOn = (claim: Claim): boolean => claim.state !== "rejected" && claim.state !== "withdrawn";
 
 /** Where a claim stands in words: its outcome once settled, else its state. */
 const standingOf = (claim: Claim) =>
   claim.outcome === null ? copy.claims.states[claim.state] : copy.claims.outcomes[claim.outcome];
 
-function ClaimsTable({
-  claims,
-  supplierOf,
-  onOpen,
-}: {
-  claims: SupplierClaims;
-  supplierOf: (id: string) => string;
-  onOpen: (id: string) => void;
-}) {
-  const [number, supplier, item, reason, status, value] = copy.claims.columns;
-  const columns: readonly Column<Claim>[] = [
+function columnsFor(supplierOf: (id: string) => string): readonly Column<Claim>[] {
+  const [number, supplier, item, reason, status, drafted, value] = copy.claims.columns;
+  return [
     { label: number, sort: (claim) => claim.number, width: "short" },
     {
       label: supplier,
@@ -63,54 +62,98 @@ function ClaimsTable({
       label: reason,
       sort: (claim) => copy.claims.reasons[claim.reason],
       choice: (claim) => copy.claims.reasons[claim.reason],
-      width: "state",
     },
-    { label: status, sort: standingOf, choice: standingOf, width: "state" },
+    { label: status, sort: standingOf, choice: standingOf, width: "short" },
+    {
+      label: drafted,
+      sort: (claim) => claim.drafted_at,
+      day: (claim) => indiaDate(claim.drafted_at),
+      width: "short",
+      givesWay: DRAFTED,
+    },
     {
       label: value,
-      sort: (claim) => claim.credit_amount ?? claim.unit_price * claim.quantity,
+      sort: worthOf,
+      total: (rows) =>
+        inEachCurrency(standingOnes(rows, isOn).map((claim) => ({ amount: worthOf(claim), currency: claim.currency }))),
       figure: true,
       width: "amount",
     },
   ];
-  const view = useTableView(claims.claims, columns, {
+}
+
+function ClaimRow(props: { claim: Claim; supplier: string; onOpen: () => void }) {
+  const { claim } = props;
+  return (
+    <tr>
+      <RowHead>
+        <TextButton compact aria-label={copy.claims.open(copy.claims.number(claim.number))} onClick={props.onOpen}>
+          {copy.claims.number(claim.number)}
+        </TextButton>
+        <CellDetail once={DRAFTED}>{plainDate(indiaDate(claim.drafted_at))}</CellDetail>
+      </RowHead>
+      <td>{props.supplier}</td>
+      <td>
+        {copy.claims.item(claim.name, claim.quantity, claim.piece_code)}
+        {claim.piece_code !== null && (
+          <CellDetail>
+            <WholeWords text={claim.piece_code} />
+          </CellDetail>
+        )}
+      </td>
+      <td>
+        {copy.claims.reasons[claim.reason]}
+        {failedOn(claim) !== "" && <CellDetail>{failedOn(claim)}</CellDetail>}
+      </td>
+      <td>{standingOf(claim)}</td>
+      <td className={givesWay(DRAFTED)}>{plainDate(indiaDate(claim.drafted_at))}</td>
+      <td className={FIGURE}>{inCurrency(worthOf(claim), claim.currency)}</td>
+    </tr>
+  );
+}
+
+function ClaimsTable({
+  claims,
+  supplierOf,
+  onOpen,
+}: {
+  claims: SupplierClaims;
+  supplierOf: (id: string) => string;
+  onOpen: (id: string) => void;
+}) {
+  const view = useTableView(claims.claims, columnsFor(supplierOf), {
     search: (claim) => `${copy.claims.number(claim.number)} ${claim.name} ${claim.piece_code ?? ""}`,
   });
   if (claims.claims.length === 0) return <EmptyState look="panel" line={copy.claims.none} />;
   return (
     <>
+      {claims.more && <Note>{firstShown(claims.claims.length)}</Note>}
       <Narrowing view={view} label={copy.claims.find} />
-      <Table>
-        <thead>
-          <tr>
-            <SortHeads view={view} />
-          </tr>
-        </thead>
-        <tbody>
-          {view.shown.map((claim) => (
-            <tr key={claim.id}>
-              <RowHead>
-                <TextButton
-                  compact
-                  aria-label={copy.claims.open(copy.claims.number(claim.number))}
-                  onClick={() => {
-                    onOpen(claim.id);
-                  }}
-                >
-                  {copy.claims.number(claim.number)}
-                </TextButton>
-              </RowHead>
-              <td>{supplierOf(claim.supplier_id)}</td>
-              <td>
-                <WholeWords text={copy.claims.item(claim.name, claim.quantity, claim.piece_code)} />
-              </td>
-              <td>{reasonWords(claim)}</td>
-              <td>{standingOf(claim)}</td>
-              <td className={FIGURE}>{valueOf(claim)}</td>
+      <TableScroll labelledBy="claims">
+        <Table>
+          <thead>
+            <tr>
+              <SortHeads view={view} />
             </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {view.shown.map((claim) => (
+              <ClaimRow
+                key={claim.id}
+                claim={claim}
+                supplier={supplierOf(claim.supplier_id)}
+                onOpen={() => {
+                  onOpen(claim.id);
+                }}
+              />
+            ))}
+          </tbody>
+          {/* Of the whole list only: a total of one cut short would leave the rest out. */}
+          {!claims.more && (
+            <TableTotal view={view} label={leavesSomeOut(view.matched, isOn) ? copy.claims.totalOn : undefined} />
+          )}
+        </Table>
+      </TableScroll>
       <TableEnd view={view} />
     </>
   );

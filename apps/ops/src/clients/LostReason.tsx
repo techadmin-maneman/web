@@ -21,11 +21,14 @@ type Reason = NonNullable<ClientVisit["lost_reason"]>;
 
 const copy = clients.visits.lostReason;
 
+/** Whether the client said yes at their consultation, which a row says beside its state. */
+export const isGoingAhead = (visit: ClientVisit): boolean => visit.lost_reason === null && visit.going_ahead === true;
+
 /** Beneath a closed consultation's state: the client's yes, or why they are not going ahead. */
 export function LostReasonLine({ visit }: { visit: ClientVisit }) {
   if (visit.lost_reason !== null)
     return <span className={styles.closedLine}>{copy.kept(visit.lost_reason.label)}</span>;
-  return visit.going_ahead === true ? <span className={styles.closedLine}>{copy.goingAhead}</span> : null;
+  return isGoingAhead(visit) ? <span className={styles.closedLine}>{copy.goingAhead}</span> : null;
 }
 
 /** The list to pick from, with the visit's own reason kept on it where ops have since taken that off. */

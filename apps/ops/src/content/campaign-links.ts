@@ -2,8 +2,12 @@
 // draws it; every word here is ours.
 
 import { quantity } from "@maneman/web-kit/figures";
-import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+
+/** "12 visits and chats stay" */
+const visitsStay = (visits: number) =>
+  `${quantity(visits)} ${visits === 1 ? "visit or chat stays" : "visits and chats stay"}`;
 
 export const campaignLinks = {
   title: "Campaign links",
@@ -120,8 +124,11 @@ export const campaignLinks = {
   deletedSaid: "Link deleted.",
   /** Delete's question for a link with visits, which stay. */
   deletingWithVisits: (name: string, visits: number) =>
+    keptWhole(`Delete ${name}? ${visitsStay(visits)}, without the link. This can’t be undone.`),
+  /** The same for several chosen in the list, their visits told where any has some. */
+  deletingSeveral: (names: readonly string[], visits: number) =>
     keptWhole(
-      `Delete ${name}? ${quantity(visits)} ${visits === 1 ? "visit or chat stays" : "visits and chats stay"}, without the link. This can’t be undone.`,
+      `Delete ${named(names)}?${visits === 0 ? "" : ` ${visitsStay(visits)}, without the ${names.length === 1 ? "link" : "links"}.`}`,
     ),
   find: "Find a link",
   none: "No campaign links yet.",
@@ -140,6 +147,14 @@ export const campaignLinks = {
     warning: (name: string) => keptWhole(`Retire the link for ${name}?`),
     confirm: "Retire",
     sending: "Retiring…",
+  },
+  /** Several chosen in the list, retired together. */
+  retiringSeveral: {
+    open: "Retire",
+    sending: "Retiring…",
+    ask: (names: readonly string[]) => keptWhole(`Retire ${named(names)}?`),
+    done: (count: number) => keptWhole(`${String(count)} retired.`),
+    notDone: (count: number) => keptWhole(`${String(count)} not retired.`),
   },
   errors: {
     name: "Type a name.",

@@ -7,14 +7,14 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { roundRupees } from "@maneman/web-kit/money";
 import type { paths } from "../api-schema.ts";
 import { quality as copy } from "../content/quality.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { quantity } from "@maneman/web-kit/figures";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { quantity, sumOf } from "@maneman/web-kit/figures";
+import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { RowHead } from "@maneman/ui/RowHead";
 import { qualityApi } from "./quality-api.ts";
@@ -29,13 +29,23 @@ const todo = (lot: Lot) =>
 
 const [placeHead, itemHead, lotHead, expiresHead, leftHead, valueHead, todoHead] = copy.riskColumns;
 
+/** As the table narrows, the lot stands beneath its item. */
+const LOT = "first";
+
+/** What is left is in each item's own unit, so only its value adds up. */
 const COLUMNS: readonly Column<Lot>[] = [
   { label: placeHead, sort: (lot) => lot.place, choice: (lot) => lot.place, width: "amount" },
   { label: itemHead, sort: (lot) => lot.name, choice: (lot) => lot.name },
-  { label: lotHead, sort: (lot) => lot.lot_code, width: "short" },
+  { label: lotHead, sort: (lot) => lot.lot_code, width: "short", givesWay: LOT },
   { label: expiresHead, sort: (lot) => lot.expires_on, width: "short" },
   { label: leftHead, sort: (lot) => lot.quantity, figure: true, width: "count" },
-  { label: valueHead, sort: (lot) => lot.value, figure: true, width: "amount" },
+  {
+    label: valueHead,
+    sort: (lot) => lot.value,
+    total: (lots) => roundRupees(sumOf(lots, (lot) => lot.value)),
+    figure: true,
+    width: "amount",
+  },
   { label: todoHead, sort: todo, choice: todo, width: "state" },
 ];
 
@@ -55,8 +65,13 @@ function LotTable({ lots }: { lots: readonly Lot[] }) {
             {view.shown.map((lot) => (
               <tr key={`${lot.place_id}-${lot.lot_code}-${lot.consumable_code}`}>
                 <RowHead>{lot.place}</RowHead>
-                <td>{keptWhole(lot.name)}</td>
-                <td>{lot.lot_code}</td>
+                <td>
+                  {keptWhole(lot.name)}
+                  <CellDetail once={LOT} name={lotHead}>
+                    {lot.lot_code}
+                  </CellDetail>
+                </td>
+                <td className={givesWay(LOT)}>{lot.lot_code}</td>
                 <td>{plainDate(lot.expires_on)}</td>
                 <td className={FIGURE}>{quantity(lot.quantity)}</td>
                 <td className={FIGURE}>{roundRupees(lot.value)}</td>
@@ -64,6 +79,7 @@ function LotTable({ lots }: { lots: readonly Lot[] }) {
               </tr>
             ))}
           </tbody>
+          <TableTotal view={view} />
         </Table>
       </TableScroll>
       <TableEnd view={view} />
@@ -81,10 +97,10 @@ function Lots({ risk }: { risk: Risk }) {
   );
 }
 
-export function ExpiryRiskPanel({ className }: { readonly className?: string }) {
+export function ExpiryRiskPanel() {
   const [loaded, retry] = useLoad(loadRisk);
   return (
-    <Panel titleId="quality-risk" title={copy.risk} className={className}>
+    <Panel titleId="quality-risk" title={copy.risk}>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <Lots risk={loaded.value} />}

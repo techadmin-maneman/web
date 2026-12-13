@@ -1,5 +1,5 @@
 // Discount codes' Every use (src/routes/ops/discount-code-uses.ts, docs/decisions/0338-every-use.md): every use of every
-// code, newest first; found by a client or a code, one code, or a month in India; a page at a time; only uses that
+// code, newest first; found by a client or a code, one code, or some days in India; a page at a time; only uses that
 // stand; and each kept to its client's city. Every name, number and ID is made up.
 
 import { env } from "cloudflare:workers";
@@ -89,11 +89,26 @@ describe("every use of every discount code", () => {
     expect(page.next_cursor).toBeNull();
   });
 
-  it("finds them by a client or a code, one code, or a month", async () => {
+  it("finds them by a client or a code, one code, or some days", async () => {
     expect((await read("money@maneman.in", "?search=dev")).uses.map((use) => use.id)).toEqual(["use-2", "use-3"]);
     expect((await read("money@maneman.in", "?search=diwali")).uses.map((use) => use.id)).toEqual(["use-2"]);
     expect((await read("money@maneman.in", "?code=FIRSTFIT300")).uses.map((use) => use.id)).toEqual(["use-1", "use-3"]);
-    expect((await read("money@maneman.in", "?month=2026-10")).uses.map((use) => use.id)).toEqual(["use-3"]);
+    const days = "?from=2026-11-18&to=2026-11-19";
+    expect((await read("money@maneman.in", days)).uses.map((use) => use.id)).toEqual(["use-2"]);
+    expect((await read("money@maneman.in", `${days}&search=zoya`)).uses).toEqual([]);
+  });
+
+  it("takes days as India keeps them, an end left out open", async () => {
+    // Midnight in India is 18:30 the evening before in UTC.
+    await aUse("use-19-last", "code-first", GURGAON_CLIENT, "2026-11-19T18:29:59.999Z");
+    await aUse("use-20-first", "code-first", GURGAON_CLIENT, "2026-11-19T18:30:00.000Z");
+    const ids = async (query: string) => (await read("money@maneman.in", query)).uses.map((use) => use.id);
+    expect(await ids("?from=2026-11-19&to=2026-11-19")).toEqual(["use-19-last"]);
+    expect(await ids("?from=2026-11-20")).toEqual(["use-1", "use-20-first"]);
+    expect(await ids("?to=2026-11-18")).toEqual(["use-2", "use-3"]);
+    expect((await request(opsAs(person("money@maneman.in")), "/api/discount-code-uses?from=2026-11-31")).status).toBe(
+      400,
+    );
   });
 
   it("lists only the uses that stand, a booked hold's on the visit it became", async () => {
@@ -135,7 +150,7 @@ describe("every use of every discount code", () => {
     expect(page.uses.slice(0, 2).map((use) => use.visit)).toEqual(["first_fit", null]);
   });
 
-  it("takes a month as India keeps it", async () => {
+  it("takes a month as India keeps it, for a console of the build before", async () => {
     await aUse("use-nov-first", "code-first", GURGAON_CLIENT, "2026-10-31T19:00:00.000Z");
     await aUse("use-oct-last", "code-first", GURGAON_CLIENT, "2026-10-31T18:00:00.000Z");
     expect((await read("money@maneman.in", "?month=2026-11")).uses.map((use) => use.id)).toEqual([

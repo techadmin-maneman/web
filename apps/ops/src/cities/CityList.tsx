@@ -7,15 +7,15 @@ import { Notice } from "@maneman/ui/Notice";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Panel } from "@maneman/ui/Panel";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { Badge } from "@maneman/ui/Badge";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useState } from "react";
-import { quantity } from "@maneman/web-kit/figures";
+import { quantity, sumOf } from "@maneman/web-kit/figures";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -44,6 +44,14 @@ function standingOf(city: City): string {
   return city.technicians === 0 ? copy.noTechnician : copy.served;
 }
 
+/** As the table narrows, a city's zone goes beneath its state, then the two beneath its name. */
+const ZONE = "first";
+const STATE = "second";
+
+/** "Haryana (06)": a state and its code for GST. */
+const stateWords = (city: City): string =>
+  city.state === null ? copy.noState : `${city.state} (${city.state_code ?? ""})`;
+
 const COLUMNS: readonly Column<City>[] = [
   { label: copy.columns.city, sort: (city) => city.name },
   {
@@ -51,15 +59,29 @@ const COLUMNS: readonly Column<City>[] = [
     sort: (city) => city.state ?? "",
     choice: (city) => city.state ?? copy.noState,
     width: "amount",
+    givesWay: STATE,
   },
   {
     label: copy.columns.zone,
     sort: (city) => city.zone ?? "",
     choice: (city) => city.zone ?? copy.noZone,
     width: "short",
+    givesWay: ZONE,
   },
-  { label: copy.columns.technicians, sort: (city) => city.technicians, figure: true, width: "count" },
-  { label: copy.columns.activeClients, sort: (city) => city.active_clients, figure: true, width: "count" },
+  {
+    label: copy.columns.technicians,
+    sort: (city) => city.technicians,
+    total: (cities) => quantity(sumOf(cities, (city) => city.technicians)),
+    figure: true,
+    width: "count",
+  },
+  {
+    label: copy.columns.activeClients,
+    sort: (city) => city.active_clients,
+    total: (cities) => quantity(sumOf(cities, (city) => city.active_clients)),
+    figure: true,
+    width: "count",
+  },
   { label: copy.columns.status, sort: standingOf, choice: standingOf, width: "state" },
 ];
 
@@ -85,6 +107,7 @@ function CityTable({ cities, onOpen }: { cities: Cities; onOpen: (name: string) 
             },
           })}
         />
+        <ListTotal view={view} />
         <TableEnd view={view} />
       </>
     );
@@ -112,9 +135,13 @@ function CityTable({ cities, onOpen }: { cities: Cities; onOpen: (name: string) 
                   >
                     {city.name}
                   </TextButton>
+                  <CellDetail once={STATE}>{dotted(stateWords(city), city.zone ?? copy.noZone)}</CellDetail>
                 </RowHead>
-                <td>{city.state === null ? copy.noState : `${city.state} (${city.state_code ?? ""})`}</td>
-                <td>{city.zone ?? copy.noZone}</td>
+                <td className={givesWay(STATE)}>
+                  {stateWords(city)}
+                  <CellDetail once={ZONE}>{city.zone ?? copy.noZone}</CellDetail>
+                </td>
+                <td className={givesWay(ZONE)}>{city.zone ?? copy.noZone}</td>
                 <td className={FIGURE}>{city.technicians}</td>
                 <td className={FIGURE}>{quantity(city.active_clients)}</td>
                 <td>
@@ -123,6 +150,7 @@ function CityTable({ cities, onOpen }: { cities: Cities; onOpen: (name: string) 
               </tr>
             ))}
           </tbody>
+          <TableTotal view={view} />
         </Table>
       </TableScroll>
       <TableEnd view={view} />

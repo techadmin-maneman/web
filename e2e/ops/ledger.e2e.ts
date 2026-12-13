@@ -8,11 +8,12 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
 import { DAY_MONEY, TASKS } from "./fixtures.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { expectTableFits, expectTotals } from "./table-fits.ts";
 import { today } from "../../apps/ops/src/content/today.ts";
 import { noShows } from "../../apps/ops/src/content/no-shows.ts";
 import { ledger as copy } from "../../apps/ops/src/content/ledger.ts";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
+import { firstShown, tables } from "../../packages/ui/words.ts";
 
 const LEDGER = {
   from: "2026-08-23",
@@ -84,14 +85,15 @@ test("lists the days' payments, finds one by client, exports them, and shows the
   await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
 
   const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
-  await expect(payments.getByRole("rowheader")).toHaveCount(2);
+  const rows = payments.locator("tbody tr");
+  await expect(rows).toHaveCount(2);
   await expect(payments.getByRole("row").nth(1)).toContainText(copy.books.waiting);
   await expect(payments.getByRole("row").nth(2)).toContainText(copy.statuses.partially_refunded ?? "");
   await expect(payments.getByRole("row").nth(2)).toContainText(copy.books.applied);
 
   await payments.getByRole("searchbox", { name: copy.find }).fill("rohit");
-  await expect(payments.getByRole("row")).toHaveCount(2);
-  await expect(payments.getByRole("row").nth(1)).toContainText("Rohit Malhotra");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Rohit Malhotra");
 
   const links = page.getByRole("region", { name: copy.links.title });
   await expect(links).toContainText("Kabir Sethi");
@@ -104,6 +106,40 @@ test("lists the days' payments, finds one by client, exports them, and shows the
   expect(file.suggestedFilename()).toBe(copy.fileName(LEDGER.from, LEDGER.to));
   const text = await readFile(await file.path(), "utf8");
   expect(text.split("\n")).toHaveLength(3);
+});
+
+test("adds up what was paid, less a payment that failed, and what the links would bring in", async ({ page }) => {
+  const [meera, rohit] = LEDGER.payments;
+  const [kabir] = LEDGER.unpaid_links;
+  if (meera === undefined || rohit === undefined || kabir === undefined) throw new Error("the ledger has rows");
+  const ledger = {
+    ...LEDGER,
+    payments: [
+      meera,
+      rohit,
+      { ...meera, id: "6a000000-0000-4000-8000-000000000003", status: "failed", amount: 900_000, captured_at: null },
+    ],
+    unpaid_links: [kabir, { ...kabir, id: "6b000000-0000-4000-8000-000000000002", amount: 251_000 }],
+  } satisfies OpsReply<"/api/payments/ledger">;
+  let cut = false;
+  await answer(page, {
+    "GET /api/payments/ledger": (route: Route) => json({ ...ledger, more: cut, more_links: cut })(route),
+  });
+  await page.goto("/ledger");
+  const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
+  const links = page.getByRole("region", { name: copy.links.title });
+  await expectTotals(page, payments.getByRole("table"), [copy.payments.total, "Rs. 34,200", "Rs. 200"]);
+  await expectTotals(page, links.getByRole("table"), [tables.total, "Rs. 27,510"]);
+  await payments.getByRole("searchbox", { name: copy.find }).fill("rohit");
+  await expectTotals(page, payments.getByRole("table"), [copy.payments.total, "Rs. 2,200", "Rs. 200"]);
+
+  // Only the latest of either are sent past a limit: a total of those would leave out the rest.
+  cut = true;
+  await page.reload();
+  await expect(payments.getByText(copy.payments.more(ledger.payments.length), { exact: true })).toBeVisible();
+  await expect(links.getByText(firstShown(ledger.unpaid_links.length), { exact: true })).toBeVisible();
+  await expectTotals(page, payments.getByRole("table"), []);
+  await expectTotals(page, links.getByRole("table"), []);
 });
 
 // Finance own refunds but reach a client's page only with Customer Care's access: the refund is on the ledger's row.

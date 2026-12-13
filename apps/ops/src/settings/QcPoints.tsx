@@ -4,6 +4,14 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { AddForm } from "@maneman/ui/AddForm";
+import {
+  ChosenActions,
+  ChooseHead,
+  ChooseRow,
+  deletingChosen,
+  useChoosing,
+  type ChosenAction,
+} from "@maneman/ui/ChosenActions";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Field, TextInput } from "@maneman/ui/Field";
@@ -23,6 +31,7 @@ import type { Success } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
 import { purchasing } from "../content/purchasing.ts";
 import { useAccess } from "../lib/access.ts";
+import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
 import { qcPointsApi } from "./qc-points-api.ts";
 
@@ -129,6 +138,60 @@ function PointRecord(props: {
   );
 }
 
+/** The checks chosen are deleted one by one, those no claim names. */
+const deletingPoints = (onDone: () => Promise<void>): ChosenAction<QcPoint> => ({
+  ...deletingChosen((point: QcPoint) => point.name),
+  reaches: (point) => point.deletable,
+  send: (point) => qcPointsApi.delete(point.id),
+  refusal: (code) => errorText(copy.errors, { code }),
+  onDone,
+});
+
+/** The checks, a row each, several deleted together at a desk. */
+function PointsTable(props: {
+  readonly points: readonly QcPoint[];
+  readonly mayDelete: boolean;
+  readonly reread: () => Promise<void>;
+  readonly onOpen: (id: string) => void;
+}) {
+  const phone = useIsPhone();
+  const actions = props.mayDelete && !phone ? [deletingPoints(props.reread)] : [];
+  const choosing = useChoosing(props.points, (point) => point.id, actions);
+  return (
+    <>
+      <ChosenActions choosing={choosing} />
+      <Table>
+        <thead>
+          <tr>
+            <ChooseHead choosing={choosing} />
+            <th scope="col">{copy.columns.name}</th>
+            <th scope="col" className={columnWidth("short")}>
+              {copy.columns.checked}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {props.points.map((point) => (
+            <tr key={point.id}>
+              <ChooseRow choosing={choosing} row={point} name={point.name} />
+              <RowHead>
+                <RowOpener
+                  onOpen={() => {
+                    props.onOpen(point.id);
+                  }}
+                >
+                  {point.name}
+                </RowOpener>
+              </RowHead>
+              <td>{point.checked ? copy.yes : copy.no}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </>
+  );
+}
+
 /** Each check, in order, with whether it is made; a row opens its record. */
 export function QcPoints() {
   const { loaded, reread, retry } = useLiveLoad(qcPointsApi.points, EVERY_MS);
@@ -155,33 +218,15 @@ export function QcPoints() {
         )
       }
     >
-      <Table>
-        <thead>
-          <tr>
-            <th scope="col">{copy.columns.name}</th>
-            <th scope="col" className={columnWidth("short")}>
-              {copy.columns.checked}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {points.map((point) => (
-            <tr key={point.id}>
-              <RowHead>
-                <RowOpener
-                  onOpen={() => {
-                    say(null);
-                    setOpened(point.id);
-                  }}
-                >
-                  {point.name}
-                </RowOpener>
-              </RowHead>
-              <td>{point.checked ? copy.yes : copy.no}</td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
+      <PointsTable
+        points={points}
+        mayDelete={access.mayCall("DELETE /api/qc-points/{id}")}
+        reread={reread}
+        onOpen={(id) => {
+          say(null);
+          setOpened(id);
+        }}
+      />
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {open !== undefined && (
         <FormDrawer

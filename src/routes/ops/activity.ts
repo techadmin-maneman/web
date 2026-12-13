@@ -5,12 +5,15 @@
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { SURFACES } from "../../config/environments.ts";
+import { ACTIVITY_AREAS, ACTIVITY_KINDS } from "../../domain/ops/activity-areas.ts";
 import { activity } from "../../domain/ops/activity.ts";
+import { staffSeenSince } from "../../domain/ops/task-owners.ts";
 import { AUDIT_ACTIONS, type AuditActor } from "../../domain/platform/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { CursorQuery, cursorOf, NextCursor, placeOf } from "../../http/paging.ts";
+import { DaysQuery } from "../schemas/days.ts";
 
 const ACTOR_KINDS = [
   "staff",
@@ -63,15 +66,21 @@ const listRoute = opsRoute({
   summary: "The audit log, newest first: who did what, on which record, when",
   request: {
     query: z.object({
-      actor_kind: z.enum(ACTOR_KINDS).optional(),
+      actor_kind: z
+        .enum([...ACTOR_KINDS, "automatic"])
+        .optional()
+        .openapi({ description: "automatic: what nobody did, a job of ours or another system's token." }),
       actor: z.string().trim().min(1).max(320).optional(),
       action: z.enum(AUDIT_ACTIONS).optional(),
+      area: z.enum(ACTIVITY_AREAS).optional().openapi({ description: "The part of the business it is about." }),
+      kind: z.enum(ACTIVITY_KINDS).optional().openapi({
+        description: "What was done. refused: what the API refused, which none of the others holds.",
+      }),
       person: z.string().trim().min(1).max(64).optional().openapi({
         description: "A client's ID: what they did, and what was done to their record, visits, holds and requests.",
       }),
       visit: z.string().trim().min(1).max(64).optional(),
-      from: z.iso.date().optional().openapi({ description: "India's date, the first included." }),
-      to: z.iso.date().optional().openapi({ description: "India's date, the last included." }),
+      ...DaysQuery,
       cursor: CursorQuery,
       reads: z.enum(["include"]).optional().openapi({
         description: "include: the calls that only read, as each page opened makes, too. Left out, what changed alone.",
@@ -90,11 +99,25 @@ const listRoute = opsRoute({
           .strict(),
       ),
     },
-    400: errorResponse("invalid_request: a cursor this list did not give"),
+    400: errorResponse("invalid_request: a cursor this list did not give, or a day that is not one"),
+  },
+});
+
+const staffRoute = opsRoute({
+  method: "get",
+  path: "/api/activity/staff",
+  summary: "The members of staff in the audit log, by e-mail: those who have left among them",
+  responses: {
+    200: {
+      description: "Their e-mail addresses, in order",
+      ...json(z.object({ staff: z.array(z.string()) }).strict()),
+    },
   },
 });
 
 export function registerOpsActivity(app: App): void {
+  app.openapi(staffRoute, async (c) => c.json({ staff: await staffSeenSince(c.env.DB, new Date(0)) }, 200));
+
   app.openapi(listRoute, async (c) => {
     const query = c.req.valid("query");
     const before = query.cursor === undefined ? undefined : Number(placeOf(query.cursor));
@@ -103,6 +126,8 @@ export function registerOpsActivity(app: App): void {
       actorKind: query.actor_kind,
       actor: query.actor,
       action: query.action,
+      area: query.area,
+      kind: query.kind,
       person: query.person,
       visit: query.visit,
       from: query.from,

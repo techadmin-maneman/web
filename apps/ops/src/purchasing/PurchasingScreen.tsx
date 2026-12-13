@@ -10,16 +10,18 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { Panel } from "@maneman/ui/Panel";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
 import { NoValue } from "@maneman/ui/NoValue";
+import { Note } from "@maneman/ui/Note";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useRowPanel, type RowOpener } from "@maneman/ui/useRowPanel";
 import { inCurrency } from "@maneman/web-kit/money";
 import { useEffect, useState } from "react";
 import { useTargetRow } from "@maneman/ui/target";
+import { firstShown } from "@maneman/ui/words";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { useAccess } from "../lib/access.ts";
@@ -33,6 +35,7 @@ import { SupplierScores } from "./SupplierScores.tsx";
 import type { Orders } from "./types.ts";
 import { RowHead } from "@maneman/ui/RowHead";
 import { purchasingApi } from "./purchasing-api.ts";
+import { inEachCurrency, leavesSomeOut, standingOnes } from "./totals.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 
@@ -51,23 +54,77 @@ const STATE_TONES: Readonly<Record<Orders["orders"][number]["state"], BadgeTone>
 
 type Order = Orders["orders"][number];
 
-function OrdersTable({ orders, opener }: { orders: Orders; opener: RowOpener }) {
-  const supplierOf = (id: string) => orders.suppliers.find((each) => each.id === id)?.name ?? id;
+const isOn = (order: Order): boolean => order.state !== "cancelled";
+
+const expectedOf = (order: Order) => (order.expected_on === null ? <NoValue /> : plainDate(order.expected_on));
+
+/** As the table narrows, the day an order is expected stands beneath the day it was drafted, then its supplier beneath
+ * its number. */
+const EXPECTED = "early";
+const SUPPLIER = "first";
+
+function columnsFor(supplierOf: (id: string) => string): readonly Column<Order>[] {
   const [order, supplier, drafted, state, total, expected] = copy.columns;
-  const columns: readonly Column<Order>[] = [
+  return [
     { label: order, sort: (row) => row.number },
-    { label: supplier, sort: (row) => supplierOf(row.supplier_id), choice: (row) => supplierOf(row.supplier_id) },
-    { label: drafted, sort: (row) => row.drafted_at, width: "short" },
+    {
+      label: supplier,
+      sort: (row) => supplierOf(row.supplier_id),
+      choice: (row) => supplierOf(row.supplier_id),
+      width: "amount",
+      givesWay: SUPPLIER,
+    },
+    { label: drafted, sort: (row) => row.drafted_at, day: (row) => indiaDate(row.drafted_at), width: "short" },
     {
       label: state,
       sort: (row) => copy.states[row.state],
       choice: (row) => copy.states[row.state],
       width: "state",
     },
-    { label: total, sort: (row) => row.total, figure: true, width: "amount" },
-    { label: expected, sort: (row) => row.expected_on ?? "", width: "short" },
+    {
+      label: total,
+      sort: (row) => row.total,
+      total: (rows) =>
+        inEachCurrency(standingOnes(rows, isOn).map((row) => ({ amount: row.total, currency: row.currency }))),
+      figure: true,
+      width: "amount",
+    },
+    { label: expected, sort: (row) => row.expected_on ?? "", width: "short", givesWay: EXPECTED },
   ];
-  const view = useTableView(orders.orders, columns, {
+}
+
+function OrderRow({ row, supplier, opener }: { row: Order; supplier: string; opener: RowOpener }) {
+  return (
+    <tr>
+      <RowHead
+        meta={
+          row.custom_order === null ? undefined : copy.customFor(row.custom_order.number, row.custom_order.person_name)
+        }
+      >
+        <TextButton compact aria-label={copy.open(copy.number(row.number))} {...opener(row.id)}>
+          {copy.number(row.number)}
+        </TextButton>
+        <CellDetail once={SUPPLIER}>{supplier}</CellDetail>
+      </RowHead>
+      <td className={givesWay(SUPPLIER)}>{supplier}</td>
+      <td>
+        {plainDate(indiaDate(row.drafted_at))}
+        <CellDetail once={EXPECTED} name={copy.columns[5]}>
+          {expectedOf(row)}
+        </CellDetail>
+      </td>
+      <td>
+        <Badge tone={STATE_TONES[row.state]}>{copy.states[row.state]}</Badge>
+      </td>
+      <td className={FIGURE}>{inCurrency(row.total, row.currency)}</td>
+      <td className={givesWay(EXPECTED)}>{expectedOf(row)}</td>
+    </tr>
+  );
+}
+
+function OrdersTable({ orders, opener }: { orders: Orders; opener: RowOpener }) {
+  const supplierOf = (id: string) => orders.suppliers.find((each) => each.id === id)?.name ?? id;
+  const view = useTableView(orders.orders, columnsFor(supplierOf), {
     search: (row) =>
       `${copy.number(row.number)} ${supplierOf(row.supplier_id)} ${
         row.custom_order === null ? "" : copy.customFor(row.custom_order.number, row.custom_order.person_name)
@@ -76,6 +133,7 @@ function OrdersTable({ orders, opener }: { orders: Orders; opener: RowOpener }) 
   if (orders.orders.length === 0) return <EmptyState look="panel" line={copy.none} />;
   return (
     <>
+      {orders.more && <Note>{firstShown(orders.orders.length)}</Note>}
       <Narrowing view={view} label={copy.find} />
       <TableScroll labelledBy="orders">
         <Table>
@@ -86,28 +144,13 @@ function OrdersTable({ orders, opener }: { orders: Orders; opener: RowOpener }) 
           </thead>
           <tbody>
             {view.shown.map((row) => (
-              <tr key={row.id}>
-                <RowHead
-                  meta={
-                    row.custom_order === null
-                      ? undefined
-                      : copy.customFor(row.custom_order.number, row.custom_order.person_name)
-                  }
-                >
-                  <TextButton compact aria-label={copy.open(copy.number(row.number))} {...opener(row.id)}>
-                    {copy.number(row.number)}
-                  </TextButton>
-                </RowHead>
-                <td>{supplierOf(row.supplier_id)}</td>
-                <td>{plainDate(indiaDate(row.drafted_at))}</td>
-                <td>
-                  <Badge tone={STATE_TONES[row.state]}>{copy.states[row.state]}</Badge>
-                </td>
-                <td className={FIGURE}>{inCurrency(row.total, row.currency)}</td>
-                <td>{row.expected_on === null ? <NoValue /> : plainDate(row.expected_on)}</td>
-              </tr>
+              <OrderRow key={row.id} row={row} supplier={supplierOf(row.supplier_id)} opener={opener} />
             ))}
           </tbody>
+          {/* Of the whole list only: a total of one cut short would leave the rest out. */}
+          {!orders.more && (
+            <TableTotal view={view} label={leavesSomeOut(view.matched, isOn) ? copy.totalOn : undefined} />
+          )}
         </Table>
       </TableScroll>
       <TableEnd view={view} />

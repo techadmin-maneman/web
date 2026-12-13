@@ -5,8 +5,9 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
-import { SortHeads } from "@maneman/ui/TableTools";
+import { classes } from "@maneman/ui/classes";
+import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { SortHeads, SortOnce } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import type { Success } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
@@ -26,22 +27,41 @@ type Score = Success<paths["/api/supplier-scorecard"]["get"]>["suppliers"][numbe
 
 const [supplier, orders, onTime, lead, failed, damaged, claims, credited] = copy.scorecard.columns;
 
+/** As the table narrows, how many orders there were stands beneath the supplier, what arrived damaged beneath what failed
+ * its check, and what was credited beneath the claims won. */
+const LESS_READ = "first";
+
+const creditedOf = (score: Score) => (score.credited > 0 ? inCurrency(score.credited, score.currency) : <NoValue />);
+
 /** Every column sorts, a figure each but the supplier's name. */
 const COLUMNS: readonly Column<Score>[] = [
   { label: supplier, sort: (score) => score.name },
-  { label: orders, sort: (score) => score.orders, figure: true, width: "count" },
+  { label: orders, sort: (score) => score.orders, figure: true, width: "count", givesWay: LESS_READ },
   { label: onTime, sort: (score) => score.on_time_in_full_percent ?? -1, figure: true, width: "count" },
   { label: lead, sort: (score) => score.lead_days ?? -1, figure: true, width: "count" },
   { label: failed, sort: (score) => score.failed_check_percent ?? -1, figure: true, width: "count" },
-  { label: damaged, sort: (score) => score.damaged_percent ?? -1, figure: true, width: "count" },
+  {
+    label: damaged,
+    sort: (score) => score.damaged_percent ?? -1,
+    figure: true,
+    width: "count",
+    givesWay: LESS_READ,
+  },
   { label: claims, sort: (score) => score.claims_accepted, figure: true, width: "count" },
-  { label: credited, sort: (score) => score.credited, figure: true, width: "amount" },
+  {
+    label: credited,
+    sort: (score) => score.credited,
+    figure: true,
+    width: "amount",
+    givesWay: LESS_READ,
+  },
 ];
 
 function ScoreTable({ scores }: { scores: readonly Score[] }) {
   const view = useTableView(scores, COLUMNS);
   return (
     <TableScroll labelledBy="supplier-scores">
+      <SortOnce view={view} />
       <Table>
         <thead>
           <tr>
@@ -51,16 +71,31 @@ function ScoreTable({ scores }: { scores: readonly Score[] }) {
         <tbody>
           {view.shown.map((score) => (
             <tr key={score.supplier_id}>
-              <RowHead>{score.name}</RowHead>
-              <td className={FIGURE}>{score.orders}</td>
+              <RowHead>
+                {score.name}
+                <CellDetail once={LESS_READ} name={orders}>
+                  {score.orders}
+                </CellDetail>
+              </RowHead>
+              <td className={classes(FIGURE, givesWay(LESS_READ))}>{score.orders}</td>
               <td className={FIGURE}>{orNone(copy.scorecard.percent(score.on_time_in_full_percent))}</td>
               <td className={FIGURE}>{orNone(copy.scorecard.days(score.lead_days, score.promised_days))}</td>
-              <td className={FIGURE}>{orNone(copy.scorecard.percent(score.failed_check_percent))}</td>
-              <td className={FIGURE}>{orNone(copy.scorecard.percent(score.damaged_percent))}</td>
-              <td className={FIGURE}>{orNone(copy.scorecard.claims(score.claims_accepted, score.claims_settled))}</td>
               <td className={FIGURE}>
-                {score.credited > 0 ? inCurrency(score.credited, score.currency) : <NoValue />}
+                {orNone(copy.scorecard.percent(score.failed_check_percent))}
+                <CellDetail once={LESS_READ} name={damaged}>
+                  {orNone(copy.scorecard.percent(score.damaged_percent))}
+                </CellDetail>
               </td>
+              <td className={classes(FIGURE, givesWay(LESS_READ))}>
+                {orNone(copy.scorecard.percent(score.damaged_percent))}
+              </td>
+              <td className={FIGURE}>
+                {orNone(copy.scorecard.claims(score.claims_accepted, score.claims_settled))}
+                <CellDetail once={LESS_READ} name={credited}>
+                  {creditedOf(score)}
+                </CellDetail>
+              </td>
+              <td className={classes(FIGURE, givesWay(LESS_READ))}>{creditedOf(score)}</td>
             </tr>
           ))}
         </tbody>

@@ -37,6 +37,7 @@ function cells(name: string, row: Row): string[] {
     steps.counts(step.lost.map((one) => ({ name: one.reason, clients: one.clients }))),
     String(row.first_fits),
     rupeesOf(row.first_fit_revenue),
+    rupeesOf(row.revenue),
   ];
 }
 

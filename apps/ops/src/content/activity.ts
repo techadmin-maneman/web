@@ -1,13 +1,15 @@
 // Activity: the audit log, read in the console (src/routes/ops/activity.ts), each entry a sentence whose words are in
-// ./activity-sentences.ts; these are the page's own, and what each action is called in its filter.
+// ./activity-sentences.ts; these are the page's own, and what each action is called.
 
 // The schema's own type, not ../api.ts's: content is read by tests in Node, where the API client's DOM types are not.
-import type { components } from "../api-schema.ts";
+import type { components, paths } from "../api-schema.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 type ActivityAction = components["schemas"]["ActivityEntry"]["action"];
+type Asked = NonNullable<paths["/api/activity"]["get"]["parameters"]["query"]>;
+type ActorKind = NonNullable<Asked["actor_kind"]>;
 
-/** What each action in the log is called, as the What filter lists it and a row's details name it. */
+/** What each action in the log is called, as a row's details and the file name it. */
 const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "ops.call": "Console request",
   "call.refused": "Refused",
@@ -261,31 +263,61 @@ export const activity = {
   actions: ACTIONS,
   filters: {
     label: "Narrow the log",
-    kind: "Who",
+    /** Who did it: anyone, one kind of person, or a member of staff by name. */
+    who: "Who",
+    everyone: "Everyone",
     kinds: {
-      any: "Anyone",
       staff: "Staff",
-      service: "Service token",
-      client: "Client",
-      technician: "Technician",
-      system: "System",
-    },
-    actor: "Email or ID",
-    action: "What",
+      client: "Clients",
+      technician: "Technicians",
+      // What nobody did: a job of ours, or another system's token.
+      automatic: "System",
+    } satisfies Readonly<Partial<Record<ActorKind, string>>>,
+    byName: "By name",
+    area: "Area",
+    allAreas: "All areas",
+    areas: {
+      campaigns: "Campaigns",
+      cities: "Cities",
+      clients: "Clients",
+      discount_codes: "Discount codes",
+      messages: "Messages",
+      money: "Money",
+      prices: "Prices",
+      referrals: "Referrals",
+      settings: "Settings",
+      staff: "Staff",
+      stock: "Stock",
+      tasks: "Tasks",
+      technicians: "Technicians",
+      visits: "Visits",
+    } satisfies Readonly<Record<NonNullable<Asked["area"]>, string>>,
+    action: "Action",
+    allActions: "All actions",
+    done: {
+      added: "Added",
+      cancelled: "Cancelled",
+      changed: "Changed",
+      deleted: "Deleted",
+      refused: "Refused",
+    } satisfies Readonly<Record<NonNullable<Asked["kind"]>, string>>,
+    findClient: "Search by client",
+    finding: "Looking…",
     // Each page opened is logged as a call; the log shows what changed unless asked.
     reads: "Show pages opened and searches too",
-    anyAction: "Any action",
-    /** A filter set, as its chip says it: "Client · 22000000", with its own way off. */
+    /** A client or a visit narrowed to, as its chip says it, with its own way off. */
     person: "Client",
     visit: "Visit",
     remove: (filter: string) => keptWhole(`Remove filter: ${filter}`),
-    /** The period the log is read for, said aloud. */
-    days: "Between",
-    from: "From",
-    to: "To",
-    show: "Show",
-    clear: "Clear",
   },
+  /** What kind of person made an entry, as its details say it. */
+  actors: {
+    staff: "Staff",
+    service: "Service token",
+    client: "Client",
+    technician: "Technician",
+    system: "System",
+  } satisfies Readonly<Record<components["schemas"]["ActivityEntry"]["actor"]["kind"], string>>,
   /** The file's columns, and a row's details' names. */
   columns: {
     when: "When",
@@ -305,6 +337,8 @@ export const activity = {
   /** Whom an entry names, where the log has no name: erased, or never named. */
   someClient: "a client",
   someTechnician: "a technician",
+  /** A target by what it counts and whose: "New clients in Gurgaon, December". */
+  target: (measure: string, city: string, month: string) => keptWhole(`${measure} in ${city}, ${month}`),
   /** A client acting, where the log has no name: the start of a sentence. */
   aClient: "A client",
   /** A call that only read, as its sentence says it: "opened the record of Neha Kapoor". */
@@ -318,7 +352,8 @@ export const activity = {
       tech: "opened a page in the technician app",
     },
   },
-  /** The days the log shows, beside the page's title, and above each day's entries. */
+  /** The days the log shows, beside the page's title, or that it shows none; and above each day's entries. */
+  noDays: "No entries",
   today: "Today",
   yesterday: "Yesterday",
   days: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),

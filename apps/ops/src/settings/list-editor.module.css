@@ -78,8 +78,9 @@
   }
 }
 
+/* The last's rule is not seen, and keeps its room, so it is as tall as the others. */
 .item:last-child {
-  border-bottom: 0;
+  border-bottom-color: transparent;
 }
 
 /* Its rule the last item's own, as each item's is, so that item stands midway between its rules too. */

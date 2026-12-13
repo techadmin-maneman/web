@@ -16756,7 +16756,7 @@ Request body:
 
 ### GET /api/remedies
 
-The remedies awaiting a manager, and those given or declined in the last 30 days
+The remedies awaiting a manager with the last 30 days' given and declined, or those given on the days asked
 
 **200**: The remedies
 
@@ -16769,12 +16769,53 @@ The remedies awaiting a manager, and those given or declined in the last 30 days
       "items": {
         "$ref": "#/components/schemas/Remedy"
       }
+    },
+    "more": {
+      "type": "boolean",
+      "description": "More than 500 match: these are the first 500."
     }
   },
   "required": [
-    "remedies"
+    "remedies",
+    "more"
   ],
   "additionalProperties": false
+}
+```
+
+**400**: invalid_request: a day that is not one
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
 }
 ```
 
@@ -18402,6 +18443,67 @@ Request body:
 }
 ```
 
+### GET /api/activity/staff
+
+The members of staff in the audit log, by e-mail: those who have left among them
+
+**200**: Their e-mail addresses, in order
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "staff": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "staff"
+  ],
+  "additionalProperties": false
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/activity
 
 The audit log, newest first: who did what, on which record, when
@@ -18438,7 +18540,7 @@ The audit log, newest first: who did what, on which record, when
 }
 ```
 
-**400**: invalid_request: a cursor this list did not give
+**400**: invalid_request: a cursor this list did not give, or a day that is not one
 
 ```json
 {
@@ -18938,7 +19040,7 @@ Request body:
 
 ### GET /api/referrers
 
-The figures of the referrers in the caller's cities, the busiest first, 50 at a time
+The figures of the referrers in the caller's cities, the busiest first, 200 at a time
 
 **200**: Referrers
 
@@ -22110,9 +22212,9 @@ What charging an undecided no-show would keep of the visit's payment, and refund
 
 ### GET /api/no-shows/decided
 
-The no-shows in the caller's cities ruled on today in India, the latest first, each with its ruling
+The no-shows in the caller's cities ruled on today in India, or on the days asked, the latest first
 
-**200**: The day's rulings
+**200**: The rulings, each with what it did
 
 ```json
 {
@@ -22126,7 +22228,7 @@ The no-shows in the caller's cities ruled on today in India, the latest first, e
     },
     "more": {
       "type": "boolean",
-      "description": "More than 200 match: these are the first 200."
+      "description": "More than 500 match: these are the first 500."
     }
   },
   "required": [
@@ -22134,6 +22236,42 @@ The no-shows in the caller's cities ruled on today in India, the latest first, e
     "more"
   ],
   "additionalProperties": false
+}
+```
+
+**400**: invalid_request: a day that is not one
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
 }
 ```
 
@@ -35311,6 +35449,91 @@ A transfer sent back to where it left, before it arrived
 }
 ```
 
+### GET /api/stock/movements
+
+The movements between two days, newest first, within the caller's cities
+
+**200**: The movements of those days
+
+```json
+{
+  "$ref": "#/components/schemas/StockMovements"
+}
+```
+
+**400**: invalid_request: a day that is not one
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/stock/movements
 
 Movements from a file, written in order: a delivery, transfer, count or write-off each
@@ -35337,7 +35560,7 @@ Request body:
 }
 ```
 
-**200**: The stock as it now stands, and how many rows landed
+**201**: The stock as it now stands, and how many rows landed
 
 ```json
 {
@@ -42329,7 +42552,7 @@ Every use of every discount code, newest first, within the caller's cities
 }
 ```
 
-**400**: invalid_request: a cursor no page gave
+**400**: invalid_request: a cursor no page gave, or a day that is not one
 
 ```json
 {
@@ -55819,6 +56042,10 @@ Request body:
             "type": "integer",
             "description": "Paise, before GST, less refunds."
           },
+          "revenue": {
+            "type": "integer",
+            "description": "Every payment clients made in the period, first fits' among them: paise, before GST, less refunds."
+          },
           "steps": {
             "type": "object",
             "properties": {
@@ -55904,6 +56131,7 @@ Request body:
           "consults_done",
           "first_fits",
           "first_fit_revenue",
+          "revenue",
           "steps"
         ],
         "additionalProperties": false
@@ -55933,6 +56161,10 @@ Request body:
         "first_fit_revenue": {
           "type": "integer",
           "description": "Paise, before GST, less refunds."
+        },
+        "revenue": {
+          "type": "integer",
+          "description": "Every payment clients made in the period, first fits' among them: paise, before GST, less refunds."
         },
         "steps": {
           "type": "object",
@@ -56018,6 +56250,7 @@ Request body:
         "consults_done",
         "first_fits",
         "first_fit_revenue",
+        "revenue",
         "steps"
       ],
       "additionalProperties": false
@@ -70412,6 +70645,162 @@ Request body:
 }
 ```
 
+### StockMovements
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "movements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consumable_code": {
+            "type": "string"
+          },
+          "place_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "Into the place, positive; out of it, negative."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "received",
+              "transferred",
+              "used",
+              "counted",
+              "written_off"
+            ]
+          },
+          "by": {
+            "type": "string",
+            "description": "Who: ops' Access identity, a service token by its label on the Staff list, or the technician's ID for a job's use."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "consumable_code",
+          "place_id",
+          "quantity",
+          "reason",
+          "by",
+          "note"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Newest first."
+    },
+    "more": {
+      "type": "boolean",
+      "description": "Whether older ones of the days asked are left out."
+    },
+    "other_places": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "warehouse",
+              "hub",
+              "stockroom",
+              "kit"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "A kit's is its technician's name."
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The place it hangs from; null for the warehouse."
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Open; a kit is open while its technician is."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "parent_id",
+          "zone",
+          "city",
+          "active"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The places these movements name that Stock's own places and other_places may not hold."
+    }
+  },
+  "required": [
+    "movements",
+    "more",
+    "other_places"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### StockMovementsRecorded
 
 ```json
@@ -73293,6 +73682,10 @@ Request body:
         "additionalProperties": false
       }
     },
+    "more": {
+      "type": "boolean",
+      "description": "More than 500 orders: the open first, then the latest settled, the rest left out."
+    },
     "suppliers": {
       "type": "array",
       "items": {
@@ -73485,6 +73878,7 @@ Request body:
   },
   "required": [
     "orders",
+    "more",
     "suppliers",
     "consumables",
     "second_approval_above_rupees",
@@ -73905,6 +74299,10 @@ Request body:
         ]
       }
     },
+    "more": {
+      "type": "boolean",
+      "description": "Every open claim and the latest 500 settled are listed; others are left out."
+    },
     "returns": {
       "type": "array",
       "items": {
@@ -73973,6 +74371,7 @@ Request body:
   },
   "required": [
     "claims",
+    "more",
     "returns"
   ]
 }
@@ -74695,7 +75094,7 @@ Request body:
     },
     "paid": {
       "type": "integer",
-      "description": "What was paid for those bookings, in paise, less refunds."
+      "description": "What those bookings brought in, in paise before GST, less refunds."
     },
     "last_used": {
       "anyOf": [
@@ -74764,7 +75163,7 @@ Request body:
     },
     "paid": {
       "type": "integer",
-      "description": "Paise, less refunds."
+      "description": "Paise before GST, less refunds."
     }
   },
   "required": [

@@ -128,6 +128,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/stock/deliveries": need("supply_chain", "act"),
   "POST /api/stock/transfers": inOwnPlaces("supply_chain", "act"),
   "POST /api/stock/counts": inOwnPlaces("supply_chain", "act"),
+  "GET /api/stock/movements": inOwnPlaces("supply_chain", "view"),
   // Each row keeps to the caller's places as its own route does; a delivery's, the warehouse, needs a national role.
   "POST /api/stock/movements": inOwnPlaces("supply_chain", "act"),
   "GET /api/count-tasks": inOwnPlaces("supply_chain", "view"),
@@ -425,6 +426,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/staff": inOwnPlaces("settings_team", "view"),
   // The audit log: what everyone did, everywhere, so a role given nationally (src/routes/ops/activity.ts).
   "GET /api/activity": need("settings_team", "view"),
+  "GET /api/activity/staff": need("settings_team", "view"),
   // A month's targets, city by city (docs/decisions/0154-targets-and-reporting-access.md).
   "GET /api/targets": need("settings_business", "view"),
   "GET /api/targets/progress": need("money", "view"),

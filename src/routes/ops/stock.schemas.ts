@@ -10,6 +10,36 @@ import { MAX_LABELLED } from "../../domain/inventory/stock-units.ts";
 import { json } from "../../http/openapi.ts";
 import { PlaceId } from "../schemas/stock.ts";
 
+const PlaceSchema = z
+  .object({
+    id: PlaceId,
+    kind: z.enum(PLACE_KINDS),
+    name: z.string().openapi({ description: "A kit's is its technician's name." }),
+    parent_id: z
+      .union([PlaceId, z.null()])
+      .openapi({ description: "The place it hangs from; null for the warehouse." }),
+    zone: z.union([z.string(), z.null()]),
+    city: z.union([z.string(), z.null()]),
+    active: z.boolean().openapi({ description: "Open; a kit is open while its technician is." }),
+  })
+  .strict();
+
+const MovementSchema = z
+  .object({
+    at: z.iso.datetime(),
+    consumable_code: z.string(),
+    place_id: PlaceId,
+    quantity: z.number().int().openapi({ description: "Into the place, positive; out of it, negative." }),
+    reason: z.enum(MOVEMENT_REASONS),
+    by: z.string().openapi({
+      description:
+        "Who: ops' Access identity, a service token by its label on the Staff list, or the technician's ID " +
+        "for a job's use.",
+    }),
+    note: z.union([z.string(), z.null()]),
+  })
+  .strict();
+
 export const StockSchema = z
   .object({
     consumables: z.array(
@@ -29,46 +59,14 @@ export const StockSchema = z
         })
         .strict(),
     ),
-    places: z
-      .array(
-        z
-          .object({
-            id: PlaceId,
-            kind: z.enum(PLACE_KINDS),
-            name: z.string().openapi({ description: "A kit's is its technician's name." }),
-            parent_id: z
-              .union([PlaceId, z.null()])
-              .openapi({ description: "The place it hangs from; null for the warehouse." }),
-            zone: z.union([z.string(), z.null()]),
-            city: z.union([z.string(), z.null()]),
-            active: z.boolean().openapi({ description: "Open; a kit is open while its technician is." }),
-          })
-          .strict(),
-      )
-      .openapi({
-        description:
-          "Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a role given nationally.",
-      }),
-    other_places: z
-      .array(
-        z
-          .object({
-            id: PlaceId,
-            kind: z.enum(PLACE_KINDS),
-            name: z.string().openapi({ description: "A kit's is its technician's name." }),
-            parent_id: z
-              .union([PlaceId, z.null()])
-              .openapi({ description: "The place it hangs from; null for the warehouse." }),
-            zone: z.union([z.string(), z.null()]),
-            city: z.union([z.string(), z.null()]),
-            active: z.boolean().openapi({ description: "Open; a kit is open while its technician is." }),
-          })
-          .strict(),
-      )
-      .openapi({
-        description:
-          "The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was.",
-      }),
+    places: z.array(PlaceSchema).openapi({
+      description:
+        "Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a role given nationally.",
+    }),
+    other_places: z.array(PlaceSchema).openapi({
+      description:
+        "The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was.",
+    }),
     holdings: z.array(
       z
         .object({
@@ -98,25 +96,7 @@ export const StockSchema = z
         })
         .strict(),
     ),
-    movements: z
-      .array(
-        z
-          .object({
-            at: z.iso.datetime(),
-            consumable_code: z.string(),
-            place_id: PlaceId,
-            quantity: z.number().int().openapi({ description: "Into the place, positive; out of it, negative." }),
-            reason: z.enum(MOVEMENT_REASONS),
-            by: z.string().openapi({
-              description:
-                "Who: ops' Access identity, a service token by its label on the Staff list, or the technician's ID " +
-                "for a job's use.",
-            }),
-            note: z.union([z.string(), z.null()]),
-          })
-          .strict(),
-      )
-      .openapi({ description: "The latest movements, newest first." }),
+    movements: z.array(MovementSchema).openapi({ description: "The latest movements, newest first." }),
     today: z.iso.date(),
     expiry_warning_days: z
       .number()
@@ -147,6 +127,18 @@ export const StockSchema = z
   })
   .strict()
   .openapi("Stock");
+
+/** The movements of a period, read apart from the rest of the stock. */
+export const MovementsSchema = z
+  .object({
+    movements: z.array(MovementSchema).openapi({ description: "Newest first." }),
+    more: z.boolean().openapi({ description: "Whether older ones of the days asked are left out." }),
+    other_places: z.array(PlaceSchema).openapi({
+      description: "The places these movements name that Stock's own places and other_places may not hold.",
+    }),
+  })
+  .strict()
+  .openapi("StockMovements");
 
 export const STOCK = { description: "What every place holds", ...json(StockSchema) };
 

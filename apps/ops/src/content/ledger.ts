@@ -1,4 +1,5 @@
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { tables } from "./common.ts";
 // Money › Payments, the ledger: every payment over a period and the links still unpaid, in the redesign's words where
 // it draws them.
 
@@ -22,6 +23,8 @@ export const ledger = {
   payments: {
     title: "Payments",
     columns: ["Date", "Reference", "Client", "For", "Method", "Amount", "Refunded", "Status", "In the books"],
+    /** The last row: the payments taken, so one that failed or is still processing is not in it. */
+    total: "Total paid",
     /** The last column, named aloud only: a refund given from the row. */
     refund: "Refund",
     more: (cap: number) => keptWhole(`Showing the latest ${String(cap)}. Choose fewer days to see the rest.`),
@@ -46,6 +49,7 @@ export const ledger = {
   links: {
     title: "Payment links not paid",
     columns: ["Made", "Reference", "Client", "Amount", "State"],
+    total: tables.total,
     none: "Every link is paid.",
     states: { sent: "Sent", unsent: "Not sent", refused: "Refused by Razorpay", closed: "Closed unpaid" },
   },

@@ -9,12 +9,13 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { receiptClaimStatements } from "../../../src/domain/purchasing/supplier-claims.ts";
+import { receiptClaimStatements, SETTLED_SHOWN } from "../../../src/domain/purchasing/supplier-claims.ts";
 import { jpegOf } from "../cards.ts";
 import { A_NUMBER, markDatabase, NOW, request } from "../helpers.ts";
 import { working, type Working } from "../job-fixtures.ts";
 
 interface Claims {
+  more: boolean;
   claims: {
     id: string;
     number: number;
@@ -399,6 +400,40 @@ describe("a returned piece", () => {
       { write_off_reason: "Torn base.", photographed: 1 },
       { write_off_reason: "Torn base.", photographed: 1 },
     ]);
+  });
+});
+
+describe("the list of claims", () => {
+  it("holds every open one, and says when more are settled than it shows", async () => {
+    const settled = async (from: number, to: number) => {
+      const each = "WITH RECURSIVE each(n) AS (SELECT ?1 UNION ALL SELECT n + 1 FROM each WHERE n < ?2)";
+      await env.DB.batch([
+        env.DB.prepare(
+          `${each} INSERT INTO receipt_lines (id, receipt_id, po_line_id, received, damaged, qc_failed,
+             landed_unit_paise)
+           SELECT 'many-' || each.n, l.receipt_id, l.po_line_id, 0, 1, 0, 0
+           FROM each JOIN (SELECT receipt_id, po_line_id FROM receipt_lines LIMIT 1) l`,
+        ).bind(from, to),
+        env.DB.prepare(
+          `${each} INSERT INTO supplier_claims (id, number, supplier_id, consumable_code, quantity, reason,
+             receipt_line_id, unit_price, currency, state, drafted_by, drafted_at)
+           SELECT 'many-' || each.n, 9000 + each.n, s.id, 'solvent', 1, 'damaged', 'many-' || each.n, 250, 'USD',
+             'rejected', 'ops@localhost', '2026-09-22T06:00:00.000Z'
+           FROM each JOIN suppliers s`,
+        ).bind(from, to),
+      ]);
+    };
+
+    await settled(1, SETTLED_SHOWN);
+    const whole = await claims();
+    expect(whole.claims).toHaveLength(SETTLED_SHOWN + 2);
+    expect(whole.more).toBe(false);
+
+    await settled(SETTLED_SHOWN + 1, SETTLED_SHOWN + 1);
+    const cut = await claims();
+    expect(cut.claims).toHaveLength(SETTLED_SHOWN + 2);
+    expect(cut.more).toBe(true);
+    expect(cut.claims.slice(0, 2).map((claim) => claim.state)).toEqual(["drafted", "drafted"]);
   });
 });
 

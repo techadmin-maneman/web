@@ -49,11 +49,12 @@ const UNAUDITED_SESSION_CALLS = new Set([
 ]);
 
 /** The calls that, sent with `confirm: false`, answer with what they would do and change nothing. */
-const ASKING_CALLS = new Set([
+export const ASKING_CALLS: ReadonlySet<string> = new Set([
   "POST /api/appointments/:id/cancel",
   "POST /api/visits/:id/cancel",
   "POST /api/pincodes/:pin/launch",
   "POST /api/cohorts/:id/sends",
+  "POST /api/lead-groups/:id/sends",
 ]);
 
 const ID = z.uuid();

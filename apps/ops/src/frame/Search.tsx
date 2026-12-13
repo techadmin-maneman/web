@@ -9,10 +9,11 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { go, usePath } from "@maneman/ui/router";
 import { SearchMenu, type SearchGroup } from "@maneman/ui/SearchMenu";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type ClientsFound } from "../api.ts";
+import { api } from "../api.ts";
 import { CLOSE, shell } from "../content.ts";
 import { useAccess, useMayCall } from "../lib/access.ts";
 import { recentClients } from "../lib/client-search.ts";
+import { useClientsFound } from "../lib/clients-found.ts";
 import { phoneWords } from "../lib/phone.ts";
 import {
   clientPath,
@@ -28,31 +29,6 @@ import {
 import styles from "./search.module.css";
 
 const words = shell.palette;
-
-/** Two letters of a name, or four digits of a number, as the client search asks. */
-const searchable = (text: string): boolean => /\p{L}.*\p{L}/u.test(text) || text.replace(/\D/g, "").length >= 4;
-
-/** The clients the words find, once they are words a search takes; none while they are not. */
-function useClients(text: string, mayFind: boolean): ClientsFound["clients"] {
-  const [found, setFound] = useState<ClientsFound["clients"]>([]);
-  useEffect(() => {
-    if (!mayFind || !searchable(text)) {
-      setFound([]);
-      return;
-    }
-    let current = true;
-    const timer = setTimeout(() => {
-      void api.findClients(text.trim()).then((answer) => {
-        if (current) setFound(answer.ok ? answer.body.clients : []);
-      });
-    }, 250);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [text, mayFind]);
-  return found;
-}
 
 type Named = readonly { readonly id: string; readonly name: string }[];
 
@@ -93,7 +69,7 @@ function useResults(text: string, onGo: () => void): SearchGroup[] {
     onGo();
     go(to);
   };
-  const found = useClients(text, access.mayCall("POST /api/clients/find"));
+  const { clients: found } = useClientsFound(text, access.mayCall("POST /api/clients/find"));
   const clients =
     asked === ""
       ? recentClients().map((each) => ({

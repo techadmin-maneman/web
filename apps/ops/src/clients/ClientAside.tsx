@@ -11,7 +11,7 @@ import type { ClientRecord } from "../api.ts";
 import { clients } from "../content.ts";
 import styles from "./client-screen.module.css";
 import { hairSystemOf } from "./History.tsx";
-import { paidToDate } from "./Payments.tsx";
+import { paidToDate } from "./MoneyRecords.tsx";
 import { StaffNotes } from "./StaffNotes.tsx";
 import { ClientAlerts } from "./ClientAlerts.tsx";
 import { VisitAddress } from "./VisitAddress.tsx";

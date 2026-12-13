@@ -3,11 +3,12 @@
 //
 // What these hold: an order is drafted from an active supplier's list at its prices, at least its minimum of each; it
 // needs two approvers, never the same one twice, unless it is in rupees and worth no more than the amount ops set; and
-// it is marked sent, or cancelled with why, once.
+// it is marked sent, or cancelled with why, once. The list says when it is not every order there is.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { needsSecondApproval } from "../../../src/policy/purchasing.ts";
+import { ORDERS_SHOWN } from "../../../src/domain/purchasing/purchase-orders.ts";
 import { A_NUMBER, markDatabase, request } from "../helpers.ts";
 import { working, type Working } from "../job-fixtures.ts";
 
@@ -15,6 +16,7 @@ let job: Working;
 let supplier: string;
 
 interface Orders {
+  more: boolean;
   orders: {
     id: string;
     number: number;
@@ -231,6 +233,33 @@ describe("an approved order", () => {
       "purchase_order.send",
       "purchase_order.cancel",
     ]);
+  });
+});
+
+describe("the list of orders", () => {
+  it("says when there are more than it shows, the open ones always first", async () => {
+    await draft([{ consumable_code: "solvent", quantity: 24 }]);
+    const received = (from: number, to: number) =>
+      env.DB.prepare(
+        `WITH RECURSIVE each(n) AS (SELECT ?1 UNION ALL SELECT n + 1 FROM each WHERE n < ?2)
+         INSERT INTO purchase_orders (id, number, supplier_id, currency, state, drafted_by, drafted_at, updated_at)
+         SELECT 'many-' || n, 9000 + n, ?3, 'INR', 'received', 'ops@localhost', '2026-09-22T06:00:00.000Z',
+           '2026-09-22T06:00:00.000Z' FROM each`,
+      )
+        .bind(from, to, supplier)
+        .run();
+    const read = async () => (await request(job.ops, "/api/purchase-orders")).json<Orders>();
+
+    await received(1, ORDERS_SHOWN - 1);
+    const whole = await read();
+    expect(whole.orders).toHaveLength(ORDERS_SHOWN);
+    expect(whole.more).toBe(false);
+
+    await received(ORDERS_SHOWN, ORDERS_SHOWN);
+    const cut = await read();
+    expect(cut.orders).toHaveLength(ORDERS_SHOWN);
+    expect(cut.more).toBe(true);
+    expect(cut.orders[0]?.state).toBe("drafted");
   });
 });
 

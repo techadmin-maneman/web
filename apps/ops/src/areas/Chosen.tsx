@@ -1,14 +1,24 @@
 // Settings › Areas' chosen pincodes (./Served.tsx): the bar that serves them, stops serving them, schedules them for a
-// later day or pauses them, shown once one is chosen, and the question a change waits on, the launch check where it
-// would message people waiting (docs/decisions/0221-launches-scheduled-paused-and-checked.md).
+// later day, pauses them or deletes those nothing names, shown once one is chosen, and the question a change waits on,
+// the launch check where it would message people waiting (docs/decisions/0221-launches-scheduled-paused-and-checked.md,
+// docs/decisions/0392-rows-deleted-together-totals-and-periods.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
+import {
+  ChosenButton,
+  ChosenPlace,
+  ChosenSaid,
+  deletingChosen,
+  useChosenRun,
+  type ChosenAction,
+} from "@maneman/ui/ChosenActions";
 import { Toast } from "@maneman/ui/Toast";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { useState } from "react";
+import { errorText } from "@maneman/web-kit/refusal";
+import { useState, type ReactNode } from "react";
 import type { ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
@@ -32,6 +42,7 @@ function ChosenButtons(props: {
   readonly onServe: () => void;
   readonly onStop: () => void;
   readonly onOpen: (form: ChosenForm) => void;
+  readonly children: ReactNode;
 }) {
   const access = useAccess();
   const offers = [
@@ -80,18 +91,61 @@ function ChosenButtons(props: {
             {each.words}
           </Button>
         ))}
+      {props.children}
     </span>
   );
 }
 
-export function ChosenBar(props: {
+interface ChosenBarProps {
   readonly city: string;
   readonly chosen: readonly ServedPincode[];
   /** `note`, beneath the question: what stopping leaves in place. */
   readonly onServe: (served: boolean, note?: string) => void;
   readonly onPaused: (pincodes: readonly string[], until: string | null) => void;
   readonly onClear: () => void;
-}) {
+}
+
+const pinOf = (each: ServedPincode) => each.pincode;
+
+/** Those that we do not go to and nothing names are deleted one by one, as from each one's drawer. */
+const DELETING: ChosenAction<ServedPincode> = {
+  ...deletingChosen(pinOf),
+  reaches: (each) => each.deletable && !each.served,
+  send: (each) => areasApi.deletePincode(each.pincode),
+  refusal: (code) => errorText(areas.served.deleteErrors, { code }),
+};
+
+/**
+ * The bar while pincodes are chosen, unless a change waits on its question (`asking`); and what deleting several came
+ * to, which is said here once the bar has gone with them. A choice outlasts a search here, so Delete, which nothing
+ * undoes, reaches only those on screen.
+ */
+export function ChosenPincodes(
+  props: ChosenBarProps & {
+    readonly asking: boolean;
+    /** The pincodes on screen, of the city's. */
+    readonly shown: readonly ServedPincode[];
+    /** Those deleted, to take off the list and out of what is chosen. */
+    readonly onDeleted: (pincodes: readonly string[]) => void;
+  },
+) {
+  const { asking, shown, onDeleted, ...bar } = props;
+  const mayDelete = useAccess().mayCall("DELETE /api/pincodes/{pin}");
+  const { busy, said, run } = useChosenRun(pinOf, onDeleted);
+  const rows = mayDelete ? props.chosen.filter((each) => DELETING.reaches(each) && shown.includes(each)) : [];
+  return (
+    <ChosenPlace count={props.chosen.length}>
+      {props.chosen.length > 0 && !asking && (
+        <ChosenBar {...bar}>
+          <ChosenButton action={DELETING} rows={rows} busy={busy} onSend={() => void run(DELETING, rows)} />
+        </ChosenBar>
+      )}
+      <ChosenSaid said={said} count={props.chosen.length} />
+    </ChosenPlace>
+  );
+}
+
+function ChosenBar(props: ChosenBarProps & { readonly children: ReactNode }) {
   const [open, setOpen] = useState<ChosenForm>(null);
   const [said, say] = useSaid();
   const [busy, once] = useOneAtATime();
@@ -133,7 +187,9 @@ export function ChosenBar(props: {
         }}
         onStop={() => void stop()}
         onOpen={setOpen}
-      />
+      >
+        {props.children}
+      </ChosenButtons>
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
     </Toolbar>
   );

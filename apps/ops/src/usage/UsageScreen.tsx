@@ -9,12 +9,12 @@ import { useHeaderSub } from "../frame/PageHead.tsx";
 import { FIGURE, Table } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { useLoad } from "@maneman/ui/useLoad";
-import { quantity } from "@maneman/web-kit/figures";
+import { quantity, sumOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { roundRupees } from "@maneman/web-kit/money";
 import { useState } from "react";
@@ -79,9 +79,27 @@ const [techHead, visitsHead, expectedHead, usedHead, overHead] = copy.technician
 
 const TECHNICIAN_COLUMNS: readonly Column<Technician>[] = [
   { label: techHead, sort: (row) => row.name },
-  { label: visitsHead, sort: (row) => row.visits, figure: true, width: "count" },
-  { label: expectedHead, sort: (row) => row.expected_value, figure: true, width: "amount" },
-  { label: usedHead, sort: (row) => row.used_value, figure: true, width: "amount" },
+  {
+    label: visitsHead,
+    sort: (row) => row.visits,
+    total: (rows) => quantity(sumOf(rows, (row) => row.visits)),
+    figure: true,
+    width: "count",
+  },
+  {
+    label: expectedHead,
+    sort: (row) => row.expected_value,
+    total: (rows) => roundRupees(sumOf(rows, (row) => row.expected_value)),
+    figure: true,
+    width: "amount",
+  },
+  {
+    label: usedHead,
+    sort: (row) => row.used_value,
+    total: (rows) => roundRupees(sumOf(rows, (row) => row.used_value)),
+    figure: true,
+    width: "amount",
+  },
   { label: overHead, sort: (row) => row.over_percent ?? -Infinity, figure: true, width: "count" },
 ];
 
@@ -147,8 +165,10 @@ function TechnicianTable({ usage, onOpen }: { usage: Usage; onOpen: (id: string)
               </tr>
             ))}
           </tbody>
+          <TableTotal view={view} />
         </Table>
       )}
+      {phone && <ListTotal view={view} />}
       <TableEnd view={view} />
     </>
   );
@@ -184,10 +204,28 @@ const [placeHead, leftHead, lostHead, shrinkHead, writeOffsHead, countsHead] = c
 
 const PLACE_COLUMNS: readonly Column<Place>[] = [
   { label: placeHead, sort: (row) => row.place },
-  { label: leftHead, sort: (row) => row.left_value, figure: true, width: "amount" },
-  { label: lostHead, sort: (row) => row.lost_value, figure: true, width: "amount" },
+  {
+    label: leftHead,
+    sort: (row) => row.left_value,
+    total: (rows) => roundRupees(sumOf(rows, (row) => row.left_value)),
+    figure: true,
+    width: "amount",
+  },
+  {
+    label: lostHead,
+    sort: (row) => row.lost_value,
+    total: (rows) => roundRupees(sumOf(rows, (row) => row.lost_value)),
+    figure: true,
+    width: "amount",
+  },
   { label: shrinkHead, sort: (row) => row.shrinkage_percent ?? -1, figure: true, width: "count" },
-  { label: writeOffsHead, sort: (row) => row.write_offs, figure: true, width: "count" },
+  {
+    label: writeOffsHead,
+    sort: (row) => row.write_offs,
+    total: (rows) => quantity(sumOf(rows, (row) => row.write_offs)),
+    figure: true,
+    width: "count",
+  },
   { label: countsHead, sort: (row) => row.count_accuracy_percent ?? -1, figure: true, width: "count" },
 ];
 
@@ -226,8 +264,10 @@ function PlaceTable({ usage }: { usage: Usage }) {
               </tr>
             ))}
           </tbody>
+          <TableTotal view={view} />
         </Table>
       )}
+      {phone && <ListTotal view={view} />}
       <TableEnd view={view} />
     </>
   );

@@ -39,19 +39,33 @@ export const funnel = {
       "First fits",
       "Per fit",
       "Fit revenue",
+      "Total revenue",
       "Return",
     ] as const,
     total: "All channels",
     none: "Nothing in this period.",
+    /** Beneath a count, where its own column has no room: "Rs. 4,767 each". */
+    each: (amount: string) => keptWhole(`${amount} each`),
+    /** Beneath the consultations done: "of 40 booked". */
+    ofBooked: (booked: string) => keptWhole(`of ${booked} booked`),
+    /** Beneath the fit revenue: "Rs. 1,03,000 in all". */
+    inAll: (amount: string) => keptWhole(`${amount} in all`),
+    /** Beneath the spend: "6.3× back". */
+    back: (times: string) => keptWhole(`${times} back`),
   },
   /** Revenue for each rupee spent: "2.4×". */
   roas: (revenue: number, spend: number) => keptWhole(`${(revenue / spend).toFixed(1)}×`),
   /** Beside the steps, as the redesign draws them: the period's spend and what its first fits brought back. */
   figures: {
     spend: "Spend",
-    perFit: "Per first fit",
-    revenue: "Fit revenue",
+    /** Beneath the spend: "Rs. 31,000 a first fit". */
+    perFit: (amount: string) => keptWhole(`${amount} a first fit`),
     roas: "Return on spend",
+    roasOf: "Fit revenue over spend",
+    fitRevenue: "Fit revenue",
+    fitRevenueOf: "First fits, before GST",
+    revenue: "Total revenue",
+    revenueOf: "Every payment, before GST",
   },
   /** Each channel's steps from lead to fitted (docs/decisions/0324-the-weekly-dashboard.md). */
   toFitted: {
@@ -70,6 +84,8 @@ export const funnel = {
     /** "62%": a part of its whole; nothing where the whole is none. */
     share: (part: number, whole: number) =>
       keptWhole(whole === 0 ? "" : `${String(Math.round((part / whole) * 100))}%`),
+    /** Beneath the close rate: "12% missed". */
+    missed: (share: string) => keptWhole(`${share} missed`),
     /** "standard 3 · premium 1"; "The price 2 · Not ready 1" */
     counts: (each: readonly { readonly name: string; readonly clients: number }[]) =>
       keptWhole(each.map((one) => `${one.name} ${String(one.clients)}`).join(" · ")),
@@ -99,6 +115,7 @@ export const funnel = {
       "Lost because",
       "First fits paid",
       "Fit revenue (Rs.)",
+      "Total revenue (Rs.)",
     ] as const,
   },
   cohorts: {

@@ -243,6 +243,6 @@ test("meets WCAG 2.2 AA with the list, and with a decline open", async ({ page }
 test("keeps the changes to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {
   await open(page);
   await expectTableFits(page, queue(page).getByRole("table"));
-  await expect(row(page).getByText(`${words.columns[1]}: +91 98100 04417`)).toBeVisible();
+  await expect(row(page).getByText(`${words.columns[2]}: +91 98100 04421`)).toBeVisible();
   await expect(row(page).getByText(`${words.columns[3]}: Tue 21 Sep`)).toBeVisible();
 });

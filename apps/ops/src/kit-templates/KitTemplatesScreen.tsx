@@ -3,6 +3,14 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { RowButton } from "@maneman/ui/Button";
+import {
+  ChosenActions,
+  ChooseHead,
+  ChooseRow,
+  deletingChosen,
+  useChoosing,
+  type ChosenAction,
+} from "@maneman/ui/ChosenActions";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -21,7 +29,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
-import { useTableView, type Column } from "@maneman/ui/useTableView";
+import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { amountOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
@@ -52,10 +60,18 @@ interface TableProps {
   readonly kits: Kits;
   readonly mayCopy: boolean;
   readonly mayIssue: boolean;
+  readonly mayDelete: boolean;
   readonly onOpen: (opened: Opened) => void;
+  /** Those chosen that are deleted now. */
+  readonly onDeleted: (ids: ReadonlySet<string>) => void;
 }
 
-function RowButtons({ template, mayCopy, mayIssue, onOpen }: Omit<TableProps, "kits"> & { template: KitTemplate }) {
+function RowButtons({
+  template,
+  mayCopy,
+  mayIssue,
+  onOpen,
+}: Pick<TableProps, "mayCopy" | "mayIssue" | "onOpen"> & { template: KitTemplate }) {
   return (
     <RowActions>
       {mayIssue && (
@@ -98,76 +114,110 @@ function columnsOf(kits: Kits, costs: boolean): readonly Column<KitTemplate>[] {
   ];
 }
 
-function TemplateTable(props: TableProps) {
-  const { kits, onOpen } = props;
-  const phone = useIsPhone();
-  const costs = seesCosts(kits);
-  const view = useTableView(kits.templates, columnsOf(kits, costs));
+/** The templates on a phone, a row each. */
+function TemplateRows(props: TableProps & { view: TableView<KitTemplate> }) {
+  const { kits, view, onOpen } = props;
   const acts = props.mayCopy || props.mayIssue;
-  if (phone) {
-    return (
-      <>
-        <Narrowing view={view} label={words.title} />
-        <ViewRows
-          rows={view.shown}
-          label={words.title}
-          row={(template) => ({
-            key: template.id,
-            title: keptWhole(template.name),
-            meta: words.meta(countOf(kits, template, true), countOf(kits, template, false), technicians(template)),
-            end: costs ? rupees(costOf(kits, template)) : undefined,
-            endTone: "plain",
-            label: words.open(template.name),
-            action: acts ? <RowButtons {...props} template={template} /> : undefined,
-            onClick: () => {
-              onOpen({ what: "change", template });
-            },
-          })}
-        />
-      </>
-    );
-  }
   return (
     <>
-      <Table className={styles.templates}>
-        <thead>
-          <tr>
-            <SortHeads view={view} />
-            {acts && (
-              <th scope="col">
-                <VisuallyHidden>{columns.actions}</VisuallyHidden>
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {view.shown.map((template) => (
-            <tr key={template.id}>
-              <RowHead>
-                <TextButton
-                  compact
-                  aria-label={words.open(template.name)}
-                  onClick={() => {
-                    onOpen({ what: "change", template });
-                  }}
-                >
-                  <WholeWords text={keptWhole(template.name)} />
-                </TextButton>
-              </RowHead>
-              <td className={FIGURE}>{countOf(kits, template, true)}</td>
-              <td className={FIGURE}>{words.skus(countOf(kits, template, false))}</td>
-              {costs && <td className={FIGURE}>{rupees(costOf(kits, template))}</td>}
-              <td>{template.technicians.length === 0 ? <NoValue /> : technicians(template)}</td>
+      <Narrowing view={view} label={words.title} />
+      <ViewRows
+        rows={view.shown}
+        label={words.title}
+        row={(template) => ({
+          key: template.id,
+          title: keptWhole(template.name),
+          meta: words.meta(countOf(kits, template, true), countOf(kits, template, false), technicians(template)),
+          end: seesCosts(kits) ? rupees(costOf(kits, template)) : undefined,
+          endTone: "plain",
+          label: words.open(template.name),
+          action: acts ? <RowButtons {...props} template={template} /> : undefined,
+          onClick: () => {
+            onOpen({ what: "change", template });
+          },
+        })}
+      />
+    </>
+  );
+}
+
+/** The templates chosen are deleted one by one, each the same change as its own drawer's. */
+const deletingTemplates = (onDeleted: TableProps["onDeleted"]): ChosenAction<KitTemplate> => ({
+  ...deletingChosen((template: KitTemplate) => template.name),
+  reaches: () => true,
+  send: (template) => kitsApi.deleteTemplate(template.id),
+  refusal: (code) => errorText(words.errors, { code }),
+  onDone: (templates) => {
+    onDeleted(new Set(templates.map((template) => template.id)));
+  },
+});
+
+/** A template's cells, its name the way it opens. */
+function TemplateCells({ kits, template, onOpen }: Pick<TableProps, "kits" | "onOpen"> & { template: KitTemplate }) {
+  return (
+    <>
+      <RowHead>
+        <TextButton
+          compact
+          aria-label={words.open(template.name)}
+          onClick={() => {
+            onOpen({ what: "change", template });
+          }}
+        >
+          <WholeWords text={keptWhole(template.name)} />
+        </TextButton>
+      </RowHead>
+      <td className={FIGURE}>{countOf(kits, template, true)}</td>
+      <td className={FIGURE}>{words.skus(countOf(kits, template, false))}</td>
+      {seesCosts(kits) && <td className={FIGURE}>{rupees(costOf(kits, template))}</td>}
+      <td>{template.technicians.length === 0 ? <NoValue /> : technicians(template)}</td>
+    </>
+  );
+}
+
+function TemplateTable(props: TableProps) {
+  const { kits } = props;
+  const phone = useIsPhone();
+  const view = useTableView(kits.templates, columnsOf(kits, seesCosts(kits)));
+  const actions = props.mayDelete && !phone ? [deletingTemplates(props.onDeleted)] : [];
+  const choosing = useChoosing(view.shown, (template) => template.id, actions);
+  const acts = props.mayCopy || props.mayIssue;
+  const none = kits.templates.length === 0;
+  if (phone && !none) return <TemplateRows {...props} view={view} />;
+  return (
+    <>
+      <ChosenActions choosing={choosing} />
+      {none ? (
+        <EmptyState look="panel" line={words.none} />
+      ) : (
+        <Table className={styles.templates}>
+          <thead>
+            <tr>
+              <ChooseHead choosing={choosing} />
+              <SortHeads view={view} />
               {acts && (
-                <td className={ACTIONS}>
-                  <RowButtons {...props} template={template} />
-                </td>
+                <th scope="col">
+                  <VisuallyHidden>{columns.actions}</VisuallyHidden>
+                </th>
               )}
             </tr>
-          ))}
-        </tbody>
-      </Table>
-      <TableEnd view={view} />
+          </thead>
+          <tbody>
+            {view.shown.map((template) => (
+              <tr key={template.id}>
+                <ChooseRow choosing={choosing} row={template} name={template.name} />
+                <TemplateCells kits={kits} template={template} onOpen={props.onOpen} />
+                {acts && (
+                  <td className={ACTIONS}>
+                    <RowButtons {...props} template={template} />
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+      {!none && <TableEnd view={view} />}
     </>
   );
 }
@@ -289,19 +339,19 @@ export function KitTemplatesScreen() {
         />
       )}
       <Panel titleId="kit-templates" title={words.title}>
-        {kits.templates.length === 0 ? (
-          <EmptyState look="panel" line={words.none} />
-        ) : (
-          <TemplateTable
-            kits={kits}
-            mayCopy={mayAdd}
-            mayIssue={access.mayCall("POST /api/technicians/{id}/kit/deliveries") && kits.joiners.length > 0}
-            onOpen={(next) => {
-              say(null);
-              setOpened(next);
-            }}
-          />
-        )}
+        <TemplateTable
+          kits={kits}
+          mayCopy={mayAdd}
+          mayIssue={access.mayCall("POST /api/technicians/{id}/kit/deliveries") && kits.joiners.length > 0}
+          mayDelete={access.mayCall("DELETE /api/kit-templates/{id}")}
+          onOpen={(next) => {
+            say(null);
+            setOpened(next);
+          }}
+          onDeleted={(ids) => {
+            setKits((now) => ({ ...now, templates: now.templates.filter((each) => !ids.has(each.id)) }));
+          }}
+        />
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {opened !== null && (
           <OpenedDrawer

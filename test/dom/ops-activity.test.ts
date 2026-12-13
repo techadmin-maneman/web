@@ -1,61 +1,104 @@
 // Activity in the console (apps/ops/src/activity/ActivityScreen.tsx): the audit log is read once when the page opens
-// and once each time what it is narrowed to changes, never again on its own.
+// and once for each choice in its bar, which applies at once, never again on its own. The same lists on a client's
+// History tab narrow that client's record, and leave the page's address as it is.
 
-import { act, createElement } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ActivityScreen } from "../../apps/ops/src/activity/ActivityScreen.tsx";
+import { tables } from "@maneman/ui/words";
+import { ActivityScreen, RecordActivity } from "../../apps/ops/src/activity/ActivityScreen.tsx";
+import { shell } from "../../apps/ops/src/content.ts";
 import { activity } from "../../apps/ops/src/content/activity.ts";
+import { FAILED } from "../../apps/ops/src/content/common.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+
+const copy = activity.filters;
+const LEFT = "asha@maneman.in";
 
 let page: HTMLDivElement;
 let root: Root;
 let reads: string[];
+let finds: string[];
+/** What a search for a client answers: those found, a refusal, or nothing yet. */
+let found: "clients" | "none" | "refused" | "hangs";
 
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+const settle = (ms = 10) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
 
-const show = () => {
-  act(() => {
-    [...document.body.querySelectorAll("button")]
-      .find((each) => each.textContent.trim() === activity.filters.show)
-      ?.click();
-  });
+/** As the bar asks the log: "actor_kind=client&person=p-1", in the order of its letters. */
+const asked = (at = -1) => [...new URLSearchParams(reads.at(at))].map((pair) => pair.join("=")).sort();
+
+const control = <Tag extends "input" | "select">(tag: Tag, name: string): HTMLElementTagNameMap[Tag] => {
+  const each = [...page.querySelectorAll(tag)].find(
+    (one) => (one.getAttribute("aria-label") ?? one.labels?.[0]?.textContent.trim()) === name,
+  );
+  if (each === undefined) throw new Error(`no ${tag} named ${name}`);
+  return each;
 };
 
-/** A date typed in, or cleared, as the browser's own picker does. */
-function dateTo(input: HTMLInputElement | null, value: string) {
+const button = (name: string) =>
+  [...page.querySelectorAll("button")].find(
+    (each) => (each.getAttribute("aria-label") ?? each.textContent.trim()) === name,
+  );
+
+async function set(tag: "input" | "select", name: string, value: string) {
   act(() => {
-    if (input === null) return;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
+    const box = control(tag, name);
+    const kind = tag === "select" ? HTMLSelectElement : HTMLInputElement;
+    Object.getOwnPropertyDescriptor(kind.prototype, "value")?.set?.call(box, value);
+    box.dispatchEvent(new Event(tag === "select" ? "change" : "input", { bubbles: true }));
   });
+  await settle();
 }
 
-function choose(select: HTMLSelectElement | null, value: string) {
+async function press(target: HTMLElement | undefined) {
   act(() => {
-    if (select === null) return;
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(select, value);
-    select.dispatchEvent(new Event("change", { bubbles: true }));
+    target?.focus();
+    target?.click();
   });
+  await settle();
+}
+
+async function open(element: ReactNode, address = "/activity") {
+  window.history.replaceState(null, "", address);
+  await act(async () => {
+    root.render(element);
+    await Promise.resolve();
+  });
+  await settle();
+}
+
+const NEHA = "0d1e2f30-0000-4000-8000-000000000001";
+const FOUND = {
+  id: NEHA,
+  name: "Neha Kapoor",
+  mobile: "+919810000001",
+  stage: "active",
+  next_visit: null,
+  under_way: false,
+};
+
+function answered(url: string, init: RequestInit): Promise<Response> {
+  const address = new URL(url, "https://ops.maneman.test");
+  if (address.pathname === "/api/activity") {
+    reads.push(address.search);
+    return Promise.resolve(Response.json({ entries: [], next_cursor: null }));
+  }
+  if (address.pathname === "/api/activity/staff") return Promise.resolve(Response.json({ staff: [LEFT] }));
+  if (address.pathname === "/api/clients/find" && found !== "refused") {
+    finds.push(typeof init.body === "string" ? init.body : "");
+    if (found === "hangs") return new Promise(() => undefined);
+    return Promise.resolve(Response.json({ clients: found === "clients" ? [FOUND] : [], more: false }));
+  }
+  return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
 }
 
 beforeEach(() => {
-  // A filter's drawer elsewhere on the page opens as a modal dialog.
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  // A row's details elsewhere on the page open as a modal dialog.
   openDialogsAsJsdomCan();
-  reads = [];
-  vi.stubGlobal(
-    "fetch",
-    contractChecked("ops", (url: string) => {
-      const address = new URL(url, "https://ops.maneman.test");
-      if (address.pathname === "/api/activity") {
-        reads.push(address.search);
-        return Promise.resolve(Response.json({ entries: [], next_cursor: null }));
-      }
-      return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
-    }),
-  );
-  window.history.replaceState(null, "", "/activity?person=p-1");
+  [reads, finds, found] = [[], [], "clients"];
+  vi.stubGlobal("fetch", contractChecked("ops", answered));
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
@@ -71,130 +114,122 @@ afterEach(() => {
 
 describe("the Activity page", () => {
   it("reads the log once when it opens, and once more when a filter comes off", async () => {
-    await act(async () => {
-      root.render(createElement(ActivityScreen));
-      await Promise.resolve();
-    });
-    await settle();
+    await open(createElement(ActivityScreen), "/activity?person=p-1");
     await settle();
     expect(reads).toEqual(["?person=p-1"]);
-    expect(document.body.textContent).toContain(activity.empty);
+    expect(page.textContent).toContain(activity.empty);
 
-    const remove = document.body.querySelector<HTMLButtonElement>(
-      `button[aria-label="${activity.filters.remove(`${activity.filters.person} · p-1`)}"]`,
-    );
-    act(() => {
-      remove?.click();
-    });
-    await settle();
-    await settle();
+    await press(button(copy.remove(`${copy.person} · p-1`)));
     expect(reads).toEqual(["?person=p-1", ""]);
+    expect(window.location.search).toBe("");
   });
 
-  it("reads nothing while the boxes are filled, once when they are applied, and not again for the same", async () => {
-    await act(async () => {
-      root.render(createElement(ActivityScreen));
-      await Promise.resolve();
-    });
-    await settle();
-    const who = document.body.querySelector<HTMLSelectElement>(`form[aria-label="${activity.filters.label}"] select`);
-    const kind = who?.options[1]?.value ?? "";
-    choose(who, kind);
-    await settle();
-    expect(reads).toEqual(["?person=p-1"]);
+  it("applies each choice as it is made, one read each, into the address", async () => {
+    await open(createElement(ActivityScreen));
+    await set("select", copy.area, "discount_codes");
+    expect(asked()).toEqual(["area=discount_codes"]);
+    await set("select", copy.action, "deleted");
+    expect(asked()).toEqual(["area=discount_codes", "kind=deleted"]);
+    await set("input", tables.from, "2026-12-01");
+    await set("input", tables.to, "2026-12-13");
+    expect(asked()).toEqual(["area=discount_codes", "from=2026-12-01", "kind=deleted", "to=2026-12-13"]);
+    expect(reads).toHaveLength(5);
+    expect(window.location.search).toBe(reads.at(-1));
+    // A finger's choice may leave nothing focused: the keyboard is not sent to the first list for it.
+    expect(document.activeElement).toBe(document.body);
+    // A day cleared in the picker comes off on its own.
+    await set("input", tables.from, "");
+    expect(asked()).toEqual(["area=discount_codes", "kind=deleted", "to=2026-12-13"]);
+  });
 
-    show();
-    await settle();
-    expect(reads).toEqual(["?person=p-1", `?actor_kind=${kind}&person=p-1`]);
-    show();
-    await settle();
+  it("offers everyone, each kind of person, then each member of staff in the log by name", async () => {
+    await open(createElement(ActivityScreen));
+    const who = control("select", copy.who);
+    expect([...who.options].map((option) => option.textContent)).toEqual([
+      copy.everyone,
+      ...Object.values(copy.kinds),
+      "Asha",
+    ]);
+    await set("select", copy.who, LEFT);
+    expect(asked()).toEqual([`actor=${LEFT}`, "actor_kind=staff"]);
+    // From one person to a kind of person, the person goes.
+    await set("select", copy.who, "automatic");
+    expect(asked()).toEqual(["actor_kind=automatic"]);
+    await set("select", copy.who, "");
+    expect(asked()).toEqual([]);
+  });
+
+  it("reads an earlier build's link to what a job or a token did as System", async () => {
+    await open(createElement(ActivityScreen), "/activity?actor_kind=service");
+    expect(asked()).toEqual(["actor_kind=automatic"]);
+    expect(control("select", copy.who).value).toBe("automatic");
+  });
+
+  it("clears every filter at once, the pages opened kept shown, and sends the keyboard to the bar's first box", async () => {
+    await open(createElement(ActivityScreen), "/activity?person=p-1&area=money");
+    await press(control("input", copy.reads));
+    expect(asked()).toEqual(["area=money", "person=p-1", "reads=include"]);
+    await press(button(tables.clear));
+    expect(asked()).toEqual(["reads=include"]);
+    expect(document.activeElement).toBe(page.querySelector('[role="combobox"]'));
+    expect(button(tables.clear)).toBeUndefined();
+  });
+
+  it("narrows to a client picked by name, whose name never reaches the address", async () => {
+    await open(createElement(ActivityScreen));
+    await set("input", copy.findClient, "neha");
+    await settle(300);
+    expect(finds).toEqual(['{"text":"neha"}']);
+    await press([...page.querySelectorAll<HTMLElement>('[role="option"]')].at(0));
+    expect(asked()).toEqual([`person=${NEHA}`]);
+    expect(window.location.href).not.toContain("Neha");
+    expect(button(copy.remove("Neha Kapoor"))).toBeDefined();
+    // A search changes nothing, so the log is read for the client picked alone.
+    await settle(300);
     expect(reads).toHaveLength(2);
+    expect(control("input", copy.findClient).value).toBe("");
   });
 
-  // Clear left the form's draft empty while the address kept the client: the next Show sent the choice without it.
-  it("keeps the client a link narrowed to through Clear, into the next filter shown", async () => {
-    await act(async () => {
-      root.render(createElement(ActivityScreen));
-      await Promise.resolve();
-    });
-    await settle();
-    act(() => {
-      [...document.body.querySelectorAll("button")]
-        .find((each) => each.textContent.trim() === activity.filters.clear)
-        ?.click();
-    });
-    await settle();
-    const who = document.body.querySelector<HTMLSelectElement>(`form[aria-label="${activity.filters.label}"] select`);
-    const kind = who?.options[1]?.value ?? "";
-    choose(who, kind);
-    show();
-    await settle();
-    const asked = new URLSearchParams(reads.at(-1));
-    expect([asked.get("actor_kind"), asked.get("person")]).toEqual([kind, "p-1"]);
+  it("tells a search still out from one that found nobody, and from one that failed", async () => {
+    await open(createElement(ActivityScreen));
+    found = "hangs";
+    await set("input", copy.findClient, "neha");
+    await settle(300);
+    expect(page.textContent).toContain(copy.finding);
+    found = "none";
+    await set("input", copy.findClient, "nehal");
+    await settle(300);
+    expect(page.textContent).toContain(shell.palette.none);
+    found = "refused";
+    await set("input", copy.findClient, "nehali");
+    await settle(300);
+    expect(page.textContent).toContain(FAILED);
+  });
+});
+
+describe("a client's own activity, on their History tab", () => {
+  const CLIENTS_PAGE = "/clients/p-1/history";
+
+  it("narrows their record by who, area, action and days, and leaves the address alone", async () => {
+    await open(createElement(RecordActivity, { person: "p-1" }), CLIENTS_PAGE);
+    expect(reads).toEqual(["?person=p-1"]);
+    expect(page.textContent).toContain(activity.recordEmpty);
+    await set("select", copy.who, "technician");
+    await set("select", copy.area, "visits");
+    await set("select", copy.action, "refused");
+    await set("input", tables.from, "2026-12-01");
+    expect(asked()).toEqual(["actor_kind=technician", "area=visits", "from=2026-12-01", "kind=refused", "person=p-1"]);
+    expect(reads).toHaveLength(5);
+    expect(page.textContent).toContain(activity.empty);
+    expect(window.location.pathname + window.location.search).toBe(CLIENTS_PAGE);
   });
 
-  it("reads the pages opened too when its box in the bar is ticked, and keeps them through the filters' Clear", async () => {
-    await act(async () => {
-      root.render(createElement(ActivityScreen));
-      await Promise.resolve();
-    });
-    await settle();
-    const box = [...document.body.querySelectorAll("label")]
-      .find((each) => each.textContent.trim() === activity.filters.reads)
-      ?.querySelector("input");
-    act(() => {
-      box?.click();
-    });
-    await settle();
-    expect(reads).toEqual(["?person=p-1", "?person=p-1&reads=include"]);
-
-    act(() => {
-      [...document.body.querySelectorAll("button")]
-        .find((each) => each.textContent.trim() === activity.filters.clear)
-        ?.click();
-    });
-    await settle();
-    expect(reads.at(-1)).toBe("?person=p-1&reads=include");
-  });
-
-  // A day applied had its chip to take it off; with the chip gone, the picker's own clear must do it.
-  it("takes a day off on its own when the picker clears it", async () => {
-    await act(async () => {
-      root.render(createElement(ActivityScreen));
-      await Promise.resolve();
-    });
-    await settle();
-    const from = document.body.querySelector<HTMLInputElement>(`input[aria-label="${activity.filters.from}"]`);
-    dateTo(from, "2026-09-01");
-    show();
-    await settle();
-    expect(new URLSearchParams(reads.at(-1)).get("from")).toBe("2026-09-01");
-    dateTo(from, "");
-    show();
-    await settle();
-    expect(new URLSearchParams(reads.at(-1)).get("from")).toBeNull();
-  });
-
-  // The bar was built again whenever its address changed: a choice not yet shown was lost when the box was ticked.
-  it("keeps a choice not yet shown through the pages-opened box, into the next filter shown", async () => {
-    await act(async () => {
-      root.render(createElement(ActivityScreen));
-      await Promise.resolve();
-    });
-    await settle();
-    const who = document.body.querySelector<HTMLSelectElement>(`form[aria-label="${activity.filters.label}"] select`);
-    const kind = who?.options[1]?.value ?? "";
-    choose(who, kind);
-    const box = [...document.body.querySelectorAll("label")]
-      .find((each) => each.textContent.trim() === activity.filters.reads)
-      ?.querySelector("input");
-    act(() => {
-      box?.click();
-    });
-    await settle();
-    show();
-    await settle();
-    const asked = new URLSearchParams(reads.at(-1));
-    expect([asked.get("actor_kind"), asked.get("reads"), asked.get("person")]).toEqual([kind, "include", "p-1"]);
+  it("goes back to their whole record on Clear, and offers no client to search for", async () => {
+    await open(createElement(RecordActivity, { person: "p-1" }), CLIENTS_PAGE);
+    await set("select", copy.area, "money");
+    await press(button(tables.clear));
+    expect(asked()).toEqual(["person=p-1"]);
+    expect(page.textContent).toContain(activity.recordEmpty);
+    expect(page.querySelector('[role="combobox"]')).toBeNull();
   });
 });

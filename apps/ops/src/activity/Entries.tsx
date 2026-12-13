@@ -17,7 +17,8 @@ import type { ActivityEntry } from "../api.ts";
 import { activity } from "../content/activity.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clientPath, dispatchPath, technicianPath } from "../route.ts";
-import { actionWords, recordNamed, routeOf, sentenceOf, type Named } from "./sentence.ts";
+import { recordNamed, type Named } from "./record-names.ts";
+import { actionWords, routeOf, sentenceOf } from "./sentence.ts";
 import styles from "./activity-screen.module.css";
 
 const copy = activity;
@@ -82,9 +83,8 @@ function Entry({ entry, onOpen }: { entry: ActivityEntry; onOpen: () => void }) 
 }
 
 /** The record an entry touched, by its kind and its name, the name a link where the console has a page for it. */
-function Record({ subject }: { subject: NonNullable<ActivityEntry["subject"]> }) {
-  const kind = copy.kinds[subject.kind] ?? subject.kind;
-  const named = recordNamed(subject);
+function Record({ entry, kind }: { entry: ActivityEntry; kind: string }) {
+  const named = recordNamed(entry);
   if (named === null) return kind;
   return (
     <>
@@ -95,7 +95,7 @@ function Record({ subject }: { subject: NonNullable<ActivityEntry["subject"]> })
 
 /** What kind of person acted, and their ID unless it is the name shown already, as a member of staff's address is. */
 function whoTheyAre(actor: ActivityEntry["actor"], shown: string): string {
-  const kind = copy.filters.kinds[actor.kind];
+  const kind = copy.actors[actor.kind];
   return actor.id === shown ? kind : `${kind} · ${actor.id}`;
 }
 
@@ -137,7 +137,7 @@ function Details({ entry, onClose }: { entry: ActivityEntry; onClose: () => void
     ...(subject === null
       ? []
       : [
-          { term: columns.record, details: <Record subject={subject} /> },
+          { term: columns.record, details: <Record entry={entry} kind={copy.kinds[subject.kind] ?? subject.kind} /> },
           { term: columns.recordId, details: code(subject.id) },
         ]),
     ...(kept === null ? [] : [{ term: copy.kept, details: code(kept) }]),

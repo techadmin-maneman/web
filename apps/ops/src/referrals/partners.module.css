@@ -1,23 +1,7 @@
 /* Partners: each partner a row with its link, its terms and what came through it, its name opening its record. */
 
-.table {
-  min-width: var(--ops-table-min);
-}
-
 .name {
   font-weight: var(--weight-medium);
-}
-
-/* The partner's discount code, beneath what the friend gets. */
-.code {
-  display: block;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
-}
-
-.paused {
-  font-weight: var(--weight-regular);
-  color: var(--ui-text-muted);
 }
 
 .figure {

@@ -17,6 +17,8 @@ export const MEDIA = {
   belowWide: "(max-width: 1023px)",
   /** Short of a desktop: a page's own side menu runs across its top, so its tables have the width. */
   belowDesk: "(max-width: 1279px)",
+  /** Short of a full desk: the console's two uneven parts of a page stand one over the other. */
+  belowFullDesk: "(max-width: 1419px)",
 } as const;
 
 /**
@@ -36,8 +38,15 @@ export const CONTAINER = {
   statPairs: "(width < 27rem)",
   /** Under it a client's tabs stand closer together, to keep to one line beside the page's second column. */
   clientTabs: "(width < 44rem)",
+  /** From it four figures stand in one row, each with room for a long amount. */
+  fourStats: "(width >= 64rem)",
   /** Under each, one more of a wide table's columns gives way, its value beneath another's (@maneman/ui/Table). */
+  tableEarly: "(width < 69rem)",
+  /** A table as wide as a full desk gives it, every column drawn. */
+  beyondTableEarly: "(width >= 69rem)",
   tableFirst: "(width < 54rem)",
+  /** A table with every column but those that give way early. */
+  beyondTableFirst: "(width >= 54rem)",
   tableSecond: "(width < 50rem)",
   tableThird: "(width < 40rem)",
   /** Under it the site's header no longer holds the lockup, the free consultation and the menu side by side. */

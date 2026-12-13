@@ -217,7 +217,8 @@ describe("GET /api/no-shows", () => {
 
 // After a charge the page once still said "Nothing was charged today", and the case was gone.
 describe("GET /api/no-shows/decided", () => {
-  const decided = async () => (await (await request(ops, "/api/no-shows/decided")).json<{ cases: unknown[] }>()).cases;
+  const decided = async (query = "") =>
+    (await (await request(ops, `/api/no-shows/decided${query}`)).json<{ cases: unknown[] }>()).cases;
 
   it("lists the cases ruled on today, with the ruling and what a charge kept", async () => {
     expect(await decided()).toEqual([]);
@@ -249,5 +250,16 @@ describe("GET /api/no-shows/decided", () => {
     // Ruled at 11:59 pm last night in India.
     await env.DB.prepare("UPDATE no_show_cases SET decided_at = '2026-09-20T18:29:00.000Z'").run();
     expect(await decided()).toEqual([]);
+  });
+
+  it("lists the cases ruled on in the days asked, as India keeps them", async () => {
+    expect((await rule({ decision: "waived", reason: "They were stuck in the lift" })).status).toBe(200);
+    await env.DB.prepare("UPDATE no_show_cases SET decided_at = '2026-09-20T18:29:59.999Z'").run();
+
+    expect(await decided("?from=2026-09-20&to=2026-09-20")).toMatchObject([{ id: CASE }]);
+    expect(await decided("?to=2026-09-20")).toMatchObject([{ id: CASE }]);
+    expect(await decided("?to=2026-09-19")).toEqual([]);
+    expect(await decided("?from=2026-09-21")).toEqual([]);
+    expect((await request(ops, "/api/no-shows/decided?from=yesterday")).status).toBe(400);
   });
 });

@@ -1,5 +1,6 @@
 // Activity as the redesign draws it: each entry a sentence under its day, the client a link, the days beside the
-// title, the file of what is shown, and a row's time opening what the log kept.
+// title, the file of what is shown, a row's time opening what the log kept, and the lists that narrow it, here and on a
+// client's History tab.
 
 import { readFile } from "node:fs/promises";
 import type { Page, Route } from "@playwright/test";
@@ -11,6 +12,7 @@ import { clients, shell, states } from "../../apps/ops/src/content.ts";
 import { activity } from "../../apps/ops/src/content/activity.ts";
 import { CONSOLE_CALLS, DONE } from "../../apps/ops/src/content/activity-sentences.ts";
 import { staffName } from "../../apps/ops/src/lib/who.ts";
+import { tables } from "../../packages/ui/words.ts";
 
 const NOW = new Date("2026-11-24T06:30:00.000Z");
 
@@ -29,9 +31,9 @@ const ENTRIES = [
     at: "2026-11-24T04:00:00.000Z",
     surface: "ops",
     actor: { kind: "staff", id: "growth@maneman.in", name: null },
-    action: "spend.add",
-    subject: null,
-    detail: { spend: "s-1" },
+    action: "discount_code.delete",
+    subject: { kind: "discount_code", id: "dc-1", label: "TEST1" },
+    detail: { code: "TEST1" },
   },
   {
     id: 1,
@@ -52,9 +54,19 @@ const ENTRIES = [
 /** A console sentence as the page writes it: who, then what, the record's name in its place. */
 const said = (who: string, phrase: string | undefined, name = "") => `${who} ${(phrase ?? "").replace("{name}", name)}`;
 
+const READ = "GET /api/activity";
+const STAFF = { "GET /api/activity/staff": json({ staff: ["growth@maneman.in", "ops.lead@maneman.in"] }) };
+
+/** The entries an address's filters leave, as the API narrows them: the deleted code alone for Deleted. */
+const narrowed = (route: Route) => {
+  const asked = new URL(route.request().url()).searchParams;
+  const left = asked.get("kind") === "deleted" ? ENTRIES.slice(1, 2) : ENTRIES;
+  return json({ entries: asked.get("area") === "stock" ? [] : left, next_cursor: null })(route);
+};
+
 async function open(page: Page) {
   await page.clock.setFixedTime(NOW);
-  await answer(page, { "GET /api/activity": json({ entries: ENTRIES, next_cursor: null }) });
+  await answer(page, { ...STAFF, [READ]: narrowed });
   await page.goto("/activity");
   await expect(page.getByRole("heading", { level: 1, name: shell.sections.activity })).toBeVisible();
 }
@@ -70,7 +82,7 @@ test("writes each entry as a sentence under its day, the client a link, the days
   );
   await expect(note.getByRole("link", { name: "Neha Kapoor" })).toHaveAttribute("href", /\/clients\/p-neha/);
   await expect(today.getByRole("listitem").nth(1)).toContainText(
-    said(staffName("growth@maneman.in"), DONE["spend.add"]),
+    said(staffName("growth@maneman.in"), DONE["discount_code.delete"], "TEST1"),
   );
 
   const yesterday = page.getByRole("region", { name: activity.yesterday });
@@ -112,13 +124,21 @@ test("asks for the pages opened too only when its box is ticked", async ({ page 
 
 test("says so when the log cannot be read, and reads it on Try again", async ({ page }) => {
   await page.clock.setFixedTime(NOW);
-  await answer(page, { "GET /api/activity": fails(503, "unavailable") });
+  await answer(page, { ...STAFF, [READ]: fails(503, "unavailable") });
   await page.goto("/activity");
   await expect(page.getByRole("alert")).toContainText(states.failed);
 
-  await answer(page, { "GET /api/activity": json({ entries: ENTRIES, next_cursor: null }) });
+  await answer(page, { ...STAFF, [READ]: json({ entries: ENTRIES, next_cursor: null }) });
   await page.getByRole("button", { name: states.retry }).click();
   await expect(page.getByRole("region", { name: activity.today }).getByRole("listitem")).toHaveCount(2);
+
+  // The days beside the title go with the entries they were of.
+  const days = page.getByRole("main").getByText(activity.untilToday("23 Nov"), { exact: true });
+  await expect(days).toBeVisible();
+  await answer(page, { ...STAFF, [READ]: fails(503, "unavailable") });
+  await page.getByLabel(activity.filters.area).selectOption({ index: 1 });
+  await expect(page.getByRole("alert")).toContainText(states.failed);
+  await expect(days).toHaveCount(0);
 });
 
 /** The first page, then on Show older the page after it, or a refusal where `older` is a failure. */
@@ -129,7 +149,7 @@ const pages = (older: (route: Route) => Promise<void>) => (route: Route) =>
 
 test("adds older entries beneath, a day's joining the same day", async ({ page }) => {
   await page.clock.setFixedTime(NOW);
-  await answer(page, { "GET /api/activity": pages(json({ entries: ENTRIES.slice(1), next_cursor: null })) });
+  await answer(page, { ...STAFF, [READ]: pages(json({ entries: ENTRIES.slice(1), next_cursor: null })) });
   await page.goto("/activity");
   const today = page.getByRole("region", { name: activity.today });
   await expect(today.getByRole("listitem")).toHaveCount(1);
@@ -142,12 +162,117 @@ test("adds older entries beneath, a day's joining the same day", async ({ page }
 
 test("says so when older entries cannot be read, keeping those shown and the way to ask again", async ({ page }) => {
   await page.clock.setFixedTime(NOW);
-  await answer(page, { "GET /api/activity": pages(fails(503, "unavailable")) });
+  await answer(page, { ...STAFF, [READ]: pages(fails(503, "unavailable")) });
   await page.goto("/activity");
   await page.getByRole("button", { name: activity.older }).click();
   await expect(page.getByRole("alert")).toContainText(states.failed);
   await expect(page.getByRole("region", { name: activity.today }).getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("button", { name: activity.older })).toBeVisible();
+});
+
+test("applies each choice as it is made, into the address, with the bar and the list where they were", async ({
+  page,
+}) => {
+  await open(page);
+  const bar = page.getByRole("search", { name: activity.filters.label });
+  const first = page.getByRole("region", { name: activity.today });
+  const [barAt, listAt] = [await bar.boundingBox(), await first.boundingBox()];
+  const done = bar.getByLabel(activity.filters.action);
+  await done.selectOption({ label: activity.filters.done.deleted });
+  await expect(page).toHaveURL(/\/activity\?kind=deleted$/);
+  await expect(first.getByRole("listitem")).toHaveCount(1);
+  await expect(first).toContainText(said(staffName("growth@maneman.in"), DONE["discount_code.delete"], "TEST1"));
+  expect((await bar.boundingBox())?.y).toBe(barAt?.y);
+  // A desk's row has room for the way to clear it; a phone's may take a line for it.
+  if ((page.viewportSize()?.width ?? 0) > 1000) expect((await first.boundingBox())?.y).toBe(listAt?.y);
+
+  await bar.getByLabel(activity.filters.area).selectOption({ label: activity.filters.areas.stock });
+  await expect(page.getByText(activity.empty)).toBeVisible();
+  expect((await bar.boundingBox())?.y).toBe(barAt?.y);
+  expect(await axeViolations(page)).toEqual([]);
+
+  await page.reload();
+  await expect(page.getByText(activity.empty)).toBeVisible();
+  await expect(done.locator("option:checked")).toHaveText(activity.filters.done.deleted);
+  await bar.getByRole("button", { name: tables.clear }).click();
+  await expect(page).toHaveURL(/\/activity$/);
+  await expect(first.getByRole("listitem")).toHaveCount(2);
+});
+
+test("narrows to a member of staff by name, and to a client found by name", async ({ page }) => {
+  const found = { id: "0d1e2f30-0000-4000-8000-000000000001", name: "Neha Kapoor", mobile: "+919810000001" };
+  await open(page);
+  await answer(page, {
+    ...STAFF,
+    [READ]: narrowed,
+    "POST /api/clients/find": json({
+      clients: [{ ...found, stage: "active", next_visit: null, under_way: false }],
+      more: false,
+    }),
+  });
+  const bar = page.getByRole("search", { name: activity.filters.label });
+  await bar.getByLabel(activity.filters.who).selectOption({ label: staffName("ops.lead@maneman.in") });
+  await expect(page).toHaveURL(/actor=ops.lead%40maneman.in/);
+
+  await bar.getByRole("combobox", { name: activity.filters.findClient }).fill("neha");
+  await page.getByRole("option", { name: /Neha Kapoor/ }).click();
+  await expect(page).toHaveURL(new RegExp(`person=${found.id}`));
+  expect(page.url()).not.toContain("Neha");
+  const chip = bar.getByRole("button", { name: activity.filters.remove("Neha Kapoor") });
+  await expect(chip).toBeVisible();
+  // Its name stays with the entry in the browser's history, so a reload still says it.
+  await page.reload();
+  await expect(chip).toBeVisible();
+  await chip.click();
+  await expect(page).not.toHaveURL(/person=/);
+});
+
+// Beside the numbers, two who share a first name were cut to it on a phone: "Neha K…" and "Neha K…".
+test("gives each client found their whole name, whatever the box's width", async ({ page }) => {
+  const found = (id: string, name: string) => ({
+    ...{ id: `0d1e2f30-0000-4000-8000-00000000000${id}`, name, mobile: `+91981000000${id}` },
+    ...{ stage: "active" as const, next_visit: null, under_way: false },
+  });
+  const clients = [
+    found("1", "Neha Krishnamurthy"),
+    found("2", "Neha Krishnamoorthy"),
+    found("3", "Neha Venkatanarasimha Subramaniam"),
+  ];
+  await open(page);
+  await answer(page, { "POST /api/clients/find": json({ clients, more: false }) });
+  const finder = page
+    .getByRole("search", { name: activity.filters.label })
+    .getByRole("combobox", { name: activity.filters.findClient });
+  for (const width of [1440, 1280, 1024, 768, 600, 445, 430, 418, 390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    await finder.fill("neha");
+    const options = page.getByRole("listbox", { name: activity.filters.findClient }).getByRole("option");
+    await expect(options).toHaveCount(clients.length);
+    for (const { name } of clients) {
+      const words = options.getByText(name, { exact: true });
+      expect(
+        await words.evaluate((drawn) => drawn.scrollWidth - drawn.clientWidth),
+        `${name} at ${String(width)}`,
+      ).toBe(0);
+    }
+    await finder.fill("");
+  }
+});
+
+test("narrows a client's own record on their History tab", async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await openClient(page, `/clients/${CLIENT.id}/history`, { ...STAFF, [READ]: narrowed });
+  const card = page.getByRole("region", { name: clients.history.activity });
+  await expect(card.getByRole("listitem")).toHaveCount(ENTRIES.length);
+  const asked = page.waitForRequest((request) => request.url().includes("kind=deleted"));
+  await card.getByLabel(activity.filters.action).selectOption({ label: activity.filters.done.deleted });
+  expect((await asked).url()).toContain(`person=${CLIENT.id}`);
+  await expect(card.getByRole("listitem")).toHaveCount(1);
+  await card.getByLabel(activity.filters.area).selectOption({ label: activity.filters.areas.stock });
+  await expect(card.getByText(activity.empty)).toBeVisible();
+  await card.getByRole("button", { name: tables.clear }).click();
+  await expect(card.getByRole("listitem")).toHaveCount(ENTRIES.length);
+  expect(new URL(page.url()).search).toBe("");
 });
 
 // A client's History tab lists the same sentences in its Activity card, on a thread of dots, as the redesign draws it.
@@ -156,7 +281,8 @@ test("lists a client's record on a thread on their History tab, each line's time
 }) => {
   await page.clock.setFixedTime(NOW);
   await openClient(page, `/clients/${CLIENT.id}/history`, {
-    "GET /api/activity": json({ entries: ENTRIES, next_cursor: null }),
+    ...STAFF,
+    [READ]: narrowed,
   });
   const card = page.getByRole("region", { name: clients.history.activity });
   await expect(card.getByRole("listitem")).toHaveCount(ENTRIES.length);

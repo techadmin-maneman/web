@@ -6,16 +6,10 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { PageActions } from "../frame/PageHead.tsx";
-import { Badge } from "@maneman/ui/Badge";
-import { EmptyState } from "@maneman/ui/EmptyState";
 import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
-import { Note } from "@maneman/ui/Note";
-import { Table, TableScroll } from "@maneman/ui/Table";
-import { TextButton } from "@maneman/ui/TextLink";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useLoad } from "@maneman/ui/useLoad";
-import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useState, type ReactNode } from "react";
 import { type DiscountCode, type DiscountCodes as DiscountCodeList } from "../api.ts";
@@ -24,9 +18,8 @@ import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
-import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { CodeRecord } from "./CodeRecord.tsx";
+import { CodesTable, coversOf, dayOf, discountOf, endsOf, stateOf, usesOf } from "./CodesTable.tsx";
 import { DiscountCodeForm } from "./DiscountCodeForm.tsx";
 import { FindForm } from "./FindCode.tsx";
 import styles from "./discount-codes.module.css";
@@ -35,19 +28,8 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Segmented } from "@maneman/ui/Segmented";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { EveryUse } from "./EveryUse.tsx";
-import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = settings.discountCodes;
-const columns = copy.columns;
-
-const discountOf = (code: DiscountCode): string =>
-  code.kind === "amount"
-    ? rupees(code.value)
-    : copy.percentOff(code.value, code.cap === null ? null : rupees(code.cap));
-const coversOf = (code: DiscountCode): string => code.covers.map((kind) => copy.coverShort[kind]).join(", ");
-const dayOf = (instant: string | null): ReactNode => (instant === null ? <NoValue /> : shortDate(indiaDate(instant)));
-const usesOf = (code: DiscountCode): string =>
-  code.max_uses === null ? String(code.uses) : copy.usesOf(code.uses, code.max_uses);
 
 /** What every code has come to together, standing uses only. */
 function Figures({ totals }: { totals: DiscountCodeList["totals"] }) {
@@ -66,19 +48,6 @@ function Figures({ totals }: { totals: DiscountCodeList["totals"] }) {
     </StatTiles>
   );
 }
-
-const endsOf = (code: DiscountCode, today: string): string =>
-  code.expires_on === null
-    ? copy.noEnd
-    : (code.expires_on < today ? copy.ended : copy.ends)(shortDate(code.expires_on));
-
-/** Where a code stands: live, past its end, or switched off; its chip, and a pill in its row. */
-const stateOf = (code: DiscountCode, today: string): "live" | "ended" | "off" => {
-  if (code.switched_off !== null) return "off";
-  return code.expires_on !== null && code.expires_on < today ? "ended" : "live";
-};
-
-const STATE_TONES = { live: "done", ended: "neutral", off: "neutral" } as const;
 
 const VIEWS = ["live", "done", "all"] as const;
 type View = (typeof VIEWS)[number];
@@ -112,103 +81,6 @@ function ViewChoice(props: { view: View; counts: ViewCounts; onView: (view: View
         </ToggleButton>
       ))}
     </div>
-  );
-}
-
-/** A code by its name, the way its record opens. */
-function CodeHead({ code, onOpen }: { code: DiscountCode; onOpen: (id: string) => void }) {
-  return (
-    <th scope="row" className={styles.code}>
-      <TextButton
-        compact
-        aria-label={copy.open(code.code)}
-        onClick={() => {
-          onOpen(code.id);
-        }}
-      >
-        {code.code}
-      </TextButton>
-    </th>
-  );
-}
-
-/** A code: its terms, where it stands, and its figures. */
-function CodeRow({ code, today, onOpen }: { code: DiscountCode; today: string; onOpen: (id: string) => void }) {
-  return (
-    <tr>
-      <CodeHead code={code} onOpen={onOpen} />
-      <td className={styles.figure}>{discountOf(code)}</td>
-      <td>{coversOf(code)}</td>
-      <td>{endsOf(code, today)}</td>
-      <td>
-        <Badge tone={STATE_TONES[stateOf(code, today)]}>
-          {code.switched_off === null
-            ? copy.states[stateOf(code, today)]
-            : copy.offSince(shortDate(indiaDate(code.switched_off.at)))}
-        </Badge>
-      </td>
-      <td className={styles.figure}>{usesOf(code)}</td>
-      <td className={styles.figure}>{code.clients}</td>
-      <td className={styles.figure}>{rupees(code.given)}</td>
-      <td className={styles.figure}>{rupees(code.paid)}</td>
-      <td>{dayOf(code.last_used)}</td>
-    </tr>
-  );
-}
-
-/** The codes in a view: sorted by any column, narrowed by what they apply to; a view with none says so. */
-function CodesTable({
-  codes,
-  today,
-  tools,
-  onOpen,
-}: {
-  codes: readonly DiscountCode[];
-  today: string;
-  tools: ReactNode;
-  onOpen: (id: string) => void;
-}) {
-  const tableColumns: readonly Column<DiscountCode>[] = [
-    { label: columns.code, sort: (code) => code.code },
-    { label: columns.discount, figure: true, width: "amount" },
-    { label: columns.covers, choice: coversOf, width: "state" },
-    { label: columns.ends, sort: (code) => code.expires_on ?? "9999-12-31", width: "short" },
-    { label: columns.state, width: "state" },
-    { label: columns.uses, sort: (code) => code.uses, figure: true, width: "count" },
-    { label: columns.clients, sort: (code) => code.clients, figure: true, width: "count" },
-    { label: columns.given, sort: (code) => code.given, figure: true, width: "amount" },
-    { label: columns.paid, sort: (code) => code.paid, figure: true, width: "amount" },
-    { label: columns.lastUsed, sort: (code) => code.last_used ?? "", width: "short" },
-  ];
-  const view = useTableView(codes, tableColumns);
-  return (
-    <>
-      <div className={styles.tools}>
-        {tools}
-        <Narrowing view={view} label={copy.narrow} className={styles.narrow} />
-      </div>
-      {codes.length === 0 ? (
-        <EmptyState look="panel" line={copy.noneShown} />
-      ) : (
-        <>
-          <TableScroll labelledBy="discount-codes">
-            <Table className={styles.table}>
-              <thead>
-                <tr>
-                  <SortHeads view={view} />
-                </tr>
-              </thead>
-              <tbody>
-                {view.shown.map((code) => (
-                  <CodeRow key={code.id} code={code} today={today} onOpen={onOpen} />
-                ))}
-              </tbody>
-            </Table>
-          </TableScroll>
-          <TableEnd view={view} />
-        </>
-      )}
-    </>
   );
 }
 
@@ -250,7 +122,7 @@ function MakeCodes({ codes, onMade }: { codes: DiscountCodeList; onMade: () => v
 }
 
 /** The page's two views, under its figures: the codes, or every use of them (./EveryUse.tsx). */
-function CodesOrUses(props: { readonly today: string; readonly children: ReactNode }) {
+function CodesOrUses(props: { readonly children: ReactNode }) {
   const [shown, setShown] = useState<"codes" | "uses">("codes");
   const words = copy.shown;
   return (
@@ -266,7 +138,7 @@ function CodesOrUses(props: { readonly today: string; readonly children: ReactNo
           onChange={setShown}
         />
       </Toolbar>
-      {shown === "codes" ? props.children : <EveryUse today={props.today} />}
+      {shown === "codes" ? props.children : <EveryUse />}
     </>
   );
 }
@@ -275,15 +147,15 @@ export function DiscountCodes() {
   const [finding, setFinding] = useState<string | null>(null);
   const load = useCallback(() => discountCodesApi.discountCodes(finding), [finding]);
   const [loaded, retry] = useLoad(load);
-  /** The list as it was read again after a change, so what was typed above it stays. */
-  const [refreshed, setRefreshed] = useState<DiscountCodeList | null>(null);
+  /** The list as it was read again after a change, for the search it answers: another may be in force by then. */
+  const [again, setAgain] = useState<{ readonly finding: string | null; readonly list: DiscountCodeList } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const [view, setView] = useState<View>("live");
 
   const refresh = async () => {
     const answer = await discountCodesApi.discountCodes(finding);
-    if (answer.ok) setRefreshed(answer.body);
+    if (answer.ok) setAgain({ finding, list: answer.body });
   };
   const opening = (id: string) => {
     say(null);
@@ -292,16 +164,9 @@ export function DiscountCodes() {
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const codes = refreshed ?? loaded.value;
-  const findForm = (
-    <FindForm
-      finding={finding}
-      onFind={(code) => {
-        setRefreshed(null);
-        setFinding(code);
-      }}
-    />
-  );
+  const codes = again?.finding === finding ? again.list : loaded.value;
+  const none = codes.codes.length === 0;
+  const why = finding === null ? copy.none : copy.noneFound;
   const opened = codes.codes.find((code) => code.id === open);
 
   return (
@@ -310,27 +175,27 @@ export function DiscountCodes() {
         <MakeCodes codes={codes} onMade={() => void refresh()} />
       </PageActions>
       <Figures totals={codes.totals} />
-      <CodesOrUses today={codes.today}>
+      <CodesOrUses>
         <Panel titleId="discount-codes" title={copy.title}>
           {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-          {codes.codes.length === 0 ? (
-            <>
-              <div className={styles.tools}>{findForm}</div>
-              <Note>{finding === null ? copy.none : copy.noneFound}</Note>
-            </>
-          ) : (
-            <CodesTable
-              codes={codes.codes.filter((code) => inView(code, codes.today, view))}
-              today={codes.today}
-              tools={
-                <>
-                  <ViewChoice view={view} counts={viewCounts(codes)} onView={setView} />
-                  {findForm}
-                </>
-              }
-              onOpen={opening}
-            />
-          )}
+          <CodesTable
+            codes={codes.codes.filter((code) => inView(code, codes.today, view))}
+            none={none ? why : null}
+            today={codes.today}
+            whole={codes.codes.length < codes.listed_most}
+            views={none ? null : <ViewChoice view={view} counts={viewCounts(codes)} onView={setView} />}
+            finding={
+              <FindForm
+                finding={finding}
+                onFind={(code) => {
+                  setAgain(null);
+                  setFinding(code);
+                }}
+              />
+            }
+            onOpen={opening}
+            onChanged={refresh}
+          />
           {opened !== undefined && (
             <OpenCode
               code={opened}

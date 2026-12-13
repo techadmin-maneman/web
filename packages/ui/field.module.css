@@ -437,6 +437,15 @@
     font-size: inherit;
   }
 
+  /* Towards the word between them, part of the room is the word's, so the ring on a day stands clear of it. */
+  .days .day:first-child {
+    padding-right: var(--sp-8);
+  }
+
+  .days .day:last-child {
+    padding-left: var(--sp-8);
+  }
+
   /* A day not yet chosen reads as its name, quietly, not as a day picked. */
   .days .dayEmpty {
     color: var(--ui-text-muted);
@@ -444,6 +453,7 @@
 
   .daysDash {
     align-self: center;
+    margin-inline: var(--sp-4);
     color: var(--ui-text-muted);
   }
 

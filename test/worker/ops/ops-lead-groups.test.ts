@@ -177,6 +177,16 @@ describe("POST /api/lead-groups/{id}/sends", () => {
     ]);
   });
 
+  // Opening the message's panel asks who it would reach, which Activity listed as a message sent.
+  it("is written as asking until it is confirmed", async () => {
+    await sendTo(ops, "times", { ...SENT, confirm: false });
+    const { entries } = await (await request(ops, "/api/activity?limit=50")).json<{ entries: object[] }>();
+    expect(entries).toEqual([]);
+    expect(await env.DB.prepare("SELECT json_extract(detail, '$.asks') AS asks FROM audit_log").all()).toMatchObject({
+      results: expect.arrayContaining([{ asks: 1 }]) as object[],
+    });
+  });
+
   it("holds back who had it as a PostHog cohort's member", async () => {
     const rohit = await sawTimes("Rohit Malhotra", "Gurgaon");
     await takesNews(rohit);

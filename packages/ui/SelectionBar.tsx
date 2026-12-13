@@ -7,22 +7,26 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import type { ReactNode } from "react";
+import { classes } from "./classes.ts";
 import { TextButton } from "./TextLink.tsx";
 import { tables } from "./words.ts";
 import styles from "./selection-bar.module.css";
 
 export function SelectionBar({
   count,
+  inPanel = false,
   onClear,
   children,
 }: {
   readonly count: number;
+  /** Between a panel's tools and its table, rather than over the panel. */
+  readonly inPanel?: boolean;
   readonly onClear: () => void;
   /** What can be done to every row chosen. */
   readonly children: ReactNode;
 }) {
   return (
-    <div className={styles.bar} role="group" aria-label={tables.chosen(count)}>
+    <div className={classes(styles.bar, inPanel && styles.inPanel)} role="group" aria-label={tables.chosen(count)}>
       <span className={styles.count} aria-live="polite">
         {tables.chosen(count)}
       </span>

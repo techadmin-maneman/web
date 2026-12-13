@@ -41,6 +41,8 @@ export const purchasing = {
   orders: "Orders",
   // Open orders first, each group newest first, with the day it was drafted: the numbers are random to suppliers.
   columns: ["Order", "Supplier", "Drafted", "Status", "Total", "Expected"] as const,
+  /** The total's name where some of the orders it is under are cancelled. */
+  totalOn: "Total, less cancelled",
   find: "Find an order or supplier",
   none: "No orders yet.",
   /** "PO-0007" */
@@ -236,15 +238,15 @@ export const purchasing = {
   },
   claims: {
     title: "Claims",
-    columns: ["Claim", "Supplier", "Item", "Reason", "Status", "Value"] as const,
+    columns: ["Claim", "Supplier", "Item", "Reason", "Status", "Drafted", "Value"] as const,
+    /** The total's name where some of the claims it is under were rejected or withdrawn. */
+    totalOn: "Total, less rejected and withdrawn",
     find: "Find a claim or item",
     none: "No claims.",
     /** "CL-0007" */
     number: (number: number) => keptWhole(`CL-${String(number).padStart(4, "0")}`),
     open: (number: string) => keptWhole(`Open ${number}`),
     reasons: { damaged: "Damaged", qc_failed: "Failed check", warranty: "Under warranty" },
-    /** "Failed check: Colour against the ring, Density" */
-    failedOn: (points: string) => keptWhole(`Failed check: ${points}`),
     states: {
       drafted: "Drafted",
       sent: "Sent",
@@ -253,9 +255,9 @@ export const purchasing = {
       withdrawn: "Withdrawn",
     },
     outcomes: { credit: "Credited", replacement: "Replaced" },
-    /** "Solvent × 2", or "Mane Man Essential 8x10 · MM-ESS-0000001-B" */
+    /** "Solvent × 2", or a piece's own "Mane Man Essential 8x10", its code beneath. */
     item: (name: string, quantity: number, piece: string | null) =>
-      keptWhole(piece === null ? `${name} × ${String(quantity)}` : `${name} · ${piece}`),
+      keptWhole(piece === null ? `${name} × ${String(quantity)}` : name),
     from: (order: string) => keptWhole(`From ${order}`),
     note: "Note (optional)",
     send: "Mark sent",

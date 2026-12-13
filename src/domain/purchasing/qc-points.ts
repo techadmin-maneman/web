@@ -92,15 +92,13 @@ export async function deleteQcPoint(
   audit: Audit,
   now: Date,
 ): Promise<"deleted" | "in_use" | "not_found"> {
-  const there = async () => (await db.prepare("SELECT 1 FROM qc_points WHERE id = ?1").bind(id).first()) !== null;
-  if (!(await there())) return "not_found";
+  const named = () => db.prepare("SELECT name FROM qc_points WHERE id = ?1").bind(id).first<string>("name");
+  const name = await named();
+  if (name === null) return "not_found";
+  const entry = { ...audit, action: "qc_point.delete", subject: { kind: "qc_point", id }, detail: { name } } as const;
   await db.batch([
     db.prepare(`DELETE FROM qc_points WHERE id = ?1 AND ${unclaimed("?1")}`).bind(id),
-    auditStatementIfDeleted(db, { ...audit, action: "qc_point.delete", subject: { kind: "qc_point", id } }, now, {
-      table: "qc_points",
-      column: "id",
-      value: id,
-    }),
+    auditStatementIfDeleted(db, entry, now, { table: "qc_points", column: "id", value: id }),
   ]);
-  return (await there()) ? "in_use" : "deleted";
+  return (await named()) === null ? "deleted" : "in_use";
 }

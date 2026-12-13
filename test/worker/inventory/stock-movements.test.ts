@@ -1,13 +1,16 @@
-// Movements from a file (src/routes/ops/stock.movements.ts, docs/decisions/0349-stock-movements-from-a-file.md). NOW
-// is Monday 21 September 2026, 12 noon in India.
+// Movements (src/routes/ops/stock.movements.ts): those from a file (docs/decisions/0349-stock-movements-from-a-file.md)
+// and those of a period (docs/decisions/0392-rows-deleted-together-totals-and-periods.md). NOW is Monday 21 September
+// 2026, 12 noon in India.
 //
-// What these hold: the rows are written in order, each as its own route writes it and with its audit entry; one
+// What these hold. From a file: the rows are written in order, each as its own route writes it and with its audit entry; one
 // refused or failing as it is written stops the rest and keeps those before it, which are told of if they leave a
 // place low; a hair system, a transfer to the place it leaves, or a place outside the caller's cities writes nothing;
-// and a request takes at most fifty rows.
+// and a request takes at most fifty rows. Of a period: India's days, both ends counted; only the places within reach;
+// and a read cut short says so.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { MOVEMENTS_SHOWN } from "../../../src/domain/inventory/stock-movements.ts";
 import { markDatabase, request } from "../helpers.ts";
 import { aPackage } from "../fixtures/index.ts";
 import { IMRAN, SAMEER, working, type Working } from "../job-fixtures.ts";
@@ -51,7 +54,7 @@ describe("movements from a file", () => {
       { kind: "write_off", consumable_code: "tape_strips", place_id: IMRAN, quantity: 2, note: "Torn in the bag" },
     ]);
 
-    expect(answer.status).toBe(200);
+    expect(answer.status).toBe(201);
     const body = await answer.json<Recorded>();
     expect(body).toMatchObject({ recorded: 4, refused: null });
     // The answer is the stock as it now stands, as every write's is.
@@ -68,7 +71,7 @@ describe("movements from a file", () => {
       { kind: "delivery", consumable_code: "tape_strips", quantity: 5 },
     ]);
 
-    expect(answer.status).toBe(200);
+    expect(answer.status).toBe(201);
     expect(await answer.json<Recorded>()).toMatchObject({
       recorded: 1,
       refused: { index: 1, fields: ["quantity.held"] },
@@ -102,7 +105,7 @@ describe("movements from a file", () => {
     const row = { kind: "count", consumable_code: "tape_strips", counted: 4 };
 
     const theirs = await post(head, "/api/stock/movements", { movements: [{ ...row, place_id: IMRAN }] });
-    expect(theirs.status).toBe(200);
+    expect(theirs.status).toBe(201);
     // The stock answer names where they may record, so the console's file keeps to it.
     expect((await theirs.json<Stock>()).recordable_places).toEqual([IMRAN]);
     // A count to another figure, so a row of Imran's written beside Sameer's would show.
@@ -144,7 +147,7 @@ describe("movements from a file", () => {
         { kind: "delivery", consumable_code: "tape_strips", quantity: 5, note: "boom" },
         { kind: "delivery", consumable_code: "tape_strips", quantity: 1 },
       ]);
-      expect(answer.status).toBe(200);
+      expect(answer.status).toBe(201);
       expect(await answer.json<Recorded>()).toMatchObject({ recorded: 1, refused: { index: 1, fields: [] } });
       expect(await held("central")).toBe(10);
     } finally {
@@ -190,7 +193,84 @@ describe("movements from a file", () => {
   it("takes at most fifty rows a request", async () => {
     const row = { kind: "delivery", consumable_code: "tape_strips", quantity: 1 };
     expect((await send(Array.from({ length: 51 }, () => row))).status).toBe(400);
-    expect((await send(Array.from({ length: 50 }, () => row))).status).toBe(200);
+    expect((await send(Array.from({ length: 50 }, () => row))).status).toBe(201);
     expect(await held("central")).toBe(50);
+  });
+});
+
+describe("the movements of a period", () => {
+  interface Period extends Pick<Stock, "movements" | "other_places"> {
+    more: boolean;
+  }
+
+  const read = async (query = "", ops = job.ops) => (await request(ops, `/api/stock/movements${query}`)).json<Period>();
+
+  /** A delivery to the warehouse or a count in a technician's kit, written at that instant: `quantity` names it. */
+  const moved = (quantity: number, at: string, technicianId: string | null = null) =>
+    env.DB.prepare(
+      `INSERT INTO stock_movements (id, consumable_code, location, technician_id, quantity, reason, actor_kind, actor,
+         created_at)
+       VALUES (?1, 'tape_strips', ?2, ?3, ?4, 'counted', 'staff', 'ops@localhost', ?5)`,
+    )
+      .bind(crypto.randomUUID(), technicianId === null ? "central" : "kit", technicianId, quantity, at)
+      .run();
+
+  const quantities = ({ movements }: Period) => movements.map((movement) => movement.quantity);
+
+  it("counts India's days, the first and the last included, newest first", async () => {
+    // Midnight in India is 18:30 the evening before in UTC.
+    await moved(1, "2026-08-31T18:29:59.999Z");
+    await moved(2, "2026-08-31T18:30:00.000Z");
+    await moved(3, "2026-09-02T18:29:59.999Z");
+    await moved(4, "2026-09-02T18:30:00.000Z");
+
+    expect(quantities(await read("?from=2026-09-01&to=2026-09-02"))).toEqual([3, 2]);
+    expect(quantities(await read("?from=2026-09-01"))).toEqual([4, 3, 2]);
+    expect(quantities(await read("?to=2026-09-02"))).toEqual([3, 2, 1]);
+    expect(await read("?from=2026-10-01")).toEqual({ movements: [], more: false, other_places: [] });
+  });
+
+  it("refuses a day that is not one", async () => {
+    const answer = await request(job.ops, "/api/stock/movements?from=2026-02-30");
+    expect(answer.status).toBe(400);
+  });
+
+  it("keeps to the places within reach, and names the ones its rows do", async () => {
+    await env.DB.prepare("UPDATE technicians SET city = CASE id WHEN ?1 THEN 'Gurgaon' ELSE 'Delhi' END")
+      .bind(IMRAN)
+      .run();
+    await moved(1, "2026-09-01T06:00:00.000Z");
+    await moved(2, "2026-09-01T07:00:00.000Z", IMRAN);
+    await moved(3, "2026-09-01T08:00:00.000Z", SAMEER);
+    await listStaff("head@maneman.in", ["supply_chain:view:city:Gurgaon"]);
+    await listStaff("care@maneman.in", ["customer_care:view:national"]);
+    await enforce();
+
+    const theirs = await read("?from=2026-09-01", opsAs(person("head@maneman.in")));
+    expect(quantities(theirs)).toEqual([2]);
+    expect(theirs.other_places.map((place) => place.id)).toEqual([IMRAN]);
+    expect((await request(opsAs(person("care@maneman.in")), "/api/stock/movements")).status).toBe(403);
+  });
+
+  it("says when older ones matched than it lists", async () => {
+    const many = (count: number) =>
+      env.DB.prepare(
+        `WITH RECURSIVE each(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM each WHERE n < ?1)
+         INSERT INTO stock_movements (id, consumable_code, location, quantity, reason, actor_kind, actor, created_at)
+         SELECT 'many-' || ?1 || '-' || n, 'tape_strips', 'central', 1, 'received', 'staff', 'ops@localhost',
+           '2026-09-01T06:00:00.000Z' FROM each`,
+      )
+        .bind(count)
+        .run();
+
+    await many(MOVEMENTS_SHOWN);
+    const whole = await read("?from=2026-09-01&to=2026-09-01");
+    expect(whole.movements).toHaveLength(MOVEMENTS_SHOWN);
+    expect(whole.more).toBe(false);
+
+    await many(1);
+    const cut = await read("?from=2026-09-01&to=2026-09-01");
+    expect(cut.movements).toHaveLength(MOVEMENTS_SHOWN);
+    expect(cut.more).toBe(true);
   });
 });

@@ -6,6 +6,9 @@ import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type OpsReply } from "./fixtures.ts";
 import { quality as copy } from "../../apps/ops/src/content/quality.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
+import { tables } from "../../packages/ui/words.ts";
+import { expectDaysNarrow } from "./period.ts";
+import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
 
 const BOOK = {
   recalls: [],
@@ -114,4 +117,69 @@ test("recalls a lot with why, and shows where it is and who wears it", async ({ 
   await expect(page.getByRole("region", { name: copy.failures })).toContainText(copy.rate(12.5));
   await expect(page.getByRole("region", { name: copy.risk })).toContainText(copy.moveTo("Imran Qureshi"));
   expect(await axeViolations(page)).toEqual([]);
+});
+
+// "100%" stood at a line's end on a small phone, "density" alone beneath it.
+test("keeps each value of a hair patch's name whole in the failure rates", async ({ page }) => {
+  const patch = { ...GROUP, name: "Classic · 7 × 9 in · #1B · 0% grey · 100% density" };
+  await answer(page, {
+    "GET /api/recalls": json(BOOK),
+    "GET /api/quality/failures": json({ ...RATES, by_code: [patch] }),
+    "GET /api/stock/expiry-risk": json(RISK),
+  });
+  await page.goto("/quality");
+  const failures = page.getByRole("region", { name: copy.failures });
+  await expect(failures.getByRole("rowheader")).toContainText("Classic");
+  expect(await failures.getByRole("rowheader").textContent()).toContain("100%\u00a0density");
+});
+
+test("keeps the expiring lots to the page, every row as tall, each lot beneath its item on a small laptop", async ({
+  page,
+}) => {
+  const [soon] = RISK.lots;
+  if (soon === undefined) throw new Error("there is no lot to copy");
+  const tape = { ...soon, name: "Tape strips", lot_code: "TPS-0926", suggestion: "write_off" as const, move_to: null };
+  await answer(page, {
+    "GET /api/recalls": json(BOOK),
+    "GET /api/quality/failures": json(RATES),
+    "GET /api/stock/expiry-risk": json({ ...RISK, lots: [soon, tape] }),
+  });
+  await page.goto("/quality");
+  const table = page.getByRole("region", { name: copy.risk }).getByRole("table");
+  await expectRowsAlike(page, table, { to: 1024 });
+  await expectTableFits(page, table, { to: 1024 });
+  await expect(table.getByText("SOON").filter({ visible: true })).toHaveCount(1);
+});
+
+test("adds up what the expiring lots are worth, those that match alone", async ({ page }) => {
+  const [soon] = RISK.lots;
+  if (soon === undefined) throw new Error("there is no lot to copy");
+  const tape = { ...soon, name: "Tape strips", lot_code: "TPS-0926", quantity: 9, value: 90_000 };
+  await answer(page, {
+    "GET /api/recalls": json(BOOK),
+    "GET /api/quality/failures": json(RATES),
+    "GET /api/stock/expiry-risk": json({ total_value: 400_000, lots: [soon, tape] }),
+  });
+  await page.goto("/quality");
+  const risk = page.getByRole("region", { name: copy.risk });
+  await expectTotals(page, risk.getByRole("table"), [tables.total, "Rs. 4,000"]);
+  await risk.getByRole("searchbox").fill("tape");
+  await expectTotals(page, risk.getByRole("table"), [tables.total, "Rs. 900"]);
+});
+
+test("narrows the recalls to the days they were started on", async ({ page }) => {
+  const { held: _held, worn: _worn, ...recall } = DETAIL;
+  const march = { ...recall, id: "rc-2", number: 2, raised_at: "2026-03-04T06:30:00.000Z" };
+  await answer(page, {
+    "GET /api/recalls": json({ ...BOOK, recalls: [recall, march] }),
+    "GET /api/quality/failures": json(RATES),
+    "GET /api/stock/expiry-risk": json(RISK),
+  });
+  await page.goto("/quality");
+  const row = (number: number) => page.getByRole("row").filter({ hasText: copy.number(number) });
+  await expectDaysNarrow(
+    page.getByRole("search", { name: copy.find }),
+    { from: "2026-09-01", to: "2026-09-30" },
+    { kept: row(1), gone: row(2) },
+  );
 });

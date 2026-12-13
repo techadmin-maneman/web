@@ -17,10 +17,6 @@
   margin: 0;
 }
 
-.table {
-  min-width: var(--ops-table-min);
-}
-
 .who {
   font-weight: var(--weight-medium);
 }
@@ -251,6 +247,12 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
+/* Its words beside the box that chooses it, running on within their own room rather than beneath the box. */
+.quick > li > :first-child + .replyWords {
+  flex: 1 1 calc(var(--sp-64) * 4);
+  min-width: 0;
+}
+
 /* A quick reply's Change and Archive, side by side, each at its own height. */
 .replyActions {
   display: flex;
@@ -266,4 +268,9 @@
 .replyActions:has(> div) {
   flex-basis: 100%;
   justify-content: flex-start;
+}
+
+/* A remedy’s note beneath its client’s name: it runs on within the column, which the name keeps to one line. */
+.freeWords {
+  white-space: normal;
 }

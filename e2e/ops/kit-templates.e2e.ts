@@ -27,7 +27,7 @@ test("lists each template with what it holds, what that costs and whose kit came
   await open(page);
   // Two tools, three SKUs: the clipper and the dryer, two bottles of glue and a box of gloves.
   const starter = row(page, "Starter kit");
-  await expect(starter.getByRole("cell").nth(0)).toHaveText("2");
+  await expect(starter.getByRole("cell", { name: "2", exact: true })).toBeVisible();
   await expect(starter).toContainText(copy.skus(3));
   await expect(starter).toContainText("Rs. 11,100");
   await expect(starter).toContainText("Imran Qureshi");

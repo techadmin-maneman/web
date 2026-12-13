@@ -18,6 +18,7 @@ export {
   tables,
   deleting,
   review,
+  named,
 } from "@maneman/ui/words";
 
 /** The public site's booking page, which a launch alert sends people to, as apps/app/src/content.ts has it. */

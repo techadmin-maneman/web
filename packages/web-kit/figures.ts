@@ -4,6 +4,10 @@
 /** 1234.5 → "1,234.5", 100000 → "1,00,000": a count or a measure, to one decimal at most. */
 export const quantity = (value: number): string => value.toLocaleString("en-IN", { maximumFractionDigits: 1 });
 
+/** What a figure of each row comes to over all of them. */
+export const sumOf = <Row>(rows: readonly Row[], figure: (row: Row) => number): number =>
+  rows.reduce((sum, row) => sum + figure(row), 0);
+
 /** Units of measure, which never take a plural: "5 ml", not "5 mls". */
 const MEASURES = new Set(["ml", "l", "g", "kg", "mg", "cm", "mm", "m", "in"]);
 

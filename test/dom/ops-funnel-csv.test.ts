@@ -26,6 +26,7 @@ const GOOGLE = {
   consults_done: 3,
   first_fits: 2,
   first_fit_revenue: 6_000_000,
+  revenue: 6_900_000,
   steps: STEPS,
 };
 
@@ -65,6 +66,8 @@ describe("the funnel's CSV", () => {
       "No-shows": "1",
       "No-show rate": "25%",
       "Lost because": "The price 2",
+      "Fit revenue (Rs.)": "60000",
+      "Total revenue (Rs.)": "69000",
     });
     expect(rows[2]?.[0]).toBe(funnel.channels.total);
   });

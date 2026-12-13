@@ -10,6 +10,7 @@ import { areas } from "../../apps/ops/src/content/areas.ts";
 import { DISMISS, review } from "../../packages/ui/words.ts";
 import { cities as copy } from "../../apps/ops/src/content/cities.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
+import { expectTableFits } from "./table-fits.ts";
 
 const GURGAON = {
   name: "Gurgaon",
@@ -106,6 +107,18 @@ test("counts each city's technicians, and warns of one served with none", async 
   await expect(cityRow(page, "Gurgaon")).toContainText("1,240");
   await expect(cityRow(page, "Gurgaon")).not.toContainText(copy.list.noTechnician);
   await expect(cityRow(page, "Delhi")).toContainText(copy.list.noTechnician);
+});
+
+test("adds up the cities' technicians and clients beneath their list, on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cities = [
+    { ...GURGAON, technicians: 2, active_clients: 1240, deletable: false },
+    { ...MUMBAI, technicians: 3, active_clients: 10, deletable: false },
+  ];
+  await open(page, { "GET /api/cities": json({ ...BOOK, cities }) });
+  const total = page.getByRole("region", { name: copy.list.panel }).locator("tfoot");
+  await expect(total).toContainText("1,250");
+  await expect(total).toContainText("5");
 });
 
 test("adds a city, sending it as typed", async ({ page }) => {
@@ -377,4 +390,14 @@ test("refuses a GSTIN another state has, in the form’s own words", async ({ pa
   await form.getByLabel(copy.registrations.gstin).fill("29AAACM1234A1Z3");
   await form.getByRole("button", { name: copy.form.add, exact: true }).click();
   await expect(form.getByRole("alert")).toContainText(copy.registrations.errors.taken);
+});
+
+test("keeps the cities to the page on a narrow screen, the state beneath the city's name", async ({ page }) => {
+  await open(page);
+  await expectTableFits(page, page.getByRole("region", { name: copy.list.panel }).getByRole("table"), { to: 700 });
+  await expect(
+    cityRow(page, "Gurgaon")
+      .getByText(/Haryana/)
+      .filter({ visible: true }),
+  ).toHaveCount(1);
 });

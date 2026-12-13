@@ -24,7 +24,7 @@ import { useAccess } from "../lib/access.ts";
 import { daysUntil } from "../lib/due.ts";
 import { clientPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import styles from "./referrals.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -32,6 +32,7 @@ import { describedBy, Missing } from "@maneman/ui/Missing";
 import { WAITING_FOR } from "../content/common.ts";
 import { referralsApi } from "./referrals-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { quantity, sumOf } from "@maneman/web-kit/figures";
 
 type Choice = "approve" | "reject";
 
@@ -290,6 +291,8 @@ function ReferrersTable({ version }: { version: number }) {
   const figure = (label: string, of: (row: Referrer) => number): Column<Referrer> => ({
     label,
     sort: of,
+    total: (rows) => quantity(sumOf(rows, of)),
+    figure: true,
     className: styles.figure,
     width: "count",
   });
@@ -334,14 +337,16 @@ function ReferrersTable({ version }: { version: number }) {
                       {referrer.name}
                     </OpsLink>
                   </th>
-                  <td className={FIGURE}>{referrer.opens}</td>
-                  <td className={FIGURE}>{referrer.consultations}</td>
-                  <td className={FIGURE}>{referrer.fits}</td>
-                  <td className={FIGURE}>{referrer.granted}</td>
-                  <td className={FIGURE}>{referrer.redeemed}</td>
+                  <td className={FIGURE}>{quantity(referrer.opens)}</td>
+                  <td className={FIGURE}>{quantity(referrer.consultations)}</td>
+                  <td className={FIGURE}>{quantity(referrer.fits)}</td>
+                  <td className={FIGURE}>{quantity(referrer.granted)}</td>
+                  <td className={FIGURE}>{quantity(referrer.redeemed)}</td>
                 </tr>
               ))}
             </tbody>
+            {/* Once the last page is read: a total of the pages so far would leave the rest out. */}
+            {pages.next === null && <TableTotal view={view} />}
           </Table>
           <TableEnd view={view} />
         </>

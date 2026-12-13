@@ -2,7 +2,7 @@
 
 import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
-import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { placePhrasing } from "./settings-shell.ts";
 import { dispatch } from "./dispatch.ts";
 import { tasks } from "./tasks.ts";
@@ -34,6 +34,9 @@ const perSkuPrice = (sku: string, gst: boolean) => (gst ? `Price per ${sku} befo
 /** Bytes as Cloudflare counts them, a thousand to the next: under a gigabyte in whole megabytes, else to one place. */
 const size = (bytes: number): string =>
   keptWhole(bytes < 1e9 ? `${String(Math.round(bytes / 1e6))} MB` : `${String(Math.round(bytes / 1e8) / 10)} GB`);
+
+/** What a code switched off leaves: "12 bookings keep", "1 booking keeps". */
+const bookingsKeep = (uses: number) => `${quantity(uses)} ${uses === 1 ? "booking keeps" : "bookings keep"}`;
 
 /** A window's parts after its first, in words. */
 const PARTS: Readonly<Record<number, string>> = { 2: "second", 3: "third", 4: "fourth" };
@@ -70,8 +73,6 @@ export const settings = {
       find: "Client or code",
       code: "Code",
       allCodes: "All codes",
-      month: "Month",
-      allMonths: "All months",
       columns: { date: "Date", code: "Code", client: "Client", visit: "Visit", discount: "Discount", by: "Applied by" },
       byClient: "Client app",
       byTechnician: "Technician",
@@ -115,7 +116,7 @@ export const settings = {
     /** One line of the summary: what each code takes off. */
     off: (what: string) => keptWhole(`${what} off before GST`),
     percentOff: (percent: number, cap: string | null) =>
-      keptWhole(cap === null ? `${String(percent)}%` : `${String(percent)}% (max ${cap})`),
+      keptWhole(cap === null ? `${String(percent)}%` : `${String(percent)}% (max\u00a0${cap})`),
     covering: (kinds: string) => keptWhole(`On ${kinds}`),
     until: (day: string | null) => keptWhole(day === null ? "No end date" : `Ends ${day}`),
     usesLine: (uses: number | null, once: boolean) =>
@@ -153,7 +154,9 @@ export const settings = {
     views: { label: "Show", live: "Live", done: "Ended or off", all: "All" },
     /** A chip whose view holds no code, as Packages says it. */
     noneShown: "None here.",
-    offSince: (day: string) => keptWhole(`Off since ${day}`),
+    /** After "Off" on one line; or on the line beneath it. */
+    since: (day: string) => keptWhole(` since ${day}`),
+    sinceDay: (day: string) => keptWhole(`Since ${day}`),
     coverShort: {
       first_fit: "First fit",
       service: "Service visit",
@@ -178,17 +181,32 @@ export const settings = {
     noneFound: "No matching codes.",
     /** How far a code with a limit is used: "3 of 10". */
     usesOf: (uses: number, most: number) => keptWhole(`${String(uses)} of ${String(most)}`),
+    /** Beneath the uses, where the last one's day has no column: "last 14 Sep". */
+    last: (day: string) => keptWhole(`last ${day}`),
     /** A row's name, read as what pressing it does. */
     open: (code: string) => keptWhole(`Open ${code}`),
     switching: {
       open: "Switch off",
       label: (code: string) => keptWhole(`Switch off ${code}`),
       warning: (code: string, uses: number) =>
-        keptWhole(
-          `Switch off ${code}? It can’t be used again. ${String(uses)} ${uses === 1 ? "booking keeps" : "bookings keep"} it.`,
-        ),
+        keptWhole(`Switch off ${code}? It can’t be used again.${uses === 0 ? "" : ` ${bookingsKeep(uses)} it.`}`),
       confirm: "Switch off",
       sending: "Switching off…",
+    },
+    /** Several codes chosen in the list, switched off together. */
+    switchingSeveral: {
+      open: "Switch off",
+      sending: "Switching off…",
+      ask: (codes: readonly string[], uses: number) => {
+        const it = codes.length === 1 ? "it" : "them";
+        return keptWhole(
+          `Switch off ${named(codes)}? ${codes.length === 1 ? "It" : "They"} can’t be used again.${
+            uses === 0 ? "" : ` ${bookingsKeep(uses)} ${it}.`
+          }`,
+        );
+      },
+      done: (count: number) => keptWhole(`${String(count)} switched off.`),
+      notDone: (count: number) => keptWhole(`${String(count)} not switched off.`),
     },
     errors: {
       not_permitted: NOT_PERMITTED,
@@ -565,6 +583,16 @@ export const settings = {
       warning: (period: string) => keptWhole(`Reopen ${period}?`),
       confirm: "Reopen",
       sending: "Reopening…",
+    },
+    /** A run of days as its box names it: "20 to 22 Oct, Gurgaon". */
+    named: (period: string, city: string) => keptWhole(`${period}, ${city}`),
+    /** Several runs chosen in the list, reopened together. */
+    reopeningSeveral: {
+      open: "Reopen",
+      sending: "Reopening…",
+      ask: (periods: readonly string[]) => keptWhole(`Reopen ${named(periods)}?`),
+      done: (count: number) => keptWhole(`${String(count)} reopened.`),
+      notDone: (count: number) => keptWhole(`${String(count)} not reopened.`),
     },
     errors: {
       not_permitted: NOT_PERMITTED,

@@ -4,12 +4,13 @@
 // fixture's holds are read against, so "3 days held" reads the same on every run.
 
 import type { Page } from "@playwright/test";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { DISMISS, tables } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, HELD, json, REFERRERS, TASKS_READ_ON, type Call } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
+import { expectTotals } from "./table-fits.ts";
 
 const FIRST = "Rohit Malhotra → Vikram Sethi";
 const GRANT = HELD.held[0]?.id ?? "";
@@ -159,6 +160,10 @@ test("reads the referrers a page at a time", async ({ page }) => {
     },
   });
   await page.goto("/referrals");
+  await expect(page.getByRole("row").filter({ hasText: "Karan Bose" })).toBeVisible();
+  // A total of the pages so far would leave the rest out.
+  const total = page.getByRole("row", { name: tables.total });
+  await expect(total).toHaveCount(0);
 
   const asked = page.waitForRequest((request) => request.url().includes("/api/referrers?cursor=NA"));
   await page.getByRole("button", { name: opsCopy.referrals.table.more }).click();
@@ -166,6 +171,7 @@ test("reads the referrers a page at a time", async ({ page }) => {
   await expect(page.getByRole("row").filter({ hasText: "Nikhil Arora" })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Karan Bose" })).toBeVisible();
   await expect(page.getByRole("button", { name: opsCopy.referrals.table.more })).toBeHidden();
+  await expectTotals(page, page.getByRole("table"), [tables.total, "36", "15", "10", "27", "10"]);
 });
 
 test("says nothing is held when the queue is empty", async ({ page }) => {
@@ -200,15 +206,15 @@ test("meets WCAG 2.2 AA with a queue, and with Keep held's reason open", async (
 test("sorts the referrers by a column, and finds one by name", async ({ page }) => {
   await open(page);
   const referrers = page.getByRole("region", { name: opsCopy.referrals.table.title });
-  const rows = referrers.getByRole("row");
-  await expect(rows.nth(1)).toContainText("Karan Bose");
+  const rows = referrers.locator("tbody tr");
+  await expect(rows.first()).toContainText("Karan Bose");
   await referrers.getByRole("button", { name: opsCopy.referrals.table.columns.fits, exact: true }).click();
   await expect(referrers.getByRole("columnheader", { name: opsCopy.referrals.table.columns.fits })).toHaveAttribute(
     "aria-sort",
     "ascending",
   );
-  await expect(rows.nth(1)).toContainText("Vikram Sethi");
+  await expect(rows.first()).toContainText("Vikram Sethi");
   await referrers.getByLabel(opsCopy.tables.search).fill("rohit");
-  await expect(rows).toHaveCount(2);
-  await expect(rows.nth(1)).toContainText("Rohit Malhotra");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Rohit Malhotra");
 });

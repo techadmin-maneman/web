@@ -12,7 +12,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
-import { SortHeads, SortOnce } from "@maneman/ui/TableTools";
+import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
@@ -127,8 +127,8 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
 }
 
 /** As the table narrows: when it was sent beneath the item, then where from beneath where to. */
-const SENT = "second";
-const FROM = "third";
+const SENT = "early";
+const FROM = "first";
 
 function TransferRow(props: { stock: Stock; transfer: Transfer; onReceive: () => void; onSendBack: () => void }) {
   const { stock, transfer } = props;
@@ -189,7 +189,13 @@ export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stoc
     { label: many, sort: (each: Transfer) => each.quantity, figure: true, width: "count" },
     { label: from, sort: (each: Transfer) => placeName(stock, each.from), width: "amount", givesWay: FROM },
     { label: to, sort: (each: Transfer) => placeName(stock, each.to), width: "amount" },
-    { label: sent, sort: (each: Transfer) => each.sent_at, width: "short", givesWay: SENT },
+    {
+      label: sent,
+      sort: (each: Transfer) => each.sent_at,
+      day: (each: Transfer) => indiaDate(each.sent_at),
+      width: "short",
+      givesWay: SENT,
+    },
   ]);
   const sendBack = async (id: string) => {
     setFailure(null);
@@ -199,8 +205,8 @@ export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stoc
   };
   return (
     <Panel titleId="stock-in-transit" title={copy.title}>
+      <Narrowing view={view} label={copy.narrow} />
       <TableScroll labelledBy="stock-in-transit">
-        <SortOnce view={view} />
         <Table controls>
           <thead>
             <tr>
@@ -225,6 +231,7 @@ export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stoc
           </tbody>
         </Table>
       </TableScroll>
+      <TableEnd view={view} />
       {transfer !== undefined && (
         <Receiving
           key={transfer.id}

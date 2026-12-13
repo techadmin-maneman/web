@@ -4,7 +4,7 @@
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
-import { acquisition } from "../../domain/analytics/acquisition.ts";
+import { acquisition, NO_FIGURES } from "../../domain/analytics/acquisition.ts";
 import { funnelSteps, type Steps } from "../../domain/analytics/funnel-steps.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import type { App } from "../../http/context.ts";
@@ -20,6 +20,9 @@ const FIGURES = {
   consults_done: z.number().int(),
   first_fits: z.number().int().openapi({ description: "Clients whose first fit was paid in the period." }),
   first_fit_revenue: z.number().int().openapi({ description: "Paise, before GST, less refunds." }),
+  revenue: z.number().int().openapi({
+    description: "Every payment clients made in the period, first fits' among them: paise, before GST, less refunds.",
+  }),
 };
 
 const StepsSchema = z
@@ -40,8 +43,6 @@ const StepsSchema = z
   .strict();
 
 const NO_STEPS: Steps = { fitted: 0, no_shows: 0, leads_fitted: 0, first_reply_minutes: null, tiers: [], lost: [] };
-
-const NO_FIGURES = { spend: 0, leads: 0, consults_booked: 0, consults_done: 0, first_fits: 0, first_fit_revenue: 0 };
 
 const AcquisitionSchema = z
   .object({

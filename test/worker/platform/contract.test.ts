@@ -10,6 +10,7 @@ import clientDocument from "../../../docs/openapi-client.json";
 import opsDocument from "../../../docs/openapi-ops.json";
 import techDocument from "../../../docs/openapi-tech.json";
 import publicDocument from "../../../docs/openapi.json";
+import { ASKING_CALLS } from "../../../src/http/audit.ts";
 import { ERROR_CODES, ERROR_STATUS, type ErrorCode } from "../../../src/http/errors.ts";
 import { buildOpenApiDocument, readResponse, renderApiMarkdown, type DocumentedSurface } from "../../../src/openapi.ts";
 
@@ -65,6 +66,24 @@ describe.each(COMMITTED)("the %s surface's API documentation", (surface, documen
       }).map((method) => `${method.toUpperCase()} ${path}`),
     );
     expect(silent).toEqual([]);
+  });
+
+  // A lead group's send was not, so opening its message's panel was listed in Activity as a message sent.
+  it("has every call that may be sent unconfirmed among those the log reads as only asking", () => {
+    const generated = buildOpenApiDocument(surface);
+    const components: Readonly<Record<string, Part>> = generated.components?.schemas ?? {};
+    const unmarked = Object.entries(generated.paths ?? {}).flatMap(([path, item]) =>
+      METHODS.filter((method) => {
+        const body = item[method]?.requestBody;
+        if (body === undefined || "$ref" in body) return false;
+        const sent = body.content["application/json"]?.schema as Part | undefined;
+        const { properties } = sent?.$ref === undefined ? (sent ?? {}) : (components[refName(sent.$ref)] ?? {});
+        return (properties?.confirm as { type?: unknown } | undefined)?.type === "boolean";
+      })
+        .map((method) => `${method.toUpperCase()} ${path.replaceAll(/\{(\w+)\}/g, ":$1")}`)
+        .filter((call) => !ASKING_CALLS.has(call)),
+    );
+    expect(unmarked).toEqual([]);
   });
 
   it("documents every GET response with a JSON schema, or as an image, a PDF, a page, a redirect or no content", () => {
