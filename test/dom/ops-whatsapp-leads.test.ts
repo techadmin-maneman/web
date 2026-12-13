@@ -331,7 +331,7 @@ describe("someone who wrote to us", () => {
     list = [held];
     await show();
     await open(held);
-    expect(plain(chatOpen()?.querySelector("h3"))).toBe(`Nikhil Rao ${notAClient.label}`);
+    expect(plain(chatOpen()?.querySelector("h3"))).toBe(`Nikhil Rao ${NO_NUMBER} ${notAClient.label}`);
     expect(button(notAClient.label)).toBeUndefined();
     expect(facts().at(-1)).toBe(`${copy.carePerson.label}: ${panel.none}`);
     expect(moves()).toHaveLength(0);
