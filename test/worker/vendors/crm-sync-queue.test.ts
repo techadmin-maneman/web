@@ -434,9 +434,18 @@ describe("crm-sync: a changed number, address or invite", () => {
     await update(without, 1, { update_person_id: id }).done;
     expect(await owedUpdate(env.DB, id)).not.toBeNull();
 
-    await env.DB.prepare("UPDATE leads SET sync_state = 'failed', sync_attempts = ?1").bind(MAX_SYNC_ATTEMPTS).run();
+    await env.DB.prepare("UPDATE leads SET sync_state = 'failed', sync_attempts = 1").run();
     await update(without, 1, { update_person_id: id }).done;
-    expect(await owedUpdate(env.DB, id)).toBeNull();
+    expect(await owedUpdate(env.DB, id)).not.toBeNull();
+
+    // Out of tries, or a try-on, which never goes to the CRM: neither makes them a record.
+    const gone = [`'failed', sync_attempts = ${String(MAX_SYNC_ATTEMPTS)}`, "'pending', source = 'tryon'"];
+    for (const state of gone) {
+      await env.DB.prepare(`UPDATE leads SET sync_state = ${state}`).run();
+      await oweContactUpdate(env.DB, { personId: id, inviteAttached: false, now: NOW }).run();
+      await update(without, 1, { update_person_id: id }).done;
+      expect(await owedUpdate(env.DB, id), state).toBeNull();
+    }
   });
 
   it("writes nothing for a person erased since", async () => {

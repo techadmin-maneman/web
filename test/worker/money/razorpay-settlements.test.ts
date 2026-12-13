@@ -183,7 +183,8 @@ describe("the hourly catch-up", () => {
     const ids = [1, 2, 3, 4, 5, 6].map((daysAgo) => `setl_G${String(daysAgo)}`);
     ids.forEach((id, index) => {
       const daysAgo = index + 1;
-      payments.settled.push(settlement(id, daysAgo));
+      // The oldest is kept first, so only the query's order can put the newest before it.
+      payments.settled.unshift(settlement(id, daysAgo));
       payments.settledOn.set(`2026-09-${String(21 - daysAgo)}`, [line(id, 1_900_000, 24_000, 3_660)]);
     });
     const read = async () => (await fees()).filter((each) => each.read === 1).map((each) => each.id);
