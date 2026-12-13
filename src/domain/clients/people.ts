@@ -2,6 +2,7 @@
 // renamed if somebody does, since anyone can type a number into a form. Only a name that came with no proof the number
 // was theirs, WhatsApp's or a form's, makes way for one that does (docs/decisions/0396-whoever-writes-is-a-lead.md).
 
+import { hasNumberSql } from "../../lib/mobile.ts";
 import { personOfNumberSql, signInNumberSql } from "../../lib/second-numbers.ts";
 
 interface TypedPerson {
@@ -81,3 +82,20 @@ export function becameClients(db: D1Database, whose: string, list: string, at: s
     )
     .bind(list, at);
 }
+
+/**
+ * For a caller's batch: someone left with no number to sign in with signs in with the second one they had last. Nothing
+ * for anyone who has one, or has no second.
+ */
+export const signInWithSecond = (db: D1Database, personId: string): D1PreparedStatement[] => [
+  db
+    .prepare(
+      `UPDATE people SET mobile_e164 = COALESCE((SELECT mobile_e164 FROM second_numbers WHERE person_id = ?1
+          ORDER BY added_at DESC, mobile_e164 LIMIT 1), mobile_e164)
+       WHERE id = ?1 AND NOT ${hasNumberSql("mobile_e164")}`,
+    )
+    .bind(personId),
+  db
+    .prepare("DELETE FROM second_numbers WHERE mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?1)")
+    .bind(personId),
+];

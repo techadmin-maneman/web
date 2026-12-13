@@ -163,9 +163,11 @@ const RECORDS = recordsOfSql("?1");
 
 /**
  * That a record of the client's held the chat's number when the message `m` went: the one its last change before then
- * took it to, or before any change, the one it started on. Before and after, the number was or may be another's.
+ * took it to, or before any change, the one it started on. Before and after, the number was or may be another's. A
+ * record merged into theirs held its own until then, and from then on the number is a second one of theirs, or no longer.
  */
-const HELD_THEN = `EXISTS (SELECT 1 FROM people pe WHERE pe.id IN ${RECORDS} AND c.mobile_e164 = COALESCE(
+const HELD_THEN = `EXISTS (SELECT 1 FROM people pe WHERE pe.id IN ${RECORDS}
+    AND (pe.merged_into IS NULL OR m.sent_at <= pe.erased_at) AND c.mobile_e164 = COALESCE(
     (SELECT n.new_mobile_e164 FROM number_change_requests n
       WHERE n.person_id = pe.id AND n.state = 'confirmed' AND n.decided_at <= m.sent_at
       ORDER BY n.decided_at DESC LIMIT 1),

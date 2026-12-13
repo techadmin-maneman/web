@@ -3,6 +3,7 @@
 // one kept gains what it had none of.
 
 import { goneNumberSql, hasNumberSql } from "../../lib/mobile.ts";
+import { signInWithSecond } from "./people.ts";
 
 /** The two records: the one kept, and the one merged into it. */
 export interface Pair {
@@ -49,16 +50,7 @@ export function mergedPeopleStatements(db: D1Database, { kept, merged }: Pair, a
          WHERE id = ?1`,
       )
       .bind(merged, at),
-    // A kept record whose own number was given up signs in with the other's.
-    db
-      .prepare(
-        `UPDATE people SET mobile_e164 = COALESCE((SELECT mobile_e164 FROM second_numbers WHERE person_id = ?1
-            ORDER BY added_at DESC, mobile_e164 LIMIT 1), mobile_e164)
-         WHERE id = ?1 AND NOT ${hasNumberSql("mobile_e164")}`,
-      )
-      .bind(kept),
-    db
-      .prepare("DELETE FROM second_numbers WHERE mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?1)")
-      .bind(kept),
+    // A kept record whose own number was given up signs in with the other's, the last to become a second one of theirs.
+    ...signInWithSecond(db, kept),
   ];
 }

@@ -133,7 +133,7 @@ const chatStatement = (db: D1Database, { kept, merged }: Pair): D1PreparedStatem
     .bind(merged, kept);
 
 /** Their last word on being measured, whichever record it was given on, kept to once their choices are together. */
-function measuredStatements(db: D1Database, { kept }: Pair, at: string): D1PreparedStatement[] {
+export function measuredStatements(db: D1Database, { kept }: Pair, at: string): D1PreparedStatement[] {
   const off = `${usageMeasuredSql("?1")} = 0`;
   return [
     db

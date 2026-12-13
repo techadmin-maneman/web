@@ -7,6 +7,9 @@ import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
+import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { dotted } from "@maneman/web-kit/kept-whole";
+import { hasNumber } from "@rules/lib/has-number.ts";
 import { useCallback, useState, type ReactNode } from "react";
 import { care as copy } from "../content/care.ts";
 import { useAccess } from "../lib/access.ts";
@@ -16,36 +19,45 @@ import { Thread } from "./Thread.tsx";
 
 const NO_CHATS: readonly Conversation[] = [];
 
-/**
- * The client's chats, the last written in first, that of a number taken off them too; none where the inbox is not to be
- * read, which is then not asked.
- */
+/** Those that can be answered before that of a number taken off them, and each the last written in first. */
+const byUse = (a: Conversation, b: Conversation): number => {
+  if (hasNumber(a.mobile) !== hasNumber(b.mobile)) return hasNumber(a.mobile) ? -1 : 1;
+  return b.last_message_at.localeCompare(a.last_message_at);
+};
+
+/** Each chat by its number; one that has none left, by the day it was last written in, and the time where two share it. */
+function labelsOf(chats: readonly Conversation[]): (readonly [string, string])[] {
+  const dayOf = (chat: Conversation) => shortDate(indiaDate(chat.last_message_at));
+  return chats.map((chat) => {
+    const number = phoneWords(chat.mobile);
+    if (hasNumber(chat.mobile)) return [chat.id, number];
+    const day = dayOf(chat);
+    const shared = chats.some((each) => each !== chat && !hasNumber(each.mobile) && dayOf(each) === day);
+    return [chat.id, dotted(number, shared ? `${day}, ${indiaClock(chat.last_message_at)}` : day)];
+  });
+}
+
+/** The client's chats; none where the inbox is not to be read, which is then not asked. */
 function useChats(clientId: string, read = true) {
   const load = useCallback(async () => {
     if (!read) return { ok: true as const, body: NO_CHATS };
     const answer = await careApi.chatsOf(clientId);
     if (!answer.ok) return answer;
-    const latest = [...answer.body.conversations].sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
-    return { ok: true as const, body: latest };
+    return { ok: true as const, body: [...answer.body.conversations].sort(byUse) };
   }, [clientId, read]);
   return useLoad(load);
 }
 
-/** Their chats, one for each number: the last written in first shown, and then the one chosen, whatever is written since. */
-function Chats({ chats, latest }: { readonly chats: readonly Conversation[]; readonly latest: Conversation }) {
-  const [chosen, setChosen] = useState(latest.id);
-  const shown = chats.find((chat) => chat.id === chosen) ?? latest;
+/** Their chats, one for each number: the first is shown, and then the one chosen, whatever is written since. */
+function Chats({ chats, first }: { readonly chats: readonly Conversation[]; readonly first: Conversation }) {
+  const [chosen, setChosen] = useState(first.id);
+  const shown = chats.find((chat) => chat.id === chosen) ?? first;
   const thread = <Thread key={shown.id} conversation={shown} />;
   if (chats.length === 1) return thread;
   return (
     <Stack>
       <Toolbar label={copy.clientChat.numbers}>
-        <Segmented
-          label={copy.clientChat.numbers}
-          options={chats.map((chat) => [chat.id, phoneWords(chat.mobile)] as const)}
-          value={shown.id}
-          onChange={setChosen}
-        />
+        <Segmented label={copy.clientChat.numbers} options={labelsOf(chats)} value={shown.id} onChange={setChosen} />
       </Toolbar>
       {thread}
     </Stack>
@@ -61,9 +73,9 @@ function Chat({ none, clientId }: Props) {
   const [loaded, retry] = useChats(clientId);
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const [latest] = loaded.value;
-  if (latest === undefined) return <EmptyState look="next" line={copy.clientChat.none} action={none} />;
-  return <Chats chats={loaded.value} latest={latest} />;
+  const [first] = loaded.value;
+  if (first === undefined) return <EmptyState look="next" line={copy.clientChat.none} action={none} />;
+  return <Chats chats={loaded.value} first={first} />;
 }
 
 /** The Messages tab: their chat, one for each number they have written from, or that there is none and how to start one. */
@@ -79,6 +91,6 @@ export function ClientChat(props: Props) {
 export function useCarePerson(clientId: string): string | null {
   const mayRead = useAccess().mayCall("GET /api/conversations");
   const [loaded] = useChats(clientId, mayRead);
-  const latest = mayRead && loaded.state === "loaded" ? loaded.value[0] : undefined;
-  return latest === undefined ? null : (latest.care_name ?? latest.care_person);
+  const first = mayRead && loaded.state === "loaded" ? loaded.value[0] : undefined;
+  return first === undefined ? null : (first.care_name ?? first.care_person);
 }

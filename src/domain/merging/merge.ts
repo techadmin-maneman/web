@@ -52,7 +52,8 @@ interface Row {
 
 const RECORD = `SELECT record.id, record.name, record.mobile_e164, record.client_since,
     iif(record.client_since IS NULL, (SELECT MIN(l.created_at) FROM leads l WHERE l.person_id = record.id), NULL) AS lead_since,
-    (SELECT json_group_array(s.mobile_e164) FROM second_numbers s WHERE s.person_id = record.id) AS second_numbers,
+    (SELECT json_group_array(json_object('mobile', s.mobile_e164, 'added_at', s.added_at)) FROM second_numbers s
+       WHERE s.person_id = record.id) AS second_numbers,
     (SELECT COUNT(*) FROM appointments a WHERE a.person_id = record.id AND a.deleted_at IS NULL
        AND a.window_start IS NOT NULL AND a.window_end IS NOT NULL AND a.status <> 'cancelled') AS visits,
     ${paidToDateSql("record.id")} AS paid,
@@ -62,11 +63,18 @@ const RECORD = `SELECT record.id, record.name, record.mobile_e164, record.client
       + (SELECT COUNT(*) FROM outbound_messages o WHERE o.person_id = record.id AND o.state = 'sent') AS messages
   FROM people record WHERE record.id IN (?1, ?2) AND record.erased_at IS NULL`;
 
+interface SecondNumber {
+  readonly mobile: string;
+  readonly added_at: string;
+}
+
+const secondsOf = (row: Row) => JSON.parse(row.second_numbers) as readonly SecondNumber[];
+
 const recordOf = (row: Row): RecordToMerge => ({
   id: row.id,
   name: row.name,
   mobile: row.mobile_e164,
-  secondNumbers: JSON.parse(row.second_numbers) as string[],
+  secondNumbers: secondsOf(row).map((second) => second.mobile),
   clientSince: row.client_since,
   leadSince: row.lead_since,
   visits: row.visits,
@@ -80,16 +88,27 @@ interface After extends Figures {
   readonly address: SavedAddress | null;
 }
 
-type Held = RecordToMerge & AddressHeld;
+type Held = RecordToMerge & AddressHeld & { readonly seconds: readonly SecondNumber[] };
+
+/**
+ * The number they will sign in with: the kept record's, the other's where it has none, else the second one that either
+ * had last, as signInWithSecond (../clients/people.ts) writes it.
+ */
+function signsInWith(kept: Held, merged: Held): string {
+  const [last] = [...kept.seconds, ...merged.seconds].sort(
+    (a, b) => b.added_at.localeCompare(a.added_at) || a.mobile.localeCompare(b.mobile),
+  );
+  return [kept.mobile, merged.mobile].find(hasNumber) ?? last?.mobile ?? kept.mobile;
+}
 
 /** What the client will be with `kept` kept and `merged` merged into it, as ./merge-records.ts writes them. */
 function afterMerging(kept: Held, merged: Held): After {
-  const signsIn = hasNumber(kept.mobile) ? kept : merged;
+  const mobile = signsInWith(kept, merged);
   return {
     name: hasName(kept.name) ? kept.name : merged.name,
-    mobile: signsIn.mobile,
+    mobile,
     secondNumbers: [...kept.secondNumbers, ...merged.secondNumbers, merged.mobile].filter(
-      (number) => hasNumber(number) && number !== signsIn.mobile,
+      (number) => hasNumber(number) && number !== mobile,
     ),
     visits: kept.visits + merged.visits,
     paid: kept.paid + merged.paid,
@@ -113,8 +132,8 @@ export async function recordsToMerge(
   const [first, second] = [recordOf(rows[0]), recordOf(rows[1])];
   const [firstAt, secondAt] = await Promise.all([addressHeld(db, first.id, now), addressHeld(db, second.id, now)]);
   const [ours, theirs] = [
-    { ...first, ...firstAt },
-    { ...second, ...secondAt },
+    { ...first, ...firstAt, seconds: secondsOf(rows[0]) },
+    { ...second, ...secondAt, seconds: secondsOf(rows[1]) },
   ];
   return [
     { ...first, after: afterMerging(ours, theirs) },

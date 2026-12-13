@@ -1,13 +1,14 @@
 // What reached a merged record after its merge (docs/decisions/0397-merging-two-clients.md): a booking, a message or a
 // touch whose request had read whose it was a moment before. The hourly pass moves it to the kept client, as the merge
-// did with the rest, and works out their visits and how they found us again; it ends a session begun meanwhile, and
+// did with the rest, the invite they came by and their word on being measured too, and works out their visits and how they found us again; it ends a session begun meanwhile, and
 // deletes the files the merge could not. Run twice, it changes nothing more.
 
 import { failureReason, type Logger } from "../../log.ts";
 import { refreshAttribution } from "../attribution/attribution.ts";
 import type { Pair } from "../clients/merged-people.ts";
 import { attributionStatements } from "./merge-attribution.ts";
-import { endStatements, moveStatements, upkeepStatements } from "./merge-records.ts";
+import { inviteStatements } from "./merge-invites.ts";
+import { endStatements, measuredStatements, moveStatements, upkeepStatements } from "./merge-records.ts";
 import { letMergedFilesGo, type FilesEnv } from "./merged-files.ts";
 
 /** A request lives minutes; a day also covers a message the queue goes on trying. */
@@ -59,6 +60,8 @@ async function moveLateRowsOf(db: D1Database, pair: Pair, now: Date): Promise<nu
   const moves = moveStatements(db, pair, at);
   const done = await db.batch([
     ...moves,
+    ...inviteStatements(db, pair),
+    ...measuredStatements(db, pair, at),
     ...endStatements(db, pair, now),
     ...attributionStatements(db, pair, at),
     ...upkeepStatements(db, pair, at),

@@ -1,15 +1,17 @@
 // A Delete button for something added by mistake: pressed, it asks once, and only the second press deletes, a refusal
-// said in the caller's words. In the danger tone it asks before what can be put back, as retiring a package; in the
-// primary tone, before a page's main switch. Anything but the primary tone looks dangerous before it is pressed, and a
-// switch that reaches everyone can ask for a word typed first.
+// said in the caller's words. The question opens on its Cancel, and the keyboard goes back to the button where it is
+// kept. In the danger tone it asks before what can be put back, as retiring a package; in the primary tone, before a
+// page's main switch. Anything but the primary tone looks dangerous before it is pressed, and a switch that reaches
+// everyone can ask for a word typed first.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { useAskFocus } from "./useAskFocus.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import { CancelButton } from "./CancelButton.tsx";
 import { Field, TextInput } from "./Field.tsx";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { deleting } from "./words.ts";
 import styles from "./delete-action.module.css";
 import { Refusal } from "./Refusal.tsx";
@@ -37,19 +39,17 @@ function Asking(props: {
   words: DeleteWords;
   typed: string | undefined;
   sending: boolean;
+  disabled: boolean;
+  focus: ReturnType<typeof useAskFocus>;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
   const [word, setWord] = useState("");
   const waiting = props.typed !== undefined && word.trim().toLowerCase() !== props.typed.toLowerCase();
-  const question = useRef<HTMLDivElement>(null);
-  // Asked at the foot of a long record, its answer may open below the fold: it is brought into view.
-  useEffect(() => {
-    question.current?.scrollIntoView({ block: "nearest" });
-  }, []);
+  const warning = props.words.warning(props.name);
   return (
-    <div className={styles.asking} ref={question}>
-      <p className={styles.warning}>{props.words.warning(props.name)}</p>
+    <div className={styles.asking} ref={props.focus.question} role="group" aria-label={warning}>
+      <p className={styles.warning}>{warning}</p>
       {props.typed !== undefined && (
         <Field label={deleting.typeToConfirm(props.typed)} className={styles.typed}>
           {(control) => (
@@ -72,12 +72,17 @@ function Asking(props: {
           size="small"
           className={styles.quiet}
           icon={props.icon}
-          disabled={props.sending || waiting}
+          disabled={props.sending || props.disabled || waiting}
           onClick={props.onConfirm}
         >
           {props.sending ? props.words.sending : props.words.confirm}
         </Button>
-        <CancelButton keep={props.words.keep === true} disabled={props.sending} onClick={props.onCancel} />
+        <CancelButton
+          ref={props.focus.safe}
+          keep={props.words.keep === true}
+          disabled={props.sending}
+          onClick={props.onCancel}
+        />
       </div>
     </div>
   );
@@ -90,10 +95,14 @@ function Opener(props: {
   readonly label: string;
   readonly open: string;
   readonly beside: boolean;
+  readonly disabled: boolean;
+  readonly focus: ReturnType<typeof useAskFocus>;
   readonly onOpen: () => void;
 }) {
   const button = (
     <Button
+      ref={props.focus.opener}
+      disabled={props.disabled}
       variant={props.tone === "primary" ? "outline" : "danger"}
       size={props.beside ? "compact" : "small"}
       className={classes(styles.quiet, props.beside && styles.beside)}
@@ -113,6 +122,7 @@ export function DeleteAction<Body>({
   words: copy = deleting,
   icon = ACTION_ICONS.trash,
   beside = false,
+  disabled = false,
   typed,
   send,
   refusal,
@@ -130,6 +140,8 @@ export function DeleteAction<Body>({
   readonly icon?: string;
   /** In a row of buttons, a table row's actions or a record's foot: its button in the row's line, not on its own. */
   readonly beside?: boolean;
+  /** Both presses wait, as while the rest of its record is on its way. */
+  readonly disabled?: boolean;
   /** A word to type before the second press goes, for a switch that reaches everyone. */
   readonly typed?: string;
   readonly send: () => Promise<Answer<Body>>;
@@ -148,6 +160,8 @@ export function DeleteAction<Body>({
   };
   const [sending, once] = useOneAtATime();
   const [failed, setFailed] = useState<string | null>(null);
+  const focus = useAskFocus(asking);
+  const press = { tone, icon, disabled, focus };
 
   const remove = () =>
     once(async () => {
@@ -166,9 +180,8 @@ export function DeleteAction<Body>({
     <>
       {asking ? (
         <Asking
+          {...press}
           name={name}
-          tone={tone}
-          icon={icon}
           words={copy}
           typed={typed}
           sending={sending}
@@ -180,8 +193,7 @@ export function DeleteAction<Body>({
         />
       ) : (
         <Opener
-          tone={tone}
-          icon={icon}
+          {...press}
           label={copy.label(name)}
           open={copy.open}
           beside={beside}

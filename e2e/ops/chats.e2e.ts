@@ -10,6 +10,7 @@ import { ARJUN, automatic, chats, threadOf, wrote, type Conversation } from "./f
 import { signedInLocally } from "./fixtures/whoami.ts";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
+import { NO_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { indiaClock } from "../../packages/web-kit/dates.ts";
@@ -157,7 +158,9 @@ test("tells a client's two chats apart by the number of the second, in the list 
   const second = chatWith(42, person.name, { person, second_number: true, priority: "asked_for_person" });
   // Someone with no name is called by the number the chat is on, once.
   const unnamed = chatWith(43, "", { second_number: true });
-  await openMessages(page, DESK, [first, second, unnamed]);
+  // One taken off them since has no number to be told by.
+  const gone = chatWith(44, person.name, { person, mobile: "released:44", state: "closed", waiting_since: null });
+  await openMessages(page, DESK, [first, second, unnamed, gone]);
   const shown = page.getByText(phoneWords(second.mobile), { exact: true });
   await expect(page.getByText(phoneWords(first.mobile))).toHaveCount(0);
   await expect(page.getByText(phoneWords(unnamed.mobile), { exact: true })).toHaveCount(1);
@@ -166,4 +169,6 @@ test("tells a client's two chats apart by the number of the second, in the list 
   const head = page.getByRole("region", { name: copy.thread.title(person.name) }).getByRole("heading", { level: 3 });
   await expect(head).toContainText(phoneWords(second.mobile));
   expect(await axeViolations(page)).toEqual([]);
+  await page.getByRole("button", { name: new RegExp(`^${person.name} ${NO_NUMBER}`) }).click();
+  await expect(head).toContainText(NO_NUMBER);
 });

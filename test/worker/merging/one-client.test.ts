@@ -4,7 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { latestProfile, recordFromClient, versionsOf } from "../../../src/domain/clients/hair-profiles.ts";
+import { latestFits, latestProfile, recordFromClient, versionsOf } from "../../../src/domain/clients/hair-profiles.ts";
 import { recordsToMerge } from "../../../src/domain/merging/merge.ts";
 import { letMergedFilesGo } from "../../../src/domain/merging/merged-files.ts";
 import { liveCard } from "../../../src/domain/referrals/referral-cards.ts";
@@ -126,6 +126,14 @@ describe("the address their visits go to", () => {
     expect(await rows("SELECT action FROM audit_log")).toEqual([]);
 
     await env.DB.prepare("UPDATE appointments SET service_pincode = '122002' WHERE id = 'theirs'").run();
+    expect(await merge()).toBe("merged");
+    expect(await current()).toEqual([{ person_id: KEPT, line1: "House 12" }]);
+  });
+
+  it("is in the city it was saved with, where its pincode is on no list of ours", async () => {
+    await env.DB.prepare("UPDATE addresses SET pincode = '122999' WHERE person_id = ?1").bind(KEPT).run();
+    await env.DB.prepare("DELETE FROM addresses WHERE person_id = ?1").bind(MERGED).run();
+    await aVisit({ person_id: MERGED, service_pincode: "122002" });
     expect(await merge()).toBe("merged");
     expect(await current()).toEqual([{ person_id: KEPT, line1: "House 12" }]);
   });
@@ -359,6 +367,17 @@ describe("their hair profile", () => {
     await merge();
     expect((await latestProfile(env.DB, KEPT))?.fit).toMatchObject({ colour: "2", norwood_stage: null });
     expect(await versionsOf(env.DB, KEPT)).toHaveLength(2);
+  });
+
+  it("is matched to a patch by what it shows, where both were measured and the client answered since", async () => {
+    await aHairProfile(KEPT, { created_at: MEASURED });
+    await aHairProfile(MERGED, { created_at: "2026-09-01T06:00:00.000Z", density_percent: null });
+    await recordFromClient(env.DB, MERGED, ANSWERS, NOW);
+    await merge();
+    const fit = (await latestProfile(env.DB, KEPT))?.fit;
+    const matched = (await latestFits(env.DB, [KEPT])).get(KEPT);
+    expect(fit).toMatchObject({ norwood_stage: "V", density_percent: null });
+    expect(fit).toMatchObject({ density_percent: matched?.density_percent, colour: matched?.colour });
   });
 
   it("gains no version where the latest says it all", async () => {

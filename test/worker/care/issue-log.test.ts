@@ -7,6 +7,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fileInbound } from "../../../src/domain/care/inbox.ts";
 import { closeConversation } from "../../../src/domain/care/replies.ts";
+import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { removeSecondNumber } from "../../../src/domain/merging/second-number.ts";
 import { deleteErasedFiles } from "../../../src/domain/privacy/erasure-files.ts";
 import { auditFailsFor } from "../audit-fails.ts";
@@ -89,15 +90,15 @@ const closeReason = async (conversationId?: string) =>
 
 const NEW_NUMBER = "+919810000099";
 
-/** The client's number changed from one to another, `minutes` after NOW. */
-const changeNumber = (id: string, from: string, to: string, minutes: number) =>
+/** The client's number, or `person`'s, changed from one to another, `minutes` after NOW. */
+const changeNumber = (id: string, from: string, to: string, minutes: number, person = ROHIT) =>
   env.DB.batch([
     env.DB.prepare(
       `INSERT INTO number_change_requests (id, person_id, created_at, new_mobile_e164, state, decided_at, decided_by,
          replaced_mobile_e164)
        VALUES (?1, ?2, ?3, ?4, 'confirmed', ?5, 'ops@localhost', ?6)`,
-    ).bind(id, ROHIT, after(minutes).toISOString(), to, after(minutes).toISOString(), from),
-    env.DB.prepare("UPDATE people SET mobile_e164 = ?2 WHERE id = ?1").bind(ROHIT, to),
+    ).bind(id, person, after(minutes).toISOString(), to, after(minutes).toISOString(), from),
+    env.DB.prepare("UPDATE people SET mobile_e164 = ?2 WHERE id = ?1").bind(person, to),
   ]);
 
 /** The client's number changed to NEW_NUMBER, `minutes` after NOW. */
@@ -347,6 +348,35 @@ describe("the issue log", () => {
     await says("Not mine at all.", 30);
     expect(await said()).toEqual(words);
   });
+
+  // A record of theirs had changed its number to it before the two became one.
+  it.each(["taken off them", "theirs to sign in with, and left"])(
+    "takes none of the next holder's words on a merged record's number once it is %s",
+    async (how) => {
+      const second = "+919810000055";
+      const by = { actor: { kind: "staff" as const, id: NEHA }, requestId: "edit" };
+      const says = (text: string, minutes: number) =>
+        fileInbound(env.DB, { mobileE164: second, text, providerMessageId: null, at: after(minutes) });
+      const said = async () =>
+        (await log())[0]?.events.filter((event) => event.kind === "you").map((event) => event.text);
+      await changeNumber("nc-theirs", "+919810000002", second, 0, PRIYA);
+      await report({ about: "edges_lifting", text: "The front lifts." }, cookie, 5);
+      await says("It lifts at the side too.", 10);
+      await mergeClients(env.DB, { kept: ROHIT, merged: PRIYA, ...by, now: after(15) });
+      await says("And at the back.", 20);
+      expect(await said()).toEqual(["The front lifts.", "It lifts at the side too.", "And at the back."]);
+      if (how === "taken off them") {
+        await removeSecondNumber(env.DB, { personId: ROHIT, mobileE164: second, ...by, now: after(30) });
+      } else {
+        await env.DB.prepare("DELETE FROM second_numbers WHERE mobile_e164 = ?1").bind(second).run();
+        await changeNumber("nc-1", "+919810000001", second, 30);
+        await changeNumber("nc-2", second, "+919810000077", 40);
+      }
+      await says("Not mine at all.", 50);
+      expect(await said()).toContain("The front lifts.");
+      expect(await said()).not.toContain("Not mine at all.");
+    },
+  );
 
   it("counts the after-hours answer as no reply from Care", async () => {
     await report({ about: "shedding", text: "Hair on the pillow." });

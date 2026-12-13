@@ -94,6 +94,44 @@ function fill(db: DatabaseSync, table: string, personColumn: string, person: str
 /** The two kinds of invite, a client's and a partner's: nobody came by both (../../../src/domain/referrals/channels.ts). */
 const INVITES = ["referral_attributions", "channel_attributions"] as const;
 
+/** The keys a client has but one row of, each of which the merge settles where both records have one. */
+const SETTLED = [
+  "audience_members (person_id, platform)",
+  "care_owners (person_id)",
+  "channel_attributions (referred_person_id)",
+  "client_app_alerts (person_id, once_key)",
+  "consultation_requests (person_id, requested_date, requested_window)",
+  "credit_ledger (person_id, source_kind, source_id) where kind = 'grant'",
+  "crm_contact_updates (person_id)",
+  "erasure_follow_ups (person_id)",
+  "first_fit_requests (person_id)",
+  "last_visits (person_id)",
+  "made_to_order_asks (person_id, kind, tier) where settled_at IS NULL",
+  "person_attribution (person_id)",
+  "referral_attributions (referred_person_id)",
+  "referral_codes (person_id)",
+  "tryon_jobs (person_id) where kept_at IS NOT NULL",
+  "usage_cohort_members (cohort_id, person_id) where left_at IS NULL",
+  "usage_cohort_members (cohort_id, person_id, joined_at)",
+  "usage_keys (person_id)",
+  "waitlist_entries (pincode, person_id)",
+];
+
+/** Those in the schema, as "table (columns) where", for the open ones alone where that is said. */
+function keysOfOneClient(db: DatabaseSync): string[] {
+  return tablesOfPeople(db).flatMap(([table, person]) => {
+    const unique = db.prepare(`SELECT name FROM pragma_index_list(?1) WHERE "unique" = 1`).all(table);
+    return unique.flatMap(({ name }) => {
+      const columns = db.prepare("SELECT name FROM pragma_index_info(?1)").all(String(name));
+      const key = columns.map((column) => String(column.name));
+      if (!key.includes(person)) return [];
+      const made = db.prepare("SELECT sql FROM sqlite_master WHERE name = ?1").get(String(name));
+      const where = / WHERE (.+)$/s.exec(String(made?.sql ?? ""))?.[1];
+      return [`${table} (${key.join(", ")})${where === undefined ? "" : ` where ${where}`}`];
+    });
+  });
+}
+
 /** A row in every table but `without`, for each of the people, with the schema's CHECKs and foreign keys aside while they are made. */
 function filled(people: readonly string[], without: (typeof INVITES)[number]): DatabaseSync {
   const db = migratedDatabase();
@@ -123,6 +161,11 @@ describe("merging two records", () => {
       expect(tablesOf(db, MERGED)).toEqual(Object.keys(STAYS).sort());
     },
   );
+
+  // Two rows of one key fail the merge whole, so a key the schema adds is settled in merge-records.ts, then added above.
+  it("has settled every key a client has but one of", () => {
+    expect(keysOfOneClient(migratedDatabase()).sort()).toEqual(SETTLED);
+  });
 
   it("goes through where each record has a row of everything", async () => {
     const db = filled([KEPT, MERGED], "channel_attributions");

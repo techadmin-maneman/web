@@ -174,6 +174,24 @@ describe("what reaches it late", () => {
     expect(await pass(later(2))).toBe(0);
   });
 
+  it("brings the invite they came by, and their word on being measured, which is kept to", async () => {
+    const { id: friend = "" } = await aPerson({ name: "Kabir" });
+    const at = { created_at: AT, updated_at: AT };
+    await writeRow("referral_codes", { code: "KABIR1", person_id: friend, ...at }, {});
+    await writeRow("usage_keys", { person_id: KEPT, usage_key: "k1", created_at: AT }, {});
+    await merge();
+    const invite = { id: "r1", code: "KABIR1", referred_person_id: MERGED, first_touch_at: AT, via: "consultation" };
+    await writeRow("referral_attributions", { ...invite, ...at }, {});
+    const no = { id: "u1", person_id: MERGED, measured: 0, source: "app_profile", created_at: AT };
+    await writeRow("usage_choices", no, {});
+    await pass(later(1));
+    expect(await rows("SELECT referred_person_id FROM referral_attributions")).toEqual([{ referred_person_id: KEPT }]);
+    const forgotten = () => rows(`SELECT forget_from FROM usage_keys WHERE person_id = '${KEPT}'`);
+    expect(await forgotten()).toEqual([{ forget_from: later(1).toISOString() }]);
+    expect(await pass(later(2))).toBe(0);
+    expect(await forgotten()).toEqual([{ forget_from: later(1).toISOString() }]);
+  });
+
   it("ends a session begun as it was merged, and deletes the files the merge could not", async () => {
     await merge();
     const session = { id: "s1", subject_kind: "client", subject_id: MERGED, created_at: AT };

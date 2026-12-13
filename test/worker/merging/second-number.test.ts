@@ -4,12 +4,14 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { messageInChat } from "../../../src/domain/care/automatic-messages.ts";
 import { personWithMobile } from "../../../src/domain/booking/form-person.ts";
 import { decideNumberChange } from "../../../src/domain/clients/number-change.ts";
+import { recordsToMerge } from "../../../src/domain/merging/merge.ts";
 import { removeSecondNumber } from "../../../src/domain/merging/second-number.ts";
 import { findEligiblePerson } from "../../../src/domain/sign-in/login.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
-import { aConsent, aChat, aChatMessage, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aChat, aChatMessage, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { AT, writeRow } from "../fixtures/rows.ts";
 import { WRITER, writes } from "../care/whatsapp-writer.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request, withProof } from "../helpers.ts";
@@ -110,6 +112,27 @@ describe("signing in", () => {
   });
 });
 
+describe("where neither record has a number of its own left", () => {
+  it("is what they sign in with, the last of two, as the preview says", async () => {
+    const [older, last] = ["+919876533333", "+919876544444"] as const;
+    await env.DB.prepare("UPDATE people SET mobile_e164 = 'released:' || id").run();
+    await writeRow("second_numbers", { mobile_e164: last, person_id: KEPT, added_at: "2026-09-10T06:00:00.000Z" }, {});
+    await writeRow(
+      "second_numbers",
+      { mobile_e164: older, person_id: MERGED, added_at: "2026-09-01T06:00:00.000Z" },
+      {},
+    );
+    const foretold = (await recordsToMerge(env.DB, [KEPT, MERGED], NOW))?.map((record) => record.after);
+    expect(foretold).toMatchObject([
+      { mobile: last, secondNumbers: [older] },
+      { mobile: last, secondNumbers: [older] },
+    ]);
+    expect(await merge()).toBe("merged");
+    expect(await rows("SELECT mobile_e164 FROM people WHERE erased_at IS NULL")).toEqual([{ mobile_e164: last }]);
+    expect(await rows("SELECT mobile_e164 FROM second_numbers")).toEqual([{ mobile_e164: older }]);
+  });
+});
+
 describe("taken off its client", () => {
   const remove = (mobileE164 = SECOND) =>
     removeSecondNumber(env.DB, {
@@ -154,6 +177,14 @@ describe("taken off its client", () => {
       conversation: { person: { id: KEPT }, state: "closed" },
       items: [{ kind: "in", text: "My other phone" }],
     });
+  });
+
+  // A login code had gone to it a moment before.
+  it("opens no chat of theirs on it for a message of ours", async () => {
+    await merge();
+    await remove();
+    await env.DB.batch([messageInChat(env.DB, KEPT, AT, SECOND)]);
+    expect(await rows("SELECT id FROM conversations")).toEqual([]);
   });
 
   it("leaves a chat closed before as it was closed", async () => {
@@ -207,6 +238,19 @@ describe("a change of number", () => {
     await ask(other, SECOND);
     expect(await confirm()).toBe("number_in_use");
     expect(await personWithMobile(env.DB, SECOND)).toBe(KEPT);
+  });
+
+  it("that takes the number a lead signs in with leaves them signing in with it, and a lead still", async () => {
+    await aLead(KEPT, { source: "whatsapp" });
+    await merge();
+    const { id: other = "" } = await aPerson({ name: "Kabir" });
+    await ask(other, FIRST);
+    expect(await confirm()).toEqual({ personId: other });
+    expect(await rows(`SELECT mobile_e164, not_client_at FROM people WHERE id = '${KEPT}'`)).toEqual([
+      { mobile_e164: SECOND, not_client_at: null },
+    ]);
+    expect(await rows("SELECT mobile_e164 FROM second_numbers")).toEqual([]);
+    expect(await rows("SELECT person_id FROM leads")).toEqual([{ person_id: KEPT }]);
   });
 
   it("asked for on the record let go is withdrawn", async () => {

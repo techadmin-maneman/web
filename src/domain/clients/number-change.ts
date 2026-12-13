@@ -9,6 +9,7 @@ import { verifyCode, type Verification } from "../sign-in/login.ts";
 import { createChallenge, type Challenge, type ChallengePurpose } from "../sign-in/one-time-codes.ts";
 import { oweContactUpdate } from "./contact-updates.ts";
 import { notAClientStatements } from "./not-a-client.ts";
+import { signInWithSecond } from "./people.ts";
 import { reachBinding, withinReach } from "./places.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { failedUniqueOn } from "../../lib/d1-errors.ts";
@@ -295,7 +296,7 @@ type Decision = "confirm" | "reject";
  * A record that holds the new number but never became a client, with a try-on or a waitlist entry and nothing
  * booked, gives the number up, since the client has proved it is now theirs. That record keeps what it holds, has no
  * number, here or in the CRM, is signed out, and is sent nothing more. One who only ever wrote to us from it is
- * then no one's lead (./not-a-client.ts).
+ * then no one's lead (./not-a-client.ts). One with a second number signs in with that from then on, a lead as before.
  *
  * `alongside` is what else moves with a number confirmed, written in its batch while the client still has the old one.
  */
@@ -331,14 +332,15 @@ export async function decideNumberChange(
 
   const holder = await db
     .prepare(
-      `SELECT id, (${NEVER_A_CLIENT("people")} AND mobile_e164 = ?1) AS never_a_client FROM people
+      `SELECT id, (${NEVER_A_CLIENT("people")} AND mobile_e164 = ?1) AS never_a_client,
+         EXISTS (SELECT 1 FROM second_numbers s WHERE s.person_id = people.id) AS has_second FROM people
        WHERE id = ${personOfNumberSql("?1")} AND id != ?2`,
     )
     .bind(change.newMobileE164, change.personId)
-    .first<{ id: string; never_a_client: number }>();
+    .first<Holder>();
   if (holder !== null && holder.never_a_client !== 1) return "number_in_use";
   const client = { kind: "client", id: change.personId } as const;
-  const released = holder === null ? [] : releaseNumber(db, holder.id, options);
+  const released = holder === null ? [] : releaseNumber(db, holder, options);
   const decision = holder === null ? audit : auditStatement(db, releasedIn(options.audit, holder.id), options.now);
   try {
     await db.batch([
@@ -370,21 +372,29 @@ export async function decideNumberChange(
   return decided;
 }
 
+/** Whoever else the number asked for is a number of. */
+interface Holder {
+  readonly id: string;
+  readonly never_a_client: number;
+  readonly has_second: number;
+}
+
 /**
  * The number taken from a record that never became a client, in the batch that gives it to the client: written over
- * with a mark of its own, which no message is sent to, and the record signed out. Written only while it is still no
+ * with a mark of its own, which no message is sent to, or with a second number of theirs, and the record signed out. Written only while it is still no
  * client's, so a record that became one meanwhile keeps its number, and the client's change fails as in use.
  */
 function releaseNumber(
   db: D1Database,
-  personId: string,
+  { id: personId, has_second: hasSecond }: Holder,
   { staff, now }: { readonly staff: string; readonly now: Date },
 ): D1PreparedStatement[] {
   return [
-    ...notAClientStatements(db, { personId, by: staff, at: now.toISOString() }),
+    ...(hasSecond === 1 ? [] : notAClientStatements(db, { personId, by: staff, at: now.toISOString() })),
     db
       .prepare(`UPDATE people SET mobile_e164 = ${goneNumberSql("released")} WHERE id = ?1 AND client_since IS NULL`)
       .bind(personId),
+    ...signInWithSecond(db, personId),
     revokeOthersStatement(db, { kind: "client", id: personId }, null, now),
     // Off their CRM record too, which the sweeper sends.
     oweContactUpdate(db, { personId, inviteAttached: false, now }),

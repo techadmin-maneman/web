@@ -75,6 +75,6 @@ export async function oneAddressRefusal(
   if (stands === null) return null;
   // A visit keeps the address it has, wherever that is; only one given another is held to its city.
   const visitCities = [...(keptAt.address === stands ? [] : ours), ...(mergedAt.address === stands ? [] : theirs)];
-  const city = (await pincodeOf(db, stands.pincode))?.city ?? null;
+  const city = (await pincodeOf(db, stands.pincode))?.city ?? stands.city;
   return addressRefusal({ served: true, city, visitCities }) === null ? null : "address_required";
 }

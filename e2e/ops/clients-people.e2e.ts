@@ -12,6 +12,7 @@ import * as opsCopy from "../../apps/ops/src/content.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { NO_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
+import { dotted } from "../../packages/web-kit/kept-whole.ts";
 import { chats, threadOf, wrote } from "./fixtures/chats.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 
@@ -167,16 +168,36 @@ test.describe("a client who writes from two numbers", () => {
     const gone: Chat = { ...THEIRS, mobile: `released:${THEIRS.id}`, state: "closed", second_number: false };
     await chatsOf(page, [CHAT, gone], { [READ_RECORD]: json(RECORD) });
     const numbers = page.getByRole("radiogroup", { name: care.clientChat.numbers });
-    await expect(numbers.getByRole("radio")).toHaveText([NO_NUMBER, phoneWords(CHAT.mobile)]);
+    // The last written in, and yet after the one that can be answered, which is shown first.
+    await expect(numbers.getByRole("radio")).toHaveText([phoneWords(CHAT.mobile), dotted(NO_NUMBER, "Wed 22 Sep")]);
+    await expect(page.getByRole("textbox", { name: care.compose.label })).toBeVisible();
+    await expect(page.getByRole("button", { name: care.compose.closeChat })).toBeVisible();
+    await numbers.getByRole("radio").last().click();
     await expect(page.getByText("It’s me, from my other phone")).toBeVisible();
     await expect(page.getByText(care.thread.unreachable)).toBeVisible();
     await expect(page.getByRole("textbox", { name: care.compose.label })).toHaveCount(0);
     await expect(page.getByRole("button", { name: care.compose.closeChat })).toHaveCount(0);
     expect(await axeViolations(page)).toEqual([]);
-    await numbers.getByRole("radio", { name: phoneWords(CHAT.mobile) }).click();
-    await expect(page.getByRole("textbox", { name: care.compose.label })).toBeVisible();
-    await expect(page.getByRole("button", { name: care.compose.closeChat })).toBeVisible();
   });
+
+  for (const [earlier, when] of [
+    ["2027-09-21T05:12:00.000Z", ["Wed 22 Sep", "Tue 21 Sep"]],
+    ["2027-09-22T04:00:00.000Z", ["Wed 22 Sep, 10:42 am", "Wed 22 Sep, 9:30 am"]],
+  ] as const)
+    test(`tells two numbers taken off them apart by when each was last written in: ${when[1]}`, async ({ page }) => {
+      const gone = (id: string, at: string): Chat => ({
+        ...THEIRS,
+        id,
+        mobile: `released:${id}`,
+        state: "closed",
+        second_number: false,
+        last_message_at: at,
+      });
+      const held = [gone("8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d90", earlier), gone(THEIRS.id, THEIRS.last_message_at)];
+      await chatsOf(page, held, { [READ_RECORD]: json(RECORD) });
+      const numbers = page.getByRole("radiogroup", { name: care.clientChat.numbers });
+      await expect(numbers.getByRole("radio")).toHaveText(when.map((each) => dotted(NO_NUMBER, each)));
+    });
 
   test("has the one chat there is, though it is on their second number", async ({ page }) => {
     await chatsOf(page, [THEIRS]);

@@ -20,7 +20,7 @@ before it beside it, which crowded out the value that counts.
    both numbers, which is kept in the log with the merge. It cannot be undone.
 2. **The record kept decides the name and the number they sign in with.** It takes the other's name or number only where it
    has none. The other's number goes on being theirs: what they write, call, book or stop from it is theirs, and it finds them
-   in the console. It signs nobody in.
+   in the console. It signs nobody in, unless they are left with no number that does: then they sign in with the last of them.
 3. **Everything else becomes the kept client's,** in one batch, so all of it moves or none does: visits, payments, credits,
    consents, chats, hair profile, notes, tasks. The last word given on either record stands, so a STOP from either number
    stops both. Records written once may change in this alone, which their triggers hold them to.
@@ -29,8 +29,8 @@ before it beside it, which crowded out the value that counts.
      and not yet paid for. The merge is refused while both have visits to come in different cities, or while a visit would go
      to the other's address, in another city, for want of one of its own. The preview shows the address.
    - **Hair patch worn:** the last fitted; the one before it was replaced the day that was fitted.
-   - **Hair profile:** what was measured, its blanks filled from the other record. The client's own answers on one never stand
-     in for a measurement on the other. Remedies tried, and skin and allergies, are kept as both tell them: neither was told
+   - **Hair profile:** what was measured last, whole, with the stage the client told us where it holds none. The client's own
+     answers on one never stand in for a measurement on the other. Remedies tried, and skin and allergies, are kept as both tell them: neither was told
      with the other in view, and the technician must see an allergy told to either.
    - **Try-on look kept:** the kept record's own, the other's where it has none. **Invite card:** the kept record's own, and
      none where the last word on cards given on either record is no. A merged record's is drawn no more.
@@ -49,7 +49,7 @@ before it beside it, which crowded out the value that counts.
    two records is nobody's, and a reward both were given for one invite counts once.
 9. **A second number can be taken off,** asked once more before it goes. It is nobody's from then on: whoever writes from it
    next is a new lead, and it finds the client nowhere. Their chat on it closes and lets the number go, stays on their page
-   with what was said, and can be answered no more. The number they sign in with goes only by a change of number
+   with what was said, after those that can be answered, and can be answered no more. The number they sign in with goes only by a change of number
    ([0042](0042-client-profile.md)).
 10. **An erasure covers every record merged into theirs, and every number,** as does the copy of their data.
 11. **No audit entry of these holds a name or a number** ([0031](0031-access-and-audit.md)): who, when, and which records.

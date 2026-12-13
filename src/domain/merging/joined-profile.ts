@@ -1,9 +1,9 @@
 // The hair profile of a client whose two records become one (docs/decisions/0397-merging-two-clients.md). The latest
 // version is the profile, so the client's own answers on the one record, which hold no measurement, would stand in for
-// what was measured on the other. A version of the two together is written after both: what was measured, its blanks
-// filled from the other record, and the history as both tell it. It is recorded as the client's, so what was measured
-// keeps its date. Where both latest are ours, the later measurement stands whole, as for a client measured again, and
-// the version is that of whoever merged them.
+// what was measured on the other. A version of the two together is written after both: what was measured, with the stage
+// the client told us where it holds none, and the history as both tell it. Of two measurements the later stands whole, as
+// for a client measured again, so a patch is matched by what their profile shows. The version is recorded as the
+// client's, so what was measured keeps its date; where both latest are ours, as whoever merged them.
 
 import { SKIN_AND_ALLERGIES_MAX } from "../../policy/hair-profile.ts";
 import type { Pair } from "../clients/merged-people.ts";
@@ -52,12 +52,11 @@ function historyOf(latest: HairProfile, earlier: HairProfile): History | null {
   };
 }
 
-/** What was measured, its blanks filled from the other; the later as it is where both are ours. */
+/** What was measured last, with the one thing of it a client answers, their stage, where it was left blank. */
 function fitOf(one: HairProfile, other: HairProfile): HairProfile["fit"] {
   const [base, second] = ordered(one, other);
-  if (!isTheirs(base) && !isTheirs(second)) return base.fit;
-  const filled = FIT_COLUMNS.map((column) => [column, base.fit[column] ?? second.fit[column]]);
-  return { ...base.fit, ...(Object.fromEntries(filled) as Partial<HairProfile["fit"]>) };
+  if (!isTheirs(second)) return base.fit;
+  return { ...base.fit, norwood_stage: base.fit.norwood_stage ?? second.fit.norwood_stage };
 }
 
 /** What a version says, to tell whether another says the same. */

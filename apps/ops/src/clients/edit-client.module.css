@@ -72,11 +72,13 @@
   margin-top: var(--sp-16);
 }
 
-/* On a line of its own above the foot's buttons, which hold no form's inset. */
+/* On a line of its own above the foot's buttons, which hold no form's inset. The room beneath, with the foot's own gap,
+   keeps the tick's press area, taller than its line, off the buttons. */
 .before {
   --form-inset: 0;
 
   flex: 1 0 100%;
+  padding-bottom: var(--sp-4);
 }
 
 .spoke {

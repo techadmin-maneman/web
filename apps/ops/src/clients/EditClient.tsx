@@ -39,12 +39,16 @@ interface Client {
   readonly secondNumbers: readonly string[];
 }
 
-/** Their name, corrected here, in the CRM and in Books. The drawer holds what is typed, and whether it is being saved. */
+/**
+ * Their name, corrected here, in the CRM and in Books. The drawer holds what is typed, and whether it is being saved.
+ * Save closes it, so it waits while a number is `taking` off, whose refusal would go unsaid.
+ */
 function NameForm(props: {
   client: Client;
   name: string;
   onName: (name: string) => void;
   saving: ReturnType<typeof useOneAtATime>;
+  taking: boolean;
   onSaved: (name: string) => void;
   onCancel: () => void;
 }) {
@@ -81,7 +85,9 @@ function NameForm(props: {
         />
       </div>
       <FormActions>
-        <SubmitButton busy={busy}>{busy ? copy.name.saving : copy.name.save}</SubmitButton>
+        <SubmitButton busy={busy} disabled={props.taking}>
+          {busy ? copy.name.saving : copy.name.save}
+        </SubmitButton>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Refused failed={failed} errors={copy.name.errors} boxes={["name"]} />
@@ -103,8 +109,14 @@ function StepBody({ children, holding }: { children: ReactNode; holding?: unknow
   return <div ref={here}>{children}</div>;
 }
 
-/** Their second numbers, each with Remove, which asks once. */
-function SecondNumbers({ client, onLeft }: { client: Client; onLeft: (numbers: readonly string[]) => void }) {
+/** Their second numbers, each with Remove, which asks once; all wait while anything in the drawer is `sending`. */
+function SecondNumbers(props: {
+  client: Client;
+  sending: boolean;
+  onTaking: (taking: boolean) => void;
+  onLeft: (numbers: readonly string[]) => void;
+}) {
+  const { client, onTaking } = props;
   const mayRemove = useAccess().mayCall("POST /api/clients/{id}/second-number/remove");
   return client.secondNumbers.map((number) => {
     const words = phoneWords(number);
@@ -120,10 +132,16 @@ function SecondNumbers({ client, onLeft }: { client: Client; onLeft: (numbers: r
             tone="danger"
             name={words}
             words={copy.second.removing}
-            send={() => clientsApi.removeSecondNumber(client.id, number)}
+            disabled={props.sending}
+            send={async () => {
+              onTaking(true);
+              const answer = await clientsApi.removeSecondNumber(client.id, number);
+              onTaking(false);
+              return answer;
+            }}
             refusal={(code) => errorText(copy.second.errors, { code })}
             onDeleted={(body) => {
-              onLeft(body.second_numbers);
+              props.onLeft(body.second_numbers);
             }}
           />
         )}
@@ -132,20 +150,25 @@ function SecondNumbers({ client, onLeft }: { client: Client; onLeft: (numbers: r
   });
 }
 
-/** The first step: their name, their second numbers, and the way to their other record, held while the name is saved. */
+/** The first step: their name, their second numbers, and the way to their other record. While one is sent, all wait. */
 function NameStep(
-  props: Parameters<typeof NameForm>[0] & { onFind: (() => void) | null; onNumbers: (left: readonly string[]) => void },
+  props: Omit<Parameters<typeof NameForm>[0], "taking"> & {
+    onFind: (() => void) | null;
+    onNumbers: (left: readonly string[]) => void;
+  },
 ) {
   const { onFind, onNumbers, ...form } = props;
   const { secondNumbers } = form.client;
+  const [taking, setTaking] = useState(false);
+  const sending = form.saving[0] || taking;
   return (
     <StepBody holding={secondNumbers}>
-      <NameForm {...form} />
+      <NameForm {...form} taking={taking} />
       {(secondNumbers.length > 0 || onFind !== null) && (
         <ListRows className={styles.other}>
-          <SecondNumbers client={form.client} onLeft={onNumbers} />
+          <SecondNumbers client={form.client} sending={sending} onTaking={setTaking} onLeft={onNumbers} />
           {onFind !== null && (
-            <ListRow title={copy.merge.open} meta={copy.merge.when} disabled={form.saving[0]} onClick={onFind} />
+            <ListRow title={copy.merge.open} meta={copy.merge.when} disabled={sending} onClick={onFind} />
           )}
         </ListRows>
       )}

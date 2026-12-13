@@ -280,9 +280,9 @@ export function TwoRecords({ merge }: { merge: Merge }) {
                 name="keep"
                 look="round"
                 checked={merge.kept === record.id}
+                disabled={merge.busy}
                 onChange={() => {
-                  // What is being sent stands until it is answered.
-                  if (!merge.busy) merge.keep(record.id);
+                  merge.keep(record.id);
                 }}
               >
                 <RecordWords record={record} />

@@ -14,7 +14,7 @@ import { today } from "../content/today.ts";
 import { calledOf, markOf } from "../lib/called.ts";
 import { messageKindName } from "../lib/message-kind.ts";
 import type { Conversation } from "./care-api.ts";
-import { SecondNumber } from "./SecondNumber.tsx";
+import { isOnTheirOwn, SecondNumber } from "./SecondNumber.tsx";
 import styles from "./messages-screen.module.css";
 
 /** Who the chat is with, as the list names them: the client, one of our technicians, or, with no name, the number. */
@@ -56,7 +56,7 @@ function ChatRow({ conversation, open, onOpen }: RowProps) {
       id={rowId("chat", conversation.id)}
       mark={<Initials name={markOf(name)} small />}
       title={
-        priority === null && !conversation.second_number ? (
+        priority === null && isOnTheirOwn(conversation) ? (
           name
         ) : (
           <span className={styles.named}>

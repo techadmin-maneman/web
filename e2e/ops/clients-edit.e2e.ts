@@ -318,6 +318,7 @@ test.describe("a client's other record", () => {
     await keep(page, OTHER).check();
     await pressMerge(page);
     await expect(drawer(page).getByRole("button", { name: merging.sending })).toBeVisible();
+    for (const who of [CLIENT, OTHER]) await expect(keep(page, who)).toBeDisabled();
     await page.goBack();
     await expect(drawer(page)).toHaveCount(0);
     const answered = page.waitForResponse((response) => response.url().endsWith("/merge"));
@@ -426,6 +427,23 @@ test.describe("a client's other record", () => {
     await expect(send).toBeDisabled();
   });
 
+  // The tick's press area is taller than its line, and lay over the buttons' top edge.
+  test("leaves Merge and Back to a press anywhere on them, at a desk and on a phone", async ({ page }) => {
+    await both(page);
+    await spoke(page).check();
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const name of [merging.send, DISMISS.back]) {
+        const button = drawer(page).getByRole("button", { name, exact: true });
+        const isItsOwn = await button.evaluate((drawn) => {
+          const { left, top, width: wide } = drawn.getBoundingClientRect();
+          return drawn.contains(document.elementFromPoint(left + wide / 2, top + 1));
+        });
+        expect(isItsOwn, `${name} at ${String(width)}`).toBe(true);
+      }
+    }
+  });
+
   test("asks whether staff spoke to them, and not on both numbers, where a record has none", async ({ page }) => {
     const [first, second] = TO_MERGE.records;
     const numberless = { ...second, mobile: `released:${OTHER.id}` };
@@ -480,37 +498,53 @@ test.describe("a client's second number", () => {
     await expect(page.getByText(opsCopy.clients.head.second(phoneWords(SECOND)))).toHaveCount(0);
   });
 
-  test("stays off where two are taken off at once and the first is answered last", async ({ page }) => {
+  // Save, or the merge's own step, would take the refusal away with it; and two answers may come in either order.
+  test("has everything else in the drawer wait until it is answered, so why it was refused is said", async ({
+    page,
+  }) => {
     const { promise: answered, resolve: answer } = Promise.withResolvers<true>();
     await withTwo(page, {
       [REMOVE]: async (route: Route) => {
-        const { mobile } = route.request().postDataJSON() as { mobile: string };
-        if (mobile === THIRD) return json({ second_numbers: [] })(route);
         await answered;
-        return json({ second_numbers: [THIRD] })(route);
+        await fails(503, "unavailable")(route);
       },
     });
-    await remove(page, SECOND).click();
-    await confirm(page).click();
     await remove(page, THIRD).click();
-    await confirm(page).last().click();
-    await expect(drawer(page).getByText(second.label, { exact: true })).toHaveCount(0);
-    const last = page.waitForResponse((response) => response.url().endsWith("/second-number/remove"));
+    await remove(page, SECOND).click();
+    await confirm(page).first().click();
+    await expect(drawer(page).getByText(second.removing.sending)).toBeVisible();
+    const save = drawer(page).getByRole("button", { name: naming.save, exact: true });
+    const others = [save, drawer(page).getByRole("button", { name: new RegExp(`^${merging.open}`) }), confirm(page)];
+    for (const other of others) await expect(other).toBeDisabled();
+    await drawer(page).getByRole("textbox", { name: naming.label }).press("Enter");
     answer(true);
-    await (await last).finished();
-    await expect(drawer(page).getByText(second.removed)).toBeVisible();
-    await expect(drawer(page).getByText(second.label, { exact: true })).toHaveCount(0);
+    await expect(drawer(page).getByRole("alert")).toContainText(FAILED);
+    for (const other of others) await expect(other).toBeEnabled();
+  });
+
+  test("waits to be taken off while the name is saved, which closes the drawer", async ({ page }) => {
+    await withTwo(page, { [RENAME]: () => new Promise<void>(() => undefined) });
+    await remove(page, THIRD).click();
+    await drawer(page).getByRole("textbox", { name: naming.label }).fill("Rohit Mehrotra");
+    await drawer(page).getByRole("button", { name: naming.save, exact: true }).click();
+    await expect(remove(page, SECOND)).toBeDisabled();
+    await expect(confirm(page)).toBeDisabled();
   });
 
   test("stays theirs where ops think again, and where the API fails, which says why", async ({ page }) => {
     await withTwo(page, { [REMOVE]: fails(503, "unavailable") });
     await remove(page, SECOND).click();
-    await drawer(page).getByRole("button", { name: DISMISS.cancel, exact: true }).last().click();
-    await expect(drawer(page).getByText(second.removing.warning(phoneWords(SECOND)))).toHaveCount(0);
+    // The question is read as it opens, on its Cancel, and the keyboard goes back to Remove.
+    const asked = drawer(page).getByRole("group", { name: second.removing.warning(phoneWords(SECOND)) });
+    const cancel = asked.getByRole("button", { name: DISMISS.cancel, exact: true });
+    await expect(cancel).toBeFocused();
+    await cancel.click();
+    await expect(asked).toHaveCount(0);
+    await expect(remove(page, SECOND)).toBeFocused();
     await remove(page, SECOND).click();
     await confirm(page).click();
     await expect(drawer(page).getByRole("alert")).toContainText(FAILED);
-    await expect(remove(page, SECOND)).toBeVisible();
+    await expect(remove(page, SECOND)).toBeFocused();
     await expect(page.getByText(second.removed)).toHaveCount(0);
   });
 });

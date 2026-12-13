@@ -5,7 +5,7 @@ import { DAY_MS } from "../../lib/durations.ts";
 import { goneNumberSql } from "../../lib/mobile.ts";
 import type { ButtonsMessage } from "../../providers/messaging/index.ts";
 import { AUTO_REPLY } from "./after-hours.ts";
-import { personOfNumber } from "../../lib/second-numbers.ts";
+import { numbersOfSql, personOfNumber } from "../../lib/second-numbers.ts";
 
 /** What a chat names a login code by, and all it says of one. */
 export const LOGIN_CODE = "login_code";
@@ -18,7 +18,8 @@ export const neverWrittenIn = (c: string): string =>
 
 /**
  * The chat on the client's number, or on the second one of theirs given, where a message of ours went at `at`. One they
- * have never written in moves up the list with each; one they have stays where their words left it.
+ * have never written in moves up the list with each; one they have stays where their words left it. None where the number
+ * given is theirs no more.
  */
 export const messageInChat = (
   db: D1Database,
@@ -31,6 +32,7 @@ export const messageInChat = (
       `INSERT INTO conversations (id, person_id, mobile_e164, state, opened_at, last_message_at, archived_through,
          created_at, updated_at)
        SELECT ?1, p.id, COALESCE(?4, p.mobile_e164), 'closed', ?3, ?3, ?3, ?3, ?3 FROM people p WHERE p.id = ?2 AND p.erased_at IS NULL
+         AND (?4 IS NULL OR ?4 IN ${numbersOfSql("p.id")})
        ON CONFLICT (mobile_e164) DO UPDATE SET
          person_id = COALESCE(conversations.person_id, excluded.person_id),
          last_message_at = iif(conversations.last_inbound_at IS NULL,
