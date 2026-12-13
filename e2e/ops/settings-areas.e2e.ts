@@ -259,7 +259,8 @@ test.describe("the service area", () => {
     page,
   }) => {
     const ours = but("110024", { launch_on: "2026-11-01" });
-    const theirs = ours.map((each) => (each.pincode === "110017" ? { ...each, area: "Malviya Nagar South" } : each));
+    const stopped = { area: "Malviya Nagar South", served: false };
+    const theirs = ours.map((each) => (each.pincode === "110017" ? { ...each, ...stopped } : each));
     const { promise: meanwhile, resolve: answerRead } = Promise.withResolvers<undefined>();
     const reply = json({ changed: 1, served: 1, alerted: 0 });
     const area = changedBy(SERVICE_AREA, { ...SERVICE_AREA, pincodes: theirs }, reply);
@@ -287,7 +288,7 @@ test.describe("the service area", () => {
     const sent = posted(page, "/api/service-area");
     await drawer.getByRole("button", { name: served.save }).click();
     expect((await sent).postDataJSON()).toEqual({
-      changes: [{ pincode: "110017", served: true, launch_on: "2026-09-02" }],
+      changes: [{ pincode: "110017", served: false, launch_on: "2026-09-02" }],
     });
   });
 

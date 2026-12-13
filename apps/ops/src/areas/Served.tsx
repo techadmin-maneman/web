@@ -34,6 +34,7 @@ import {
   readUpload,
   badNeighbourhoods,
   fileNeighbourhoodsRefused,
+  rowSince,
   servesLater,
   uploadRefusal,
   type Row,
@@ -156,12 +157,7 @@ function FromFile(props: {
         setUpload(done.upload);
       }}
       onApply={(rows) => {
-        props.onApply(
-          changesIn(
-            rows.map((row) => row.pincode),
-            fileDraft(rows),
-          ),
-        );
+        props.onApply(changesIn(pincodes, fileDraft(pincodes, rows)));
       }}
       onCancel={() => {
         setUpload(null);
@@ -282,7 +278,7 @@ function Area({ pincodes, setPincodes, cities }: AreaProps) {
 
   /** A row's settings from its drawer: sent at once, or why they cannot go. */
   const saveRow = (next: Row, opened: ServedPincode): string | null => {
-    const [change] = changesIn([opened], { [opened.pincode]: next });
+    const [change] = changesIn(pincodes, { [opened.pincode]: rowSince(next, opened, pincodes) });
     if (change === undefined) return null;
     const refused = rowRefusal(pincodes, change, next);
     if (refused === null) saves.commit([change]);
