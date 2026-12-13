@@ -1,21 +1,22 @@
 // Remedies (docs/decisions/0143-remedies.md): free service visits Care give a client from their chat, with why, and
 // the panel on the Messages page where a Customer Care manager approves or declines those above the limit.
 
-import { WAITING_FOR } from "../content/common.ts";
+import { firstShown, WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { EmptyState } from "@maneman/ui/EmptyState";
+import { Note } from "@maneman/ui/Note";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { NoValue } from "@maneman/ui/NoValue";
 import { RowHead } from "@maneman/ui/RowHead";
-import { ACTIONS, FIGURE, RowActions, Table } from "@maneman/ui/Table";
+import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
-import { useTableView, type Column } from "@maneman/ui/useTableView";
+import { ANY_DAY, useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import type { Success } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
+import { classes } from "@maneman/ui/classes";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -24,13 +25,13 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
-import { useLoad } from "@maneman/ui/useLoad";
 import { shortDate, indiaDate } from "@maneman/web-kit/dates";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { care } from "../content/care.ts";
 import { calledOf } from "../lib/called.ts";
 import { useAccess } from "../lib/access.ts";
+import { useDaysAsked } from "../lib/days-asked.ts";
 import { useSaid } from "../lib/said.ts";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -185,37 +186,46 @@ const [client, visits, why, given, status, note] = copy.columns;
 /** Whom a remedy is for: their name, or their number where they have given none. */
 const whom = ({ person }: Remedy): string => calledOf(person.name, person.mobile ?? null);
 
+/** As the table narrows, the note beneath the client, whose column has the room for it; then how many visits beneath why,
+ * and the day beneath where it stands. */
+const NOTE = "early";
+const VISITS_AND_DAY = "first";
+
 /** Each column sorts; why and where it stands narrow the list. */
 const COLUMNS: readonly Column<Remedy>[] = [
   { label: client, sort: whom },
-  { label: visits, sort: (remedy) => remedy.visits, figure: true, width: "count" },
+  { label: visits, sort: (remedy) => remedy.visits, figure: true, width: "count", givesWay: VISITS_AND_DAY },
   {
     label: why,
     sort: (remedy) => copy.reasons[remedy.reason],
     choice: (remedy) => copy.reasons[remedy.reason],
     width: "state",
   },
-  { label: given, sort: (remedy) => remedy.given_at, width: "short" },
+  {
+    label: given,
+    sort: (remedy) => remedy.given_at,
+    day: (remedy) => indiaDate(remedy.given_at),
+    width: "short",
+    givesWay: VISITS_AND_DAY,
+  },
   {
     label: status,
     sort: (remedy) => copy.states[remedy.state],
     choice: (remedy) => copy.states[remedy.state],
     width: "state",
   },
-  { label: note, sort: (remedy) => remedy.note ?? "" },
+  { label: note, sort: (remedy) => remedy.note ?? "", givesWay: NOTE },
 ];
 
-function RemediesTable(props: { remedies: readonly Remedy[]; mayDecide: boolean; retry: () => void }) {
-  const { mayDecide, retry } = props;
-  const view = useTableView(props.remedies, COLUMNS, { search: whom });
+function RemediesTable(props: { view: TableView<Remedy>; mayDecide: boolean; retry: () => void }) {
+  const { view, mayDecide, retry } = props;
   return (
-    <>
-      <Narrowing view={view} label={copy.find} />
+    <TableScroll labelledBy="remedies">
       <Table>
         <thead>
           <tr>
             <SortHeads view={view} />
-            <th scope="col">
+            <th scope="col" className={columnWidth("fit")}>
               <VisuallyHidden>{copy.decide}</VisuallyHidden>
             </th>
           </tr>
@@ -223,14 +233,25 @@ function RemediesTable(props: { remedies: readonly Remedy[]; mayDecide: boolean;
         <tbody>
           {view.shown.map((remedy) => (
             <tr key={remedy.id}>
-              <RowHead>{whom(remedy)}</RowHead>
-              <td className={FIGURE}>{remedy.visits}</td>
-              <td>{copy.reasons[remedy.reason]}</td>
-              <td>{shortDate(indiaDate(remedy.given_at))}</td>
+              <RowHead>
+                {whom(remedy)}
+                <CellDetail once={NOTE} name={note}>
+                  {remedy.note === null ? <NoValue /> : <span className={styles.freeWords}>{remedy.note}</span>}
+                </CellDetail>
+              </RowHead>
+              <td className={classes(FIGURE, givesWay(VISITS_AND_DAY))}>{remedy.visits}</td>
+              <td>
+                {copy.reasons[remedy.reason]}
+                <CellDetail once={VISITS_AND_DAY} name={visits}>
+                  {remedy.visits}
+                </CellDetail>
+              </td>
+              <td className={givesWay(VISITS_AND_DAY)}>{shortDate(indiaDate(remedy.given_at))}</td>
               <td>
                 <Badge tone={STATE_TONES[remedy.state]}>{copy.states[remedy.state]}</Badge>
+                <CellDetail once={VISITS_AND_DAY}>{shortDate(indiaDate(remedy.given_at))}</CellDetail>
               </td>
-              <td>{remedy.note ?? <NoValue />}</td>
+              <td className={givesWay(NOTE)}>{remedy.note ?? <NoValue />}</td>
               <td className={ACTIONS}>
                 {mayDecide && remedy.state === "awaiting" && (
                   <RowActions>
@@ -255,19 +276,30 @@ function RemediesTable(props: { remedies: readonly Remedy[]; mayDecide: boolean;
           ))}
         </tbody>
       </Table>
-      <TableEnd view={view} />
-    </>
+    </TableScroll>
   );
 }
 
-/** Those awaiting a manager first, then the last 30 days' given and declined, a row each. */
+/** Those awaiting a manager first, then the last 30 days' given and declined, or the ones of the days chosen. */
 export function RemediesPanel() {
-  const load = useCallback(() => careApi.remedies(), []);
-  const [loaded, retry] = useLoad(load);
+  const [period, setPeriod] = useState(ANY_DAY);
+  const [loaded, retry] = useDaysAsked(period, careApi.remedies);
   const mayDecide = useAccess().mayCall("POST /api/remedies/{id}/approve");
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const { remedies } = loaded.value;
-  if (remedies.length === 0) return <EmptyState look="panel" line={copy.none} />;
-  return <RemediesTable remedies={remedies} mayDecide={mayDecide} retry={retry} />;
+  const read = loaded.state === "loaded" ? loaded.value : null;
+  const view = useTableView(read?.remedies ?? [], COLUMNS, {
+    search: whom,
+    period: { chosen: period, choose: setPeriod },
+  });
+  return (
+    <>
+      <Narrowing view={view} label={copy.narrow} search={copy.find} />
+      {loaded.state === "loading" && <PanelLoading />}
+      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      {read !== null && (view.asked || view.total > 0) && (
+        <RemediesTable view={view} mayDecide={mayDecide} retry={retry} />
+      )}
+      {read !== null && <TableEnd view={view} empty={copy.none} />}
+      {read?.more === true && <Note>{firstShown(read.remedies.length)}</Note>}
+    </>
+  );
 }

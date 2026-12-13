@@ -183,6 +183,8 @@ describe("GET /api/clients", () => {
     await aPayment({ id: kept, person_id: ROHIT, amount: 236_000 });
     await aPayment({ person_id: ROHIT, amount: 50_000, status: "failed" });
     await aRefund({ payment_id: kept, amount: 6_000 });
+    // One that failed gave nothing back.
+    await aRefund({ payment_id: kept, amount: 9_000, status: "failed" });
     const rows = (
       await (
         await request(ops, "/api/clients")

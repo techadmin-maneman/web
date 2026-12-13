@@ -93,8 +93,26 @@
     text-align: right;
   }
 
-  .table tbody tr:last-child > * {
-    border-bottom: 0;
+  /* The last row's rule is not seen but keeps its room, so the row is as tall as the others. Over a total it is the
+     total's own, a step stronger. */
+  .table tbody:last-child tr:last-child > * {
+    border-bottom-color: transparent;
+  }
+
+  .table tbody:has(+ tfoot) tr:last-child > * {
+    border-bottom-color: var(--ui-line-control);
+  }
+
+  /* The total of the columns that add up, beneath their figures. */
+  .table tfoot :is(th, td) {
+    border-bottom-color: transparent;
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+  }
+
+  /* A total of more than one sum, an amount in each currency, may stand one over the next; each keeps its line. */
+  .table tfoot td.sum {
+    white-space: normal;
   }
 
   @media (hover: hover) {
@@ -155,14 +173,37 @@
 
   /* A column's value beneath another's, once the column has given way (Table.tsx's givesWay). A phone's cards list every
      column, so only a wider screen's table says how much room it has. */
-  :is(.beneathFirst, .beneathSecond, .beneathThird) {
+  :is(.beneathEarly, .beneathFirst, .beneathSecond, .beneathThird) {
     display: none;
     font-weight: var(--weight-regular);
   }
 
   @media (min-width: 601px) {
-    .scroll:has(.givesFirst, .givesSecond, .givesThird) {
+    .scroll:has(
+      .givesEarly,
+      .givesFirst,
+      .givesSecond,
+      .givesThird,
+      .widthCount,
+      .widthShort,
+      .widthAmount,
+      .widthState
+    ) {
       container: table / inline-size;
+    }
+  }
+
+  @container table (width < 69rem) {
+    .givesEarly {
+      display: none;
+    }
+
+    .beneathEarly {
+      display: block;
+    }
+
+    .table :is(th, td):is(:has(+ .givesEarly:last-child), :has(+ .givesEarly + .givesEarly:last-child)) {
+      padding-right: var(--sp-20);
     }
   }
 
@@ -175,7 +216,12 @@
       display: block;
     }
 
-    .table :is(th, td):has(+ .givesFirst:last-child) {
+    .table
+      :is(th, td):is(
+        :has(+ .givesFirst:last-child),
+        :has(+ .givesFirst + .givesFirst:last-child),
+        :has(+ .givesFirst + .givesEarly:last-child)
+      ) {
       padding-right: var(--sp-20);
     }
   }
@@ -189,7 +235,12 @@
       display: block;
     }
 
-    .table :is(th, td):has(+ .givesSecond:last-child) {
+    .table
+      :is(th, td):is(
+        :has(+ .givesSecond:last-child),
+        :has(+ .givesSecond + .givesFirst:last-child),
+        :has(+ .givesSecond + .givesEarly:last-child)
+      ) {
       padding-right: var(--sp-20);
     }
   }
@@ -207,7 +258,7 @@
       padding-right: var(--sp-20);
     }
 
-    td > :is(.beneathFirst, .beneathSecond, .beneathThird) {
+    td > :is(.beneathEarly, .beneathFirst, .beneathSecond, .beneathThird) {
       white-space: normal;
     }
   }
@@ -248,21 +299,50 @@
     text-align: right;
   }
 
-  /* A column's width by what it holds (./Table.tsx's ColumnWidth), each the app's own (./base.css), on its head's cell.
-     The column given none, a row's name or its free words, takes what is left. */
+  /* A column's least width by what it holds (./Table.tsx's ColumnWidth), each the app's own (./base.css), on its head's
+     cell: a longer value widens it. The column given none, a row's name or its free words, takes the room it needs of
+     what is left; past that, the spare is shared out between them all by what each holds. */
   .widthCount {
-    width: var(--table-column-count);
+    min-width: var(--table-column-count);
   }
 
   .widthShort {
-    width: var(--table-column-short);
+    min-width: var(--table-column-short);
   }
 
   .widthAmount {
-    width: var(--table-column-amount);
+    min-width: var(--table-column-amount);
   }
 
   .widthState {
+    min-width: var(--table-column-state);
+  }
+
+  /* Short of a whole page's width there is nothing spare: each is as narrow as what it holds, so the table keeps to its
+     panel for longer. */
+  @container table (width < 69rem) {
+    .widthCount,
+    .widthShort,
+    .widthAmount,
+    .widthState {
+      min-width: 0;
+    }
+  }
+
+  /* Where the heads alone set the widths, whatever the rows hold, each is exactly its kind's. */
+  .fixed .widthCount {
+    width: var(--table-column-count);
+  }
+
+  .fixed .widthShort {
+    width: var(--table-column-short);
+  }
+
+  .fixed .widthAmount {
+    width: var(--table-column-amount);
+  }
+
+  .fixed .widthState {
     width: var(--table-column-state);
   }
 
@@ -330,8 +410,18 @@
 
   /* The row's name, given no width, takes what is left but never less than its least, so the columns given widths
      cannot press it to a word a line; past that the table scrolls in its region. */
-  .table:not(.fixed) thead th:first-child:not(.widthCount, .widthShort, .widthAmount, .widthState, .widthFit) {
+  .table:not(.fixed)
+    thead
+    th:is(:first-child, .choose + th):not(.widthCount, .widthShort, .widthAmount, .widthState, .widthFit, .choose) {
     min-width: var(--table-column-name);
+  }
+
+  /* The boxes that choose rows: as wide as a box and the room it is pressed in. */
+  @media (min-width: 601px) {
+    .table .choose {
+      width: calc(var(--sp-48) + var(--sp-4));
+      padding-right: var(--sp-12);
+    }
   }
 
   /* A drawer is narrower than those widths together, so its tables take none of them but a row's buttons': their columns
@@ -370,7 +460,7 @@
   }
 
   /* A value over another's keeps a plain row's room above and beneath. */
-  .controls :is(th, td):has(> :is(.beneathFirst, .beneathSecond, .beneathThird)) {
+  .controls :is(th, td):has(> :is(.beneathEarly, .beneathFirst, .beneathSecond, .beneathThird)) {
     padding-block: var(--sp-8);
   }
 
@@ -518,6 +608,10 @@
     display: inline;
   }
 
+  .table[data-cards] thead .choose {
+    background: none;
+  }
+
   .table[data-cards] thead:not(:has(input)),
   .table[data-cards] thead:has(input) th:not(:has(input)) {
     position: absolute;
@@ -539,7 +633,7 @@
   }
 
   .table[data-cards] tbody tr:last-child {
-    border-bottom: 0;
+    border-bottom-color: transparent;
   }
 
   /* A card pointed at is lit whole, its own room included. */
@@ -618,8 +712,37 @@
     border: 0;
   }
 
-  .table[data-cards] tfoot td:empty {
+  /* A long name runs on beneath itself, so the figure beside it is seen whole. */
+  .table[data-cards] tfoot th {
+    white-space: normal;
+  }
+
+  .table[data-cards] tfoot td:is(:empty, .noSum) {
     display: none;
+  }
+
+  /* More than one figure: each on a line of its own beside its column's name, as a card's values are. */
+  .table[data-cards] tfoot tr:has(td:not(:empty, .noSum) ~ td:not(:empty, .noSum)) {
+    display: block;
+  }
+
+  .table[data-cards] tfoot tr:has(td:not(:empty, .noSum) ~ td:not(:empty, .noSum)) th {
+    padding: var(--sp-4) 0;
+  }
+
+  .table[data-cards] tfoot tr:has(td:not(:empty, .noSum) ~ td:not(:empty, .noSum)) td:not(:empty, .noSum) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-12);
+    padding: var(--sp-4) 0;
+  }
+
+  .table[data-cards] tfoot tr:has(td:not(:empty, .noSum) ~ td:not(:empty, .noSum)) td:not(:empty, .noSum)::before {
+    content: attr(data-label);
+    font-size: var(--fs-13);
+    font-weight: var(--weight-regular);
+    color: var(--ui-text-muted);
   }
 
   /* A cell with nothing in it says nothing, not its column's name over a gap. */

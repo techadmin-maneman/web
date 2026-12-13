@@ -9,9 +9,11 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { actorOf } from "../../http/audit.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
-import { decideRemedy, giveRemedy, listRemedies } from "../../domain/care/remedies.ts";
+import { capped, More } from "../../http/paging.ts";
+import { decideRemedy, giveRemedy, listRemedies, REMEDIES_SHOWN } from "../../domain/care/remedies.ts";
 import { REASON_MAX_CHARS } from "../../policy/decision-reasons.ts";
 import { MOST_REMEDY_VISITS, REMEDY_REASONS } from "../../policy/remedies.ts";
+import { DaysQuery } from "../schemas/days.ts";
 
 const RemedySchema = z
   .object({
@@ -67,9 +69,15 @@ const giveRoute = opsRoute({
 const listRoute = opsRoute({
   method: "get",
   path: "/api/remedies",
-  summary: "The remedies awaiting a manager, and those given or declined in the last 30 days",
+  summary:
+    "The remedies awaiting a manager with the last 30 days' given and declined, or those given on the days asked",
+  request: { query: z.object(DaysQuery) },
   responses: {
-    200: { description: "The remedies", ...json(z.object({ remedies: z.array(RemedySchema) }).strict()) },
+    200: {
+      description: "The remedies",
+      ...json(z.object({ remedies: z.array(RemedySchema), more: More(REMEDIES_SHOWN) }).strict()),
+    },
+    400: errorResponse("invalid_request: a day that is not one"),
   },
 });
 
@@ -114,7 +122,11 @@ export function registerOpsRemedies(app: App): void {
     return given === null ? refuse(c, "not_found") : c.json(given, 200);
   });
 
-  app.openapi(listRoute, async (c) => c.json({ remedies: await listRemedies(c.env.DB, c.var.deps.now()) }, 200));
+  app.openapi(listRoute, async (c) => {
+    const read = await listRemedies(c.env.DB, c.var.deps.now(), c.req.valid("query"));
+    const { rows: remedies, more } = capped(read, REMEDIES_SHOWN);
+    return c.json({ remedies, more }, 200);
+  });
 
   for (const [route, approve] of [
     [approveRoute, true],

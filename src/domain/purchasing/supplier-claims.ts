@@ -44,8 +44,8 @@ const heldPoints = (ids: string, column: "id" | "name"): string =>
   `(SELECT NULLIF(json_group_array(h.${column}), '[]')
      FROM (SELECT q.${column} FROM json_each(${ids}) j JOIN qc_points q ON q.id = j.value ORDER BY j.key) h)`;
 
-/** How many settled claims the list shows after every open one. */
-const SETTLED_SHOWN = 50;
+/** How many settled claims the list shows after every open one: past these it says it is not whole. */
+export const SETTLED_SHOWN = 500;
 
 /**
  * A receipt line's claims: one for what arrived damaged, one for what failed its check, each at the order line's
@@ -113,8 +113,10 @@ type ClaimRow = {
   failed_points: string | null;
 };
 
-/** Every open claim, newest first, then the latest settled. */
-export async function supplierClaims(db: D1Database): Promise<SupplierClaim[]> {
+/** Every open claim, newest first, then the latest settled; `more` where settled ones are left out. */
+export async function supplierClaims(
+  db: D1Database,
+): Promise<{ readonly claims: readonly SupplierClaim[]; readonly more: boolean }> {
   const columns = `k.id, k.number, k.supplier_id, k.consumable_code, c.name, k.quantity, k.reason, o.number AS order_number,
     u.code AS piece_code, k.unit_price, k.currency, k.state, k.outcome, k.credit_amount, k.note, k.drafted_at, k.sent_at,
     k.decided_at, k.photo_id, COALESCE(k.failed_point_names, ${heldPoints("k.failed_points", "name")}) AS failed_points`;
@@ -131,9 +133,10 @@ export async function supplierClaims(db: D1Database): Promise<SupplierClaim[]> {
         `SELECT ${columns} FROM supplier_claims k ${joins}
          WHERE k.state NOT IN ('drafted', 'sent') ORDER BY k.drafted_at DESC, k.rowid DESC LIMIT ?1`,
       )
-      .bind(SETTLED_SHOWN),
+      .bind(SETTLED_SHOWN + 1),
   ]);
-  return [...(open?.results ?? []), ...(settled?.results ?? [])].map((row) => ({
+  const latest = settled?.results ?? [];
+  const claims = [...(open?.results ?? []), ...latest.slice(0, SETTLED_SHOWN)].map((row) => ({
     id: row.id,
     number: row.number,
     supplierId: row.supplier_id,
@@ -155,6 +158,7 @@ export async function supplierClaims(db: D1Database): Promise<SupplierClaim[]> {
     photoId: row.photo_id,
     failedPoints: row.failed_points === null ? null : (JSON.parse(row.failed_points) as string[]),
   }));
+  return { claims, more: latest.length > SETTLED_SHOWN };
 }
 
 export type ClaimChanged = { readonly ok: true } | Refusal<"not_found"> | Refusal<"claim_state">;

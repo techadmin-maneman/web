@@ -2,7 +2,7 @@
 // loading state, a failed read again keeping what is shown, and "Try again" starting from loading. And useLoad's: a
 // page opened again shows its last answer while it reads, and reads again once a write lands.
 
-import { dataChanged, forgetKept, useLiveLoad, useLoad } from "@maneman/ui/useLoad";
+import { dataChanged, forgetKept, holdReads, useLiveLoad, useLoad } from "@maneman/ui/useLoad";
 import { act, createElement, useCallback } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -92,6 +92,44 @@ describe("useLiveLoad", () => {
     expect(page.textContent).toBe("loading");
     await settle();
     expect(page.textContent).toBe("one chat");
+  });
+});
+
+describe("useLiveLoad while a run of writes holds reads", () => {
+  const open = async () => {
+    answers = [
+      { ok: true, body: "three codes" },
+      { ok: true, body: "one code" },
+    ];
+    act(() => {
+      root.render(createElement(Probe));
+    });
+    await settle();
+  };
+
+  it("puts the timer's read off until the run is over, then reads once", async () => {
+    await open();
+    const letGo = holdReads();
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(reads).toBe(1);
+    letGo();
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(reads).toBe(2);
+    expect(page.textContent).toBe("one code");
+  });
+
+  it("puts off the read of a tab come back to, and still reads where the run changed nothing", async () => {
+    await open();
+    const letGo = holdReads();
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(reads).toBe(1);
+    letGo();
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(reads).toBe(2);
+    expect(page.textContent).toBe("one code");
   });
 });
 
@@ -230,6 +268,30 @@ describe("useLoad", () => {
       root.render(createElement(Keyed, { city: "delhi" }));
     });
     expect(page.textContent).not.toBe("Gurgaon's chats");
+  });
+
+  it("waits for a run of writes to let go before it reads again, whoever else still holds it", async () => {
+    answers = [
+      { ok: true, body: "one chat" },
+      { ok: true, body: "two chats" },
+    ];
+    act(() => {
+      root.render(createElement(Page));
+    });
+    await settle();
+    const [one, other] = [holdReads(), holdReads()];
+    act(() => {
+      dataChanged();
+    });
+    one();
+    // Let go twice, as a run over and its page closed, it lets go of no one else's.
+    one();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(reads).toBe(1);
+    other();
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    await settle();
+    expect(page.textContent).toBe("two chats");
   });
 
   it("waits for an open sheet to close before it reads again, so what is being done there is not redrawn", async () => {

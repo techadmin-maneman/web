@@ -99,7 +99,36 @@ const figures = (by: "first" | "last") =>
     `/api/growth/acquisition?period=week&starting=2026-09-14&by=${by}`,
   );
 
-const NOTHING = { spend: 0, leads: 0, consults_booked: 0, consults_done: 0, first_fits: 0, first_fit_revenue: 0 };
+const NOTHING = {
+  spend: 0,
+  leads: 0,
+  consults_booked: 0,
+  consults_done: 0,
+  first_fits: 0,
+  first_fit_revenue: 0,
+  revenue: 0,
+};
+
+/** A payment in the week, its GST at 18%; its amount before GST in paise. */
+const aPayment = (row: Pick<RowOf<"payments">, "person_id"> & Partial<RowOf<"payments">> & { net: number }) => {
+  const { net, ...rest } = row;
+  const at = "2026-09-17T08:00:00.000Z";
+  const id = crypto.randomUUID();
+  return writeRow(
+    "payments",
+    {
+      id,
+      razorpay_payment_id: `pay_${id}`,
+      currency: "INR",
+      method: "upi",
+      status: "captured",
+      captured_at: at,
+      created_at: at,
+      updated_at: at,
+    },
+    { amount: (net * 118) / 100, amount_ex_gst: net, ...rest },
+  );
+};
 
 beforeEach(async () => {
   await markDatabase();
@@ -148,6 +177,7 @@ describe("the acquisition figures", () => {
           consults_done: 1,
           first_fits: 1,
           first_fit_revenue: 3_000_000,
+          revenue: 3_000_000,
         },
         { channel: "direct", ...NOTHING, leads: 1, consults_booked: 1 },
         { channel: "society", ...NOTHING, spend: 200_000 },
@@ -159,11 +189,46 @@ describe("the acquisition figures", () => {
         consults_done: 1,
         first_fits: 1,
         first_fit_revenue: 3_000_000,
+        revenue: 3_000_000,
       },
       cohorts: [{ channel: "google_ads", clients: 1, d30: 3_000_000, d90: 3_000_000, d180: 3_000_000 }],
       cohort_complete: { d30: false, d90: false, d180: false },
       heard: [{ heard_from: "google", channel: "google_ads", clients: 1 }],
       tryons: 1,
+    });
+  });
+
+  it("tell the first fits' revenue from every payment's, each before GST and less what went back", async () => {
+    // A client with no channel of their own: a service visit half refunded, and a late fee.
+    const regular = await aPerson();
+    await aPayment({ person_id: regular.id, net: 200_000, refunded_amount: 118_000, status: "partially_refunded" });
+    await aPayment({ person_id: regular.id, net: 50_000, kind: "late_fee" });
+    // None of these count: one that failed, one the week after, and a test record's.
+    await aPayment({ person_id: regular.id, net: 900_000, status: "failed", captured_at: null });
+    await aPayment({ person_id: regular.id, net: 900_000, captured_at: "2026-09-21T08:00:00.000Z" });
+    const tester = await aPerson({ test_record: 1 });
+    await aPayment({ person_id: tester.id, net: 900_000 });
+
+    const { rows, totals } = await (
+      await figures("first")
+    ).json<{ rows: { channel: string }[]; totals: Record<string, number> }>();
+
+    expect(rows.find((row) => row.channel === "google_ads")).toMatchObject({
+      first_fit_revenue: 3_000_000,
+      revenue: 3_000_000,
+    });
+    expect(rows.find((row) => row.channel === "direct")).toMatchObject({ first_fit_revenue: 0, revenue: 150_000 });
+    expect(totals).toMatchObject({ first_fit_revenue: 3_000_000, revenue: 3_150_000 });
+  });
+
+  it("put a payment's revenue under the channel recorded when it was paid, by last touch too", async () => {
+    const { rows } = await (
+      await figures("last")
+    ).json<{ rows: { channel: string; first_fit_revenue: number; revenue: number }[] }>();
+
+    expect(rows.find((row) => row.channel === "meta_ads")).toMatchObject({
+      first_fit_revenue: 3_000_000,
+      revenue: 3_000_000,
     });
   });
 

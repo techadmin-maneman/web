@@ -6,6 +6,7 @@
 // limit says so.
 
 import { DAY_MS } from "../../lib/durations.ts";
+import { instantsOf, type Days } from "../../lib/india-time.ts";
 import { hasName } from "../../lib/person-name.ts";
 import { withinLimit, type RemedyLimit, type RemedyReason } from "../../policy/remedies.ts";
 import { grantCredits } from "../money/credits.ts";
@@ -125,16 +126,29 @@ export async function giveRemedy(
 const grantRemedy = (db: D1Database, remedy: { id: string; personId: string; visits: number }, now: Date) =>
   grantCredits(db, { personId: remedy.personId, visits: remedy.visits, source: "ops", sourceId: remedy.id, now });
 
-/** The remedies awaiting a manager, and those given or declined in the last 30 days; the latest first. */
-export async function listRemedies(db: D1Database, now: Date): Promise<Remedy[]> {
+/** How many remedies a list holds. */
+export const REMEDIES_SHOWN = 500;
+
+/**
+ * The remedies awaiting a manager, and those given or declined in the last 30 days, or the ones of the days asked; the
+ * latest first. One more than a list holds where there are more.
+ */
+export async function listRemedies(db: D1Database, now: Date, days: Days): Promise<Remedy[]> {
+  const asked = days.from !== undefined || days.to !== undefined;
+  const { since, until } = instantsOf(days);
   const { results } = await db
     .prepare(
       `SELECT r.id, r.person_id, p.name, p.mobile_e164 AS mobile, r.visits, r.reason, r.note, r.given_by, r.given_at, r.state
        FROM remedies r JOIN people p ON p.id = r.person_id
-       WHERE p.erased_at IS NULL AND (r.state = 'awaiting' OR r.given_at >= ?1)
-       ORDER BY r.state = 'awaiting' DESC, r.given_at DESC LIMIT 100`,
+       WHERE p.erased_at IS NULL AND ((?1 = 0 AND r.state = 'awaiting') OR (r.given_at >= ?2 AND r.given_at < ?3))
+       ORDER BY r.state = 'awaiting' DESC, r.given_at DESC LIMIT ?4`,
     )
-    .bind(new Date(now.getTime() - 30 * DAY_MS).toISOString())
+    .bind(
+      asked ? 1 : 0,
+      asked ? (since ?? "") : new Date(now.getTime() - 30 * DAY_MS).toISOString(),
+      until ?? "9999",
+      REMEDIES_SHOWN + 1,
+    )
     .all<Omit<Remedy, "person"> & { person_id: string; name: string; mobile: string }>();
   return results.map(({ person_id: id, name, mobile, ...rest }) => ({
     ...rest,

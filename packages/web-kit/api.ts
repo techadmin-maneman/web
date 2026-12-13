@@ -357,8 +357,8 @@ const typedCall =
       ...(given?.patience === undefined ? {} : { patience: given.patience }),
     });
 
-/** Calls that record a look or an error and change nothing a screen shows: not heard as writes. */
-const RECORDS_ONLY = /\/(?:client-errors|photos\/view)(?:\?|$)/;
+/** Calls that look, or record a look or an error, and change nothing a screen shows: not heard as writes. */
+const RECORDS_ONLY = /\/(?:client-errors|clients\/find|photos\/view)(?:\?|$)/;
 
 /**
  * A client's sending, with a read a second screen asks for while it is out sharing the first's answer, and each write

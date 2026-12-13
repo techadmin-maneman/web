@@ -1,27 +1,19 @@
 // Stock (docs/decisions/0087-consumables-and-stock.md, 0155-the-stock-place-tree.md), a view at a time: what each
-// place holds of each item and which is low, what expires, the latest movements, the labels and, for national managers,
+// place holds of each item and which is low, what expires, the movements, the labels and, for national managers,
 // the places. A place holds the sum of its movements; a job's use comes out of its technician's kit. Low raises one
 // alert (src/domain/inventory/stock.ts), so Tasks has no group for it.
 
-import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { classes } from "@maneman/ui/classes";
 import { Panel } from "@maneman/ui/Panel";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
-import { EmptyState } from "@maneman/ui/EmptyState";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { Suspense, useState } from "react";
 import { go } from "@maneman/ui/router";
 import { type Stock } from "../api.ts";
 import { stockPath, type StockView } from "../route.ts";
 import { stock as copy } from "../content/stock.ts";
 import { useAccess } from "../lib/access.ts";
-import { recordedBy } from "../lib/who.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
-import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { skuOf, withoutTools } from "./holdings.ts";
-import { placeName } from "./StockForm.tsx";
+import { withoutTools } from "./holdings.ts";
+import { Movements } from "./Movements.tsx";
 import { RecordMovement } from "./RecordMovement.tsx";
 import { UploadMovements } from "./UploadMovements.tsx";
 import type { LabelsFor } from "./Labels.tsx";
@@ -49,69 +41,6 @@ const Labels = lazyScreen(() => import("./Labels.tsx").then((module) => module.L
 
 /** What is on its way, which loads only while something is. */
 const InTransit = lazyScreen(() => import("./InTransit.tsx").then((module) => module.InTransit));
-
-type Movement = Stock["movements"][number];
-
-/** The latest movements, sorted and narrowed on the page: what moved, where, why and by whom. */
-function Movements({ stock }: { stock: Stock }) {
-  const words = copy.movements;
-  const consumable = (row: Movement) =>
-    stock.consumables.find((each) => each.code === row.consumable_code)?.name ?? row.consumable_code;
-  const place = (row: Movement) => placeName(stock, row.place_id);
-  const why = (row: Movement) => words.reasons[row.reason];
-  const who = (row: Movement) => (row.reason === "used" ? placeName(stock, row.by) : recordedBy(row.by));
-  const [when, what, where, change, reason, by] = words.columns;
-  const columns: readonly Column<Movement>[] = [
-    { label: when, sort: (row) => row.at, width: "amount" },
-    { label: what, sort: consumable, choice: consumable },
-    { label: where, sort: place, choice: place, width: "amount" },
-    { label: change, sort: (row) => row.quantity, width: "count" },
-    { label: reason, sort: why, choice: why, width: "state" },
-    { label: by, sort: who },
-  ];
-  const view = useTableView(stock.movements, columns, {
-    search: (row) => [consumable(row), place(row), why(row), who(row)].join(" "),
-    sorted: { column: 0, direction: "descending" },
-  });
-  return (
-    <Panel titleId="stock-movements" title={words.title}>
-      {stock.movements.length === 0 ? (
-        <EmptyState look="panel" line={words.none} />
-      ) : (
-        <>
-          <Narrowing view={view} label={words.narrow} />
-          <TableScroll labelledBy="stock-movements">
-            <Table controls>
-              <thead>
-                <tr>
-                  <SortHeads view={view} />
-                </tr>
-              </thead>
-              <tbody>
-                {view.shown.map((movement, index) => (
-                  <tr key={`${movement.at}-${String(index)}`}>
-                    <td>
-                      {shortDate(indiaDate(movement.at))}, {indiaClock(movement.at)}
-                    </td>
-                    <td>{keptWhole(consumable(movement))}</td>
-                    <td>{place(movement)}</td>
-                    {/* What left a place in the error's red, as the redesign draws it. */}
-                    <td className={classes(FIGURE, movement.quantity < 0 && styles.taken)}>
-                      {words.change(movement.quantity, skuOf(stock, movement.consumable_code))}
-                    </td>
-                    <td>{why(movement)}</td>
-                    <td>{who(movement)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </TableScroll>
-          <TableEnd view={view} />
-        </>
-      )}
-    </Panel>
-  );
-}
 
 /**
  * Whose stock the table shows, and, for one place, the chips that narrow its items and the box that finds one, on one

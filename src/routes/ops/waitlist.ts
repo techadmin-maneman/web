@@ -26,8 +26,8 @@ import { isLaunchInFuture } from "../../policy/launch.ts";
 
 /** The pincodes the waitlist lists at once, the longest waits: far more than a launch is chosen from. */
 export const WAITLIST_AREAS = 200;
-/** The referrers one page holds, the busiest first. */
-export const REFERRERS_PAGE = 50;
+/** The referrers one page holds, the busiest first: the console adds them up once the last page is read. */
+export const REFERRERS_PAGE = 200;
 
 const waitlistRoute = opsRoute({
   method: "get",

@@ -19,6 +19,7 @@ export const partners = {
     name: "Partner",
     link: "Link",
     friend: "Friend gets",
+    discount: "Discount",
     commission: "Commission",
     opens: "Opens",
     referred: "Booked",

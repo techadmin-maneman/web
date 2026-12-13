@@ -28,6 +28,11 @@
     border-top: var(--hairline) solid var(--ui-line);
   }
 
+  /* Its first row keeps the room of a rule, not seen under the panel's own, so it is as tall as the others. */
+  .inPanel > li:first-child {
+    border-top: var(--hairline) solid transparent;
+  }
+
   .row {
     display: flex;
     align-items: center;

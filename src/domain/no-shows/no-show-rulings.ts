@@ -1,7 +1,7 @@
-// The no-shows ops have ruled on, as No-shows lists the day's rulings beneath its queue, so a case just charged or
-// waived can still be seen (src/domain/no-shows/no-shows.ts).
+// The no-shows ops have ruled on, as No-shows lists the day's rulings, or another period's, beneath its queue, so a
+// case just charged or waived can still be seen (src/domain/no-shows/no-shows.ts).
 
-import { indiaDate } from "../../lib/india-time.ts";
+import { indiaDate, instantsOf, type Days } from "../../lib/india-time.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import type { NoShowDecision } from "../../policy/no-show.ts";
 import { CHARGE_TAKEN, chargeTaken, type ChargeColumns, type NoShowNote } from "../visits/no-show-notes.ts";
@@ -28,24 +28,26 @@ interface DecidedRow extends ChargeColumns {
   decided_at: string;
 }
 
-/** The cases in the places reached ruled on at or after `since`, the latest first. */
-export async function casesDecidedSince(
+/** The cases in the places reached ruled on in those days, the latest first. */
+export async function casesDecided(
   db: D1Database,
-  since: Date,
+  days: Days,
   limit: number,
   reached: PlacesReached,
 ): Promise<DecidedCase[]> {
+  const { since, until } = instantsOf(days);
   const { results } = await db
     .prepare(
       `SELECT n.id, pe.id AS person_id, pe.name AS person_name, a.window_start, n.decision, n.decided_at, n.charge,
          ${CHARGE_TAKEN}
        FROM no_show_cases n JOIN appointments a ON a.id = n.appointment_id
        LEFT JOIN people pe ON pe.id = a.person_id AND pe.erased_at IS NULL
-       WHERE n.decision IN ('charged', 'waived') AND n.decided_at >= ?1 AND ${withinReach("no_show", "n", "?3")}
+       WHERE n.decision IN ('charged', 'waived') AND n.decided_at >= ?1 AND n.decided_at < ?4
+         AND ${withinReach("no_show", "n", "?3")}
        ORDER BY n.decided_at DESC
        LIMIT ?2`,
     )
-    .bind(since.toISOString(), limit, reachBinding(reached))
+    .bind(since ?? "", limit, reachBinding(reached), until ?? "9999")
     .all<DecidedRow>();
   return results.map((row) => ({
     id: row.id,

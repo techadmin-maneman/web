@@ -17,9 +17,12 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { Toast } from "@maneman/ui/Toast";
 import { RowHead } from "@maneman/ui/RowHead";
 import { classes } from "@maneman/ui/classes";
-import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, columnWidth, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { SortHeads, TableTotal } from "@maneman/ui/TableTools";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { useTableView, type Column } from "@maneman/ui/useTableView";
+import { quantity, sumOf } from "@maneman/web-kit/figures";
 import { rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
@@ -71,8 +74,18 @@ function statementCsv(lines: readonly Line[]): string {
   ]);
 }
 
-/** Each technician's month: their visits by kind, their total, and whether a visit went unpriced. */
-function byTechnician(lines: readonly Line[]) {
+/** A technician's month: their visits by kind, their total, and whether a visit went unpriced. */
+interface TechnicianMonth {
+  readonly id: string;
+  readonly name: string;
+  readonly lines: readonly Line[];
+  readonly visits: (kind: Kind) => number;
+  readonly total: number;
+  readonly unpriced: boolean;
+}
+
+/** The month of each technician the lines name, in the lines' order. */
+function byTechnician(lines: readonly Line[]): TechnicianMonth[] {
   const groups = new Map<string, { name: string; lines: Line[] }>();
   for (const line of lines) {
     const group = groups.get(line.technician_id) ?? { name: line.technician, lines: [] };
@@ -84,21 +97,27 @@ function byTechnician(lines: readonly Line[]) {
     name: group.name,
     lines: group.lines,
     visits: (kind: Kind) =>
-      group.lines.filter((line) => line.kind === kind).reduce((sum, line) => sum + line.visits, 0),
-    total: group.lines.reduce((sum, line) => sum + (line.amount ?? 0), 0),
+      sumOf(
+        group.lines.filter((line) => line.kind === kind),
+        (line) => line.visits,
+      ),
+    total: sumOf(group.lines, (line) => line.amount ?? 0),
     unpriced: group.lines.some((line) => line.rate === null),
   }));
 }
 
 /**
- * A technician's grade by its name; the warning where they have none, so nothing they do is paid; a gap for one
- * switched off since, whom the grades no longer list, though the month priced their visits on their grade then.
+ * A technician's grade by its name; the warning where they have none, so nothing they do is paid, in words alone where
+ * it is a line beneath their name; a gap for one switched off since, whom the grades no longer list, though the month
+ * priced their visits on their grade then.
  */
-function GradeCell({ pay, technicianId }: { pay: Pay; technicianId: string }) {
+function GradeCell({ pay, technicianId, beneath = false }: { pay: Pay; technicianId: string; beneath?: boolean }) {
   const technician = pay.technicians.find((each) => each.id === technicianId);
   if (technician === undefined) return <NoValue />;
   const grade = pay.grades.find((each) => each.id === technician.grade_id)?.name;
-  return grade ?? <Badge tone="warning">{technicianPay.technicians.noGrade}</Badge>;
+  if (grade !== undefined) return grade;
+  const words = technicianPay.technicians.noGrade;
+  return beneath ? <span className={styles.noGrade}>{words}</span> : <Badge tone="warning">{words}</Badge>;
 }
 
 const amountOf = (paise: number | null): string => (paise === null ? copy.noRate : rupees(paise));
@@ -143,43 +162,46 @@ function TechnicianLines({ lines }: { lines: readonly Line[] }) {
 /** The kinds the redesign's columns always show, in its order, a month with none of one reading 0 under it. */
 const ALWAYS: readonly Kind[] = ["consultation", "service", "first_fit", "replacement"];
 
-/** The statement's heads: the technician, their grade, a count for each kind of visit, and what they are paid. */
-function StatementHead({ kinds }: { kinds: readonly Kind[] }) {
-  return (
-    <thead>
-      <tr>
-        <th scope="col">{copy.technician}</th>
-        <th scope="col" className={columnWidth("short")}>
-          {copy.grade}
-        </th>
-        {kinds.map((kind) => (
-          <th scope="col" key={kind} className={classes(FIGURE, columnWidth("count"))}>
-            {copy.kindHeads[kind]}
-          </th>
-        ))}
-        <th scope="col" className={classes(FIGURE, columnWidth("amount"))}>
-          {copy.amount}
-        </th>
-      </tr>
-    </thead>
-  );
-}
+/** As the table narrows, a technician's grade stands beneath their name. */
+const GRADE = "first";
+
+/** The statement's columns: the technician, their grade, a count for each kind of visit, and what they are paid. */
+const columnsFor = (kinds: readonly Kind[]): readonly Column<TechnicianMonth>[] => [
+  { label: copy.technician },
+  { label: copy.grade, width: "short", givesWay: GRADE },
+  ...kinds.map((kind): Column<TechnicianMonth> => ({
+    label: copy.kindHeads[kind],
+    total: (months) => quantity(sumOf(months, (month) => month.visits(kind))),
+    figure: true,
+    width: "count",
+  })),
+  {
+    label: copy.amount,
+    total: (months) => rupees(sumOf(months, (month) => month.total)),
+    figure: true,
+    width: "amount",
+  },
+];
 
 function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
   const kinds = [
     ...ALWAYS,
     ...KINDS.filter((kind) => !ALWAYS.includes(kind) && lines.some((line) => line.kind === kind)),
   ];
-  const technicians = byTechnician(lines);
+  const view = useTableView(byTechnician(lines), columnsFor(kinds), { page: Number.POSITIVE_INFINITY });
   const [open, setOpen] = useState<string | null>(null);
-  const opened = technicians.find((each) => each.id === open);
+  const opened = view.shown.find((each) => each.id === open);
   return (
     <>
       <TableScroll labelledBy="pay-statement">
         <Table>
-          <StatementHead kinds={kinds} />
+          <thead>
+            <tr>
+              <SortHeads view={view} />
+            </tr>
+          </thead>
           <tbody>
-            {technicians.map((technician) => (
+            {view.shown.map((technician) => (
               <tr key={technician.id}>
                 <RowHead>
                   <TextButton
@@ -191,8 +213,11 @@ function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
                   >
                     {technician.name}
                   </TextButton>
+                  <CellDetail once={GRADE}>
+                    <GradeCell pay={pay} technicianId={technician.id} beneath />
+                  </CellDetail>
                 </RowHead>
-                <td>
+                <td className={givesWay(GRADE)}>
                   <GradeCell pay={pay} technicianId={technician.id} />
                 </td>
                 {kinds.map((kind) => (
@@ -201,21 +226,16 @@ function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
                   </td>
                 ))}
                 <td className={FIGURE}>
-                  {/* The amount and, beneath it, why it falls short: one block, so a phone's card keeps the amount at its edge. */}
+                  {/* Why it falls short, and the amount: one block, so a phone's card keeps the amount at its edge. */}
                   <span className={styles.amount}>
+                    {technician.unpriced && <Badge tone="attention">{copy.unpriced}</Badge>}
                     {rupees(technician.total)}
-                    {technician.unpriced && <span className={styles.unpriced}>{copy.unpriced}</span>}
                   </span>
                 </td>
               </tr>
             ))}
-            <tr className={styles.total}>
-              <th scope="row" colSpan={kinds.length + 2}>
-                {copy.totalOf(technicians.length)}
-              </th>
-              <td className={FIGURE}>{rupees(technicians.reduce((sum, each) => sum + each.total, 0))}</td>
-            </tr>
           </tbody>
+          <TableTotal view={view} label={copy.totalOf(view.matching)} />
         </Table>
       </TableScroll>
       {opened !== undefined && (

@@ -1,9 +1,8 @@
 // The Care team on the Messages page (docs/decisions/0134-care-cover.md, 0136-care-names.md): each member's name as
 // clients know it, clients, weekly days off and leave, and who covers them today. A member's row opens their record
-// beside the table, where a Customer Care manager changes the name and the days off where they read, adds or cancels
-// leave, and moves every client to another member (docs/decisions/0212-editing-in-place.md).
+// beside the table (./TeamTable.tsx), where a Customer Care manager changes the name and the days off where they read,
+// adds or cancels leave, and moves every client to another member (docs/decisions/0212-editing-in-place.md).
 
-import { plainRange } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Button, RowButton } from "@maneman/ui/Button";
@@ -11,10 +10,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Checkbox, DateInput, Field, Select } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Note } from "@maneman/ui/Note";
-import { Table, TableScroll } from "@maneman/ui/Table";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
-import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { TextButton } from "@maneman/ui/TextLink";
+import { TableScroll } from "@maneman/ui/Table";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useWrite } from "../lib/write.ts";
 import { indiaClock } from "@maneman/web-kit/dates";
@@ -36,12 +32,11 @@ import styles from "./care.module.css";
 import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { AlertsOf, PhoneAlerts } from "./PhoneAlerts.tsx";
+import { periodOf, TeamTable, todayOf } from "./TeamTable.tsx";
 
 const copy = care.team;
 
 type Leave = CareMember["leave"][number];
-
-const periodOf = (leave: Leave): string => copy.period(...plainRange(leave.from, leave.to));
 
 /** Sends a change, saying why it was refused; `onDone` once it went. */
 const useSend = (onDone: () => void) => useWrite<unknown>(onDone);
@@ -162,17 +157,6 @@ function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChang
   );
 }
 
-/** On shift, off it, or a day off; and who covers them while they are off. */
-function stateOf(member: CareMember): string {
-  if (!member.on_team) return copy.leftTeam;
-  if (member.day_off) return copy.dayOff;
-  return member.on_shift_since === null ? copy.offShift : copy.onShift(indiaClock(member.on_shift_since));
-}
-
-function todayOf(member: CareMember): string {
-  return member.covered_by === null ? stateOf(member) : stateOf(member) + copy.coveredBy(member.covered_by);
-}
-
 /** The signed-in member going on shift, or off it. */
 function ShiftSwitch(props: { me: CareMember; onDone: () => void }) {
   const { busy, failure, send } = useSend(props.onDone);
@@ -260,66 +244,6 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
       </FormActions>
       <Refused failed={failure} errors={copy.errors} />
     </div>
-  );
-}
-
-function MemberRow({ member, onOpen }: { member: CareMember; onOpen: () => void }) {
-  const days = member.weekly_off.map((day) => copy.weekdays[day] ?? "").join(", ");
-  return (
-    <tr>
-      <th scope="row" className={styles.who}>
-        <TextButton compact aria-label={copy.open(member.email)} onClick={onOpen}>
-          {member.email}
-        </TextButton>
-      </th>
-      <td>{member.name ?? copy.noName}</td>
-      <td className={styles.figure}>{member.clients}</td>
-      <td>{days === "" ? copy.noDaysOff : days}</td>
-      <td>{member.leave.length === 0 ? copy.noLeave : member.leave.map(periodOf).join(", ")}</td>
-      <td>{todayOf(member)}</td>
-      <td>
-        <AlertsOf member={member} />
-      </td>
-    </tr>
-  );
-}
-
-const COLUMNS: readonly Column<CareMember>[] = [
-  { label: copy.columns.member, sort: (member) => member.email },
-  { label: copy.columns.name, sort: (member) => member.name ?? "", width: "short" },
-  { label: copy.columns.clients, sort: (member) => member.clients, figure: true, width: "count" },
-  { label: copy.columns.daysOff, sort: (member) => member.weekly_off.length, width: "short" },
-  { label: copy.columns.leave, sort: (member) => member.leave[0]?.from ?? "", width: "amount" },
-  { label: copy.columns.today, sort: (member) => todayOf(member), choice: (member) => todayOf(member) },
-  { label: copy.columns.alerts, sort: (member) => member.alert_devices, width: "amount" },
-];
-
-/** The team a member a row, each column sorting, narrowed by where each is today. */
-function TeamTable({ team, onOpen }: { team: readonly CareMember[]; onOpen: (email: string) => void }) {
-  const view = useTableView(team, COLUMNS, { search: (member) => `${member.email} ${member.name ?? ""}` });
-  return (
-    <>
-      <Narrowing view={view} label={copy.find} />
-      <Table className={styles.table}>
-        <thead>
-          <tr>
-            <SortHeads view={view} />
-          </tr>
-        </thead>
-        <tbody>
-          {view.shown.map((member) => (
-            <MemberRow
-              key={member.email}
-              member={member}
-              onOpen={() => {
-                onOpen(member.email);
-              }}
-            />
-          ))}
-        </tbody>
-      </Table>
-      <TableEnd view={view} />
-    </>
   );
 }
 

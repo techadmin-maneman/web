@@ -1,11 +1,13 @@
 /* What ./FindCode.tsx alone draws; what it shares is in ./discount-codes.module.css. */
 
-/* Show latest goes under the box where the two do not fit side by side. */
+/* Show latest goes under the box where the two do not fit side by side. In the table's bar, as wide as the two. */
 .find {
   display: flex;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   align-items: end;
   gap: var(--sp-8);
+  max-width: none;
 }
 
 /* On a phone the search fills its line, as every list's does, or what Show latest leaves of it. */

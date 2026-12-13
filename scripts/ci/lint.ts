@@ -1,6 +1,6 @@
-// The lint, in four runs (`npm run lint`). ESLint checks each file through its TypeScript project, and a run over the
-// whole repository holds all eleven projects at once, past 4 GB, all of CI's heap. Each run here holds
-// its own part's projects only, the largest about 2.3 GB. Together they lint every file `eslint .` would.
+// The lint, in six runs (`npm run lint`). ESLint checks each file through its TypeScript project, loading those
+// eslint.config.ts lists before it too, and keeps what it has worked out of each file's types: one run over the whole
+// repository, or over all the front ends, is past 4 GB, all of CI's heap. Together they lint every file `eslint .` would.
 //
 //   node scripts/ci/lint.ts [--fix]
 //
@@ -10,11 +10,14 @@ import { spawnSync } from "node:child_process";
 import { FRONT_PINNED } from "../../eslint.front-pinned.ts";
 
 const WORKER = ["src", "test/worker"];
-const FRONT_ENDS = ["apps", "packages/ui", "e2e", "test/dom"];
+const CONSOLE = ["apps/ops"];
+const APPS = ["apps/app", "apps/tech", "packages/ui"];
+const FRONT_TESTS = ["e2e", "test/dom"];
 const SITE = ["site"];
-const ELSEWHERE = [...WORKER, ...FRONT_ENDS, ...SITE].flatMap((dir) => ["--ignore-pattern", `${dir}/**`]);
+const PARTS: readonly (readonly string[])[] = [WORKER, CONSOLE, APPS, FRONT_TESTS, SITE];
+const ELSEWHERE = PARTS.flat().flatMap((dir) => ["--ignore-pattern", `${dir}/**`]);
 
-const RUNS: readonly (readonly string[])[] = [WORKER, FRONT_ENDS, SITE, [".", ...ELSEWHERE]];
+const RUNS: readonly (readonly string[])[] = [...PARTS, [".", ...ELSEWHERE]];
 
 const given = process.argv.slice(2);
 const failed = RUNS.filter((paths) => {

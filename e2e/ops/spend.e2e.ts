@@ -3,12 +3,14 @@
 
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type OpsReply } from "./answer.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { spend as copy } from "../../apps/ops/src/content/spend.ts";
 import { fullDate } from "../../packages/web-kit/dates.ts";
 import { tables } from "../../packages/ui/words.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { between } from "./period.ts";
+import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { pressTwice } from "./twice.ts";
 
 type List = OpsReply<"/api/spend">;
@@ -69,7 +71,7 @@ test("adds a day’s spend for a city, today unless another day is chosen, in wh
       })(route);
     },
   });
-  await expect(page.getByRole("cell", { name: "Rs. 25,000", exact: true })).toBeVisible();
+  await expect(page.locator("tbody").getByRole("cell", { name: "Rs. 25,000", exact: true })).toBeVisible();
 
   const form = await fillEntry(page);
   await form.getByRole("button", { name: copy.add }).click();
@@ -77,15 +79,131 @@ test("adds a day’s spend for a city, today unless another day is chosen, in wh
   await expect
     .poll(() => sent)
     .toEqual({ day: "2026-09-21", city: "Bengaluru", channel: "organic_social", amount: 1200000 });
-  await expect(page.getByRole("row")).toHaveCount(3);
+  await expect(page.locator("tbody tr")).toHaveCount(2);
 });
 
-test("offers the entries by month, all of them to start with", async ({ page }) => {
-  await open(page);
-  const months = page.getByRole("combobox", { name: copy.columns.day });
-  await expect(months).toHaveValue("");
-  await expect(months.locator("option").first()).toHaveText(copy.allMonths);
-  await expect(months.locator("option").nth(1)).toHaveText("August 2026");
+/** Beside the flyers: reels of Rs. 5,000 on the 2nd, and a whole month's Rs. 10,000 from before entries had a day. */
+const REELS: Entry = {
+  ...FLYERS,
+  id: "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e50",
+  spent_date: "2026-08-02",
+  city: "Bengaluru",
+  channel: "organic_social",
+  campaign: null,
+  amount: 500_000,
+  note: "Reels",
+};
+const JULY: Entry = {
+  ...FLYERS,
+  id: "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e51",
+  month: "2026-07",
+  spent_date: null,
+  amount: 1_000_000,
+  note: "July in all",
+};
+const SEVERAL: List = { ...LIST, entries: [FLYERS, REELS, JULY] };
+
+const bar = (page: Page) => page.getByRole("search", { name: copy.find });
+const entries = (page: Page) => page.locator("tbody tr");
+const total = (page: Page) => page.locator("tfoot");
+
+test("adds up the entries that match, narrowed to a period, a month's own entry with any day of it", async ({
+  page,
+}) => {
+  await open(page, { "GET /api/spend": json(SEVERAL) });
+  await expect(total(page)).toContainText("Rs. 40,000");
+
+  await between(bar(page), { from: "2026-08-01", to: "2026-08-10" });
+  await expect(entries(page)).toHaveCount(1);
+  await expect(total(page)).toContainText("Rs. 5,000");
+  await between(bar(page), { from: "2026-07-20" });
+  await expect(entries(page)).toHaveCount(2);
+  await expect(total(page)).toContainText("Rs. 15,000");
+
+  await bar(page).getByRole("button", { name: tables.clear }).click();
+  await expect(total(page)).toContainText("Rs. 40,000");
+});
+
+test("takes off several entries chosen together, what they come to said first", async ({ page }) => {
+  const gone: string[] = [];
+  await open(page, {
+    "GET /api/spend": json(SEVERAL),
+    "POST /api/spend/{id}/remove": (route: Route) => {
+      gone.push(new URL(route.request().url()).pathname.split("/").at(-2) ?? "");
+      return json({ ok: true })(route);
+    },
+  });
+  for (const note of ["Salon flyers", "Reels"]) {
+    await entries(page).filter({ hasText: note }).getByRole("checkbox").check();
+  }
+  const chosen = page.getByRole("group", { name: tables.chosen(2) });
+  await chosen.getByRole("button", { name: tables.onChosen(copy.remove, 2) }).click();
+  await expect(chosen).toContainText(copy.removingSeveral.ask(2, "Rs. 30,000"));
+  expect(gone).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
+
+  await chosen.getByRole("button", { name: copy.remove, exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: copy.removingSeveral.done(2) })).toBeVisible();
+  expect(gone).toEqual([FLYERS.id, REELS.id]);
+  await expect(entries(page)).toHaveCount(1);
+  await expect(total(page)).toContainText("Rs. 10,000");
+});
+
+// The run took its entries off the list as it stood when it began, and the one added meanwhile went with them.
+test("keeps an entry added while others are being taken off", async ({ page }) => {
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  let reads = 0;
+  await open(page, {
+    // Read again after each change, and slow to answer: until then the page shows what it made of the changes itself.
+    "GET /api/spend": (route: Route) => {
+      reads += 1;
+      return reads === 1 ? json(SEVERAL)(route) : new Promise(() => undefined);
+    },
+    "POST /api/spend": json({ ...ADDED, note: "Added meanwhile" }),
+    "POST /api/spend/{id}/remove": async (route: Route) => {
+      await held;
+      return json({ ok: true })(route);
+    },
+  });
+  await entries(page).filter({ hasText: "Salon flyers" }).getByRole("checkbox").check();
+  const chosen = page.getByRole("group", { name: tables.chosen(1) });
+  await chosen.getByRole("button", { name: tables.onChosen(copy.remove, 1) }).click();
+  await chosen.getByRole("button", { name: copy.remove, exact: true }).click();
+  await expect(page.getByRole("button", { name: copy.removingSeveral.sending })).toBeVisible();
+
+  const form = await fillEntry(page);
+  await form.getByRole("button", { name: copy.add }).click();
+  await expect(entries(page).filter({ hasText: "Added meanwhile" })).toBeVisible();
+  letGo(undefined);
+  await expect(page.getByRole("status").filter({ hasText: copy.removingSeveral.done(1) })).toBeVisible();
+  await expect(entries(page).filter({ hasText: "Salon flyers" })).toHaveCount(0);
+  await expect(entries(page).filter({ hasText: "Added meanwhile" })).toBeVisible();
+});
+
+// The list was read again from loading after an import, and the run over its entries lost what it came to.
+test("says what taking several off came to though a report was brought in meanwhile", async ({ page }) => {
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  await open(page, {
+    "GET /api/spend": json(SEVERAL),
+    "POST /api/spend/import": json({ added: 2 }),
+    "POST /api/spend/{id}/remove": async (route: Route) => {
+      await held;
+      return fails(403, "not_permitted")(route);
+    },
+  });
+  const flyers = entries(page).filter({ hasText: "Salon flyers" }).getByRole("checkbox");
+  await flyers.check();
+  const chosen = page.getByRole("group", { name: tables.chosen(1) });
+  await chosen.getByRole("button", { name: tables.onChosen(copy.remove, 1) }).click();
+  await chosen.getByRole("button", { name: copy.remove, exact: true }).click();
+  await expect(page.getByRole("button", { name: copy.removingSeveral.sending })).toBeVisible();
+
+  const form = await chooseReport(page);
+  await form.getByRole("button", { name: copy.import.submit }).click();
+  await expect(page.getByRole("status").filter({ hasText: copy.import.done(2) })).toBeVisible();
+  letGo(undefined);
+  await expect(page.getByRole("main")).toContainText(copy.removingSeveral.notDone(1));
+  await expect(flyers).toBeChecked();
 });
 
 test("takes an entry off the figures", async ({ page }) => {
@@ -112,7 +230,7 @@ test("adds an entry once, however fast Add is pressed twice", async ({ page }) =
   });
   const form = await fillEntry(page);
   await pressTwice(form.getByRole("button", { name: copy.add }));
-  await expect(page.getByRole("row")).toHaveCount(3);
+  await expect(page.locator("tbody tr")).toHaveCount(2);
   expect(sent).toBe(1);
 });
 
@@ -131,7 +249,7 @@ test("says an entry whose answer never came may have gone, and sends it again un
   await expect(form.getByText(UNCONFIRMED)).toBeVisible();
 
   await form.getByRole("button", { name: copy.add }).click();
-  await expect(page.getByRole("row")).toHaveCount(3);
+  await expect(page.locator("tbody tr")).toHaveCount(2);
   expect(keys).toHaveLength(2);
   expect(keys[1]).toBe(keys[0]);
 });
@@ -187,6 +305,12 @@ test("says a report holds a day too old to bring in", async ({ page }) => {
   const form = await chooseReport(page);
   await form.getByRole("button", { name: copy.import.submit }).click();
   await expect(form.getByText(copy.errors.rows)).toBeInViewport();
+});
+
+test("keeps an entry with no campaign or note as tall as the others on a laptop", async ({ page }) => {
+  const bare = { ...FLYERS, id: "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e50", campaign: null, note: null };
+  await open(page, { "GET /api/spend": json({ ...LIST, entries: [FLYERS, bare] }) });
+  await expectRowsAlike(page, page.getByRole("table"));
 });
 
 test("keeps the entries to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {

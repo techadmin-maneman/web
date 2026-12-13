@@ -466,6 +466,7 @@ describe("what the screens read", () => {
     await api.get("/api/visits/{id}", { path: { id: "v1" } });
     await api.request("POST", "/api/client-errors", { json: { message: "x" } });
     await api.request("POST", "/api/clients/c1/photos/view", { json: {} });
+    await api.request("POST", "/api/clients/find", { json: { text: "neha" } });
     expect(writes).toBe(1);
   });
 });

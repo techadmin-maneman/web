@@ -54,6 +54,18 @@ describe("the rows chosen in a list", () => {
     hook.unmount();
   });
 
+  it("lets go of the rows an action is done with, the rest kept", () => {
+    const hook = renderHook(useRowSelection, ROWS);
+    act(() => {
+      hook.current().toggleAll();
+    });
+    act(() => {
+      hook.current().drop(["a", "d"]);
+    });
+    expect(chosen(hook)).toEqual(["b", "c"]);
+    hook.unmount();
+  });
+
   it("takes every row shown by the head's box, then none, and keeps only rows still shown", () => {
     const hook = renderHook(useRowSelection, ROWS);
     act(() => {

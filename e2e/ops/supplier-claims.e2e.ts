@@ -6,13 +6,17 @@ import type { Page } from "@playwright/test";
 import { expect, test, TINY_JPEG } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, jpeg, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { expectDaysNarrow } from "./period.ts";
+import { expectTableFits } from "./table-fits.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
+import { firstShown } from "../../packages/ui/words.ts";
 
 const ORDERS = {
   orders: [],
   suppliers: [{ id: "sup-1", name: "Lumina Hair Co", currency: "USD", payment_terms_days: 0, items: [] }],
   consumables: [],
   second_approval_above_rupees: 0,
+  more: false,
   receipt_checks: [],
   letterhead: null,
 } satisfies OpsReply<"/api/purchase-orders">;
@@ -55,7 +59,7 @@ const PIECE = {
   in_warranty: true,
 };
 
-const CLAIMS = { claims: [CLAIM], returns: [PIECE] } satisfies OpsReply<"/api/supplier-claims">;
+const CLAIMS = { claims: [CLAIM], more: false, returns: [PIECE] } satisfies OpsReply<"/api/supplier-claims">;
 
 const SCORES = {
   suppliers: [
@@ -109,11 +113,78 @@ test("lists each claim with its reason and value, and marks a drafted one sent",
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("narrows the claims to the days they were drafted on, and the pieces to the days they came back", async ({
+  page,
+}) => {
+  const march = { ...CLAIM, id: "cl-2", number: 2, drafted_at: "2026-03-04T06:30:00.000Z" };
+  const spring = {
+    ...PIECE,
+    id: "ret-2",
+    piece_code: "MM-ESS-0000002-B",
+    returned_at: "2026-04-01T06:30:00.000Z",
+  };
+  await open(page, {
+    "GET /api/supplier-claims": json({ claims: [CLAIM, march], more: false, returns: [PIECE, spring] }),
+  });
+  const row = (text: string) => page.getByRole("row").filter({ hasText: text });
+  await expectDaysNarrow(
+    page.getByRole("search", { name: copy.claims.find }),
+    { from: "2026-09-01", to: "2026-09-30" },
+    { kept: row("CL-0001"), gone: row("CL-0002") },
+  );
+  await expectDaysNarrow(
+    page.getByRole("search", { name: copy.returns.find }),
+    { from: "2026-10-01", to: "2026-10-01" },
+    { kept: row(PIECE.piece_code), gone: row(spring.piece_code) },
+  );
+});
+
 test("names what a hair system's pieces failed on a claim for its failed check", async ({ page }) => {
   const failed = { ...CLAIM, reason: "qc_failed" as const, failed_points: ["Colour against the ring", "Hair density"] };
   await open(page, { "GET /api/supplier-claims": json({ ...CLAIMS, claims: [failed] }) });
   const row = page.getByRole("region", { name: copy.claims.title }).getByRole("row").filter({ hasText: "CL-0001" });
-  await expect(row).toContainText(copy.claims.failedOn("Colour against the ring, Hair density"));
+  await expect(row).toContainText(copy.claims.reasons.qc_failed);
+  await expect(row).toContainText("Colour against the ring, Hair density");
+});
+
+test("keeps the returned pieces and the suppliers' scores to the page on a narrow laptop", async ({ page }) => {
+  await open(page);
+  const tableOf = (title: string) => page.getByRole("region", { name: title, exact: true }).getByRole("table");
+  const pieces = tableOf(copy.returns.title);
+  await expectTableFits(page, pieces, { to: 700 });
+  await expect(pieces.getByText(PIECE.handed_in_to).filter({ visible: true })).toHaveCount(1);
+  const scores = tableOf(copy.scorecard.title);
+  await expectTableFits(page, scores, { to: 700 });
+  for (const beneath of ["Orders: 4", "Damaged: 2%", "Credited: USD 12.50"]) {
+    await expect(scores.getByRole("row").last()).toContainText(beneath, { useInnerText: true });
+  }
+});
+
+test("draws the claims' total whole on a narrow phone, its long name on two lines", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const rupees = { ...CLAIM, id: "cl-2", number: 2, currency: "INR", unit_price: 1_234_567 };
+  const rejected = { ...CLAIM, id: "cl-3", number: 3, state: "rejected" as const };
+  await open(page, { "GET /api/supplier-claims": json({ ...CLAIMS, claims: [CLAIM, rupees, rejected] }) });
+  const claims = page.getByRole("region", { name: copy.claims.title }).getByRole("table");
+  const total = claims.locator("tfoot");
+  await expect(total).toContainText(copy.claims.totalOn);
+  // Two at USD 2.50, and two at Rs. 12,345.67; the one rejected adds nothing.
+  await expect(total).toContainText(/Rs\.\s24,691\.34 \+ USD\s5/);
+  const past = await claims.evaluate((table) => {
+    const room = (table.parentElement ?? table).getBoundingClientRect().right;
+    return (
+      Math.max(...[...table.querySelectorAll("tfoot td")].map((cell) => cell.getBoundingClientRect().right)) - room
+    );
+  });
+  expect(past).toBeLessThanOrEqual(0);
+});
+
+test("gives no total of claims cut short, and says how many are shown", async ({ page }) => {
+  await open(page, { "GET /api/supplier-claims": json({ ...CLAIMS, more: true }) });
+  const claims = page.getByRole("region", { name: copy.claims.title });
+  await expect(claims.getByText(firstShown(1), { exact: true })).toBeVisible();
+  await expect(claims.locator("tbody tr")).toHaveCount(1);
+  await expect(claims.locator("tfoot")).toHaveCount(0);
 });
 
 test("settles a sent claim as the credit the supplier gave", async ({ page }) => {
@@ -141,6 +212,7 @@ test("claims a returned piece inside its warranty, and writes off another with w
   const late = { ...PIECE, id: "ret-2", piece_code: "MM-ESS-0000002-C", in_warranty: false };
   const claimed = {
     claims: [{ ...CLAIM, id: "cl-2", number: 2, reason: "warranty" as const, piece_code: PIECE.piece_code }, CLAIM],
+    more: false,
     returns: [late],
   };
   await open(page, {
@@ -185,7 +257,7 @@ test("says why a write-off was refused in its drawer, and why a claim was, with 
   const late = { ...PIECE, id: "ret-2", piece_code: "MM-ESS-0000002-C", in_warranty: false };
   await answer(page, {
     "GET /api/purchase-orders": json(ORDERS),
-    "GET /api/supplier-claims": json({ claims: [], returns: [PIECE, late] }),
+    "GET /api/supplier-claims": json({ claims: [], more: false, returns: [PIECE, late] }),
     "GET /api/supplier-scorecard": json(SCORES),
     "POST /api/returned-pieces/{id}/claim": fails(403, "not_permitted"),
     "POST /api/returned-pieces/{id}/write-off": fails(403, "not_permitted"),

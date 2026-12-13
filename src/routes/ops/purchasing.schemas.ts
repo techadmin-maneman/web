@@ -3,6 +3,7 @@
 
 import { z } from "@hono/zod-openapi";
 import { json } from "../../http/openapi.ts";
+import { ORDERS_SHOWN } from "../../domain/purchasing/purchase-orders.ts";
 import { PO_STATES } from "../../policy/purchasing.ts";
 
 const Text = z.string();
@@ -82,6 +83,9 @@ const OrdersSchema = z
         })
         .strict(),
     ),
+    more: z.boolean().openapi({
+      description: `More than ${String(ORDERS_SHOWN)} orders: the open first, then the latest settled, the rest left out.`,
+    }),
     suppliers: z
       .array(
         z

@@ -1,7 +1,18 @@
 /* Discount codes: the codes as a table beneath the page's figures, the switched-off ones folded. */
 
+/* Ten columns, each as wide as what it holds at a desk, so the last is in view; what a code applies to, beneath it on a
+   smaller laptop, has a line's room. */
 .table {
-  min-width: var(--ops-table-min);
+  --table-column-count: auto;
+  --table-column-short: auto;
+  --table-column-state: auto;
+  --table-column-name: calc(var(--ops-column) + var(--sp-40));
+}
+
+@container table (width >= 69rem) {
+  .table {
+    --table-column-name: auto;
+  }
 }
 
 .code {
@@ -14,26 +25,19 @@
   text-align: right;
 }
 
-/* Finding a code, and the table's list, on one line above the table. */
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--sp-12) var(--sp-8);
-  margin: var(--sp-16) var(--sp-20) var(--sp-8);
-}
-
-.narrow {
-  flex: 1;
-  margin: 0;
+/* With no room beside it, a percentage's cap stands beneath it. */
+@container table (width < 50rem) {
+  .discount {
+    white-space: normal;
+  }
 }
 
 /* The views, a chip each: they run on to a second line rather than out of the panel. */
 .views {
   display: flex;
-  flex-basis: 100%;
   flex-wrap: wrap;
   gap: var(--sp-8);
+  margin: var(--sp-16) var(--sp-20) 0;
 }
 
 /* What a code will be, read beneath the boxes as they are filled in. */

@@ -1,4 +1,38 @@
-/* What ./FunnelScreen.tsx alone draws: the dashboards, a link to a line, set in from the panel's edges as its note. */
+/* What the Funnel page alone draws. */
+
+/* The channels' table: twelve columns, each as wide as what it holds, so the last is in view at a desk. */
+.channels {
+  --table-column-count: auto;
+  --table-column-short: auto;
+}
+
+/* Crores in each still keep to the page: at a full desk, with every column drawn, half the room between them; on a small
+   laptop the same before the amounts, and a channel's name on a second line. */
+@container table (width >= 69rem) {
+  .channels :is(th, td):not(:last-child) {
+    padding-right: var(--sp-4);
+  }
+
+  .channels :is(th, td):not(:first-child) {
+    padding-left: var(--sp-4);
+  }
+}
+
+@container table (width < 50rem) {
+  .channels {
+    --table-column-name: auto;
+  }
+
+  .channels th[scope="row"] {
+    white-space: normal;
+  }
+
+  .channels :is(th, td):not(:first-child) {
+    padding-left: var(--sp-4);
+  }
+}
+
+/* The dashboards, a link to a line, set in from the panel's edges as its note. */
 
 .links {
   margin: var(--sp-12) var(--note-inset) 0;

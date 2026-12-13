@@ -25,7 +25,8 @@ import {
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
 import { addDays, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { DateRange } from "@maneman/ui/DateRange";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { sumOf } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
 import { type ReactNode, useCallback, useState } from "react";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
@@ -33,9 +34,10 @@ import { useCity } from "../lib/city.ts";
 import { MoneyFigures } from "./MoneyFigures.tsx";
 import { RowHead } from "@maneman/ui/RowHead";
 import { RefundPayment } from "../clients/index.ts";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import form from "@maneman/ui/forms.module.css";
+import { firstShown } from "../content/common.ts";
 import { ledger as copy } from "../content/ledger.ts";
 import { csvText } from "../lib/csv.ts";
 import { saveFile } from "../lib/save-file.ts";
@@ -79,30 +81,39 @@ function sortOf(at: number): (row: Payment) => string | number {
 /** The payments' columns by what each holds: the date, the reference, the client, what it was for, the method, the
  * amount and what was refunded, its state and whether the books have it. */
 const PAYMENT_WIDTHS: readonly (ColumnWidth | undefined)[] = [
-  "amount",
+  "count",
   "amount",
   undefined,
   undefined,
+  "count",
   "short",
-  "amount",
-  "amount",
-  "state",
-  "state",
+  "count",
+  "count",
+  "short",
 ];
 
-/** The payments' columns that give way as the table narrows, each to the column before it. */
+/**
+ * The payments' columns that give way as the table narrows, each to the column before it: never the reference, which
+ * is what a payment is found by in the bank's statement and in Books.
+ */
 const PAYMENTS_GIVE_WAY: Readonly<Partial<Record<number, GivesWay>>> = {
-  1: "first",
-  4: "second",
-  6: "second",
-  8: "third",
+  3: "second",
+  4: "first",
+  6: "first",
+  8: "second",
 };
 
 /** Of those, the columns named where they stand: their values alone would not say what they are. */
 const NAMED_BENEATH = new Set([6, 8]);
 
 /** The links' columns: when it was made, the reference, the client, the amount and its state. */
-const LINK_WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", "amount", undefined, "amount", "state"];
+const LINK_WIDTHS: readonly (ColumnWidth | undefined)[] = ["short", "amount", undefined, "amount", "state"];
+
+/** What the payments that match came to: one that failed, or is not taken yet, took nothing. */
+const PAYMENT_TOTALS: Readonly<Partial<Record<number, (rows: readonly Payment[]) => string>>> = {
+  5: (rows) => rupees(sumOf(rows, (row) => (row.captured_at === null ? 0 : row.amount))),
+  6: (rows) => rupees(sumOf(rows, (row) => row.refunded_amount)),
+};
 
 const COLUMNS: readonly Column<Payment>[] = copy.payments.columns.map((label, at) => ({
   label,
@@ -110,8 +121,13 @@ const COLUMNS: readonly Column<Payment>[] = copy.payments.columns.map((label, at
   width: PAYMENT_WIDTHS[at],
   givesWay: PAYMENTS_GIVE_WAY[at],
   sort: sortOf(at),
+  ...(PAYMENT_TOTALS[at] === undefined ? {} : { total: PAYMENT_TOTALS[at] }),
   ...(at === 7 || at === 8 ? { choice: (row: Payment) => cellsOf(row)[at] ?? "" } : {}),
 }));
+
+const CLIENT = 2;
+const FOR = 3;
+const METHOD = 4;
 
 /** The Status column, a state in its tone; In the books stays in plain words, as the redesign writes it. */
 const STATUS = 7;
@@ -131,9 +147,12 @@ function shown(row: Payment, at: number, words: string): ReactNode {
   return words;
 }
 
-/** The next column's value, beneath this one's once that column has given way. */
+/**
+ * The next column's value, beneath this one's once that column has given way: beneath the client, what it was for with
+ * its method, whose own column has gone by then.
+ */
 function NextBeneath({ cells, at }: { readonly cells: readonly string[]; readonly at: number }) {
-  const words = cells[at + 1] ?? GAP;
+  const words = at === CLIENT ? dotted(cells[FOR], cells[METHOD]) : (cells[at + 1] ?? GAP);
   const once = PAYMENTS_GIVE_WAY[at + 1];
   if (once === undefined || words === GAP) return null;
   return (
@@ -164,7 +183,7 @@ function Payments({ loaded, retry, days }: { loaded: Loaded<Ledger>; retry: () =
       {ledger !== null && (
         <>
           {ledger.more && <Note>{copy.payments.more(ledger.payments.length)}</Note>}
-          <PaymentsTable view={view} />
+          <PaymentsTable view={view} whole={!ledger.more} />
           <TableEnd view={view} empty={copy.noneInRange} />
         </>
       )}
@@ -172,7 +191,8 @@ function Payments({ loaded, retry, days }: { loaded: Loaded<Ledger>; retry: () =
   );
 }
 
-function PaymentsTable({ view }: { view: TableView<Payment> }) {
+/** `whole`: every payment of the days is listed; a list cut short has no total, which would leave out the rest. */
+function PaymentsTable({ view, whole }: { view: TableView<Payment>; whole: boolean }) {
   return (
     <TableScroll labelledBy="ledger-payments">
       <Table>
@@ -211,6 +231,7 @@ function PaymentsTable({ view }: { view: TableView<Payment> }) {
             );
           })}
         </tbody>
+        {whole && <TableTotal view={view} label={copy.payments.total} after={1} />}
       </Table>
     </TableScroll>
   );
@@ -222,10 +243,12 @@ function linkState(link: Link, now: number): string {
   return link.sent_at === null ? copy.links.states.unsent : copy.links.states.sent;
 }
 
-function Links({ links }: { links: readonly Link[] }) {
+/** `whole`: every unpaid link is listed, so the last row can say what they come to. */
+function Links({ links, whole }: { links: readonly Link[]; whole: boolean }) {
   const now = apiNow();
   return (
     <Panel titleId="ledger-links" title={copy.links.title}>
+      {!whole && <Note>{firstShown(links.length)}</Note>}
       {links.length === 0 ? (
         <EmptyState look="panel" line={copy.links.none} />
       ) : (
@@ -255,6 +278,17 @@ function Links({ links }: { links: readonly Link[] }) {
                 </tr>
               ))}
             </tbody>
+            {whole && (
+              <tfoot>
+                <tr>
+                  <RowHead>{copy.links.total}</RowHead>
+                  <td />
+                  <td />
+                  <td className={styles.figure}>{rupees(sumOf(links, (link) => link.amount))}</td>
+                  <td />
+                </tr>
+              </tfoot>
+            )}
           </Table>
         </TableScroll>
       )}
@@ -330,7 +364,7 @@ export function LedgerScreen() {
         retry={retry}
         days={<Days today={today} from={from} to={to} onFrom={setFrom} onTo={setTo} />}
       />
-      {loaded.state === "loaded" && <Links links={loaded.value.unpaid_links} />}
+      {loaded.state === "loaded" && <Links links={loaded.value.unpaid_links} whole={!loaded.value.more_links} />}
     </div>
   );
 }

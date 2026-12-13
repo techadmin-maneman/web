@@ -5,11 +5,14 @@ import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { deleting } from "../../apps/ops/src/content/common.ts";
 import { partnerCommission as copy } from "../../apps/ops/src/content/partner-commission.ts";
+import { rupees } from "../../packages/web-kit/money.ts";
 
 const SALON = "7b0c8e3a-4d5f-4a6b-8c7d-2e3f4a5b6c7d";
+const CLINIC = "7b0c8e3a-4d5f-4a6b-8c7d-2e3f4a5b6c7e";
+const ROOM = "7b0c8e3a-4d5f-4a6b-8c7d-2e3f4a5b6c7f";
 
 type Book = OpsReply<"/api/partner-statements">;
 
@@ -72,6 +75,7 @@ test("shows last month’s fits, what refunds took back, what is due and what is
       "Rs. 1,500",
       "Rs. 1,000",
       /^—\s*None$/,
+      /^—\s*None$/,
       "Rs. 2,500",
       new RegExp(`^${copy.statement}\\s*${copy.record}$`),
     ],
@@ -101,7 +105,9 @@ test("records the month’s payment, saying beneath the boxes when it falls shor
   await page.getByRole("button", { name: copy.form.add, exact: true }).click();
   await expect(page.getByRole("status")).toHaveText(copy.done.recorded);
   expect(sent).toEqual({ month: "2026-08", amount: 100000, paid_on: "2026-09-05", reference: "UTR0905" });
-  await expect(row(page).getByRole("cell").nth(4)).toHaveText("Rs. 1,000 · Sat 5 SepUTR0905");
+  await expect(row(page).getByRole("cell").nth(4)).toContainText("Rs. 1,000 · Sat 5 Sep");
+  // The bank's reference in a column of its own.
+  await expect(row(page).getByRole("cell", { name: "UTR0905", exact: true })).toBeVisible();
 });
 
 test("deletes a payment recorded by mistake", async ({ page }) => {
@@ -139,6 +145,26 @@ test("reads another month when one is chosen", async ({ page }) => {
   });
   await page.getByLabel(copy.month, { exact: true }).selectOption({ label: "July 2026" });
   await expect.poll(() => asked).toEqual(["", "2026-07"]);
+});
+
+test("keeps a partner owed, one paid and one a refund left owing us to rows as tall, the total beneath its column", async ({
+  page,
+}) => {
+  const [paid] = PAID.statements;
+  const [owed] = AUGUST.statements;
+  if (paid === undefined || owed === undefined) throw new Error("the books have no partner");
+  const behind = { ...owed, channel_id: CLINIC, name: "Dr Mehra's Clinic", code: "DMC9W3HN", due: -250_000, owed: 0 };
+  const room = { ...paid, channel_id: ROOM, name: "The Barber Room", code: "TBR2K6FJ", taken_back_amount: 0 };
+  await open(page, { "GET /api/partner-statements": json({ ...PAID, statements: [paid, behind, room] }) });
+  const table = page.getByRole("table");
+  await expectRowsAlike(page, table, { to: 1024 });
+  // Rs. 1,000 due to each of two, less the Rs. 2,500 the refund took back from the third.
+  const total = table.locator("tfoot");
+  await expect(total).toContainText(`−${rupees(50_000)}`);
+  // With Paid's column gone, what was paid in all stands beneath the partner, as each payment does.
+  await page.setViewportSize({ width: 768, height: 900 });
+  const name = total.getByRole("rowheader");
+  await expect(name.getByText(`${copy.columns.paid}: Rs. 2,000`).filter({ visible: true })).toHaveCount(1);
 });
 
 test("keeps the statements to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {

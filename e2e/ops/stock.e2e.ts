@@ -22,7 +22,7 @@ import {
   withTool,
 } from "./stock-fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
@@ -82,7 +82,7 @@ test("holds an amount in SKUs and its loose unit inside its column on a narrow s
   const holdings = STOCK.holdings.map((each) => ({ ...each, quantity: 1450 }));
   await open(page, { "GET /api/stock": json({ ...STOCK, holdings }) });
   const cell = onHand(page).getByRole("row", { name: "Solvent" }).getByRole("cell").first();
-  await expect(cell).toHaveText("14 bottles + 50 ml");
+  await expect(cell).toContainText("14 bottles + 50 ml");
   expect(await cell.evaluate((each) => each.scrollWidth - each.clientWidth), "spills").toBe(0);
 });
 
@@ -604,6 +604,24 @@ test("meets WCAG 2.2 AA, no box in a table, with a movement being checked as wel
   await form.getByRole("button", { name: stock.record.check }).click();
   await expect(form.getByRole("group", { name: review.title })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("keeps the movements to the page on a narrow laptop, who made one beneath why", async ({ page }) => {
+  await open(page);
+  await showView(page, stock.views.names.movements);
+  const table = page.getByRole("region", { name: stock.movements.title }).getByRole("table");
+  await expectTableFits(page, table, { to: 700 });
+  const used = table.getByRole("row").filter({ hasText: stock.movements.reasons.used }).first();
+  await expect(used.getByRole("cell").nth(4)).toContainText(/\n\S/, { useInnerText: true });
+});
+
+test("gives a hair patch's long name one line on a laptop, its row as tall as the others", async ({ page }) => {
+  const [first, ...rest] = STOCK.consumables;
+  const consumables = [{ ...first, name: "Classic · 7 × 9 in · #1B · 10% grey · 100% density" }, ...rest];
+  await open(page, { "GET /api/stock": json({ ...STOCK, consumables }) });
+  const table = onHand(page).getByRole("table");
+  await expectRowsAlike(page, table, { to: 1024 });
+  await expectTableFits(page, table);
 });
 
 test("keeps what a place holds to the page on a narrow tablet, its last count beneath an item's name", async ({

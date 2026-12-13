@@ -5,6 +5,7 @@
 import type { Sent, Success } from "@maneman/web-kit/api";
 import { client } from "../api.ts";
 import type { paths } from "../api-schema.ts";
+import type { Days } from "../lib/days-asked.ts";
 import type { LeaveKind } from "../lib/LeaveKind.tsx";
 
 export type Conversation = Success<paths["/api/conversations"]["get"]>["conversations"][number];
@@ -58,7 +59,8 @@ export const careApi = {
   quickReplies: () => client.get("/api/quick-replies"),
   giveRemedy: (personId: string, remedy: RemedyNew) =>
     client.post("/api/clients/{id}/remedies", { path: { id: personId }, body: remedy }),
-  remedies: () => client.get("/api/remedies"),
+  /** Those awaiting a manager with the last 30 days' given and declined, or the ones given on the days asked. */
+  remedies: (days: Days) => client.get("/api/remedies", { query: days }),
   careNumbers: (days: CarePeriod) => client.get("/api/care-numbers", { query: { days } }),
   addQuickReply: (title: string, text: string) => client.post("/api/quick-replies", { body: { title, text } }),
   retireQuickReply: (id: string) => client.post("/api/quick-replies/{id}/retire", { path: { id } }),

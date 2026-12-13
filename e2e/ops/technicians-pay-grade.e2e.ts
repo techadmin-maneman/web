@@ -18,7 +18,7 @@ import {
   type OpsReply,
 } from "./fixtures.ts";
 import { IMRAN, READ_ROSTER, READ_WORK, pageOf } from "./technicians-fixtures.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { states } from "../../packages/ui/words.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
@@ -80,7 +80,7 @@ async function addNaveen(page: Page) {
 }
 
 // With Grade drawn, the roster's words ran past their columns on a tablet.
-test("keeps the roster's words to their columns on a tablet, a grade beneath the city and leave beneath the state", async ({
+test("keeps the roster's rows alike at a desk and its words to their columns on a tablet, a grade beneath the city and leave beneath the state", async ({
   page,
 }) => {
   const everyone = TECHNICIANS.technicians.map(({ id, name, city }, at) => ({
@@ -94,6 +94,7 @@ test("keeps the roster's words to their columns on a tablet, a grade beneath the
     "GET /api/technician-pay": json({ ...PAY, technicians: everyone }),
   });
   await expect(page.getByRole("columnheader", { name: opsCopy.technicians.gradeColumn })).toBeVisible();
+  await expectRowsAlike(page, page.getByRole("table").first(), { to: 1024 });
   await expectTableFits(page, page.getByRole("table").first());
   const row = (name: string) => page.getByRole("row").filter({ hasText: name });
   await expect(row("Imran Qureshi").getByText(`${opsCopy.technicians.gradeColumn}: Senior`)).toBeVisible();

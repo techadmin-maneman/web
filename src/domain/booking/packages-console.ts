@@ -241,12 +241,13 @@ export async function deletePackage(
   input: Written & { readonly code: string },
 ): Promise<"deleted" | PackageRefusal> {
   const { code } = input;
-  if ((await packageCoded(db, code)) === null) return { refused: "not_found" };
+  const was = await packageCoded(db, code);
+  if (was === null) return { refused: "not_found" };
   if ((await db.prepare(`SELECT 1 WHERE ${IN_USE}`).bind(code).first()) !== null) return { refused: "in_use" };
   const kinds = "('first_fit', 'service', 'replacement')";
   const unused = (statement: string) => db.prepare(`${statement} AND NOT ${IN_USE}`).bind(code);
   await db.batch([
-    auditStatementWhen(db, opsEntry(input, "package.delete", subjectOf(code)), input.now, {
+    auditStatementWhen(db, opsEntry(input, "package.delete", subjectOf(code), { name: was.name }), input.now, {
       sql: `NOT ${IN_USE.replaceAll("?1", "?10")}`,
       binds: [code],
     }),

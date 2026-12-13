@@ -5,18 +5,21 @@ import { ROUTE_NEEDS } from "@rules/policy/console-routes.ts";
 import { indiaDate, indiaTimeOf } from "@maneman/web-kit/dates";
 import type { components } from "../api-schema.ts";
 import { activity } from "../content/activity.ts";
+import { shell } from "../content/shell.ts";
 import { staffName } from "../lib/who.ts";
-import { CONSOLE_CALLS, DONE, REMEDY_PAST_LIMIT, SESSION_CALLS } from "../content/activity-sentences.ts";
+import {
+  CONSOLE_CALLS,
+  DONE,
+  ONE_CODE_MADE,
+  OWN_DATA_EXPORTED,
+  REMEDY_PAST_LIMIT,
+  SESSION_CALLS,
+} from "../content/activity-sentences.ts";
+import { recordNamed, type Named } from "./record-names.ts";
 
 type Entry = components["schemas"]["ActivityEntry"];
 
 const copy = activity;
-
-/** A person or a record a sentence names, and the page the name opens: a client's, a visit's, a technician's. */
-export interface Named {
-  readonly words: string;
-  readonly opens: { readonly kind: "client" | "visit" | "technician"; readonly id: string } | null;
-}
 
 export interface Sentence {
   readonly who: Named;
@@ -57,6 +60,15 @@ function readOf(entry: Entry): string {
   return copy.opened.page[entry.surface];
 }
 
+/** The words for what an entry's own detail says more of than its action does; null for the rest. */
+function saidMoreOf({ action, actor, detail }: Entry): string | null {
+  // A remedy given past the limit, its giver's approval with it.
+  if (action === "remedy.give" && detail?.past_limit === true) return REMEDY_PAST_LIMIT;
+  if (action === "discount_code.make" && detail?.count === 1) return ONE_CODE_MADE;
+  if (action === "data.export" && actor.kind === "client") return OWN_DATA_EXPORTED;
+  return null;
+}
+
 /** What was done, with the place for the record's name: by the call made, else by the action logged. */
 function phraseOf(entry: Entry): string {
   const calls = CALLS[entry.action];
@@ -68,23 +80,21 @@ function phraseOf(entry: Entry): string {
     if (said !== undefined) return said;
     if (call?.method === "GET" || /\/(find|search)$/.test(call?.route ?? "")) return readOf(entry);
   }
-  // A remedy given past the limit says so, its giver's approval read from the entry's own words.
-  if (entry.action === "remedy.give" && entry.detail?.past_limit === true) return REMEDY_PAST_LIMIT;
+  const more = saidMoreOf(entry);
+  if (more !== null) return more;
   // The log keeps actions an earlier build wrote under names this one no longer has words for.
   return Object.hasOwn(DONE, entry.action) ? DONE[entry.action] : entry.action;
 }
 
-/** Who made the entry: a client or a technician by name, with their page; staff by name; a job by its name. */
+/** Who made the entry: a client or a technician by name, with their page; staff by name; a job of ours as System. */
 function whoOf(actor: Entry["actor"]): Named {
   if (actor.kind === "client") return { words: actor.name ?? copy.aClient, opens: { kind: "client", id: actor.id } };
   if (actor.kind === "technician")
     return { words: actor.name ?? actor.id, opens: { kind: "technician", id: actor.id } };
+  if (actor.kind === "system") return { words: shell.serviceToken, opens: null };
   // A member of staff by their name, as the redesign names them, where the log has only their e-mail.
   return { words: actor.name ?? (actor.id.includes("@") ? staffName(actor.id) : actor.id), opens: null };
 }
-
-/** Kinds of record whose own ID says nothing to a reader: a random one. */
-const RANDOM = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 
 /** A client's records, which a client's own entry never names: their words say "their". */
 const THEIRS = new Set(["person", "client", "appointment", "visit", "hold", "slot_hold"]);
@@ -95,20 +105,9 @@ function theirOwn(subject: NonNullable<Entry["subject"]>, actor: Entry["actor"])
   return actor.kind === "client" && (THEIRS.has(subject.kind) || subject.label === actor.name);
 }
 
-/** A record as a sentence or a row's details name it; none where it has no name a reader would know. */
-export function recordNamed(subject: Entry["subject"]): Named | null {
-  if (subject === null) return null;
-  const { kind, id, label } = subject;
-  if (kind === "person" || kind === "client") return { words: label ?? copy.someClient, opens: { kind: "client", id } };
-  if (kind === "appointment" || kind === "visit") {
-    return { words: label ?? copy.someClient, opens: { kind: "visit", id } };
-  }
-  if (kind === "technician") return { words: label ?? copy.someTechnician, opens: { kind: "technician", id } };
-  if (kind === "conversation" || kind === "grievance") return { words: label ?? copy.someClient, opens: null };
-  if (kind === "leave_request") return { words: label ?? copy.someTechnician, opens: null };
-  if (kind === "staff") return { words: label ?? staffName(id), opens: null };
-  const words = label ?? (RANDOM.test(id) ? null : id);
-  return words === null ? null : { words, opens: null };
+/** What the entry touched, by the name its sentence gives it; none where the record is the actor's own, or has none. */
+function namedIn(entry: Entry): Named | null {
+  return entry.subject !== null && theirOwn(entry.subject, entry.actor) ? null : recordNamed(entry);
 }
 
 /** The entry as a sentence. Where the record has no name to give, its place goes, and a word that led to it. */
@@ -118,9 +117,9 @@ export function sentenceOf(entry: Entry): Sentence {
   const refused = entry.detail?.refused !== undefined;
   const at = phrase.indexOf(PLACE);
   if (at === -1) return { who, before: phrase, named: null, after: "", refused };
-  const named = entry.subject === null || theirOwn(entry.subject, entry.actor) ? null : recordNamed(entry.subject);
+  const named = namedIn(entry);
   if (named === null) {
-    const before = phrase.slice(0, at).replace(/\s*\b(for|of|on|to|from|with|at|in)?\s*$/, "");
+    const before = phrase.slice(0, at).replace(/\s*\b(for|of|on|to|from|with|at|in|by)?\s*$/, "");
     return { who, before, named: null, after: phrase.slice(at + PLACE.length), refused };
   }
   return { who, before: phrase.slice(0, at), named, after: phrase.slice(at + PLACE.length), refused };
@@ -130,7 +129,7 @@ export function sentenceOf(entry: Entry): Sentence {
 export const sentenceText = (sentence: Sentence): string =>
   `${sentence.who.words} ${sentence.before}${sentence.named?.words ?? ""}${sentence.after}`.trim();
 
-/** An action's name, as the What filter lists it; one an earlier build logged, by its code. */
+/** An action's name; one an earlier build logged, by its code. */
 export const actionWords = (action: Entry["action"]): string =>
   Object.hasOwn(copy.actions, action) ? copy.actions[action] : action;
 
@@ -160,7 +159,7 @@ export function csvRows(entries: readonly Entry[]): string[][] {
         `${indiaDate(entry.at)} ${indiaTimeOf(entry.at)}`,
         // A member of staff by their e-mail, which a spreadsheet can sort and match; the sentence names them.
         entry.actor.kind === "staff" ? entry.actor.id : sentence.who.words,
-        copy.filters.kinds[entry.actor.kind],
+        copy.actors[entry.actor.kind],
         copy.surfaces[entry.surface],
         sentenceText(sentence),
         actionWords(entry.action),

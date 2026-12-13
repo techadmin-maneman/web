@@ -13,6 +13,12 @@
     background: var(--ui-raised);
   }
 
+  /* Inside a panel, as wide as its table: the panel's own edges at the sides, its words in line with the rows'. */
+  .inPanel {
+    padding-inline: var(--row-inset);
+    border-inline: 0;
+  }
+
   .count {
     font-size: var(--fs-14);
     font-weight: var(--weight-semibold);

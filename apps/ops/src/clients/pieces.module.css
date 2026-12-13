@@ -1,43 +1,16 @@
-/* What ./Pieces.tsx alone draws; what it shares is in ./clients.module.css. */
+/* What ./Pieces.tsx alone draws. */
 
-/* The board's own column widths; the failure and its reason take the slack. */
+/* A label is read whole, never broken at its hyphens. */
 .code {
-  /* The board's 148 px held its four-digit codes; a label's serial has seven, so the column holds MM-STD-0004417-B. */
-  --local-piece-code: 172px;
-  width: var(--local-piece-code);
   font-variant-numeric: tabular-nums;
-  /* A label is read whole, never broken at its hyphens: the failure column gives way. */
   white-space: nowrap;
 }
 
-.base {
-  --local-piece-base: 84px;
-  width: var(--local-piece-base);
-}
-
-.fitted,
-.lot {
-  width: var(--ops-piece-column);
-}
-
-.due {
-  width: var(--ops-column-wide);
-}
-
-.lot {
-  font-variant-numeric: tabular-nums;
-}
-
-.lot,
-.failure {
+.quiet {
   color: var(--ui-text-muted);
 }
 
-/* The piece still in wear: the board sets its replacement date in brass and leaves the replaced ones quiet. */
-.due {
-  color: var(--ui-text-muted);
-}
-
+/* The piece still in wear: its replacement date in brass, the others' quiet. */
 .dueSoon {
   color: var(--status-attention);
 }

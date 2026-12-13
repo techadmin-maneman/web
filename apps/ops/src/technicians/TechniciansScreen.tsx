@@ -249,7 +249,7 @@ function ServiceCell({ figures }: { figures: TechnicianWork | undefined }) {
 /** Their state, over their leave once its column has given way. */
 function StateCell({ state, leave }: { state: RosterState; leave: string | null }) {
   return (
-    <td>
+    <td className={styles.state}>
       <StateBadge state={state} />
       {leave !== null && <CellDetail once={LEAVE}>{leave}</CellDetail>}
     </td>

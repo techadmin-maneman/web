@@ -104,8 +104,8 @@ export const technicianPay = {
       replacement: "Replacements",
       no_show: "No-shows",
     },
-    /** Beneath an amount, where a visit had no rate: the amount leaves it out. */
-    unpriced: "Some visits have no rate",
+    /** Beside an amount, where a visit had no rate: the amount leaves it out. */
+    unpriced: "Rate missing",
     /** A technician's name opens their lines, by city and rate, as the CSV has them. */
     openLabel: (name: string) => keptWhole(`Open ${name}’s pay by visit`),
     lineColumns: ["City", "Visit", "Visits", "Rate", "Amount"],

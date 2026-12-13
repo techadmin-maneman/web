@@ -1,13 +1,13 @@
 // What the Stock screen reads (docs/decisions/0087-consumables-and-stock.md, 0155-the-stock-place-tree.md): every place
 // within reach, what each holds of each consumable from its balance, which is low, the lots each holds, and the
-// latest movements. The movements themselves are written by src/domain/inventory/stock.ts.
+// latest movements (./stock-movements.ts).
 
 import { indiaDate } from "../../lib/india-time.ts";
 import { isLow, levelAt } from "../../policy/stock.ts";
 import { allConsumables, isOffered, type Consumable } from "./consumables.ts";
-import type { Reason } from "./stock.ts";
 import { heldLots, type HeldLot } from "./stock-lots.ts";
-import { allPlaces, isPlaceWithin, WAREHOUSE, type Place, type StockPlace } from "./stock-places.ts";
+import { stockMovements, type Movements } from "./stock-movements.ts";
+import { allPlaces, isPlaceWithin, type Place, type StockPlace } from "./stock-places.ts";
 
 interface Holding {
   readonly code: string;
@@ -22,17 +22,6 @@ interface Holding {
   readonly reserved: number;
 }
 
-interface StockMovement {
-  readonly at: string;
-  readonly code: string;
-  readonly place: Place;
-  readonly quantity: number;
-  readonly reason: Reason;
-  /** An e-mail for ops, the technician's ID for a job's use. */
-  readonly by: string;
-  readonly note: string | null;
-}
-
 interface StockView {
   /** Every consumable offered, and any retired one a place still holds. */
   readonly consumables: readonly Consumable[];
@@ -40,13 +29,10 @@ interface StockView {
   readonly places: readonly StockPlace[];
   readonly holdings: readonly Holding[];
   /** The latest movements, newest first. */
-  readonly movements: readonly StockMovement[];
+  readonly movements: Movements["movements"];
   /** The places those movements name that `places` does not hold: a kit of a technician who left, a closed room. */
   readonly otherPlaces: readonly StockPlace[];
 }
-
-/** How many of the latest movements the screen holds beneath the table, to sort and narrow there. */
-const MOVEMENTS_SHOWN = 500;
 
 type BalanceRow = {
   consumable_code: string;
@@ -54,19 +40,6 @@ type BalanceRow = {
   quantity: number;
   counted_at: string | null;
 };
-type MovementRow = {
-  created_at: string;
-  consumable_code: string;
-  place: string;
-  quantity: number;
-  reason: Reason;
-  actor: string;
-  note: string | null;
-};
-
-/** A movement's place, as the balances name it. */
-const ROW_PLACE = `COALESCE(m.place_id, m.technician_id, '${WAREHOUSE}')`;
-
 /**
  * What the places hold. `within` are the places the caller's cities reach (src/domain/inventory/stock-places.ts); null
  * reaches every one. A kit of a technician who left, or a closed stockroom, keeps its column while it holds anything,
@@ -81,18 +54,7 @@ export async function stockView(
   const [balances, every, recent, lots, reserved, offered] = await Promise.all([
     db.prepare("SELECT consumable_code, place, quantity, counted_at FROM stock_balances").all<BalanceRow>(),
     allPlaces(db),
-    db
-      .prepare(
-        // A service token by its label on the Staff list, as Activity names it, and a technician by name.
-        `SELECT m.created_at, m.consumable_code, ${ROW_PLACE} AS place, m.quantity, m.reason, m.note,
-           COALESCE((SELECT label FROM staff_service_tokens WHERE client_id = m.actor),
-             (SELECT name FROM technicians WHERE id = m.actor), m.actor) AS actor
-         FROM stock_movements m
-         WHERE ?2 IS NULL OR ${ROW_PLACE} IN (SELECT value FROM json_each(?2))
-         ORDER BY m.created_at DESC, m.rowid DESC LIMIT ?1`,
-      )
-      .bind(MOVEMENTS_SHOWN, within === null ? null : JSON.stringify([...within]))
-      .all<MovementRow>(),
+    stockMovements(db, { within }),
     heldLots(db),
     db
       .prepare(
@@ -131,17 +93,8 @@ export async function stockView(
     }),
   );
 
-  const movements = recent.results.map((row) => ({
-    at: row.created_at,
-    code: row.consumable_code,
-    place: row.place,
-    quantity: row.quantity,
-    reason: row.reason,
-    by: row.actor,
-    note: row.note,
-  }));
   const listed = new Set(places.map((place) => place.id));
-  const named = new Set(recent.results.flatMap((row) => [row.place, row.actor]));
+  const named = new Set(recent.movements.flatMap((each) => [each.place, each.by]));
   const otherPlaces = every.filter((place) => !listed.has(place.id) && named.has(place.id));
-  return { consumables, places, holdings, movements, otherPlaces };
+  return { consumables, places, holdings, movements: recent.movements, otherPlaces };
 }

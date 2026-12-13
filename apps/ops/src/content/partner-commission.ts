@@ -23,6 +23,7 @@ export const partnerCommission = {
     takenBack: "Taken back",
     due: "Due",
     paid: "Paid",
+    reference: "Reference",
     owed: "Owed",
     actions: "Actions",
   },

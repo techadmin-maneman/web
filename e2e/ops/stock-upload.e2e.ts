@@ -69,7 +69,7 @@ test("records the file's movements in its order, and says how many", async ({ pa
   const sent: unknown[] = [];
   await page.route("**/api/stock/movements", (route) => {
     sent.push(route.request().postDataJSON());
-    return route.fulfill({ json: { ...STOCK, recorded: 2, refused: null } });
+    return route.fulfill({ status: 201, json: { ...STOCK, recorded: 2, refused: null } });
   });
   await choose(
     drawer,
@@ -101,7 +101,7 @@ test("records the file's movements in its order, and says how many", async ({ pa
 
 test("says the line a row refused as it was written stopped at, keeping what landed", async ({ page }) => {
   const drawer = await uploading(page, {
-    "POST /api/stock/movements": json({ ...STOCK, recorded: 1, refused: { index: 1, fields: ["quantity.held"] } }),
+    "POST /api/stock/movements": json({ ...STOCK, recorded: 1, refused: { index: 1, fields: ["quantity.held"] } }, 201),
   });
   await choose(drawer, `count,${IMRAN},,tape_strips,,,5,,,,`, `write_off,${IMRAN},,tape_strips,,,2,,,,Lost`);
   await drawer.getByRole("button", { name: words.submit(2) }).click();
@@ -118,7 +118,7 @@ test("says what landed where a request fails partway through a long file", async
   await page.route("**/api/stock/movements", (route) => {
     requests += 1;
     return requests === 1
-      ? route.fulfill({ json: { ...STOCK, recorded: 25, refused: null } })
+      ? route.fulfill({ status: 201, json: { ...STOCK, recorded: 25, refused: null } })
       : route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "e2e" } } });
   });
   // Thirty counts of Imran's tape strips, 25 a request.
@@ -136,7 +136,7 @@ test("says exactly what landed where a later request is refused whole", async ({
   await page.route("**/api/stock/movements", (route) => {
     requests += 1;
     return requests === 1
-      ? route.fulfill({ json: { ...STOCK, recorded: 25, refused: null } })
+      ? route.fulfill({ status: 201, json: { ...STOCK, recorded: 25, refused: null } })
       : route.fulfill({ status: 404, json: { error: { code: "not_found", request_id: "e2e" } } });
   });
   await choose(drawer, ...Array.from({ length: 30 }, (_, at) => `count,${IMRAN},,tape_strips,,,${String(at)},,,,`));

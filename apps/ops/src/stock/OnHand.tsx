@@ -240,8 +240,23 @@ function phoneRowOf(stock: Stock, place: string, year: number, consumable: Consu
 const countedWords = (counted: string | null, year: number): string =>
   counted === null ? copy.phone.notCounted : copy.phone.counted(listDate(indiaDate(counted), year));
 
-/** On a narrow tablet, an item's last count stands beneath its name, and what it is low at beneath what is held. */
-const GIVEN_WAY = "third";
+/** On a small laptop, an item's last count stands beneath its name, and what it is low at beneath what is held. */
+const GIVEN_WAY = "first";
+
+/** What an item is reordered at, once it has no column: a dash where the place keeps no level for it. */
+function ReorderLine({ level, unit }: { level: number | null; unit: string }) {
+  return (
+    <CellDetail once={GIVEN_WAY}>
+      {level === null ? (
+        <>
+          {copy.columns.reorderAt} <NoValue />
+        </>
+      ) : (
+        copy.phone.reorderAt(copy.level(level, unit))
+      )}
+    </CellDetail>
+  );
+}
 
 /** The place's items, each column sorting: an item's state, its soonest lot and its last count. */
 function PlaceTable({ stock, place, shown, year }: { stock: Stock; place: string; shown: Consumable[]; year: number }) {
@@ -300,9 +315,7 @@ function PlaceTable({ stock, place, shown, year }: { stock: Stock; place: string
                   {(held?.reserved ?? 0) > 0 && (
                     <span className={styles.reserved}>{copy.reserved(held?.reserved ?? 0)}</span>
                   )}
-                  {level !== null && (
-                    <CellDetail once={GIVEN_WAY}>{copy.phone.reorderAt(copy.level(level, consumable.unit))}</CellDetail>
-                  )}
+                  <ReorderLine level={level} unit={consumable.unit} />
                 </td>
                 <td className={classes(FIGURE, givesWay(GIVEN_WAY))}>
                   {level === null ? <NoValue /> : copy.level(level, consumable.unit)}

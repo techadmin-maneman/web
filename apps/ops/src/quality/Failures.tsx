@@ -3,6 +3,7 @@
 // (docs/decisions/0273-why-a-hair-system-failed.md).
 
 import type { Success } from "@maneman/web-kit/api";
+import { dotsKept, keptWhole } from "@maneman/web-kit/kept-whole";
 import { Panel } from "@maneman/ui/Panel";
 import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -79,7 +80,7 @@ function GroupTable({ groups, way }: { groups: readonly Group[]; way: Way }) {
       <tbody>
         {view.shown.map((group) => (
           <tr key={group.name}>
-            <RowHead>{group.name}</RowHead>
+            <RowHead>{dotsKept(keptWhole(group.name))}</RowHead>
             <td className={FIGURE}>{group.fitted}</td>
             <td className={FIGURE}>{group.failed}</td>
             <td className={FIGURE}>{group.rate_percent === null ? <NoValue /> : copy.rate(group.rate_percent)}</td>

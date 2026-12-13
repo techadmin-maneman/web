@@ -358,8 +358,11 @@ export async function removeServiceToken(
   input: Change & { readonly clientId: string },
 ): Promise<boolean> {
   const { clientId, actor, requestId, now } = input;
-  const listed = await db.prepare("SELECT 1 FROM staff_service_tokens WHERE client_id = ?1").bind(clientId).first();
-  if (listed === null) return false;
+  const label = await db
+    .prepare("SELECT label FROM staff_service_tokens WHERE client_id = ?1")
+    .bind(clientId)
+    .first<string>("label");
+  if (label === null) return false;
   await db.batch([
     db.prepare("DELETE FROM staff_service_tokens WHERE client_id = ?1").bind(clientId),
     auditStatement(
@@ -370,6 +373,7 @@ export async function removeServiceToken(
         action: "staff.token_remove",
         subject: { kind: "service_token", id: clientId },
         requestId,
+        detail: { name: label },
       },
       now,
     ),

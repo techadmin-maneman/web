@@ -140,7 +140,8 @@ beforeEach(() => {
         );
       }
       if (address.pathname === "/api/quick-replies") return Promise.resolve(Response.json({ replies: [LATE] }));
-      if (address.pathname === "/api/remedies") return Promise.resolve(Response.json({ remedies: [AWAITING] }));
+      if (address.pathname === "/api/remedies")
+        return Promise.resolve(Response.json({ remedies: [AWAITING], more: false }));
       if (address.pathname === `/api/clients/${ARJUN.person?.id ?? ""}`) {
         const [booked] = RECORD.visits.upcoming;
         const visit = { ...booked, date: "2026-09-24", starts_at: "2026-09-24T06:30:00.000Z" };
@@ -639,8 +640,8 @@ describe("the Messages page", () => {
       [...document.body.querySelectorAll("button")].find((each) => each.textContent.trim() === text);
     await openMember("ravi@maneman.test");
     await click(button(`${EDITING.change} ${copy.team.columns.daysOff}`));
-    const monday = [...document.body.querySelectorAll('input[type="checkbox"]')][1];
-    await click(monday);
+    // Monday, in the member's record: the lists behind it have boxes and days of their own.
+    await click(document.body.querySelectorAll('dialog[open] input[type="checkbox"]')[1]);
     await click(named(EDITING.save));
     expect(posted.at(-1)).toEqual({
       path: "/api/care-team/days-off",
@@ -648,7 +649,7 @@ describe("the Messages page", () => {
     });
     await openMember("asha@maneman.test");
     await click(button(copy.team.addLeaveLabel("asha@maneman.test")));
-    const dates = [...document.body.querySelectorAll<HTMLInputElement>('input[type="date"]')];
+    const dates = [...document.body.querySelectorAll<HTMLInputElement>('dialog[open] input[type="date"]')];
     act(() => {
       for (const [input, value] of [
         [dates[0], "2026-11-02"],

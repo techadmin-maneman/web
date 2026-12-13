@@ -6,7 +6,9 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { auditStatement, type AuditEntry } from "../../../src/domain/platform/audit.ts";
 import type { App } from "../../../src/http/context.ts";
+import { channelNamed } from "../../../src/policy/channels.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { enforce, listStaff } from "./staff-fixtures.ts";
 
 const CLIENT = "0d1e2f30-0000-4000-8000-000000000001";
 const OTHER_CLIENT = "0d1e2f30-0000-4000-8000-000000000002";
@@ -148,6 +150,120 @@ describe("the activity log", () => {
     expect((await read("?from=2026-09-22")).entries).toHaveLength(0);
   });
 
+  it("takes in what was done in a client's chats and the remedies they were given", async () => {
+    const [care, at] = [staff("care@maneman.in"), NOW.toISOString()];
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO conversations (id, person_id, mobile_e164, opened_at, last_message_at, created_at, updated_at)
+         VALUES ('cv-1', ?1, '+919810000001', ?3, ?3, ?3, ?3), ('cv-2', ?2, '+919810000002', ?3, ?3, ?3, ?3)`,
+      ).bind(CLIENT, OTHER_CLIENT, at),
+      env.DB.prepare(
+        `INSERT INTO remedies (id, person_id, visits, reason, given_by, given_at, state)
+         VALUES ('r-1', ?1, 1, 'technician_late', 'care@maneman.in', ?2, 'given')`,
+      ).bind(CLIENT, at),
+    ]);
+    const on = (action: AuditEntry["action"], kind: string, id: string) =>
+      ({ surface: "ops", actor: care, action, subject: { kind, id } }) as const;
+    await logged([
+      on("chat.close", "conversation", "cv-1"),
+      on("chat.close", "conversation", "cv-2"),
+      on("remedy.give", "remedy", "r-1"),
+      on("payment.refund", "client", CLIENT),
+    ]);
+    const { entries } = await read(`?person=${CLIENT}`);
+    expect(entries.map((entry) => [entry.action, entry.subject?.label])).toEqual([
+      ["payment.refund", "Rohit Malhotra"],
+      ["remedy.give", "Rohit Malhotra"],
+      ["chat.close", "Rohit Malhotra"],
+    ]);
+  });
+
+  it("narrows to an area: its own actions, and the calls on its part of the API", async () => {
+    const admin = { surface: "ops", actor: staff("admin@maneman.in") } as const;
+    await logged([
+      { ...admin, action: "discount_code.make", subject: { kind: "discount_code", id: "dc-1" } },
+      { ...admin, action: "ops.call", detail: { method: "POST", path: "/api/discount-codes/dc-1/off" } },
+      { ...admin, action: "ops.call", detail: { method: "POST", path: `/api/visits/${VISIT}/discount-code` } },
+      { ...admin, action: "ops.call", detail: { method: "POST", path: `/api/visits/${VISIT}/cancel` } },
+      { ...admin, action: "price.set", subject: { kind: "price", id: "service/standard" } },
+    ]);
+    const paths = async (area: string) =>
+      (await read(`?area=${area}`)).entries.map((entry) => entry.detail?.path ?? entry.action);
+    // A code put on a visit is about the code.
+    expect(await paths("discount_codes")).toEqual([
+      `/api/visits/${VISIT}/discount-code`,
+      "/api/discount-codes/dc-1/off",
+      "discount_code.make",
+    ]);
+    expect(await paths("visits")).toEqual([`/api/visits/${VISIT}/cancel`]);
+    expect(await paths("prices")).toEqual(["price.set"]);
+    expect(await paths("stock")).toEqual([]);
+    expect((await request(opsAs(READER), "/api/activity?area=nowhere")).status).toBe(400);
+  });
+
+  it("narrows to what was done, what the API refused apart from it all", async () => {
+    const admin = { surface: "ops", actor: staff("admin@maneman.in") } as const;
+    const call = (method: string, path: string) =>
+      ({ ...admin, action: "ops.call", detail: { method, path } }) as const;
+    await logged([
+      { ...admin, action: "discount_code.make" },
+      { ...admin, action: "discount_code.delete" },
+      { ...admin, action: "price.withdraw" },
+      { ...admin, action: "price.set" },
+      call("DELETE", "/api/kit-templates/kt-1"),
+      call("POST", `/api/visits/${VISIT}/cancel`),
+    ]);
+    await oneRequest("req-refused", [
+      call("POST", "/api/discount-codes/dc-1/delete"),
+      { ...admin, action: "call.refused", detail: { status: "409", code: "in_use" } },
+    ]);
+    const done = async (kind: string) =>
+      (await read(`?kind=${kind}`)).entries.map((entry) => entry.detail?.path ?? entry.action);
+    expect(await done("added")).toEqual(["discount_code.make"]);
+    expect(await done("deleted")).toEqual(["/api/kit-templates/kt-1", "discount_code.delete"]);
+    expect(await done("cancelled")).toEqual([`/api/visits/${VISIT}/cancel`, "price.withdraw"]);
+    expect(await done("changed")).toEqual(["price.set"]);
+    expect(await done("refused")).toEqual(["/api/discount-codes/dc-1/delete"]);
+  });
+
+  it("gives what nobody did as one: our own jobs, and other systems' tokens", async () => {
+    await logged([
+      { surface: "ops", actor: { kind: "system", id: "launches" }, action: "pincode.launch" },
+      {
+        surface: "ops",
+        actor: { kind: "service", id: "token-1" },
+        action: "ops.call",
+        detail: { method: "POST", path: "/api/spend" },
+      },
+      { surface: "ops", actor: staff("care@maneman.in"), action: "price.set" },
+    ]);
+    const kinds = (await read("?actor_kind=automatic")).entries.map((entry) => entry.actor.kind);
+    expect(kinds).toEqual(["service", "system"]);
+  });
+
+  it("lists the members of staff in the log, those since removed among them", async () => {
+    await logged([
+      { surface: "ops", actor: staff("left@maneman.in"), action: "price.set" },
+      { surface: "ops", actor: staff("care@maneman.in"), action: "price.set" },
+      { surface: "ops", actor: staff("care@maneman.in"), action: "price.set" },
+      { surface: "client", actor: { kind: "client", id: CLIENT }, action: "consent.switch" },
+    ]);
+    const answer = await request(opsAs(READER), "/api/activity/staff");
+    expect(answer.status).toBe(200);
+    const listed = (await answer.json<{ staff: string[] }>()).staff;
+    expect(listed.filter((email) => email !== READER)).toEqual(["care@maneman.in", "left@maneman.in"]);
+  });
+
+  it("names the staff in the log only to those who may read it", async () => {
+    await enforce();
+    await listStaff("care@maneman.in", ["customer_care:view:national"]);
+    await listStaff("admin@maneman.in", ["settings_team:view:national"]);
+    for (const path of ["/api/activity", "/api/activity/staff"]) {
+      expect((await request(opsAs("care@maneman.in"), path)).status, path).toBe(403);
+      expect((await request(opsAs("admin@maneman.in"), path)).status, path).toBe(200);
+    }
+  });
+
   it("names no erased client, only their ID", async () => {
     await logged([{ surface: "client", actor: { kind: "client", id: CLIENT }, action: "deletion.request" }]);
     await env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(CLIENT, NOW.toISOString()).run();
@@ -234,6 +350,22 @@ describe("the activity log", () => {
     const [entry, ...more] = (await read()).entries;
     expect(more).toEqual([]);
     expect(entry).toMatchObject({ action: "ops.call", detail: { refused: { status: "409", code: "reference_used" } } });
+  });
+
+  // Three codes deleted together, the last refused: its refusal, within seconds of the others, was nowhere.
+  it("lists a refused change made within seconds of others that went through", async () => {
+    const admin = { surface: "ops", actor: staff("admin@maneman.in") } as const;
+    const deletes: Omit<AuditEntry, "requestId"> = {
+      ...admin,
+      action: "ops.call",
+      detail: { method: "POST", path: "/api/discount-codes/x/delete" },
+    };
+    await oneRequest("req-1", [deletes, { ...admin, action: "discount_code.delete", detail: { code: "TEST1" } }]);
+    await oneRequest("req-2", [deletes, { ...admin, action: "call.refused", detail: { status: "409" } }]);
+    expect((await read()).entries.map((entry) => [entry.action, entry.detail?.refused !== undefined])).toEqual([
+      ["ops.call", true],
+      ["discount_code.delete", false],
+    ]);
   });
 
   it("lists a count once, by the count its items were counted in", async () => {
@@ -339,6 +471,45 @@ describe("the activity log", () => {
       },
     ]);
     expect((await read()).entries.map((entry) => entry.subject?.label)).toEqual(["M3M Heights", "P9BG9ZEC"]);
+  });
+
+  it("names what was deleted by the name its entry kept, and a role, spend and a city's price by theirs", async () => {
+    const admin = { surface: "ops", actor: staff("admin@maneman.in") } as const;
+    await env.DB.prepare(
+      `INSERT INTO spend_entries (id, month, channel, amount, entered_by, entered_at)
+       VALUES ('s-1', '2026-09', 'google', 100000, 'admin@maneman.in', ?1)`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    const gone = (action: AuditEntry["action"], kind: string, name: string) =>
+      ({ ...admin, action, subject: { kind, id: "gone" }, detail: { name } }) as const;
+    await logged([
+      gone("consumable.delete", "consumable", "Tape strips"),
+      gone("kit_template.delete", "kit_template", "Wahl clipper"),
+      gone("package.delete", "package", "Premium"),
+      gone("pay_grade.delete", "pay_grade", "Senior"),
+      gone("qc_point.delete", "qc_point", "Smell"),
+      gone("staff.token_remove", "service_token", "Zapier"),
+      { ...admin, action: "role.delete", detail: { role: "role-1", name: "Night desk" } },
+      { ...admin, action: "spend.add", subject: { kind: "spend", id: "s-1" } },
+      {
+        ...admin,
+        action: "city_price.set",
+        subject: { kind: "city", id: "Gurgaon" },
+        detail: { item: "late_fee_replacement", tier: "standard" },
+      },
+    ]);
+    expect((await read()).entries.map((entry) => entry.subject?.label)).toEqual([
+      "Late fee on a replacement in Gurgaon",
+      channelNamed("google"),
+      "Night desk",
+      "Zapier",
+      "Smell",
+      "Senior",
+      "Premium",
+      "Wahl clipper",
+      "Tape strips",
+    ]);
   });
 
   it("leaves out the links a technician's phone asks for to upload photographs to", async () => {

@@ -46,15 +46,16 @@ function alignHeads(table: HTMLTableElement): void {
   }
 }
 
-/** Names each body cell by its column's head (data-label), so a row read as a card says what each value is. */
+/** Names each cell beneath the heads by its column's (data-label), so a row read as a card says what each value is. */
 function nameCells(table: HTMLTableElement): void {
   const heads: string[] = [];
   for (const cell of Array.from(table.tHead?.rows[0]?.cells ?? [])) {
     const name = spokenText(cell).trim();
     for (let span = 0; span < cell.colSpan; span += 1) heads.push(name);
   }
-  for (const body of Array.from(table.tBodies)) {
-    for (const row of Array.from(body.rows)) {
+  const beneath = [...Array.from(table.tBodies), ...(table.tFoot === null ? [] : [table.tFoot])];
+  for (const part of beneath) {
+    for (const row of Array.from(part.rows)) {
       let at = 0;
       for (const cell of Array.from(row.cells)) {
         const name = heads[at] ?? "";
@@ -157,12 +158,14 @@ export function RowOpener({
 }
 
 const GIVES_WAY: Record<GivesWay, string | undefined> = {
+  early: styles.givesEarly,
   first: styles.givesFirst,
   second: styles.givesSecond,
   third: styles.givesThird,
 };
 
 const BENEATH: Record<GivesWay, string | undefined> = {
+  early: styles.beneathEarly,
   first: styles.beneathFirst,
   second: styles.beneathSecond,
   third: styles.beneathThird,
@@ -193,8 +196,17 @@ export function CellDetail({ once, name, children }: CellDetailProps) {
 /** A column of figures, right aligned, as every board sets a count or an amount. */
 export const FIGURE = styles.figure;
 
+/** A total's cell (./TableTools.tsx's TableTotal), whose sums may stand one over the next. */
+export const SUM = styles.sum;
+
+/** The same where the column adds up to nothing itself, and only its neighbour's total comes beneath: none on a card. */
+export const NO_SUM = styles.noSum;
+
 /** The cell of a row's own buttons, as a payment's Refund: as wide as they are; on a phone's card at the edge, unnamed. */
 export const ACTIONS = styles.actions;
+
+/** The column of the boxes that choose rows, its head and its cells (./ChosenActions.tsx). */
+export const CHOOSE = styles.choose;
 
 export type { ColumnWidth, GivesWay };
 

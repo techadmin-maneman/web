@@ -1,16 +1,26 @@
 // What Activity is narrowed to, kept in the page's address so a narrowed log can be linked to and opened again:
-// "/activity?person=…&from=2026-10-01" (activityPath, ../route.ts). A value the API would refuse is left out, so a link
-// typed wrong opens the whole log rather than an error.
+// "/activity?area=discount_codes&kind=deleted&from=2026-10-01" (activityPath, ../route.ts). A value the API would refuse
+// is left out, so a link typed wrong opens the whole log rather than an error.
 
 import type { ActivityAction, ActivityAsked } from "../api.ts";
 import { activity } from "../content/activity.ts";
+import { actionWords } from "./sentence.ts";
 
-export type Filters = Omit<ActivityAsked, "before">;
+export type Filters = Omit<ActivityAsked, "cursor">;
 type ActorKind = NonNullable<Filters["actor_kind"]>;
 
-export const ACTOR_KINDS: readonly ActorKind[] = ["staff", "service", "client", "technician", "system"];
+const words = activity.filters;
 
-export const ACTIONS = Object.keys(activity.actions) as ActivityAction[];
+/** A table's own names for its choices, in the order it lists them. */
+const keysOf = <Key extends string>(named: Readonly<Record<Key, string>>) => Object.keys(named) as Key[];
+
+const ACTORS: readonly ActorKind[] = keysOf(words.kinds);
+const AREAS = keysOf(words.areas);
+const KINDS = keysOf(words.done);
+const ACTIONS: readonly ActivityAction[] = keysOf(activity.actions);
+
+/** What the log calls what nobody did, which the list offers as one: a link of an earlier build's may name either. */
+const UNMANNED = ["system", "service"];
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -25,10 +35,13 @@ export function filtersOf(search: string): Filters {
     const value = query.get(name);
     return value !== null && DATE.test(value) ? value : undefined;
   };
+  const actorKind = query.get("actor_kind") ?? "";
   return {
-    actor_kind: ACTOR_KINDS.find((kind) => kind === query.get("actor_kind")),
+    actor_kind: UNMANNED.includes(actorKind) ? "automatic" : ACTORS.find((kind) => kind === actorKind),
     actor: text("actor"),
     action: ACTIONS.find((action) => action === query.get("action")),
+    area: AREAS.find((area) => area === query.get("area")),
+    kind: KINDS.find((kind) => kind === query.get("kind")),
     person: text("person"),
     visit: text("visit"),
     from: date("from"),
@@ -46,23 +59,52 @@ export function askedOf(filters: Filters, cursor?: string): ActivityAsked {
   return cursor === undefined ? asked : { ...asked, cursor };
 }
 
-/** A filter a link set, in words, as its chip says it: "Client · 22000000". */
+/** Whether anything narrows the log, beyond the record it stands on and the pages opened shown with it. */
+export const narrows = ({ reads: _reads, ...filters }: Filters): boolean => Object.keys(askedOf(filters)).length > 0;
+
+/** The member of staff picked: the only ones the list names, each by their e-mail. */
+export const staffPicked = ({ actor }: Filters): string | undefined =>
+  actor?.includes("@") === true ? actor : undefined;
+
+const CLIENT = "activityClient";
+
+/**
+ * The name of the client narrowed to, as it was picked: kept in the history entry beside the address, as a client's
+ * search is (../lib/client-search.ts), so it never reaches an address bar or a log, and is there when Back returns.
+ */
+function clientNamed(person: string | undefined): string | null {
+  const state: unknown = window.history.state;
+  if (person === undefined || typeof state !== "object" || state === null || !(CLIENT in state)) return null;
+  const kept: unknown = (state as Record<string, unknown>)[CLIENT];
+  if (typeof kept !== "object" || kept === null || !("id" in kept) || !("name" in kept)) return null;
+  return kept.id === person && typeof kept.name === "string" ? kept.name : null;
+}
+
+/** The history entry's state with the client picked, their ID and name alone of all a search finds, or with none. */
+export function withClient(client: { readonly id: string; readonly name: string } | null): unknown {
+  const state: unknown = window.history.state;
+  const others = typeof state === "object" && state !== null ? state : {};
+  return { ...others, [CLIENT]: client === null ? null : { id: client.id, name: client.name } };
+}
+
+/** A filter with no list of its own in the bar, in words, as its chip says it: "Kabir Mehta", "Visit · 22000000". */
 export interface Applied {
   readonly name: keyof Filters;
   readonly words: string;
 }
 
-const words = activity.filters;
-
-/**
- * The filters a link set, the client or the visit, as chips to take off: the rest are in view in the bar, each on its
- * own pill, and whether pages opened are shown has its own box.
- */
+/** The client picked, and what only a link narrows to: a visit, one action, a client or a technician as who did it. */
 export function appliedOf(filters: Filters): Applied[] {
+  const short = (id: string) => id.slice(0, 8);
   const applied: Applied[] = [];
   if (filters.person !== undefined)
-    applied.push({ name: "person", words: `${words.person} · ${filters.person.slice(0, 8)}` });
-  if (filters.visit !== undefined)
-    applied.push({ name: "visit", words: `${words.visit} · ${filters.visit.slice(0, 8)}` });
+    applied.push({
+      name: "person",
+      words: clientNamed(filters.person) ?? `${words.person} · ${short(filters.person)}`,
+    });
+  if (filters.visit !== undefined) applied.push({ name: "visit", words: `${words.visit} · ${short(filters.visit)}` });
+  if (filters.action !== undefined) applied.push({ name: "action", words: actionWords(filters.action) });
+  if (filters.actor !== undefined && staffPicked(filters) === undefined)
+    applied.push({ name: "actor", words: `${words.who} · ${short(filters.actor)}` });
   return applied;
 }

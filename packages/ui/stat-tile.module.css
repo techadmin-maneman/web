@@ -54,14 +54,15 @@
 
   /* Four tiles stand in one row where each has its least width, and two to a row where they do not, so no row leaves
      one alone: the track's least width is the tile's own while four fit, half the row once they do not. */
-  .stripRow:not(.pairs, .stacked):has(> .tile:nth-child(4):last-child) {
+  .stripRow:not(.pairs):has(> .tile:nth-child(4):last-child) {
     grid-template-columns: repeat(
       auto-fit,
       minmax(clamp(var(--stat-min), calc((var(--stat-min) * 4 - 100%) * 999), calc(50% - var(--hairline))), 1fr)
     );
   }
 
-  /* StatTiles' `pairs`, two tiles to a row where the strip has the room, and `stacked`, one, at any width. */
+  /* StatTiles' `pairs`: four tiles of long amounts, two to a row; all in one where each has the room, and one to a row
+     where two have not. */
   .pairsBox {
     container: stat-pairs / inline-size;
   }
@@ -76,8 +77,10 @@
     }
   }
 
-  .stripRow.stacked {
-    grid-template-columns: minmax(0, 1fr);
+  @container stat-pairs (width >= 64rem) {
+    .stripRow.pairs {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
 
   .stripRow > .tile {

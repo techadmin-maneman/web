@@ -5,6 +5,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, fails, json, type Answer, type OpsReply } from "./answer.ts";
+import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
 import { states } from "../../packages/ui/words.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { chooseCity, signedInLocally } from "./fixtures/whoami.ts";
@@ -207,6 +208,20 @@ test("shows last month’s pay a row each technician, says what no rate covered,
   expect((await download).suggestedFilename()).toBe("technician-pay-2026-08.csv");
 });
 
+test("adds up the month: each kind of visit, and what it pays", async ({ page }) => {
+  const [service] = STATEMENT.lines;
+  if (service === undefined) throw new Error("there is no line to copy");
+  const two = { ...service, technician_id: "t2", technician: "Test technician Two", visits: 1000, amount: 12_000_000 };
+  await answer(page, {
+    "GET /api/technician-pay": json(PAY),
+    "GET /api/technician-pay/statement": json({ ...STATEMENT, lines: [...STATEMENT.lines, two] }),
+  });
+  await page.goto("/technician-pay");
+  const table = page.getByRole("region", { name: copy.statement.title }).getByRole("table");
+  // A replacement no rate covers is counted, and adds nothing to the pay.
+  await expectTotals(page, table, [copy.statement.totalOf(2), "0", "1,012", "0", "1", "Rs. 1,24,800"]);
+});
+
 test("names a technician with no pay grade above the month, with the way to set one", async ({ page }) => {
   await answer(page, {
     "GET /api/technician-pay": json(PAY),
@@ -350,6 +365,28 @@ test("gives no warning for a technician switched off since the month", async ({ 
   });
   await expect(row).toContainText("Rs. 4,800");
   await expect(row).not.toContainText(copy.technicians.noGrade);
+});
+
+test("keeps the month's pay to the page on a narrow laptop, each grade beneath its name", async ({ page }) => {
+  const one = STATEMENT.lines.map((line) => ({ ...line, technician_id: "t2", technician: "Test technician Two" }));
+  await statement(page, json({ ...STATEMENT, lines: [...STATEMENT.lines, ...one] }));
+  const table = page.getByRole("region", { name: copy.statement.title }).getByRole("table");
+  await expectTableFits(page, table, { to: 768 });
+  const two = table.getByRole("row").filter({ hasText: "Test technician Two" });
+  await expect(two.getByText(copy.technicians.noGrade).filter({ visible: true })).toHaveCount(1);
+  await expect(two).toContainText("Rs. 4,800");
+});
+
+test("keeps every technician's row as tall, a rate missing beside the amount and a grade missing in its place", async ({
+  page,
+}) => {
+  const [service] = STATEMENT.lines;
+  if (service === undefined) throw new Error("the statement has no line");
+  const others = ["t2", "t3"].map((id) => ({ ...service, technician_id: id, technician: `Test technician ${id}` }));
+  await statement(page, json({ ...STATEMENT, lines: [...STATEMENT.lines, ...others] }));
+  const table = page.getByRole("region", { name: copy.statement.title }).getByRole("table");
+  await expect(table.getByRole("row").filter({ hasText: copy.statement.unpriced })).toHaveCount(1);
+  await expectRowsAlike(page, table, { to: 1024 });
 });
 
 test("says so when no visit closed in the month", async ({ page }) => {

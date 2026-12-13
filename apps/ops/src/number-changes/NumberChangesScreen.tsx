@@ -1,36 +1,21 @@
 // Requests › Number changes: a code went to both numbers, and the change takes effect only once ops approve it
-// (docs/decisions/0042-client-profile.md). A row each, as the redesign draws them, approved or declined from the row;
-// a decline needs a reason, asked in the drawer the change opens in, a number someone else holds is refused, and each
-// change says how long it has left, as Tasks counts it.
+// (docs/decisions/0042-client-profile.md). A row each (./ChangeRows.tsx), as the redesign draws them, approved or
+// declined from it; a decline needs a reason, asked in the drawer the change opens in, a number someone else holds is
+// refused, and each change says how long it has left, as Tasks counts it.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
-import { Button, RowButton } from "@maneman/ui/Button";
-import { classes } from "@maneman/ui/classes";
+import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
-import { indiaDate, longDate, shortDate } from "@maneman/web-kit/dates";
+import { longDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Panel } from "@maneman/ui/Panel";
-import { RowHead } from "@maneman/ui/RowHead";
-import {
-  ACTIONS,
-  CellDetail,
-  columnWidth,
-  type ColumnWidth,
-  givesWay,
-  type GivesWay,
-  RowActions,
-  Table,
-  TableScroll,
-} from "@maneman/ui/Table";
-import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { rowId, useTargetRow } from "@maneman/ui/target";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { useHeadingAfter } from "../lib/heading-after.ts";
@@ -45,6 +30,7 @@ import { clientPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import styles from "./number-changes.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
+import { Changes, ROW, type Refused } from "./ChangeRows.tsx";
 import { numberChangesApi } from "./number-changes-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 
@@ -59,20 +45,6 @@ type Deciding =
 
 const copy = numberChanges.queue;
 
-/** The requests' columns by what each holds: the client, the old number and the new, the day asked, the check, and the
- * day to answer by. */
-const WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "amount", "amount", "amount", undefined, "amount"];
-
-/** As the table narrows: when it was asked beneath the client, the number it leaves beneath the new one, and the days
- * left beneath its check. */
-const ASKED = "first";
-const FROM = "second";
-const ANSWER_BY = "third";
-const GIVE_WAY: readonly (GivesWay | undefined)[] = [undefined, FROM, undefined, ASKED, undefined, ANSWER_BY];
-/** A row's kind in its id, as a task's link names it: "change-…". */
-const ROW = "change";
-/** A row's check cell, which says why its Approve is off. */
-const HELD = "number-check";
 /** The drawer's line on a held number, which says why its Approve is off. */
 const HELD_NOTE = "number-held";
 
@@ -232,139 +204,6 @@ function Change({ change, now, mayDecide, startAsking, onDecided }: ChangeProps)
   );
 }
 
-/** The row's check: both numbers proven by code, or the new one on another record. */
-function checkOf(change: NumberChange): string {
-  const held = change.new_number_held_by;
-  if (held === null) return copy.checked;
-  return held.client ? copy.heldByClient(held.name) : copy.heldShort(held.name);
-}
-
-/** An Approve from a row the API refused: whose, and why. */
-interface Refused {
-  readonly id: string;
-  readonly said: string;
-}
-
-interface RowsProps {
-  readonly changes: readonly NumberChange[];
-  readonly now: Date;
-  readonly mayDecide: boolean;
-  readonly busy: string | null;
-  readonly refused: Refused | null;
-  readonly onOpen: (id: string, asking: boolean) => void;
-  readonly onConfirm: (change: NumberChange) => void;
-}
-
-/**
- * Approve and Decline at a row's end, for those who may decide; an Approve refused is said in its row. Approve is off
- * where the new number is another client's, which the change can't take while they hold it.
- */
-function RowDecision({
-  change,
-  busy,
-  refused,
-  onOpen,
-  onConfirm,
-}: Omit<RowsProps, "changes" | "now" | "mayDecide"> & {
-  readonly change: NumberChange;
-}) {
-  const heldByClient = change.new_number_held_by?.client === true;
-  return (
-    <td className={ACTIONS}>
-      <RowActions>
-        <Button
-          icon={ACTION_ICONS.check}
-          variant="primary"
-          size="compact"
-          aria-label={copy.confirmLabel(change.name)}
-          aria-describedby={heldByClient ? rowId(HELD, change.id) : undefined}
-          disabled={busy !== null || heldByClient}
-          onClick={() => {
-            onConfirm(change);
-          }}
-        >
-          {copy.confirm}
-        </Button>
-        <RowButton
-          icon={ACTION_ICONS.circleX}
-          aria-label={copy.rejectLabel(change.name)}
-          disabled={busy !== null}
-          onClick={() => {
-            onOpen(change.id, true);
-          }}
-        >
-          {copy.reject}
-        </RowButton>
-      </RowActions>
-      {refused?.id === change.id && <Refusal className={styles.rowRefusal} said={refused.said} />}
-    </td>
-  );
-}
-
-/** The changes waiting, a row each: whose, from which number to which, when, its check, and its decision. */
-function ChangeRows({ changes, now, mayDecide, busy, refused, onOpen, onConfirm }: RowsProps) {
-  return (
-    <TableScroll labelledBy="number-changes">
-      <Table>
-        <thead>
-          <tr>
-            {copy.columns.map((column, at) => (
-              <th key={column} scope="col" className={classes(columnWidth(WIDTHS[at]), givesWay(GIVE_WAY[at]))}>
-                {column}
-              </th>
-            ))}
-            {mayDecide && (
-              <th scope="col" className={columnWidth("fit")}>
-                <VisuallyHidden>{copy.actions}</VisuallyHidden>
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {changes.map((change) => (
-            <tr key={change.id} id={rowId(ROW, change.id)} tabIndex={-1}>
-              <RowHead>
-                <TextButton
-                  compact
-                  aria-label={copy.openLabel(change.name)}
-                  onClick={() => {
-                    onOpen(change.id, false);
-                  }}
-                >
-                  {change.name}
-                </TextButton>
-                <CellDetail once={ASKED} name={copy.columns[3]}>
-                  {shortDate(indiaDate(change.requested_at))}
-                </CellDetail>
-              </RowHead>
-              <td className={classes(styles.number, givesWay(FROM))}>{phoneWords(change.old_mobile)}</td>
-              <td className={styles.number}>
-                {phoneWords(change.new_mobile)}
-                <CellDetail once={FROM} name={copy.columns[1]}>
-                  <span className={styles.number}>{phoneWords(change.old_mobile)}</span>
-                </CellDetail>
-              </td>
-              <td className={givesWay(ASKED)}>{shortDate(indiaDate(change.requested_at))}</td>
-              <td>
-                <span id={rowId(HELD, change.id)}>{checkOf(change)}</span>
-                <CellDetail once={ANSWER_BY} name={copy.columns[5]}>
-                  <Left due={change.due} now={now} beneath />
-                </CellDetail>
-              </td>
-              <td className={givesWay(ANSWER_BY)}>
-                <Left due={change.due} now={now} />
-              </td>
-              {mayDecide && (
-                <RowDecision change={change} busy={busy} refused={refused} onOpen={onOpen} onConfirm={onConfirm} />
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-    </TableScroll>
-  );
-}
-
 export function NumberChangesScreen() {
   const [loaded, retry] = useLoad(numberChangesApi.numberChanges);
   const mayDecide = useAccess().mayCall("POST /api/number-changes/{id}/decision");
@@ -412,7 +251,7 @@ export function NumberChangesScreen() {
       {changes.length === 0 ? (
         <EmptyState look="panel" line={copy.empty} />
       ) : (
-        <ChangeRows
+        <Changes
           changes={changes}
           now={now}
           mayDecide={mayDecide}

@@ -318,7 +318,9 @@ test("lists the pieces in the board’s columns", async ({ page }) => {
   await expect(piece).toContainText("14 Nov");
   await expect(piece).toContainText("L-1109");
   await expect(piece).toContainText("1 Jun 2027");
-  await expect(piece).toContainText("24 Jun 2027 · base split at crown");
+  // When it came off and why, a column each.
+  await expect(piece.getByRole("cell", { name: "24 Jun 2027", exact: true })).toBeVisible();
+  await expect(piece.getByRole("cell", { name: "Base split at crown", exact: true })).toBeVisible();
 });
 
 test("writes a gap where a piece has no supplier lot or replacement date, and offers Mark failed for one in wear", async ({
