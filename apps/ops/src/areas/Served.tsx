@@ -13,10 +13,11 @@ import { CHOOSE, ChooseAll, columnWidth, Table, TableScroll } from "@maneman/ui/
 import { useLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { type AreaChange, type ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { useLatest } from "../lib/useLatest.ts";
 import { saveFile } from "../lib/save-file.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -40,8 +41,8 @@ import {
 } from "./served-draft.ts";
 import { ActiveClients, CityTabs, PincodeRow, SaveNotes, UploadFile } from "./ServedParts.tsx";
 import { AskingCheck, ChosenPincodes, CHOSEN_LINE } from "./Chosen.tsx";
-import { OffCitiesKept } from "./off-cities.tsx";
-import { useAreaSaves } from "./useAreaSaves.ts";
+import { OffCities } from "./off-cities.tsx";
+import { useAreaSaves, type ChangePincodes } from "./useAreaSaves.ts";
 import { areasApi } from "./areas-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 
@@ -63,7 +64,7 @@ function PincodeTable(props: {
   view: ReturnType<typeof useTableView<ServedPincode>>;
   chosen: ReadonlySet<string> | null;
   onChosen: (next: ReadonlySet<string>) => void;
-  onSave: (pincode: string, next: Row) => string | null;
+  onSave: (next: Row, opened: ServedPincode) => string | null;
   /** A pincode deleted from its drawer, to take off the list. */
   onGone: (pincode: string) => void;
 }) {
@@ -114,7 +115,7 @@ function PincodeTable(props: {
                 onChoose={(on) => {
                   choose([each.pincode], on);
                 }}
-                onSave={(next) => props.onSave(each.pincode, next)}
+                onSave={props.onSave}
                 onDeleted={() => {
                   props.onGone(each.pincode);
                   setDeleted(each.pincode);
@@ -155,7 +156,12 @@ function FromFile(props: {
         setUpload(done.upload);
       }}
       onApply={(rows) => {
-        props.onApply(changesIn(pincodes, fileDraft(rows)));
+        props.onApply(
+          changesIn(
+            rows.map((row) => row.pincode),
+            fileDraft(rows),
+          ),
+        );
       }}
       onCancel={() => {
         setUpload(null);
@@ -229,10 +235,11 @@ function DownloadCsv({ pincodes }: { pincodes: readonly ServedPincode[] }) {
   );
 }
 
-/** The pincodes as each change here leaves them, and those chosen. */
-function useListed(loaded: readonly ServedPincode[]) {
-  const [pincodes, setPincodes] = useState(loaded);
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+/** The pincodes chosen of those listed, and what a pause or a deletion makes of both. */
+function useChosen(pincodes: readonly ServedPincode[], setPincodes: ChangePincodes) {
+  const [picked, setChosen] = useState<ReadonlySet<string>>(new Set());
+  // One a colleague deleted since is chosen no more.
+  const chosen = new Set(pincodes.map((each) => each.pincode).filter((each) => picked.has(each)));
   const clear = () => {
     setChosen(new Set());
   };
@@ -244,11 +251,17 @@ function useListed(loaded: readonly ServedPincode[]) {
     setPincodes((all) => all.filter((each) => !gone.includes(each.pincode)));
     setChosen((now) => new Set([...now].filter((each) => !gone.includes(each))));
   };
-  return { pincodes, setPincodes, chosen, setChosen, clear, pause, takeOff };
+  return { chosen, setChosen, clear, pause, takeOff };
 }
 
-function Area({ pincodes: loadedPincodes, cities }: { pincodes: readonly ServedPincode[]; cities: readonly string[] }) {
-  const { pincodes, setPincodes, chosen, setChosen, clear, pause, takeOff } = useListed(loadedPincodes);
+interface AreaProps {
+  readonly pincodes: readonly ServedPincode[];
+  readonly setPincodes: ChangePincodes;
+  readonly cities: readonly string[];
+}
+
+function Area({ pincodes, setPincodes, cities }: AreaProps) {
+  const { chosen, setChosen, clear, pause, takeOff } = useChosen(pincodes, setPincodes);
   const [city, setCity] = useState(pincodes[0]?.city ?? "");
   const [upload, setUpload] = useState<Upload | null>(null);
   const access = useAccess();
@@ -261,8 +274,8 @@ function Area({ pincodes: loadedPincodes, cities }: { pincodes: readonly ServedP
   const view = useTableView(inCity, COLUMNS, { search: (row) => `${row.pincode} ${row.area}` });
 
   /** A row's settings from its drawer: sent at once, or why they cannot go. */
-  const saveRow = (pincode: string, next: Row): string | null => {
-    const [change] = changesIn(pincodes, { [pincode]: next });
+  const saveRow = (next: Row, opened: ServedPincode): string | null => {
+    const [change] = changesIn([opened], { [opened.pincode]: next });
     if (change === undefined) return null;
     const refused = rowRefusal(pincodes, change, next);
     if (refused === null) saves.commit([change]);
@@ -357,13 +370,26 @@ function Beneath(props: {
 
 export function Served() {
   const [loaded, retry] = useLoad(areasApi.serviceArea);
-  if (loaded.state === "loading") return <PanelLoading />;
+  const [area, setArea] = useLatest(loaded);
+  const offCities = {
+    off: useMemo(() => new Set(area?.off_cities), [area]),
+    switchedOn: (cities: readonly string[]) => {
+      setArea((now) => ({ ...now, off_cities: now.off_cities.filter((city) => !cities.includes(city)) }));
+    },
+  };
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (area === null) return <PanelLoading />;
   return (
-    <ActiveClients.Provider value={loaded.value.active_clients}>
-      <OffCitiesKept loaded={loaded.value.off_cities}>
-        <Area pincodes={loaded.value.pincodes} cities={loaded.value.cities} />
-      </OffCitiesKept>
+    <ActiveClients.Provider value={area.active_clients}>
+      <OffCities.Provider value={offCities}>
+        <Area
+          pincodes={area.pincodes}
+          setPincodes={(change) => {
+            setArea((now) => ({ ...now, pincodes: [...change(now.pincodes)] }));
+          }}
+          cities={area.cities}
+        />
+      </OffCities.Provider>
     </ActiveClients.Provider>
   );
 }

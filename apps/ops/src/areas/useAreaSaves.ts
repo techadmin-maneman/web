@@ -2,7 +2,7 @@
 // from their bar and a file's once its changes are read. One that would message people waiting, or that the bar
 // asks about, waits on ops's yes (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
-import { useContext, useState, type Dispatch, type SetStateAction } from "react";
+import { useContext, useState } from "react";
 import type { AreaChange, ServedPincode } from "../api.ts";
 import { afterSave, launchesIn } from "./served-draft.ts";
 import { areasApi } from "./areas-api.ts";
@@ -30,11 +30,10 @@ function serveQuestion(pincodes: readonly ServedPincode[], changes: readonly Are
   return areas.served.chosen.serveCheck(newlyServed(pincodes, changes).length, named);
 }
 
-export function useAreaSaves(
-  pincodes: readonly ServedPincode[],
-  setPincodes: Dispatch<SetStateAction<readonly ServedPincode[]>>,
-  onSaved: () => void,
-) {
+/** Changes the pincodes the page shows, as a write left them, until they are read again. */
+export type ChangePincodes = (change: (now: readonly ServedPincode[]) => readonly ServedPincode[]) => void;
+
+export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: ChangePincodes, onSaved: () => void) {
   const [saving, setSaving] = useState<Saving>({ step: "idle" });
   const [asking, setAsking] = useState<Asking | null>(null);
   const { off, switchedOn } = useContext(OffCities);

@@ -10,7 +10,18 @@
 import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { BLACKOUTS, empty, fails, json, SERVICE_AREA, type Answer, type OpsReply } from "./fixtures.ts";
+import {
+  BLACKOUTS,
+  changedBy,
+  empty,
+  fails,
+  json,
+  SERVICE_AREA,
+  type Answer,
+  type Answers,
+  type Call,
+  type OpsReply,
+} from "./fixtures.ts";
 import { deleting } from "../../apps/ops/src/content/common.ts";
 import { open, posted } from "./settings-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
@@ -25,6 +36,32 @@ test.describe("the service area", () => {
   const served = opsCopy.areas.served;
   const row = (page: Page, pincode: string) =>
     page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: pincode, exact: true }) });
+
+  type Pincode = OpsReply<"/api/service-area">["pincodes"][number];
+
+  /** One we do not hold yet. */
+  const BANDRA: Pincode = {
+    pincode: "400050",
+    area: "Bandra West",
+    neighbourhoods: [],
+    city: "Mumbai",
+    served: false,
+    launch_on: null,
+    waiting: 0,
+    to_alert: 0,
+    paused_until: null,
+    deletable: false,
+  };
+
+  /** The service area, its pincodes read as `left` once the write `call` is answered. */
+  const areaAfter = (call: Call, reply: Answer, left: readonly Pincode[]): Answers => {
+    const area = changedBy(SERVICE_AREA, { ...SERVICE_AREA, pincodes: left }, reply);
+    return { "GET /api/service-area": area.read, [call]: area.write };
+  };
+
+  /** The pincodes with one of them changed. */
+  const but = (pincode: string, changed: Partial<Pincode>): Pincode[] =>
+    SERVICE_AREA.pincodes.map((each) => (each.pincode === pincode ? { ...each, ...changed } : each));
 
   /** Opens a pincode's drawer from its row, changes what is asked, and saves it. */
   async function change(
@@ -70,7 +107,8 @@ test.describe("the service area", () => {
 
   // A pincode added by mistake could only be left unserved.
   test("deletes a pincode we do not go to that nothing names, from its drawer", async ({ page }) => {
-    await open(page, "/settings/areas", { "DELETE /api/pincodes/122018": empty() });
+    const left = SERVICE_AREA.pincodes.filter((each) => each.pincode !== "122018");
+    await open(page, "/settings/areas", areaAfter("DELETE /api/pincodes/122018", empty(), left));
     // Five wait at Lajpat Nagar, so it stays.
     await page.getByRole("button", { name: served.editLabel("110024") }).click();
     await expect(page.getByRole("dialog").getByRole("button", { name: deleting.label("110024") })).toHaveCount(0);
@@ -122,9 +160,9 @@ test.describe("the service area", () => {
 
   // A row was changed in its drawer, then saved by a Save under the table that said "No changes." until then.
   test("saves a pincode from its drawer, sending only what changed", async ({ page }) => {
-    await open(page, "/settings/areas", {
-      "POST /api/service-area": json({ changed: 1, served: 1, alerted: 0 }),
-    });
+    const reply = json({ changed: 1, served: 1, alerted: 0 });
+    const left = but("110017", { launch_on: "2026-09-02" });
+    await open(page, "/settings/areas", areaAfter("POST /api/service-area", reply, left));
     await expect(page.getByText(opsCopy.review.nothing)).toHaveCount(0);
     const sent = posted(page, "/api/service-area");
     await change(page, "110017", { launchOn: "2026-09-02" });
@@ -192,8 +230,9 @@ test.describe("the service area", () => {
   });
 
   test("serves or stops the pincodes chosen, once asked", async ({ page }) => {
+    const reply = json({ changed: 1, served: 0, alerted: 0 });
     await open(page, "/settings/areas", {
-      "POST /api/service-area": json({ changed: 1, served: 0, alerted: 0 }),
+      ...areaAfter("POST /api/service-area", reply, but("110017", { served: false })),
       "GET /api/service-area/stop-impact": json({ visits: 0, clients: 0 }),
     });
     await expect(page.getByRole("button", { name: served.chosen.stop })).toHaveCount(0);
@@ -210,6 +249,43 @@ test.describe("the service area", () => {
     });
     await expect(page.getByRole("button", { name: "Delhi · 0 of 2" })).toBeVisible();
     await expect(page.getByRole("checkbox", { name: served.chosen.one("110017") })).not.toBeChecked();
+  });
+
+  // A colleague's change may be read while a drawer is open: sent back as the drawer opened on it, it would be undone.
+  test("shows a colleague's change after one of ours, and sends back none of it from a drawer open by then", async ({
+    page,
+  }) => {
+    const ours = but("110024", { launch_on: "2026-11-01" });
+    const theirs = ours.map((each) => (each.pincode === "110017" ? { ...each, area: "Malviya Nagar South" } : each));
+    const { promise: meanwhile, resolve: answerRead } = Promise.withResolvers<undefined>();
+    const reply = json({ changed: 1, served: 1, alerted: 0 });
+    const area = changedBy(SERVICE_AREA, { ...SERVICE_AREA, pincodes: theirs }, reply);
+    let saved = false;
+    let readAgain = false;
+    await open(page, "/settings/areas", {
+      "GET /api/service-area": async (route) => {
+        readAgain = saved;
+        if (readAgain) await meanwhile;
+        await area.read(route);
+      },
+      "POST /api/service-area": (route) => {
+        saved = true;
+        return area.write(route);
+      },
+    });
+    await change(page, "110024", { launchOn: "2026-11-01" });
+    await expect.poll(() => readAgain).toBe(true);
+    await page.getByRole("button", { name: served.editLabel("110017") }).click();
+    answerRead(undefined);
+    await expect(row(page, "110017")).toContainText("Malviya Nagar South");
+
+    const drawer = page.getByRole("dialog");
+    await drawer.getByLabel(served.columns[3]).fill("2026-09-02");
+    const sent = posted(page, "/api/service-area");
+    await drawer.getByRole("button", { name: served.save }).click();
+    expect((await sent).postDataJSON()).toEqual({
+      changes: [{ pincode: "110017", served: true, launch_on: "2026-09-02" }],
+    });
   });
 
   // A launch could only be today: ops served a city's pincodes on the morning they meant to open it.
@@ -257,7 +333,8 @@ test.describe("the service area", () => {
   // Stopping was the only way to take no new clients, which stopped everyone already booked too.
   test("pauses a served pincode till a day, and shows it paused", async ({ page }) => {
     const words = opsCopy.areas.pause;
-    await open(page, "/settings/areas", { "POST /api/service-area/pause": json({ changed: 1 }) });
+    const left = but("110017", { paused_until: "2026-11-05" });
+    await open(page, "/settings/areas", areaAfter("POST /api/service-area/pause", json({ changed: 1 }), left));
     await page.getByRole("checkbox", { name: served.chosen.one("110017") }).check();
     await page.getByRole("button", { name: words.pause }).click();
     const form = page.getByRole("group", { name: words.title(1) });
@@ -319,11 +396,16 @@ test.describe("the service area", () => {
 
   // Mumbai went live weeks before anyone there could fit, so its first fits could not be booked.
   test("holds a launch in a city not ready, which an Admin may make all the same, saying why", async ({ page }) => {
+    const launched = { ...SERVICE_AREA, pincodes: but("110024", { served: true, to_alert: 0 }) };
+    const area = changedBy(SERVICE_AREA, launched, json({ changed: 1, served: 2, alerted: 3 }));
     const refusedUnlessWhy: Answer = (route) =>
       (route.request().postDataJSON() as { not_ready_reason?: string }).not_ready_reason === undefined
         ? fails(409, "not_ready", ["110024"])(route)
-        : json({ changed: 1, served: 2, alerted: 3 })(route);
-    await open(page, "/settings/areas", { "POST /api/service-area": refusedUnlessWhy });
+        : area.write(route);
+    await open(page, "/settings/areas", {
+      "GET /api/service-area": area.read,
+      "POST /api/service-area": refusedUnlessWhy,
+    });
     await serveLajpatNagar(page);
     await expect(row(page, "110024")).toContainText(served.no);
 
@@ -370,9 +452,9 @@ test.describe("the service area", () => {
 
   // The table kept the old values after an upload, and the next Save put them back.
   test("shows a file’s changes, then saves the file’s values", async ({ page }) => {
-    await open(page, "/settings/areas", {
-      "POST /api/service-area": json({ changed: 1, served: 2, alerted: 0 }),
-    });
+    const reply = json({ changed: 1, served: 2, alerted: 0 });
+    const left = but("110024", { launch_on: "2026-11-01" });
+    await open(page, "/settings/areas", areaAfter("POST /api/service-area", reply, left));
     await upload(page, "pincode,served,launch_on\n110017,yes,2026-09-01\n110024,no,2026-11-01\n");
     const preview = page.getByRole("row").filter({ hasText: "110024" }).last();
     await expect(preview).toContainText(opsCopy.cities.list.notServed);
@@ -400,19 +482,8 @@ test.describe("the service area", () => {
 
   // No screen could add a pincode the reference file does not hold.
   test("adds a pincode the file does not hold, unserved, in its city’s list", async ({ page }) => {
-    const added = {
-      pincode: "400050",
-      area: "Bandra West",
-      neighbourhoods: [],
-      city: "Mumbai",
-      served: false,
-      launch_on: null,
-      waiting: 0,
-      to_alert: 0,
-      paused_until: null,
-      deletable: false,
-    };
-    await open(page, "/settings/areas", { "POST /api/pincodes": json(added, 201) });
+    const left = [...SERVICE_AREA.pincodes, BANDRA];
+    await open(page, "/settings/areas", areaAfter("POST /api/pincodes", json(BANDRA, 201), left));
     // From the page's head, as the redesign draws it.
     await page.getByRole("button", { name: opsCopy.areas.add.title }).click();
     const form = page.getByRole("dialog", { name: opsCopy.areas.add.title });
@@ -451,20 +522,14 @@ test.describe("the service area", () => {
       held: null,
     };
     const fort = { ...bandra, pincode: "400001", area: "Fort", held: { city: "Mumbai", area: "Fort", served: true } };
+    const reply = json({ added: [BANDRA], held: [], unlisted: [] }, 201);
     await open(page, "/settings/areas", {
       "GET /api/pincode-directory/states": json({ states: ["MAHARASHTRA"] }),
       "GET /api/pincode-directory/districts": json({
         districts: [{ state: "MAHARASHTRA", district: "MUMBAI", pincodes: 2, held: 1 }],
       }),
       "GET /api/pincode-directory/pincodes": json({ pincodes: [bandra, fort] }),
-      "POST /api/pincodes/from-directory": json(
-        {
-          added: [{ ...SERVICE_AREA.pincodes[2], pincode: "400050", area: "Bandra West", city: "Mumbai" }],
-          held: [],
-          unlisted: [],
-        },
-        201,
-      ),
+      ...areaAfter("POST /api/pincodes/from-directory", reply, [...SERVICE_AREA.pincodes, BANDRA]),
     });
     const form = page.getByRole("group", { name: directory.title });
     await form.getByLabel(directory.state).selectOption("MAHARASHTRA");
@@ -619,7 +684,8 @@ test.describe("the blackout days", () => {
       booked: 0,
     };
     const added = { ...BLACKOUTS, blackouts: [...BLACKOUTS.blackouts, christmas] };
-    await open(page, "/settings/closed-days", { "POST /api/blackouts": json(added) });
+    const days = changedBy(BLACKOUTS, added);
+    await open(page, "/settings/closed-days", { "GET /api/blackouts": days.read, "POST /api/blackouts": days.write });
     const form = await closeDays(page);
     await form.getByLabel(settingsCopy.blackouts.from, { exact: true }).fill("2027-12-24");
     await form.getByLabel(settingsCopy.blackouts.to, { exact: true }).fill("2027-12-24");
@@ -642,9 +708,8 @@ test.describe("the blackout days", () => {
       set_at: "2027-09-21T06:00:00.000Z",
       booked: 0,
     };
-    await open(page, "/settings/closed-days", {
-      "POST /api/blackouts": json({ ...BLACKOUTS, blackouts: [...BLACKOUTS.blackouts, holi] }),
-    });
+    const days = changedBy(BLACKOUTS, { ...BLACKOUTS, blackouts: [...BLACKOUTS.blackouts, holi] });
+    await open(page, "/settings/closed-days", { "GET /api/blackouts": days.read, "POST /api/blackouts": days.write });
     const form = await closeDays(page);
     await form.getByLabel(settingsCopy.blackouts.from, { exact: true }).fill("2028-03-10");
     await form.getByLabel(settingsCopy.blackouts.to, { exact: true }).fill("2028-03-10");
@@ -705,7 +770,11 @@ test.describe("the blackout days", () => {
 
   test("offers a run of days again, the whole run once asked", async ({ page }) => {
     const left = { ...BLACKOUTS, blackouts: BLACKOUTS.blackouts.slice(2) };
-    await open(page, "/settings/closed-days", { "POST /api/blackouts/remove": json(left) });
+    const days = changedBy(BLACKOUTS, left);
+    await open(page, "/settings/closed-days", {
+      "GET /api/blackouts": days.read,
+      "POST /api/blackouts/remove": days.write,
+    });
     const request = posted(page, "/api/blackouts/remove");
     await page.getByRole("button", { name: "Reopen 29 to 30 Oct 2027" }).click();
     await expect(page.getByText("Reopen 29 to 30 Oct 2027?")).toBeVisible();

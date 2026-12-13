@@ -12,7 +12,7 @@ import type { ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import form from "@maneman/ui/forms.module.css";
-import type { Row } from "./served-draft.ts";
+import { rowOf, type Row } from "./served-draft.ts";
 import { areasApi } from "./areas-api.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -75,17 +75,19 @@ function PincodeBoxes({ next, onChange }: { next: Row; onChange: (next: Row) => 
 /** One pincode's settings, a box each, in a drawer beside the table; Save sends them. */
 export function PincodeDrawer({
   pincode,
-  row,
   onSave,
   onDeleted,
   onClose,
 }: {
   pincode: ServedPincode;
-  row: Row;
-  onSave: (next: Row) => string | null;
+  /** Sends what was changed of the pincode as the drawer opened on it, or answers why it cannot go. */
+  onSave: (next: Row, opened: ServedPincode) => string | null;
   onDeleted: () => void;
   onClose: () => void;
 }) {
+  // Held, so a colleague's change read meanwhile is not sent back as it was.
+  const [opened] = useState(pincode);
+  const row = rowOf(opened);
   const id = pincode.pincode;
   const mayDelete = useAccess().mayCall("DELETE /api/pincodes/{pin}");
   const [next, setNext] = useState(row);
@@ -99,7 +101,7 @@ export function PincodeDrawer({
           variant="primary"
           size="small"
           onClick={() => {
-            setRefused(onSave(next));
+            setRefused(onSave(next, opened));
           }}
         >
           {copy.save}
