@@ -4,7 +4,8 @@ The five templates of [ADR 0359](decisions/0359-reminder-and-nudges.md) (the rem
 WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is sent
 ([ADR 0367](decisions/0367-messaging-a-cohort.md)), approved on 7 December 2026; and the questions before a visit
 ([ADR 0385](decisions/0385-the-questions-before-a-visit.md)), approved on 8 December 2026; and the reminder that asks
-those questions itself ([ADR 0395](decisions/0395-the-questions-once-booked.md)), not yet submitted. A template whose name is in `AWAITING_APPROVAL`
+those questions itself ([ADR 0395](decisions/0395-the-questions-once-booked.md)), submitted in English and Hindi on
+13 December 2026 and waiting for WhatsApp's approval. A template whose name is in `AWAITING_APPROVAL`
 (`src/config/approved-templates.ts`) goes to no one through MSG91. Every other template we send is approved already;
 `scripts/ops/whatsapp-templates.ts` prints them all.
 
