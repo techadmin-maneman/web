@@ -46,11 +46,14 @@ export function listOf(field: Exclude<Code, "product">): { value: string; label:
 
 /** The whole profile as typed, a row's box changing its part. */
 export interface Draft {
+  /** The version the box opened on, which its save names: another read since is not one this was typed over. */
+  readonly basedOn: string | null;
   readonly fit: FitForm;
   readonly history: HistoryForm;
 }
 
 export const draftOf = (latest: HairProfileView | null): Draft => ({
+  basedOn: latest?.id ?? null,
   fit: fitFormOf(latest?.fit ?? null),
   history: historyFormOf(latest?.history ?? null),
 });

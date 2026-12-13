@@ -60,7 +60,7 @@ function Group(props: { name: GroupName; children: ReactNode }) {
 
 /**
  * The latest profile, a row each, each corrected from its own Change: the whole profile sent again as a new version,
- * from the version it was read from, so one recorded meanwhile is never silently replaced.
+ * from the version its box opened on, so one recorded meanwhile is never silently replaced.
  */
 function LatestRows(props: {
   clientId: string;
@@ -78,7 +78,7 @@ function LatestRows(props: {
     const fit = fitOf(draft.fit);
     const history = historyOf(draft.history, thisYear);
     if (fit === null || history === null) return copy.invalid;
-    const answer = await clientsApi.correctHairProfile(props.clientId, bodyOf(fit, history, latest?.id ?? null));
+    const answer = await clientsApi.correctHairProfile(props.clientId, bodyOf(fit, history, draft.basedOn));
     if (answer.ok) {
       props.onSaved(answer.body);
       return null;
@@ -139,9 +139,7 @@ function Moved() {
 
 export function HairProfile({ clientId }: { clientId: string }) {
   const load = useCallback(() => clientsApi.clientHairProfile(clientId), [clientId]);
-  const [loaded, retry] = useLoad(load);
-  // What a correction answered, which stands over what was read when the tab opened.
-  const [saved, setSaved] = useState<ClientHairProfile | null>(null);
+  const [loaded, retry, answered] = useLoad(load);
   // A correction refused because another version became the latest meanwhile: the profile was read again.
   const [moved, setMoved] = useState(false);
   const mayCorrect = useAccess().mayCall("POST /api/clients/{id}/hair-profile");
@@ -149,7 +147,7 @@ export function HairProfile({ clientId }: { clientId: string }) {
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
 
-  const page = saved ?? loaded.value;
+  const page = loaded.value;
   return (
     <Panel
       titleId="hair-profile-title"
@@ -164,11 +162,10 @@ export function HairProfile({ clientId }: { clientId: string }) {
           page={page}
           mayCorrect={mayCorrect}
           onSaved={(next) => {
-            setSaved(next);
+            answered(next);
             setMoved(false);
           }}
           onMoved={() => {
-            setSaved(null);
             setMoved(true);
             retry();
           }}
