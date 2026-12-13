@@ -443,11 +443,12 @@ test("gives a technician a grade from a later day, listing the grades they held 
     set_by: "finance@maneman.in",
     set_at: "2026-09-20T05:00:00.000Z",
   };
+  const pay = json({ ...PAY, grade_history: [later, ...PAY.grade_history] });
   await open(page, {
-    "GET /api/technician-pay": json({ ...PAY, grade_history: [later, ...PAY.grade_history] }),
+    "GET /api/technician-pay": pay,
     "POST /api/technician-pay/technicians/{id}": (route) => {
       sent.push(route.request().postDataJSON());
-      return json(PAY)(route);
+      return pay(route);
     },
   });
   const row = page.getByRole("row").filter({ hasText: "Test technician One" });
@@ -462,7 +463,9 @@ test("gives a technician a grade from a later day, listing the grades they held 
   await record.getByRole("combobox", { name: copy.grading.grade }).selectOption("Senior");
   await record.getByLabel(copy.grading.from).fill("2026-10-15");
   await record.getByRole("button", { name: EDITING.save }).click();
-  await expect.poll(() => sent).toEqual([{ grade_id: SENIOR, from: "2026-10-15" }]);
+  // The drawer cannot be left until the change is answered.
+  await expect(record.getByRole("button", { name: `${EDITING.change} ${copy.grading.grade}` })).toBeVisible();
+  expect(sent).toEqual([{ grade_id: SENIOR, from: "2026-10-15" }]);
   await page.keyboard.press("Escape");
 
   const senior = await recordOf(page, "Senior");
