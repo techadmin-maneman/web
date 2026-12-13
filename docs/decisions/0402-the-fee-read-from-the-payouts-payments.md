@@ -15,14 +15,14 @@ never claimed. The figures are in its report of the payments in each day's payou
 ## Decision
 
 1. **The fee is read from the report.** The hour's first catch-up reads, for each payout kept without its fee, the
-   report of the day it was paid out, five payouts a run, the newest first (`readSettlementFees`,
-   `src/domain/money/razorpay-settlements.ts`). The settlement's own `fees` and `tax` are no longer read.
+   report of the day it was paid out, five payouts a run, the least asked for and then the newest first
+   (`readSettlementFees`, `src/domain/money/razorpay-settlements.ts`). The settlement's own `fees` and `tax` are no longer read.
 2. **A fee is kept only where the report adds up**: the payout's lines, what came in less what went out, must come to
    the amount paid to the bank. A report Razorpay is still writing is read again the next hour.
-3. **Ops are told** once a payout's report has failed three times (`payout_fee:<payout>`), and the alert closes itself
-   once it is read.
+3. **A fee the report has not given in 48 hourly readings is asked for no more**, so no payout takes a place in the run
+   for good. Finance are then told to record it in Books by hand, and why it was not read (`payout_fee:<payout>`).
 4. **`razorpay_settlements.fee_read_at`** (migration 0276) marks a payout as read, one whose fee is truly nothing
-   included. Payouts kept before it are read by the same catch-up, so none is corrected by hand.
+   included, and `fee_tries` counts the readings that gave none. Payouts kept before it are read by the same catch-up, so none is corrected by hand.
 
 ## Consequences
 

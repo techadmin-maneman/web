@@ -6,5 +6,8 @@
 
 ALTER TABLE razorpay_settlements ADD COLUMN fee_read_at TEXT;
 
+-- How many times the report did not give it, so one that never does is left to Finance.
+ALTER TABLE razorpay_settlements ADD COLUMN fee_tries INTEGER NOT NULL DEFAULT 0;
+
 -- The payouts whose fee is still to be read, which the hourly catch-up asks for.
-CREATE INDEX razorpay_settlements_fee_unread ON razorpay_settlements (settled_at) WHERE fee_read_at IS NULL;
+CREATE INDEX razorpay_settlements_fee_unread ON razorpay_settlements (fee_tries, settled_at) WHERE fee_read_at IS NULL;

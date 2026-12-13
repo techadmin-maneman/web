@@ -5,12 +5,13 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { applyRazorpayEvent, RazorpayEventSchema } from "../../../src/domain/money/razorpay-events.ts";
+import { keepSettlement, readSettlementFees } from "../../../src/domain/money/razorpay-settlements.ts";
+import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { RazorpaySettlement, SettledLine } from "../../../src/providers/payments/razorpay.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
-import { openAlerts } from "../vendors/books-sync-fixtures.ts";
 import { captureLogs, fakeDependencies, fakeQueue, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
 
 const MINUTE_MS = 60 * 1000;
@@ -192,19 +193,68 @@ describe("the hourly catch-up", () => {
     expect(await read()).toEqual(ids);
   });
 
-  it("keeps no fee while the report does not add up, tells ops after three hours, and closes it once it does", async () => {
+  /** How many times each payout's fee has been asked for in vain. */
+  const tries = async () =>
+    (await env.DB.prepare("SELECT id, fee_tries FROM razorpay_settlements ORDER BY id").all()).results.map((row) => [
+      row.id,
+      row.fee_tries,
+    ]);
+
+  it("keeps no fee while the report is empty, refused or short, and keeps it the hour it adds up", async () => {
     payments.settled.push(settlement("setl_E1", 2));
-    payments.settledOn.set("2026-09-19", [line("setl_E1", 1_000_000, 24_000, 3_660)]);
     await runAt(33);
-    await runAt(93);
     expect(await fees()).toEqual([{ id: "setl_E1", fees: 0, tax: 0, read: 0 }]);
-    expect(told).toEqual([]);
+
+    const report = payments.settledLines.bind(payments);
+    payments.settledLines = () => Promise.reject(new Error("razorpay answered 401"));
+    await runAt(93);
+    payments.settledLines = report;
+    payments.settledOn.set("2026-09-19", [line("setl_E1", 1_000_000, 24_000, 3_660)]);
     await runAt(153);
-    expect(told).toEqual([expect.stringContaining("Record Razorpay's fee on payout setl_E1 of Rs. 19,000")]);
+    expect(await fees()).toEqual([{ id: "setl_E1", fees: 0, tax: 0, read: 0 }]);
+    expect(await tries()).toEqual([["setl_E1", 3]]);
 
     payments.settledOn.get("2026-09-19")?.push(line("setl_E1", 900_000, 22_000, 3_360));
     await runAt(213);
     expect(await fees()).toEqual([{ id: "setl_E1", fees: 46_000, tax: 7_020, read: 1 }]);
-    expect(await openAlerts()).toEqual({ n: 0 });
+    expect(told).toEqual([]);
+  });
+
+  it("leaves a fee the report has not given in two days to Finance, told once and why, and asks for it no more", async () => {
+    payments.settled.push(settlement("setl_H1", 2));
+    await runAt(33);
+    await env.DB.prepare("UPDATE razorpay_settlements SET fee_tries = 46").run();
+    await runAt(93);
+    expect(told).toEqual([]);
+    await runAt(153);
+    await runAt(213);
+    expect(told).toEqual([
+      "Record Razorpay's fee on payout setl_H1 of Rs. 19,000 in Books by hand: Razorpay's report of the payments in it " +
+        "has not given the fee in two days (its 0 line(s) come to 0 of 1900000). It is asked for no more.",
+    ]);
+    expect(await tries()).toEqual([["setl_H1", 48]]);
+  });
+
+  it("asks for a fee not yet asked for before those the report has not given", async () => {
+    const old = [2, 3, 4, 5, 6].map((daysAgo) => settlement(`setl_J${String(daysAgo)}`, daysAgo));
+    payments.settled.push(...old);
+    await runAt(33);
+    await keepSettlement(env.DB, settlement("setl_K1", 7), NOW);
+    payments.settledOn.set("2026-09-14", [line("setl_K1", 1_900_000, 24_000, 3_660)]);
+    await runAt(93);
+    expect(await fees()).toContainEqual({ id: "setl_K1", fees: 24_000, tax: 3_660, read: 1 });
+  });
+
+  it("asks for no more fees than the run has calls left for, and counts none of the rest as tried", async () => {
+    for (const daysAgo of [1, 2, 3]) {
+      await keepSettlement(env.DB, settlement(`setl_L${String(daysAgo)}`, daysAgo), NOW);
+    }
+    const deps = { payments, alertOnce: () => Promise.resolve(), log: createLogger() };
+    expect(await readSettlementFees(env.DB, deps, createCallBudget(2), NOW)).toBe(0);
+    expect(await tries()).toEqual([
+      ["setl_L1", 1],
+      ["setl_L2", 1],
+      ["setl_L3", 0],
+    ]);
   });
 });

@@ -130,9 +130,9 @@ export const ALERT_WORDS = {
   ad_spend_unread: (a: { readonly account: string; readonly error: string }) =>
     `Import ${a.account}'s ad spend by CSV if this stays open: the ad account has given no figures for six hours ` +
     `(${a.error}). It is asked again every hour.`,
-  payout_fee_unread: (a: { readonly payout: string; readonly amount: number }) =>
-    `Record Razorpay's fee on payout ${a.payout} of ${rupees(a.amount)} in Books by hand if this stays open: ` +
-    `Razorpay's report of the payments in it has not added up to what it paid. It is read again every hour.`,
+  payout_fee_unread: (a: { readonly payout: string; readonly amount: number; readonly why: string }) =>
+    `Record Razorpay's fee on payout ${a.payout} of ${rupees(a.amount)} in Books by hand: Razorpay's report of the ` +
+    `payments in it has not given the fee in two days (${a.why}). It is asked for no more.`,
   razorpay_payment_unheard: (a: {
     readonly next: string;
     readonly payment: string;

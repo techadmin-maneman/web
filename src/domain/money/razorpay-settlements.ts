@@ -11,7 +11,7 @@ import { failureReason, type Logger } from "../../log.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import type { RazorpaySettlement, SettledLine } from "../../providers/payments/razorpay.ts";
 import { DAY_MS } from "../../lib/durations.ts";
-import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
+import type { AlertOnce } from "../platform/alerts.ts";
 
 /** How far back the catch-up reads Razorpay's settlements: a week, past any webhook's retries. */
 const SETTLEMENTS_READ_DAYS = 7;
@@ -19,8 +19,8 @@ const SETTLEMENTS_READ_DAYS = 7;
 /** How many payouts' fees one run reads at most. */
 const FEES_PER_RUN = 5;
 
-/** A fee unread is told once it has failed this many times, an hour apart: the report can trail its payout. */
-const FEE_FAILURES_BEFORE_ALERT = 3;
+/** How many times, an hour apart, a fee is asked for before it is left to Finance: two days, as the report trails. */
+const FEE_TRIES = 48;
 
 /**
  * Keeps a settlement Razorpay has made, once, its fee still to be read; one not yet processed is not money in the bank,
@@ -59,12 +59,12 @@ interface UnreadFee {
   readonly id: string;
   readonly amount: number;
   readonly settled_at: string;
+  readonly fee_tries: number;
 }
 
 interface FeeDeps {
   readonly payments: PaymentsProvider;
   readonly alertOnce: AlertOnce;
-  readonly resolveAlert: ResolveAlert;
   readonly log: Logger;
 }
 
@@ -72,9 +72,10 @@ const total = (lines: readonly SettledLine[], of: "credit" | "debit" | "fee" | "
   lines.reduce((sum, line) => sum + line[of], 0);
 
 /**
- * Reads the fee of each payout kept without one, the newest first, from Razorpay's report of its day: how many were
- * read. A fee is kept only where the payout's lines come to what reached the bank, so a report still being written, or
- * one line short, is never booked; it is read again the next hour, and ops are told once it has failed three times.
+ * Reads the fee of each payout kept without one, the least asked for and then the newest first, from Razorpay's report
+ * of its day: how many were read. A fee is kept only where the payout's lines come to what reached the bank, so a
+ * report still being written, or one line short, is never booked; it is read again the next hour. One the report has
+ * not given in two days is asked for no more, and Finance are told to record it.
  */
 export async function readSettlementFees(
   db: D1Database,
@@ -84,26 +85,28 @@ export async function readSettlementFees(
 ): Promise<number> {
   const { results } = await db
     .prepare(
-      `SELECT id, amount, settled_at FROM razorpay_settlements WHERE fee_read_at IS NULL
-       ORDER BY settled_at DESC LIMIT ?1`,
+      `SELECT id, amount, settled_at, fee_tries FROM razorpay_settlements
+       WHERE fee_read_at IS NULL AND fee_tries < ?2
+       ORDER BY fee_tries, settled_at DESC LIMIT ?1`,
     )
-    .bind(FEES_PER_RUN)
+    .bind(FEES_PER_RUN, FEE_TRIES)
     .all<UnreadFee>();
   let read = 0;
   for (const payout of results) {
     if (!budget.spend(1)) return read;
-    const key = `payout_fee:${payout.id}`;
     try {
       await readFee(db, deps.payments, payout, now);
-      await deps.resolveAlert(key);
       read += 1;
     } catch (error) {
-      deps.log.warn("razorpay_fee_unread", { settlement_id: payout.id, error: failureReason(error, 200) });
-      await deps.alertOnce({
-        key,
-        message: ALERT_WORDS.payout_fee_unread({ payout: payout.id, amount: payout.amount }),
-        after: FEE_FAILURES_BEFORE_ALERT,
-      });
+      const why = failureReason(error, 200);
+      deps.log.warn("razorpay_fee_unread", { settlement_id: payout.id, error: why });
+      if (payout.fee_tries + 1 === FEE_TRIES) {
+        await deps.alertOnce({
+          key: `payout_fee:${payout.id}`,
+          message: ALERT_WORDS.payout_fee_unread({ payout: payout.id, amount: payout.amount, why }),
+        });
+      }
+      await db.prepare("UPDATE razorpay_settlements SET fee_tries = fee_tries + 1 WHERE id = ?1").bind(payout.id).run();
     }
   }
   return read;
