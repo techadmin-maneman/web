@@ -1046,6 +1046,7 @@ export interface Rows {
     readonly reason: string | null;
     readonly replaced_mobile_e164: string | null;
     readonly session_id: string | null;
+    readonly was_second: number;
   };
   readonly number_codes: {
     readonly id: string;
