@@ -22,7 +22,7 @@ import {
   withTool,
 } from "./stock-fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
@@ -613,6 +613,15 @@ test("keeps the movements to the page on a narrow laptop, who made one beneath w
   await expectTableFits(page, table, { to: 700 });
   const used = table.getByRole("row").filter({ hasText: stock.movements.reasons.used }).first();
   await expect(used.getByRole("cell").nth(4)).toContainText(/\n\S/, { useInnerText: true });
+});
+
+test("gives a hair patch's long name one line on a laptop, its row as tall as the others", async ({ page }) => {
+  const [first, ...rest] = STOCK.consumables;
+  const consumables = [{ ...first, name: "Classic · 7 × 9 in · #1B · 10% grey · 100% density" }, ...rest];
+  await open(page, { "GET /api/stock": json({ ...STOCK, consumables }) });
+  const table = onHand(page).getByRole("table");
+  await expectRowsAlike(page, table);
+  await expectTableFits(page, table);
 });
 
 test("keeps what a place holds to the page on a narrow tablet, its last count beneath an item's name", async ({

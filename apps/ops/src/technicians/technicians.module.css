@@ -33,6 +33,11 @@
   color: var(--ui-text-muted);
 }
 
+/* So its row is no taller than one whose phone timed every job. */
+td:has(.base) {
+  padding-block: var(--sp-4);
+}
+
 /* Away today, in the small capitals the board letters its own labels in. */
 .away {
   letter-spacing: var(--tracking-12);

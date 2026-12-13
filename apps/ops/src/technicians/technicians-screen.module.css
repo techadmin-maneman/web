@@ -9,13 +9,13 @@
 
 /* Both lists' columns, the one switched off beneath at the same widths: the name and the city room for a long one, the
    three figures room for their heads, Leave room for "Away to 12 Nov", Status room for "In training". */
-/* Seven columns: Technician, City, Jobs, Average visit, On time, Leave, Status. */
+/* Seven columns: Technician, City (room for "No city, so no bookings"), Jobs, Average visit, On time, Leave, Status. */
 .table th:nth-child(1) {
-  width: 24%;
+  width: 22%;
 }
 
 .table th:nth-child(2) {
-  width: 16%;
+  width: 18%;
 }
 
 .table th:nth-child(3) {
@@ -44,11 +44,11 @@
 }
 
 .graded th:nth-child(2) {
-  width: 16%;
+  width: 18%;
 }
 
 .graded th:nth-child(3) {
-  width: 10%;
+  width: 9%;
 }
 
 .graded th:nth-child(4) {
@@ -60,7 +60,7 @@
 }
 
 .graded th:nth-child(6) {
-  width: 8%;
+  width: 7%;
 }
 
 /* Leave room for "Away until 23 Sep" on one line; Status holds a short badge, clear of the edge. */

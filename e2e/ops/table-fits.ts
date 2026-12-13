@@ -40,3 +40,15 @@ export async function expectTableFits(page: Page, table: Locator, { to = 601 } =
     );
   }
 }
+
+/** Expects every row to be as tall as the others, no words on a second line for want of room, from a desk down to `to`. */
+export async function expectRowsAlike(page: Page, table: Locator, { to = 1280 } = {}): Promise<void> {
+  for (const width of WIDTHS.filter((each) => each >= to)) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(table).toBeVisible();
+    const heights = await table
+      .locator("tbody tr")
+      .evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().height)));
+    expect([...new Set(heights)], `the rows' heights, the window ${String(width)} px wide`).toHaveLength(1);
+  }
+}

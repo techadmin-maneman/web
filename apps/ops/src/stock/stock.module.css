@@ -40,24 +40,27 @@
   color: var(--ui-text-muted);
 }
 
-/* One place's columns: the item room for a long hair system name, the rest even, each wider where what it holds is. */
+/* One place's columns: the item room for a hair patch's whole name on a laptop, the rest what each holds. */
 .onePlace th:nth-child(1) {
-  width: 30%;
+  width: 40%;
 }
 
 .onePlace th[scope="row"] {
   white-space: normal;
 }
 
-.onePlace th:nth-child(2),
+.onePlace th:nth-child(2) {
+  width: 11%;
+}
+
 .onePlace th:nth-child(3),
 .onePlace th:nth-child(4) {
-  width: 13%;
+  width: 12%;
 }
 
 .onePlace th:nth-child(5),
 .onePlace th:nth-child(6) {
-  width: 15.5%;
+  width: 12.5%;
 }
 
 /* The state sits in from the figure it follows. */
