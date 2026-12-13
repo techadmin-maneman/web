@@ -11,7 +11,7 @@ const copy = clients.profile;
 /** The fit spec under the design's headings, in the order the technician's phone takes it. */
 export const FIT_GROUPS = [
   { name: "hair", rows: ["norwood_stage", "colour", "grey_percent", "density_percent"] },
-  { name: "base", rows: ["base_width_in", "base_length_in"] },
+  { name: "base", rows: ["base_length_in", "base_width_in"] },
   { name: "product", rows: ["product", "attachment"] },
 ] as const satisfies readonly { readonly name: string; readonly rows: readonly (Code | FigureName)[] }[];
 

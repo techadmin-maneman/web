@@ -10,6 +10,7 @@ import {
   FIRST_TRANSPLANT_YEAR,
   GREY_PERCENT,
   MEASUREMENTS,
+  NO_GREY,
   NORWOOD_STAGES,
   REMEDIES,
   type Attachment,
@@ -106,6 +107,40 @@ export function typedFigures(figures: Figures): Record<FigureName, Typed> {
   };
 }
 
+/** A box's input event as React hands it on: what the box holds now, and the event itself, with the text just typed. */
+interface Typing {
+  readonly currentTarget: { readonly value: string };
+  readonly nativeEvent: object;
+}
+
+/** The boxes whose 0 is what a delete left of a longer figure, until each is typed in or left. */
+const partDeleted = new WeakSet<object>();
+
+/**
+ * The grey's box, on the phone and in the console: one nobody has typed in reads 0 and is held blank, so a grey recorded
+ * since can fill it in, where a 0 typed, or left by clearing it, is an answer and stays. What is typed takes the place of
+ * a 0 wherever the caret stood: a 5 typed before it read 50, and no selection of the 0 outlasts a tap in Safari. Only the
+ * 0 left of a 20 whose 2 was deleted keeps its place, for the 3 that makes it 30.
+ */
+export function greyBox(held: string, onChange: (text: string) => void) {
+  const none = String(NO_GREY);
+  const value = held === "" ? none : held;
+  return {
+    value,
+    onChange: ({ currentTarget, nativeEvent }: Typing) => {
+      const typed = "data" in nativeEvent && typeof nativeEvent.data === "string" ? nativeEvent.data : "";
+      const givesWay = value === none && !partDeleted.has(currentTarget);
+      const text = givesWay && typed !== "" ? typed : currentTarget.value;
+      if (typed === "" && value.length > 1 && text === none) partDeleted.add(currentTarget);
+      else partDeleted.delete(currentTarget);
+      onChange(text.trim() === "" ? none : text);
+    },
+    onBlur: ({ currentTarget }: { readonly currentTarget: object }) => {
+      partDeleted.delete(currentTarget);
+    },
+  };
+}
+
 const FIGURE_NAMES: readonly FigureName[] = ["base_width_in", "base_length_in", "grey_percent"];
 
 /** The figures typed that the API would refuse. */
@@ -116,7 +151,7 @@ export function refusedFigures(figures: Figures): FigureName[] {
 
 const sent = (typed: Typed): number | null => (typed === "invalid" ? null : typed);
 
-/** The fit spec to send; null while any figure is one the API would refuse. */
+/** The fit spec to send, a grey left blank as none, 0; null while any figure is one the API would refuse. */
 export function fitOf(form: FitForm): FitSpec | null {
   const typed = typedFigures(form.figures);
   if (Object.values(typed).includes("invalid")) return null;
@@ -130,7 +165,7 @@ export function fitOf(form: FitForm): FitSpec | null {
     attachment,
     base_width_in: sent(typed.base_width_in),
     base_length_in: sent(typed.base_length_in),
-    grey_percent: sent(typed.grey_percent),
+    grey_percent: sent(typed.grey_percent) ?? NO_GREY,
   };
 }
 

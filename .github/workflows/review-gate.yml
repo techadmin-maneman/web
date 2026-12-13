@@ -1,0 +1,44 @@
+# The review, checked on GitHub's side: a pull request's head commit must carry a `claude-review` status of success,
+# which /review posts once all three reviewers pass (.claude/rules/review-before-push.md). It waits up to `wait-minutes`
+# for the status, since a push can reach GitHub a moment before its review's status does. ci.yml puts every job behind
+# it, so no runner is spent on an unreviewed commit. A status posted later starts no run of its own: the failed run is
+# run again by hand. A run with no pull request, as a staging deploy's, passes at once: skipped, it would take every job
+# behind it along.
+name: review-gate
+on:
+  workflow_call:
+    inputs:
+      wait-minutes: { type: number, default: 10 }
+      context: { type: string, default: claude-review }
+
+permissions:
+  contents: read
+  statuses: read
+
+jobs:
+  review:
+    name: reviewed
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: The head commit's review status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+          CONTEXT: ${{ inputs.context }}
+          WAIT: ${{ inputs.wait-minutes }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then echo "Not a pull request: nothing to review."; exit 0; fi
+          deadline=$(( $(date +%s) + WAIT * 60 ))
+          while :; do
+            # A read GitHub drops is asked again, like a status not there yet.
+            state=$(gh api "repos/$REPO/commits/$SHA/statuses" --jq "[.[] | select(.context == \"$CONTEXT\")][0].state // \"missing\"") || state=unread
+            case "$state" in
+              success) echo "$SHA: $CONTEXT passed"; exit 0 ;;
+              failure|error) echo "::error::$SHA: $CONTEXT is $state"; exit 1 ;;
+            esac
+            [ "$(date +%s)" -ge "$deadline" ] && { echo "::error::$SHA has no $CONTEXT status ($state): run /review, which posts it once all three reviewers pass, then gh run rerun $GITHUB_RUN_ID --failed"; exit 1; }
+            sleep 20
+          done

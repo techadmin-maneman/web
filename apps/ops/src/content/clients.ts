@@ -545,6 +545,31 @@ export const clients = {
       title: (name: string) => keptWhole(`Close ${name}’s visit by hand`),
       outcome: "Outcome",
       outcomes: { done: "Done", partial: "Partly done", no_show: "No-show" },
+      loading: "Checking the visit…",
+      unreadable: "Couldn’t check the visit.",
+      retry: "Try again",
+      /** A consultation and fit in one visit, whose choice the technician's phone never sent: their app's words. */
+      choice: {
+        legend: "The client’s choice",
+        declined: "Decided against it",
+        when: "When",
+        fitted: "Fitted at this visit",
+        later: "Book the first fit",
+        /** What closing does next, by what was chosen. */
+        ends: {
+          fitted: (hairPatch: string) => keptWhole(`Closing asks them to pay for ${hairPatch}.`),
+          paid: (hairPatch: string) => keptWhole(`Already paid for ${hairPatch}.`),
+          later: "Ends as a consultation. Their first fit goes on Tasks to book.",
+          laterPaid: "Ends as a consultation. Refund their payment or keep it for the first fit, on Tasks.",
+          declined: "Ends as a free consultation. Nothing to pay.",
+          declinedPaid: "Ends as a free consultation. Closing refunds their payment.",
+        },
+      },
+      /** What Close visit waits for, said beneath it. */
+      waits: {
+        choice: "Choose the hair patch, or Decided against it.",
+        times: "Set when it started and finished.",
+      },
       started: "Started",
       ended: "Finished",
       reason: "What happened",
@@ -562,6 +587,8 @@ export const clients = {
         no_check_in: "No check-in from the technician, so it can’t close as a no-show.",
         times: "Times must be on the visit day, in order, and not in the future.",
         reason: "Say what happened.",
+        choice: "This visit has changed. Choose again.",
+        settled: "The technician’s record has come in. Close it again.",
         not_found: "This visit no longer exists.",
         offline: OFFLINE,
         unconfirmed: UNCONFIRMED,

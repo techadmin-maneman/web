@@ -54,8 +54,12 @@ export const spend = {
     /** What Import waits for, said beneath it. */
     missing: "Choose the report’s file.",
     importing: "Importing…",
-    /** "31 rows imported." */
-    done: (rows: number) => keptWhole(`${String(rows)} ${rows === 1 ? "row" : "rows"} imported.`),
+    /** "31 rows imported.", and "12 rows imported. 19 were already in from the ad account." */
+    done: (rows: number, already: number) => {
+      const imported = keptWhole(`${String(rows)} ${rows === 1 ? "row" : "rows"} imported.`);
+      if (already === 0) return imported;
+      return `${imported} ${keptWhole(`${String(already)} ${already === 1 ? "was" : "were"}`)} already in from the ad account.`;
+    },
     header: "No Day, Campaign and Cost columns found.",
     empty: "No spend in this file.",
     /** "Line 12: write the day as 2026-11-20." */
@@ -64,10 +68,11 @@ export const spend = {
   errors: {
     day: "Choose a day in the last thirteen months.",
     city: "Choose a city from the list.",
+    campaign: "The ad account gives this cost already. For another, type a different name.",
     amount: "Type whole rupees, Rs. 1 or more.",
     rows: "A day in the file is outside the last thirteen months.",
     invalid_request: "Check the amount and the day.",
-    already_imported: "This file is imported already.",
+    already_imported: "These days are on the figures already.",
     not_found: changed("Already taken off."),
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,

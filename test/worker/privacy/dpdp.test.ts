@@ -22,7 +22,7 @@ import {
   request,
 } from "../helpers.ts";
 import { PERSON, MOBILE } from "./dpdp-fixtures.ts";
-import { aTechnician, aVisit } from "../fixtures/index.ts";
+import { aPayment, aTechnician, aVisit } from "../fixtures/index.ts";
 
 const VISIT = "22222222-2222-4222-8222-222222222222";
 
@@ -246,6 +246,27 @@ describe("GET /api/me/export", () => {
       ["2026-09-22T05:00:00.000Z", null],
       ["2026-09-24T05:00:00.000Z", "Imran Qureshi"],
     ]);
+  });
+
+  it("gives what Google and Meta were told a payment was worth, before GST", async () => {
+    await appData();
+    const { id: payment } = await aPayment({
+      person_id: PERSON,
+      amount: 26_200,
+      amount_ex_gst: 22_203,
+      gst_percent: 18,
+    });
+    await env.DB.prepare(
+      `INSERT INTO conversions (event_id, event, subject_id, person_id, occurred_at, value_paise, attributed_channel,
+         last_touch_channel, meta_state, google_state, created_at)
+       VALUES ('event-a', 'first_fit_paid', ?1, ?2, ?3, 26200, 'meta_ads', 'meta_ads', 'sent', 'sent', ?3)`,
+    )
+      .bind(payment, PERSON, NOW.toISOString())
+      .run();
+    const answer = await request(appFor("local", fakeDependencies(), {}, "client"), "/api/me/export", {
+      headers: { Cookie: cookie },
+    });
+    expect(await answer.json()).toMatchObject({ ad_sends: [{ event: "first_fit_paid", value_paise: 22_203 }] });
   });
 
   // What the export left out.

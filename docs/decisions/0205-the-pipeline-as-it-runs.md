@@ -1,6 +1,6 @@
 # 0205. The pipeline as it runs
 
-- Status: accepted
+- Status: accepted. Amended 13 December 2026: a pull request's CI waits for its review, and the branch rules require both.
 - Date: 2026-10-15
 - Topic: Platform
 - Supersedes [0006](0006-deployment-pipeline.md), whose amendments over three weeks it brings into one page; 0006 keeps the history of how each part got here
@@ -15,6 +15,7 @@ ADR 0006 set the pipeline on 21 September 2026 and was amended in place eight ti
 
 `.github/workflows/ci.yml` runs on GitHub's hosted runners (the repository is public, so they cost nothing; `docs/runbook/ci-runner.md`). A label starts no run. Its jobs:
 
+- **review** (`.github/workflows/review-gate.yml`): waits for `claude-review`, the status `/review` posts on a commit once the logic, security and UI reviewers have all passed it (`.claude/rules/review-before-push.md`). Every other job waits behind it, so a commit nobody reviewed spends no runner and fails the full suite. A run with no pull request, as a staging deploy's, passes it at once.
 - **what changed**: which jobs this pull request's files can affect, and which checks an earlier run already passed on exactly these files (`scripts/lib/already-checked.ts`): a check passed on the same files is taken as passed, and only work done counts, never a skip.
 - **static checks**: the type-check, with the generated `Env` types against `wrangler.jsonc`; lint, in six parts so no part outgrows the heap (`scripts/ci/lint.ts`), with actionlint on the workflows; formatting; the configs; migrations forward-only and unchanged against the base branch (`npm run check:migrations`); and, when what is installed changes, registry signatures.
 - **unit tests**, in two halves on two runners, each keeping its coverage; then **tests**, which merges them and holds them to the floors in `vitest.config.ts`: mm-api's code and the scripts' shared modules, with floors of their own for the vendor clients and the money modules, and the front ends', each glob to its own.
@@ -22,13 +23,15 @@ ADR 0006 set the pipeline on 21 September 2026 and was amended in place eight ti
 - **build**: every Worker bundled for every environment without deploying, and production's built pages opened in Chromium (`scripts/ci/production-pages.ts`).
 - **browser tests**, in two halves, every project, with Lighthouse in the first against each page's budget; Playwright tries a failed test once more, and the nightly run (`nightly-browser.yml`) fails on any test that needed it.
 - **smoke (local)**: every migration on an empty D1, the Workers under `wrangler dev`, the smoke suite, and a production-with-stubs Worker that must refuse to start.
-- **full suite**: passes once every job above passed or was rightly skipped. It is the one job a merge and a deploy look for.
+- **full suite**: passes once every job above passed or was rightly skipped, and fails when the review did not. It is the one job a merge and a deploy look for.
 
 CI warns past 800 changed lines in files people wrote (`scripts/lib/pr-size.ts`); a pull request is one batch of related work (CONTRIBUTING.md, "Keep it small").
 
 ### Merging
 
-A ready pull request whose branch is in this repository merges once the full suite passed on its current head (`.github/workflows/auto-merge.yml`, `scripts/lib/auto-merge.ts`). One that touches money or personal data (`SENSITIVE_PATHS`), or updates a dependency, waits for the `reviewed` label, which any later push takes off (`.github/workflows/review-label.yml`); whoever lands it gives it, once they have read it through (CONTRIBUTING.md, "When a person must look"). `hold-for-review` holds any pull request. It lands as a merge commit, so each commit in it stays revertable.
+main's branch rules (the ruleset `ci-standard`, set by `scripts/ci/apply-ruleset.ts`) take a pull request only, with `claude-review` and the full suite passed on a head that holds all of main and a linear history, and no one, an admin included, may bypass them. GitHub takes the status from anyone who can write to the repository. A pull request that falls behind has main merged into it and is reviewed again. One whose review came after CI had stopped waiting, as Renovate's does, has its failed run run again (`gh run rerun <run id> --failed`): a status starts no run.
+
+A ready pull request whose branch is in this repository merges once the full suite passed on its current head (`.github/workflows/auto-merge.yml`, `scripts/lib/auto-merge.ts`). One that touches money or personal data (`SENSITIVE_PATHS`), or updates a dependency, waits for the `reviewed` label, which any later push takes off (`.github/workflows/review-label.yml`); whoever lands it gives it, once they have read it through (CONTRIBUTING.md, "When a person must look"). `hold-for-review` holds any pull request. It lands squashed, one commit on main, which reverts it whole.
 
 ### Staging, on every merge
 

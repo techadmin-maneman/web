@@ -21,6 +21,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { failureReason, type Logger } from "../../log.ts";
 import { discounted } from "../../policy/discount-codes.ts";
 import { invoiceLine } from "../../policy/invoice-line.ts";
+import type { OneVisitState } from "../../policy/one-visit.ts";
 import { invoiceHold, type InvoiceHold, type SoldVisit } from "../../policy/prepayment.ts";
 import type { BooksInvoice, BooksProvider, NewBooksInvoice } from "../../providers/books/index.ts";
 import { FAILURES_BEFORE_ALERT, PER_PASS, RECHECK_AFTER_MS, tellFailure as tellPassFailure } from "./vendor-pass.ts";
@@ -70,6 +71,8 @@ interface PricedVisit {
 
 interface Visit extends PricedVisit {
   readonly type: VisitType;
+  /** "booked" on a one visit closed as done with nobody saying what was fitted. */
+  readonly one_visit: OneVisitState | null;
   readonly window_start: string;
   readonly window_end: string | null;
   /** Books' ID of the invoice kept on it, once one was raised or found. */
@@ -127,7 +130,8 @@ export async function raiseBooksInvoices({
 async function visitsToInvoice(pass: Pass): Promise<Visit[]> {
   const { results } = await pass.db
     .prepare(
-      `SELECT a.id, a.person_id, a.type, a.tier, a.window_start, a.window_end, a.service_city, a.books_invoice_id
+      `SELECT a.id, a.person_id, a.type, a.tier, a.window_start, a.window_end, a.service_city, a.books_invoice_id,
+         a.one_visit
        FROM appointments a
        WHERE a.status = 'completed' AND a.invoice_issued_at IS NULL AND a.deleted_at IS NULL
          AND a.type IN ('first_fit', 'service', 'replacement') AND a.one_visit IS NOT 'declined'
@@ -198,16 +202,11 @@ async function settleHeld(pass: Pass, visit: Visit, invoice: BooksInvoice): Prom
 /** Raises the visit's draft and keeps its ID; null where the visit cannot be invoiced yet, which is told or logged. */
 async function raiseInvoice(pass: Pass, visit: Visit): Promise<BooksInvoice | null> {
   const { db, deps, options } = pass;
+  if (visit.one_visit === "booked") return tellWaiting(pass, visit, "invoice_undecided");
   const price = await listPrice(db, visit);
-  if (price === null) {
-    await tellUnpriced(pass, visit);
-    return null;
-  }
+  if (price === null) return tellWaiting(pass, visit, "invoice_unpriced");
   const gst = options.gst.gstin === null ? null : await gstOf(pass, visit, price);
-  if (gst === 0) {
-    await tellUntaxed(pass, visit);
-    return null;
-  }
+  if (gst === 0) return tellWaiting(pass, visit, "invoice_untaxed");
   const item = await itemOf(db, visit);
   if (item === null) {
     // The hourly item check tells ops of a service Books has no item for.
@@ -460,22 +459,19 @@ async function tellVoid(pass: Pass, visit: Visit, invoice: BooksInvoice): Promis
   });
 }
 
-async function tellUnpriced(pass: Pass, visit: Visit): Promise<void> {
-  pass.log.warn("invoice_unpriced", { appointment_id: visit.id, type: visit.type, tier: visit.tier });
+/** Tells ops why a visit has no invoice until they act: nobody said what was fitted, or its price or GST is not set. */
+async function tellWaiting(
+  pass: Pass,
+  visit: Visit,
+  why: "invoice_undecided" | "invoice_unpriced" | "invoice_untaxed",
+): Promise<null> {
+  pass.log.warn(why, { appointment_id: visit.id, type: visit.type, tier: visit.tier });
   await pass.deps.alertOnce({
-    key: `invoice_unpriced:${visit.id}`,
-    message: ALERT_WORDS.invoice_unpriced({ visit: visit.id }),
+    key: `${why}:${visit.id}`,
+    message: ALERT_WORDS[why]({ visit: visit.id }),
     link: linkTo(visit),
   });
-}
-
-async function tellUntaxed(pass: Pass, visit: Visit): Promise<void> {
-  pass.log.warn("invoice_untaxed", { appointment_id: visit.id, type: visit.type, tier: visit.tier });
-  await pass.deps.alertOnce({
-    key: `invoice_untaxed:${visit.id}`,
-    message: ALERT_WORDS.invoice_untaxed({ visit: visit.id }),
-    link: linkTo(visit),
-  });
+  return null;
 }
 
 /** Tells ops a visit's invoice failed: Books' refusal at once, any other failure on its third time. */
@@ -509,7 +505,14 @@ async function markIssued(pass: Pass, appointmentId: string): Promise<void> {
     .prepare("UPDATE appointments SET invoice_issued_at = ?1 WHERE id = ?2")
     .bind(pass.now.toISOString(), appointmentId)
     .run();
-  for (const kind of ["invoice_draft", "invoice_refused", "invoice_failed", "invoice_unpriced", "invoice_untaxed"]) {
+  for (const kind of [
+    "invoice_draft",
+    "invoice_refused",
+    "invoice_failed",
+    "invoice_undecided",
+    "invoice_unpriced",
+    "invoice_untaxed",
+  ]) {
     await pass.deps.resolveAlert(`${kind}:${appointmentId}`);
   }
 }

@@ -16,6 +16,7 @@ beforeEach(() => {
 afterEach(() => {
   history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("a landing address", () => {
@@ -30,5 +31,13 @@ describe("a landing address", () => {
       "d1",
     ]);
     expect(kept.has("name")).toBe(false);
+  });
+
+  // Instagram's and Facebook's browser writes the ad's tags onto each page opened after the landing (ADR 0399).
+  it("loses the tags an ad's browser copied onto a page opened from another of ours", () => {
+    vi.spyOn(document, "referrer", "get").mockReturnValue(`${location.origin}/areas/gurgaon`);
+    history.replaceState(null, "", "/book?utm_source=meta&utm_medium=paid&utm_campaign=gurgaon-meta-launch");
+    startAnalytics();
+    expect(location.search).toBe("");
   });
 });

@@ -1,4 +1,4 @@
--- Migration number: 0275
+-- Migration number: 0279
 -- Two records of one client become one (docs/decisions/0397-merging-two-clients.md): the record let go keeps its row,
 -- pointing at the one kept, and its number goes on being the client's. The Worker already deployed reads none of it.
 -- Records written once may pass to the kept client, and change in nothing else.

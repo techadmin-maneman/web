@@ -6874,7 +6874,7 @@ export interface components {
             /** @description The id of the version the form started from: the latest as it was read; null where there was none. */
             based_on: string | null;
         };
-        /** @description Every field is sent, null where it was not taken. */
+        /** @description Every field is sent, null where it was not taken; a null grey is kept as 0. */
         HairFitSpecWrite: {
             /** @enum {string|null} */
             norwood_stage: "I" | "II" | "III" | "IV" | "V" | "VI" | "VII" | null;

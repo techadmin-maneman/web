@@ -874,7 +874,7 @@ Indexes:
 
 What each person agreed to, under which notice's version, and where (ADR 0094). Rows are only ever added (ADR 0042, ADR 0049).
 
-Made by `0002_lead_path.sql`; changed by `0009_consents_v2.sql`, `0057_consent_sources_and_checkin_coordinates.sql`, `0090_board_version.sql`, `0275_two_records_one_client.sql`.
+Made by `0002_lead_path.sql`; changed by `0009_consents_v2.sql`, `0057_consent_sources_and_checkin_coordinates.sql`, `0090_board_version.sql`, `0279_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1172,7 +1172,7 @@ Made by `0083_credit_expiry_cursor.sql`.
 
 Service-visit credits, entry by entry, each drawing on the grant it spends; a balance is summed, never kept (ADR 0033).
 
-Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0132_credit_closed_once.sql`, `0275_two_records_one_client.sql`.
+Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0132_credit_closed_once.sql`, `0279_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1303,7 +1303,7 @@ Indexes:
 
 A client's request to be erased, waiting for ops, and what ops decided (ADR 0042, ADR 0078).
 
-Made by `0008_profile.sql`; changed by `0023_dpdp.sql`, `0275_two_records_one_client.sql`.
+Made by `0008_profile.sql`; changed by `0023_dpdp.sql`, `0279_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1361,7 +1361,7 @@ Triggers: `deployment_identity_no_delete`, `deployment_identity_no_update`.
 
 Each time a discount code was entered on a booking, its hold or its visit: by whom, and what it took off before GST once the price was known. Never deleted: one taken off is marked removed (ADR 0108).
 
-Made by `0063_discount_codes.sql`; changed by `0250_fit_approvals.sql`, `0275_two_records_one_client.sql`.
+Made by `0063_discount_codes.sql`; changed by `0250_fit_approvals.sql`, `0279_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1718,7 +1718,7 @@ Indexes:
 
 Every version of a client's hair profile, the fit spec and the history: the technician's at a visit, once for each of the phone's events, ops' corrections, and the client's own answers before a visit (ADR 0385). Never changed, only blanked (ADR 0106).
 
-Made by `0064_hair_profiles.sql`; changed by `0202_consultation_rules_and_inches.sql`, `0270_a_profile_from_the_client.sql`, `0275_two_records_one_client.sql`.
+Made by `0064_hair_profiles.sql`; changed by `0202_consultation_rules_and_inches.sql`, `0270_a_profile_from_the_client.sql`, `0279_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2581,7 +2581,7 @@ Indexes:
 
 The mirror of Razorpay's payments, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0275_two_records_one_client.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2631,7 +2631,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0275_two_records_one_client.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3089,7 +3089,7 @@ Indexes:
 
 Each payout Razorpay made to the bank, its fee, and its transfer and fee in Books (ADR 0261).
 
-Made by `0216_razorpay_settlements.sql`.
+Made by `0216_razorpay_settlements.sql`; changed by `0275_payout_fees.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3103,9 +3103,12 @@ Made by `0216_razorpay_settlements.sql`.
 | `books_transfer_id` | TEXT | yes |  |  |  |
 | `books_fee_id` | TEXT | yes |  |  |  |
 | `books_checked_at` | TEXT | yes |  |  | When the Books pass last claimed it, so two passes record it once. |
+| `fee_read_at` | TEXT | yes |  |  |  |
+| `fee_tries` | INTEGER | no | `0` |  | How many times the report did not give it, so one that never does is left to Finance. |
 
 Indexes:
 
+- `razorpay_settlements_fee_unread`: on (`fee_tries`, `settled_at` descending), where `fee_read_at IS NULL`
 - `razorpay_settlements_to_record`: on (`settled_at`), where `books_transfer_id IS NULL OR (books_fee_id IS NULL AND fees > 0)`
 
 ## recall_pieces
@@ -3423,7 +3426,7 @@ Indexes:
 
 The numbers a client writes and calls from beside the one they sign in with, from records merged into theirs (ADR 0397).
 
-Made by `0275_two_records_one_client.sql`.
+Made by `0279_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3674,7 +3677,7 @@ Indexes:
 
 Spend to win clients, by the day, for a city or national, by channel: typed on the console's Spend page, taken from an ad account's CSV, or a society activation's costs; one taken off kept, with who and when (ADR 0150, ADR 0288).
 
-Made by `0129_spend_entries.sql`; changed by `0227_attribution.sql`.
+Made by `0129_spend_entries.sql`; changed by `0227_attribution.sql`, `0277_spend_from_ad_accounts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3694,12 +3697,14 @@ Made by `0129_spend_entries.sql`; changed by `0227_attribution.sql`.
 | `link_id` | TEXT | yes |  | → `campaign_links.id` |  |
 | `cost_line` | TEXT | yes |  |  |  |
 | `import_id` | TEXT | yes |  |  | The CSV a row came in with, so one file is never taken twice. |
+| `account_campaign_id` | TEXT | yes |  |  | The ad account's own ID for the campaign, which its renaming leaves as it was. |
 
 Indexes:
 
 - `spend_entries_by_day`: on (`spent_date`), where `removed_at IS NULL AND spent_date IS NOT NULL`
 - `spend_entries_by_link`: on (`link_id`), where `link_id IS NOT NULL`
 - `spend_entries_by_month`: on (`month`), where `removed_at IS NULL`
+- `spend_entries_from_accounts`: unique on (`channel`, `spent_date`, `account_campaign_id`), where `source = 'api'`
 
 ## staff
 
@@ -4511,7 +4516,7 @@ Triggers: `technicians_board_added`, `technicians_board_changed`, `technicians_k
 
 Each time a person agreed to the terms and the privacy policy as they booked: the versions, where and when. Rows are only ever added.
 
-Made by `0191_terms_acceptances.sql`; changed by `0275_two_records_one_client.sql`.
+Made by `0191_terms_acceptances.sql`; changed by `0279_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4670,7 +4675,7 @@ Indexes:
 
 Whether each client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own row, only ever added (docs/posthog/DESIGN.md).
 
-Made by `0255_usage_choices.sql`; changed by `0258_usage_forget.sql`, `0259_usage_cohorts.sql`, `0275_two_records_one_client.sql`.
+Made by `0255_usage_choices.sql`; changed by `0258_usage_forget.sql`, `0259_usage_cohorts.sql`, `0279_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4798,7 +4803,7 @@ Made by `0002_lead_path.sql`; changed by `0054_policies_in_the_console.sql`.
 
 Each move or cancel a client made, and each cancel ops made, with its notice and what it cost (ADR 0046).
 
-Made by `0020_visit_changes.sql`; changed by `0037_cron_indexes.sql`, `0082_ops_cancel_and_close.sql`, `0084_cancel_refund_settled.sql`, `0275_two_records_one_client.sql`.
+Made by `0020_visit_changes.sql`; changed by `0037_cron_indexes.sql`, `0082_ops_cancel_and_close.sql`, `0084_cancel_refund_settled.sql`, `0279_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

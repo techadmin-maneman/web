@@ -261,8 +261,11 @@ export function contactRecordFor(
   fields: OrgFields = { referral: CRM_ORG_HAS_REFERRAL_FIELDS, contact: CRM_ORG_HAS_CARE_FIELDS },
 ): Record<string, unknown> {
   // Its person too: a lead passed on from a record merged into theirs is found by them from now on.
-  const record: Record<string, unknown> = { D1_Person_ID: contact.personId, Mobile: contact.mobileE164 };
-  if (contact.name !== null) record.Last_Name = contact.name;
+  const record: Record<string, unknown> = {
+    D1_Person_ID: contact.personId,
+    Last_Name: contact.name,
+    Mobile: contact.mobileE164,
+  };
   if (contact.city !== null) record.City = contact.city;
   if (fields.referral && contact.inviteCode !== null) record.Referral_Code = contact.inviteCode;
   if (fields.contact === true && contact.lastContact !== null) {
@@ -344,6 +347,8 @@ export function noteFor(lead: CrmLead): { title: string; content: string } {
   if (lead.source === "waitlist") {
     return { title: "Joined a waitlist", content: `Asked to be told when ${lead.city ?? "their city"} is served.` };
   }
+  if (lead.source === "whatsapp") return { title: "Wrote on WhatsApp", content: "Wrote to our WhatsApp number." };
+  if (lead.source === "phone") return { title: "Called us", content: "Taken as a lead on the call." };
   return { title: "Used the try-on", content: "Generated a simulation and asked for a copy on WhatsApp." };
 }
 

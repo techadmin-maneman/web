@@ -1,6 +1,11 @@
-/* On a narrow tablet a long channel takes a second line, so the row's button covers none of its note. */
-@container table (width < 40rem) {
-  .channel {
-    white-space: normal;
-  }
+/* An ad account's campaign can be named in a whole sentence, or in one long word: it takes a second line rather than
+   push the columns after it beneath the row's button. */
+.channel {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* Beneath a note, where it came from breaks after its name alone. */
+.from {
+  white-space: nowrap;
 }

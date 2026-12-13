@@ -127,6 +127,12 @@ export const ALERT_WORDS = {
   razorpay_catch_up_refused: (a: { readonly about: string; readonly reason: string }) =>
     `Look up ${a.about} in Razorpay's dashboard: Razorpay refused our question about it (${a.reason}), so the ` +
     `hourly catch-up passes it by until it is put right.`,
+  ad_spend_unread: (a: { readonly account: string; readonly error: string }) =>
+    `Import ${a.account}'s ad spend by CSV if this stays open: the ad account has given no figures for six hours. ` +
+    `It is asked again every hour (${a.error}).`,
+  payout_fee_unread: (a: { readonly payout: string; readonly amount: number; readonly why: string }) =>
+    `Record Razorpay's fee on its payout of ${rupees(a.amount)} in Books by hand: its report of the payments in it has ` +
+    `not given the fee in two days. Payout ${a.payout} (${a.why}). It is asked for no more.`,
   razorpay_payment_unheard: (a: {
     readonly next: string;
     readonly payment: string;
@@ -161,16 +167,19 @@ export const ALERT_WORDS = {
     readonly why: "unpriced" | "code_changing";
   }) =>
     a.why === "unpriced"
-      ? `Price ${a.product} in the price book, then send visit ${a.visit}'s payment link from Razorpay's dashboard ` +
-        `with reference ${a.visit}: the fit has no price for its day.`
-      : `Send visit ${a.visit}'s payment link from Razorpay's dashboard with reference ${a.visit}: a discount code ` +
-        `went on or came off it each time its link was written, for the fit with ${a.product}.`,
+      ? `Price ${a.product} in the price book, then send the client a payment link from Razorpay's dashboard: the fit ` +
+        `has no price for its day. Use the visit's reference, ${a.visit}.`
+      : `Send the client a payment link from Razorpay's dashboard for the fit with ${a.product}: a discount code went ` +
+        `on or came off each time theirs was written. Use the visit's reference, ${a.visit}.`,
+  payment_link_stopped: (a: { readonly visit: string }) =>
+    `Send the client a payment link from Razorpay's dashboard, if their Payments tab shows neither a payment nor a ` +
+    `link for the visit just closed by hand. The visit's own link may not have been made. Use the visit's reference, ${a.visit}.`,
   payment_link_refused: (a: { readonly visit: string; readonly amount: number; readonly reason: string }) =>
-    `Send the client a payment link of ${rupees(a.amount)} from Razorpay's dashboard, with reference ${a.visit}: ` +
-    `Razorpay would not make visit ${a.visit}'s (${a.reason}).`,
+    `Send the client a payment link of ${rupees(a.amount)} from Razorpay's dashboard: Razorpay would not make theirs ` +
+    `(${a.reason}). Use the visit's reference, ${a.visit}.`,
   payment_link_failed: (a: { readonly visit: string; readonly times: number; readonly reason: string }) =>
-    `Send visit ${a.visit}'s payment link from Razorpay's dashboard, with reference ${a.visit}, if the client is ` +
-    `waiting: Razorpay could not be asked for it ${String(a.times)} times (${a.reason}).`,
+    `Send the client a payment link from Razorpay's dashboard if they are waiting: Razorpay could not be asked for ` +
+    `theirs ${String(a.times)} times (${a.reason}). Use the visit's reference, ${a.visit}.`,
   paid_elsewhere_link: (a: { readonly visit: string; readonly link: string; readonly reason: string }) =>
     `Cancel payment link ${a.link} in Razorpay's dashboard, and refund one payment if the client paid both: visit ` +
     `${a.visit} was paid by another link, and this one would not cancel (${a.reason}).`,
@@ -209,6 +218,9 @@ export const ALERT_WORDS = {
     `Visit ${a.visit}.`,
   invoice_void: (a: { readonly invoice: string; readonly visit: string }) =>
     `Raise a new invoice in Books if visit ${a.visit} still owes one: invoice ${a.invoice} is void.`,
+  invoice_undecided: (a: { readonly visit: string }) =>
+    `Find out what was fitted, then bill the visit in Books by hand: it closed as done with no hair patch recorded, ` +
+    `so its client was not asked to pay and it is not invoiced. Visit ${a.visit}.`,
   invoice_unpriced: (a: { readonly visit: string }) =>
     `Raise visit ${a.visit}'s invoice in Books by hand: the price book has no price for its day.`,
   invoice_untaxed: (a: { readonly visit: string }) =>
@@ -259,8 +271,8 @@ export const ALERT_WORDS = {
   sos_safe: (a: { readonly technician: string }) =>
     `${a.technician} says they are safe after their SOS. Mark it handled on the console once you have spoken to them.`,
   fit_undone: (a: { readonly visit: string }) =>
-    `Check visit ${a.visit}: its hair patch was recorded as fitted, then changed to no fit today before the close. ` +
-    `Nothing will be charged; check the piece is back in the kit.`,
+    `Check the hair patch is back in the kit: it was recorded as fitted, but the visit now says no fit today, so ` +
+    `nothing will be charged. Visit ${a.visit}.`,
   fit_without_piece: (a: {
     readonly day: string;
     readonly item: string;

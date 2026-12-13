@@ -74,6 +74,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/holds/{id}/let-go": inOwnPlaces("dispatch", "act"),
   // Free to the client unless ops apply the client's own terms, as an ops move is free: everyday work, not a waiver.
   "POST /api/visits/{id}/cancel": inOwnPlaces("dispatch", "act"),
+  "GET /api/visits/{id}/close-asks": inOwnPlaces("dispatch", "act"),
   "POST /api/visits/{id}/close": inOwnPlaces("dispatch", "act"),
   "POST /api/visits/{id}/let-in": inOwnPlaces("dispatch", "act"),
   "POST /api/visits/{id}/send-back": inOwnPlaces("dispatch", "act"),

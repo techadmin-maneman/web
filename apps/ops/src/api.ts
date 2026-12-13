@@ -41,6 +41,8 @@ export type VisitBooked = Body<paths["/api/visits"]["post"]>;
 export type CancelTerms = Body<paths["/api/visits/{id}/cancel"]["post"]>;
 export type CancelOutcome = CancelTerms["free"];
 export type HandClose = Sent<paths["/api/visits/{id}/close"]["post"]>;
+/** What closing a visit by hand must say. */
+export type CloseAsks = components["schemas"]["CloseAsks"];
 export type CreditAdjustment = Sent<paths["/api/clients/{id}/credits"]["post"]>;
 export type ClientInvite = NonNullable<ClientRecord["invite"]>;
 export type InviteAttachment = Sent<paths["/api/clients/{id}/referral"]["post"]>;

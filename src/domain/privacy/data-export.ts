@@ -7,6 +7,7 @@
 
 import { leadGroupNameSql } from "../../policy/lead-groups.ts";
 import { numbersOfSql, recordsOfSql } from "../../lib/second-numbers.ts";
+import { WORTH_BEFORE_GST } from "../attribution/conversion-upkeep.ts";
 import { archivedMessages } from "../care/chat-archive.ts";
 import { exportedProfiles } from "../clients/hair-profiles.ts";
 import { allViews } from "../field/photo-views.ts";
@@ -145,9 +146,9 @@ export const EXPORT_QUERIES = {
   attribution: `SELECT attributed_channel, last_touch_channel, settled_at, heard_from, heard_from_other, heard_from_at,
       sharing_stopped_at, lost_reason, lost_objection, lost_at
     FROM person_attribution WHERE person_id = ?1`,
-  ad_sends: `SELECT event, occurred_at, value_paise, attributed_channel, last_touch_channel, source_url, meta_state,
-      meta_sent_at, google_state, google_sent_at, created_at
-    FROM conversions WHERE person_id = ?1 ORDER BY occurred_at`,
+  ad_sends: `SELECT c.event, c.occurred_at, ${WORTH_BEFORE_GST} AS value_paise, c.attributed_channel,
+      c.last_touch_channel, c.source_url, c.meta_state, c.meta_sent_at, c.google_state, c.google_sent_at, c.created_at
+    FROM conversions c WHERE c.person_id = ?1 ORDER BY c.occurred_at`,
   // What Meta and GA4 were told for our retargeting audiences (docs/decisions/0362-tryon-look-shared.md).
   retargeting: `SELECT signal, occurred_at, meta_state, meta_sent_at, ga4_state, ga4_sent_at, created_at
     FROM retarget_signals WHERE person_id = ?1 ORDER BY occurred_at`,

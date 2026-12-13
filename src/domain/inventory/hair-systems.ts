@@ -101,9 +101,9 @@ export async function productOf(db: D1Database, code: string): Promise<string | 
 
 const inches = (value: number) => String(Math.round(value * 10) / 10);
 
-/** "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density": the product as it is sold, then the spec. */
+/** "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 100% density": the product as it is sold, then the spec, its base length by width. */
 const hairSystemName = (productName: string, spec: HairSystemSpec): string =>
-  `${productName} · ${inches(spec.baseWidthIn)} × ${inches(spec.baseLengthIn)} in · #${spec.colour} · ` +
+  `${productName} · ${inches(spec.baseLengthIn)} × ${inches(spec.baseWidthIn)} in · #${spec.colour} · ` +
   `${String(spec.greyPercent)}% grey · ${String(spec.densityPercent)}% density`;
 
 interface NewHairSystem extends HairSystemSpec {
@@ -144,7 +144,7 @@ export async function addHairSystem(
   if (taken !== null) return refusal("invalid_request", ["hair_system"]);
 
   const { results } = await db.prepare("SELECT code FROM consumables").all<{ code: string }>();
-  const words = `hs ${added.product} ${inches(added.baseWidthIn)}x${inches(added.baseLengthIn)} ${added.colour}`;
+  const words = `hs ${added.product} ${inches(added.baseLengthIn)}x${inches(added.baseWidthIn)} ${added.colour}`;
   const code = freshCode(
     `${words} g${String(added.greyPercent)} d${String(added.densityPercent)}`,
     32,

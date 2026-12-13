@@ -31,6 +31,13 @@ const REST = `COALESCE(pa.attributed_channel, 'direct'), COALESCE(pa.last_touch_
 
 const FROM_CLIENT = "JOIN people p ON p.id = a.person_id LEFT JOIN person_attribution pa ON pa.person_id = a.person_id";
 
+/**
+ * What conversion `c` was worth before GST, as the platforms are told it: read from its payment, whose GST can be
+ * worked out after the conversion is recorded.
+ */
+export const WORTH_BEFORE_GST = `CASE WHEN c.event IN ('first_fit_paid', 'service_paid')
+  THEN (SELECT COALESCE(y.amount_ex_gst, y.amount) FROM payments y WHERE y.id = c.subject_id) ELSE c.value_paise END`;
+
 /** A client's first visit of these kinds, by `order`, of those `where` holds of. */
 export const FIRST_OF = (types: string, where: string, order: string) =>
   `a.id = (SELECT x.id FROM appointments x WHERE x.person_id = a.person_id AND x.type IN (${types})

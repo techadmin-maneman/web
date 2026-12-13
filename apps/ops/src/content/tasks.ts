@@ -384,7 +384,7 @@ export const tasks = {
       [visit, technician].filter((part) => part !== "").join(" · "),
     /** "Tue 22 Sep · nobody came", or "· not closed" for one begun: give the client a new time, or close it. */
     visit_left_open: (when: string, begun: boolean) => keptWhole(`${when} · ${begun ? "not closed" : "nobody came"}`),
-    /** "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density · none in their city", or the profile that matches none yet. */
+    /** "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 100% density · none in their city", or the profile that matches none yet. */
     stock_at_risk: (hairSystem: string) =>
       keptWhole(hairSystem === "" ? "No hair patch matched to their profile" : `${hairSystem} · none in their city`),
     /**
@@ -682,15 +682,19 @@ export const needsAHand = {
     cancel_refund_failed: "Refund failed",
     no_show_refund_failed: "Refund failed",
     no_show_credit_not_back: "Free service visit not returned",
-    payment_link: "Payment link refused",
+    payment_link: "Payment link not sent",
     payment_link_failed: "Payment link failed",
     invoice_draft: "Invoice still a draft",
+    fit_undone: "Fit recorded, not charged",
+    invoice_undecided: "No hair patch recorded",
     invoice_unpriced: "Visit has no price to invoice",
     invoice_untaxed: "Visit priced with no GST",
     invoice_refused: "Books refused an invoice",
     invoice_failed: "Invoice didn’t reach Books",
     books_unapplied: "Payment not matched to an invoice",
     razorpay_refund_unheard: "Refund seen before its payment",
+    payout_fee: "Razorpay’s fee not read",
+    ad_spend: "Ad spend not read",
     low_stock: "Stock low",
     technician_code_refused: "Technician login code refused",
     whatsapp_bridge: "WhatsApp disconnected",

@@ -9,7 +9,7 @@ export const failedUniqueOn = (error: unknown, table: string): boolean =>
 export const failedForeignKey = (error: unknown): boolean =>
   error instanceof Error && error.message.includes("FOREIGN KEY constraint failed");
 
-/** Whether a merge failed because one of the two records no longer stands, as its trigger says (migration 0275). */
+/** Whether a merge failed because one of the two records no longer stands, as its trigger says (migration 0279). */
 export const failedToMerge = (error: unknown): boolean =>
   error instanceof Error && error.message.includes("a record is merged once, into one that stands");
 

@@ -39,6 +39,8 @@ export const campaignLinks = {
   sources: {
     google: "Google",
     meta: "Meta (Facebook, Instagram)",
+    chatgpt: "ChatGPT",
+    reddit: "Reddit",
     youtube: "YouTube",
     whatsapp: "WhatsApp",
     newsletter: "Newsletter",

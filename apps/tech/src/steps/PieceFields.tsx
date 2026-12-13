@@ -4,6 +4,7 @@
 import { capsLook } from "@maneman/ui/Caps";
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Job, PieceLookup } from "../api.ts";
 import { oneVisit, steps as copy } from "../content.ts";
 import { sayKnown } from "../lang/index.ts";
@@ -76,6 +77,10 @@ export function ChoiceList({
   );
 }
 
+/** A hair system as the kit offers it, "Mane Man Essential · 10 × 8 in · #1B · 2 in kit", no size or count broken in two. */
+const kitLine = ({ name, held }: KitHairSystem) =>
+  `${keptWhole(name)} · ${copy.piece.kit.held(held).replaceAll(" ", "\u00a0")}`;
+
 type KitChoice = { readonly hairSystem: KitHairSystem; readonly matches: boolean };
 
 /**
@@ -95,7 +100,7 @@ function KitPick(props: {
           <Radio
             key={hairSystem.code}
             name="kit-piece"
-            label={`${hairSystem.name} · ${copy.piece.kit.held(hairSystem.held)}`}
+            label={kitLine(hairSystem)}
             detail={matches ? copy.piece.kit.matches : undefined}
             checked={props.stock === hairSystem.code}
             onChange={() => {
@@ -150,8 +155,10 @@ export function KitPieces({
             }}
           >
             {/* The one made to the client's profile says so first, before the strings of figures that set it apart. */}
-            {matches && <span className={shared.note}>{copy.piece.kit.matches} · </span>}
-            {hairSystem.name} · {copy.piece.kit.held(hairSystem.held)}
+            <span>
+              {matches && <span className={shared.matches}>{copy.piece.kit.matches} · </span>}
+              {kitLine(hairSystem)}
+            </span>
           </ToggleButton>
         ))}
       </div>

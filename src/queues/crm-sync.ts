@@ -15,20 +15,23 @@
 import type { LossExtent, VisitWindow } from "../config/booking.ts";
 import type { BookingWindow } from "../config/scheduling.ts";
 import type { Dependencies } from "../dependencies.ts";
-import { hasName } from "../lib/person-name.ts";
 import type { Logger } from "../log.ts";
 import type { Plan } from "../policy/one-visit.ts";
 import type { CrmLead, LeadSource } from "../providers/crm/index.ts";
 import { CRM_ORG_HAS_CARE_FIELDS } from "../config/crm.ts";
-import { passLeadOn } from "../domain/clients/merged-outside.ts";
 import { resolveAlertStatement } from "../domain/platform/alerts.ts";
 import { leadNotice } from "../domain/leads/lead-notice.ts";
 import { crmErasureKey, crmLeadKey } from "../policy/alerts.ts";
 import { noteAnswered } from "../domain/platform/vendor-breakers.ts";
-import { crmHeld, describe, heldBy } from "./crm-held.ts";
-import { updateContact } from "./crm-contact-update.ts";
+import { asTheCrmHas, crmHeld, describe, heldBy } from "./crm-held.ts";
+import { eraseAgain, erasedSince, isPassedOn, oweErasure, updateContact, whyGone } from "./crm-contact-update.ts";
 import { DONE, runConsumer } from "./consumer.ts";
-import { CrmSyncMessageSchema, MAX_SYNC_ATTEMPTS, QUICK_RETRY_DELAY_SECONDS } from "../config/pipeline.ts";
+import {
+  CRM_SEARCH_SETTLES_MS,
+  CrmSyncMessageSchema,
+  MAX_SYNC_ATTEMPTS,
+  QUICK_RETRY_DELAY_SECONDS,
+} from "../config/pipeline.ts";
 import { ALERT_WORDS } from "../config/alert-words.ts";
 
 /** A lead written, an erased person blanked, or a contact updated; work that D1 fails is tried again shortly. */
@@ -167,7 +170,7 @@ export async function syncLead(
     const at = now.toISOString();
     const [person] = await db.batch([
       db
-        .prepare("UPDATE people SET zoho_lead_id = ?1 WHERE id = ?2 RETURNING erased_at, merged_into")
+        .prepare("UPDATE people SET zoho_lead_id = ?1 WHERE id = ?2 RETURNING erased_at")
         .bind(result.crmLeadId, row.person_id),
       db
         .prepare("UPDATE leads SET sync_state = 'synced', synced_at = ?1, last_sync_error = NULL WHERE id = ?2")
@@ -187,11 +190,9 @@ export async function syncLead(
       duration_ms: Date.now() - started,
       ...timings,
     });
-    const written = person?.results[0] as Gone | undefined;
-    if (written !== undefined && written.erased_at !== null) {
-      const { person_id: personId } = row;
-      const passedOn = await passLeadOn(db, { merged: personId, lead: result.crmLeadId, now });
-      if (!passedOn) await eraseAgain({ db, deps, log, personId, crmLeadId: result.crmLeadId, why: whyGone(written) });
+    const erasedAt = (person?.results[0] as { erased_at: string | null } | undefined)?.erased_at ?? null;
+    if (erasedAt !== null) {
+      await eraseAgain({ db, deps, log }, { personId: row.person_id, crmLeadId: result.crmLeadId });
       return { retrySoon: false };
     }
     await deps.notifyLead(leadNotice(row));
@@ -218,6 +219,13 @@ async function leadFailed(
     .bind(description, row.lead_id, held ? 1 : 0)
     .run();
   const failed = { lead_id: row.lead_id, attempts, error, ...failure.timed };
+  // It may have landed all the same, its answer lost, after their erasure had blanked the CRM.
+  if (await erasedSince(db, row.person_id)) {
+    const { person_id: personId, zoho_lead_id: crmLeadId } = row;
+    if (!(await isPassedOn(db, { personId, crmLeadId, now: deps.now() }))) await oweErasure(db, personId, description);
+    log.warn("crm_erasure_owed_again", failed);
+    return { retrySoon: false };
+  }
   if (held) {
     log.warn("crm_sync_held", failed);
     return { retrySoon: false };
@@ -289,9 +297,7 @@ function toCrmLead(row: LeadRow, asked: AskedPlan | null): CrmLead {
   return {
     personId: row.person_id,
     leadId: row.lead_id,
-    // The CRM takes no lead without a name.
-    name: hasName(row.name) ? row.name : row.mobile_e164,
-    mobileE164: row.mobile_e164,
+    ...asTheCrmHas(row),
     email: row.email,
     source: row.source,
     city: row.city,
@@ -310,18 +316,26 @@ function toCrmLead(row: LeadRow, asked: AskedPlan | null): CrmLead {
   };
 }
 
-/** Whether someone's record is gone, as a lead of theirs is written, and where to. */
-interface Gone {
-  readonly erased_at: string | null;
+interface ErasedRow {
+  readonly zoho_lead_id: string | null;
+  readonly erased_at: string;
+  readonly crm_erased_at: string | null;
   readonly merged_into: string | null;
+  /**
+   * Whether a lead of theirs, the other record's once merged, was never answered for, so the CRM may have made a record
+   * we know nothing of.
+   */
+  readonly unanswered_lead: number;
 }
 
-const whyGone = ({ merged_into: into }: Pick<Gone, "merged_into">) => (into === null ? "erased" : "merged");
+const mayShowLater = (person: ErasedRow, now: Date): boolean =>
+  person.unanswered_lead === 1 && now.getTime() - Date.parse(person.erased_at) < CRM_SEARCH_SETTLES_MS;
 
 /**
  * Blanks an erased person's CRM record. Tried again like a lead: once soon,
  * then by the sweeper until MAX_SYNC_ATTEMPTS, then an alert asks ops to send
- * it again or do it by hand.
+ * it again or do it by hand. Where the CRM has no record of them yet a lead of theirs was never answered for, it is
+ * looked for again once the CRM's search has caught up.
  */
 export async function eraseInCrm(
   db: D1Database,
@@ -330,9 +344,14 @@ export async function eraseInCrm(
   personId: string,
 ): Promise<{ retrySoon: boolean }> {
   const person = await db
-    .prepare("SELECT zoho_lead_id, crm_erased_at, merged_into FROM people WHERE id = ?1 AND erased_at IS NOT NULL")
+    .prepare(
+      `SELECT zoho_lead_id, erased_at, crm_erased_at, merged_into,
+         EXISTS (SELECT 1 FROM leads l WHERE l.person_id IN (people.id, people.merged_into) AND l.source <> 'tryon'
+           AND l.sync_state <> 'synced') AS unanswered_lead
+       FROM people WHERE id = ?1 AND erased_at IS NOT NULL`,
+    )
     .bind(personId)
-    .first<{ zoho_lead_id: string | null; crm_erased_at: string | null; merged_into: string | null }>();
+    .first<ErasedRow>();
   if (person === null) {
     log.error("crm_erasure_unknown_person", { person_id: personId });
     return { retrySoon: false };
@@ -352,8 +371,16 @@ export async function eraseInCrm(
   const attempts = attempt?.crm_erasure_attempts ?? 1;
 
   try {
-    const { found } = await deps.crm.erasePerson(personId, person.zoho_lead_id, whyGone(person));
+    const { found } = await deps.crm.erasePerson(personId, person.zoho_lead_id, whyGone(person.merged_into));
     const now = deps.now();
+    if (!found && mayShowLater(person, now)) {
+      await db
+        .prepare("UPDATE people SET crm_erasure_attempts = crm_erasure_attempts - 1 WHERE id = ?1")
+        .bind(personId)
+        .run();
+      log.info("crm_erasure_looks_again", { person_id: personId });
+      return { retrySoon: false };
+    }
     await db.batch([
       db
         .prepare("UPDATE people SET crm_erased_at = ?2, crm_erasure_error = NULL WHERE id = ?1")
@@ -380,41 +407,9 @@ export async function eraseInCrm(
     if (attempts >= MAX_SYNC_ATTEMPTS) {
       await deps.alertOnce({
         key: crmErasureKey(personId),
-        message: ALERT_WORDS.crm_erasure({ person: personId, why: whyGone(person), attempts, reason: description }),
+        message: ALERT_WORDS.crm_erasure({ person: personId, why: whyGone(person.merged_into), attempts, reason: description }),
       });
     }
     return { retrySoon: attempts === 1 };
-  }
-}
-
-/**
- * The person was erased while their lead was being written to the CRM, so that
- * write may have landed after the erasure's and put their details back. The
- * record is blanked again; if that fails, the sweeper retries the erasure.
- */
-async function eraseAgain({
-  db,
-  deps,
-  log,
-  personId,
-  crmLeadId,
-  why,
-}: {
-  db: D1Database;
-  deps: Dependencies;
-  log: Logger;
-  personId: string;
-  crmLeadId: string;
-  why: "erased" | "merged";
-}): Promise<void> {
-  try {
-    await deps.crm.erasePerson(personId, crmLeadId, why);
-    log.info("crm_erased_after_sync", { person_id: personId });
-  } catch (error) {
-    await db
-      .prepare("UPDATE people SET crm_erased_at = NULL, crm_erasure_error = ?2 WHERE id = ?1")
-      .bind(personId, describe(error))
-      .run();
-    log.error("crm_erasure_failed", { person_id: personId, error });
   }
 }

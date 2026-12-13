@@ -104,10 +104,15 @@ export function metaEvent(conversion: ConversionToSend): Record<string, unknown>
   };
 }
 
-/** Meta's own words for a refusal, short, holding nothing of the person. */
-export function refusalOf(body: unknown, status: number): string {
+/**
+ * Meta's own words for a refusal, short, holding nothing of the person. Meta may quote a token it could not read back:
+ * none is kept, logged or raised as an alert, and each goes before the words are cut short, which could leave part of it.
+ */
+export function refusalOf(body: unknown, status: number, token: string): string {
   const error = (body as { error?: { message?: unknown; code?: unknown } } | null)?.error;
-  const words = typeof error?.message === "string" ? error.message : "no message";
+  const words = (typeof error?.message === "string" ? error.message : "no message")
+    .replaceAll(token, "[token]")
+    .replace(/EAA[A-Za-z0-9]{8,}/g, "[token]");
   return `${String(status)} ${typeof error?.code === "number" ? String(error.code) : ""} ${words}`.slice(0, 300);
 }
 
@@ -162,10 +167,7 @@ async function post(
   }
   if (answer.ok) return { kind: "sent" };
   const refusal: unknown = await answer.json().catch(() => null);
-  // Meta may quote a token it could not read back: never kept, logged or raised as an alert.
-  const said = refusalOf(refusal, answer.status)
-    .replaceAll(to.token, "[token]")
-    .replace(/EAA[A-Za-z0-9]{8,}/g, "[token]");
+  const said = refusalOf(refusal, answer.status, to.token);
   // Meta's own trouble, or too many at once, passes, whatever the status it came with; a refusal of our account
   // holds everything; anything else it said of the event will not pass.
   if (passing(refusal, answer.status)) return { kind: "retry", error: said };

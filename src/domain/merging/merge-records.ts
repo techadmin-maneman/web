@@ -172,7 +172,7 @@ export function moveStatements(db: D1Database, pair: Pair, at: string): D1Prepar
 export function mergeStatements(db: D1Database, pair: Pair, now: Date): D1PreparedStatement[] {
   const at = now.toISOString();
   return [
-    // First: what is written once lets its client change only to the record theirs was merged into (migration 0275).
+    // First: what is written once lets its client change only to the record theirs was merged into (migration 0279).
     ...mergedIntoStatements(db, pair),
     ...endStatements(db, pair, now),
     ...inviteStatements(db, pair),

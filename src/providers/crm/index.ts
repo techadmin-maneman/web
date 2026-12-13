@@ -29,8 +29,10 @@ export type LeadStatus = (typeof LEAD_STATUSES)[number];
 export interface CrmLead {
   readonly personId: string;
   readonly leadId: string;
+  /** Their name, or what stands for it: the CRM takes no record without one. */
   readonly name: string;
-  readonly mobileE164: string;
+  /** Null where their number is now another client's. */
+  readonly mobileE164: string | null;
   readonly email: string | null;
   readonly source: LeadSource;
   readonly city: string | null;
@@ -63,9 +65,10 @@ export interface CrmSyncResult {
 /** A person's details as they are now, after a change of name, number or address, or an invite ops attached. */
 export interface CrmContact {
   readonly personId: string;
-  /** Null for someone with no name yet, whose record keeps the number it is named by. */
-  readonly name: string | null;
-  readonly mobileE164: string;
+  /** Null where their number is now another client's: the record's is blanked. */
+  readonly mobileE164: string | null;
+  /** Their name, or what stands for it, so a number that stood for one goes with the number. */
+  readonly name: string;
   /** The city of their current address; null where they have given none. */
   readonly city: string | null;
   /** The code of the invite they came through; null for none. */

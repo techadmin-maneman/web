@@ -166,6 +166,8 @@ const SMALL_TABLES = new Set([
   "board_version",
   // The Staff list, and the names the Care team go by: a row a member of staff, not a client.
   "staff",
+  // A row a link Growth make, for an ad or a society's day.
+  "campaign_links",
   // The phones that take a Care person's lead pushes: a few for each of the Care team.
   "staff_push_subscriptions",
   "care_names",

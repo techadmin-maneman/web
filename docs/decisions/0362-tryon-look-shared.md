@@ -1,6 +1,7 @@
 # 0362. A try-on look shared, a retargeting signal and never a lead
 
-- Status: accepted, on the owner's rulings of 3 December 2026
+- Status: accepted, on the owner's rulings of 3 December 2026. Amended by [0398](0398-staging-sends-meta-nothing.md):
+  staging sends Meta nothing
 - Amends [0288](0288-attribution-and-conversions.md) on what the try-on tells GA4, Meta and Google Ads
 - Date: 2026-12-03
 - Topic: Platform

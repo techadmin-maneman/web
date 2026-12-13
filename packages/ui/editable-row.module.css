@@ -147,7 +147,7 @@
     gap: var(--sp-8);
   }
 
-  .boxes :is(input, select, textarea) {
+  .boxes :is(input, select, textarea, div:has(> input)) {
     max-width: 100%;
     margin-top: 0;
   }

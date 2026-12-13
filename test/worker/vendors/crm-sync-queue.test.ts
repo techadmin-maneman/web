@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { eraseInCrm, handleCrmSyncBatch, syncLead } from "../../../src/queues/crm-sync.ts";
+import { oweContactUpdate, owedUpdate } from "../../../src/domain/clients/contact-updates.ts";
 import type { CrmLead, CrmProvider } from "../../../src/providers/crm/index.ts";
 import {
   NOW,
@@ -16,7 +17,7 @@ import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { aPerson } from "../fixtures/index.ts";
 import type { RowOf } from "../fixtures/rows.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
-import { MAX_SYNC_ATTEMPTS, QUICK_RETRY_DELAY_SECONDS } from "../../../src/config/pipeline.ts";
+import { CRM_SEARCH_SETTLES_MS, MAX_SYNC_ATTEMPTS, QUICK_RETRY_DELAY_SECONDS } from "../../../src/config/pipeline.ts";
 import { log, recordingCrm, leadRow, openAlertKeys } from "./crm-sync-fixtures.ts";
 
 let logs: ReturnType<typeof captureLogs>;
@@ -288,6 +289,58 @@ describe("crm-sync: erasing a person", () => {
     expect(person).toEqual({ crm_erased_at: null, crm_erasure_error: "Zoho 503 down" });
     expect((await leadRow(leadId))?.sync_state).toBe("synced");
   });
+
+  it("owes the erasure again when the lead's answer is lost as the person is erased", async () => {
+    const leadId = await phaseOneLead();
+    const { id: personId } = (await env.DB.prepare("SELECT id FROM people").first<{ id: string }>()) ?? { id: "" };
+    const crm: CrmProvider = {
+      ...recordingCrm(),
+      syncLead: async () => {
+        await eraseByMobile("+919810000001", NOW);
+        await env.DB.prepare("UPDATE people SET crm_erased_at = ?, crm_erasure_attempts = ?")
+          .bind(NOW.toISOString(), MAX_SYNC_ATTEMPTS)
+          .run();
+        throw new Error("Zoho timed out");
+      },
+    };
+
+    expect(await syncLead(env.DB, fakeDependencies({ crm }), log, leadId)).toEqual({ retrySoon: false });
+
+    expect(await erasure(personId)).toEqual({
+      crm_erased_at: null,
+      crm_erasure_attempts: 0,
+      crm_erasure_error: "Zoho timed out",
+    });
+  });
+
+  // Zoho's search shows a new record up to two minutes after it is made.
+  it("looks again for the record of a lead never answered for, until the CRM's search would show it", async () => {
+    const leadId = await phaseOneLead();
+    await syncLead(env.DB, fakeDependencies({ crm: stubCrmThatFails("Zoho timed out") }), log, leadId);
+    const personId = (await eraseByMobile("+919810000001", NOW))?.personId ?? "";
+    const at = (afterMs: number) =>
+      fakeDependencies({ crm: recordingCrm(), now: () => new Date(NOW.getTime() + afterMs) });
+
+    expect(await eraseInCrm(env.DB, at(CRM_SEARCH_SETTLES_MS - 1), log, personId)).toEqual({ retrySoon: false });
+    expect(await erasure(personId)).toMatchObject({ crm_erased_at: null, crm_erasure_attempts: 0 });
+
+    await eraseInCrm(env.DB, at(CRM_SEARCH_SETTLES_MS), log, personId);
+    expect((await erasure(personId))?.crm_erased_at).not.toBeNull();
+  });
+
+  it.each([
+    ["every lead of theirs was answered for", "source = 'form', sync_state = 'synced'"],
+    ["they only used the try-on", "source = 'tryon', sync_state = 'pending'"],
+  ])("is done at once where the CRM has no record and %s, whoever else's lead waits", async (_case, lead) => {
+    const leadId = await phaseOneLead();
+    await phaseOneLead("+919810000002", "Delhi");
+    await env.DB.prepare(`UPDATE leads SET ${lead} WHERE id = ?`).bind(leadId).run();
+    const personId = (await eraseByMobile("+919810000001", NOW))?.personId ?? "";
+
+    await eraseInCrm(env.DB, fakeDependencies({ crm: recordingCrm() }), log, personId);
+
+    expect((await erasure(personId))?.crm_erased_at).toBe(NOW.toISOString());
+  });
 });
 
 // A confirmed change of number stayed in D1, and the CRM lead kept the old one. An invite ops attach is
@@ -342,7 +395,7 @@ describe("crm-sync: a changed number, address or invite", () => {
     ]);
   });
 
-  function update(crm: CrmProvider, attempts = 1, more: { invite_attached?: true } = {}) {
+  function update(crm: CrmProvider, attempts = 1, more: { invite_attached?: true; update_person_id?: string } = {}) {
     const body = { update_person_id: PERSON, request_id: "r", ...more };
     const batch = fakeBatch("mm-crm-sync-local", [body], { attempts });
     const [message] = batch.messages;
@@ -405,6 +458,102 @@ describe("crm-sync: a changed number, address or invite", () => {
     await update(crm).done;
     // 7 pm in UTC on the 11th is half past midnight on the 12th in India.
     expect(crm.updates).toMatchObject([{ contact: { lastContact: { date: "2026-10-12", reason: "Fit problem" } } }]);
+  });
+
+  it("writes a number as the name of someone who gave none, and blanks both once it is another client's", async () => {
+    await env.DB.prepare("UPDATE people SET name = '' WHERE id = ?1").bind(PERSON).run();
+    const crm = recordingCrm();
+    await update(crm).done;
+    await env.DB.prepare("UPDATE people SET mobile_e164 = 'released:' || id WHERE id = ?1").bind(PERSON).run();
+    await update(crm).done;
+    expect(crm.updates).toMatchObject([
+      { contact: { mobileE164: "+919810000003", name: "+919810000003" } },
+      { contact: { mobileE164: null, name: "No name" } },
+    ]);
+  });
+
+  // Their record may still go by the number they wrote from, as their name came later.
+  it("writes the name they have given by now, with no number, once theirs is another client's", async () => {
+    await env.DB.prepare("UPDATE people SET mobile_e164 = 'released:' || id WHERE id = ?1").bind(PERSON).run();
+    const crm = recordingCrm();
+    await update(crm).done;
+    expect(crm.updates).toMatchObject([{ contact: { mobileE164: null, name: "Rohit Malhotra" } }]);
+  });
+
+  it.each([
+    ["lands", () => Promise.resolve({ crmLeadId: "zoho-9" })],
+    ["is not answered", () => Promise.reject(new Error("Zoho 504 timed out"))],
+  ])("blanks the record again where they are erased as the update is sent, and it %s", async (_, answered) => {
+    const erasures: (string | null)[] = [];
+    const crm: CrmProvider = {
+      ...recordingCrm(),
+      updateContact: async () => {
+        await eraseByMobile("+919810000003", NOW);
+        return answered();
+      },
+      erasePerson: (_personId, knownId) => {
+        erasures.push(knownId);
+        return Promise.resolve({ found: true });
+      },
+    };
+    const { message, done } = update(crm);
+    await done;
+    expect(erasures).toEqual(["zoho-9"]);
+    expect(message.ack).toHaveBeenCalled();
+  });
+
+  it("stays owed a number given up as the update reads them", async () => {
+    let reads = 0;
+    const givenUpBetween = new Proxy(env.DB, {
+      get(target, key) {
+        const value: unknown = Reflect.get(target, key);
+        if (key !== "prepare") return typeof value === "function" ? (value as () => unknown).bind(target) : value;
+        return (sql: string) => {
+          const statement = target.prepare(sql);
+          if (!/FROM (people p|crm_contact_updates)\b/.test(sql) || ++reads !== 2) return statement;
+          return {
+            bind: (...values: unknown[]) => ({
+              first: async () => {
+                await env.DB.batch([
+                  env.DB.prepare("UPDATE people SET mobile_e164 = 'released:' || id WHERE id = ?1").bind(PERSON),
+                  oweContactUpdate(env.DB, { personId: PERSON, inviteAttached: false, now: NOW }),
+                ]);
+                return statement.bind(...values).first();
+              },
+            }),
+          };
+        };
+      },
+    });
+    const crm = recordingCrm();
+    const batch = fakeBatch("mm-crm-sync-local", [{ update_person_id: PERSON, request_id: "r" }], { attempts: 1 });
+    await handleCrmSyncBatch(batch, givenUpBetween, fakeDependencies({ crm }), log);
+    expect(reads).toBeGreaterThanOrEqual(2);
+    expect(await owedUpdate(env.DB, PERSON)).not.toBeNull();
+  });
+
+  // Care may close a chat before the sweeper has sent the lead its first message made (ADR 0396).
+  it("stays owed to someone whose lead is still to be sent, and is let go once nothing of theirs is", async () => {
+    const leadId = await phaseOneLead();
+    const person = await env.DB.prepare("SELECT person_id FROM leads WHERE id = ?1").bind(leadId).first("person_id");
+    const id = String(person);
+    await oweContactUpdate(env.DB, { personId: id, inviteAttached: false, now: NOW }).run();
+    const without = { ...recordingCrm(), updateContact: () => Promise.resolve({ crmLeadId: null }) };
+    await update(without, 1, { update_person_id: id }).done;
+    expect(await owedUpdate(env.DB, id)).not.toBeNull();
+
+    await env.DB.prepare("UPDATE leads SET sync_state = 'failed', sync_attempts = 1").run();
+    await update(without, 1, { update_person_id: id }).done;
+    expect(await owedUpdate(env.DB, id)).not.toBeNull();
+
+    // Out of tries, or a try-on, which never goes to the CRM: neither makes them a record.
+    const gone = [`'failed', sync_attempts = ${String(MAX_SYNC_ATTEMPTS)}`, "'pending', source = 'tryon'"];
+    for (const state of gone) {
+      await env.DB.prepare(`UPDATE leads SET sync_state = ${state}`).run();
+      await oweContactUpdate(env.DB, { personId: id, inviteAttached: false, now: NOW }).run();
+      await update(without, 1, { update_person_id: id }).done;
+      expect(await owedUpdate(env.DB, id), state).toBeNull();
+    }
   });
 
   it("writes nothing for a person erased since", async () => {

@@ -3,6 +3,7 @@
 
 import { VISIT_LIVE, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { minutesBetween } from "../../lib/durations.ts";
+import { piecesLanded } from "./visit-begun.ts";
 
 /** The six statuses a visit may be in, under the names FSM gave them, which the rows and the apps still hold. */
 export const APPOINTMENT_STATUSES = [
@@ -51,15 +52,26 @@ export const STEPS: Readonly<Record<Step, { from: readonly AppointmentStatus[]; 
   cancel: { from: NOT_STARTED, to: "cancelled" },
 };
 
-/** One guarded UPDATE: changes nothing unless the visit is in an allowed status. Its `meta.changes` says which. */
-export function moveVisit(db: D1Database, appointmentId: string, step: Step, at: string): D1PreparedStatement {
+/** A visit to move only while no piece step has landed since its caller counted `pieces` of them. */
+interface CountedVisit {
+  readonly id: string;
+  readonly pieces: number;
+}
+
+/**
+ * One guarded UPDATE: changes nothing unless the visit, by its ID, is in an allowed status and, where its piece steps
+ * were counted, no more have landed. Its `meta.changes` says which.
+ */
+export function moveVisit(db: D1Database, visit: string | CountedVisit, step: Step, at: string): D1PreparedStatement {
   const { from, to } = STEPS[step];
+  const { id, pieces } = typeof visit === "string" ? { id: visit, pieces: null } : visit;
   return db
     .prepare(
       `UPDATE appointments SET status = ?2, synced_at = ?3
-       WHERE id = ?1 AND deleted_at IS NULL AND status IN (SELECT value FROM json_each(?4))`,
+       WHERE id = ?1 AND deleted_at IS NULL AND status IN (SELECT value FROM json_each(?4))
+         AND (?5 IS NULL OR ${piecesLanded("?1")} = ?5)`,
     )
-    .bind(appointmentId, to, at, JSON.stringify(from));
+    .bind(id, to, at, JSON.stringify(from), pieces);
 }
 
 /** When the job started and ended. A no-show was never started. */

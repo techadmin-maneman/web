@@ -359,6 +359,7 @@ describe("a custom order's money, wherever it goes", () => {
         told.push(alert.message);
         return Promise.resolve();
       },
+      resolveAlert: () => Promise.resolve(),
       log: createLogger(),
       hashSalt: "salt",
       book: () => Promise.resolve(),

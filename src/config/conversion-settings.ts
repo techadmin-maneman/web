@@ -94,7 +94,7 @@ function readMetaChats(read: Reader): MetaChatSettings | null {
 }
 
 /** An Ads account's ID as Google Ads shows it, "782-892-1498", as the ten digits the API takes. */
-function accountId(read: Reader, name: string): string | null {
+export function accountId(read: Reader, name: string): string | null {
   const given = read.optionalText(name);
   if (given === null) return null;
   const digits = given.replace(/-/g, "");
@@ -102,10 +102,10 @@ function accountId(read: Reader, name: string): string | null {
   return digits;
 }
 
-/** The service account's JSON key, as Google gave it: its e-mail and its private key. */
-function serviceAccountOf(read: Reader): GoogleSettings["serviceAccount"] {
+/** A service account's JSON key, as Google gave it: its e-mail and its private key. */
+export function serviceAccountOf(read: Reader, name: string): GoogleSettings["serviceAccount"] {
   try {
-    const key = JSON.parse(read.text("GOOGLE_SERVICE_ACCOUNT_KEY")) as {
+    const key = JSON.parse(read.text(name)) as {
       client_email?: unknown;
       private_key?: unknown;
     };
@@ -115,7 +115,7 @@ function serviceAccountOf(read: Reader): GoogleSettings["serviceAccount"] {
   } catch {
     // Named below.
   }
-  read.problems.push("GOOGLE_SERVICE_ACCOUNT_KEY must be the service account's JSON key, as Google Cloud gave it");
+  read.problems.push(`${name} must be the service account's JSON key, as Google Cloud gave it`);
   return { clientEmail: "", privateKey: "" };
 }
 
@@ -132,7 +132,7 @@ function readGoogle(read: Reader, environment?: EnvironmentName): GoogleSettings
     customerId: accountId(read, "GOOGLE_ADS_CUSTOMER_ID") ?? "",
     loginCustomerId: accountId(read, "GOOGLE_ADS_LOGIN_CUSTOMER_ID"),
     actions,
-    serviceAccount: serviceAccountOf(read),
+    serviceAccount: serviceAccountOf(read, "GOOGLE_SERVICE_ACCOUNT_KEY"),
     audienceListId: readGoogleAudience(read, environment),
   };
 }

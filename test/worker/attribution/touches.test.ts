@@ -24,9 +24,9 @@ const VISITOR = "0f8c2b1e-1111-4111-8111-111111111111";
 const OTHER_VISITOR = "0f8c2b1e-2222-4222-8222-222222222222";
 const EVENT_ID = "6c1f2b8e-3333-4333-8333-333333333333";
 
-const headers = (visitor: string | null) => ({
+const headers = (visitor: string | null, browser = "Mozilla/5.0 (iPhone) Test") => ({
   "Content-Type": "application/json",
-  "User-Agent": "Mozilla/5.0 (iPhone) Test",
+  "User-Agent": browser,
   "CF-Connecting-IP": "203.0.113.7",
   ...(visitor === null ? {} : { Cookie: `mm_vid_local=${visitor}` }),
 });
@@ -57,6 +57,19 @@ beforeEach(async () => {
 });
 
 describe("a page's landing", () => {
+  it.each([
+    ["says it is one", { headers: headers(VISITOR, "Mozilla/5.0 (compatible; AdsBot-Google)") }],
+    ["passes for a phone on Meta's own network", { headers: headers(VISITOR), cf: { asn: 32934 } }],
+  ])("is nobody's where it is a robot's that %s", async (_, sent) => {
+    const body = JSON.stringify({ landing_path: "/areas/gurgaon", utm_source: "meta", utm_medium: "paid_social" });
+    const answer = await request(site(), "/api/landings", { method: "POST", body, ...sent });
+
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ ref: null });
+    expect(await rows("SELECT 1 FROM touches")).toEqual([]);
+    expect(await rows("SELECT 1 FROM visitors")).toEqual([]);
+  });
+
   it("is its visitor's first touch, with the reference their WhatsApp message ends with", async () => {
     const answer = await visit({ landing_path: "/try", gclid: "Cj0KCQ_test", utm_source: "google", utm_medium: "cpc" });
 
@@ -81,13 +94,14 @@ describe("a page's landing", () => {
   it("records nothing more for a plain visit later, and a touch for a campaign's, the same reference each time", async () => {
     const first = await (await visit({ landing_path: "/" })).json<{ ref: string }>();
     const plain = await (await visit({ landing_path: "/book", referrer: "https://www.google.com/" })).json();
-    const tagged = await (await visit({ landing_path: "/", fbclid: "IwAR_test" })).json();
+    // Meta's click ID alone comes on any link tapped in its apps, so it is no campaign's (ADR 0399).
+    const shared = await (await visit({ landing_path: "/book", fbclid: "IwAR_shared" })).json();
+    const tagged = await (await visit({ landing_path: "/", utm_source: "meta", utm_medium: "paid_social" })).json();
 
-    expect(plain).toEqual(first);
-    expect(tagged).toEqual(first);
+    expect([plain, shared, tagged]).toEqual([first, first, first]);
     expect(await rows("SELECT channel FROM touches ORDER BY rowid")).toEqual([
       { channel: "direct" },
-      { channel: "organic_social" },
+      { channel: "meta_ads" },
     ]);
   });
 
@@ -397,6 +411,32 @@ describe("our codes", () => {
       },
     ]);
     expect((await request(site(), "/api/links/s/no-such-society")).status).toBe(404);
+  });
+
+  it("bring their link's tags to a touch that kept the code and lost them, and leave any it did keep", async () => {
+    const made = await addCampaignLink(env.DB, {
+      actor: { kind: "staff", id: "growth@maneman.in" },
+      requestId: "r",
+      now: new Date("2026-09-21T06:30:00Z"),
+      link: {
+        kind: "offer",
+        name: "Launch",
+        utmSource: "meta",
+        utmMedium: "cpc",
+        utmCampaign: "launch-campaign",
+        city: null,
+        discountCodeId: null,
+        landing: "home",
+      },
+    });
+    if (typeof made === "string") throw new Error(made);
+    await visit({ landing_path: "/", offer: made.code });
+    await visit({ landing_path: "/", offer: made.code, utm_source: "newsletter", utm_medium: "email" });
+
+    expect(await rows("SELECT channel, utm_source, utm_campaign, link_id FROM touches ORDER BY rowid")).toEqual([
+      { channel: "meta_ads", utm_source: "meta", utm_campaign: "launch-campaign", link_id: made.id },
+      { channel: "email", utm_source: "newsletter", utm_campaign: null, link_id: made.id },
+    ]);
   });
 
   it("read a friend's invite in ?ref as a referral, over the ad that brought them", async () => {

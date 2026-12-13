@@ -1,0 +1,56 @@
+/* A time of day's box (./TimeInput.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  /* As wide as a date's box beside it. */
+  .box {
+    position: relative;
+    width: var(--box-date);
+    max-width: 100%;
+    margin-top: var(--sp-8);
+  }
+
+  .icon {
+    position: absolute;
+    top: 50%;
+    right: var(--sp-8);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .box .input {
+    width: 100%;
+    margin-top: 0;
+    padding-right: var(--sp-32);
+  }
+
+  .input:disabled + .icon {
+    color: var(--ui-text-muted);
+  }
+
+  /* The browser's own clock is not drawn: its button lies under ours, where a press opens its picker. */
+  .input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--sp-32);
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-image: none;
+    cursor: pointer;
+  }
+
+  /* It is a stop of its own for the keyboard, after the hours and the minutes. */
+  .input::-webkit-calendar-picker-indicator:focus-visible {
+    border-radius: var(--ui-radius-box);
+    outline: var(--focus-width) solid var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
+  /* An iPhone sets a time at the middle of its box, where every other value starts at the edge. */
+  .input::-webkit-date-and-time-value {
+    text-align: start;
+  }
+}

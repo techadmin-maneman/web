@@ -161,8 +161,8 @@ describe("Razorpay: settlements", () => {
               entity: "settlement",
               amount: 1900000,
               status: "processed",
-              fees: 47200,
-              tax: 7200,
+              fees: 0,
+              tax: 0,
               utr: "UTR9",
               created_at: 1790058600,
             },
@@ -174,8 +174,6 @@ describe("Razorpay: settlements", () => {
       {
         id: "setl_9",
         amount: 1900000,
-        fees: 47200,
-        tax: 7200,
         utr: "UTR9",
         status: "processed",
         created_at: 1790058600,
@@ -192,6 +190,30 @@ describe("Razorpay: settlements", () => {
   it("fails loudly on settlements it cannot read, rather than say none was made", async () => {
     const { payments } = razorpay({ [`${API}/settlements`]: () => json({ entity: "collection" }) });
     await expect(payments.settlements(0, 1)).rejects.toThrow();
+  });
+
+  it("reads what a day's payouts were made of, each line's fee with it, a line with none as nothing", async () => {
+    const payment = { type: "payment", entity_id: "pay_1", settlement_id: "setl_9", amount: 26200, debit: 0 };
+    const refund = { type: "refund", entity_id: "rfnd_1", settlement_id: "setl_9", debit: 100, credit: 0 };
+    const { payments, calls } = razorpay({
+      [`${API}/settlements/recon/combined`]: () =>
+        json({
+          entity: "collection",
+          count: 2,
+          items: [
+            { ...payment, credit: 25566, fee: 634, tax: 96 },
+            { ...refund, fee: null, tax: null },
+          ],
+        }),
+    });
+
+    expect(await payments.settledLines("2026-12-09")).toEqual([
+      { settlement_id: "setl_9", credit: 25566, debit: 0, fee: 634, tax: 96 },
+      { settlement_id: "setl_9", credit: 0, debit: 100, fee: 0, tax: 0 },
+    ]);
+    const asked = new URL(calls[0]?.url ?? "");
+    expect(calls[0]?.method).toBe("GET");
+    expect(Object.fromEntries(asked.searchParams)).toEqual({ year: "2026", month: "12", day: "9", count: "1000" });
   });
 });
 

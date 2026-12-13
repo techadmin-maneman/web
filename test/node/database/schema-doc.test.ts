@@ -89,9 +89,20 @@ describe("reading the schema from the migrations", () => {
   it("reads each index, whether it is unique, and a partial one's condition", () => {
     const [leads, people] = tables;
     expect(leads?.indexes).toEqual([
-      { name: "leads_waiting", unique: false, columns: ["created_at"], where: "state = 'new'" },
+      { name: "leads_waiting", unique: false, columns: ["created_at"], descending: [], where: "state = 'new'" },
     ]);
-    expect(people?.indexes).toEqual([{ name: "(unique)", unique: true, columns: ["mobile"], where: null }]);
+    expect(people?.indexes).toEqual([
+      { name: "(unique)", unique: true, columns: ["mobile"], descending: [], where: null },
+    ]);
+  });
+});
+
+describe("an index", () => {
+  it("says which of its columns it holds the greatest first", () => {
+    const sql = "CREATE TABLE t (a TEXT, b TEXT); CREATE INDEX t_newest ON t (a, b DESC);";
+    expect(migratedTables([migration("0001_t.sql", sql)])[0]?.indexes).toEqual([
+      { name: "t_newest", unique: false, columns: ["a", "b"], descending: ["b"], where: null },
+    ]);
   });
 });
 

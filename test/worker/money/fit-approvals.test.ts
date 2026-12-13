@@ -443,6 +443,7 @@ describe("what may never pay the fit", () => {
         told.push(alert.message);
         return Promise.resolve();
       },
+      resolveAlert: () => Promise.resolve(),
       log: createLogger(),
       hashSalt: "salt",
       book: () => Promise.resolve(),

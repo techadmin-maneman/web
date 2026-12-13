@@ -186,7 +186,7 @@ export const RECORD = {
     spend: 4_956_000,
     spend_has_gst: false,
     replacement_due: { on: "2028-03-01", month: "2028-03", piece_code: "MM-STD-4417-C" },
-    hair_system: "Essential 8×10",
+    hair_system: "Essential 10×8",
     /** One report, edges lifting, still open. */
     issues: { raised: 1, open: 1 },
   },

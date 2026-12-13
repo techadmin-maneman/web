@@ -62,11 +62,15 @@ export interface Codes {
 
 export const NO_CODES: Codes = { ref: null, soc: null, offer: null };
 
+/** The campaign tags a link of ours puts on its landing. */
+type LinkTags = Pick<Carried, "utm_source" | "utm_medium" | "utm_campaign">;
+
 /** What the codes are, as we hold them: the code kind for the channel rule, the link, and the invite as given. */
-interface Resolved {
+export interface Resolved {
   readonly inviteCode: string | null;
   readonly codeKind: TouchCode | null;
   readonly linkId: string | null;
+  readonly linkTags: LinkTags | null;
 }
 
 /** Each code looked up; one we do not hold, or one paused or retired, counts as none. */
@@ -83,21 +87,36 @@ export async function resolveCodes(db: D1Database, codes: Codes): Promise<Resolv
   let inviteKind: TouchCode | null = null;
   if (friend !== null) inviteKind = "friend";
   else if (partner !== null) inviteKind = "partner";
+  const link = society ?? offer;
   return {
     inviteCode: inviteKind === null ? null : ref,
     codeKind: inviteKind ?? (society === null ? null : "society"),
-    linkId: society ?? offer,
+    linkId: link?.id ?? null,
+    linkTags: link?.tags ?? null,
   };
 }
 
-async function linkWith(db: D1Database, kind: "society" | "offer", code: string | null): Promise<string | null> {
+async function linkWith(
+  db: D1Database,
+  kind: "society" | "offer",
+  code: string | null,
+): Promise<{ readonly id: string; readonly tags: LinkTags } | null> {
   if (code === null || !/^[A-Za-z0-9]{3,16}$/.test(code)) return null;
   const row = await db
-    .prepare("SELECT id FROM campaign_links WHERE kind = ?1 AND code = ?2 AND retired_at IS NULL")
+    .prepare(
+      `SELECT id, utm_source, utm_medium, utm_campaign FROM campaign_links
+       WHERE kind = ?1 AND code = ?2 AND retired_at IS NULL`,
+    )
     .bind(kind, code.toUpperCase())
-    .first<{ id: string }>();
-  return row?.id ?? null;
+    .first<{ id: string } & LinkTags>();
+  if (row === null) return null;
+  const { id, ...tags } = row;
+  return { id, tags };
 }
+
+/** What the touch carried, with its link's own tags where the browser kept the link's code and lost them. */
+const withLinkTags = (carried: Carried, tags: LinkTags | null): Carried =>
+  tags === null || carried.utm_source !== null ? carried : { ...carried, ...tags };
 
 export interface NewTouch {
   readonly at: Date;
@@ -176,7 +195,8 @@ export function touchStatement(
   db: D1Database,
   touch: NewTouch,
 ): { readonly statement: D1PreparedStatement; readonly recorded: RecordedTouch } {
-  const { carried, resolved } = touch;
+  const { resolved } = touch;
+  const carried = withLinkTags(touch.carried, resolved.linkTags);
   const fields = {
     utmSource: carried.utm_source,
     utmMedium: carried.utm_medium,

@@ -317,6 +317,40 @@ describe("a visitor's landings", () => {
   });
 });
 
+// ADR 0399: Instagram's and Facebook's browser writes the ad's own tags, with no click ID, onto every page of ours
+// opened after the landing, as production saw on 11 and 12 December 2026.
+describe("the pages opened after an ad's landing", () => {
+  const AD = "utm_content=static%20v1&utm_term=120262124";
+  const LANDING = `/areas/gurgaon?utm_source=meta&utm_medium=cpc&utm_campaign=launch-campaign&${AD}&fbclid=IwAR_one`;
+  const COPIED = `utm_source=meta&utm_medium=paid&utm_campaign=gurgaon-meta-launch&${AD}`;
+
+  it("are no new landing where the ad's browser copied its tags onto them, and the landing stays the last touch", async () => {
+    await land(LANDING);
+    await land(`/book?${COPIED}`);
+    vi.spyOn(document, "referrer", "get").mockReturnValue(`${location.origin}/areas/gurgaon`);
+    await land("/?utm_source=meta&utm_medium=paid&utm_campaign=another");
+
+    expect(reported.map((touch) => touch.utm_campaign)).toEqual(["launch-campaign"]);
+    expect(readAttribution()).toMatchObject({ utm_campaign: "launch-campaign", fbclid: "IwAR_one" });
+  });
+
+  it("are a new landing on another tap, which brings its own click ID, and on another ad", async () => {
+    await land(LANDING);
+    await land(LANDING.replace("IwAR_one", "IwAR_two"));
+    await land(`/book?${COPIED.replace("120262124", "120262999")}`);
+
+    expect(reported.map((touch) => touch.fbclid ?? touch.utm_term)).toEqual(["IwAR_one", "IwAR_two", "120262999"]);
+  });
+
+  it("leave the last touch alone where only Meta's click ID comes, as on a link opened from WhatsApp", async () => {
+    await land("/?utm_source=google&utm_medium=cpc&gclid=Cj0_test");
+    await land("/book?fbclid=IwAR_shared");
+
+    expect(reported).toHaveLength(1);
+    expect(readAttribution()).toMatchObject({ gclid: "Cj0_test" });
+  });
+});
+
 describe("Meta's cookies", () => {
   const PIXEL = { fbp: "fb.1.1733100000000.123456789", fbc: "fb.1.1733100000000.IwAR_test" };
   const forget = () => {

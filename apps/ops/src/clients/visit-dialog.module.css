@@ -43,6 +43,11 @@
   margin: var(--sp-12) 0 0;
 }
 
+/* What the panel asks, not read: where the line that says it is being read stood. */
+.unread {
+  padding: var(--sp-16) 0 0;
+}
+
 /* Cancelling a visit, or closing one by hand, in the same panel: why. */
 .reason {
   min-height: var(--sp-48);
