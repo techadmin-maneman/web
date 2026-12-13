@@ -1,8 +1,6 @@
-﻿// The fully migrated database, built once per test run on Node's SQLite and handed to every Worker test file as
-// statements (vitest.config.ts, TEST_SCHEMA). Applying 274 migrations one by one took each of 453 files 5 to 8
-// seconds, more than half the Worker suite's time; one batch of the result takes a fraction of that.
-// test/worker/platform/schema-snapshot.test.ts holds it to what applyD1Migrations itself leaves, so the two
-// cannot part: a migration D1 reads differently from Node's SQLite fails there first.
+// The fully migrated database, built once per test run on Node's SQLite and handed to every Worker test file as
+// statements (vitest.config.ts, TEST_SCHEMA): a file replays the result in one batch, where applying the migrations one
+// by one was most of its time. test/worker/platform/schema-snapshot.test.ts holds it to what applying them in D1 leaves.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,7 +24,12 @@ export function schemaSnapshot(dir = "migrations"): SnapshotStatement[] {
     .filter((name) => name.endsWith(".sql"))
     .sort()) {
     db.exec("BEGIN");
-    db.exec(readFileSync(join(dir, file), "utf8"));
+    try {
+      db.exec(readFileSync(join(dir, file), "utf8"));
+    } catch (error) {
+      // SQLite's words name no file, and vitest reads this before any test.
+      throw new Error(`migrations: ${file} does not apply`, { cause: error });
+    }
     db.exec("COMMIT");
   }
   // Creation order within each kind; tables first, then indexes and views, rows, and the triggers last, so no
@@ -46,12 +49,6 @@ export function schemaSnapshot(dir = "migrations"): SnapshotStatement[] {
         sql: `INSERT INTO "${table.name}" (${columns.map((column) => `"${column}"`).join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
         params: Object.values(row),
       });
-    }
-  }
-  const hasSequence = db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'sqlite_sequence'").get();
-  if (hasSequence) {
-    for (const row of db.prepare("SELECT name, seq FROM sqlite_sequence").all() as { name: string; seq: number }[]) {
-      out.push({ sql: "INSERT INTO sqlite_sequence (name, seq) VALUES (?, ?)", params: [row.name, row.seq] });
     }
   }
   for (const row of master) if (row.type === "trigger") out.push({ sql: row.sql, params: [] });

@@ -3,8 +3,8 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
 // The Worker tests start from test/node/database/worker-schema.ts's statements, built on Node's SQLite, not from
-// applyD1Migrations. This holds the two to the same database: every object's SQL, in order, and every row. A row's
-// time is when its migration ran, so times are compared as times, not as moments.
+// applyD1Migrations. This holds the two to the same database: every object's SQL, the order triggers fire in, and every
+// row. A row's time is when its migration ran, so times are compared as times, not as moments.
 
 const MOMENT = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?Z?$/;
 

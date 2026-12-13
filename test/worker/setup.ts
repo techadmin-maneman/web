@@ -5,9 +5,9 @@ import { beforeAll, beforeEach } from "vitest";
 // Every test starts from an empty, fully migrated, UNMARKED database and empty buckets. Tests
 // that need a healthy Worker call markDatabase() themselves.
 //
-// A file builds the migrated database once, from the statements vitest.config.ts made of every migration on Node's
-// SQLite (test/node/database/worker-schema.ts), in one batch, and remembers what that left. Each test then gets that back in one batch; a test that changed the schema itself
-// (dropped a table, added a trigger) makes the next one apply the migrations again.
+// A file builds the migrated database once, in one batch of the statements vitest.config.ts made of every migration
+// (test/node/database/worker-schema.ts), and remembers what that left. Each test then gets that back in one batch; a
+// test that changed the schema itself (dropped a table, added a trigger) makes the next one build it again.
 
 interface Trigger {
   name: string;

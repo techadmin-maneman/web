@@ -148,7 +148,7 @@ export default defineConfig({
            * doing work, not hanging. Vitest's five seconds is enough on an idle
            * machine and not on a busy one, which failed CI repeatedly while proving
            * nothing about the code. Their setup gets the same: on a busy machine a
-           * file's first hook, which applies the migrations, outruns vitest's ten
+           * file's first hook, which builds the migrated database, outruns vitest's ten
            * seconds.
            */
           testTimeout: 30_000,
