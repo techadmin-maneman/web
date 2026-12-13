@@ -178,4 +178,21 @@ describe("a page’s load", () => {
     });
     expect(hook.current()[0]).toEqual({ state: "loaded", value: "as the write left it" });
   });
+
+  it("draws nothing of a write answered once the page shows another record", async () => {
+    const reads = { a: deferred<Answered<string>>(), b: deferred<Answered<string>>() };
+    const loads = { a: () => reads.a.promise, b: () => reads.b.promise };
+    const hook = render((of: "a" | "b") => useLoad(loads[of]), "a" as const);
+    const writeOnA = hook.current()[2];
+    hook.rerender("b");
+    act(() => {
+      writeOnA("A, as the write left it");
+    });
+    expect(hook.current()[0]).not.toEqual({ state: "loaded", value: "A, as the write left it" });
+    await act(async () => {
+      reads.b.resolve({ ok: true, body: "B" });
+      await reads.b.promise;
+    });
+    expect(hook.current()[0]).toEqual({ state: "loaded", value: "B" });
+  });
 });

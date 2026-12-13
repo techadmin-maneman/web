@@ -117,7 +117,7 @@ const useChanges = () => useSyncExternalStore(hearChanges, () => changes);
  * on every render. A load that throws fails as one the API never answered. `key` names what a read made anew for each
  * opening asks, everything it depends on in it, so a page opened again finds its last answer
  * (docs/decisions/0350-the-consoles-speed.md). The third returned takes the page as a write answered with it: shown at
- * once, over any read sent before, until the page is read again.
+ * once, over any read sent before, until the page is read again; and only kept where it now shows another record.
  */
 export function useLoad<T>(
   load: () => Promise<Answered<T>>,
@@ -139,12 +139,17 @@ export function useLoad<T>(
     last === undefined ? undefined : { state: "done", value: last },
   );
   const loaded = useMemo(() => loadedOf(settled), [settled]);
+  /** The read on screen, which a write sent from the record shown before it must not draw over. */
+  const shown = useRef(read);
+  useEffect(() => {
+    shown.current = read;
+  }, [read]);
   const answered = useCallback(
     (value: T) => {
       keep(load, key, { ok: true, body: value });
-      settleOn({ ok: true, body: value });
+      if (shown.current === read) settleOn({ ok: true, body: value });
     },
-    [load, key, settleOn],
+    [load, key, read, settleOn],
   );
   return [loaded, retry, answered] as const;
 }
