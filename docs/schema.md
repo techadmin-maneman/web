@@ -201,6 +201,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [retarget_signals](#retarget_signals): Each try-on whose look reached the person's WhatsApp, recorded once for Meta and GA4 to retarget, never as a lead, and each platform's send (ADR 0362).
 - [role_levels](#role_levels): Each of the business's own roles' level in each area it reaches (ADR 0335).
 - [roles](#roles): The business's own roles, each named, and who made and last changed it; the built-in ones are the release's (ADR 0335).
+- [second_numbers](#second_numbers): 
 - [serviceable_pincodes](#serviceable_pincodes): Every NCR pincode, its area and city, and whether and since when we serve it (ADR 0048, ADR 0061).
 - [services](#services): What clients may book: each kind of visit's services, their names, the line clients read under each, lengths and order, when each is retired, and its item in FSM's catalogue and in Books; the price book prices each by its kind and tier (ADR 0085, ADR 0110).
 - [sessions](#sessions): The client app's and the technician app's sessions: whose, from which device, and when each ends or was revoked (ADR 0029, ADR 0052).
@@ -872,7 +873,7 @@ Indexes:
 
 What each person agreed to, under which notice's version, and where (ADR 0094). Rows are only ever added (ADR 0042, ADR 0049).
 
-Made by `0002_lead_path.sql`; changed by `0009_consents_v2.sql`, `0057_consent_sources_and_checkin_coordinates.sql`, `0090_board_version.sql`.
+Made by `0002_lead_path.sql`; changed by `0009_consents_v2.sql`, `0057_consent_sources_and_checkin_coordinates.sql`, `0090_board_version.sql`, `0275_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -890,7 +891,7 @@ Indexes:
 - `consents_by_person`: on (`person_id`)
 - `consents_by_person_purpose`: on (`person_id`, `purpose`, `created_at`)
 
-Triggers: `consents_no_delete`, `consents_no_update`.
+Triggers: `consents_move_by_merge`, `consents_no_delete`, `consents_no_update`.
 
 ## consultation_requests
 
@@ -1170,7 +1171,7 @@ Made by `0083_credit_expiry_cursor.sql`.
 
 Service-visit credits, entry by entry, each drawing on the grant it spends; a balance is summed, never kept (ADR 0033).
 
-Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0132_credit_closed_once.sql`.
+Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0132_credit_closed_once.sql`, `0275_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1194,7 +1195,7 @@ Indexes:
 - `credit_ledger_one_grant`: unique on (`person_id`, `source_kind`, `source_id`), where `kind = 'grant'`
 - `credit_ledger_one_use`: unique on (`source_id`, `kind`), where `kind IN ('redeem', 'restore')`
 
-Triggers: `credit_ledger_no_delete`, `credit_ledger_no_update`.
+Triggers: `credit_ledger_moves_by_merge`, `credit_ledger_no_delete`, `credit_ledger_no_update`.
 
 ## crm_contact_updates
 
@@ -1358,7 +1359,7 @@ Triggers: `deployment_identity_no_delete`, `deployment_identity_no_update`.
 
 Each time a discount code was entered on a booking, its hold or its visit: by whom, and what it took off before GST once the price was known. Never deleted: one taken off is marked removed (ADR 0108).
 
-Made by `0063_discount_codes.sql`; changed by `0250_fit_approvals.sql`.
+Made by `0063_discount_codes.sql`; changed by `0250_fit_approvals.sql`, `0275_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1384,7 +1385,7 @@ Indexes:
 - `discount_code_uses_one_per_hold`: unique on (`hold_id`), where `hold_id IS NOT NULL AND removed_at IS NULL`
 - `discount_code_uses_one_per_visit`: unique on (`appointment_id`), where `appointment_id IS NOT NULL AND removed_at IS NULL`
 
-Triggers: `discount_code_uses_kept`, `discount_code_uses_written_once`, `fit_approvals_code_entered`, `fit_approvals_code_removed`.
+Triggers: `discount_code_uses_kept`, `discount_code_uses_move_by_merge`, `discount_code_uses_written_once`, `fit_approvals_code_entered`, `fit_approvals_code_removed`.
 
 ## discount_codes
 
@@ -1715,7 +1716,7 @@ Indexes:
 
 Every version of a client's hair profile, the fit spec and the history: the technician's at a visit, once for each of the phone's events, ops' corrections, and the client's own answers before a visit (ADR 0385). Never changed, only blanked (ADR 0106).
 
-Made by `0064_hair_profiles.sql`; changed by `0202_consultation_rules_and_inches.sql`, `0270_a_profile_from_the_client.sql`.
+Made by `0064_hair_profiles.sql`; changed by `0202_consultation_rules_and_inches.sql`, `0270_a_profile_from_the_client.sql`, `0275_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2578,7 +2579,7 @@ Indexes:
 
 The mirror of Razorpay's payments, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0275_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2607,6 +2608,7 @@ Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_c
 | `amount_ex_gst` | INTEGER | yes |  |  | What a payment was before GST, and at what rate, as the hold priced it. Null for a payment no hold priced, which the Payments tab splits at GST_PERCENT. |
 | `gst_percent` | INTEGER | yes |  |  |  |
 | `books_kept_invoice_id` | TEXT | yes |  |  | The invoice Books raised for the charge a payment kept (src/domain/books/books-kept.ts), so a refund reaching into it can name the invoice to free the payment from, and staging's clean-up can find it. |
+| `books_customer_id` | TEXT | yes |  |  | The customer in Books a payment was recorded under, which its invoice goes to even once its client is another record. |
 
 Indexes:
 
@@ -2627,7 +2629,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0275_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2661,6 +2663,7 @@ Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sq
 | `name_unproved` | INTEGER | no | `0` |  | 1 while the name is WhatsApp's, or one typed in a form with the number not proved, or none: a name they give with their number proved takes its place. |
 | `not_client_at` | TEXT | yes |  |  | When Care marked them "Not a client", and who did; null for everyone else. |
 | `not_client_by` | TEXT | yes |  |  |  |
+| `merged_into` | TEXT | yes |  | → `people.id` | The client this record was merged into; null for everyone else. A merged record is erased_at from that moment. |
 
 Indexes:
 
@@ -2672,10 +2675,11 @@ Indexes:
 - `people_crm_erasure_due`: on (`erased_at`), where `erased_at IS NOT NULL AND crm_erased_at IS NULL`
 - `people_files_to_erase`: on (`erased_at`), where `erased_at IS NOT NULL AND files_erased_at IS NULL`
 - `people_fsm_erasure_due`: on (`erased_at`), where `erased_at IS NOT NULL AND fsm_contact_id IS NOT NULL AND fsm_erased_at IS NULL`
+- `people_merged`: on (`merged_into`), where `merged_into IS NOT NULL`
 - `people_never_clients`: on (`created_at`), where `erased_at IS NULL AND client_since IS NULL`
 - A `UNIQUE` constraint: unique on (`mobile_e164`)
 
-Triggers: `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `usage_keys_forget_when_erased`.
+Triggers: `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `people_made_with_no_second_number`, `people_merged_once`, `people_take_no_second_number`, `usage_keys_forget_when_erased`.
 
 ## person_attribution
 
@@ -3412,6 +3416,22 @@ Made by `0242_roles.sql`.
 Indexes:
 
 - A `UNIQUE` constraint: unique on (`name`)
+
+## second_numbers
+
+
+
+Made by `0275_two_records_one_client.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `mobile_e164` | TEXT | no |  | primary key |  |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `added_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `second_numbers_by_person`: on (`person_id`)
 
 ## serviceable_pincodes
 
@@ -4489,7 +4509,7 @@ Triggers: `technicians_board_added`, `technicians_board_changed`, `technicians_k
 
 Each time a person agreed to the terms and the privacy policy as they booked: the versions, where and when. Rows are only ever added.
 
-Made by `0191_terms_acceptances.sql`.
+Made by `0191_terms_acceptances.sql`; changed by `0275_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4505,7 +4525,7 @@ Indexes:
 
 - `terms_acceptances_person`: on (`person_id`, `created_at`)
 
-Triggers: `terms_acceptances_no_delete`, `terms_acceptances_no_update`.
+Triggers: `terms_acceptances_move_by_merge`, `terms_acceptances_no_delete`, `terms_acceptances_no_update`.
 
 ## touches
 
@@ -4648,7 +4668,7 @@ Indexes:
 
 Whether each client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own row, only ever added (docs/posthog/DESIGN.md).
 
-Made by `0255_usage_choices.sql`; changed by `0258_usage_forget.sql`, `0259_usage_cohorts.sql`.
+Made by `0255_usage_choices.sql`; changed by `0258_usage_forget.sql`, `0259_usage_cohorts.sql`, `0275_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4662,7 +4682,7 @@ Indexes:
 
 - `usage_choices_person`: on (`person_id`, `created_at`)
 
-Triggers: `usage_choices_no_delete`, `usage_choices_no_update`, `usage_cohort_members_forget_when_off`, `usage_keys_forget_when_off`, `usage_keys_measured_again`.
+Triggers: `usage_choices_move_by_merge`, `usage_choices_no_delete`, `usage_choices_no_update`, `usage_cohort_members_forget_when_off`, `usage_keys_forget_when_off`, `usage_keys_measured_again`.
 
 ## usage_cohort_members
 

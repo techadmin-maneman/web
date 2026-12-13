@@ -65,9 +65,11 @@ const IS_LISTED = `client.erased_at IS NULL AND NOT ${notAClientSql("client")}`;
 
 /** What the person whose ID `person` is has paid, less what was refunded, in paise, in SQL: Paid to date. */
 export const paidToDateSql = (person: string): string =>
-  `((SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.person_id = ${person} AND p.status != 'failed')
-      - (SELECT COALESCE(SUM(r.amount), 0) FROM refunds r JOIN payments p ON p.id = r.payment_id
-         WHERE p.person_id = ${person} AND r.status != 'failed'))`;
+  `((SELECT COALESCE(SUM(paid_in.amount), 0) FROM payments paid_in
+       WHERE paid_in.person_id = ${person} AND paid_in.status != 'failed')
+      - (SELECT COALESCE(SUM(paid_back.amount), 0) FROM refunds paid_back
+         JOIN payments paid_in ON paid_in.id = paid_back.payment_id
+         WHERE paid_in.person_id = ${person} AND paid_back.status != 'failed'))`;
 
 /** A page of the list, with each one's package and what they have paid, worked out for that page alone. */
 const LISTED = `

@@ -65,6 +65,8 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "lead.call": "Lead taken on a call",
   "client.heard_from": "How they heard of us recorded",
   "client.named": "Name recorded",
+  "client.rename": "Name changed",
+  "client.merge": "Records merged",
   "client.lost": "Lead lost",
   "client.lost_taken_back": "Lead no longer lost",
   "client.sharing_stop": "Sharing with Google and Meta stopped",

@@ -46,17 +46,17 @@ interface Row {
   readonly messages: number;
 }
 
-const RECORD = `SELECT p.id, p.name, p.mobile_e164, p.client_since,
-    iif(p.client_since IS NULL, (SELECT MIN(l.created_at) FROM leads l WHERE l.person_id = p.id), NULL) AS lead_since,
-    (SELECT json_group_array(s.mobile_e164) FROM second_numbers s WHERE s.person_id = p.id) AS second_numbers,
-    (SELECT COUNT(*) FROM appointments a WHERE a.person_id = p.id AND a.deleted_at IS NULL
+const RECORD = `SELECT record.id, record.name, record.mobile_e164, record.client_since,
+    iif(record.client_since IS NULL, (SELECT MIN(l.created_at) FROM leads l WHERE l.person_id = record.id), NULL) AS lead_since,
+    (SELECT json_group_array(s.mobile_e164) FROM second_numbers s WHERE s.person_id = record.id) AS second_numbers,
+    (SELECT COUNT(*) FROM appointments a WHERE a.person_id = record.id AND a.deleted_at IS NULL
        AND a.window_start IS NOT NULL AND a.window_end IS NOT NULL AND a.status <> 'cancelled') AS visits,
-    ${paidToDateSql("p.id")} AS paid,
+    ${paidToDateSql("record.id")} AS paid,
     (SELECT COUNT(*) FROM chat_messages m JOIN conversations c ON c.id = m.conversation_id
-       WHERE c.person_id = p.id AND m.direction <> 'note')
-      + (SELECT COALESCE(SUM(c.archived_messages), 0) FROM conversations c WHERE c.person_id = p.id)
-      + (SELECT COUNT(*) FROM outbound_messages o WHERE o.person_id = p.id AND o.state = 'sent') AS messages
-  FROM people p WHERE p.id IN (?1, ?2) AND p.erased_at IS NULL`;
+       WHERE c.person_id = record.id AND m.direction <> 'note')
+      + (SELECT COALESCE(SUM(c.archived_messages), 0) FROM conversations c WHERE c.person_id = record.id)
+      + (SELECT COUNT(*) FROM outbound_messages o WHERE o.person_id = record.id AND o.state = 'sent') AS messages
+  FROM people record WHERE record.id IN (?1, ?2) AND record.erased_at IS NULL`;
 
 const recordOf = (row: Row): RecordToMerge => ({
   id: row.id,

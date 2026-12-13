@@ -4,8 +4,8 @@
 
 import { failureReason, type Logger } from "../../log.ts";
 import { refreshAttribution } from "../attribution/attribution.ts";
-import { visitUpkeep } from "../visits/visit-upkeep.ts";
-import { moveStatements, type Pair } from "./merge-records.ts";
+import { attributionStatements } from "./merge-attribution.ts";
+import { moveStatements, upkeepStatements, type Pair } from "./merge-records.ts";
 
 /** A request lives minutes; a day also covers a message the queue goes on trying. */
 const LATE_MS = 24 * 60 * 60_000;
@@ -34,8 +34,9 @@ export async function moveLateRows(db: D1Database, now: Date, log: Logger): Prom
 }
 
 async function moveLateRowsOf(db: D1Database, pair: Pair, now: Date): Promise<number> {
+  const at = now.toISOString();
   const moves = moveStatements(db, pair);
-  const done = await db.batch([...moves, ...visitUpkeep(db, { people: [pair.kept] }, now.toISOString())]);
+  const done = await db.batch([...moves, ...attributionStatements(db, pair, at), ...upkeepStatements(db, pair, at)]);
   await refreshAttribution(db, pair.kept, now);
   return done.slice(0, moves.length).reduce((sum, result) => sum + result.meta.changes, 0);
 }

@@ -1194,6 +1194,7 @@ export interface Rows {
     readonly amount_ex_gst: number | null;
     readonly gst_percent: number | null;
     readonly books_kept_invoice_id: string | null;
+    readonly books_customer_id: string | null;
   };
   readonly people: {
     readonly id: string;
@@ -1226,6 +1227,7 @@ export interface Rows {
     readonly name_unproved: number;
     readonly not_client_at: string | null;
     readonly not_client_by: string | null;
+    readonly merged_into: string | null;
   };
   readonly person_attribution: {
     readonly person_id: string;
@@ -1592,6 +1594,11 @@ export interface Rows {
     readonly created_at: string;
     readonly changed_by: string | null;
     readonly changed_at: string | null;
+  };
+  readonly second_numbers: {
+    readonly mobile_e164: string;
+    readonly person_id: string;
+    readonly added_at: string;
   };
   readonly serviceable_pincodes: {
     readonly pincode: string;

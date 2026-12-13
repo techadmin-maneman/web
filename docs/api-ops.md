@@ -450,7 +450,7 @@ Request body:
 
 ### GET /api/clients/{id}
 
-The client's record: who they are, their address, their visits, their money, their history and their invite; of an erased client, when they were erased, their visits and their money
+The client's record: who they are, their address, their visits, their money, their history and their invite; of an erased client, when they were erased, their visits and their money. One merged into another is that one's
 
 **200**: The record
 
@@ -32664,6 +32664,416 @@ Sell a retired package again, or take back a retirement still to come
 }
 ```
 
+### POST /api/clients/{id}/name
+
+Correct a client's name, in the CRM and in Books too
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ClientName"
+}
+```
+
+**200**: Their name now
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request: not a name
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client within the caller's cities, or they were erased
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/clients/{id}/merge/{other}
+
+Two records of one client before they are merged: what each holds, and the client whichever is kept
+
+**200**: This record, then the other
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "records": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/RecordToMerge"
+      }
+    }
+  },
+  "required": [
+    "records"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: either is nobody within the caller's cities, erased or merged, or both are one
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/clients/{id}/merge
+
+Merge another record of a client's into this one, for good. Invoices already issued are unchanged
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ClientMerge"
+}
+```
+
+**200**: Merged, now or by an earlier try of the same: the client's record
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: either is nobody within the caller's cities, erased or merged into another
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/package
 
 Put a client on a package. Their next service visit and replacement follow it
@@ -44488,6 +44898,31 @@ Request body:
           "under_way": {
             "type": "boolean",
             "description": "Whether a visit of theirs has begun and is not yet closed."
+          },
+          "second_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The number typed, where it is a second one of theirs; null otherwise."
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "same_address": {
+            "type": "boolean",
+            "description": "Whether they live where the client `beside` does; false without one."
           }
         },
         "required": [
@@ -44497,7 +44932,10 @@ Request body:
           "stage",
           "not_a_client",
           "next_visit",
-          "under_way"
+          "under_way",
+          "second_number",
+          "city",
+          "same_address"
         ],
         "additionalProperties": false
       }
@@ -44525,6 +44963,11 @@ Request body:
       "type": "string",
       "maxLength": 60,
       "description": "Any part of a name, or of a number typed any of the usual ways."
+    },
+    "beside": {
+      "type": "string",
+      "format": "uuid",
+      "description": "A client whose other record is looked for: left out, and compared with."
     }
   },
   "required": [
@@ -44551,6 +44994,13 @@ Request body:
       "type": "string",
       "description": "E.164, as ops need it to call or message."
     },
+    "second_numbers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The other numbers they write and call from, of records merged into this one."
+    },
     "stage": {
       "type": "string",
       "enum": [
@@ -44565,6 +45015,18 @@ Request body:
       "type": "string",
       "format": "date-time",
       "description": "When the person's record was first written."
+    },
+    "client_since": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When they first booked; null for someone who has not."
     },
     "lead": {
       "anyOf": [
@@ -44838,8 +45300,10 @@ Request body:
     "id",
     "name",
     "mobile",
+    "second_numbers",
     "stage",
     "known_since",
+    "client_since",
     "lead",
     "not_a_client",
     "address",
@@ -59008,6 +59472,8 @@ Request body:
         "lead.call",
         "client.heard_from",
         "client.named",
+        "client.rename",
+        "client.merge",
         "client.sharing_stop",
         "client.lost",
         "client.lost_taken_back",
@@ -68396,6 +68862,161 @@ Request body:
   },
   "required": [
     "from"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ClientName
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "Letters, spaces, dots, apostrophes and hyphens, starting with a letter."
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false
+}
+```
+
+### RecordToMerge
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "name": {
+      "type": "string",
+      "description": "Empty for someone who gave none."
+    },
+    "mobile": {
+      "type": "string",
+      "description": "The number they sign in with, E.164."
+    },
+    "second_numbers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Their other numbers, E.164."
+    },
+    "visits": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Those to come and those done."
+    },
+    "paid": {
+      "type": "integer",
+      "description": "In paise, less what was refunded."
+    },
+    "client_since": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When they first booked."
+    },
+    "lead_since": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null for a client."
+    },
+    "messages": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "after": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Empty for someone who gave none."
+        },
+        "mobile": {
+          "type": "string",
+          "description": "The number they sign in with, E.164."
+        },
+        "second_numbers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Their other numbers, E.164."
+        },
+        "visits": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Those to come and those done."
+        },
+        "paid": {
+          "type": "integer",
+          "description": "In paise, less what was refunded."
+        }
+      },
+      "required": [
+        "name",
+        "mobile",
+        "second_numbers",
+        "visits",
+        "paid"
+      ],
+      "additionalProperties": false,
+      "description": "The client once merged, where this record is the one kept."
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "mobile",
+    "second_numbers",
+    "visits",
+    "paid",
+    "client_since",
+    "lead_since",
+    "messages",
+    "after"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ClientMerge
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "other": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "other"
   ],
   "additionalProperties": false
 }

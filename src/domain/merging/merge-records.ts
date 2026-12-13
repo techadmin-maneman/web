@@ -235,8 +235,12 @@ export function mergeStatements(db: D1Database, pair: Pair, now: Date): D1Prepar
     chatStatement(db, pair),
     ...measuredStatements(db, pair, at),
     ...peopleStatements(db, pair, at),
-    // Their visits, pieces and milestones read together now.
-    ...visitUpkeep(db, { people: [kept] }, at),
-    db.prepare("DELETE FROM last_visits WHERE person_id = ?1").bind(merged),
+    ...upkeepStatements(db, pair, at),
   ];
 }
+
+/** Their visits, pieces and milestones read together, once the rows have moved. */
+export const upkeepStatements = (db: D1Database, { kept, merged }: Pair, at: string): D1PreparedStatement[] => [
+  ...visitUpkeep(db, { people: [kept] }, at),
+  db.prepare("DELETE FROM last_visits WHERE person_id = ?1").bind(merged),
+];

@@ -167,7 +167,7 @@ export async function syncLead(
     const at = now.toISOString();
     const [person] = await db.batch([
       db
-        .prepare("UPDATE people SET zoho_lead_id = ?1 WHERE id = ?2 RETURNING erased_at")
+        .prepare("UPDATE people SET zoho_lead_id = ?1 WHERE id = ?2 RETURNING erased_at, merged_into")
         .bind(result.crmLeadId, row.person_id),
       db
         .prepare("UPDATE leads SET sync_state = 'synced', synced_at = ?1, last_sync_error = NULL WHERE id = ?2")
@@ -187,10 +187,11 @@ export async function syncLead(
       duration_ms: Date.now() - started,
       ...timings,
     });
-    const erasedAt = (person?.results[0] as { erased_at: string | null } | undefined)?.erased_at ?? null;
-    if (erasedAt !== null) {
-      const passedOn = await passLeadOn(db, { merged: row.person_id, lead: result.crmLeadId, now });
-      if (!passedOn) await eraseAgain({ db, deps, log, personId: row.person_id, crmLeadId: result.crmLeadId });
+    const written = person?.results[0] as Gone | undefined;
+    if (written !== undefined && written.erased_at !== null) {
+      const { person_id: personId } = row;
+      const passedOn = await passLeadOn(db, { merged: personId, lead: result.crmLeadId, now });
+      if (!passedOn) await eraseAgain({ db, deps, log, personId, crmLeadId: result.crmLeadId, why: whyGone(written) });
       return { retrySoon: false };
     }
     await deps.notifyLead(leadNotice(row));
@@ -309,6 +310,14 @@ function toCrmLead(row: LeadRow, asked: AskedPlan | null): CrmLead {
   };
 }
 
+/** Whether someone's record is gone, as a lead of theirs is written, and where to. */
+interface Gone {
+  readonly erased_at: string | null;
+  readonly merged_into: string | null;
+}
+
+const whyGone = ({ merged_into: into }: Pick<Gone, "merged_into">) => (into === null ? "erased" : "merged");
+
 /**
  * Blanks an erased person's CRM record. Tried again like a lead: once soon,
  * then by the sweeper until MAX_SYNC_ATTEMPTS, then an alert asks ops to send
@@ -343,11 +352,7 @@ export async function eraseInCrm(
   const attempts = attempt?.crm_erasure_attempts ?? 1;
 
   try {
-    const { found } = await deps.crm.erasePerson(
-      personId,
-      person.zoho_lead_id,
-      person.merged_into === null ? "erased" : "merged",
-    );
+    const { found } = await deps.crm.erasePerson(personId, person.zoho_lead_id, whyGone(person));
     const now = deps.now();
     await db.batch([
       db
@@ -393,15 +398,17 @@ async function eraseAgain({
   log,
   personId,
   crmLeadId,
+  why,
 }: {
   db: D1Database;
   deps: Dependencies;
   log: Logger;
   personId: string;
   crmLeadId: string;
+  why: "erased" | "merged";
 }): Promise<void> {
   try {
-    await deps.crm.erasePerson(personId, crmLeadId);
+    await deps.crm.erasePerson(personId, crmLeadId, why);
     log.info("crm_erased_after_sync", { person_id: personId });
   } catch (error) {
     await db

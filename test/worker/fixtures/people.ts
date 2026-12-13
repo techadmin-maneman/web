@@ -65,3 +65,11 @@ export const aConsent = (personId: string, row: RowOf<"consents"> = {}) =>
     },
     row,
   );
+
+/** A lead of theirs, from a first message on WhatsApp, unless the test says otherwise. */
+export const aLead = (personId: string, row: RowOf<"leads"> = {}) =>
+  writeRow(
+    "leads",
+    { id: crypto.randomUUID(), person_id: personId, source: "whatsapp", request_id: "test", created_at: AT },
+    row,
+  );

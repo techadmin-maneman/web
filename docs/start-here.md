@@ -180,7 +180,7 @@ this map, or when the map names something that no longer exists.
 
 ### Clients
 
-- **Database work** (`src/domain/clients/`): `people`, `contact-updates` (what a CRM lead is still owed), `client-list`, `client-names` (whether a client has a name yet), `lead-since` (since when someone is a lead, and where from), `not-a-client` (who wrote to us and is no client to be), `client-stage` (how far along a client is: lead, consulted, fitted or active), `active-clients` (each city's, package's and pincode's active clients, for Settings' tables), `client-documents` (their invoices and receipts, kept once viewed), `profile`, `fitted`, `hair-profiles`, `client-package` (the package a client is on), `worn-hair-system` (the hair system a client wears, and when its replacement opens), `client-notes`, `staff-notes` (staff's notes on a client), `client-alerts` (what every technician reads before they start), `app-alerts` (the client's own alerts in their app, and the pushes telling it), `handoff-notes` (the note left for the next technician),
+- **Database work** (`src/domain/clients/`): `people`, `contact-updates` (what a CRM lead is still owed), `client-list`, `client-names` (whether a client has a name yet, and one corrected), `find-clients` (part of a name or a number, as staff type it), `lead-since` (since when someone is a lead, and where from), `not-a-client` (who wrote to us and is no client to be), `client-stage` (how far along a client is: lead, consulted, fitted or active), `active-clients` (each city's, package's and pincode's active clients, for Settings' tables), `client-documents` (their invoices and receipts, kept once viewed), `profile`, `fitted`, `hair-profiles`, `client-package` (the package a client is on), `worn-hair-system` (the hair system a client wears, and when its replacement opens), `client-notes`, `staff-notes` (staff's notes on a client), `client-alerts` (what every technician reads before they start), `app-alerts` (the client's own alerts in their app, and the pushes telling it), `handoff-notes` (the note left for the next technician),
   `address-change`, `number-change`, `number-codes`, `home-prompt`, `places`, `area-names`, `service-area`, `pincode-delete` (a pincode added by mistake, deleted while nothing names it),
   `pincode-directory` (India Post's pincodes, which ops open a city from), `pincode-launches` (launches scheduled for
   a later day), `launch-runs` (those due, served by the cron on the day), `city-off` (a city switched off in Cities,
@@ -197,6 +197,16 @@ this map, or when the map names something that no longer exists.
   `apps/ops/src/number-changes/`, `apps/ops/src/areas/`
 - **Tests:** `test/worker/app/client-*`, `test/worker/app/hair-questions.test.ts`, `test/worker/site/booked-questions.test.ts`, `test/worker/ops/ops-clients.test.ts`, `e2e/ops/clients.e2e.ts`,
   `e2e/ops/number-changes.e2e.ts`, `e2e/app/profile.e2e.ts`, `e2e/app/hair-questions.e2e.ts`, `e2e/book-questions.e2e.ts`
+
+### Two records of one client
+
+- **Database work** (`src/domain/merging/`): `merge` (what each record holds, and the merge), `merge-records` (every table
+  that names a client, and what becomes of its rows), `merge-invites`, `merge-attribution`, `merge-outside` (the CRM and
+  Books), `late-rows` (what reaches a merged record after)
+- **Numbers** (`src/lib/`): `second-numbers` (whose a number is, and which record stands for one merged)
+- **Routes** (`src/routes/`): `ops/client-edit`
+- **Jobs** (`src/scheduled/`): `record-jobs`
+- **Tests:** `test/worker/merging/`, `test/worker/ops/client-edit.test.ts`, `test/node/database/merging.test.ts`
 
 ### Leads and the CRM
 
