@@ -22,16 +22,20 @@ and for a payment's reference in a column of its own. Today/New pictures of each
    - What nothing has used is deleted; what something has used is switched off or retired, as from its own record
      (0283). Each action says which rows it would reach, by name, and asks once before any goes.
    - No endpoint takes several. The rows go one after another, each the API's own change, with its own check, its own
-     entry in Activity and its own refusal. One refused stays ticked, with why; where the API is out of reach the run
-     stops there.
-   - At a desk. A phone deletes from the record, save Pincodes, whose boxes a phone had.
+     entry in Activity and its own refusal. One refused stays ticked, with why. Where the API is out of reach the run
+     stops there, and what was done and what was not is said above the page, which may not be able to read itself again.
+   - A change made elsewhere on the page while a run is under way is kept: the run takes away only its own rows.
+   - At a desk. A phone deletes from the record, save Pincodes, whose boxes a phone had. There a choice outlasts a
+     search, so pincodes can be found and ticked a few at a time; Delete reaches only the ticked ones on screen.
 2. **A total row** (`TableTotal`), over every row that matches the search and the choices, not the page's alone.
-   - On Payments, a client's payments and payment links, discount codes, spend, funnel, technician pay, partner
-     commission, partners and referrals, cities, usage, purchase orders, claims, expiring stock, tools and campaign
-     links.
+   - On Payments, a client's payments, discount codes, spend, funnel, technician pay, partner commission, partners and
+     referrals, cities, usage, purchase orders, claims, expiring stock, tools and campaign links. A client's payment
+     links have none, as drawn: those paid are already in the payments over them.
+   - It stands where its column's values do: beneath its neighbour once the column has (`Column.under`), and under a
+     phone's list of rows (`ListTotal`).
    - Only where a column adds up. A percentage, an average or a rate has none, nor has a count of people who may be in
      two rows (a code's clients, a link's people).
-   - A list cut short has none: it would add up only what was sent.
+   - A list cut short has none, as orders and claims past their latest 500: it would add up only what was sent.
    - Suppliers are paid in their own currencies, so orders and claims give a sum for each; those cancelled, rejected or
      withdrawn are left out, and the row's name says so.
 3. **A period**, From and To, each end open until chosen, on spend, every use of a code, campaign links, purchase
@@ -54,4 +58,5 @@ and for a payment's reference in a column of its own. Today/New pictures of each
 - A list that gains a date names it as its column's `day`. One whose rows are sent in part asks the API instead
   (`apps/ops/src/lib/days-asked.ts`), never narrows what it happens to hold.
 - Tests: `e2e/ops/several-together.e2e.ts`, `e2e/ops/periods.e2e.ts` and `e2e/ops/table-fits.ts`, which each changed
-  table's own tests call; `test/dom/ui-chosen-actions.test.ts` and `test/dom/ui-table-total.test.ts`.
+  table's own tests call; `test/dom/ui-chosen-actions.test.ts`, `test/dom/ui-table-total.test.ts` and
+  `test/dom/ops-launches.test.ts` (pincodes).

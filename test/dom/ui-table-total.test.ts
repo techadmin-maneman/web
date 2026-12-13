@@ -6,7 +6,7 @@ import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Table } from "../../packages/ui/Table.tsx";
-import { Narrowing, SortHeads, TableEnd, TableTotal } from "../../packages/ui/TableTools.tsx";
+import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "../../packages/ui/TableTools.tsx";
 import { ANY_DAY, useTableView, type Column } from "../../packages/ui/useTableView.ts";
 import { renderHook } from "./render-hook.ts";
 
@@ -125,6 +125,53 @@ describe("a table's total row", () => {
       clear?.click();
     });
     expect(foot()[2]).toBe("4123Refunded: 0");
+  });
+});
+
+describe("a total where its column's values stand", () => {
+  const total = () => "7";
+  const folding: readonly Column<Entry>[] = [
+    { label: "Partner" },
+    { label: "Fits", figure: true, total },
+    { label: "Paid", figure: true, total, givesWay: "second", under: "Partner" },
+    { label: "Owed", figure: true, total, givesWay: "first" },
+  ];
+  function Folding() {
+    const view = useTableView(ROWS, folding, {});
+    return createElement(Table, null, createElement(TableTotal<Entry>, { view }));
+  }
+
+  it("goes beneath the column named, or else the one before its own", () => {
+    act(() => {
+      root.render(createElement(Folding));
+    });
+    expect(foot()).toEqual(["TotalPaid: 7", "7", "7Owed: 7", "7"]);
+  });
+});
+
+describe("the total beneath a phone's list", () => {
+  function Listed({ rows, columns }: { rows: readonly Entry[]; columns: readonly Column<Entry>[] }) {
+    return createElement(ListTotal<Entry>, { view: useTableView(rows, columns, { page: 2 }) });
+  }
+  const listed = (rows: readonly Entry[], columns = COLUMNS) => {
+    act(() => {
+      root.render(createElement(Listed, { key: String(rows.length + columns.length), rows, columns }));
+    });
+  };
+
+  it("gives each column that adds up, by its name, over every row that matches", () => {
+    listed(ROWS);
+    const named = [...page.querySelectorAll<HTMLElement>("tfoot td")].map((cell) => cell.dataset.label);
+    expect(named).toEqual(["Amount", "Refunded"]);
+    expect(page.querySelector("tfoot td")?.textContent).toContain("4123");
+    expect(page.querySelector("tbody")).toBeNull();
+  });
+
+  it("is not drawn where nothing matches, or no column adds up", () => {
+    listed([]);
+    expect(page.textContent).toBe("");
+    listed(ROWS, COLUMNS.slice(0, 2));
+    expect(page.textContent).toBe("");
   });
 });
 

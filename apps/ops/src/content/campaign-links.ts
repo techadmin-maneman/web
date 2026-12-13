@@ -151,6 +151,7 @@ export const campaignLinks = {
   /** Several chosen in the list, retired together. */
   retiringSeveral: {
     open: "Retire",
+    sending: "Retiring…",
     ask: (names: readonly string[]) => keptWhole(`Retire ${named(names)}?`),
     done: (count: number) => keptWhole(`${String(count)} retired.`),
     notDone: (count: number) => keptWhole(`${String(count)} not retired.`),

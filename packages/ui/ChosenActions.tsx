@@ -33,6 +33,8 @@ export interface ChosenAction<Row> {
   readonly tone: "destructive" | "danger";
   /** The button, "Delete", which says how many it reaches beside it. */
   readonly open: string;
+  /** The button while the rows are sent: "Deleting…". */
+  readonly sending: string;
   /** What its panel asks of the rows it reaches: "Delete TEST1 and TYPO10?" */
   readonly ask: (rows: readonly Row[]) => string;
   /** After: how many it did, and how many it did not. */
@@ -51,6 +53,7 @@ export const deletingChosen = <Row,>(nameOf: (row: Row) => string) => ({
   icon: ACTION_ICONS.trash,
   tone: "destructive" as const,
   open: deleting.open,
+  sending: deleting.sending,
   ask: (rows: readonly Row[]) => deleting.several(rows.map(nameOf)),
   done: deleting.done,
   notDone: deleting.notDone,
@@ -63,6 +66,8 @@ export interface Choosing<Row> {
   readonly keyOf: (row: Row) => string;
   /** Whether an action reaches the row: one that none does has no box. */
   readonly may: (row: Row) => boolean;
+  /** How many of the rows shown an action reaches. */
+  readonly reached: number;
   /** The columns the boxes take before the table's own, for its total row: none where nothing can be done. */
   readonly columns: 0 | 1;
 }
@@ -74,13 +79,15 @@ export function useChoosing<Row>(
   actions: readonly ChosenAction<Row>[],
 ): Choosing<Row> {
   const may = (row: Row) => actions.some((action) => action.reaches(row));
-  const selection = useRowSelection(rows.filter(may).map(keyOf));
+  const reached = rows.filter(may).map(keyOf);
+  const selection = useRowSelection(reached);
   return {
     selection,
     actions,
     chosen: rows.filter((row) => selection.selected.has(keyOf(row))),
     keyOf,
     may,
+    reached: reached.length,
     columns: actions.length === 0 ? 0 : 1,
   };
 }
@@ -94,6 +101,7 @@ export function ChooseHead<Row>({ choosing }: { readonly choosing: Choosing<Row>
       <ChooseAll
         label={tables.chooseAll}
         checked={selection.all}
+        disabled={choosing.reached === 0}
         some={selection.selected.size > 0 && !selection.all}
         onChange={selection.toggleAll}
       />
@@ -171,15 +179,18 @@ interface Said {
 
 /**
  * One run at a time. The rows done are let go (`drop`); those refused, and those the action does not reach, stay
- * chosen. Where a row had changed or gone meanwhile, the page is read again, and the frame says the run's words above
- * it.
+ * chosen. Where a row had changed or gone meanwhile, or the API went out of reach with some done, the page is read
+ * again, and the frame says the run's words above it: the list, read again after the first, may not come either.
+ * `busy` is the button of the action running.
  */
 export function useChosenRun<Row>(keyOf: (row: Row) => string, drop: (keys: readonly string[]) => void) {
   const [busy, once] = useOneAtATime();
+  const [running, setRunning] = useState<string | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
   const refresh = useRefreshPage();
   const run = (action: ChosenAction<Row>, rows: readonly Row[]) =>
     once(async () => {
+      setRunning(action.open);
       const { done, refused } = await sentOneByOne(rows, action.send);
       const why = refused.map(action.refusal);
       const reason = why.find(isChanged) ?? why[0];
@@ -193,11 +204,15 @@ export function useChosenRun<Row>(keyOf: (row: Row) => string, drop: (keys: read
         refresh(`${words} ${LATEST}`);
         return;
       }
+      if (done.length > 0 && refused.some((code) => OUT_OF_REACH.has(code))) {
+        refresh(words);
+        return;
+      }
       await action.onDone?.(done);
       drop(done.map(keyOf));
       setSaid((last) => ({ words, refused: left > 0, nth: (last?.nth ?? 0) + 1 }));
     });
-  return { busy, said: busy ? null : said, run };
+  return { busy: busy ? running : null, said: busy ? null : said, run };
 }
 
 /** An action on the rows it reaches: its button, and the question its panel asks before any goes. */
@@ -205,14 +220,15 @@ export function ChosenButton<Row>(props: {
   readonly action: ChosenAction<Row>;
   /** Those it reaches. */
   readonly rows: readonly Row[];
-  readonly busy: boolean;
+  /** The button of the action running, this one or another; null while none is. */
+  readonly busy: string | null;
   readonly onSend: () => void;
 }) {
   const { action, rows } = props;
   if (rows.length === 0) return null;
-  const words = tables.onChosen(action.open, rows.length);
+  const words = props.busy === action.open ? action.sending : tables.onChosen(action.open, rows.length);
   return (
-    <Popover look="field" align="start" icon={action.icon} label={words} button={words} busy={props.busy}>
+    <Popover look="field" align="start" icon={action.icon} label={words} button={words} busy={props.busy !== null}>
       {(close) => (
         <div className={styles.ask}>
           <p className={styles.question}>{action.ask(rows)}</p>

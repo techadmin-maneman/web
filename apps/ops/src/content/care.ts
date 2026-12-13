@@ -202,6 +202,7 @@ export const care = {
     /** Several chosen in the list, retired together. */
     retiringSeveral: {
       open: "Retire",
+      sending: "Retiring…",
       ask: (titles: readonly string[]) =>
         keptWhole(`Retire ${named(titles)}? Care can’t pick ${titles.length === 1 ? "it" : "them"} again.`),
       done: (count: number) => keptWhole(`${String(count)} retired.`),

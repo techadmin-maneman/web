@@ -36,6 +36,7 @@ export const spend = {
   removeLabel: (day: string, city: string, amount: string) => `Remove: ${entryNamed(day, city, amount)}`,
   /** Several chosen in the list, taken off together: "Remove 3 entries, Rs. 48,210 in all?" */
   removingSeveral: {
+    sending: "Removing…",
     ask: (count: number, amount: string) =>
       keptWhole(count === 1 ? `Remove 1 entry, ${amount}?` : `Remove ${String(count)} entries, ${amount} in all?`),
     done: (count: number) => keptWhole(`${String(count)} removed.`),

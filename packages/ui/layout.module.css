@@ -60,6 +60,13 @@
     }
   }
 
+  /* The narrower part of `wide` takes a full desk: short of one its figures would stand one to a row, beside a hole. */
+  @media (max-width: 1419px) {
+    .splitWide:has(> :nth-child(2)) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   .gap8 {
     gap: var(--sp-8);
   }

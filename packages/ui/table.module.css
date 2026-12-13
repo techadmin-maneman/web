@@ -202,7 +202,7 @@
       display: block;
     }
 
-    .table :is(th, td):has(+ .givesEarly:last-child) {
+    .table :is(th, td):is(:has(+ .givesEarly:last-child), :has(+ .givesEarly + .givesEarly:last-child)) {
       padding-right: var(--sp-20);
     }
   }
@@ -235,7 +235,12 @@
       display: block;
     }
 
-    .table :is(th, td):is(:has(+ .givesSecond:last-child), :has(+ .givesSecond + .givesFirst:last-child)) {
+    .table
+      :is(th, td):is(
+        :has(+ .givesSecond:last-child),
+        :has(+ .givesSecond + .givesFirst:last-child),
+        :has(+ .givesSecond + .givesEarly:last-child)
+      ) {
       padding-right: var(--sp-20);
     }
   }

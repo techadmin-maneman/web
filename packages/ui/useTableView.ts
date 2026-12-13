@@ -56,6 +56,8 @@ export interface Column<Row> {
   readonly beneath?: boolean;
   /** When it gives way as the table narrows: its head goes, and the bar's list sorts by it. */
   readonly givesWay?: GivesWay | undefined;
+  /** The head of the column its value then stands beneath, as its total does; the one before it, unless said. */
+  readonly under?: string;
   /** The head's own class, where the table styles its columns. */
   readonly className?: string;
 }

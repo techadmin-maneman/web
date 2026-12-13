@@ -225,6 +225,43 @@ describe("rows chosen together", () => {
     expect(ticked()).toEqual(["Choose TEST1", "Choose TYPO10"]);
   });
 
+  it("reads the page again where it went out of reach part way, with what was done said above it", async () => {
+    answers = { TYPO10: "offline" };
+    press(box("Choose TEST1"));
+    press(box("Choose TYPO10"));
+    await send("Delete 2", "Delete");
+    expect(sent).toEqual(["Delete TEST1", "Delete TYPO10"]);
+    expect(notes).toEqual(["1 deleted. 1 not deleted. You are offline."]);
+  });
+
+  it("says Deleting on the button pressed alone, while the rows are sent", async () => {
+    let answer: (code: string) => void = () => undefined;
+    waits = new Promise((resolve) => {
+      answer = resolve;
+    });
+    press(box("Choose every row shown"));
+    press(button("Delete 2"));
+    press(button("Delete"));
+    expect(button("Deleting…")).toBeDefined();
+    expect(button("Delete 2")).toBeUndefined();
+    expect(button("Switch off 1")).toBeDefined();
+    answer("in_use");
+    await answered();
+    await answered();
+    expect(button("Deleting…")).toBeUndefined();
+    expect(button("Delete 2")).toBeDefined();
+  });
+
+  it("offers no box over the rows once none is left to choose", async () => {
+    press(box("Choose every row shown"));
+    await send("Delete 2", "Delete");
+    expect(box("Choose every row shown")?.disabled).toBe(false);
+    await send("Switch off 1", "Switch off");
+    expect(boxes()).toHaveLength(0);
+    expect(box("Choose every row shown")?.disabled).toBe(true);
+    expect(box("Choose every row shown")?.checked).toBe(false);
+  });
+
   it("reads the page again where a row had changed, with what was done", async () => {
     answers = { TYPO10: "gone" };
     press(box("Choose TEST1"));

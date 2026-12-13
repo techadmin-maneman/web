@@ -12,7 +12,7 @@ import { Field, Select } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import { SearchInput } from "./SearchInput.tsx";
 import { Toolbar } from "./Toolbar.tsx";
-import { CellDetail, columnWidth, FIGURE, givesWay, SortButton, SUM } from "./Table.tsx";
+import { CellDetail, columnWidth, FIGURE, givesWay, SortButton, SUM, Table } from "./Table.tsx";
 import { classes } from "./classes.ts";
 import type { ReactNode } from "react";
 import { tables as copy } from "./words.ts";
@@ -224,27 +224,32 @@ export function Narrowing<Row>({
           ),
       )}
       {dated && <PeriodRange period={view.period} onPeriod={view.setPeriod} />}
-      <SortChoice view={view} inBar className={classes(styles.phoneOnly, once !== undefined && SORTS_ONCE[once])} />
       {children}
+      <SortChoice view={view} inBar className={classes(styles.phoneOnly, once !== undefined && SORTS_ONCE[once])} />
     </Toolbar>
   );
   return once === undefined ? bar : <div className={styles.sortRoom}>{bar}</div>;
 }
 
-/** The totals of the columns that give way right after the column at `at`, beneath its own, as their values are. */
+/** The columns whose totals move beneath the column at `at` as the table narrows, as their values do. */
+const movingBeneath = <Row,>(drawn: readonly Column<Row>[], at: number): readonly Column<Row>[] =>
+  drawn.filter(
+    ({ total, givesWay: when, under }, nth) =>
+      total !== undefined && when !== undefined && (under === undefined ? nth === at + 1 : under === drawn[at]?.label),
+  );
+
+/** Those totals, each by its column's name, beneath the column's own. */
 function TotalsBeneath<Row>({ view, drawn, at }: { view: TableView<Row>; drawn: readonly Column<Row>[]; at: number }) {
-  const next = drawn[at + 1];
-  if (next?.total === undefined || next.givesWay === undefined) return null;
-  return (
-    <CellDetail once={next.givesWay} name={next.label}>
-      {keptWhole(next.total(view.matched))}
-    </CellDetail>
+  return movingBeneath(drawn, at).map(
+    ({ label, total, givesWay: when }) =>
+      total !== undefined &&
+      when !== undefined && (
+        <CellDetail key={label} once={when} name={label}>
+          {keptWhole(total(view.matched))}
+        </CellDetail>
+      ),
   );
 }
-
-/** Whether a column's total moves beneath the one before it as the table narrows. */
-const movesBeneath = <Row,>(column: Column<Row> | undefined): boolean =>
-  column?.total !== undefined && column.givesWay !== undefined;
 
 /**
  * How many columns the total's name stands across: its own and those after it with nothing to add up, so a long name
@@ -253,7 +258,7 @@ const movesBeneath = <Row,>(column: Column<Row> | undefined): boolean =>
 function nameSpan<Row>(drawn: readonly Column<Row>[]): number {
   const stop = drawn.findIndex(
     (column, at) =>
-      at > 0 && (column.total !== undefined || column.givesWay !== undefined || movesBeneath(drawn[at + 1])),
+      at > 0 && (column.total !== undefined || column.givesWay !== undefined || movingBeneath(drawn, at).length > 0),
   );
   return stop === -1 ? 1 : stop;
 }
@@ -298,6 +303,25 @@ export function TableTotal<Row>({
         {after > 0 && <td colSpan={after} />}
       </tr>
     </tfoot>
+  );
+}
+
+/** The same beneath a phone's list, whose rows leave most columns out (./ListRow.tsx's ViewRows): each by its name. */
+export function ListTotal<Row>({ view }: { view: TableView<Row> }) {
+  if (view.matching === 0 || view.columns.every((column) => column.total === undefined)) return null;
+  return (
+    <Table>
+      <thead>
+        <tr>
+          {view.columns.map((column) => (
+            <th key={column.label} scope="col">
+              {column.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <TableTotal view={view} />
+    </Table>
   );
 }
 
