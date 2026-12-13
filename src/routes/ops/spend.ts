@@ -135,7 +135,9 @@ const importRoute = opsRoute({
       ...json(z.object({ added: z.number().int() }).strict().openapi("SpendImported")),
     },
     400: errorResponse("invalid_request: fields names rows for a day outside the list's days"),
-    409: errorResponse("already_imported: these rows were imported before and are still on the figures"),
+    409: errorResponse(
+      "already_imported: these rows are all on the figures already, from this file or read from the ad account",
+    ),
   },
 });
 

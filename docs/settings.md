@@ -10,6 +10,7 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | --- | --- | --- | --- |
 | `ACCESS_OPS_AUD` | — | `c291b99aae607b12ae256176566169e7a50dcfa839ef0834ad807563353dcee4` | `aeb0323bfcacdaac2935265df92982ac031e2175fa6b111878d11dabd6de3773` |
 | `ACCESS_PROVIDER` | `stub` | `cloudflare` | `cloudflare` |
+| `AD_SPEND_PROVIDER` | `none` | `accounts` | `accounts` |
 | `ANALYTICS_PROVIDER` | `stub` | `none` | `none` |
 | `BOOKS_BANK_ACCOUNT_ID` | — | — | `4242595000001689024` |
 | `BOOKS_BILL_CONSUMABLES_ACCOUNT` | — | `4242595000000034057` | `4242595000000034057` |
@@ -37,6 +38,7 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `IMAGE_PROVIDER` | `stub` | `youcam` | `youcam` |
 | `MESSAGING_ENABLED` | `true` | `true` | `true` |
 | `MESSAGING_PROVIDER` | `stub` | `msg91` | `msg91` |
+| `META_AD_ACCOUNT_ID` | — | `29024836017144602` | `29024836017144602` |
 | `META_CAPI_PROVIDER` | `stub` | `stub` | `meta` |
 | `PAYMENTS_PROVIDER` | `stub` | `razorpay` | `razorpay` |
 | `PAY_BEFORE_FIT` | `false` | `true` | `true` |
@@ -84,6 +86,7 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `GOOGLE_ADS_AUDIENCE_LIST_ID`
 - `GOOGLE_ADS_CUSTOMER_ID`
 - `GOOGLE_ADS_LOGIN_CUSTOMER_ID`
+- `GOOGLE_ADS_READER_KEY`
 - `GOOGLE_MAPS_API_KEY`
 - `GOOGLE_SERVICE_ACCOUNT_KEY`
 - `HEARTBEAT_URL`

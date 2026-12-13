@@ -67,7 +67,7 @@ export const spend = {
     amount: "Type whole rupees, Rs. 1 or more.",
     rows: "A day in the file is outside the last thirteen months.",
     invalid_request: "Check the amount and the day.",
-    already_imported: "This file is imported already.",
+    already_imported: "These days are on the figures already.",
     not_found: changed("Already taken off."),
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,

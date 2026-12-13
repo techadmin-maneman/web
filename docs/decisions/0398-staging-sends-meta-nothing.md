@@ -24,4 +24,5 @@ Google sends stay as they were, `validateOnly`.
 
 - A change to what Meta is sent is proved by the tests of `src/providers/conversions/meta.ts`, then by production's first
   event, read in Events Manager.
-- Staging's Meta secrets stay set and unread. What staging sent before 13 December 2026 stays in the dataset.
+- Staging's Meta secrets stay set. Only the lists' token is used, to read what our ads cost
+  ([0400](0400-ad-spend-from-the-ad-accounts.md)). What staging sent before 13 December 2026 stays in the dataset.

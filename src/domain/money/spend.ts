@@ -1,7 +1,8 @@
 // Spend (docs/decisions/0150-spend.md, amended by 0288): what was spent on a day to win clients, for a city or national,
 // by channel, Google's and Meta's included, so the figures read only our own rows. An entry is typed on the console's
-// Spend page, taken from an ad account's CSV, or written with a society activation's costs; an API may add rows the same
-// way one day. Each entry, and each taken off, is audited; one taken off is kept, and leaves the figures.
+// Spend page, taken from an ad account's CSV or read from the account itself (./ad-spend.ts), or written with a society
+// activation's costs. Each entry staff add, and each they take off, is audited; one taken off is kept, and leaves the
+// figures.
 
 import type { SpendChannel } from "../../policy/channels.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";

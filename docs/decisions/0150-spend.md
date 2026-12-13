@@ -1,6 +1,7 @@
 # 0150. Spend
 
-- Status: accepted
+- Status: accepted. Amended by [0288](0288-attribution-and-conversions.md), and by
+  [0400](0400-ad-spend-from-the-ad-accounts.md): Google's and Meta's spend is read from their ad accounts
 - Date: 2026-10-12
 - Topic: The ops console
 

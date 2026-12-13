@@ -14199,7 +14199,7 @@ Request body:
 }
 ```
 
-**409**: already_imported: these rows were imported before and are still on the figures
+**409**: already_imported: these rows are all on the figures already, from this file or read from the ad account
 
 ```json
 {

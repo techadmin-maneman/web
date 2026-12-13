@@ -1,11 +1,14 @@
 // The cron's attribution jobs (docs/decisions/0288-attribution-and-conversions.md): the conversions waiting, sent to
-// each platform that is on; and each hour, old leads given their touches and what retention lets go of let go.
+// each platform that is on; and each hour, old leads given their touches and what retention lets go of let go, and what
+// our ads cost read from the ad accounts (docs/decisions/0400-ad-spend-from-the-ad-accounts.md).
 
 import { letAttributionGo, touchOldLeads } from "../domain/attribution/backfill.ts";
 import { sendAudiences } from "../domain/attribution/audiences.ts";
 import { sendConversions } from "../domain/attribution/conversion-sends.ts";
 import { sendSignals } from "../domain/attribution/retarget-signals.ts";
+import { readAdSpend } from "../domain/money/ad-spend.ts";
 import { PUBLIC_ORIGIN } from "../config/environments.ts";
+import { createAdAccounts } from "../providers/ad-spend/index.ts";
 import { createAudienceLists } from "../providers/audiences/index.ts";
 import { createConversionPlatforms } from "../providers/conversions/index.ts";
 import { createSignalPlatforms } from "../providers/retarget/index.ts";
@@ -57,6 +60,16 @@ async function signalsJob({ env, deps, config, log, budget }: CronContext): Prom
   });
 }
 
+async function adSpendJob({ env, deps, config, log, budget }: CronContext): Promise<void> {
+  const accounts = createAdAccounts(config.providers.AD_SPEND_PROVIDER, config.settings.adSpend, {
+    fetch: deps.fetch,
+    log,
+    now: deps.now,
+  });
+  const told = { alertOnce: deps.alertOnce, resolveAlert: deps.resolveAlert };
+  await readAdSpend(env.DB, { accounts, log, ...told }, budget, deps.now());
+}
+
 async function attributionUpkeepJob({ env, deps, log }: CronContext): Promise<void> {
   const touched = await touchOldLeads(env.DB);
   if (touched > 0) log.info("old_leads_touched", { leads: touched });
@@ -65,11 +78,13 @@ async function attributionUpkeepJob({ env, deps, log }: CronContext): Promise<vo
 
 /**
  * Each run's sends; the lists' own apart from them, in a minute no job calling Books or Razorpay shares, so they never
- * spend those jobs' calls; and each hour old leads touched and old touches let go.
+ * spend those jobs' calls; and each hour old leads touched and old touches let go, and the ads' cost read, in a minute
+ * like the lists'.
  */
 export const ATTRIBUTION_JOBS: readonly CronJob[] = [
   { name: "conversions", needs: "nothing", every: 5, at: 1, run: conversionsJob },
   { name: "audiences", needs: "nothing", every: 5, at: 0, run: audiencesJob },
   { name: "retarget_signals", needs: "nothing", every: 5, at: 1, run: signalsJob },
   { name: "attribution_upkeep", needs: "nothing", every: 60, at: 16, run: attributionUpkeepJob },
+  { name: "ad_spend", needs: "nothing", every: 60, at: 10, run: adSpendJob },
 ];

@@ -1,0 +1,152 @@
+// What our ads cost, read from the ad accounts each hour (docs/decisions/0400-ad-spend-from-the-ad-accounts.md): the
+// last 30 days' cost by day and campaign, today's so far included, kept as Spend's own entries under the platform's
+// channel. The platforms correct a day's cost for weeks, so each read puts every day right: a cost that changed, a
+// campaign renamed. An entry staff take off stays off, and an account's entry replaces the same day and campaign from a
+// CSV, so nothing counts twice.
+
+import { ALERT_WORDS } from "../../config/alert-words.ts";
+import type { CallBudget } from "../../lib/call-budget.ts";
+import { addDays, indiaDate } from "../../lib/india-time.ts";
+import type { Logger } from "../../log.ts";
+import {
+  CALLS_PER_ACCOUNT,
+  type AdAccount,
+  type AdAccounts,
+  type CostsRead,
+  type DayRange,
+  type DaysCost,
+} from "../../providers/ad-spend/index.ts";
+import { campaignCities } from "../growth/campaign-cities.ts";
+import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
+import { PLATFORM_CHANNEL } from "./spend-import.ts";
+
+/** How many days before today each read covers: past the last of the platforms' usual corrections. */
+const DAYS_READ = 30;
+
+/** An account that cannot be read is told of once it has failed this many hours running. */
+const FAILURES_BEFORE_ALERT = 6;
+
+/** Who the entries are added by, and taken off by, where it was not staff. */
+const READER = "ad_accounts";
+
+/** As long as a campaign's name may be on an entry (src/routes/ops/spend.ts). */
+const CAMPAIGN_MAX = 120;
+
+const NAMES = { google: "Google", meta: "Meta" } as const;
+
+interface AdSpendDeps {
+  readonly accounts: AdAccounts;
+  readonly alertOnce: AlertOnce;
+  readonly resolveAlert: ResolveAlert;
+  readonly log: Logger;
+}
+
+/** Reads each account that is on, one failing never holding up the other. */
+export async function readAdSpend(db: D1Database, deps: AdSpendDeps, budget: CallBudget, now: Date): Promise<void> {
+  const today = indiaDate(now);
+  const range = { from: addDays(today, -DAYS_READ), to: today };
+  for (const platform of ["google", "meta"] as const) {
+    const account = deps.accounts[platform];
+    if (account === null || !budget.spend(CALLS_PER_ACCOUNT)) continue;
+    const key = `ad_spend:${platform}`;
+    const read = await costs(db, account, platform, range);
+    if ("rows" in read) {
+      const changed = await keep(db, { platform, range, rows: read.rows, now });
+      if (changed > 0) deps.log.info("ad_spend_read", { platform, changed });
+      await deps.resolveAlert(key);
+      continue;
+    }
+    deps.log.warn("ad_spend_unread", { platform, error: read.error });
+    await deps.alertOnce({
+      key,
+      message: ALERT_WORDS.ad_spend_unread({ account: NAMES[platform], error: read.error }),
+      link: "/spend",
+      after: FAILURES_BEFORE_ALERT,
+    });
+  }
+}
+
+/** The account's costs; nothing at all, where we hold some for the same days, is an answer not to trust. */
+async function costs(
+  db: D1Database,
+  account: AdAccount,
+  platform: keyof typeof PLATFORM_CHANNEL,
+  range: DayRange,
+): Promise<CostsRead> {
+  const read = await account.read(range);
+  if ("error" in read || read.rows.length > 0) return read;
+  const held = await db
+    .prepare(
+      `SELECT 1 FROM spend_entries WHERE source = 'api' AND channel = ?1 AND spent_date BETWEEN ?2 AND ?3
+         AND removed_at IS NULL LIMIT 1`,
+    )
+    .bind(PLATFORM_CHANNEL[platform], range.from, range.to)
+    .first();
+  return held === null ? read : { error: "no cost at all for days that had some" };
+}
+
+/** One entry a day and campaign, campaigns of one name together, in whole paise; a cost of nothing is none. */
+function entriesOf(rows: readonly DaysCost[]): DaysCost[] {
+  const entries = new Map<string, DaysCost>();
+  for (const row of rows) {
+    const campaign = row.campaign.trim().slice(0, CAMPAIGN_MAX);
+    const key = `${row.day}|${campaign}`;
+    entries.set(key, { day: row.day, campaign, amount: (entries.get(key)?.amount ?? 0) + row.amount });
+  }
+  return [...entries.values()]
+    .map((row) => ({ ...row, amount: Math.round(row.amount) }))
+    .filter((row) => row.amount > 0);
+}
+
+/** Puts the range's entries right by the account's answer; how many were added, changed or taken off. */
+async function keep(
+  db: D1Database,
+  read: {
+    readonly platform: keyof typeof PLATFORM_CHANNEL;
+    readonly range: DayRange;
+    readonly rows: readonly DaysCost[];
+    readonly now: Date;
+  },
+): Promise<number> {
+  const cityOf = await campaignCities(db);
+  const entries = entriesOf(read.rows).map((row) => ({
+    ...row,
+    id: crypto.randomUUID(),
+    city: cityOf(row.campaign),
+  }));
+  const channel = PLATFORM_CHANNEL[read.platform];
+  const at = read.now.toISOString();
+  const list = JSON.stringify(entries);
+  const inList = `(spent_date, campaign) IN (SELECT json_extract(value, '$.day'), json_extract(value, '$.campaign')
+    FROM json_each(?3))`;
+  const done = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO spend_entries (id, month, spent_date, city, channel, campaign, amount, source, entered_by, entered_at)
+         SELECT json_extract(value, '$.id'), substr(json_extract(value, '$.day'), 1, 7), json_extract(value, '$.day'),
+           json_extract(value, '$.city'), ?1, json_extract(value, '$.campaign'), json_extract(value, '$.amount'), 'api',
+           '${READER}', ?2
+         FROM json_each(?3) WHERE true
+         ON CONFLICT (channel, spent_date, campaign) WHERE source = 'api' DO UPDATE SET amount = excluded.amount,
+           city = excluded.city, entered_at = excluded.entered_at, removed_at = NULL, removed_by = NULL
+         WHERE removed_by = '${READER}' OR (removed_at IS NULL AND
+           (amount <> excluded.amount OR city IS NOT excluded.city))`,
+      )
+      .bind(channel, at, list),
+    // A day's cost the account no longer gives, as after a campaign is renamed.
+    db
+      .prepare(
+        `UPDATE spend_entries SET removed_by = '${READER}', removed_at = ?2
+         WHERE source = 'api' AND channel = ?1 AND spent_date BETWEEN ?4 AND ?5 AND removed_at IS NULL
+           AND NOT ${inList}`,
+      )
+      .bind(channel, at, list, read.range.from, read.range.to),
+    db
+      .prepare(
+        `UPDATE spend_entries SET removed_by = '${READER}', removed_at = ?2
+         WHERE source = 'csv' AND channel = ?1 AND removed_at IS NULL AND ${inList}`,
+      )
+      .bind(channel, at, list),
+  ]);
+  return done.reduce((sum, result) => sum + result.meta.changes, 0);
+}

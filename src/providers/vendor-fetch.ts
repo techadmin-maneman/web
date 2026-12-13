@@ -20,6 +20,9 @@ const VENDOR_NAMES = {
   // Conversions for the ad platforms (docs/decisions/0288-attribution-and-conversions.md).
   meta: "Meta Conversions API",
   "google-data-manager": "Google Data Manager",
+  // What our ads cost (docs/decisions/0400-ad-spend-from-the-ad-accounts.md).
+  "google-ads": "Google Ads",
+  "meta-ads": "Meta Ads",
   // What only the server knows of a site visitor, for GA4 (docs/decisions/0362-tryon-look-shared.md).
   "ga4-mp": "GA4 Measurement Protocol",
   // The milestones from our own records, and forgetting a client (docs/posthog/DESIGN.md).

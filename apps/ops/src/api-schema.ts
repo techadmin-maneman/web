@@ -10527,7 +10527,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description already_imported: these rows were imported before and are still on the figures */
+                /** @description already_imported: these rows are all on the figures already, from this file or read from the ad account */
                 409: {
                     headers: {
                         [name: string]: unknown;

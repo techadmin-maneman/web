@@ -1,0 +1,36 @@
+// What reading our ads' cost needs (docs/decisions/0400-ad-spend-from-the-ad-accounts.md): Google's Ads account and the
+// service account that may read it, and Meta's ad account and its token. An account whose secrets are not set is not
+// read, and its cost comes by the CSV.
+
+import { accountId, serviceAccountOf } from "./conversion-settings.ts";
+import type { GoogleSettings } from "./conversions.ts";
+import type { Reader } from "./env-reader.ts";
+import type { ProvidersRead } from "./settings-sections.ts";
+
+export interface AdSpendSettings {
+  readonly google: Pick<GoogleSettings, "customerId" | "loginCustomerId" | "serviceAccount"> | null;
+  readonly meta: { readonly accountId: string; readonly token: string } | null;
+}
+
+function readGoogle(read: Reader): AdSpendSettings["google"] {
+  const customerId = accountId(read, "GOOGLE_ADS_CUSTOMER_ID");
+  if (customerId === null || read.optionalText("GOOGLE_ADS_READER_KEY") === null) return null;
+  return {
+    customerId,
+    loginCustomerId: accountId(read, "GOOGLE_ADS_LOGIN_CUSTOMER_ID"),
+    serviceAccount: serviceAccountOf(read, "GOOGLE_ADS_READER_KEY"),
+  };
+}
+
+function readMeta(read: Reader): AdSpendSettings["meta"] {
+  const account = read.optionalText("META_AD_ACCOUNT_ID");
+  const token = read.optionalText("META_AUDIENCE_TOKEN");
+  if (account === null || token === null) return null;
+  if (!/^\d{5,20}$/.test(account)) read.problems.push("META_AD_ACCOUNT_ID must be the ad account's number");
+  return { accountId: account, token };
+}
+
+export const readAdSpendSettings = (read: Reader, providers: ProvidersRead): AdSpendSettings =>
+  providers.AD_SPEND_PROVIDER === "accounts"
+    ? { google: readGoogle(read), meta: readMeta(read) }
+    : { google: null, meta: null };

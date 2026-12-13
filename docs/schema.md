@@ -3079,7 +3079,7 @@ Indexes:
 
 Each payout Razorpay made to the bank, its fee, and its transfer and fee in Books (ADR 0261).
 
-Made by `0216_razorpay_settlements.sql`; changed by `0274_payout_fees_and_channels.sql`.
+Made by `0216_razorpay_settlements.sql`; changed by `0274_payout_fees.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3650,7 +3650,7 @@ Indexes:
 
 Spend to win clients, by the day, for a city or national, by channel: typed on the console's Spend page, taken from an ad account's CSV, or a society activation's costs; one taken off kept, with who and when (ADR 0150, ADR 0288).
 
-Made by `0129_spend_entries.sql`; changed by `0227_attribution.sql`.
+Made by `0129_spend_entries.sql`; changed by `0227_attribution.sql`, `0276_spend_from_ad_accounts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3676,6 +3676,7 @@ Indexes:
 - `spend_entries_by_day`: on (`spent_date`), where `removed_at IS NULL AND spent_date IS NOT NULL`
 - `spend_entries_by_link`: on (`link_id`), where `link_id IS NOT NULL`
 - `spend_entries_by_month`: on (`month`), where `removed_at IS NULL`
+- `spend_entries_from_accounts`: unique on (`channel`, `spent_date`, `campaign`), where `source = 'api'`
 
 ## staff
 

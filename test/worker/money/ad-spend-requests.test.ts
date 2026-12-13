@@ -1,0 +1,202 @@
+// What each ad account is asked for our ads' cost, and how its answer is read (ADR 0400): Google Ads' search under the
+// service account that may only read, Meta's insights under its system user's token; the whole of an answer in rupees
+// and paise, or why there is none to trust; and an account switched off or with no credentials is none. Every campaign,
+// number and key here is made up.
+
+import { describe, expect, it } from "vitest";
+import { createLogger } from "../../../src/log.ts";
+import { createGoogleAdAccount } from "../../../src/providers/ad-spend/google.ts";
+import { createAdAccounts } from "../../../src/providers/ad-spend/index.ts";
+import { createMetaAdAccount } from "../../../src/providers/ad-spend/meta.ts";
+import { NOW, fakeFetch, json } from "../helpers.ts";
+
+const log = createLogger();
+const now = () => NOW;
+const RANGE = { from: "2026-08-22", to: "2026-09-21" };
+
+/** A key made for the test, as the service account's JSON key gives it, without its PEM lines. */
+async function throwawayKey() {
+  const pair = (await crypto.subtle.generateKey(
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true,
+    ["sign", "verify"],
+  )) as CryptoKeyPair;
+  const der = new Uint8Array((await crypto.subtle.exportKey("pkcs8", pair.privateKey)) as ArrayBuffer);
+  return btoa(String.fromCharCode(...der));
+}
+
+describe("Google Ads", () => {
+  const TOKEN = "https://oauth2.googleapis.com/token";
+  const ADS = "https://googleads.googleapis.com/";
+  const row = (date: string, name: string, costMicros: string, currencyCode = "INR") => ({
+    campaign: { resourceName: "customers/1234567890/campaigns/1", name },
+    metrics: { costMicros },
+    segments: { date },
+    customer: { resourceName: "customers/1234567890", currencyCode },
+  });
+
+  async function read(answer: () => Response, loginCustomerId: string | null = null) {
+    const { fetch, calls } = fakeFetch({
+      [TOKEN]: () => json({ access_token: "token-1", expires_in: 3600 }),
+      [ADS]: answer,
+    });
+    const serviceAccount = { clientEmail: "reader@test.iam.gserviceaccount.com", privateKey: await throwawayKey() };
+    const account = createGoogleAdAccount(
+      { customerId: "1234567890", loginCustomerId, serviceAccount },
+      { fetch, log, now },
+    );
+    return { costs: await account.read(RANGE), calls };
+  }
+
+  it("is asked each campaign's cost a day, signed in to read ads alone, and answers in paise", async () => {
+    const { costs, calls } = await read(() =>
+      json({
+        results: [row("2026-09-20", "gurgaon-search", "12500000000"), row("2026-09-21", "gurgaon-search", "4567890")],
+        fieldMask: "segments.date",
+      }),
+    );
+
+    expect(costs).toEqual({
+      rows: [
+        { day: "2026-09-20", campaign: "gurgaon-search", amount: 1_250_000 },
+        { day: "2026-09-21", campaign: "gurgaon-search", amount: 456.789 },
+      ],
+    });
+    const [signIn, search] = calls;
+    const claims = new URLSearchParams(signIn?.body ?? "").get("assertion")?.split(".")[1] ?? "";
+    expect(JSON.parse(atob(claims.replaceAll("-", "+").replaceAll("_", "/")))).toMatchObject({
+      iss: "reader@test.iam.gserviceaccount.com",
+      scope: "https://www.googleapis.com/auth/adwords",
+    });
+    expect(search?.url).toBe("https://googleads.googleapis.com/v23/customers/1234567890/googleAds:search");
+    expect(search?.headers.get("Authorization")).toBe("Bearer token-1");
+    expect(search?.headers.has("login-customer-id")).toBe(false);
+    expect(search?.body).toContain("segments.date BETWEEN '2026-08-22' AND '2026-09-21'");
+  });
+
+  it("is asked through the manager account where one is set", async () => {
+    const { costs, calls } = await read(() => json({}), "9998887777");
+    expect(costs).toEqual({ rows: [] });
+    expect(calls[1]?.headers.get("login-customer-id")).toBe("9998887777");
+  });
+
+  it("gives its own reason where it refuses, and no part of an answer it cut short", async () => {
+    const refused = {
+      error: {
+        code: 403,
+        message: "The caller does not have permission",
+        details: [{ errors: [{ message: "The user doesn't have permission to access the customer." }] }],
+      },
+    };
+    expect((await read(() => json(refused, 403))).costs).toEqual({
+      error: "403 The user doesn't have permission to access the customer.",
+    });
+    expect((await read(() => new Response("upstream", { status: 502 }))).costs).toEqual({ error: "502 no message" });
+    const rows = [row("2026-09-20", "gurgaon-search", "1")];
+    expect((await read(() => json({ results: rows, nextPageToken: "more" }))).costs).toEqual({
+      error: "more than one page of costs",
+    });
+    expect((await read(() => json({ results: [{ campaign: {} }] }))).costs).toEqual({
+      error: "an answer we cannot read",
+    });
+    expect((await read(() => json({ results: [row("2026-09-20", "g", "1", "USD")] }))).costs).toEqual({
+      error: "the account is in USD, not rupees",
+    });
+  });
+
+  it("is an error, not a throw, where there is no answer or no sign-in", async () => {
+    const down = await read(() => {
+      throw new TypeError("no network");
+    });
+    expect(down.costs).toHaveProperty("error");
+    const { fetch } = fakeFetch({ [TOKEN]: () => json({ error: "invalid_grant" }, 400) });
+    const serviceAccount = { clientEmail: "reader@test.iam.gserviceaccount.com", privateKey: await throwawayKey() };
+    const account = createGoogleAdAccount(
+      { customerId: "1234567890", loginCustomerId: null, serviceAccount },
+      { fetch, log, now },
+    );
+    expect(await account.read(RANGE)).toHaveProperty("error");
+  });
+});
+
+describe("Meta", () => {
+  const row = (date: string, campaign_name: string, spend: string, account_currency = "INR") => ({
+    campaign_name,
+    spend,
+    account_currency,
+    date_start: date,
+    date_stop: date,
+  });
+
+  async function read(...answers: (() => Response)[]) {
+    let page = 0;
+    const { fetch, calls } = fakeFetch({
+      "https://graph.facebook.com/": () => (answers[page++] ?? (() => json({ data: [] })))(),
+    });
+    const costs = await createMetaAdAccount({ accountId: "555", token: "meta-token" }, { fetch, log }).read(RANGE);
+    return { costs, calls };
+  }
+
+  it("is asked each campaign's cost a day, its token in a header, and answers in paise", async () => {
+    const { costs, calls } = await read(() =>
+      json({
+        data: [row("2026-09-20", "gurgaon-reels", "812.4"), row("2026-09-21", "gurgaon-reels", "95")],
+        paging: { cursors: { before: "a", after: "b" } },
+      }),
+    );
+
+    expect(costs).toEqual({
+      rows: [
+        { day: "2026-09-20", campaign: "gurgaon-reels", amount: 81_240 },
+        { day: "2026-09-21", campaign: "gurgaon-reels", amount: 9_500 },
+      ],
+    });
+    expect(calls).toHaveLength(1);
+    const url = new URL(calls[0]?.url ?? "");
+    expect(url.pathname).toMatch(/^\/v[\d.]+\/act_555\/insights$/);
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      level: "campaign",
+      time_increment: "1",
+      time_range: '{"since":"2026-08-22","until":"2026-09-21"}',
+      fields: "campaign_name,spend,account_currency",
+      limit: "500",
+    });
+    expect(calls[0]?.headers.get("Authorization")).toBe("Bearer meta-token");
+    expect(calls[0]?.url).not.toContain("meta-token");
+  });
+
+  it("is read to its last page, and is no answer past the pages a run allows", async () => {
+    const more = { paging: { cursors: { after: "next-page" }, next: "https://graph.facebook.com/next" } };
+    const first = () => json({ data: [row("2026-09-20", "gurgaon-reels", "1")], ...more });
+    const { costs, calls } = await read(first, () => json({ data: [row("2026-09-21", "gurgaon-reels", "2")] }));
+    expect(costs).toMatchObject({ rows: [{ day: "2026-09-20" }, { day: "2026-09-21" }] });
+    expect(new URL(calls[1]?.url ?? "").searchParams.get("after")).toBe("next-page");
+
+    expect((await read(first, first)).costs).toEqual({ error: "more than 2 pages of costs" });
+  });
+
+  it("gives its own reason where it refuses, never the token it quotes back", async () => {
+    const refused = { error: { message: "Malformed access token meta-token", code: 190, type: "OAuthException" } };
+    const { costs } = await read(() => json(refused, 400));
+    expect(JSON.stringify(costs)).toContain("Malformed access token [token]");
+    expect(JSON.stringify(costs)).not.toContain("meta-token");
+    expect((await read(() => json({ data: [{ spend: "x" }] }))).costs).toEqual({ error: "an answer we cannot read" });
+    expect((await read(() => json({ data: [row("2026-09-20", "g", "1", "USD")] }))).costs).toEqual({
+      error: "the account is in USD, not rupees",
+    });
+  });
+});
+
+describe("which accounts are read", () => {
+  it("is each with its credentials, and none where the reading is off", async () => {
+    const { fetch } = fakeFetch({});
+    const google = {
+      customerId: "1234567890",
+      loginCustomerId: null,
+      serviceAccount: { clientEmail: "reader@test.iam.gserviceaccount.com", privateKey: await throwawayKey() },
+    };
+    const on = createAdAccounts("accounts", { google, meta: null }, { fetch, log, now });
+    expect([on.google === null, on.meta === null]).toEqual([false, true]);
+    expect(createAdAccounts("none", { google, meta: null }, { fetch, log, now })).toEqual({ google: null, meta: null });
+  });
+});

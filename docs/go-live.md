@@ -117,8 +117,16 @@ Nothing here needs a release. The first two have dates.
       Checked 2 December 2026 with calls that record nothing: Meta's events edge took the token (400, code 100, for an
       empty batch, where a bad token gets code 190), and Google gave the service account its token (200) and took a
       validate-only ingest (200); production's cron had sent a consultation booked to both at 09:56 UTC.
-- [ ] **Spend:** Google's and Meta's from their CSVs on the Spend page; never Zoho Analytics' ad connectors, or spend
-      counts twice.
+- [ ] **Spend, read from the ad accounts** ([ADR 0400](decisions/0400-ad-spend-from-the-ad-accounts.md)); never Zoho
+      Analytics' ad connectors, or spend counts twice. Meta's needs nothing more: it is read with `META_AUDIENCE_TOKEN`.
+      Google's, for staging and then production:
+  - A service account named `mm-ads-read` in the Google Cloud project whose Google Ads API access is Explorer or higher
+    ("ManeMan MCP"; `mane-man-maps` has test accounts only), its JSON key kept as `.env.google-ads.json`.
+  - Its e-mail added to the Google Ads account, **Admin** → **Access and security**, as **Read only**.
+  - The key's contents set as `GOOGLE_ADS_READER_KEY`, piped in, never typed.
+  - Each account's time zone is Asia/Kolkata, so its days are ours.
+  - **Check:** at ten past the hour, Growth › Spend lists entries from **Ad account** whose month's total is the Google
+    Ads and Meta Ads Manager totals for the same days, and no `ad_spend:` alert is open.
 
 **PostHog** ([ADR 0365](decisions/0365-posthog.md), [tracking](tracking.md), "PostHog")
 
