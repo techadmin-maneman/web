@@ -431,6 +431,48 @@
    "added": "2026-12-13",
    "ref": "test/node/tooling/ci-workflow.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M134",
+   "class": "async",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a drawer left (cross, Escape, Back) while anything inside it, nested forms and confirmations included, is being sent",
+   "source": "fix/console-sends, reviewers' round 1",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-held-drawer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M135",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a control that goes inert, disabled or away while it has the focus: where the focus lands once the answer is in",
+   "source": "fix/console-sends, reviewers' round 1",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/book-visit-sending.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M136",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a chosen control that is also off (sending): its words in the off look's colour, not the chosen one's, in every layout of the part",
+   "source": "fix/console-sends, found in round 2's pictures",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/book-visit-sending.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
