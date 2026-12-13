@@ -1,6 +1,7 @@
 // An alert's first words on Tasks (apps/ops/src/tasks/alert-headline.ts): what to do, with the system IDs left to Details.
 
 import { describe, expect, it } from "vitest";
+import { ALERT_WORDS } from "../../../src/config/alert-words.ts";
 import { headlineOf } from "../../../apps/ops/src/tasks/alert-headline.ts";
 
 describe("an alert's headline", () => {
@@ -18,6 +19,42 @@ describe("an alert's headline", () => {
     expect(headlineOf("Razorpay 400 BAD_REQUEST_ERROR: amount exceeds maximum amount allowed..")).toBe(
       "Razorpay 400 BAD_REQUEST_ERROR: amount exceeds maximum amount allowed.",
     );
+  });
+
+  it("reads whole for the alerts of ad spend, a payout's fee and a one visit's fit", () => {
+    const id = "b1f78e74-4c55-4fac-b8b1-eff9ebbb6af6";
+    const { ad_spend_unread, payout_fee_unread, payment_link_stopped, invoice_undecided, fit_undone } = ALERT_WORDS;
+    expect([
+      headlineOf(ad_spend_unread({ account: "Meta", error: "Meta 400 190" })),
+      headlineOf(payout_fee_unread({ payout: "setl_TnFaWt08eJm3cD", amount: 450_000, why: "no report" })),
+      headlineOf(payment_link_stopped({ visit: id })),
+      headlineOf(invoice_undecided({ visit: id })),
+      headlineOf(fit_undone({ visit: id })),
+    ]).toEqual([
+      "Import Meta's ad spend by CSV if this stays open: the ad account has given no figures for six hours (Meta 400 190).",
+      "Record Razorpay's fee on its payout of Rs. 4,500 in Books by hand: its report of the payments in it has not given the fee in two days.",
+      "Send the client a payment link from Razorpay's dashboard, if their Payments tab shows neither a payment nor a link for the visit just closed by hand.",
+      "Find out what was fitted, then bill the visit in Books by hand: it closed as done with no hair patch recorded, so its client was not asked to pay and it is not invoiced.",
+      "Check the hair patch is back in the kit: it was recorded as fitted, and the visit closed as no fit today, so nothing will be charged.",
+    ]);
+  });
+
+  it("reads whole for each way a visit's payment link was not sent", () => {
+    const visit = "b1f78e74-4c55-4fac-b8b1-eff9ebbb6af6";
+    const { payment_link_not_made, payment_link_refused, payment_link_failed } = ALERT_WORDS;
+    const words = [
+      payment_link_not_made({ visit, product: "Mane Natural", why: "unpriced" }),
+      payment_link_not_made({ visit, product: "Mane Natural", why: "code_changing" }),
+      payment_link_refused({ visit, amount: 4_500_000, reason: "Razorpay 400 BAD_REQUEST_ERROR" }),
+      payment_link_failed({ visit, times: 3, reason: "timed out" }),
+    ];
+    expect(words.map((each) => headlineOf(each))).toEqual([
+      "Price Mane Natural in the price book, then send the client a payment link from Razorpay's dashboard: the fit has no price for its day.",
+      "Send the client a payment link from Razorpay's dashboard for the fit with Mane Natural: a discount code went on or came off each time theirs was written.",
+      "Send the client a payment link of Rs. 45,000 from Razorpay's dashboard: Razorpay would not make theirs (Razorpay 400 BAD_REQUEST_ERROR).",
+      "Send the client a payment link from Razorpay's dashboard if they are waiting: Razorpay could not be asked for theirs 3 times (timed out).",
+    ]);
+    for (const each of words) expect(each).toContain(`Use the visit's reference, ${visit}.`);
   });
 
   it("reads past the stop of Rs. before an amount, and leaves out a code's own name", () => {

@@ -434,7 +434,7 @@ describe("the invoice a finished visit gets", () => {
     const books = createStubBooks();
     expect(await invoicePass(books)).toEqual({ raised: 0, issued: 0 });
     expect(books.made.invoices).toEqual([]);
-    expect(alerted).toEqual([expect.stringContaining(`what was fitted at visit ${VISIT}`)]);
+    expect(alerted).toEqual([expect.stringContaining(`and it is not invoiced. Visit ${VISIT}.`)]);
   });
 
   it("leaves a visit not yet finished, and one ended unfinished", async () => {

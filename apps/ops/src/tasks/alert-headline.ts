@@ -2,7 +2,7 @@
 // keep with the rest of its words.
 
 /** A UUID, a vendor's long number, or a Razorpay ID. */
-const ID = String.raw`(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\b\d{12,}\b|\b(?:pay|rfnd|order|plink|inv)_[A-Za-z0-9]+)`;
+const ID = String.raw`(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\b\d{12,}\b|\b(?:pay|rfnd|order|plink|inv|setl)_[A-Za-z0-9]+)`;
 
 /** Brackets around an ID, with whatever else they say of it, or around a code's own name, as "(link_paid)". */
 const BRACKETED_ID = new RegExp(String.raw`\s*\((?:[^()]*${ID}[^()]*|[a-z]+(?:_[a-z]+)+)\)`, "g");

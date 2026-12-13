@@ -229,8 +229,8 @@ describe("the hourly catch-up", () => {
     await runAt(153);
     await runAt(213);
     expect(told).toEqual([
-      "Record Razorpay's fee on payout setl_H1 of Rs. 19,000 in Books by hand: Razorpay's report of the payments in it " +
-        "has not given the fee in two days (its 0 line(s) come to 0 of 1900000). It is asked for no more.",
+      "Record Razorpay's fee on its payout of Rs. 19,000 in Books by hand: its report of the payments in it has not " +
+        "given the fee in two days. Payout setl_H1 (its 0 line(s) come to 0 of 1900000). It is asked for no more.",
     ]);
     expect(await tries()).toEqual([["setl_H1", 48]]);
   });
