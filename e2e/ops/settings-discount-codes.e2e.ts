@@ -2,9 +2,10 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { DISCOUNT_CODES, empty, fails, json } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { expectTableFits, expectTotals } from "./table-fits.ts";
 import { deleting } from "../../apps/ops/src/content/common.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
+import { tables } from "../../packages/ui/words.ts";
 
 // Discount codes (docs/decisions/0108-discount-codes.md), which no board draws. A row opens its code's record, where
 // it is switched off, or changed and deleted while no booking has used it
@@ -107,6 +108,27 @@ test.describe("the discount codes", () => {
     ] as const) {
       await expect(page.getByRole("main").getByText(label, { exact: true }).first().locator("..")).toContainText(value);
     }
+  });
+
+  // A client may have used two codes, so Clients has no total.
+  test("adds up the codes' uses, what they gave and their revenue, where every code is listed", async ({ page }) => {
+    const [used, typo] = DISCOUNT_CODES.codes;
+    if (used === undefined || typo === undefined) throw new Error("there are two codes to add up");
+    const codes = [used, { ...typo, uses: 1200, clients: 900, given: 340_000, paid: 12_500_000 }];
+    let most = DISCOUNT_CODES.listed_most;
+    await open(page, "/settings/discount-codes", {
+      "GET /api/discount-codes": (route) => json({ ...DISCOUNT_CODES, codes, listed_most: most })(route),
+    });
+    const table = page.getByRole("table").filter({ has: page.getByRole("button", { name: copy.open("WEDDNG25") }) });
+    await expectTotals(page, table, [tables.total, "3", "Rs. 12,000", "Rs. 64,000"]);
+    await view(page, copy.views.all).click();
+    await expectTotals(page, table, [tables.total, "1,203", "Rs. 15,400", "Rs. 1,89,000"]);
+
+    // The API lists so many and no more: a total of those would leave out the rest.
+    most = codes.length;
+    await page.reload();
+    await expect(table.locator("tbody tr")).not.toHaveCount(0);
+    await expectTotals(page, table, []);
   });
 
   test("lists each code in a row: its terms, uses, clients, what it gave, what was paid and when last used", async ({

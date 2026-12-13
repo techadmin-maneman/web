@@ -5,7 +5,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, fails, json, type Answer, type OpsReply } from "./answer.ts";
-import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
+import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
 import { states } from "../../packages/ui/words.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { chooseCity, signedInLocally } from "./fixtures/whoami.ts";
@@ -206,6 +206,20 @@ test("shows last month’s pay a row each technician, says what no rate covered,
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: copy.statement.download }).click();
   expect((await download).suggestedFilename()).toBe("technician-pay-2026-08.csv");
+});
+
+test("adds up the month: each kind of visit, and what it pays", async ({ page }) => {
+  const [service] = STATEMENT.lines;
+  if (service === undefined) throw new Error("there is no line to copy");
+  const two = { ...service, technician_id: "t2", technician: "Test technician Two", visits: 1000, amount: 12_000_000 };
+  await answer(page, {
+    "GET /api/technician-pay": json(PAY),
+    "GET /api/technician-pay/statement": json({ ...STATEMENT, lines: [...STATEMENT.lines, two] }),
+  });
+  await page.goto("/technician-pay");
+  const table = page.getByRole("region", { name: copy.statement.title }).getByRole("table");
+  // A replacement no rate covers is counted, and adds nothing to the pay.
+  await expectTotals(page, table, [copy.statement.totalOf(2), "0", "1,012", "0", "1", "Rs. 1,24,800"]);
 });
 
 test("names a technician with no pay grade above the month, with the way to set one", async ({ page }) => {

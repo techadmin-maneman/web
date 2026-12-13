@@ -3,8 +3,9 @@
 
 import { expect, test } from "../support.ts";
 import { answer, json, type OpsReply } from "./fixtures.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { expectTableFits, expectTotals } from "./table-fits.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
+import { tables } from "../../packages/ui/words.ts";
 
 const member = {
   email: "asha.venkataraman@maneman.test",
@@ -57,4 +58,13 @@ test("gives the Care team's e-mail addresses no more than half the table at a de
   const address = table.getByRole("columnheader", { name: care.team.columns.member });
   const [whole, first] = await Promise.all([table.boundingBox(), address.boundingBox()]);
   expect((first?.width ?? Infinity) / (whole?.width ?? 1)).toBeLessThan(0.5);
+});
+
+test("adds up the clients the Care team looks after", async ({ page }) => {
+  const [asha, dev] = TEAM.team;
+  if (asha === undefined || dev === undefined) throw new Error("the team has two");
+  await answer(page, { "GET /api/care-team": json({ ...TEAM, team: [asha, { ...dev, clients: 85 }] }) });
+  await page.goto("/settings/care-team");
+  const table = page.getByRole("region", { name: care.team.title, exact: true }).getByRole("table");
+  await expectTotals(page, table, [tables.total, "1,325"]);
 });

@@ -6,8 +6,9 @@ import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type OpsReply } from "./fixtures.ts";
 import { quality as copy } from "../../apps/ops/src/content/quality.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
+import { tables } from "../../packages/ui/words.ts";
 import { expectDaysNarrow } from "./period.ts";
-import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
+import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
 
 const BOOK = {
   recalls: [],
@@ -148,6 +149,22 @@ test("keeps the expiring lots to the page, every row as tall, each lot beneath i
   await expectRowsAlike(page, table, { to: 1024 });
   await expectTableFits(page, table, { to: 1024 });
   await expect(table.getByText("SOON").filter({ visible: true })).toHaveCount(1);
+});
+
+test("adds up what the expiring lots are worth, those that match alone", async ({ page }) => {
+  const [soon] = RISK.lots;
+  if (soon === undefined) throw new Error("there is no lot to copy");
+  const tape = { ...soon, name: "Tape strips", lot_code: "TPS-0926", quantity: 9, value: 90_000 };
+  await answer(page, {
+    "GET /api/recalls": json(BOOK),
+    "GET /api/quality/failures": json(RATES),
+    "GET /api/stock/expiry-risk": json({ total_value: 400_000, lots: [soon, tape] }),
+  });
+  await page.goto("/quality");
+  const risk = page.getByRole("region", { name: copy.risk });
+  await expectTotals(page, risk.getByRole("table"), [tables.total, "Rs. 4,000"]);
+  await risk.getByRole("searchbox").fill("tape");
+  await expectTotals(page, risk.getByRole("table"), [tables.total, "Rs. 900"]);
 });
 
 test("narrows the recalls to the days they were started on", async ({ page }) => {
