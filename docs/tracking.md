@@ -140,10 +140,14 @@ picked from the lists above. Retiring a link sends it to its page with nothing, 
 
 ## Test mode
 
-`CONVERSIONS_TEST_MODE` is `"true"` on staging, always: Meta's events go to the dataset's Test Events, under
-`META_TEST_EVENT_CODE`, and Google's are `validateOnly`, so nothing counts. Each platform sends once its secrets are
-set (`.dev.vars.example` lists them) and holds its conversions while none is; the steps are in
-[go-live](go-live.md).
+Staging sends Meta nothing: no event, no chat's and no client for its lists
+([ADR 0398](decisions/0398-staging-sends-meta-nothing.md)). Its one dataset is production's, and an event under a test
+code still reaches it. `META_CAPI_PROVIDER` is `stub` there, so each is answered by the stand-in and can be read in the
+Worker's records.
+
+`CONVERSIONS_TEST_MODE` is `"true"` on staging, always, so Google's are `validateOnly` and nothing counts. Each platform
+sends once its secrets are set (`.dev.vars.example` lists them) and holds its conversions while none is; the steps are
+in [go-live](go-live.md).
 
 ## PostHog
 

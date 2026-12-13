@@ -324,8 +324,9 @@
         // The owner's key is in place (docs/provisioning.md, step 13); production waits for the release.
         "GEOCODE_PROVIDER": "google",
         "ANALYTICS_PROVIDER": "none",
-        // Each platform sends once its secrets are set, and only in test mode here (ADR 0288).
-        "META_CAPI_PROVIDER": "meta",
+        // Nothing of staging's goes to Meta: its test events sit in the live dataset, where they are read as clients'
+        // (ADR 0398). Google's go in test mode, which only checks them (ADR 0288).
+        "META_CAPI_PROVIDER": "stub",
         "GOOGLE_ADS_PROVIDER": "google",
         // GA4's Measurement Protocol, once GA4_MP_API_SECRET is set (ADR 0362).
         "GA4_MP_PROVIDER": "ga4",

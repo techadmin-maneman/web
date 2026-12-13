@@ -57,7 +57,8 @@ Nothing here needs a release. The first two have dates.
       through our own code showed in Test Events (owner, 20 November 2026). The site's production Pixel is the same
       dataset. `maneman.in` is verified for it.
 - [x] **Staging's Meta secrets** (22 November 2026): `META_DATASET_ID`, `META_CAPI_TOKEN`, and the **Offline** view's
-      test code as `META_TEST_EVENT_CODE` (four of the five events are offline ones).
+      test code as `META_TEST_EVENT_CODE` (four of the five events are offline ones). Unused since 13 December 2026:
+      staging sends Meta nothing ([ADR 0398](decisions/0398-staging-sends-meta-nothing.md)).
 - [ ] **Try-on looks shared** ([ADR 0362](decisions/0362-tryon-look-shared.md), [tracking](tracking.md), "A try-on
       look shared"):
   - **GA4's Measurement Protocol secret, production, done:** `GA4_MP_API_SECRET` is set (its name seen in the
@@ -65,7 +66,7 @@ Nothing here needs a release. The first two have dates.
   - **Owner, staging:** not set (3 December 2026). In GA4 property `565265106`, Admin › Data streams › the staging web
     stream (`G-4FDVTM1EHH`) › Measurement Protocol API secrets, a secret named `mm-api`; set it as
     `GA4_MP_API_SECRET` (`npx wrangler secret put GA4_MP_API_SECRET --env staging`). Until it is set staging's GA4
-    signals wait; Meta's go with the conversions' secrets.
+    signals wait; Meta's are answered by the stand-in.
   - **Developer, once each secret is set:** see the first `tryon_look_shared` in GA4 (Realtime on production,
     DebugView on staging). GA4 answers a wrong secret as it does a right one, so nothing of ours notices one.
   - **Owner:** keep `tryon_look_shared` off GA4's key events, so Google Ads never imports it as a conversion.

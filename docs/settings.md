@@ -37,7 +37,7 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `IMAGE_PROVIDER` | `stub` | `youcam` | `youcam` |
 | `MESSAGING_ENABLED` | `true` | `true` | `true` |
 | `MESSAGING_PROVIDER` | `stub` | `msg91` | `msg91` |
-| `META_CAPI_PROVIDER` | `stub` | `meta` | `meta` |
+| `META_CAPI_PROVIDER` | `stub` | `stub` | `meta` |
 | `PAYMENTS_PROVIDER` | `stub` | `razorpay` | `razorpay` |
 | `PAY_BEFORE_FIT` | `false` | `true` | `true` |
 | `POSTHOG_PROVIDER` | `stub` | `stub` | `posthog` |

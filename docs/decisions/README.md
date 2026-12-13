@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0396. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0399. 0090 and 0091 and 0356 and 0396 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -67,6 +67,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0389](0389-how-they-heard-of-us-from-the-channel.md) How they heard of us, from the channel
 - [0390](0390-a-clients-name-and-number-in-posthog.md) A client's name and number in PostHog
 - [0391](0391-cohorts-before-a-booking.md) Cohorts of people who have not booked yet
+- [0398](0398-staging-sends-meta-nothing.md) Staging sends Meta nothing
 
 ### Booking and visits
 
@@ -228,6 +229,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0358](0358-the-fit-is-paid-before-it-starts.md) The fit is paid before it starts
 - [0361](0361-prices-after-the-consultation.md) Prices after the consultation, and a first fit in its parts
 - [0393](0393-fit-revenue-and-total-revenue.md) Fit revenue and total revenue
+- [0397](0397-the-fee-read-from-the-payouts-payments.md) Razorpay's fee, read from the payments in its payout
 
 ### Privacy and accounts
 
@@ -690,7 +692,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0258](0258-the-technician-design-pass.md) | The technician app's design pass | 2026-11-12 | accepted | [0268](0268-the-visits-design-check.md) |
 | [0259](0259-the-issue-log.md) | The issue log | 2026-11-16 | accepted |  |
 | [0260](0260-ratings.md) | Ratings | 2026-11-16 | accepted |  |
-| [0261](0261-razorpay-money-in-books.md) | Razorpay's money in Books, from payment to the bank | 2026-11-17 | accepted | [0274](0274-gst-on.md) |
+| [0261](0261-razorpay-money-in-books.md) | Razorpay's money in Books, from payment to the bank | 2026-11-17 | accepted | [0274](0274-gst-on.md), [0397](0397-the-fee-read-from-the-payouts-payments.md) |
 | [0262](0262-the-sites-typeface-and-palette.md) | The site's typeface and palette | 2026-11-17 | accepted | [0266](0266-the-sites-header-book-and-focus-ring.md) |
 | [0263](0263-the-home-pages-order-and-bands.md) | The home page's order and bands | 2026-11-17 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md), [0373](0373-the-hair-system-pages.md), [0380](0380-the-ranges-cards-and-links.md), [0386](0386-the-sites-header-menu-and-footer.md) |
 | [0264](0264-the-hero-restyled.md) | The hero, restyled | 2026-11-17 | accepted | [0353](0353-the-gurgaon-heros-wide-cut.md) |
@@ -717,7 +719,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0285](0285-every-site-booking-is-a-sign-in.md) | Every booking on the site asks the WhatsApp code, and signs the client in | 2026-11-19 | accepted, on the owner's rulings of 19 November 2026 | [0395](0395-the-questions-once-booked.md) |
 | [0286](0286-the-icons-are-the-mark.md) | The browser's and the home screen's icons are the mark | 2026-11-19 | accepted, on the owner's ruling of 19 November 2026 | [0312](0312-the-consoles-favicon-everywhere.md) |
 | [0287](0287-a-start-googles-drive-refused-is-not-offered.md) | A start Google's drive leaves no room for is not offered again | 2026-11-19 | accepted, on the owner's go-ahead of 19 November 2026 | [0294](0294-learned-drive-times.md) |
-| [0288](0288-attribution-and-conversions.md) | Attribution and conversions | 2026-11-20 | accepted, on the owner's brief and rulings of 20 November 2026 | [0324](0324-the-weekly-dashboard.md), [0345](0345-click-to-whatsapp-conversions.md), [0351](0351-a-campaign-links-landing.md), [0352](0352-metas-cookies-as-sent.md), [0355](0355-converted-clients-audiences.md), [0362](0362-tryon-look-shared.md), [0363](0363-the-number-proved-and-the-area-first.md), [0389](0389-how-they-heard-of-us-from-the-channel.md), [0393](0393-fit-revenue-and-total-revenue.md) |
+| [0288](0288-attribution-and-conversions.md) | Attribution and conversions | 2026-11-20 | accepted, on the owner's brief and rulings of 20 November 2026 | [0324](0324-the-weekly-dashboard.md), [0345](0345-click-to-whatsapp-conversions.md), [0351](0351-a-campaign-links-landing.md), [0352](0352-metas-cookies-as-sent.md), [0355](0355-converted-clients-audiences.md), [0362](0362-tryon-look-shared.md), [0363](0363-the-number-proved-and-the-area-first.md), [0389](0389-how-they-heard-of-us-from-the-channel.md), [0393](0393-fit-revenue-and-total-revenue.md), [0398](0398-staging-sends-meta-nothing.md) |
 | [0289](0289-who-takes-a-visit.md) | Who takes a visit: a radius in km, an overflow ring, and the least cost | 2026-11-22 | accepted | [0290](0290-allotted-the-evening-before.md), [0293](0293-steering-booking-times.md) |
 | [0290](0290-allotted-the-evening-before.md) | A visit's technician is fixed the evening before | 2026-11-22 | accepted | [0292](0292-room-made-at-booking.md), [0297](0297-drafts-off-a-day-that-no-longer-fits.md) |
 | [0291](0291-pieces-without-labels.md) | A piece without a label never stops the fit | 2026-11-22 | accepted |  |
@@ -784,13 +786,13 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0352](0352-metas-cookies-as-sent.md) | Meta's cookies when sent, and what Google Ads imports | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
 | [0353](0353-the-gurgaon-heros-wide-cut.md) | The Gurgaon hero's wide cut, and "See your new look" | 2026-12-02 | accepted, on the owner's feedback of 2 December 2026 | [0360](0360-the-gurgaon-hero-shows-transformations.md) |
 | [0354](0354-deleting-links-that-converted-no-one.md) | Deleting a campaign link that converted no one | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
-| [0355](0355-converted-clients-audiences.md) | Converted clients lists on Google and Meta | 2026-12-02 | accepted, on the owner's brief of 2 December 2026 |  |
+| [0355](0355-converted-clients-audiences.md) | Converted clients lists on Google and Meta | 2026-12-02 | accepted, on the owner's brief of 2 December 2026 | [0398](0398-staging-sends-meta-nothing.md) |
 | [0357](0357-whole-rupees-after-a-code.md) | What the client pays after a code is a whole rupee | 2026-12-02 | accepted, on the owner's rulings of 2 December 2026 |  |
 | [0358](0358-the-fit-is-paid-before-it-starts.md) | The fit is paid before it starts | 2026-12-02 | accepted, on the owner's rulings of 2 December 2026 |  |
 | [0359](0359-reminder-and-nudges.md) | A reminder before a consultation, and the nudges | 2026-12-02 | accepted, on the owner's brief of 2 December 2026 |  |
 | [0360](0360-the-gurgaon-hero-shows-transformations.md) | The Gurgaon hero shows transformations | 2026-12-03 | accepted, on the owner's approval of 3 December 2026 |  |
 | [0361](0361-prices-after-the-consultation.md) | Prices after the consultation, and a first fit in its parts | 2026-12-03 | accepted, on the owner's rulings of 3 December 2026 |  |
-| [0362](0362-tryon-look-shared.md) | A try-on look shared, a retargeting signal and never a lead | 2026-12-03 | accepted, on the owner's rulings of 3 December 2026 |  |
+| [0362](0362-tryon-look-shared.md) | A try-on look shared, a retargeting signal and never a lead | 2026-12-03 | accepted, on the owner's rulings of 3 December 2026 | [0398](0398-staging-sends-meta-nothing.md) |
 | [0363](0363-the-number-proved-and-the-area-first.md) | The number proved and the area on /book's first page | 2026-12-06 | accepted, on the owner's approval of 4 December 2026 | [0364](0364-the-form-in-the-city-hero.md) |
 | [0364](0364-the-form-in-the-city-hero.md) | The booking form in a city page's hero | 2026-12-06 | accepted, on the owner's approval of 6 December 2026 | [0371](0371-the-try-on-opens-on-one-screen.md) |
 | [0365](0365-posthog.md) | PostHog measures the site and the client app | 2026-12-06 | accepted, on the owner's rulings of 6 December 2026 | [0390](0390-a-clients-name-and-number-in-posthog.md) |
@@ -824,3 +826,5 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0393](0393-fit-revenue-and-total-revenue.md) | Fit revenue and total revenue | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
 | [0394](0394-activity-by-person-area-and-action.md) | Activity by person, area and action | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 to the drawings |  |
 | [0395](0395-the-questions-once-booked.md) | The questions, once booked | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
+| [0397](0397-the-fee-read-from-the-payouts-payments.md) | Razorpay's fee, read from the payments in its payout | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
+| [0398](0398-staging-sends-meta-nothing.md) | Staging sends Meta nothing | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
