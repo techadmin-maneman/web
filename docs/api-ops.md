@@ -32923,6 +32923,147 @@ Request body:
 }
 ```
 
+### POST /api/clients/{id}/second-number/remove
+
+Take a second number off a client: whoever writes from it next is a new lead, and its chat closes
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/SecondNumber"
+}
+```
+
+**200**: The second numbers left them, E.164; unchanged where this was none of theirs
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "second_numbers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "second_numbers"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client within the caller's cities, or they were erased
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/clients/{id}/merge/{other}
 
 Two records of one client before they are merged: what each holds, and the client whichever is kept
@@ -59806,6 +59947,7 @@ Request body:
         "client.named",
         "client.rename",
         "client.merge",
+        "client.number_remove",
         "client.sharing_stop",
         "client.lost",
         "client.lost_taken_back",
@@ -69219,6 +69361,24 @@ Request body:
 }
 ```
 
+### SecondNumber
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "mobile": {
+      "type": "string",
+      "pattern": "^\\+\\d{8,15}$"
+    }
+  },
+  "required": [
+    "mobile"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### RecordToMerge
 
 ```json
@@ -69357,10 +69517,18 @@ Request body:
     "other": {
       "type": "string",
       "format": "uuid"
+    },
+    "spoke_to_client": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "description": "That staff spoke to the client on each number the two records hold; kept in the log."
     }
   },
   "required": [
-    "other"
+    "other",
+    "spoke_to_client"
   ],
   "additionalProperties": false
 }

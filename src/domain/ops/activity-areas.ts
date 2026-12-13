@@ -145,6 +145,7 @@ const DONE_BY_WORD: Readonly<Partial<Record<string, Done>>> = {
   delete: "deleted",
   erase: "deleted",
   item_remove: "deleted",
+  number_remove: "deleted",
   remove: "deleted",
   take_off: "deleted",
   token_remove: "deleted",

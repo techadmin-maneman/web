@@ -8,32 +8,16 @@
 import type { Level } from "./access.ts";
 import { markDoneLevel } from "./alerts.ts";
 import type { TaskGroup } from "./tasks.ts";
-import { alertArea, AREAS, SETTING_AREAS, TASK_AREAS, type Area } from "./areas.ts";
+import { alertArea, SETTING_AREAS, TASK_AREAS, type Area } from "./areas.ts";
+import { inOwnAreas, inOwnPlaces, need, readFromAnyPlace, type RouteNeed } from "./route-need.ts";
 
-export interface RouteNeed {
-  /** The area it is asked in, or any of several (./decide.ts). */
-  readonly area: Area | readonly Area[];
-  readonly level: Level;
-  /**
-   * The route narrows what it reads or changes to the caller's places, or reads only what is the same in every place,
-   * so a role over any place lets them in.
-   */
-  readonly ownPlaces?: true;
-  /** The route keeps to each caller's own areas as well, as Tasks shows each area its own groups (TASK_AREAS). */
-  readonly ownAreas?: true;
-}
+export type { RouteNeed };
 
 /** Anyone Access lets in: the health check, who is signed in and what they may do, and the console's own errors. */
 export const SIGNED_IN = "signed_in";
 
 /** The areas Settings' rules are in: a route of rules asks any of them, and each rule its own (SETTING_AREAS). */
 export const RULES: readonly Area[] = [...new Set(Object.values(SETTING_AREAS))];
-
-type Asked = Area | readonly Area[];
-const need = (area: Asked, level: Level): RouteNeed => ({ area, level });
-const readFromAnyPlace = (area: Asked): RouteNeed => ({ area, level: "view", ownPlaces: true });
-const inOwnPlaces = (area: Asked, level: Level): RouteNeed => ({ area, level, ownPlaces: true });
-const inOwnAreas = (level: Level): RouteNeed => ({ area: AREAS, level, ownPlaces: true, ownAreas: true });
 
 /** Every ops route, as "METHOD /path" with the OpenAPI document's placeholders. A route not here is refused. */
 export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>> = {
@@ -184,6 +168,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/clients/{id}/name": inOwnPlaces("clients_care", "manage"),
   "GET /api/clients/{id}/merge/{other}": inOwnPlaces("clients_care", "manage"),
   "POST /api/clients/{id}/merge": inOwnPlaces("clients_care", "manage"),
+  "POST /api/clients/{id}/second-number/remove": inOwnPlaces("clients_care", "manage"),
   "POST /api/clients/{id}/address/suggestions": inOwnPlaces("clients_care", "act"),
   "POST /api/clients/{id}/address": inOwnPlaces("clients_care", "act"),
   "GET /api/grievances": inOwnPlaces("clients_care", "view"),

@@ -1,4 +1,4 @@
-// "Edit client" on a client's page: their name, and another record of theirs merged into one
+// "Edit client" on a client's page: their name, a second number taken off, and another record of theirs merged into one
 // (docs/decisions/0397-merging-two-clients.md).
 
 import { quantity } from "@maneman/web-kit/figures";
@@ -19,6 +19,24 @@ export const clientEdit = {
     errors: {
       name: "Type their name, in letters only.",
       invalid_request: "Type their name, in letters only.",
+      not_found: changed("Not found."),
+      not_permitted: NOT_PERMITTED,
+      offline: OFFLINE,
+      unconfirmed: UNCONFIRMED,
+      unknown: FAILED,
+    },
+  },
+  second: {
+    label: "Second number",
+    removed: "Second number removed.",
+    removing: {
+      open: "Remove",
+      label: (number: string) => keptWhole(`Remove ${number}`),
+      warning: (number: string) => keptWhole(`Remove ${number}? New messages from it start a new lead.`),
+      confirm: "Remove",
+      sending: "Removing…",
+    },
+    errors: {
       not_found: changed("Not found."),
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
@@ -59,6 +77,8 @@ export const clientEdit = {
     chats: ["None", "One chat", "Both chats"],
     unchanged: "Unchanged",
     forGood: "This can’t be undone.",
+    /** Ticked before Merge is offered; a record may have no number to call. */
+    spoke: (onBoth: boolean) => (onBoth ? "I spoke to the client on both numbers" : "I spoke to the client"),
     send: "Merge",
     sending: "Merging…",
     done: "Clients merged.",

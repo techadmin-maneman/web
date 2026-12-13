@@ -8,6 +8,7 @@
 
 import { reportNumberOf, reportReference, type ProblemCategory } from "../../policy/problems.ts";
 import { AUTO_REPLY } from "./after-hours.ts";
+import { goneNumberSql } from "../../lib/mobile.ts";
 import { numbersOfSql, recordsOfSql } from "../../lib/second-numbers.ts";
 
 type IssueState = "open" | "in_progress" | "resolved";
@@ -179,6 +180,13 @@ const SECOND_THEN = `(EXISTS (SELECT 1 FROM second_numbers s WHERE s.mobile_e164
     AND NOT EXISTS (SELECT 1 FROM number_change_requests n WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed'
       AND n.new_mobile_e164 = c.mobile_e164 AND n.decided_at > m.sent_at))`;
 
+/**
+ * That the chat was on a second number of theirs since taken off them. A client who has changed number may have left
+ * one behind with another's words in it, and is read by the numbers they held alone.
+ */
+const TAKEN_OFF = `(c.person_id = ?1 AND c.mobile_e164 = ${goneNumberSql("released", "c.id")}
+    AND NOT EXISTS (SELECT 1 FROM number_change_requests n WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed'))`;
+
 async function reportsOf(db: D1Database, personId: string): Promise<Issue[]> {
   const { results: reports } = await db
     .prepare(
@@ -205,11 +213,12 @@ async function reportsOf(db: D1Database, personId: string): Promise<Issue[]> {
               OR c.mobile_e164 IN (SELECT n.new_mobile_e164 FROM number_change_requests n
                                      WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed'
                                    UNION SELECT n.replaced_mobile_e164 FROM number_change_requests n
-                                     WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed'))
+                                     WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed')
+              OR ${TAKEN_OFF})
             AND m.direction IN ('in', 'out') AND m.sent_at > ?2
             -- The after-hours answer is no reply from Care (docs/decisions/0133-the-after-hours-reply.md).
             AND m.author <> ?3
-            AND (${HELD_THEN} OR ${SECOND_THEN})
+            AND (${HELD_THEN} OR ${SECOND_THEN} OR ${TAKEN_OFF})
           ORDER BY m.sent_at`,
       )
       .bind(personId, oldest, AUTO_REPLY),

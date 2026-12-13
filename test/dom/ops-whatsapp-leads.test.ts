@@ -340,6 +340,19 @@ describe("someone who wrote to us", () => {
     expect(chatOpen()?.querySelector(`a[href^="tel:"]`)).toBeNull();
   });
 
+  it.each([
+    ["offers to close the chat of one whose number is theirs no more while it stands open", "open"],
+    ["offers nothing in it once it is closed", "closed"],
+  ] as const)("%s", async (_, state) => {
+    held = { ...NIKHIL, mobile: `released:${NIKHIL.id}`, state };
+    list = [held];
+    await show();
+    await open(held);
+    expect(plain(chatOpen())).toContain(thread.unreachable);
+    expect(chatOpen()?.querySelector("textarea")).toBeNull();
+    expect(button(copy.compose.closeChat) !== undefined).toBe(state === "open");
+  });
+
   it("draws no initials for one whose number is someone else's now", async () => {
     const id = NIKHIL.person?.id ?? "";
     held = { ...NIKHIL, person: { id, name: "" }, mobile: `released:${id}` };

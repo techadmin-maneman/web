@@ -160,6 +160,8 @@ function ActingHead(props: {
   const { id, not_a_client: marked } = conversation;
   const nameId = useId();
   const mayMark = marked !== null && hasNumber(conversation.mobile);
+  // A chat that let its number go is closed for good.
+  const mayClose = hasNumber(conversation.mobile) || conversation.state !== "closed";
   useNameOnceGone(nameId, mayMark);
   const room = <span className={styles.actionRoom} />;
   const actions = (
@@ -170,16 +172,17 @@ function ActingHead(props: {
         ) : (
           <NotAClient conversationId={id} marked={marked} onThread={onThread} onRefused={props.onRefused} />
         ))}
-      {chat === null ? (
-        room
-      ) : (
-        <CloseChat
-          conversationId={id}
-          suggested={chat.close_reason}
-          pieceOf={chat.piece_report === null ? null : (conversation.person?.id ?? null)}
-          onThread={onThread}
-        />
-      )}
+      {mayClose &&
+        (chat === null ? (
+          room
+        ) : (
+          <CloseChat
+            conversationId={id}
+            suggested={chat.close_reason}
+            pieceOf={chat.piece_report === null ? null : (conversation.person?.id ?? null)}
+            onThread={onThread}
+          />
+        ))}
     </>
   );
   return (
@@ -195,8 +198,8 @@ function ActingHead(props: {
 }
 
 /**
- * At the foot of a chat with a client who has never written: a reply would not reach them, so the way to call, where we
- * have a number of theirs.
+ * At the foot of a chat a reply would not reach anyone in: with a client who has never written, the way to call; in one
+ * whose number is theirs no more, that alone.
  */
 function CallInstead({ conversation }: { readonly conversation: Conversation }) {
   const { mobile } = conversation;
@@ -290,6 +293,7 @@ export function Thread({
       </section>
     );
   const { conversation: asItStands, items } = chat;
+  const answerable = !asItStands.never_wrote && hasNumber(asItStands.mobile);
   return (
     <section className={styles.chat} aria-label={label}>
       {head}
@@ -301,8 +305,8 @@ export function Thread({
         <ThreadItems items={items} them={themOf(conversation)} label={label} />
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      {mayAct && asItStands.never_wrote && <CallInstead conversation={asItStands} />}
-      {mayAct && !asItStands.never_wrote && (
+      {mayAct && !answerable && <CallInstead conversation={asItStands} />}
+      {mayAct && answerable && (
         <Composer
           conversationId={conversation.id}
           client={{ name: conversation.person?.name ?? null, personId: conversation.person?.id ?? null }}

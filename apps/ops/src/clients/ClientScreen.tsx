@@ -71,9 +71,6 @@ function sinceOf(record: ClientRecord): readonly string[] {
   return [clients.head.leadSince(fullDate(indiaDate(record.lead?.since ?? record.known_since)))];
 }
 
-/** Every number they write and call from, the one they sign in with first. */
-const numbersOf = (record: ClientRecord): readonly string[] => [record.mobile, ...record.second_numbers];
-
 /**
  * The head's badges and facts: where they stand, a replacement past its day; their numbers, city, since, package and
  * Care person, once read.
@@ -122,7 +119,7 @@ function WhatsApp({ record }: { record: ClientRecord }) {
 /** The client's name, badges and facts as the page's head, with Edit, Call, WhatsApp and Book a visit at its right. */
 function Head({ record, booking, edit }: { record: ClientRecord; booking: Booking; edit: ReactNode }) {
   useRecordTitle(record.name);
-  const care = useCarePerson({ clientId: record.id, numbers: numbersOf(record) });
+  const care = useCarePerson(record.id);
   useRecordHead(useMemo(() => headOf(record, care), [record, care]));
   const mobile = phoneWords(record.mobile);
   return (
@@ -192,8 +189,7 @@ function Tab(props: TabProps) {
         onCredits={props.onCredits}
       />
     );
-  if (tab === "messages")
-    return <ClientChat clientId={clientId} numbers={numbersOf(record)} none={<WhatsApp record={record} />} />;
+  if (tab === "messages") return <ClientChat clientId={clientId} none={<WhatsApp record={record} />} />;
   if (tab === "referrals")
     return (
       <>
@@ -249,20 +245,31 @@ function TabBody(props: TabProps) {
   );
 }
 
+/** Their name, or the second numbers left them, as "Edit client" answered over the record read. */
+interface Edited {
+  readonly name?: string;
+  readonly second_numbers?: readonly string[];
+  readonly over?: ClientRecord;
+}
+
 /** The client's record under the name they go by, and that name; offered again on the Clients page while signed in. */
-function useNamed(clientId: string, read: ClientRecord) {
-  // A name saved on this page, until the record read again holds it.
-  const [renamed, setRenamed] = useState<{ name: string; over: ClientRecord } | null>(null);
-  const name = renamed?.over === read ? renamed.name : read.name;
+function useEdited(clientId: string, read: ClientRecord) {
+  // What was changed on this page, until the record read again holds it.
+  const [edited, setEdited] = useState<Edited>({});
+  const edits = edited.over === read ? edited : {};
+  const { name = read.name, second_numbers: numbers = read.second_numbers } = edits;
   // Named by their number all over the page where they have given no name.
-  const record = useMemo(() => ({ ...read, name: calledOf(name, read.mobile) }), [read, name]);
+  const record = useMemo(
+    () => ({ ...read, name: calledOf(name, read.mobile), second_numbers: [...numbers] }),
+    [read, name, numbers],
+  );
   useEffect(() => {
     rememberClient({ id: clientId, name: record.name, stage: record.stage, notAClient: record.not_a_client });
   }, [clientId, record.name, record.stage, record.not_a_client]);
-  const onNamed = (saved: string) => {
-    setRenamed({ name: saved, over: read });
+  const onEdited = (change: Omit<Edited, "over">) => {
+    setEdited({ ...edits, ...change, over: read });
   };
-  return { name, record, onNamed };
+  return { name, record, onEdited };
 }
 
 function ClientPage({
@@ -288,14 +295,25 @@ function ClientPage({
   // An address a client gave on the phone, saved on this page, which stands over the one read on opening.
   const [given, setGiven] = useState<{ address: NonNullable<Address> } | null>(null);
   const booking = useBookVisit(clientId, read, retry);
-  const { name, record, onNamed } = useNamed(clientId, read);
+  const { name, record, onEdited } = useEdited(clientId, read);
   const credits = adjusted === null ? record.credits : adjusted.credits;
   return (
     <div className={shared.client}>
       <Head
         record={record}
         booking={booking}
-        edit={<EditClient client={{ id: clientId, name, mobile: read.mobile }} onNamed={onNamed} onMerged={onMerged} />}
+        edit={
+          <EditClient
+            client={{ id: clientId, name, mobile: read.mobile, secondNumbers: record.second_numbers }}
+            onNamed={(saved) => {
+              onEdited({ name: saved });
+            }}
+            onNumbers={(left) => {
+              onEdited({ second_numbers: left });
+            }}
+            onMerged={onMerged}
+          />
+        }
       />
       {!record.not_a_client && (
         <NamedSteps

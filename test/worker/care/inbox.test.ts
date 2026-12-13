@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Settings } from "../../../src/config/settings.ts";
 import type { App } from "../../../src/http/context.ts";
-import { anAddress } from "../fixtures/index.ts";
+import { aChat, aChatMessage, anAddress } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, fakeQueue, LOCAL_SETTINGS, markDatabase, request } from "../helpers.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 
@@ -262,5 +262,16 @@ describe("the Care inbox's list, a page at a time", () => {
     ]);
     expect((await page("search=11000%20042")).conversations.map((each) => each.mobile)).toEqual(["+919811000042"]);
     expect((await page("search=nobody")).conversations).toEqual([]);
+  });
+
+  it("gives one client's chats alone, one whose number is theirs no more included", async () => {
+    const kabir = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+    await insertPerson(kabir, "+919811000007", "Kabir Anand");
+    await sixtyThreads();
+    const { id = "" } = await aChat({ person_id: kabir, mobile_e164: "released:kabir", state: "closed" });
+    await aChatMessage({ conversation_id: id, direction: "in" });
+    const theirs = await page(`person=${kabir}`);
+    expect(theirs.conversations.map((each) => each.mobile).sort()).toEqual(["+919811000007", "released:kabir"]);
+    expect(theirs.counts).toEqual({ open: 1, mine: 0, waiting: 0 });
   });
 });

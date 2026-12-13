@@ -192,6 +192,8 @@ export interface InboxAsked {
   readonly view: InboxView;
   readonly me: string;
   readonly search?: string | undefined;
+  /** One client's chats alone, by their ID, those whose number is theirs no more included. */
+  readonly person?: string | undefined;
   /** The thread the last page ended on, as `nextBefore` gave it. */
   readonly before?: string | undefined;
   /**
@@ -212,14 +214,18 @@ export interface InboxCounts {
 const answeredFor = (me: string, { cover }: InboxContext): string =>
   JSON.stringify([me, ...[...cover].filter(([, by]) => by === me).map(([off]) => off)]);
 
-/** That a chat is one searched for, by its client's name or part of its number, in the cities asked for: ?2 to ?4. */
+/**
+ * That a chat is one searched for, by its client's name or part of its number, in the cities asked for, and the one
+ * client's asked for: ?2 to ?5.
+ */
 const FOUND = `(?2 = '' OR instr(lower(p.name), lower(?2)) > 0 OR (?3 <> '' AND instr(c.mobile_e164, ?3) > 0))
-  AND ${idWithinReach("client", "c.person_id", "?4")}`;
+  AND ${idWithinReach("client", "c.person_id", "?4")} AND (?5 IS NULL OR c.person_id = ?5)`;
 
-const foundBy = ({ search = "", cities }: Pick<InboxAsked, "search" | "cities">) => [
+const foundBy = ({ search = "", cities, person }: Pick<InboxAsked, "search" | "cities" | "person">) => [
   search.trim(),
   search.replace(/\D/g, ""),
   cities === undefined ? null : JSON.stringify(cities),
+  person ?? null,
 ];
 
 /**
@@ -253,19 +259,19 @@ interface InboxPage {
 const placeOf = (row: ChatRow) => `${row.last_message_at}_${row.id}`;
 
 /**
- * That a chat is in the view ?5. One nobody has written in is listed only while its number is its client's: not once
+ * That a chat is in the view ?6. One nobody has written in is listed only while its number is its client's: not once
  * they are erased, nor once a change of number has left it behind (chatsFollowNumber, ./automatic-messages.ts).
  */
-const IN_VIEW = `(?5 = 'all' OR c.state = ?5
-    OR (?5 = 'mine' AND o.email IN (SELECT value FROM json_each(?1)) AND c.state <> 'closed'))
+const IN_VIEW = `(?6 = 'all' OR c.state = ?6
+    OR (?6 = 'mine' AND o.email IN (SELECT value FROM json_each(?1)) AND c.state <> 'closed'))
   AND (p.id IS NULL OR c.mobile_e164 = p.mobile_e164 OR NOT ${neverWrittenIn("c")})`;
 
-const WAITING_ON_US = `SELECT ${CHAT_COLUMNS}, ${LAST_LINE}, ${priorityColumns("c", "?6", "?7")}
+const WAITING_ON_US = `SELECT ${CHAT_COLUMNS}, ${LAST_LINE}, ${priorityColumns("c", "?7", "?8")}
   FROM ${CHATS} WHERE ${waitsOnUs("c")} AND ${IN_VIEW} AND ${FOUND} ORDER BY c.last_inbound_at, c.id`;
 
 const THE_REST = `SELECT ${CHAT_COLUMNS}, ${LAST_LINE}, 0 AS asked_for_person, 0 AS problem, NULL AS visit_days
   FROM ${CHATS} WHERE NOT ${waitsOnUs("c")} AND ${IN_VIEW} AND ${FOUND}
-    AND (?6 IS NULL OR (c.last_message_at, c.id) < (?6, ?7))
+    AND (?7 IS NULL OR (c.last_message_at, c.id) < (?7, ?8))
   ORDER BY c.last_message_at DESC, c.id DESC LIMIT ${String(PAGE_THREADS + 1)}`;
 
 /**

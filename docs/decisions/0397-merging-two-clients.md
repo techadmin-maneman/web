@@ -15,8 +15,9 @@ before it beside it, which crowded out the value that counts.
 
 ## Decision
 
-1. **Care managers and admins alone edit a name or merge,** in one drawer on the client's page. They see both records and
-   the client as they will be, whichever they keep, before they merge. It cannot be undone.
+1. **Care managers and admins alone edit a name, merge, or take a number off,** in one drawer on the client's page. They see
+   both records and the client as they will be, whichever they keep, before they merge, and say they spoke to the client on
+   both numbers, which is kept in the log with the merge. It cannot be undone.
 2. **The record kept decides the name and the number they sign in with.** It takes the other's name or number only where it
    has none. The other's number goes on being theirs: what they write, call, book or stop from it is theirs, and it finds them
    in the console. It signs nobody in.
@@ -46,9 +47,13 @@ before it beside it, which crowded out the value that counts.
    the CRM, it is the client's. A second CRM lead is blanked, and noted there as merged.
 8. **Their friends and their reward stay.** The code they shared from either record credits the client. An invite between the
    two records is nobody's, and a reward both were given for one invite counts once.
-9. **An erasure covers every record merged into theirs, and every number,** as does the copy of their data.
-10. **Neither audit entry holds a name or a number** ([0031](0031-access-and-audit.md)): who, when, and which records.
-11. **The client's page says the day they became one,** "Client since 3 Dec 2026". The hair profile shows current values, with
+9. **A second number can be taken off,** asked once more before it goes. It is nobody's from then on: whoever writes from it
+   next is a new lead, and it finds the client nowhere. Their chat on it closes and lets the number go, stays on their page
+   with what was said, and can be answered no more. The number they sign in with goes only by a change of number
+   ([0042](0042-client-profile.md)).
+10. **An erasure covers every record merged into theirs, and every number,** as does the copy of their data.
+11. **No audit entry of these holds a name or a number** ([0031](0031-access-and-audit.md)): who, when, and which records.
+12. **The client's page says the day they became one,** "Client since 3 Dec 2026". The hair profile shows current values, with
     each change, who made it and when, in its history. What the client told us themselves is said once, where it was new.
 
 ## Consequences

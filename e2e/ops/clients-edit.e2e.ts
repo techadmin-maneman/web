@@ -1,7 +1,7 @@
-// "Edit client" on a client's page: their name corrected, and another record of theirs merged into one
+// "Edit client" on a client's page: their name corrected, a second number taken off, and another record merged into one
 // (docs/decisions/0397-merging-two-clients.md).
 
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { clientEdit } from "../../apps/ops/src/content/client-edit.ts";
@@ -61,6 +61,14 @@ async function both(page: Page, over: Answers = {}) {
 
 const keep = (page: Page, who: { name: string; mobile: string }) =>
   drawer(page).getByRole("radio", { name: new RegExp(`${who.name}.*${who.mobile.slice(-5)}`) });
+
+const spoke = (page: Page) => drawer(page).getByRole("checkbox", { name: merging.spoke(true), exact: true });
+
+/** Merge pressed, once staff say they spoke to the client. */
+async function pressMerge(page: Page) {
+  await spoke(page).check();
+  await drawer(page).getByRole("button", { name: merging.send, exact: true }).click();
+}
 
 /** What a row under "After merging" holds. */
 const after = (page: Page, row: string) =>
@@ -259,8 +267,8 @@ test.describe("a client's other record", () => {
       },
     });
     const sent = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/merge"));
-    await drawer(page).getByRole("button", { name: merging.send, exact: true }).click();
-    expect((await sent).postDataJSON()).toEqual({ other: OTHER.id });
+    await pressMerge(page);
+    expect((await sent).postDataJSON()).toEqual({ other: OTHER.id, spoke_to_client: true });
     await expect(page.getByText(merging.done)).toBeVisible();
     await expect(drawer(page)).toHaveCount(0);
     await expect(heading(page).locator("xpath=..").getByText(phoneWords(OTHER.mobile))).toBeVisible();
@@ -275,8 +283,8 @@ test.describe("a client's other record", () => {
     });
     await keep(page, OTHER).check();
     const sent = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/merge"));
-    await drawer(page).getByRole("button", { name: merging.send, exact: true }).click();
-    expect((await sent).postDataJSON()).toEqual({ other: CLIENT.id });
+    await pressMerge(page);
+    expect((await sent).postDataJSON()).toEqual({ other: CLIENT.id, spoke_to_client: true });
     await expect(heading(page)).toHaveText(OTHER.name);
     await expect(page).toHaveURL(new RegExp(`/clients/${OTHER.id}/visits$`));
     await expect(page.getByText(merging.done)).toBeVisible();
@@ -297,6 +305,8 @@ test.describe("a client's other record", () => {
       },
       [`GET /api/clients/${OTHER.id}`]: json(MERGED_INTO_OTHER),
     });
+    // Kept among those opened once their page is read.
+    await expect(page.getByRole("heading", NAME)).toBeVisible();
     await page.getByRole("link", { name: opsCopy.clients.title, exact: true }).first().click();
     await page
       .getByRole("region", { name: opsCopy.clients.find.recent })
@@ -306,7 +316,7 @@ test.describe("a client's other record", () => {
     await lookFor(page);
     await pickOther(page);
     await keep(page, OTHER).check();
-    await drawer(page).getByRole("button", { name: merging.send, exact: true }).click();
+    await pressMerge(page);
     await expect(drawer(page).getByRole("button", { name: merging.sending })).toBeVisible();
     await page.goBack();
     await expect(drawer(page)).toHaveCount(0);
@@ -322,11 +332,11 @@ test.describe("a client's other record", () => {
 
   test("stays to be merged where the answer never came or the API fails, saying why", async ({ page }) => {
     await both(page, { [MERGE]: fails(503, "unavailable") });
-    await drawer(page).getByRole("button", { name: merging.send, exact: true }).click();
+    await pressMerge(page);
     await expect(drawer(page).getByRole("alert")).toContainText(FAILED);
     await expect(keep(page, CLIENT)).toBeChecked();
     await page.route("**/merge", (route) => route.abort());
-    await drawer(page).getByRole("button", { name: merging.send, exact: true }).click();
+    await pressMerge(page);
     await expect(drawer(page).getByRole("alert")).toContainText(merging.errors.unconfirmed);
     await expect(page.getByText(merging.done)).toHaveCount(0);
   });
@@ -338,7 +348,7 @@ test.describe("a client's other record", () => {
       await page.setViewportSize({ width: 390, height: 664 });
       await both(page, { [MERGE]: fails(409, code) });
       const send = drawer(page).getByRole("button", { name: merging.send, exact: true });
-      await send.click();
+      await pressMerge(page);
       const said = drawer(page).getByRole("alert");
       await expect(said).toContainText(merging.errors[code]);
       // Said where it is in view, above the button pressed.
@@ -366,7 +376,7 @@ test.describe("a client's other record", () => {
     await drawer(page)
       .getByRole("button", { name: new RegExp(`^${OTHER.name} `) })
       .click();
-    await drawer(page).getByRole("button", { name: merging.send, exact: true }).click();
+    await pressMerge(page);
     await expect(page.getByText(merging.done)).toBeVisible();
     await expect(page.getByText(opsCopy.clients.photos.locked)).toBeVisible();
     await expect(page.getByRole("img")).toHaveCount(0);
@@ -375,7 +385,7 @@ test.describe("a client's other record", () => {
 
   test("has the page read again where either record changed meanwhile, as it is picked or merged", async ({ page }) => {
     await both(page, { [MERGE]: fails(404, "not_found") });
-    await drawer(page).getByRole("button", { name: merging.send, exact: true }).click();
+    await pressMerge(page);
     const said = page.getByText(`${merging.errors.not_found} ${LATEST}`);
     await expect(said).toBeVisible();
     await expect(drawer(page)).toHaveCount(0);
@@ -397,7 +407,87 @@ test.describe("a client's other record", () => {
     await expect(drawer(page).getByRole("button", { name: states.retry })).toBeVisible();
     await expect(send).toBeDisabled();
     await drawer(page).getByRole("button", { name: states.retry }).click();
+    await spoke(page).check();
     await expect(send).toBeEnabled();
+  });
+
+  test("waits for staff to say they spoke to the client, and asks again for another record", async ({ page }) => {
+    await both(page);
+    const send = drawer(page).getByRole("button", { name: merging.send, exact: true });
+    await expect(send).toBeDisabled();
+    await spoke(page).check();
+    await expect(send).toBeEnabled();
+    await keep(page, OTHER).check();
+    await expect(spoke(page)).toBeChecked();
+
+    await drawer(page).getByRole("button", { name: DISMISS.back, exact: true }).click();
+    await pickOther(page);
+    await expect(spoke(page)).not.toBeChecked();
+    await expect(send).toBeDisabled();
+  });
+
+  test("asks whether staff spoke to them, and not on both numbers, where a record has none", async ({ page }) => {
+    const [first, second] = TO_MERGE.records;
+    const numberless = { ...second, mobile: `released:${OTHER.id}` };
+    await both(page, { [READ_TWO]: json({ records: [first, numberless] }) });
+    await expect(drawer(page).getByRole("checkbox", { name: merging.spoke(false), exact: true })).toBeVisible();
+    await expect(spoke(page)).toHaveCount(0);
+  });
+});
+
+test.describe("a client's second number", () => {
+  const SECOND = "+919810005521";
+  const THIRD = "+919810005522";
+  const REMOVE: Call = `POST ${RECORD_PATH}/second-number/remove`;
+  const { second } = clientEdit;
+
+  /** The name's drawer of a client with two second numbers, until one is taken off. */
+  async function withTwo(page: Page, over: Answers = {}) {
+    const read = { ...RECORD, second_numbers: [SECOND, THIRD] };
+    await edit(page, {
+      [READ_RECORD]: (route) => json(read)(route),
+      [REMOVE]: (route: Route) => {
+        read.second_numbers = [THIRD];
+        return json({ second_numbers: [THIRD] })(route);
+      },
+      ...over,
+    });
+    await expect(drawer(page).getByText(second.label)).toHaveCount(2);
+  }
+  const remove = (page: Page, number: string) =>
+    drawer(page).getByRole("button", { name: second.removing.label(phoneWords(number)), exact: true });
+  const confirm = (page: Page) => drawer(page).getByRole("button", { name: second.removing.confirm, exact: true });
+
+  test("is taken off once ops say so twice, and named nowhere after, the drawer left open with the keyboard", async ({
+    page,
+  }) => {
+    await withTwo(page);
+    await remove(page, SECOND).click();
+    await expect(drawer(page)).toContainText(second.removing.warning(phoneWords(SECOND)));
+    expect(await axeViolations(page)).toEqual([]);
+    const sent = page.waitForRequest((request) => request.url().endsWith("/second-number/remove"));
+    await confirm(page).click();
+    expect((await sent).postDataJSON()).toEqual({ mobile: SECOND });
+    await expect(drawer(page).getByText(second.removed)).toBeVisible();
+    await expect(remove(page, SECOND)).toHaveCount(0);
+    await expect(remove(page, THIRD)).toBeVisible();
+    await expect(drawer(page)).toBeFocused();
+
+    await drawer(page).getByRole("button", { name: DISMISS.cancel, exact: true }).click();
+    await expect(page.getByText(opsCopy.clients.head.second(phoneWords(THIRD)))).toBeVisible();
+    await expect(page.getByText(opsCopy.clients.head.second(phoneWords(SECOND)))).toHaveCount(0);
+  });
+
+  test("stays theirs where ops think again, and where the API fails, which says why", async ({ page }) => {
+    await withTwo(page, { [REMOVE]: fails(503, "unavailable") });
+    await remove(page, SECOND).click();
+    await drawer(page).getByRole("button", { name: DISMISS.cancel, exact: true }).last().click();
+    await expect(drawer(page).getByText(second.removing.warning(phoneWords(SECOND)))).toHaveCount(0);
+    await remove(page, SECOND).click();
+    await confirm(page).click();
+    await expect(drawer(page).getByRole("alert")).toContainText(FAILED);
+    await expect(remove(page, SECOND)).toBeVisible();
+    await expect(page.getByText(second.removed)).toHaveCount(0);
   });
 });
 

@@ -1,4 +1,4 @@
-// What a client's hair profile was (docs/decisions/0397-merging-two-clients.md, its point 11): opened from the profile's
+// What a client's hair profile was (docs/decisions/0397-merging-two-clients.md, its point 12): opened from the profile's
 // head in a drawer, each change newest first, when it was made, by whom, and each value from what it was to what it
 // became. The profile itself shows only what is true now (./HairProfile.tsx).
 

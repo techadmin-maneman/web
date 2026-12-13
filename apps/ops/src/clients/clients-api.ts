@@ -30,9 +30,12 @@ export const clientsApi = {
   rename: (id: string, name: string) => client.post("/api/clients/{id}/name", { path: { id }, body: { name } }),
   /** A client's two records, and the client once merged, whichever is kept. */
   recordsToMerge: (id: string, other: string) => client.get("/api/clients/{id}/merge/{other}", { path: { id, other } }),
-  /** Merges `other` into the record kept, for good. */
+  /** Merges `other` into the record kept, for good, once staff said they spoke to the client. */
   merge: (kept: string, other: string) =>
-    client.post("/api/clients/{id}/merge", { path: { id: kept }, body: { other } }),
+    client.post("/api/clients/{id}/merge", { path: { id: kept }, body: { other, spoke_to_client: true } }),
+  /** Takes a second number off a client; the answer is those left. */
+  removeSecondNumber: (id: string, mobile: string) =>
+    client.post("/api/clients/{id}/second-number/remove", { path: { id }, body: { mobile } }),
   attribution: (id: string) => client.get("/api/clients/{id}/attribution", { path: { id } }),
   usage: (id: string) => client.get("/api/clients/{id}/usage", { path: { id } }),
   setHeardFrom: (id: string, body: HeardFromAnswer) =>

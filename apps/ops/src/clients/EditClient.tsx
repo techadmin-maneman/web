@@ -1,11 +1,13 @@
 // "Edit client", the pencil in the head of a client's page, for Care managers and admins: their name, and beneath it
-// the way to merge another record of theirs into one (./MergeClients.tsx). One drawer holds each step, so what was
-// typed is there again on the way back (docs/decisions/0397-merging-two-clients.md).
+// their second numbers, each with Remove, and the way to merge another record of theirs into one (./MergeClients.tsx).
+// One drawer holds each step, so what was typed is there again on the way back
+// (docs/decisions/0397-merging-two-clients.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
 import { BackButton, CancelButton } from "@maneman/ui/CancelButton";
+import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { TextField } from "@maneman/ui/FieldRows";
 import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -17,12 +19,14 @@ import { Toast } from "@maneman/ui/Toast";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { MOST_NAME_LENGTH } from "@maneman/web-kit/names";
-import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { clientEdit as copy } from "../content/client-edit.ts";
 import { useAccess } from "../lib/access.ts";
 import { calledOf } from "../lib/called.ts";
 import { useClientsFound } from "../lib/clients-found.ts";
+import { phoneWords } from "../lib/phone.ts";
+import { useSaid } from "../lib/said.ts";
 import { clientsApi } from "./clients-api.ts";
 import styles from "./edit-client.module.css";
 import { FindOther, MergeFoot, TwoRecords, useMerge, type Merged } from "./MergeClients.tsx";
@@ -32,6 +36,7 @@ interface Client {
   /** Empty for one who has given none. */
   readonly name: string;
   readonly mobile: string;
+  readonly secondNumbers: readonly string[];
 }
 
 /** Their name, corrected here, in the CRM and in Books. The drawer holds what is typed, and whether it is being saved. */
@@ -86,23 +91,62 @@ function NameForm(props: {
 
 type Step = "name" | "find" | "merge";
 
-/** A step of the drawer. What was pressed for it has gone, so the drawer takes the keyboard, and its new title is read. */
-function StepBody({ children }: { children: ReactNode }) {
+/**
+ * A step of the drawer. What was pressed for it has gone, so the drawer takes the keyboard, and its new title is read;
+ * again as something pressed in it goes with what it was pressed for, `holding` being what is left.
+ */
+function StepBody({ children, holding }: { children: ReactNode; holding?: unknown }) {
   const here = useRef<HTMLDivElement>(null);
   useEffect(() => {
     focusIfLost(here.current?.closest("dialog") ?? null);
-  }, []);
+  }, [holding]);
   return <div ref={here}>{children}</div>;
 }
 
-/** The first step: their name, and the way to their other record, held while the name is saved. */
-function NameStep({ onFind, ...form }: Parameters<typeof NameForm>[0] & { onFind: (() => void) | null }) {
+/** Their second numbers, each with Remove, which asks once. */
+function SecondNumbers({ client, onLeft }: { client: Client; onLeft: (numbers: readonly string[]) => void }) {
+  const mayRemove = useAccess().mayCall("POST /api/clients/{id}/second-number/remove");
+  return client.secondNumbers.map((number) => {
+    const words = phoneWords(number);
+    return (
+      <li key={number} className={styles.second}>
+        <span className={styles.secondWords}>
+          <span>{words}</span>
+          <span className={styles.secondLabel}>{copy.second.label}</span>
+        </span>
+        {mayRemove && (
+          <DeleteAction
+            beside
+            tone="danger"
+            name={words}
+            words={copy.second.removing}
+            send={() => clientsApi.removeSecondNumber(client.id, number)}
+            refusal={(code) => errorText(copy.second.errors, { code })}
+            onDeleted={(body) => {
+              onLeft(body.second_numbers);
+            }}
+          />
+        )}
+      </li>
+    );
+  });
+}
+
+/** The first step: their name, their second numbers, and the way to their other record, held while the name is saved. */
+function NameStep(
+  props: Parameters<typeof NameForm>[0] & { onFind: (() => void) | null; onNumbers: (left: readonly string[]) => void },
+) {
+  const { onFind, onNumbers, ...form } = props;
+  const { secondNumbers } = form.client;
   return (
-    <StepBody>
+    <StepBody holding={secondNumbers}>
       <NameForm {...form} />
-      {onFind !== null && (
+      {(secondNumbers.length > 0 || onFind !== null) && (
         <ListRows className={styles.other}>
-          <ListRow title={copy.merge.open} meta={copy.merge.when} disabled={form.saving[0]} onClick={onFind} />
+          <SecondNumbers client={form.client} onLeft={onNumbers} />
+          {onFind !== null && (
+            <ListRow title={copy.merge.open} meta={copy.merge.when} disabled={form.saving[0]} onClick={onFind} />
+          )}
         </ListRows>
       )}
     </StepBody>
@@ -113,6 +157,7 @@ function EditDrawer(props: {
   client: Client;
   onClose: () => void;
   onNamed: (name: string) => void;
+  onNumbers: (left: readonly string[]) => void;
   onMerged: (merged: Merged) => void;
 }) {
   const { client, onClose } = props;
@@ -166,6 +211,7 @@ function EditDrawer(props: {
         saving={saving}
         onSaved={props.onNamed}
         onCancel={onClose}
+        onNumbers={props.onNumbers}
         onFind={mayMerge ? to("find") : null}
       />
     </FormDrawer>
@@ -176,11 +222,12 @@ function EditDrawer(props: {
 export function EditClient(props: {
   client: Client;
   onNamed: (name: string) => void;
+  onNumbers: (left: readonly string[]) => void;
   onMerged: (merged: Merged) => void;
 }) {
   const mayEdit = useAccess().mayCall("POST /api/clients/{id}/name");
   const [open, setOpen] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [said, say] = useSaid();
   const { opener } = useAskFocus(open);
   const close = () => {
     setOpen(false);
@@ -194,7 +241,7 @@ export function EditClient(props: {
         variant="outline"
         size="small"
         onClick={() => {
-          setSaved(false);
+          say(null);
           setOpen(true);
         }}
       >
@@ -206,13 +253,17 @@ export function EditClient(props: {
           onClose={close}
           onNamed={(name) => {
             props.onNamed(name);
-            setSaved(true);
+            say(copy.name.saved);
             close();
+          }}
+          onNumbers={(left) => {
+            props.onNumbers(left);
+            say(copy.second.removed);
           }}
           onMerged={props.onMerged}
         />
       )}
-      {saved && <Toast>{copy.name.saved}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
     </>
   );
 }

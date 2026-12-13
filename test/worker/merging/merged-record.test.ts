@@ -9,6 +9,7 @@ import { leadGroupOf } from "../../../src/domain/leads/lead-groups.ts";
 import { moveLateRows } from "../../../src/domain/merging/late-rows.ts";
 import { stopLink, withdraw } from "../../../src/domain/messages/stop-messages.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
+import { removeSecondNumber } from "../../../src/domain/merging/second-number.ts";
 import { eraseAndQueue, erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { questionsToken } from "../../../src/domain/visits/questions-token.ts";
 import { HOUR_MS } from "../../../src/lib/durations.ts";
@@ -244,6 +245,17 @@ describe("the client's copy of their data", () => {
 });
 
 describe("the client erased", () => {
+  it("leaves no words in a chat on a number taken off them before", async () => {
+    await merge();
+    const { id: chat = "" } = await aChat({ mobile_e164: SECOND, person_id: KEPT });
+    await aChatMessage({ conversation_id: chat, text: "From my other phone" });
+    const actor = { kind: "staff", id: "asha@maneman.test" } as const;
+    await removeSecondNumber(env.DB, { personId: KEPT, mobileE164: SECOND, actor, requestId: "r1", now: NOW });
+    await erasePerson({ env, personId: KEPT, now: later(1), log: createLogger() });
+    expect(await rows("SELECT text FROM chat_messages")).toEqual([{ text: null }]);
+    expect(await rows("SELECT mobile_e164 FROM conversations")).toEqual([{ mobile_e164: `erased:${chat}` }]);
+  });
+
   it("leaves nothing of either record, and frees both numbers", async () => {
     await whatItKeeps();
     await anAddress(MERGED);

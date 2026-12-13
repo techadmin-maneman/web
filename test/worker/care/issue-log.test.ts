@@ -7,9 +7,11 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fileInbound } from "../../../src/domain/care/inbox.ts";
 import { closeConversation } from "../../../src/domain/care/replies.ts";
+import { removeSecondNumber } from "../../../src/domain/merging/second-number.ts";
 import { deleteErasedFiles } from "../../../src/domain/privacy/erasure-files.ts";
 import { auditFailsFor } from "../audit-fails.ts";
 import { asClient, client, fittedInAugust, signedIn } from "../clients.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { syntheticJpeg } from "../tryon-fixtures.ts";
 
@@ -321,6 +323,29 @@ describe("the issue log", () => {
       "From my second number.",
       "Back on my first number.",
     ]);
+  });
+
+  it("keeps the client's words on a second number once it is taken off them, and takes none written there after", async () => {
+    const second = "+919810000055";
+    await report({ about: "edges_lifting", text: "The front lifts." });
+    await writeRow("second_numbers", { mobile_e164: second, person_id: ROHIT, added_at: NOW.toISOString() }, {});
+    const says = (text: string, minutes: number) =>
+      fileInbound(env.DB, { mobileE164: second, text, providerMessageId: null, at: after(minutes) });
+    await says("It lifts at the side too.", 10);
+    const said = async () =>
+      (await log())[0]?.events.filter((event) => event.kind === "you").map((event) => event.text);
+    const words = ["The front lifts.", "It lifts at the side too."];
+    expect(await said()).toEqual(words);
+    const actor = { kind: "staff" as const, id: NEHA };
+    await removeSecondNumber(env.DB, {
+      personId: ROHIT,
+      mobileE164: second,
+      actor,
+      requestId: "remove",
+      now: after(20),
+    });
+    await says("Not mine at all.", 30);
+    expect(await said()).toEqual(words);
   });
 
   it("counts the after-hours answer as no reply from Care", async () => {

@@ -1,6 +1,6 @@
-// "Edit client" (src/routes/ops/client-edit.ts; docs/decisions/0397-merging-two-clients.md): a name corrected, and
-// another record of the same client seen beside this one, then merged into it. What the merge moves is in
-// test/worker/merging. Every name, number and address is made up.
+// "Edit client" (src/routes/ops/client-edit.ts; docs/decisions/0397-merging-two-clients.md): a name corrected, a second
+// number taken off, and another record of the same client seen beside this one, then merged into it. What the merge moves
+// is in test/worker/merging, as is what becomes of a number taken off. Every name, number and address is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -204,7 +204,8 @@ describe("GET /api/clients/{id}/merge/{other}", () => {
 });
 
 describe("POST /api/clients/{id}/merge", () => {
-  const merge = (id = ARJUN, other = ARJUNS_OTHER) => post(ops, `/api/clients/${id}/merge`, { other });
+  const merge = (id = ARJUN, other = ARJUNS_OTHER) =>
+    post(ops, `/api/clients/${id}/merge`, { other, spoke_to_client: true });
 
   it("makes the client what the preview said, with one audit entry naming nobody", async () => {
     await twoRecords();
@@ -223,8 +224,18 @@ describe("POST /api/clients/{id}/merge", () => {
     expect([...(client.visits.upcoming ?? []), ...(client.visits.past ?? [])]).toHaveLength(CLIENT.visits);
     expect(await rows("SELECT person_id FROM conversations")).toEqual([{ person_id: ARJUN }]);
     const entries = await audited("client.merge");
-    expect(entries).toMatchObject([{ subject_id: ARJUN, detail: JSON.stringify({ merged: ARJUNS_OTHER }) }]);
+    expect(entries).toMatchObject([
+      { subject_id: ARJUN, detail: JSON.stringify({ merged: ARJUNS_OTHER, spoke_to_client: true }) },
+    ]);
     expect(JSON.stringify(entries)).not.toMatch(/Arjun |\+91/);
+  });
+
+  it("refuses where nobody says they spoke to the client, writing nothing", async () => {
+    for (const said of [{}, { spoke_to_client: false }]) {
+      const answer = await post(ops, `/api/clients/${ARJUN}/merge`, { other: ARJUNS_OTHER, ...said });
+      expect(await answer.json()).toMatchObject({ error: { code: "invalid_request", fields: ["spoke_to_client"] } });
+    }
+    expect(await audited("client.merge")).toEqual([]);
   });
 
   it("answers the same when pressed again, and does nothing more", async () => {
@@ -284,7 +295,7 @@ describe("POST /api/clients/{id}/merge", () => {
       {
         method: "POST",
         headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
-        body: JSON.stringify({ other: ARJUNS_OTHER }),
+        body: JSON.stringify({ other: ARJUNS_OTHER, spoke_to_client: true }),
       },
       { REFERRAL_CARDS: down },
     );
@@ -302,11 +313,54 @@ describe("POST /api/clients/{id}/merge", () => {
   });
 });
 
+describe("POST /api/clients/{id}/second-number/remove", () => {
+  const remove = (mobile: string, id = ARJUN) => post(ops, `/api/clients/${id}/second-number/remove`, { mobile });
+  const theirs = () => rows("SELECT mobile_e164 FROM second_numbers ORDER BY mobile_e164");
+
+  beforeEach(async () => {
+    await post(ops, `/api/clients/${ARJUN}/merge`, { other: ARJUNS_OTHER, spoke_to_client: true });
+  });
+
+  it("takes it off, answers the numbers left, and is audited without it", async () => {
+    await writeRow("second_numbers", { mobile_e164: "+919876533333", person_id: ARJUN, added_at: AT }, {});
+    const answer = await remove(SECOND);
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ second_numbers: ["+919876533333"] });
+    expect(await theirs()).toEqual([{ mobile_e164: "+919876533333" }]);
+    const entries = await audited("client.number_remove");
+    expect(entries).toMatchObject([{ subject_kind: "person", subject_id: ARJUN }]);
+    expect(JSON.stringify(entries)).not.toMatch(/Arjun|\+91/);
+  });
+
+  it("changes nothing where it is none of theirs: pressed twice, the one they sign in with, or another client's", async () => {
+    const { id: other = "" } = await aPerson({ name: "Kabir", mobile_e164: "+919876544444" });
+    await writeRow("second_numbers", { mobile_e164: "+919876533333", person_id: other, added_at: AT }, {});
+    for (const number of [FIRST, "+919876533333"]) {
+      const answer = await remove(number);
+      expect(await answer.json(), number).toEqual({ second_numbers: [SECOND] });
+    }
+    expect(await rows(`SELECT mobile_e164 FROM people WHERE id = '${ARJUN}'`)).toEqual([{ mobile_e164: FIRST }]);
+    expect(await audited("client.number_remove")).toEqual([]);
+    await Promise.all([remove(SECOND), remove(SECOND)]);
+    expect(await theirs()).toEqual([{ mobile_e164: "+919876533333" }]);
+    expect(await audited("client.number_remove")).toHaveLength(1);
+  });
+
+  it("refuses what is no number, and someone erased or unknown", async () => {
+    expect((await remove("98765 22222")).status).toBe(400);
+    expect(await refusal(await remove(SECOND, NOBODY))).toEqual({ status: 404, code: "not_found" });
+    await env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(ARJUN, NOW.toISOString()).run();
+    expect(await refusal(await remove(SECOND))).toEqual({ status: 404, code: "not_found" });
+    expect(await theirs()).toEqual([{ mobile_e164: SECOND }]);
+  });
+});
+
 describe("who may", () => {
   const CALLS = [
     ["POST", `/api/clients/${ARJUN}/name`, { name: "Arjun Rao" }],
     ["GET", `/api/clients/${ARJUN}/merge/${ARJUNS_OTHER}`, undefined],
-    ["POST", `/api/clients/${ARJUN}/merge`, { other: ARJUNS_OTHER }],
+    ["POST", `/api/clients/${ARJUN}/merge`, { other: ARJUNS_OTHER, spoke_to_client: true }],
+    ["POST", `/api/clients/${ARJUN}/second-number/remove`, { mobile: SECOND }],
   ] as const;
 
   async function answersTo(email: string): Promise<number[]> {
@@ -325,15 +379,15 @@ describe("who may", () => {
   it("lets a Care manager and an admin, and no one else in Care", async () => {
     await listStaff("agent@maneman.test", []);
     await holdRole("agent@maneman.test", "care_agent");
-    expect(await answersTo("agent@maneman.test")).toEqual([403, 403, 403]);
+    expect(await answersTo("agent@maneman.test")).toEqual([403, 403, 403, 403]);
     await listStaff("manager@maneman.test", []);
     await holdRole("manager@maneman.test", "care_manager");
-    expect(await answersTo("manager@maneman.test")).toEqual([200, 200, 200]);
+    expect(await answersTo("manager@maneman.test")).toEqual([200, 200, 200, 200]);
   });
 
   it("lets an admin", async () => {
     await listStaff("admin@maneman.test", ["admin:manage:national"]);
-    expect(await answersTo("admin@maneman.test")).toEqual([200, 200, 200]);
+    expect(await answersTo("admin@maneman.test")).toEqual([200, 200, 200, 200]);
   });
 
   /** A manager of Gurgaon's clients, the second record being one of Delhi's. */
@@ -347,9 +401,12 @@ describe("who may", () => {
 
   it("keeps a city's manager to clients of their city, on either side of a merge", async () => {
     await cityManager();
-    expect(await answersTo("city@maneman.test")).toEqual([200, 404, 404]);
+    expect(await answersTo("city@maneman.test")).toEqual([200, 404, 404, 200]);
     const other = opsAs(person("city@maneman.test"));
-    expect((await post(other, `/api/clients/${ARJUNS_OTHER}/merge`, { other: ARJUN })).status).toBe(404);
+    const merging = { other: ARJUN, spoke_to_client: true };
+    expect((await post(other, `/api/clients/${ARJUNS_OTHER}/merge`, merging)).status).toBe(404);
+    const removing = { mobile: FIRST };
+    expect((await post(other, `/api/clients/${ARJUNS_OTHER}/second-number/remove`, removing)).status).toBe(404);
   });
 
   it("tells them nothing of where a client of another city lives", async () => {

@@ -6,10 +6,11 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { personWithMobile } from "../../../src/domain/booking/form-person.ts";
 import { decideNumberChange } from "../../../src/domain/clients/number-change.ts";
+import { removeSecondNumber } from "../../../src/domain/merging/second-number.ts";
 import { findEligiblePerson } from "../../../src/domain/sign-in/login.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
-import { aConsent, aChat, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
-import { writeRow } from "../fixtures/rows.ts";
+import { aConsent, aChat, aChatMessage, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { AT, writeRow } from "../fixtures/rows.ts";
 import { WRITER, writes } from "../care/whatsapp-writer.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request, withProof } from "../helpers.ts";
 import { ADDRESS, pincode, post, site, VISITOR } from "../site/consultations-fixtures.ts";
@@ -106,6 +107,60 @@ describe("signing in", () => {
     expect((await findEligiblePerson(env.DB, FIRST))?.id).toBe(KEPT);
     expect(await findEligiblePerson(env.DB, SECOND)).toBeNull();
     expect(await rows("SELECT revoked_at FROM sessions")).toEqual([{ revoked_at: NOW.toISOString() }]);
+  });
+});
+
+describe("taken off its client", () => {
+  const remove = (mobileE164 = SECOND) =>
+    removeSecondNumber(env.DB, {
+      personId: KEPT,
+      mobileE164,
+      actor: { kind: "staff", id: "asha@maneman.test" },
+      requestId: "remove",
+      now: NOW,
+    });
+  const thread = () =>
+    rows(
+      "SELECT person_id, mobile_e164 LIKE 'released:%' AS let_go, state, closed_at FROM conversations ORDER BY let_go",
+    );
+
+  it("is nobody's: whoever writes from it next is someone new, in a chat of their own", async () => {
+    await writes("Hello", { from: FIRST });
+    await writes("Hello, my other phone", { from: SECOND });
+    await merge();
+    expect(await remove()).toEqual([]);
+    expect(await personWithMobile(env.DB, SECOND)).toBeNull();
+
+    await writes("Who is this?", { from: SECOND, name: "Kabir" });
+    const others = await rows(`SELECT id, name FROM people WHERE erased_at IS NULL AND id <> '${KEPT}'`);
+    expect(others).toMatchObject([{ name: "Kabir" }]);
+    expect(await rows(`SELECT person_id FROM conversations WHERE mobile_e164 = '${SECOND}'`)).toEqual([
+      { person_id: others[0]?.id },
+    ]);
+  });
+
+  it("closes their chat on it, which keeps its words and is theirs still, and leaves their other as it was", async () => {
+    await aChat({ mobile_e164: FIRST, person_id: KEPT, state: "waiting" });
+    const { id = "" } = await aChat({ mobile_e164: SECOND, person_id: MERGED });
+    await aChatMessage({ conversation_id: id, direction: "in", text: "My other phone" });
+    await merge();
+    await remove();
+    expect(await thread()).toEqual([
+      { person_id: KEPT, let_go: 0, state: "waiting", closed_at: null },
+      { person_id: KEPT, let_go: 1, state: "closed", closed_at: NOW.toISOString() },
+    ]);
+    const ops = appFor("local", fakeDependencies(), {}, "ops");
+    expect(await (await request(ops, `/api/conversations/${id}`)).json()).toMatchObject({
+      conversation: { person: { id: KEPT }, state: "closed" },
+      items: [{ kind: "in", text: "My other phone" }],
+    });
+  });
+
+  it("leaves a chat closed before as it was closed", async () => {
+    await aChat({ mobile_e164: SECOND, person_id: MERGED, state: "closed", closed_at: AT });
+    await merge();
+    await remove();
+    expect(await thread()).toEqual([{ person_id: KEPT, let_go: 1, state: "closed", closed_at: AT }]);
   });
 });
 

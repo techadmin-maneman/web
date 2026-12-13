@@ -5,6 +5,33 @@
   margin-top: var(--sp-32);
 }
 
+/* A second number above it, drawn as a ListRow with Remove at its end at every width; the question Remove asks takes the
+   line beneath. */
+.second {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8) var(--sp-12);
+  min-height: var(--row-min-height);
+  padding: var(--row-pad-y) var(--row-pad-x);
+}
+
+.secondWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  font-size: var(--row-title-text);
+  font-weight: var(--row-title-weight);
+}
+
+.secondLabel {
+  font-size: var(--row-meta-text);
+  font-weight: var(--weight-regular);
+  color: var(--ui-text-muted);
+}
+
 .found {
   margin-top: var(--sp-16);
 }
@@ -50,6 +77,10 @@
   --form-inset: 0;
 
   flex: 1 0 100%;
+}
+
+.spoke {
+  margin-top: var(--sp-12);
 }
 
 /* An address runs over two lines or three, whole words at a time. */

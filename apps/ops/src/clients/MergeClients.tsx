@@ -8,7 +8,7 @@ import { Button } from "@maneman/ui/Button";
 import { BackButton } from "@maneman/ui/CancelButton";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
-import { Fieldset } from "@maneman/ui/Field";
+import { Checkbox, Fieldset } from "@maneman/ui/Field";
 import { Initials } from "@maneman/ui/Initials";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Note } from "@maneman/ui/Note";
@@ -28,6 +28,7 @@ import { quantity } from "@maneman/web-kit/figures";
 import { areaWhole, dotted } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import type { Failure } from "@maneman/web-kit/refusal";
+import { hasNumber } from "@rules/lib/has-number.ts";
 import { hasName } from "@rules/lib/person-name.ts";
 import { useEffect, useRef, useState } from "react";
 import type { ClientsFound } from "../api.ts";
@@ -119,11 +120,12 @@ export interface Merged {
 
 type Records = readonly RecordToMerge[];
 
-/** The merge being made: the other record picked, the two as read, which is kept, and the send. */
+/** The merge being made: the other record picked, the two as read, which is kept, the tick, and the send. */
 export function useMerge(clientId: string, onMerged: (merged: Merged) => void) {
   const [other, setOther] = useState<string | null>(null);
   const [records, setRecords] = useState<Loaded<Records>>({ state: "loading" });
   const [kept, setKept] = useState(clientId);
+  const [spoke, setSpoke] = useState(false);
   const [failed, setFailed] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
   // The last read asked, so an answer for a record picked before it is let go.
@@ -135,6 +137,7 @@ export function useMerge(clientId: string, onMerged: (merged: Merged) => void) {
     const mine = asked.current;
     setOther(id);
     setKept(clientId);
+    setSpoke(false);
     setFailed(null);
     setRecords({ state: "loading" });
     const answer = await clientsApi.recordsToMerge(clientId, id);
@@ -157,14 +160,14 @@ export function useMerge(clientId: string, onMerged: (merged: Merged) => void) {
   const retry = () => {
     if (other !== null) void pick(other);
   };
-  return { records, kept, keep: setKept, failed, busy, pick, retry, send };
+  return { records, kept, keep: setKept, spoke, setSpoke, failed, busy, pick, retry, send };
 }
 
 type Merge = ReturnType<typeof useMerge>;
 
 /**
- * Merge, once there is something to merge, and the way back to the search; above them, where the foot keeps it in view,
- * that it is for good, and why it was refused.
+ * Merge, once staff say they spoke to the client, and the way back to the search; above them, where the foot keeps it in
+ * view, that it is for good, the tick, and why it was refused.
  */
 export function MergeFoot({ merge, onBack }: { merge: Merge; onBack: () => void }) {
   return (
@@ -172,6 +175,15 @@ export function MergeFoot({ merge, onBack }: { merge: Merge; onBack: () => void 
       {merge.records.state === "loaded" && (
         <div className={styles.before}>
           <Notice tone="warning">{copy.forGood}</Notice>
+          <Checkbox
+            className={styles.spoke}
+            label={copy.spoke(merge.records.value.every((record) => hasNumber(record.mobile)))}
+            checked={merge.spoke}
+            disabled={merge.busy}
+            onChange={(event) => {
+              merge.setSpoke(event.target.checked);
+            }}
+          />
           <Refused failed={merge.failed} errors={copy.errors} boxes={[]} />
         </div>
       )}
@@ -180,7 +192,7 @@ export function MergeFoot({ merge, onBack }: { merge: Merge; onBack: () => void 
         variant="primary"
         size="small"
         busy={merge.busy}
-        disabled={merge.records.state !== "loaded"}
+        disabled={merge.records.state !== "loaded" || !merge.spoke}
         onClick={() => void merge.send()}
       >
         {merge.busy ? copy.sending : copy.send}

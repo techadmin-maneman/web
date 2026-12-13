@@ -1,13 +1,15 @@
-// "Edit client" on a client's page (docs/decisions/0397-merging-two-clients.md): their name corrected, and another
-// record of theirs merged into this one, seen before it is done. Care managers and admins alone.
+// "Edit client" on a client's page (docs/decisions/0397-merging-two-clients.md): their name corrected, a second number
+// taken off, and another record of theirs merged into this one, seen before it is done. Care managers and admins alone.
 
 import { z } from "@hono/zod-openapi";
+import type { Context } from "hono";
 import { letMergedFilesGo } from "../../domain/merging/merged-files.ts";
 import { isMerged, mergeClients, recordsToMerge } from "../../domain/merging/merge.ts";
+import { removeSecondNumber } from "../../domain/merging/second-number.ts";
 import { renameClient } from "../../domain/clients/client-names.ts";
 import { actorOf } from "../../http/audit.ts";
 import { queueContactSync } from "../../http/contact-sync.ts";
-import type { App } from "../../http/context.ts";
+import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json, PersonNameSchema } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
@@ -80,7 +82,20 @@ const mergeRoute = opsRoute({
   summary: "Merge another record of a client's into this one, for good. Invoices already issued are unchanged",
   request: {
     params: clientId,
-    body: { required: true, ...json(z.object({ other: z.uuid() }).strict().openapi("ClientMerge")) },
+    body: {
+      required: true,
+      ...json(
+        z
+          .object({
+            other: z.uuid(),
+            spoke_to_client: z.literal(true).openapi({
+              description: "That staff spoke to the client on each number the two records hold; kept in the log.",
+            }),
+          })
+          .strict()
+          .openapi("ClientMerge"),
+      ),
+    },
   },
   responses: {
     200: {
@@ -94,15 +109,54 @@ const mergeRoute = opsRoute({
   },
 });
 
+const removeNumberRoute = opsRoute({
+  method: "post",
+  path: "/api/clients/{id}/second-number/remove",
+  summary: "Take a second number off a client: whoever writes from it next is a new lead, and its chat closes",
+  request: {
+    params: clientId,
+    body: {
+      required: true,
+      ...json(
+        z
+          .object({ mobile: z.string().regex(/^\+\d{8,15}$/) })
+          .strict()
+          .openapi("SecondNumber"),
+      ),
+    },
+  },
+  responses: {
+    200: {
+      description: "The second numbers left them, E.164; unchanged where this was none of theirs",
+      ...json(z.object({ second_numbers: z.array(z.string()) }).strict()),
+    },
+    404: errorResponse("not_found: no such client within the caller's cities, or they were erased"),
+  },
+});
+
+/** Who acts on whom, and when, as each change here records it. */
+const changeOf = (c: Context<AppEnv>, personId: string) => ({
+  actor: actorOf(c),
+  requestId: c.var.requestId,
+  now: c.var.deps.now(),
+  personId,
+});
+
 export function registerOpsClientEdit(app: App): void {
   app.openapi(nameRoute, async (c) => {
     const { id } = c.req.valid("param");
     if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
     const { name } = c.req.valid("json");
-    const change = { actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now(), personId: id, name };
-    if (!(await renameClient(c.env.DB, change))) return refuse(c, "not_found");
+    if (!(await renameClient(c.env.DB, { ...changeOf(c, id), name }))) return refuse(c, "not_found");
     await queueContactSync(c, id);
     return c.json({ name }, 200);
+  });
+
+  app.openapi(removeNumberRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
+    const left = await removeSecondNumber(c.env.DB, { ...changeOf(c, id), mobileE164: c.req.valid("json").mobile });
+    return c.json({ second_numbers: left }, 200);
   });
 
   app.openapi(previewRoute, async (c) => {

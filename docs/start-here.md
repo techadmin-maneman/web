@@ -202,8 +202,8 @@ this map, or when the map names something that no longer exists.
 
 - **Database work** (`src/domain/merging/`): `merge` (what each record holds, and the merge), `merge-records` (every table
   that names a client, and what becomes of its rows), `merge-invites`, `merge-attribution`, `joined-profile` (their two hair
-  profiles made one), `merged-files` (the invite card and the try-on looks no longer theirs), `late-rows` (what reaches a
-  merged record after)
+  profiles made one), `merged-files` (the invite card and the try-on looks no longer theirs), `second-number` (one taken
+  off its client), `late-rows` (what reaches a merged record after)
 - **Numbers** (`src/lib/`): `second-numbers` (whose a number is, and which record stands for one merged)
 - **Routes** (`src/routes/`): `ops/client-edit`
 - **Jobs** (`src/scheduled/`): `record-jobs`
@@ -357,7 +357,7 @@ docs/tracking.md).
   `task-reach` (whose cities each is in), `task-closures`, `task-owners`, `task-snoozes`, `staff-tasks` (tasks written by hand), `grievances`, `activity`, `activity-areas` (each entry's area, and what it did), `staff`,
   `task-spans` (when each task opened and closed), `targets` (each month's plan, city by city), `roles` (the business's
   own roles and who holds which, at a place), `last-admin` (the last national Admin, kept in the write itself)
-- **Rules** (`src/policy/`): `tasks`, `alerts`, `client-errors`, `grievances`, `ops-settings`, `console-routes`, `access`,
+- **Rules** (`src/policy/`): `tasks`, `alerts`, `client-errors`, `grievances`, `ops-settings`, `console-routes`, `route-need`, `access`,
   `decision-reasons`, `areas`, `roles`, `role-edits`, `decide`
 - **Routes** (`src/routes/`): `ops/alerts`, `ops/tasks`, `ops/grievances`, `ops/settings`, `ops/staff`,
   `ops/whoami`, `ops/storage`, `ops/activity`, `ops/targets`, `ops/roles`

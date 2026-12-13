@@ -142,7 +142,8 @@ export async function mergeClients(
   }
   const refusal = await oneAddressRefusal(db, merging, now);
   if (refusal !== null) return refusal;
-  const entry = opsEntry(merging, "client.merge", { kind: "person", id: kept }, { merged });
+  // Nothing merges until staff say they spoke to the client, so every entry says it.
+  const entry = opsEntry(merging, "client.merge", { kind: "person", id: kept }, { merged, spoke_to_client: true });
   const statements = [
     ...mergeStatements(db, merging, now),
     ...(await joinedProfile(db, merging)),
