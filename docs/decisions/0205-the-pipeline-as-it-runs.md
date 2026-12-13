@@ -39,7 +39,7 @@ A ready pull request whose branch is in this repository merges once the full sui
 
 `deploy-staging.yml` calls `ci.yml` on what merged, which runs only what the merged head did not pass on the same files, and deploys only on a pass: the database's identity checked, mm-api's version uploaded with no traffic, the staging D1 migrated and marked, then every Worker's new version at 100%. The smoke suite then runs against staging through an Access service token, requiring `/api/health` to name the merged commit, and against each app's host, requiring its own app built from that commit; then every host's pages under their content security policy (`npm run smoke:csp`); then, read-only, the live triggers and buckets against the configs, and mm-api's CPU time over the last day. The words the Words page publishes reach staging's site by `site-words.yml`, which builds the commit staging runs and ships only while it still runs it.
 
-Staging is watched hourly (`watch-staging.yml`) and its money path walked nightly (`watch-money-path.yml`).
+Staging is watched hourly (`watch-staging.yml`) and its money path walked nightly (`watch-money-path.yml`). CI itself is reported on weekly, in one issue (`ci-health.yml`; `docs/runbook/ci-runner.md`, "CI's health, weekly").
 
 ### Production, by hand
 

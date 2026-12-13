@@ -43,7 +43,8 @@ export interface Answer {
   readonly reason: string;
 }
 
-function field(value: unknown, ...path: string[]): unknown {
+/** What an answer of GitHub's holds at that path; undefined where it holds nothing there. */
+export function field(value: unknown, ...path: string[]): unknown {
   let current = value;
   for (const key of path) {
     if (typeof current !== "object" || current === null || !(key in current)) return undefined;

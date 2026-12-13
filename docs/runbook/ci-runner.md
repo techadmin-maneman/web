@@ -22,3 +22,7 @@ Then each job's `runs-on` names its label, `[self-hosted, maneman]`, in place of
 ## Flaky browser tests
 
 A pull request's run retries a failed browser test once, and passes when the retry does. Every night at 3 am in India, `nightly-browser.yml` runs every browser-test project on `main` with `--fail-on-flaky-tests`, so a test that passed only on its retry fails that run, and GitHub e-mails whoever watches the repository. The run's `playwright-traces` artifact holds the failed attempt. Fix the test, or the race it found, before the next one; the run can be started by hand from the Actions tab.
+
+## CI's health, weekly
+
+Every Monday, `ci-health.yml` writes how CI did over the week before in the issue "CI health", which each report replaces: how long each workflow took and how often it ended red, and for each job of ci's and of the staging deploy's, how often it failed and the commits it failed on and then passed on. It can be started by hand from the Actions tab. `scripts/ci/ci-health.ts` makes it, and prints the same for any number of days. A run tried again until it passed counts as passed, and under "Run again". A job that ran out of time counts as failed, though GitHub calls it cancelled, and its run is under "Cancelled or out of time". Forks' runs are left out.
