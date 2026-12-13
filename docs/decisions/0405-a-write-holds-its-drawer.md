@@ -19,9 +19,13 @@ recorded, requests to delete and others went from forms with a busy flag of thei
    its Cancel and Back wait.
 2. **The last write, asked for again while it is out, is not sent.** The second press shares the first's answer. A
    different write in between lets the next one go, so a switch pressed on, off and on again ends on. It holds only for
-   a client that keys its writes, which is the console's.
-3. **A call that looks and changes nothing says so** (`looks`): a search by what is typed, a check of what a cancel
-   would give back. It holds nothing, and no page is read again for it.
+   a client that keys its writes, which is the console's. A write whose answer was lost keeps its key until it is
+   answered, whatever goes between, as before: a transfer sent again after another is not made twice. A switch may so
+   need one press more after a lost answer; the page, read again, shows how it stands.
+3. **A call that changes nothing a screen shows holds nothing**, and no page is read again for it: one that asks what a
+   write would do, sent with `confirm: false` (a cancel's terms, whom a cohort's message would reach, a launch), and
+   one that says so itself with `looks` (a search by what is typed, a device's alerts given again as the console
+   opens).
 4. **A read is not shared past a write.** One asked for after a write is answered is sent, though the same read from
    before it is still out.
 5. **The focus comes back.** A box held as its form sends loses the focus; it has it again once it may be used, or the

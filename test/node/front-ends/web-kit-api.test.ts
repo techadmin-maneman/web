@@ -275,6 +275,26 @@ describe("a keyed write", () => {
 });
 
 describe("a write on its way", () => {
+  // A cohort's panel asks whom its message would reach as it opens: told as a write, it could not be left meanwhile.
+  it("is not one that asks what it would do, with confirm false, but is the same call that does it", async () => {
+    const told: string[] = [];
+    const taken: string[] = [];
+    answering(() => json(200, {}));
+    const api = createClient<Paths, Code>({
+      keyWrites: true,
+      onSending: () => {
+        told.push("sent");
+        return () => told.push("answered");
+      },
+      onWrite: () => taken.push("taken"),
+    });
+    const send = (confirm: boolean) => api.request("POST", "/api/cohorts/1/sends", { json: { confirm } });
+    await send(false);
+    expect([told, taken]).toEqual([[], []]);
+    await send(true);
+    expect([told, taken]).toEqual([["sent", "answered"], ["taken"]]);
+  });
+
   it("is told as it goes and once it is answered, refused or lost; a read, or a call that only looks, never", async () => {
     const told: string[] = [];
     const answers = [

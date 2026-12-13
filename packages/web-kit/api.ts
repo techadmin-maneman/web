@@ -77,7 +77,10 @@ interface Sending {
   readonly headers?: Readonly<Record<string, string>>;
   /** How long to wait for this call, in milliseconds, in place of the client's own patience. */
   readonly patience?: number;
-  /** It looks and changes nothing, though it is not a GET: what is typed in a search, or a check of what a write does. */
+  /**
+   * It changes nothing a screen shows, though it is not a GET: what is typed in a search, or a device's alerts given
+   * again. One whose body says `confirm: false`, which asks what a write would do, is known without it.
+   */
   readonly looks?: true;
 }
 
@@ -364,6 +367,15 @@ const typedCall =
     });
 
 /**
+ * Whether a call only looks: a read, one that says so, or one that asks what it would do, sent with `confirm: false` as
+ * mm-api's own log knows it (src/http/audit.ts).
+ */
+function onlyLooks(method: string, { looks, json }: Asking): boolean {
+  if (method === "GET" || looks === true) return true;
+  return typeof json === "object" && json !== null && "confirm" in json && json.confirm === false;
+}
+
+/**
  * What a call is known by while it is out, so the same one asked for again shares its answer; null for one always sent:
  * a file, one with headers of its own, or a write that goes with no key.
  */
@@ -397,7 +409,7 @@ function sharedCalls<A extends { readonly ok: boolean }>(
     }
   };
   return (method: string, url: string, init: Asking = {}): Promise<A> => {
-    const looks = method === "GET" || init.looks === true;
+    const looks = onlyLooks(method, init);
     const out = looks ? reads : lastWrite;
     const name = sharedAs(method, url, init, keyWrites);
     const sharing = name === null ? undefined : out.get(name);

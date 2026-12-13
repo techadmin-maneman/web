@@ -487,6 +487,33 @@
    "added": "2026-12-13",
    "ref": "test/node/front-ends/web-kit-api.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M138",
+   "class": "async",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a rule for every write, tried on the POSTs that change nothing: one that asks what it would do (confirm false) as a panel opens, and one the page sends by itself",
+   "source": "fix/console-sends, round 3",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/web-kit-api.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M139",
+   "class": "tests",
+   "triggers": [
+    "shared",
+    "api"
+   ],
+   "check": "manual",
+   "text": "a shared part changed (the drawer, the API client): the tests of the screens that open it as their page loads, named and run though they import no changed file",
+   "source": "fix/console-sends, round 3: ops-cohorts.test.ts",
+   "added": "2026-12-13",
+   "why": "select lists only the tests that import a changed file; a screen's test that draws the shared part imports none, and every screen's suite may not be run locally"
   }
  ]
 }

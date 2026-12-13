@@ -22,15 +22,16 @@ const FRAMES = 10;
 
 /**
  * The focus a box lost as it was held while its dialog sent, given back once it may be used again; the dialog has it
- * where the box has gone, or stays out of use. Focus taken meanwhile is left where it is.
+ * where the box has gone, stays out of use, or was held before its write went, as a photograph made small first. Focus
+ * taken meanwhile is left where it is.
  */
 function giveFocusBack(dialog: HTMLDialogElement | null, was: Element | null, frames = FRAMES): void {
-  if (!(was instanceof HTMLElement) || dialog === null) return;
+  if (dialog === null) return;
   requestAnimationFrame(() => {
     if (!dialog.isConnected || topmost() !== dialog) return;
-    if (document.activeElement === document.body) was.focus({ preventScroll: true });
+    if (document.activeElement === document.body && was instanceof HTMLElement) was.focus({ preventScroll: true });
     if (document.activeElement !== document.body) return;
-    if (was.isConnected && frames > 0) giveFocusBack(dialog, was, frames - 1);
+    if (was?.isConnected === true && frames > 0) giveFocusBack(dialog, was, frames - 1);
     else dialog.focus({ preventScroll: true });
   });
 }

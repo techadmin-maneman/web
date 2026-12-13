@@ -307,9 +307,9 @@ export const api = {
   sosHandled: (id: string) => client.post("/api/sos/{id}/handled", { path: { id } }),
   /** The messages waiting on us, counted in the city chosen, and the key a device subscribes with. */
   messageAlerts: (city: string | null) => client.get("/api/message-alerts", { query: setOnly({ city }) }),
-  /** This device rings for them, by the address and the keys its browser gave. */
+  /** This device rings for them, by the address and the keys its browser gave: given again as the console opens. */
   messageAlertsPhone: (device: Sent<paths["/api/message-alerts/phone"]["post"]>) =>
-    client.post("/api/message-alerts/phone", { body: device }),
+    client.post("/api/message-alerts/phone", { body: device, looks: true }),
   /** Ops called a client who had not heard of a move; its task leaves the Tasks board. */
   toldByPhone: (moveId: string) => client.post("/api/dispatch/moves/{id}/told", { path: { id: moveId } }),
   /**

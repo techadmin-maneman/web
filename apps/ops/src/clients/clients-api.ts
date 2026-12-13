@@ -61,7 +61,7 @@ export const clientsApi = {
   bookVisit: (visit: VisitToBook) => client.post("/api/visits", { body: visit }),
   /** What a cancel would give back, free to the client and on their own late terms. Changes nothing. */
   cancelTerms: (visitId: string) =>
-    client.post("/api/visits/{id}/cancel", { path: { id: visitId }, body: { confirm: false }, looks: true }),
+    client.post("/api/visits/{id}/cancel", { path: { id: visitId }, body: { confirm: false } }),
   /** The cancel, on the notice ops were shown: free to the client unless `onClientTerms`. */
   cancelVisit: (visitId: string, notice: CancelTerms["notice"], onClientTerms: boolean, reason: string) =>
     client.post("/api/visits/{id}/cancel", {

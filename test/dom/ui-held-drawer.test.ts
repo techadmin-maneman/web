@@ -212,6 +212,21 @@ describe("a write on its way", () => {
     expect(document.activeElement).toBe(dialogOf("visit"));
   });
 
+  // A photograph is made small before it goes, its box held from the start.
+  it("leaves the focus on the dialog where the box was held before any write went", async () => {
+    draw(drawer("visit", createElement(Sender, { name: "Send" })));
+    act(() => {
+      document.querySelector<HTMLButtonElement>("button:not([aria-label])")?.focus();
+    });
+    press("Send");
+    act(() => {
+      (document.activeElement as HTMLElement).blur();
+    });
+    await answer("Send");
+    await twoFrames();
+    expect(document.activeElement).toBe(dialogOf("visit"));
+  });
+
   it("makes Cancel and Back wait too, but not those of the page beneath", () => {
     const left: string[] = [];
     const ways = (where: string) => [
