@@ -255,7 +255,7 @@ this map, or when the map names something that no longer exists.
 
 ### The WhatsApp menu, and our forms inside WhatsApp
 
-- **Database work** (`src/domain/whatsapp/`): `menu` (who gets it, what it answers, and sending it), `booking-form`, `look-form` and `questions-form` (what each press in a form is answered with), `form-answer`, `form-token` (whose form it is), `look-in-chat` (a look, or why there is none, back in the chat), `address-in-chat` (asks for the building of an address with no place on the map), `questions-in-chat` (Answer here, pressed on the questions before a visit)
+- **Database work** (`src/domain/whatsapp/`): `menu` (who gets it, what it answers, and sending it), `booking-form`, `look-form` and `questions-form` (what each press in a form is answered with), `form-answer`, `form-token` (whose form it is), `look-in-chat` (a look, or why there is none, back in the chat), `after-booking` (what follows the confirmation of a visit booked in the form), `address-in-chat` (asks for the building of an address with no place on the map), `questions-in-chat` (the questions before a visit: once booked, and Answer here, pressed on the evening's message)
 - **Rules** (`src/policy/`): `whatsapp-menu`, `booking-form`, `look-words`, `hindi-dates`
 - **Data** (`src/config/`): `whatsapp-menu`, `whatsapp-forms`, `look-form`, `questions-form` (their words, in English and Hindi)
 - **Vendor** (`src/providers/`): `form-photos` (a photograph sent in a form)

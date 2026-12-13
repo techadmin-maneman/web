@@ -61,6 +61,7 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
       buttons: [{ kind: "link", label: "Book a consultation", param: 3 }, STOP],
     },
     visit_reminder_v1: { buttons: [STOP] },
+    visit_reminder_questions_v1: { buttons: [ANSWER_HERE, APP, STOP] },
     next_visit_due_v1: { buttons: [STOP] },
     credits_expiring_v2: { buttons: [STOP] },
     consultation_soon_v1: { buttons: [STOP] },
@@ -90,10 +91,13 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
  * Submitted and not yet approved: MSG91 is not asked to send them, and their messages are skipped rather than failed
  * (docs/decisions/0300-payment-links-on-whatsapp.md); the reminder and the nudges of
  * docs/decisions/0359-reminder-and-nudges.md and the questions before a visit are not even written while theirs are
- * here, and a cohort's are refused (docs/decisions/0367-messaging-a-cohort.md). A template leaves the list once WhatsApp
- * approves it.
+ * here, the evening's reminder goes without the questions (docs/decisions/0395-the-questions-once-booked.md), and a
+ * cohort's are refused (docs/decisions/0367-messaging-a-cohort.md). A template leaves the list once WhatsApp approves it.
  */
-export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>();
+export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>([
+  // Leaves once approved in both languages: from then on it goes in place of the reminder and of the questions after it.
+  "visit_reminder_questions_v1",
+]);
 
 /** The templates that ask the client to do more with us, which WhatsApp prices and polices as marketing. */
 const MARKETING: ReadonlySet<TemplateName> = new Set([
@@ -143,17 +147,17 @@ function approved(name: TemplateName): ApprovedTemplate {
     return { ...login, imageHeader: false, buttons: [copy] };
   }
   const differs = DIFFERS[name];
+  const own = differs?.buttons ?? [];
+  const toApp = sendsToApp(name) && !own.includes(APP) ? [APP] : [];
   return {
     name,
     language: "en",
     category: MARKETING.has(name) ? "marketing" : "utility",
     ...renumbered(differs?.text ?? TEMPLATES[name]),
     imageHeader: name === RESULT_TEMPLATE,
-    // A message that sends the client to the app has its button, after any of its own; a nudge's comes first, as what
-    // it asks the client to do.
-    buttons: MARKETING.has(name)
-      ? [...(sendsToApp(name) ? [APP] : []), ...(differs?.buttons ?? [])]
-      : [...(differs?.buttons ?? []), ...(sendsToApp(name) ? [APP] : [])],
+    // A message that sends the client to the app has its button, after any of its own that do not place it themselves;
+    // a nudge's comes first, as what it asks the client to do.
+    buttons: MARKETING.has(name) ? [...toApp, ...own] : [...own, ...toApp],
   };
 }
 

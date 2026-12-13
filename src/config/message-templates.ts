@@ -47,6 +47,9 @@ export const TEMPLATES = {
   visit_fitted_code_v4: "Hi {{1}}, your visit is done.\nYour discount code covers your hair patch: nothing to pay.",
   visit_reminder_v1:
     "Hi {{1}}, see you tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}. Need to move it? Open the Mane Man app.",
+  // In its place before a visit the questions are asked before, while any is left (src/domain/visits/hair-questions.ts).
+  visit_reminder_questions_v1:
+    "Hi {{1}}, see you tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
   visit_moved_v1:
     "Hi {{1}}, your booking has moved.\nYour {{2}} is now {{3}}, {{4}}, with {{5}}. See it in the Mane Man app.",
   // A move to another day ops ask the client to confirm (ADR 0115): {{3}} the visit's day now, {{4}} and {{5}} the day
@@ -187,7 +190,7 @@ export const TEMPLATES = {
     "Hi {{1}}, as you asked, we've deleted your Mane Man account.\nYour invoices are kept for eight years, as the law requires.",
   // Two hours before a consultation, with a visit's params.
   consultation_soon_v1: "Hi {{1}}, see you soon.\nYour {{2}} with {{5}} is today, {{4}}, at home.",
-  // The questions the evening before a visit (src/domain/visits/hair-questions.ts).
+  // The questions the evening before a visit, until its reminder asks them (src/domain/visits/hair-questions.ts).
   hair_questions_v1:
     "Hi {{1}}, a few questions before tomorrow.\nYour answers help your technician prepare. Send them in the Mane Man app.",
   // The nudges (src/domain/visits/nudges.ts). The first lines name no hair system: a lock screen shows them.

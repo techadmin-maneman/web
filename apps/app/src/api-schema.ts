@@ -7259,7 +7259,7 @@ export interface components {
             } | null;
             /** @description The next visit that has not happened: a consultation for a lead. */
             next_visit: components["schemas"]["VisitSummary"] | null;
-            /** @description Which of the questions before a visit to ask: from the reminder hour the evening before a consultation or a first fit until it starts, each only where we do not have the answer. Null for none. */
+            /** @description Which of the questions before a visit to ask: from the booking of a consultation or a first fit until it starts, each only where we do not have the answer. Null for none. */
             questions: {
                 /** @description Their hair loss stage. */
                 stage: boolean;

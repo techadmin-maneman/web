@@ -3,7 +3,8 @@
 The five templates of [ADR 0359](decisions/0359-reminder-and-nudges.md) (the reminder and four nudges), submitted to
 WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is sent
 ([ADR 0367](decisions/0367-messaging-a-cohort.md)), approved on 7 December 2026; and the questions before a visit
-([ADR 0385](decisions/0385-the-questions-before-a-visit.md)), approved on 8 December 2026. A template whose name is in `AWAITING_APPROVAL`
+([ADR 0385](decisions/0385-the-questions-before-a-visit.md)), approved on 8 December 2026; and the reminder that asks
+those questions itself ([ADR 0395](decisions/0395-the-questions-once-booked.md)), not yet submitted. A template whose name is in `AWAITING_APPROVAL`
 (`src/config/approved-templates.ts`) goes to no one through MSG91. Every other template we send is approved already;
 `scripts/ops/whatsapp-templates.ts` prints them all.
 
@@ -60,6 +61,25 @@ launch in my area"), and their stop button withdraws that alone, never a visit's
 - **Variables and samples:** `{{1}}` first name, Rohit; `{{2}}` the visit, consultation (or "consultation and fit");
   `{{3}}` the technician, Imran (or "our technician"); `{{4}}` the arrival window, 4–4:30 pm.
 - **Buttons:** Stop these messages.
+
+## `visit_reminder_questions_v1`: the evening before a visit the questions are asked before, where any is left
+
+It takes the place of `visit_reminder_v1` and of `hair_questions_v1` after it, once it is approved in English and in Hindi:
+one pull request takes it out of `AWAITING_APPROVAL` and adds it to `HINDI_APPROVED`.
+
+- **Category:** Utility. It is about a visit the client booked.
+- **Body:**
+
+  ```
+  Hi {{1}}, see you tomorrow.
+  Your {{2}} is {{3}}, {{4}}, with {{5}}. A few questions help your technician prepare.
+  Need to move it? Open the Mane Man app.
+  ```
+
+- **Variables and samples:** `{{1}}` first name, Rohit; `{{2}}` the visit, consultation (or "consultation and fit", "first
+  fit"); `{{3}}` its day, Thu 24 Sep; `{{4}}` the arrival window, 11:30 am–12 pm; `{{5}}` the technician, Imran (or "our
+  technician").
+- **Buttons:** Answer here, a quick reply; Open the Mane Man app; Stop these messages.
 
 ## `hair_questions_v1`: the evening before a consultation, a consultation and fit or a first fit
 

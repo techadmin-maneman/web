@@ -7632,6 +7632,14 @@
     "reviewed": true
   },
   {
+    "key": "message:visit_reminder_questions_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "visit_reminder_questions_v1",
+    "text": "Hi {{1}}, see you tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
+    "reviewed": false
+  },
+  {
     "key": "message:visit_moved_v1",
     "surface": "message",
     "group": "Messages",

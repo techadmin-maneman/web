@@ -1,14 +1,17 @@
-// The questions' message the evening before a visit (src/domain/visits/hair-questions.ts;
-// docs/decisions/0385-the-questions-before-a-visit.md): which visits it goes before, only where something is left to ask,
-// after the visit's reminder, once. NOW is Monday 21 September 2026, 12 noon in India; the reminders go from 6 pm.
+// The questions before a visit, the evening before it (src/domain/visits/hair-questions.ts;
+// docs/decisions/0385-the-questions-before-a-visit.md): in the visit's reminder, and, until WhatsApp approves its words, in
+// a message of their own after it, once; before which visits, and only where something is left to ask. NOW is Monday
+// 21 September 2026, 12 noon in India; the reminders go from 6 pm.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { HINDI_TEXTS } from "../../../src/config/hindi-templates.ts";
 import { renderMessage } from "../../../src/config/message-templates.ts";
 import { recordFromClient } from "../../../src/domain/clients/hair-profiles.ts";
 import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
 import { isMessageStale, queueReminders } from "../../../src/domain/messages/visit-messages.ts";
-import { queueHairQuestions } from "../../../src/domain/visits/hair-questions.ts";
+import { askedInReminder, queueHairQuestions } from "../../../src/domain/visits/hair-questions.ts";
+import { hindiParams } from "../../../src/policy/hindi-messages.ts";
 import { aConsent, aHairProfile, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
@@ -17,6 +20,8 @@ const VISIT = "22222222-2222-4222-8222-222222222221";
 const EVENING = new Date("2026-09-21T12:30:00Z");
 const LATER = new Date("2026-09-21T12:45:00Z");
 const TUESDAY = "2026-09-22T05:00:00.000Z";
+/** The reminder that asks them not yet approved, and once every template is. */
+const AWAITING = new Set(["visit_reminder_questions_v1"] as const);
 const APPROVED = new Set<never>();
 
 const aBooking = (row: Parameters<typeof aVisit>[0] = {}) =>
@@ -28,7 +33,7 @@ async function reminded(now = EVENING): Promise<void> {
   await env.DB.prepare("UPDATE outbound_messages SET state = 'sent' WHERE kind = 'visit_reminder'").run();
 }
 
-const ask = (now = LATER) => queueHairQuestions(env.DB, now, 18, APPROVED);
+const ask = (now = LATER) => queueHairQuestions(env.DB, now, 18, AWAITING);
 const compose = () => composeVisitMessage(env.DB, "hair_questions", VISIT, PERSON);
 
 beforeEach(async () => {
@@ -132,6 +137,53 @@ describe("the questions' message", () => {
     await aBooking();
     await reminded();
     expect(await ask(NOW)).toEqual([]);
-    expect(await queueHairQuestions(env.DB, LATER, 18, new Set(["hair_questions_v1"]))).toEqual([]);
+    expect(await queueHairQuestions(env.DB, LATER, 18, new Set([...AWAITING, "hair_questions_v1"]))).toEqual([]);
+  });
+
+  it("is not written once the reminder asks them itself", async () => {
+    await aBooking();
+    await reminded();
+    expect(await queueHairQuestions(env.DB, LATER, 18, APPROVED)).toEqual([]);
+  });
+});
+
+describe("the reminder that asks them", () => {
+  const CONSULTATION = { personId: PERSON, type: "consultation", one_visit: null } as const;
+
+  it.each([
+    ["a consultation", CONSULTATION, true],
+    ["a first fit", { ...CONSULTATION, type: "first_fit" }, true],
+    ["a consultation and fit in one visit", { ...CONSULTATION, type: "first_fit", one_visit: "booked" }, true],
+    ["a service visit", { ...CONSULTATION, type: "service" }, false],
+    ["a replacement", { ...CONSULTATION, type: "replacement" }, false],
+  ] as const)("before %s", async (_, visit, asks) => {
+    expect(await askedInReminder(env.DB, visit, APPROVED)).toBe(asks);
+  });
+
+  it("waits for WhatsApp's approval, the reminder going as it was until then", async () => {
+    await aBooking();
+    expect(await askedInReminder(env.DB, CONSULTATION, AWAITING)).toBe(false);
+    expect(await composeVisitMessage(env.DB, "visit_reminder", VISIT, PERSON)).toMatchObject({
+      template: "visit_reminder_v1",
+    });
+  });
+
+  it("is not for a client who has answered, even not sure of their stage", async () => {
+    await recordFromClient(env.DB, PERSON, { stage: null, remedies: ["none"], skinAndAllergies: null }, NOW);
+    expect(await askedInReminder(env.DB, CONSULTATION, APPROVED)).toBe(false);
+  });
+
+  it("says when the visit is, and asks, in both languages", async () => {
+    await aBooking();
+    const composed = await composeVisitMessage(env.DB, "visit_reminder", VISIT, PERSON);
+    if ("skip" in composed) throw new Error(composed.skip);
+    expect(renderMessage("visit_reminder_questions_v1", composed.params)).toBe(
+      "Hi Rohit, see you tomorrow.\nYour consultation is Tue 22 Sep, 10:30–11 am, with Imran. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
+    );
+    expect(
+      renderMessage("visit_reminder_questions_v1", hindiParams(composed), HINDI_TEXTS.visit_reminder_questions_v1),
+    ).toBe(
+      "नमस्ते Rohit, कल मिलते हैं।\nमंगल 22 सितंबर को सुबह 10:30 से 11 बजे के बीच Imran के साथ आपका कंसल्टेशन है। कुछ सवालों के जवाब दें, ताकि टेक्नीशियन तैयारी कर सकें।\nसमय बदलना हो तो Mane Man ऐप खोलें।",
+    );
   });
 });

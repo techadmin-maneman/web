@@ -74,8 +74,8 @@ export const MeSchema = z
       ])
       .openapi({
         description:
-          "Which of the questions before a visit to ask: from the reminder hour the evening before a consultation or a " +
-          "first fit until it starts, each only where we do not have the answer. Null for none.",
+          "Which of the questions before a visit to ask: from the booking of a consultation or a first fit until it " +
+          "starts, each only where we do not have the answer. Null for none.",
       }),
     consulted: z.union([ConsultedSchema, z.null()]).openapi({
       description:

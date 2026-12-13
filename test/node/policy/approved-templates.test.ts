@@ -62,16 +62,15 @@ describe("the templates submitted to WhatsApp", () => {
     for (const template of APPROVED_TEMPLATES) {
       const toApp = template.buttons.some((button) => button.kind === "app");
       expect(toApp, template.name).toBe(sendsToApp(template.name));
-      expect(
-        template.buttons.filter((button) => button.kind !== "copy_code").length,
-        template.name,
-      ).toBeLessThanOrEqual(2);
+      const addresses = template.buttons.filter(({ kind }) => kind !== "copy_code" && kind !== "reply");
+      expect(addresses.length, template.name).toBeLessThanOrEqual(2);
     }
   });
 
   it("give every reminder and nudge sent with a stop link a button to stop it", () => {
     const stopped = [
       "visit_reminder_v1",
+      "visit_reminder_questions_v1",
       "next_visit_due_v1",
       "credits_expiring_v2",
       "launch_alert_v1",
@@ -111,6 +110,16 @@ describe("the templates submitted to WhatsApp", () => {
       buttons: [{ kind: "reply", label: "Answer here" }, { kind: "app" }],
     });
     expect(AWAITING_APPROVAL.has("hair_questions_v1")).toBe(false);
+  });
+
+  it("submit the reminder that asks them with the reply first, as WhatsApp groups them, and wait for its approval", () => {
+    expect(approvedTemplate("visit_reminder_questions_v1")).toMatchObject({
+      category: "utility",
+      body: "Hi {{1}}, see you tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
+      buttons: [{ kind: "reply", label: "Answer here" }, { kind: "app" }, { kind: "stop" }],
+    });
+    expect(AWAITING_APPROVAL.has("visit_reminder_questions_v1")).toBe(true);
+    expect(HINDI_APPROVED.has("visit_reminder_questions_v1")).toBe(false);
   });
 
   it("submit the cohort templates as marketing, each with a button to stop it, and send each once WhatsApp approved it", () => {

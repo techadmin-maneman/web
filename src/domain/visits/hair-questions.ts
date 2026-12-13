@@ -1,13 +1,16 @@
 // The questions a client is asked before a consultation, a consultation and fit or a first fit, where we do not have the
 // answers (docs/decisions/0385-the-questions-before-a-visit.md): their hair loss stage, the remedies they have tried, and
-// their skin conditions and allergies. They are asked from the reminder hour the evening before until the visit's start.
-// What is left to ask, and the answers, are src/domain/clients/hair-profiles.ts's.
+// their skin conditions and allergies. They are asked from the booking until the visit's start
+// (docs/decisions/0395-the-questions-once-booked.md). What is left to ask, and the answers, are
+// src/domain/clients/hair-profiles.ts's.
 
 import { AWAITING_APPROVAL } from "../../config/approved-templates.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
+import type { VisitType } from "../../config/visit-types.ts";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import type { HairQuestions } from "../../policy/hair-profile.ts";
+import type { OneVisitState } from "../../policy/one-visit.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { hairQuestionsFor, hasHairQuestionsSql } from "../clients/hair-profiles.ts";
 import { visitMessage } from "../messages/visit-messages.ts";
@@ -16,32 +19,28 @@ import { visitMessage } from "../messages/visit-messages.ts";
 export const isAskedBefore = (visit: string): string =>
   `(${visit}.type IN ('consultation', 'first_fit') OR ${visit}.one_visit IS NOT NULL)`;
 
-/** What the app asks the client now; null for nothing: no such visit is near, or we have the answers. */
-export async function hairQuestionsNow(
-  db: D1Database,
-  personId: string,
-  now: Date,
-  hours: ReminderHours,
-): Promise<HairQuestions | null> {
-  const tomorrow = addDays(indiaDate(now), 1);
-  const evening = reminderHourCame("a.service_city", 5, hours, now);
-  const near = await db
+interface ReadVisit {
+  readonly personId: string;
+  readonly type: VisitType | null;
+  readonly one_visit: OneVisitState | null;
+}
+
+/** isAskedBefore, of a visit read. */
+const asksBefore = ({ type, one_visit: oneVisit }: ReadVisit): boolean =>
+  type === "consultation" || type === "first_fit" || oneVisit !== null;
+
+/** What the client is asked now; null for nothing: no such visit is ahead, or we have the answers. */
+export async function hairQuestionsNow(db: D1Database, personId: string, now: Date): Promise<HairQuestions | null> {
+  const ahead = await db
     .prepare(
       `SELECT 1 FROM appointments a
        WHERE a.person_id = ?1 AND a.window_start > ?2 AND a.deleted_at IS NULL
          AND ${statusIn("a.status", VISIT_NOT_BEGUN)} AND ${isAskedBefore("a")}
-         AND (a.window_start < ?3 OR (a.window_start < ?4 AND ${evening?.sql ?? "FALSE"}))
        LIMIT 1`,
     )
-    .bind(
-      personId,
-      now.toISOString(),
-      indiaInstant(tomorrow, "00:00").toISOString(),
-      indiaInstant(addDays(tomorrow, 1), "00:00").toISOString(),
-      ...(evening?.values ?? []),
-    )
+    .bind(personId, now.toISOString())
     .first();
-  return near === null ? null : hairQuestionsFor(db, personId);
+  return ahead === null ? null : hairQuestionsFor(db, personId);
 }
 
 /** Whether anything is left to ask the client before a visit. */
@@ -51,10 +50,20 @@ export const hasHairQuestions = async (db: D1Database, personId: string): Promis
 /** How many are asked in a cron pass, as many as are reminded. */
 const ASKED_PER_PASS = 20;
 
+/** Whether a reminder may ask them itself: once WhatsApp has approved its words. */
+const reminderMayAsk = (awaiting: ReadonlySet<TemplateName>): boolean => !awaiting.has("visit_reminder_questions_v1");
+
+/** Whether the visit's reminder asks them: before a visit they are asked before, where any is left. */
+export const askedInReminder = async (
+  db: D1Database,
+  visit: ReadVisit,
+  awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL,
+): Promise<boolean> => reminderMayAsk(awaiting) && asksBefore(visit) && (await hasHairQuestions(db, visit.personId));
+
 /**
  * Queues the questions for each of tomorrow's visits they are asked before, where anything is left to ask: once for the
- * day the visit is on, after its reminder has gone. None is written while its template awaits WhatsApp's approval.
- * Returns the messages' IDs, for the queue.
+ * day the visit is on, after its reminder has gone. None is written once the reminder asks them itself, or while its
+ * own template awaits WhatsApp's approval. Returns the messages' IDs, for the queue.
  */
 export async function queueHairQuestions(
   db: D1Database,
@@ -63,7 +72,7 @@ export async function queueHairQuestions(
   awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL,
 ): Promise<string[]> {
   const evening = reminderHourCame("a.service_city", 5, hours, now);
-  if (awaiting.has("hair_questions_v1") || evening === null) return [];
+  if (reminderMayAsk(awaiting) || awaiting.has("hair_questions_v1") || evening === null) return [];
   const today = indiaDate(now);
   const tomorrow = addDays(today, 1);
   const { results } = await db
