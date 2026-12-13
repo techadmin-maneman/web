@@ -117,22 +117,29 @@ const useChanges = () => useSyncExternalStore(hearChanges, () => changes);
  * on every render. A load that throws fails as one the API never answered. `key` names what a read made anew for each
  * opening asks, everything it depends on in it, so a page opened again finds its last answer
  * (docs/decisions/0350-the-consoles-speed.md). The third returned takes the page as a write answered with it: shown at
- * once, over any read sent before, until the page is read again; and only kept where it now shows another record.
+ * once, over any read sent before, until a read after it comes, not one that fails; and only kept where the page now
+ * shows another record.
  */
 export function useLoad<T>(
   load: () => Promise<Answered<T>>,
   key?: string,
 ): readonly [Loaded<T>, () => void, (value: T) => void] {
   const last = keptOf(load, key) as Answered<T> | undefined;
+  /** A write's answer, and the read it stands in for: it stays on screen while the reads after it fail. */
+  const written = useRef<{ readonly read: object; readonly answer: Answered<T> } | null>(null);
   // Each answer is kept under the read and key it was asked for, never under a later key while that one's is out.
-  const read = useMemo(
-    () => () =>
-      load().then((answer) => {
-        if (answer.ok) keep(load, key, answer);
-        return answer;
-      }),
-    [load, key],
-  );
+  const read = useMemo(() => {
+    const ask = async () => {
+      const before = written.current;
+      const answer = await load();
+      const since = written.current;
+      if (!answer.ok) return since?.read === ask ? since.answer : answer;
+      keep(load, key, answer);
+      if (since === before) written.current = null;
+      return answer;
+    };
+    return ask;
+  }, [load, key]);
   const [settled, retry, settleOn] = useAsync(
     read,
     useChanges(),
@@ -146,8 +153,11 @@ export function useLoad<T>(
   }, [read]);
   const answered = useCallback(
     (value: T) => {
-      keep(load, key, { ok: true, body: value });
-      if (shown.current === read) settleOn({ ok: true, body: value });
+      const answer = { ok: true, body: value } as const;
+      keep(load, key, answer);
+      if (shown.current !== read) return;
+      written.current = { read, answer };
+      settleOn(answer);
     },
     [load, key, read, settleOn],
   );

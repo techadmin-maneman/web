@@ -179,6 +179,36 @@ describe("a page’s load", () => {
     expect(hook.current()[0]).toEqual({ state: "loaded", value: "as the write left it" });
   });
 
+  it("keeps a write’s answer while the read after it fails, and a failure after that says so", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const refused: Answered<string> = { ok: false, status: 503, requestId: "req-1" };
+    const answers: Answered<string>[] = [
+      { ok: true, body: "as it opened" },
+      refused,
+      { ok: true, body: "as it stands" },
+    ];
+    const load = () => Promise.resolve(answers.shift() ?? refused);
+    const hook = render(() => useLoad(load));
+    const readAgain = async () => {
+      await act(async () => {
+        dataChanged();
+        await vi.advanceTimersByTimeAsync(250);
+      });
+      return hook.current()[0];
+    };
+    await act(async () => {
+      await Promise.resolve();
+    });
+    act(() => {
+      hook.current()[2]("as the write left it");
+    });
+
+    expect(await readAgain()).toEqual({ state: "loaded", value: "as the write left it" });
+    expect(await readAgain()).toEqual({ state: "loaded", value: "as it stands" });
+    expect(await readAgain()).toEqual({ state: "failed", notFound: false, requestId: "req-1" });
+  });
+
   it("draws nothing of a write answered once the page shows another record", async () => {
     const reads = { a: deferred<Answered<string>>(), b: deferred<Answered<string>>() };
     const loads = { a: () => reads.a.promise, b: () => reads.b.promise };
