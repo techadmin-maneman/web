@@ -22,7 +22,7 @@ import { fullDate, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { hasNumber } from "@rules/lib/has-number.ts";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, isErased, type ClientInvite, type ClientRecord } from "../api.ts";
 import { ClientChat, useCarePerson } from "../care/index.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -343,7 +343,15 @@ function ClientPage({
 function useMerged(clientId: string, tab: ClientTab, isRead: boolean, readAgain: () => void) {
   const [merges, setMerges] = useState(() => (justMergedInto(clientId) ? 1 : 0));
   const [landing, setLanding] = useState(merges > 0);
-  useEffect(forgetMerged, []);
+  // Gone once the page is left: a merge answered after that moves nobody from the page they went to.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    forgetMerged();
+    return () => {
+      open.current = false;
+    };
+  }, []);
   useEffect(() => {
     if (!landing || !isRead) return;
     focusIfLost(document.querySelector("h1"), { preventScroll: true });
@@ -351,6 +359,7 @@ function useMerged(clientId: string, tab: ClientTab, isRead: boolean, readAgain:
   }, [landing, isRead]);
   const onMerged = ({ kept, gone }: Merged) => {
     forgetClient(gone);
+    if (!open.current) return;
     if (kept !== clientId) {
       rememberMerged(kept);
       redirect(clientPath(kept, tab));

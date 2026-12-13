@@ -35,19 +35,28 @@ async function edit(page: Page, over: Answers = {}) {
 
 const ANSWERS = { [FIND]: json(OTHERS), [READ_TWO]: json(TO_MERGE) } satisfies Answers;
 
+/** From the name's drawer, their other record looked for. */
+async function lookFor(page: Page) {
+  await page.getByRole("button", { name: new RegExp(`^${merging.open}`) }).click();
+  await drawer(page).getByRole("searchbox", { name: merging.find }).fill("rohit");
+}
+
+/** Their other record picked from those found. */
+const pickOther = (page: Page) =>
+  drawer(page)
+    .getByRole("button", { name: new RegExp(`^${OTHER.name} `) })
+    .click();
+
 /** The way to their other record, with what the search answers. */
 async function find(page: Page, over: Answers = {}) {
   await edit(page, { ...ANSWERS, ...over });
-  await page.getByRole("button", { name: new RegExp(`^${merging.open}`) }).click();
-  await drawer(page).getByRole("searchbox", { name: merging.find }).fill("rohit");
+  await lookFor(page);
 }
 
 /** The two records beside each other. */
 async function both(page: Page, over: Answers = {}) {
   await find(page, over);
-  await drawer(page)
-    .getByRole("button", { name: new RegExp(`^${OTHER.name} `) })
-    .click();
+  await pickOther(page);
 }
 
 const keep = (page: Page, who: { name: string; mobile: string }) =>
@@ -276,6 +285,39 @@ test.describe("a client's other record", () => {
     const recent = await page.evaluate(() => sessionStorage.getItem("ops.recent-clients"));
     expect(recent).toContain(OTHER.id);
     expect(recent).not.toContain(CLIENT.id);
+  });
+
+  test("leaves ops on the page they went back to while it was being sent", async ({ page }) => {
+    const { promise: sent, resolve: letGo } = Promise.withResolvers<undefined>();
+    await openClient(page, `/clients/${CLIENT.id}/visits`, {
+      ...ANSWERS,
+      [MERGE_INTO_OTHER]: async (route) => {
+        await sent;
+        await json({ id: OTHER.id })(route);
+      },
+      [`GET /api/clients/${OTHER.id}`]: json(MERGED_INTO_OTHER),
+    });
+    await page.getByRole("link", { name: opsCopy.clients.title, exact: true }).first().click();
+    await page
+      .getByRole("region", { name: opsCopy.clients.find.recent })
+      .getByRole("link", { name: new RegExp(CLIENT.name) })
+      .click();
+    await pencil(page).click();
+    await lookFor(page);
+    await pickOther(page);
+    await keep(page, OTHER).check();
+    await drawer(page).getByRole("button", { name: merging.send, exact: true }).click();
+    await expect(drawer(page).getByRole("button", { name: merging.sending })).toBeVisible();
+    await page.goBack();
+    await expect(drawer(page)).toHaveCount(0);
+    const answered = page.waitForResponse((response) => response.url().endsWith("/merge"));
+    letGo(undefined);
+    await answered;
+    // The record that went is offered nowhere, which is the last thing the answer does.
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("ops.recent-clients"))).not.toContain(CLIENT.id);
+    await expect(page).toHaveURL(/\/clients$/);
+    await expect(heading(page)).toHaveText(opsCopy.clients.title);
+    await expect(page.getByText(merging.done)).toHaveCount(0);
   });
 
   test("stays to be merged where the answer never came or the API fails, saying why", async ({ page }) => {
