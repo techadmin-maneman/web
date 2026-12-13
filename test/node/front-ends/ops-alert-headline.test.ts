@@ -78,6 +78,7 @@ describe("an alert's headline", () => {
     expect(alertDrawn("Razorpay 400 BAD_REQUEST_ERROR, for 3 visits")).toBe(
       "Razorpay 400 BAD_REQUEST_ERROR, for 3\u00a0visits",
     );
+    expect(alertDrawn("Zoho 400 invalid_client_secret, 2 times")).toBe("Zoho 400 invalid_client_secret, 2\u00a0times");
   });
 
   it("goes on to the end of a vendor's own words in brackets, however many sentences they are", () => {

@@ -20,7 +20,7 @@ const closed = (words: string) => words.split("(").length === words.split(")").l
 const HYPHENED_DATE = /\b(\d{1,2})-([A-Z][a-z]{2})-(\d{2,4})\s/g;
 
 /** A status before a vendor's code, "400 BAD_REQUEST_ERROR", which are too long together for a phone's column. */
-const STATUS_THEN_CODE = /(\d)\u00a0(?=[A-Z]+_)/g;
+const STATUS_THEN_CODE = /(\d)\u00a0(?=[A-Za-z]+_)/g;
 
 /** An alert's words as drawn: values whole, and no line ending in "no" or "not", where it reads as its opposite. */
 export const alertDrawn = (words: string): string =>
