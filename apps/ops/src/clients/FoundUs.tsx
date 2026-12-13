@@ -61,7 +61,7 @@ function Rows(props: { clientId: string; name: string; found: ClientAttribution;
   const mayTell = access.mayCall("POST /api/clients/{id}/heard-from");
   const save = async (heardFrom: string, other: string | null) => {
     const code = HEARD_FROM.find((each) => each.code === heardFrom)?.code;
-    if (code === undefined) return copy.errors.invalid_request;
+    if (code === undefined) return copy.errors.heard_from;
     const answer = await clientsApi.setHeardFrom(clientId, {
       heard_from: code,
       ...(other === null ? {} : { heard_from_other: other }),

@@ -67,6 +67,7 @@ export const foundUs = {
     open_client: "Open their record",
   },
   errors: {
+    heard_from: "Pick how they heard of us.",
     heard_from_other: "Type what they said.",
     name: "Type their name.",
     mobile: "Type a ten-digit Indian mobile number.",

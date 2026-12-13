@@ -438,6 +438,15 @@ describe("How they found us", () => {
     );
   });
 
+  it("says to pick an answer where Save is pressed on the one their channel gives, and sends nothing", async () => {
+    await heardRow({ attributed_channel: "meta_ads" });
+    await click(`Change ${copy.rows.heardFrom}`);
+    const before = sent.length;
+    await click("Save");
+    expect(page.textContent).toContain(copy.errors.heard_from);
+    expect(sent).toHaveLength(before);
+  });
+
   it("offers Not asked yet only while no answer is kept", async () => {
     const choices = () => [...(box(copy.rows.heardFrom) as HTMLSelectElement).options].map((each) => each.text);
     answers.set(`GET /api/clients/${PERSON}/attribution`, () =>
