@@ -14,7 +14,7 @@ import { Note } from "@maneman/ui/Note";
 import { columnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import type { Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
 import type { paths } from "../api-schema.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -25,7 +25,7 @@ import { notWhole } from "../lib/whole.ts";
 import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { PieceScans } from "../stock/index.ts";
-import { Refusal } from "@maneman/ui/Refusal";
+import { FormRefusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
 import { countsApi } from "./counts-api.ts";
@@ -325,7 +325,7 @@ export function CountTaskPanel({
             ),
         )}
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-        {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
+        <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />
       </div>
     </FormDrawer>
   );

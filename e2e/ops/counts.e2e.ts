@@ -292,3 +292,35 @@ test("reads each item's count class beside the counts, and changes one in its dr
   await drawer.getByRole("button", { name: CLOSE }).click();
   await expect(classes.getByRole("definition")).toHaveText([copy.classes.weekly]);
 });
+
+test("shows the class chosen while it is set, and puts it back where it is refused, the keyboard still on it", async ({
+  page,
+}) => {
+  const released = gate();
+  const [solvent] = BOOK.classes;
+  const others = Array.from({ length: 24 }, (_, nth) => ({
+    ...solvent,
+    consumable_code: `item-${String(nth)}`,
+    name: `Item ${String(nth)}`,
+  }));
+  await open(page, {
+    "GET /api/count-tasks": json({ ...BOOK, classes: [solvent, ...others] }),
+    "POST /api/consumables/{code}/count-class": async (route) => {
+      await released.passed;
+      await fails(503, "unavailable")(route);
+    },
+  });
+  await page.getByRole("region", { name: copy.classesTitle }).getByRole("button", { name: copy.change }).click();
+  const drawer = page.getByRole("dialog", { name: copy.classesTitle });
+  const box = drawer.getByLabel("Solvent");
+  await box.focus();
+  await box.selectOption("weekly");
+  await expect(box).toHaveValue("weekly");
+  await expect(box).toBeDisabled();
+  released.open();
+  // Its reason is on its own row, in a list longer than the window.
+  await expect(drawer.getByText(copy.errors.unknown, { exact: true })).toBeInViewport();
+  await expect(box).toHaveAccessibleDescription(copy.errors.unknown);
+  await expect(box).toHaveValue("");
+  await expect(box).toBeFocused();
+});
