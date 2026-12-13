@@ -128,8 +128,8 @@ export const ALERT_WORDS = {
     `Look up ${a.about} in Razorpay's dashboard: Razorpay refused our question about it (${a.reason}), so the ` +
     `hourly catch-up passes it by until it is put right.`,
   ad_spend_unread: (a: { readonly account: string; readonly error: string }) =>
-    `Import ${a.account}'s ad spend by CSV if this stays open: the ad account has given no figures for six hours ` +
-    `(${a.error}). It is asked again every hour.`,
+    `Import ${a.account}'s ad spend by CSV if this stays open: the ad account has given no figures for six hours. ` +
+    `It is asked again every hour (${a.error}).`,
   payout_fee_unread: (a: { readonly payout: string; readonly amount: number; readonly why: string }) =>
     `Record Razorpay's fee on its payout of ${rupees(a.amount)} in Books by hand: its report of the payments in it has ` +
     `not given the fee in two days. Payout ${a.payout} (${a.why}). It is asked for no more.`,
@@ -173,7 +173,7 @@ export const ALERT_WORDS = {
         `on or came off each time theirs was written. Use the visit's reference, ${a.visit}.`,
   payment_link_stopped: (a: { readonly visit: string }) =>
     `Send the client a payment link from Razorpay's dashboard, if their Payments tab shows neither a payment nor a ` +
-    `link for the visit just closed by hand. Its own may not have been made. Use the visit's reference, ${a.visit}.`,
+    `link for the visit just closed by hand. The visit's own link may not have been made. Use the visit's reference, ${a.visit}.`,
   payment_link_refused: (a: { readonly visit: string; readonly amount: number; readonly reason: string }) =>
     `Send the client a payment link of ${rupees(a.amount)} from Razorpay's dashboard: Razorpay would not make theirs ` +
     `(${a.reason}). Use the visit's reference, ${a.visit}.`,
@@ -271,7 +271,7 @@ export const ALERT_WORDS = {
   sos_safe: (a: { readonly technician: string }) =>
     `${a.technician} says they are safe after their SOS. Mark it handled on the console once you have spoken to them.`,
   fit_undone: (a: { readonly visit: string }) =>
-    `Check the hair patch is back in the kit: it was recorded as fitted, and the visit closed as no fit today, so ` +
+    `Check the hair patch is back in the kit: it was recorded as fitted, but the visit now says no fit today, so ` +
     `nothing will be charged. Visit ${a.visit}.`,
   fit_without_piece: (a: {
     readonly day: string;

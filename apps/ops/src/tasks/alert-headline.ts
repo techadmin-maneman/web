@@ -9,11 +9,14 @@ const BRACKETED_ID = new RegExp(String.raw`\s*\((?:[^()]*${ID}[^()]*|[a-z]+(?:_[
 const BARE_ID = new RegExp(String.raw`\s*${ID}`, "g");
 
 /** A sentence's end: a stop and a space before a capital, but never the stop of "Rs." before an amount. */
-const SENTENCE_END = /(?<!\bRs)[.!?]\s+(?=[A-Z])/;
+const SENTENCE_END = /(?<!\bRs)[.!?]\s+(?=[A-Z])/g;
+
+/** Whether every bracket opened so far is closed, as a vendor's own words in brackets may be several sentences. */
+const closed = (words: string) => words.split("(").length === words.split(")").length;
 
 export function headlineOf(message: string): string {
-  const end = SENTENCE_END.exec(message);
-  const first = end === null ? message : message.slice(0, end.index + 1);
+  const end = [...message.matchAll(SENTENCE_END)].find(({ index }) => closed(message.slice(0, index)));
+  const first = end === undefined ? message : message.slice(0, end.index + 1);
   return first
     .replace(BRACKETED_ID, "")
     .replace(BARE_ID, "")

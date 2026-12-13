@@ -31,11 +31,11 @@ describe("an alert's headline", () => {
       headlineOf(invoice_undecided({ visit: id })),
       headlineOf(fit_undone({ visit: id })),
     ]).toEqual([
-      "Import Meta's ad spend by CSV if this stays open: the ad account has given no figures for six hours (Meta 400 190).",
+      "Import Meta's ad spend by CSV if this stays open: the ad account has given no figures for six hours.",
       "Record Razorpay's fee on its payout of Rs. 4,500 in Books by hand: its report of the payments in it has not given the fee in two days.",
       "Send the client a payment link from Razorpay's dashboard, if their Payments tab shows neither a payment nor a link for the visit just closed by hand.",
       "Find out what was fitted, then bill the visit in Books by hand: it closed as done with no hair patch recorded, so its client was not asked to pay and it is not invoiced.",
-      "Check the hair patch is back in the kit: it was recorded as fitted, and the visit closed as no fit today, so nothing will be charged.",
+      "Check the hair patch is back in the kit: it was recorded as fitted, but the visit now says no fit today, so nothing will be charged.",
     ]);
   });
 
@@ -62,5 +62,15 @@ describe("an alert's headline", () => {
       headlineOf("Correct invoice INV-000092 in Books to Rs. 2,200: it was raised at Rs. 2,000. Then send it."),
     ).toBe("Correct invoice INV-000092 in Books to Rs. 2,200: it was raised at Rs. 2,000.");
     expect(headlineOf("Messages failed (link_paid). Replay them.")).toBe("Messages failed.");
+  });
+
+  it("goes on to the end of a vendor's own words in brackets, however many sentences they are", () => {
+    const said = "Send it by hand: Meta refused it (the session has expired. The current time is 10:20). It is kept.";
+    expect(headlineOf(said)).toBe(
+      "Send it by hand: Meta refused it (the session has expired. The current time is 10:20).",
+    );
+    expect(headlineOf("Meta refused it (the session expired. The time")).toBe(
+      "Meta refused it (the session expired. The time",
+    );
   });
 });
