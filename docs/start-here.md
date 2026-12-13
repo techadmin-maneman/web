@@ -314,7 +314,8 @@ docs/tracking.md).
   was paid, on Google's and Meta's lists of our clients)
 - **Database work** (`src/domain/growth/`): `campaign-links` (society activations and offer links, their costs, and the
   discount they carry), `campaign-link-delete` (a link deleted while it has converted no one)
-- **Rules** (`src/policy/`): `channels`, `heard-from` (what a client may say), `campaign-links` (the tags and the links)
+- **Rules** (`src/policy/`): `channels`, `heard-from` (what a client may say, and what their channel says for
+  them), `campaign-links` (the tags and the links)
 - **Data** (`src/config/`): `ref-tokens`, `visitor-cookie`, `conversions`, `conversion-settings`
 - **Vendor** (`src/providers/`): `conversions/` (Meta's Conversions API, Google's Data Manager API, or the stub)
 - **Routes** (`src/routes/`): `public/visits` (a landing, and a campaign link's landing), `public/lead`,

@@ -7,9 +7,14 @@
 //
 // A number proved here that a booking holds may also be signed in to the client app, so a visitor who has just
 // booked goes on into it: the app finishes the sign-in with the challenge and code this answers (ADR 0214).
+//
+// /book and a city page's hero keep the person before their code, so the right code answers the key they are measured
+// under too: one who stops at the pincode is still known (ADR 0390).
 
 import { createRoute, z, type RouteHandler } from "@hono/zod-openapi";
+import type { Context } from "hono";
 import type { App, AppEnv } from "../../http/context.ts";
+import { personWithMobile } from "../../domain/booking/form-person.ts";
 import { checkNumberCode, createNumberCode, mobileHashOf } from "../../domain/clients/number-codes.ts";
 import { findEligiblePerson } from "../../domain/sign-in/login.ts";
 import { createChallenge } from "../../domain/sign-in/one-time-codes.ts";
@@ -17,10 +22,12 @@ import { provedNumber } from "../../http/number-proof.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json, PersonNameSchema } from "../../http/openapi.ts";
 import { knownCode, mayAskForCode, sendCodeAfterResponse } from "../../http/send-code.ts";
+import { usageKeyOf } from "../../http/usage-key.ts";
 import { checkTurnstile, visitorOf } from "../../http/visitor.ts";
 import { isTestNumber } from "../../domain/platform/test-records.ts";
 import { toE164 } from "../../lib/mobile.ts";
 import { CODE_TEXT, newLoginCode } from "../../policy/one-time-code.ts";
+import { PersonKeySchema } from "../schemas/usage.ts";
 
 const NumberCodeRequestSchema = z
   .object({
@@ -37,13 +44,19 @@ const NumberCodeSchema = z
   .openapi("NumberCode", { description: "The code is on its way to the number on WhatsApp." });
 
 const VerifyRequestSchema = z
-  .object({ code_id: z.uuid(), code: z.string().regex(CODE_TEXT) })
+  .object({
+    code_id: z.uuid(),
+    code: z.string().regex(CODE_TEXT),
+    mobile: z.string().max(20).optional().openapi({
+      description: "The number the code went to, where the page may measure who holds it: asks for their person_key.",
+    }),
+  })
   .strict()
   .openapi("NumberCodeVerifyRequest");
 
 const NumberCodeVerifySchema = z
   .discriminatedUnion("verified", [
-    z.object({ verified: z.literal(true) }).strict(),
+    z.object({ verified: z.literal(true), person_key: PersonKeySchema.optional() }).strict(),
     z
       .object({
         verified: z.literal(false),
@@ -141,8 +154,20 @@ const ask: RouteHandler<typeof askRoute, AppEnv> = async (c) => {
   return c.json({ code_id: codeId }, 202);
 };
 
+/** The key of whoever holds the number the code proved; none for another number than the code's, or one nobody holds. */
+async function provedPersonKey(
+  c: Context<AppEnv>,
+  codeId: string,
+  mobile: string,
+): Promise<{ person_key?: string | null }> {
+  const mobileE164 = toE164(mobile);
+  if (mobileE164 === null || !(await provedNumber(c, codeId, mobileE164))) return {};
+  const personId = await personWithMobile(c.env.DB, mobileE164);
+  return personId === null ? {} : { person_key: await usageKeyOf(c, personId) };
+}
+
 const verify: RouteHandler<typeof verifyRoute, AppEnv> = async (c) => {
-  const { code_id: id, code } = c.req.valid("json");
+  const { code_id: id, code, mobile } = c.req.valid("json");
   const { deps, config, log } = c.var;
   const pepper = config.settings.login.codePepper;
 
@@ -153,7 +178,13 @@ const verify: RouteHandler<typeof verifyRoute, AppEnv> = async (c) => {
     return c.json({ verified: false as const, attempts_left: checked.attemptsLeft }, 200);
   }
   log.info("number_proved", { code_id: id });
-  return c.json({ verified: true as const }, 200);
+  if (mobile === undefined) return c.json({ verified: true as const }, 200);
+  // The code is spent: were the key's failure answered for it, the right code would be refused when typed again.
+  const key = await provedPersonKey(c, id, mobile).catch((error: unknown) => {
+    log.warn("person_key_unread", { code_id: id, error });
+    return {};
+  });
+  return c.json({ verified: true as const, ...key }, 200);
 };
 
 /** The number proved: a sign-in to the app for whoever its booking is, with no message sent. */

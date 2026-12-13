@@ -207,6 +207,8 @@ function appPersonalData(db: D1Database, personId: string): D1PreparedStatement[
       )
       .bind(personId),
     db.prepare("UPDATE visitors SET person_id = NULL WHERE person_id = ?1").bind(personId),
+    // What PostHog was told of them holds their name and number; the key waits until it is told to forget them.
+    db.prepare("UPDATE usage_keys SET facts_sent = NULL WHERE person_id = ?1").bind(personId),
     db
       .prepare("UPDATE person_attribution SET heard_from_other = NULL, lost_objection = NULL WHERE person_id = ?1")
       .bind(personId),

@@ -7,6 +7,8 @@
 import { CODE_TEXT } from "@rules/policy/one-time-code.ts";
 import { useState } from "preact/hooks";
 import { numberCode as words } from "../content/site.ts";
+import { consentAnswer } from "../lib/analytics.ts";
+import { provedVisitor } from "../lib/usage.ts";
 import { forgetVisitor, proofFor as keptProofFor, rememberVisitor } from "../lib/visitor.ts";
 import { askForNumberCode, verifyNumberCode, type Answer, type NumberCode, type NumberCodeVerify } from "../lib/api.ts";
 
@@ -56,7 +58,9 @@ export function useNumberCode() {
 
   /**
    * Checks the code typed: the code's ID once it proves the number, otherwise null and why beneath the field. The tab
-   * keeps the number with `name`, the name as it now stands, or else the one typed as the code was asked.
+   * keeps the number with `name`, the name as it now stands, or else the one typed as the code was asked. Only a form
+   * that kept the person before their code gives `name`, so it asks for their key too: what they did before the code is
+   * theirs from here (ADR 0390), unless they declined cookies.
    */
   async function confirm(name?: string): Promise<string | null> {
     if (sent === null || checking) return null;
@@ -66,9 +70,11 @@ export function useNumberCode() {
       return null;
     }
     setChecking(true);
-    const answer = await verifyNumberCode(sent.codeId, typed);
+    const measured = name !== undefined && consentAnswer() !== "denied";
+    const answer = await verifyNumberCode(sent.codeId, typed, measured ? sent.digits : undefined);
     setChecking(false);
     if (answer.ok && answer.body.verified) {
+      if (answer.body.person_key !== undefined) provedVisitor(answer.body.person_key);
       setSent({ ...sent, proved: true });
       rememberVisitor({ name: name ?? sent.name, mobile: sent.digits, proof: sent.codeId });
       setFailure(null);

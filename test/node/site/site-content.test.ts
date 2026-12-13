@@ -403,12 +403,13 @@ describe("the legal pages", () => {
     );
   });
 
-  // PostHog measures the site and the app (docs/decisions/0365-posthog.md): named, what it is never told, and how to stop.
+  // PostHog measures the site and the app (docs/decisions/0365-posthog.md): named, what it is told, and how to stop.
   it("name PostHog, say what a recording hides, and how to stop it on the site and in the app", () => {
     const privacy = textOf(site.legalPages.privacy);
     expect(privacy).toContain("PostHog, for measuring how the Platform is used");
     expect(privacy).toContain("Everything you type is hidden");
-    expect(privacy).toContain("never your name, phone number or address");
+    expect(privacy).toContain("your name and phone number, so that our team can find your visits when they help you");
+    expect(privacy).toContain("never your address");
     expect(privacy).toContain("decline cookies on our cookie bar");
     expect(privacy).toContain("turn off “Help improve the app” in Profile, under Privacy and messages");
   });
