@@ -16,7 +16,7 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { rupees } from "@maneman/web-kit/money";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
-import { type ClientVisit, type VisitDiscountCode } from "../api.ts";
+import type { ClientRecord, ClientVisit, VisitDiscountCode } from "../api.ts";
 import { clients } from "../content.ts";
 import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -27,8 +27,18 @@ import { clientsApi } from "./clients-api.ts";
 
 const copy = clients.visits.code;
 
-/** What ops have made of visits' codes since the page was read, by visit. */
+/** What ops have made of visits' codes since they were last read, by visit. */
 export type CodesSince = Readonly<Record<string, VisitDiscountCode | null>>;
+
+/** The codes changed here since `visits` was read, and how a change is kept. */
+export function useCodesSince(visits: ClientRecord["visits"]) {
+  const [since, setSince] = useState<{ readonly read: typeof visits; readonly codes: CodesSince }>();
+  const codesOf = (held: typeof since): CodesSince => (held?.read === visits ? held.codes : {});
+  const onCode = (visitId: string, code: VisitDiscountCode | null) => {
+    setSince((was) => ({ read: visits, codes: { ...codesOf(was), [visitId]: code } }));
+  };
+  return [codesOf(since), onCode] as const;
+}
 
 /** The code a visit carries now; null where it has none. */
 export const codeOf = (visit: ClientVisit, since: CodesSince): VisitDiscountCode | null =>

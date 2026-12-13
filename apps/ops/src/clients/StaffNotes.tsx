@@ -115,29 +115,30 @@ function AddNoteForm(props: { clientId: string; onAdded: (notes: readonly Note[]
   );
 }
 
-/** The notes as last read or written, the note being changed if any, and the box to add one. */
+/** The notes, the one being changed if any, and the box to add one. */
 function NoteList(props: {
   clientId: string;
-  initial: readonly Note[];
+  notes: readonly Note[];
+  /** The notes as a change left them. */
+  onNotes: (notes: readonly Note[]) => void;
   mayWrite: boolean;
   adding: boolean;
   onAdded: () => void;
   onCancel: () => void;
 }) {
-  const { clientId, mayWrite } = props;
-  const [notes, setNotes] = useState(props.initial);
+  const { clientId, notes, onNotes, mayWrite } = props;
   /** The note being changed, by its ID, or none. */
   const [open, setOpen] = useState<string | null>(null);
   const write = async (body: string, replaces: string | null) => {
     const answer = await clientsApi.writeStaffNote(clientId, body, replaces);
     if (!answer.ok) return { code: answer.code, fields: answer.fields };
-    setNotes(answer.body.notes);
+    onNotes(answer.body.notes);
     setOpen(null);
     return null;
   };
   const takeOff = async (note: string) => {
     const answer = await clientsApi.takeOffStaffNote(clientId, note);
-    if (answer.ok) setNotes(answer.body.notes);
+    if (answer.ok) onNotes(answer.body.notes);
   };
   const close = () => {
     setOpen(null);
@@ -181,7 +182,7 @@ function NoteList(props: {
           <AddNoteForm
             clientId={clientId}
             onAdded={(read) => {
-              setNotes(read);
+              onNotes(read);
               props.onAdded();
             }}
             onCancel={props.onCancel}
@@ -194,7 +195,7 @@ function NoteList(props: {
 
 function Strip({ clientId }: { clientId: string }) {
   const load = useCallback(() => clientsApi.staffNotes(clientId), [clientId]);
-  const [loaded, retry] = useLoad(load);
+  const [loaded, retry, answered] = useLoad(load);
   const mayWrite = useAccess().mayCall("POST /api/clients/{id}/notes");
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
@@ -232,7 +233,10 @@ function Strip({ clientId }: { clientId: string }) {
         loaded: (read) => (
           <NoteList
             clientId={clientId}
-            initial={read.notes}
+            notes={read.notes}
+            onNotes={(notes) => {
+              answered({ ...read, notes: [...notes] });
+            }}
             mayWrite={mayWrite}
             adding={adding}
             onAdded={() => {

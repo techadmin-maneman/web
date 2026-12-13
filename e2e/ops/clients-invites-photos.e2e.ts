@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { CLIENT, fails, json, NEW_RECORD, PHOTOS, RECORD, type Call, type OpsReply } from "./fixtures.ts";
+import { changedBy, CLIENT, fails, json, NEW_RECORD, PHOTOS, RECORD, type Call, type OpsReply } from "./fixtures.ts";
 import { RECORD_PATH, READ_RECORD, READ_PHOTOS, VIEW_PHOTOS, openClient, invitedBy } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
@@ -38,9 +38,10 @@ test("attaches an invite to a client who came with none, with why, and shows it 
     since: "2027-09-22T05:12:00.000Z",
     attached: { by: "ops@maneman.in", reason: "Told us Rohit sent them" },
   } satisfies OpsReply<"/api/clients/{id}/referral", "post", 201>;
+  const record = changedBy(NEW_RECORD, { ...NEW_RECORD, invite: attached }, json(attached, 201));
   await openClient(page, `/clients/${CLIENT.id}/referrals`, {
-    [READ_RECORD]: json(NEW_RECORD),
-    [ATTACH_INVITE]: json(attached, 201),
+    [READ_RECORD]: record.read,
+    [ATTACH_INVITE]: record.write,
   });
   const invite = page.getByRole("region", { name: opsCopy.clients.invite.title });
   await expect(invite).toContainText(opsCopy.clients.invite.none);
@@ -60,7 +61,7 @@ test("attaches an invite to a client who came with none, with why, and shows it 
   await expect(page.getByRole("status").filter({ hasText: opsCopy.clients.invite.news.attached })).toHaveText(
     opsCopy.clients.invite.news.attached,
   );
-  // The head names who sent it as the API answered, without the record being read again.
+  // The head names who sent it as the API answered.
   await expect(invitedBy(page)).toHaveText("Rohit Malhotra (RM4K7P)");
   await expect(invite).toContainText("RewardGiven once this client is fitted");
   await expect(invite).toContainText("Attached byops@maneman.in");

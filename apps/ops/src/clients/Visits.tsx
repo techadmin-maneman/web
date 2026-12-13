@@ -41,7 +41,7 @@ import type { Booking } from "./BookOne.tsx";
 import { CancelVisit } from "./CancelVisit.tsx";
 import { CloseVisit } from "./CloseVisit.tsx";
 import { isGoingAhead, LostReason, LostReasonButton, LostReasonLine } from "./LostReason.tsx";
-import { CodeLines, codeOf, EnterCode, EnterCodeButton, type CodesSince } from "./VisitCode.tsx";
+import { CodeLines, codeOf, EnterCode, EnterCodeButton, useCodesSince, type CodesSince } from "./VisitCode.tsx";
 import { isFittedStage } from "./client-states.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -335,13 +335,15 @@ export function Visits({
  * The panel a visit's row opened, outside the rows, which are drawn anew as a phone is turned; what was typed in it
  * stays. A visit changed has the page read the record again.
  */
-function useVisitPanel(name: string, lost: ClientRecord["lost_reasons"] | null, onChanged: () => void) {
+function useVisitPanel(
+  visits: ClientRecord["visits"],
+  name: string,
+  lost: ClientRecord["lost_reasons"] | null,
+  onChanged: () => void,
+) {
   const [opened, setOpened] = useState<{ visit: ClientVisit; step: Step } | null>(null);
-  const [codes, setCodes] = useState<CodesSince>({});
+  const [codes, onCode] = useCodesSince(visits);
   const opener = useRef<HTMLElement>(null);
-  const onCode: RowProps["onCode"] = (visitId, code) => {
-    setCodes((before) => ({ ...before, [visitId]: code }));
-  };
   const onOpen: OnOpen = (visit, step, from) => {
     opener.current = from;
     setOpened({ visit, step });
@@ -410,7 +412,7 @@ export function VisitRecords({
 }) {
   const today = todayInIndia(apiNow());
   const phone = useIsPhone();
-  const { rows: opening, panel } = useVisitPanel(name, lostReasons, onChanged);
+  const { rows: opening, panel } = useVisitPanel(visits, name, lostReasons, onChanged);
   const rows: Listed[] = [
     ...visits.upcoming.map((visit) => ({
       visit,
