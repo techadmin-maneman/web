@@ -3,4 +3,8 @@
 -- channel, day and campaign, written again as the account corrects it. One staff take off stays off.
 -- backfill: none: no entry has come from an ad account yet, and the first read brings the last 30 days.
 
-CREATE UNIQUE INDEX spend_entries_from_accounts ON spend_entries (channel, spent_date, campaign) WHERE source = 'api';
+-- The ad account's own ID for the campaign, which its renaming leaves as it was.
+ALTER TABLE spend_entries ADD COLUMN account_campaign_id TEXT;
+
+CREATE UNIQUE INDEX spend_entries_from_accounts ON spend_entries (channel, spent_date, account_campaign_id)
+WHERE source = 'api';

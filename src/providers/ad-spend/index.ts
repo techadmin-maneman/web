@@ -16,6 +16,8 @@ export interface DayRange {
 /** One campaign's cost on one day, in paise before GST. */
 export interface DaysCost {
   readonly day: string;
+  /** The account's own ID for the campaign, which its renaming leaves as it was. */
+  readonly campaignId: string;
   readonly campaign: string;
   readonly amount: number;
 }

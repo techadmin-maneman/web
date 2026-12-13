@@ -20,7 +20,7 @@ const AnswerSchema = z.object({
   results: z
     .array(
       z.object({
-        campaign: z.object({ name: z.string() }),
+        campaign: z.object({ id: z.string(), name: z.string() }),
         metrics: z.object({ costMicros: z.coerce.number().int().nonnegative() }),
         segments: z.object({ date: z.iso.date() }),
         customer: z.object({ currencyCode: z.string() }),
@@ -31,7 +31,7 @@ const AnswerSchema = z.object({
 });
 
 const queryFor = ({ from, to }: DayRange) =>
-  `SELECT segments.date, campaign.name, metrics.cost_micros, customer.currency_code FROM campaign
+  `SELECT segments.date, campaign.id, campaign.name, metrics.cost_micros, customer.currency_code FROM campaign
    WHERE segments.date BETWEEN '${from}' AND '${to}' AND metrics.cost_micros > 0`;
 
 /** Google's own words for a refusal, short. */
@@ -54,6 +54,7 @@ function costsOf(body: unknown): CostsRead {
   return {
     rows: results.map((row) => ({
       day: row.segments.date,
+      campaignId: row.campaign.id,
       campaign: row.campaign.name,
       amount: row.metrics.costMicros / MICROS_PER_PAISA,
     })),

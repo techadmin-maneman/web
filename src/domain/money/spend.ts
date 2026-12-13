@@ -45,6 +45,9 @@ export type NewSpend = Omit<SpendEntry, "id" | "month" | "entered_by" | "entered
   readonly import_id?: string | null;
 };
 
+/** Whether two campaigns' names, as SQL, are one's, however each was typed. */
+export const SAME_CAMPAIGN = (one: string, other: string) => `LOWER(TRIM(${one})) = LOWER(TRIM(${other}))`;
+
 const COLUMNS = `id, month, spent_date, city, channel, campaign, amount, note, source, link_id, cost_line, entered_by,
   entered_at`;
 
@@ -111,12 +114,36 @@ export async function cityHeld(db: D1Database, city: string | null): Promise<boo
   return (await db.prepare("SELECT 1 FROM cities WHERE name = ?1").bind(city).first()) !== null;
 }
 
-/** Adds an entry typed on the Spend page; "no_city" for a city we do not hold. */
+/**
+ * Whether the channel's ad account already gives the cost being typed (./ad-spend.ts): the campaign named is one it has
+ * on that day, or none is named on a day it is read for, its entries going back to then or up to a month before.
+ */
+async function givenByAccount(
+  db: D1Database,
+  spend: Pick<NewSpend, "channel" | "spent_date" | "campaign">,
+): Promise<boolean> {
+  const given = await db
+    .prepare(
+      `SELECT 1 FROM spend_entries WHERE source = 'api' AND channel = ?1 AND CASE WHEN ?3 IS NULL
+           THEN spent_date BETWEEN date(?2, '-30 days') AND ?2
+           ELSE spent_date = ?2 AND removed_at IS NULL AND ${SAME_CAMPAIGN("campaign", "?3")} END
+       LIMIT 1`,
+    )
+    .bind(spend.channel, spend.spent_date, spend.campaign)
+    .first();
+  return given !== null;
+}
+
+/**
+ * Adds an entry typed on the Spend page; "no_city" for a city we do not hold, "given_by_account" for a cost its ad
+ * account already gives.
+ */
 export async function addSpend(
   db: D1Database,
   change: Change & Omit<NewSpend, "source" | "link_id" | "cost_line">,
-): Promise<SpendEntry | "no_city"> {
+): Promise<SpendEntry | "no_city" | "given_by_account"> {
   if (!(await cityHeld(db, change.city))) return "no_city";
+  if (await givenByAccount(db, change)) return "given_by_account";
   const { entry, statement } = spendStatement(
     db,
     { ...change, source: "manual", link_id: null, cost_line: null },

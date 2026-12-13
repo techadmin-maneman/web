@@ -43,10 +43,7 @@ export function createMetaAudience(
     if (answer instanceof VendorUnreachable) return { kind: "retry", error: answer.message };
     if (answer.ok) return { kind: "done" };
     const refusal: unknown = await answer.json().catch(() => null);
-    // Meta may quote a token it could not read back: never kept, logged or raised as an alert.
-    const said = refusalOf(refusal, answer.status)
-      .replaceAll(audience.token, "[token]")
-      .replace(/EAA[A-Za-z0-9]{8,}/g, "[token]");
+    const said = refusalOf(refusal, answer.status, audience.token);
     const code = (refusal as { error?: { code?: unknown } } | null)?.error?.code;
     if (passing(refusal, answer.status) || AUDIENCE_RATE_CODES.has(code)) return { kind: "retry", error: said };
     return accountRefused(refusal, answer.status) ? { kind: "held", error: said } : { kind: "refused", error: said };

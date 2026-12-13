@@ -118,8 +118,9 @@ Nothing here needs a release. The first two have dates.
       empty batch, where a bad token gets code 190), and Google gave the service account its token (200) and took a
       validate-only ingest (200); production's cron had sent a consultation booked to both at 09:56 UTC.
 - [ ] **Spend, read from the ad accounts** ([ADR 0400](decisions/0400-ad-spend-from-the-ad-accounts.md)); never Zoho
-      Analytics' ad connectors, or spend counts twice. Meta's needs nothing more: it is read with `META_AUDIENCE_TOKEN`.
-      Google's, for staging and then production:
+      Analytics' ad connectors, or spend counts twice. Meta's is read with `META_AUDIENCE_TOKEN`; staging, which keeps
+      no list there, wants one of its own with `ads_read` alone in place of production's. Google's, for staging and then
+      production:
   - A service account named `mm-ads-read` in the Google Cloud project whose Google Ads API access is Explorer or higher
     ("ManeMan MCP"; `mane-man-maps` has test accounts only), its JSON key kept as `.env.google-ads.json`.
   - Its e-mail added to the Google Ads account, **Admin** → **Access and security**, as **Read only**.

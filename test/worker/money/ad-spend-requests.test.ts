@@ -29,7 +29,7 @@ describe("Google Ads", () => {
   const TOKEN = "https://oauth2.googleapis.com/token";
   const ADS = "https://googleads.googleapis.com/";
   const row = (date: string, name: string, costMicros: string, currencyCode = "INR") => ({
-    campaign: { resourceName: "customers/1234567890/campaigns/1", name },
+    campaign: { resourceName: "customers/1234567890/campaigns/1", id: "1", name },
     metrics: { costMicros },
     segments: { date },
     customer: { resourceName: "customers/1234567890", currencyCode },
@@ -58,8 +58,8 @@ describe("Google Ads", () => {
 
     expect(costs).toEqual({
       rows: [
-        { day: "2026-09-20", campaign: "gurgaon-search", amount: 1_250_000 },
-        { day: "2026-09-21", campaign: "gurgaon-search", amount: 456.789 },
+        { day: "2026-09-20", campaignId: "1", campaign: "gurgaon-search", amount: 1_250_000 },
+        { day: "2026-09-21", campaignId: "1", campaign: "gurgaon-search", amount: 456.789 },
       ],
     });
     const [signIn, search] = calls;
@@ -121,6 +121,7 @@ describe("Google Ads", () => {
 
 describe("Meta", () => {
   const row = (date: string, campaign_name: string, spend: string, account_currency = "INR") => ({
+    campaign_id: "1202",
     campaign_name,
     spend,
     account_currency,
@@ -147,8 +148,8 @@ describe("Meta", () => {
 
     expect(costs).toEqual({
       rows: [
-        { day: "2026-09-20", campaign: "gurgaon-reels", amount: 81_240 },
-        { day: "2026-09-21", campaign: "gurgaon-reels", amount: 9_500 },
+        { day: "2026-09-20", campaignId: "1202", campaign: "gurgaon-reels", amount: 81_240 },
+        { day: "2026-09-21", campaignId: "1202", campaign: "gurgaon-reels", amount: 9_500 },
       ],
     });
     expect(calls).toHaveLength(1);
@@ -158,7 +159,10 @@ describe("Meta", () => {
       level: "campaign",
       time_increment: "1",
       time_range: '{"since":"2026-08-22","until":"2026-09-21"}',
-      fields: "campaign_name,spend,account_currency",
+      fields: "campaign_id,campaign_name,spend,account_currency",
+      filtering:
+        '[{"field":"campaign.effective_status","operator":"IN",' +
+        '"value":["ACTIVE","PAUSED","ARCHIVED","DELETED","IN_PROCESS","WITH_ISSUES"]}]',
       limit: "500",
     });
     expect(calls[0]?.headers.get("Authorization")).toBe("Bearer meta-token");
@@ -180,6 +184,10 @@ describe("Meta", () => {
     const { costs } = await read(() => json(refused, 400));
     expect(JSON.stringify(costs)).toContain("Malformed access token [token]");
     expect(JSON.stringify(costs)).not.toContain("meta-token");
+    // One of Meta's own shape, and one that the words' length would have cut in two.
+    const long = `${"x".repeat(285)} EAA${"b".repeat(40)}`;
+    const cut = await read(() => json({ error: { message: long, code: 190 } }, 400));
+    expect(JSON.stringify(cut.costs)).not.toContain("EAA");
     expect((await read(() => json({ data: [{ spend: "x" }] }))).costs).toEqual({ error: "an answer we cannot read" });
     expect((await read(() => json({ data: [row("2026-09-20", "g", "1", "USD")] }))).costs).toEqual({
       error: "the account is in USD, not rupees",

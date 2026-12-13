@@ -11,10 +11,13 @@ import type { AdAccount, DaysCost } from "./index.ts";
 const TIMEOUT_MS = 15_000;
 /** The most rows Meta gives a page here: 30 days of 16 campaigns. */
 const PAGE_ROWS = 500;
+/** Every state a campaign can be in: Meta leaves the archived and the deleted out unless they are asked for. */
+const ANY_STATUS = ["ACTIVE", "PAUSED", "ARCHIVED", "DELETED", "IN_PROCESS", "WITH_ISSUES"];
 
 const PageSchema = z.object({
   data: z.array(
     z.object({
+      campaign_id: z.string(),
       campaign_name: z.string(),
       spend: z.coerce.number().nonnegative(),
       date_start: z.iso.date(),
@@ -35,7 +38,8 @@ export function createMetaAdAccount(
       level: "campaign",
       time_increment: "1",
       time_range: JSON.stringify({ since: from, until: to }),
-      fields: "campaign_name,spend,account_currency",
+      fields: "campaign_id,campaign_name,spend,account_currency",
+      filtering: JSON.stringify([{ field: "campaign.effective_status", operator: "IN", value: ANY_STATUS }]),
       limit: String(PAGE_ROWS),
       ...(after === null ? {} : { after }),
     });
@@ -47,8 +51,7 @@ export function createMetaAdAccount(
     );
     if (answer instanceof VendorUnreachable) return { error: answer.message };
     const body: unknown = await answer.json().catch(() => null);
-    // Meta may quote a token it could not read back: never kept, logged or raised as an alert.
-    if (!answer.ok) return { error: refusalOf(body, answer.status).replaceAll(account.token, "[token]") };
+    if (!answer.ok) return { error: refusalOf(body, answer.status, account.token) };
     const read = PageSchema.safeParse(body);
     return read.success ? read.data : { error: "an answer we cannot read" };
   };
@@ -62,7 +65,12 @@ export function createMetaAdAccount(
         const other = found.data.find((row) => row.account_currency !== "INR");
         if (other !== undefined) return { error: `the account is in ${other.account_currency}, not rupees` };
         rows.push(
-          ...found.data.map((row) => ({ day: row.date_start, campaign: row.campaign_name, amount: row.spend * 100 })),
+          ...found.data.map((row) => ({
+            day: row.date_start,
+            campaignId: row.campaign_id,
+            campaign: row.campaign_name,
+            amount: row.spend * 100,
+          })),
         );
         after = found.paging?.next === undefined ? null : (found.paging.cursors?.after ?? null);
         if (after === null) return { rows };

@@ -1,8 +1,8 @@
 // What our ads cost, read from the ad accounts each hour (docs/decisions/0400-ad-spend-from-the-ad-accounts.md): the
 // last 30 days' cost by day and campaign, today's so far included, kept as Spend's own entries under the platform's
 // channel. The platforms correct a day's cost for weeks, so each read puts every day right: a cost that changed, a
-// campaign renamed. An entry staff take off stays off, and an account's entry replaces the same day and campaign from a
-// CSV, so nothing counts twice.
+// campaign renamed. An entry staff take off stays off, and an account's entry on the figures replaces the same day and
+// campaign from a CSV or typed, so nothing counts twice.
 
 import { CALLS_PER_ACCOUNT } from "../../config/ad-spend.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
@@ -12,6 +12,7 @@ import type { Logger } from "../../log.ts";
 import type { AdAccount, AdAccounts, CostsRead, DayRange, DaysCost } from "../../providers/ad-spend/index.ts";
 import { campaignCities } from "./campaign-cities.ts";
 import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
+import { SAME_CAMPAIGN } from "./spend.ts";
 import { PLATFORM_CHANNEL } from "./spend-import.ts";
 
 /** How many days before today each read covers: past the last of the platforms' usual corrections. */
@@ -79,18 +80,15 @@ async function costs(
   return held === null ? read : { error: "no cost at all for days that had some" };
 }
 
-/** One entry a day and campaign, campaigns of one name together, in whole paise; a cost of nothing is none. */
-function entriesOf(rows: readonly DaysCost[]): DaysCost[] {
-  const entries = new Map<string, DaysCost>();
-  for (const row of rows) {
-    const campaign = row.campaign.trim().slice(0, CAMPAIGN_MAX);
-    const key = `${row.day}|${campaign}`;
-    entries.set(key, { day: row.day, campaign, amount: (entries.get(key)?.amount ?? 0) + row.amount });
-  }
-  return [...entries.values()]
-    .map((row) => ({ ...row, amount: Math.round(row.amount) }))
+/** One entry a day and campaign, in whole paise; a cost of nothing is none. */
+const entriesOf = (rows: readonly DaysCost[]): DaysCost[] =>
+  rows
+    .map((row) => ({
+      ...row,
+      campaign: row.campaign.trim().slice(0, CAMPAIGN_MAX),
+      amount: Math.round(row.amount),
+    }))
     .filter((row) => row.amount > 0);
-}
 
 /** Puts the range's entries right by the account's answer; how many were added, changed or taken off. */
 async function keep(
@@ -111,36 +109,42 @@ async function keep(
   const channel = PLATFORM_CHANNEL[read.platform];
   const at = read.now.toISOString();
   const list = JSON.stringify(entries);
-  const inList = `(spent_date, campaign) IN (SELECT json_extract(value, '$.day'), json_extract(value, '$.campaign')
-    FROM json_each(?3))`;
+  const campaigns = JSON.stringify([...new Set(read.rows.map((row) => row.campaignId))]);
   const done = await db.batch([
     db
       .prepare(
-        `INSERT INTO spend_entries (id, month, spent_date, city, channel, campaign, amount, source, entered_by, entered_at)
+        `INSERT INTO spend_entries (id, month, spent_date, city, channel, account_campaign_id, campaign, amount, source,
+           entered_by, entered_at)
          SELECT json_extract(value, '$.id'), substr(json_extract(value, '$.day'), 1, 7), json_extract(value, '$.day'),
-           json_extract(value, '$.city'), ?1, json_extract(value, '$.campaign'), json_extract(value, '$.amount'), 'api',
-           '${READER}', ?2
+           json_extract(value, '$.city'), ?1, json_extract(value, '$.campaignId'), json_extract(value, '$.campaign'),
+           json_extract(value, '$.amount'), 'api', '${READER}', ?2
          FROM json_each(?3) WHERE true
-         ON CONFLICT (channel, spent_date, campaign) WHERE source = 'api' DO UPDATE SET amount = excluded.amount,
-           city = excluded.city, entered_at = excluded.entered_at, removed_at = NULL, removed_by = NULL
-         WHERE removed_by = '${READER}' OR (removed_at IS NULL AND
-           (amount <> excluded.amount OR city IS NOT excluded.city))`,
+         ON CONFLICT (channel, spent_date, account_campaign_id) WHERE source = 'api' DO UPDATE SET
+           amount = excluded.amount, campaign = excluded.campaign, city = excluded.city,
+           entered_at = excluded.entered_at, removed_at = NULL, removed_by = NULL
+         WHERE removed_by = '${READER}' OR (removed_at IS NULL AND (amount <> excluded.amount
+           OR campaign <> excluded.campaign OR city IS NOT excluded.city))`,
       )
       .bind(channel, at, list),
-    // A day's cost the account no longer gives, as after a campaign is renamed.
+    // A day whose whole cost the account took back. A campaign it leaves out altogether keeps what was last read.
     db
       .prepare(
         `UPDATE spend_entries SET removed_by = '${READER}', removed_at = ?2
          WHERE source = 'api' AND channel = ?1 AND spent_date BETWEEN ?4 AND ?5 AND removed_at IS NULL
-           AND NOT ${inList}`,
+           AND account_campaign_id IN (SELECT value FROM json_each(?6))
+           AND (spent_date, account_campaign_id) NOT IN
+             (SELECT json_extract(value, '$.day'), json_extract(value, '$.campaignId') FROM json_each(?3))`,
       )
-      .bind(channel, at, list, read.range.from, read.range.to),
+      .bind(channel, at, list, read.range.from, read.range.to, campaigns),
     db
       .prepare(
         `UPDATE spend_entries SET removed_by = '${READER}', removed_at = ?2
-         WHERE source = 'csv' AND channel = ?1 AND removed_at IS NULL AND ${inList}`,
+         WHERE source IN ('csv', 'manual') AND channel = ?1 AND spent_date BETWEEN ?3 AND ?4 AND removed_at IS NULL
+           AND EXISTS (SELECT 1 FROM spend_entries account WHERE account.source = 'api'
+             AND account.channel = spend_entries.channel AND account.spent_date = spend_entries.spent_date
+             AND account.removed_at IS NULL AND ${SAME_CAMPAIGN("account.campaign", "spend_entries.campaign")})`,
       )
-      .bind(channel, at, list),
+      .bind(channel, at, read.range.from, read.range.to),
   ]);
   return done.reduce((sum, result) => sum + result.meta.changes, 0);
 }

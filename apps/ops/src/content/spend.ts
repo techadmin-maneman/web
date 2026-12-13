@@ -64,6 +64,7 @@ export const spend = {
   errors: {
     day: "Choose a day in the last thirteen months.",
     city: "Choose a city from the list.",
+    campaign: "The ad account’s own cost is in already. For another cost, name it here.",
     amount: "Type whole rupees, Rs. 1 or more.",
     rows: "A day in the file is outside the last thirteen months.",
     invalid_request: "Check the amount and the day.",

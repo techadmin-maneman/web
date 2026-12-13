@@ -1438,6 +1438,7 @@ export interface Rows {
     readonly books_fee_id: string | null;
     readonly books_checked_at: string | null;
     readonly fee_read_at: string | null;
+    readonly fee_tries: number;
   };
   readonly recall_pieces: {
     readonly recall_id: string;
@@ -1738,6 +1739,7 @@ export interface Rows {
     readonly link_id: string | null;
     readonly cost_line: string | null;
     readonly import_id: string | null;
+    readonly account_campaign_id: string | null;
   };
   readonly staff: {
     readonly email: string;

@@ -13969,7 +13969,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names day for one outside the list's days, or city for one we do not hold
+**400**: invalid_request: fields names day for one outside the list's days, city for one we do not hold, or campaign for a cost the channel's ad account already gives: the campaign named, or, with none named, the day's
 
 ```json
 {

@@ -3098,10 +3098,11 @@ Made by `0216_razorpay_settlements.sql`; changed by `0276_payout_fees.sql`.
 | `books_fee_id` | TEXT | yes |  |  |  |
 | `books_checked_at` | TEXT | yes |  |  | When the Books pass last claimed it, so two passes record it once. |
 | `fee_read_at` | TEXT | yes |  |  |  |
+| `fee_tries` | INTEGER | no | `0` |  | How many times the report did not give it, so one that never does is left to Finance. |
 
 Indexes:
 
-- `razorpay_settlements_fee_unread`: on (`settled_at`), where `fee_read_at IS NULL`
+- `razorpay_settlements_fee_unread`: on (`fee_tries`, `settled_at`), where `fee_read_at IS NULL`
 - `razorpay_settlements_to_record`: on (`settled_at`), where `books_transfer_id IS NULL OR (books_fee_id IS NULL AND fees > 0)`
 
 ## recall_pieces
@@ -3674,13 +3675,14 @@ Made by `0129_spend_entries.sql`; changed by `0227_attribution.sql`, `0278_spend
 | `link_id` | TEXT | yes |  | → `campaign_links.id` |  |
 | `cost_line` | TEXT | yes |  |  |  |
 | `import_id` | TEXT | yes |  |  | The CSV a row came in with, so one file is never taken twice. |
+| `account_campaign_id` | TEXT | yes |  |  | The ad account's own ID for the campaign, which its renaming leaves as it was. |
 
 Indexes:
 
 - `spend_entries_by_day`: on (`spent_date`), where `removed_at IS NULL AND spent_date IS NOT NULL`
 - `spend_entries_by_link`: on (`link_id`), where `link_id IS NOT NULL`
 - `spend_entries_by_month`: on (`month`), where `removed_at IS NULL`
-- `spend_entries_from_accounts`: unique on (`channel`, `spent_date`, `campaign`), where `source = 'api'`
+- `spend_entries_from_accounts`: unique on (`channel`, `spent_date`, `account_campaign_id`), where `source = 'api'`
 
 ## staff
 
