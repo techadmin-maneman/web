@@ -75,10 +75,7 @@ describe("each worker test's starting point", () => {
     expect(await snapshot()).not.toEqual(migrated);
   });
 
-  // The migrations ran again, and services.updated_at holds the time they ran, so only the schema is compared.
-  it("has the migrated schema back in the next test", async () => {
-    const { schema, triggers } = await snapshot();
-
-    expect({ schema, triggers }).toEqual({ schema: migrated.schema, triggers: migrated.triggers });
+  it("has the migrated database back in the next test", async () => {
+    expect(await snapshot()).toEqual(migrated);
   });
 });

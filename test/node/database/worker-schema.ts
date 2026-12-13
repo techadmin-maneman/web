@@ -2,9 +2,7 @@
 // statements (vitest.config.ts, TEST_SCHEMA): a file replays the result in one batch, where applying the migrations one
 // by one was most of its time. test/worker/platform/schema-snapshot.test.ts holds it to what applying them in D1 leaves.
 
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { databaseThrough } from "./migrations.ts";
 
 // A type, not an interface, and every key present: a binding takes only what is known to be JSON.
 export type SnapshotStatement = { sql: string; params: (string | number | null)[] };
@@ -17,21 +15,8 @@ interface MasterRow {
 
 const ORDER = ["table", "index", "view"];
 
-export function schemaSnapshot(dir = "migrations"): SnapshotStatement[] {
-  const db = new DatabaseSync(":memory:");
-  db.exec("PRAGMA foreign_keys = ON");
-  for (const file of readdirSync(dir)
-    .filter((name) => name.endsWith(".sql"))
-    .sort()) {
-    db.exec("BEGIN");
-    try {
-      db.exec(readFileSync(join(dir, file), "utf8"));
-    } catch (error) {
-      // SQLite's words name no file, and vitest reads this before any test.
-      throw new Error(`migrations: ${file} does not apply`, { cause: error });
-    }
-    db.exec("COMMIT");
-  }
+export function schemaSnapshot(): SnapshotStatement[] {
+  const db = databaseThrough();
   // Creation order within each kind; tables first, then indexes and views, rows, and the triggers last, so no
   // trigger fires on the rows being put back.
   const master = db
