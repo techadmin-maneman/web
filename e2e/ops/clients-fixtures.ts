@@ -66,6 +66,9 @@ export const FOUND = {
   not_a_client: false,
   next_visit: "2027-09-25T05:00:00.000Z",
   under_way: false,
+  second_number: null,
+  city: "Gurgaon",
+  same_address: false,
 };
 
 /** The opening the API logs, at India's 10:42 by its own clock, and one before it. */

@@ -16,6 +16,8 @@ const VISIT_ID = "33000000-0000-4000-8000-000000000001";
 export const RECORD = {
   ...CLIENT,
   stage: "active",
+  second_numbers: [],
+  client_since: "2026-11-03T06:00:00.000Z",
   known_since: "2026-11-01T06:00:00.000Z",
   lead: null,
   not_a_client: false,
@@ -212,6 +214,7 @@ export const RECORD = {
 export const NEW_RECORD = {
   ...RECORD,
   stage: "lead",
+  client_since: null,
   address: null,
   visits: { upcoming: [], past: [] },
   payments: [],

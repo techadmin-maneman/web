@@ -41,31 +41,51 @@ test.describe("the client’s hair profile", () => {
   /** A row's value, beside its Change. */
   const shown = (page: Page, label: string) => change(page, label).locator("..");
 
-  test("stands above the pieces: the latest, its history, and every version with who recorded it", async ({ page }) => {
+  /** The profile's history, opened from its head. */
+  const history = async (page: Page) => {
+    await section(page).getByRole("button", { name: words.history.title }).click();
+    return page.getByRole("dialog", { name: words.history.title });
+  };
+
+  test("stands above the pieces with what is true now, each change in its history with who made it", async ({
+    page,
+  }) => {
     await openClient(page, `/clients/${CLIENT.id}/pieces`, { [READ_HAIR_PROFILE]: json(HAIR_PROFILE) });
-    const profile = section(page);
     await expect(change(page, words.rows.norwood_stage)).toHaveAccessibleDescription(words.stages.IV);
     await expect(shown(page, words.rows.colour)).toContainText(words.colours["2"]);
-    // The correction changed the colour alone, which says what it was at the consultation.
-    await expect(shown(page, words.rows.colour)).toContainText(words.was("#1B"));
-    await expect(shown(page, words.rows.norwood_stage)).not.toContainText("was");
     await expect(shown(page, words.rows.skin_and_allergies)).toContainText("Dry at the crown");
-    await expect(profile.getByRole("listitem")).toHaveText([
-      /^22\sSep\s2027 · ops@maneman\.in, correction/,
-      /^21\sSep\s2027 · Imran, at the consultation/,
-    ]);
+    // What it was crowds none of it.
+    await expect(section(page)).not.toContainText("#1B");
+    await expect(section(page).getByRole("listitem")).toHaveCount(0);
     await expect(page.getByRole("row").filter({ hasText: "MM-STD-4417-B" })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
+
+    const drawer = await history(page);
+    const entries = drawer.getByRole("listitem");
+    await expect(entries).toHaveCount(2);
+    // The correction changed the colour alone.
+    await expect(entries.first()).toContainText(words.byOps("Ops"));
+    await expect(entries.first().getByRole("term")).toHaveText([words.rows.colour]);
+    await expect(entries.first().getByRole("definition")).toHaveText(
+      new RegExp(`${words.colours["1B"]}.*${words.colours["2"]}`),
+    );
+    // The first holds every value taken at the consultation, with nothing before it.
+    await expect(entries.last()).toContainText(words.atVisit("Imran", opsCopy.dispatch.typeNames.consultation));
+    await expect(entries.last()).toContainText(words.colours["1B"]);
+    await expect(entries.last()).not.toContainText("→");
+    expect(await axeViolations(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(section(page).getByRole("button", { name: words.history.title })).toBeFocused();
   });
 
   // Their answers to the questions before a visit (docs/decisions/0385-the-questions-before-a-visit.md).
-  test("says which version is the client's own answers", async ({ page }) => {
-    const history = { remedies: ["none" as const], transplant_year: null, skin_and_allergies: "Allergic to latex" };
+  test("says which change is the client's own answers, and what each took off or was first told", async ({ page }) => {
+    const told = { remedies: ["none" as const], transplant_year: null, skin_and_allergies: null };
     const answered = {
       ...HAIR_PROFILE.latest,
       id: "44000000-0000-4000-8000-000000000003",
       recorded_at: "2027-09-28T13:00:00.000Z",
-      history,
+      history: told,
     };
     const profile = {
       ...HAIR_PROFILE,
@@ -73,9 +93,18 @@ test.describe("the client’s hair profile", () => {
       versions: [{ ...answered, recorded_by: { kind: "client" as const }, visit: null }, ...HAIR_PROFILE.versions],
     };
     await openClient(page, `/clients/${CLIENT.id}/pieces`, { [READ_HAIR_PROFILE]: json(profile) });
-    await expect(shown(page, words.rows.skin_and_allergies)).toContainText("Allergic to latex");
-    await expect(shown(page, words.rows.skin_and_allergies)).toContainText(words.was("Dry at the crown"));
-    await expect(section(page).getByRole("listitem").first()).toHaveText(/^28\sSep\s2027 · Client, before the visit/);
+    const first = (await history(page)).getByRole("listitem").first();
+    await expect(first).toContainText(words.byClient);
+    await expect(first).toContainText("28 Sep 2027, 6:30 pm", { useInnerText: true });
+    await expect(first.getByRole("term")).toHaveText([words.rows.remedies, words.rows.skin_and_allergies]);
+    await expect(first.getByRole("definition").last()).toContainText("Dry at the crown");
+    await expect(first.getByRole("definition").last()).toContainText(words.history.cleared);
+  });
+
+  test("offers no history where nothing was ever recorded", async ({ page }) => {
+    await openClient(page, `/clients/${CLIENT.id}/pieces`);
+    await expect(section(page)).toContainText(words.none);
+    await expect(section(page).getByRole("button", { name: words.history.title })).toHaveCount(0);
   });
 
   // The custom range sells 130%: it read as a bare "130", and a correction could not keep it.

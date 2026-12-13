@@ -4,10 +4,12 @@
 
 /**
  * Moves focus to `heading` when focus is on nothing: the control that changed the screen has gone with the last one.
- * A screen that has put focus in a field of its own, such as the code's, keeps it there.
+ * A screen that has put focus in a field of its own, such as the code's, keeps it there. The page's <main> counts as
+ * nothing: Safari gives a button pressed no focus, and leaves it there.
  */
 export function focusIfLost(heading: HTMLElement | null, options?: FocusOptions): void {
-  const lost = document.activeElement === null || document.activeElement === document.body;
+  const on = document.activeElement;
+  const lost = on === null || on === document.body || on.tagName === "MAIN";
   if (!lost || heading === null) return;
   // A heading takes focus only when asked; -1 keeps it out of the tab order.
   heading.tabIndex = -1;

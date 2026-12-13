@@ -69,7 +69,7 @@ export const staffPicked = ({ actor }: Filters): string | undefined =>
 const CLIENT = "activityClient";
 
 /**
- * The name of the client narrowed to, as it was picked: kept in the history entry beside the address, as a client's
+ * What the client narrowed to is called, as they were picked, their number where they have given no name: kept in the history entry beside the address, as a client's
  * search is (../lib/client-search.ts), so it never reaches an address bar or a log, and is there when Back returns.
  */
 function clientNamed(person: string | undefined): string | null {
@@ -80,7 +80,7 @@ function clientNamed(person: string | undefined): string | null {
   return kept.id === person && typeof kept.name === "string" ? kept.name : null;
 }
 
-/** The history entry's state with the client picked, their ID and name alone of all a search finds, or with none. */
+/** The history entry's state with the client picked, their ID and what they are called alone, or with none. */
 export function withClient(client: { readonly id: string; readonly name: string } | null): unknown {
   const state: unknown = window.history.state;
   const others = typeof state === "object" && state !== null ? state : {};

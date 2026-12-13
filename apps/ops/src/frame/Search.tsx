@@ -82,7 +82,7 @@ function useResults(text: string, onGo: () => void): SearchGroup[] {
       : found.map((each) => ({
           key: each.id,
           label: calledOf(each.name, each.mobile),
-          ...(hasName(each.name) ? { detail: phoneWords(each.mobile) } : {}),
+          ...(hasName(each.name) ? { detail: phoneWords(each.second_number ?? each.mobile) } : {}),
           onChoose: open(clientPath(each.id, "visits")),
         }));
   const technicians = useTechnicians(access.mayCall("GET /api/technicians") && asked !== "")

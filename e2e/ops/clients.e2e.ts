@@ -142,6 +142,19 @@ test("finds a client from any page through the header's search, and keeps the wo
   expect(asked).toEqual(["98100 0441"]);
 });
 
+// A merge leaves the client a second number (docs/decisions/0397-merging-two-clients.md).
+test("says the number typed of a client found by their second one, on the page and in the header", async ({ page }) => {
+  const second = "+919810005521";
+  await answer(page, { [FIND]: json({ clients: [{ ...FOUND, second_number: second }], more: false }) });
+  await page.goto("/clients");
+  await page.getByLabel(opsCopy.clients.find.label).fill("98100 05521");
+  await page.getByLabel(opsCopy.clients.find.label).press("Enter");
+  const found = page.getByRole("region", { name: opsCopy.clients.find.found });
+  await expect(found.getByRole("listitem")).toHaveText([`${CLIENT.name}${STANDING}${phoneWords(second)}`]);
+  await page.getByRole("combobox", { name: opsCopy.shell.palette.label }).fill("98100 05521");
+  await expect(page.getByRole("option", { name: `${CLIENT.name} ${phoneWords(second)}` })).toBeVisible();
+});
+
 test("offers the clients opened this session, and forgets them on sign-out", async ({ page }) => {
   await answer(page, {
     "GET /api/whoami": json({
@@ -209,7 +222,7 @@ test("heads the page with the client’s stage and the number to reach them on, 
       opsCopy.clients.stages.active,
       MOBILE,
       "Gurgaon",
-      opsCopy.clients.head.since("Nov 2026"),
+      opsCopy.clients.head.since("3 Nov 2026"),
       "Mane Man Essential",
     ].join(""),
   );

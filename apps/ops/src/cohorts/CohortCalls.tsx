@@ -23,7 +23,7 @@ import { calledOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
 import type { CohortCall, CohortCallsAnswer } from "./cohorts-api.ts";
-import { foundBy } from "./cells.ts";
+import { foundBy } from "../lib/found-by.ts";
 import styles from "./cohorts.module.css";
 
 const copy = words.calls;

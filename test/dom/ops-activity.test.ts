@@ -77,6 +77,9 @@ const FOUND = {
   next_visit: null,
   under_way: false,
   not_a_client: false,
+  second_number: null,
+  city: "Gurgaon",
+  same_address: false,
 };
 /** One who has only written to us, and given no name. */
 const NAMELESS = { ...FOUND, name: "" };

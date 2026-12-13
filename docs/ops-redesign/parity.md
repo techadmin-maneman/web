@@ -52,7 +52,8 @@ Each of these lost or changed something today's console does. The answers are un
   "Consultation and fit together" (`one_visit` on a booking). So it needs no new server type. What C1 adds is its own
   colour, filter chip and label on Dispatch.
 - **C4, hair profile versions:** these exist today. Every version is kept, and `GET /api/clients/{id}/hair-profile`
-  returns `latest` and `versions`. What C4 adds is the "was X" differences and opening an old version read-only.
+  returns `latest` and `versions`. What C4 adds is their history, opened
+  from the hair profile: what each version changed, the newest first.
 - **A2, typed settings:** every setting is already typed on the server (a number with a minimum, maximum and unit, a
   choice, or an hour). So A2 changes only the screen, and no setting needs migrating.
 - **A9, "Kit short":** `GET /api/stock/demand` already returns booked demand per place over a window (`days`). What A9

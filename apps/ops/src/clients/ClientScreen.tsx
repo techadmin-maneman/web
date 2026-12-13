@@ -1,7 +1,7 @@
-// One client's page: their initials, name, badges and facts in the head, with Call, WhatsApp and Book a visit; what
-// waits for them on Tasks; a tab each from visits to history; and their figures, address, notes and Care person at the
-// right (./ClientAside.tsx). The record is read once for the page, so moving between tabs costs no request; an erased
-// client's page keeps only their visits and money (Erase.tsx).
+// One client's page: who they are and what to do with them in the head, a tab each from visits to history, and their
+// figures, address, notes and Care person at the right (./ClientAside.tsx). The record is read once for all the tabs. An
+// erased client's page keeps only their visits and money (Erase.tsx); that of a record merged into another opens the
+// client it was merged into (docs/decisions/0397-merging-two-clients.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { FoundUs } from "./FoundUs.tsx";
@@ -13,19 +13,23 @@ import { PageTitle } from "@maneman/ui/PageHeader";
 import { NamedSteps } from "@maneman/ui/Progress";
 import { Stack } from "@maneman/ui/Layout";
 import { Tabs, TAB, TAB_COUNT } from "@maneman/ui/Tabs";
+import { Toast } from "@maneman/ui/Toast";
+import { focusIfLost } from "@maneman/ui/arrival";
+import { redirect } from "@maneman/ui/router";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
-import { fullDate, indiaDate, shortMonth, todayInIndia } from "@maneman/web-kit/dates";
+import { fullDate, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { hasNumber } from "@rules/lib/has-number.ts";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, isErased, type ClientInvite, type ClientRecord } from "../api.ts";
 import { ClientChat, useCarePerson } from "../care/index.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { PageActions, PageAside, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
 import { clients } from "../content.ts";
-import { rememberClient } from "../lib/client-search.ts";
+import { clientEdit } from "../content/client-edit.ts";
+import { forgetClient, rememberClient } from "../lib/client-search.ts";
 import { calledOf, markOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath, type ClientTab } from "../route.ts";
@@ -35,9 +39,12 @@ import { useBookVisit, type Booking } from "./BookOne.tsx";
 import { ClientAside } from "./ClientAside.tsx";
 import { ClientPackage } from "./ClientPackage.tsx";
 import { Consents } from "./Consents.tsx";
+import { EditClient } from "./EditClient.tsx";
 import { Erased, ErasedRecord, NoClient } from "./Erase.tsx";
 import { History } from "./History.tsx";
 import { Invite, type InviteNews } from "./Invite.tsx";
+import { forgetMerged, justMergedInto, rememberMerged } from "./just-merged.ts";
+import type { Merged } from "./MergeClients.tsx";
 import { OpenTasks } from "./OpenTasks.tsx";
 import { Payments } from "./Payments.tsx";
 import { Photos, usePhotos } from "./Photos.tsx";
@@ -54,15 +61,18 @@ interface Attached {
   readonly news: InviteNews;
 }
 
-/** Since when they have been a client, or a lead; nothing for someone marked not a client. */
+/**
+ * The day they first booked, or, until they do, the day they became a lead: their record's first, where nothing else
+ * says. Nothing for someone marked not a client.
+ */
 function sinceOf(record: ClientRecord): readonly string[] {
   if (record.not_a_client) return [];
-  if (record.lead !== null) return [clients.head.leadSince(fullDate(indiaDate(record.lead.since)))];
-  return [clients.head.since(shortMonth(indiaDate(record.known_since).slice(0, 7)))];
+  if (record.client_since !== null) return [clients.head.since(fullDate(indiaDate(record.client_since)))];
+  return [clients.head.leadSince(fullDate(indiaDate(record.lead?.since ?? record.known_since)))];
 }
 
 /**
- * The head's badges and facts: where they stand, a replacement past its day; their number, city, since, package and
+ * The head's badges and facts: where they stand, a replacement past its day; their numbers, city, since, package and
  * Care person, once read.
  */
 function headOf(record: ClientRecord, care: string | null): RecordHead {
@@ -79,6 +89,7 @@ function headOf(record: ClientRecord, care: string | null): RecordHead {
     facts: [
       // The number, or that there is none, stands for a name they have not given, so it is not said twice.
       ...(markOf(record.name) === "" || record.name === mobile ? [] : [mobile]),
+      ...record.second_numbers.map(phoneWords),
       ...(record.address === null ? [] : [record.address.city]),
       ...sinceOf(record),
       ...(record.package === null ? [] : [record.package.name]),
@@ -105,14 +116,15 @@ function WhatsApp({ record }: { record: ClientRecord }) {
   );
 }
 
-/** The client's name, badges and facts as the page's head, with Call, WhatsApp and Book a visit at its right. */
-function Head({ record, booking }: { record: ClientRecord; booking: Booking }) {
+/** The client's name, badges and facts as the page's head, with Edit, Call, WhatsApp and Book a visit at its right. */
+function Head({ record, booking, edit }: { record: ClientRecord; booking: Booking; edit: ReactNode }) {
   useRecordTitle(record.name);
   const care = useCarePerson(record.id, record.mobile);
   useRecordHead(useMemo(() => headOf(record, care), [record, care]));
   const mobile = phoneWords(record.mobile);
   return (
     <PageActions>
+      {edit}
       {hasNumber(record.mobile) && (
         <ButtonLink
           variant="outline"
@@ -241,6 +253,7 @@ function ClientPage({
   retry,
   photos,
   onErased,
+  onMerged,
 }: {
   clientId: string;
   tab: ClientTab;
@@ -248,6 +261,7 @@ function ClientPage({
   retry: () => void;
   photos: ReturnType<typeof usePhotos>;
   onErased: () => void;
+  onMerged: (merged: Merged) => void;
 }) {
   // What the credit form last answered, which stands over the record read when the page opened.
   const [adjusted, setAdjusted] = useState<{ credits: Credits } | null>(null);
@@ -255,12 +269,27 @@ function ClientPage({
   // An address a client gave on the phone, saved on this page, which stands over the one read on opening.
   const [given, setGiven] = useState<{ address: NonNullable<Address> } | null>(null);
   const booking = useBookVisit(clientId, read, retry);
+  // A name saved on this page, until the record read again holds it.
+  const [renamed, setRenamed] = useState<{ name: string; over: ClientRecord } | null>(null);
+  const name = renamed?.over === read ? renamed.name : read.name;
   // Named by their number all over the page where they have given no name.
-  const record = useMemo(() => ({ ...read, name: calledOf(read.name, read.mobile) }), [read]);
+  const record = useMemo(() => ({ ...read, name: calledOf(name, read.mobile) }), [read, name]);
   const credits = adjusted === null ? record.credits : adjusted.credits;
   return (
     <div className={shared.client}>
-      <Head record={record} booking={booking} />
+      <Head
+        record={record}
+        booking={booking}
+        edit={
+          <EditClient
+            client={{ id: clientId, name, mobile: read.mobile }}
+            onNamed={(saved) => {
+              setRenamed({ name: saved, over: read });
+            }}
+            onMerged={onMerged}
+          />
+        }
+      />
       {!record.not_a_client && (
         <NamedSteps
           names={STAGES.map((stage) => clients.journey.steps[stage])}
@@ -300,6 +329,33 @@ function ClientPage({
   );
 }
 
+/**
+ * What a merge leaves to do: the page read again whole where its record is the one kept, or the other's page opened in
+ * its place; then the page that stands says so once, and takes the keyboard the drawer left.
+ */
+function useMerged(clientId: string, tab: ClientTab, isRead: boolean, readAgain: () => void) {
+  const [merges, setMerges] = useState(() => (justMergedInto(clientId) ? 1 : 0));
+  const [landing, setLanding] = useState(merges > 0);
+  useEffect(forgetMerged, []);
+  useEffect(() => {
+    if (!landing || !isRead) return;
+    focusIfLost(document.querySelector("h1"), { preventScroll: true });
+    setLanding(false);
+  }, [landing, isRead]);
+  const onMerged = ({ kept, gone }: Merged) => {
+    forgetClient(gone);
+    if (kept !== clientId) {
+      rememberMerged(kept);
+      redirect(clientPath(kept, tab));
+      return;
+    }
+    setMerges((count) => count + 1);
+    setLanding(true);
+    readAgain();
+  };
+  return { onMerged, said: merges > 0 && <Toast key={merges}>{clientEdit.merge.done}</Toast> };
+}
+
 export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientTab }) {
   const load = useCallback(() => api.client(clientId), [clientId]);
   const [loaded, retry] = useLoad(load);
@@ -310,34 +366,49 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
   const openedName = opened === null ? null : calledOf(opened.name, opened.mobile);
   const openedStage = opened?.stage ?? null;
   const notAClient = opened?.not_a_client ?? false;
+  // Another's ID, where the one asked for was merged into them.
+  const standing = loaded.state === "loaded" ? loaded.value.id : clientId;
+  useEffect(() => {
+    if (standing === clientId) return;
+    forgetClient(clientId);
+    redirect(clientPath(standing, tab));
+  }, [clientId, standing, tab]);
   useEffect(() => {
     if (openedName !== null && openedStage !== null)
-      rememberClient({ id: clientId, name: openedName, stage: openedStage, notAClient });
-  }, [clientId, openedName, openedStage, notAClient]);
+      rememberClient({ id: standing, name: openedName, stage: openedStage, notAClient });
+  }, [standing, openedName, openedStage, notAClient]);
+  const { onMerged, said } = useMerged(clientId, tab, opened !== null, retry);
 
   if (erasedId === clientId) return <Erased />;
-  return whenLoaded(loaded, {
-    loading: <PanelLoading />,
-    failed:
-      loaded.state === "failed" && loaded.notFound ? (
-        <NoClient />
-      ) : (
-        <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />
-      ),
-    loaded: (record) =>
-      isErased(record) ? (
-        <ErasedRecord record={record} onChanged={retry} />
-      ) : (
-        <ClientPage
-          clientId={clientId}
-          tab={tab}
-          record={record}
-          retry={retry}
-          photos={photos}
-          onErased={() => {
-            setErasedId(clientId);
-          }}
-        />
-      ),
-  });
+  if (standing !== clientId) return <PanelLoading />;
+  return (
+    <>
+      {whenLoaded(loaded, {
+        loading: <PanelLoading />,
+        failed:
+          loaded.state === "failed" && loaded.notFound ? (
+            <NoClient />
+          ) : (
+            <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />
+          ),
+        loaded: (record) =>
+          isErased(record) ? (
+            <ErasedRecord record={record} onChanged={retry} />
+          ) : (
+            <ClientPage
+              clientId={clientId}
+              tab={tab}
+              record={record}
+              retry={retry}
+              photos={photos}
+              onErased={() => {
+                setErasedId(clientId);
+              }}
+              onMerged={onMerged}
+            />
+          ),
+      })}
+      {said}
+    </>
+  );
 }

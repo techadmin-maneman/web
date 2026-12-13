@@ -60,6 +60,8 @@
       min-height: var(--tap);
       padding-top: calc((var(--tap) - 1lh) / 2);
       font-size: var(--fs-28);
+      /* A word longer than its line breaks, rather than run on under the search at its right. */
+      overflow-wrap: anywhere;
     }
 
     .title.number,
