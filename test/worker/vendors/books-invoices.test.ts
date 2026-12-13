@@ -429,6 +429,14 @@ describe("the invoice a finished visit gets", () => {
     expect(books.made.customers).toEqual([]);
   });
 
+  it("raises none for a one visit closed as done with nobody saying what was fitted, and tells Finance", async () => {
+    await visit({ type: "first_fit", tier: "mane_classic", oneVisit: "booked" });
+    const books = createStubBooks();
+    expect(await invoicePass(books)).toEqual({ raised: 0, issued: 0 });
+    expect(books.made.invoices).toEqual([]);
+    expect(alerted).toEqual([expect.stringContaining(`what was fitted at visit ${VISIT}`)]);
+  });
+
   it("leaves a visit not yet finished, and one ended unfinished", async () => {
     await visit({ status: "in_progress" });
     await visit({ id: NEXT, status: "terminated" });

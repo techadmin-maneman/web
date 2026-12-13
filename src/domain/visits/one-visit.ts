@@ -35,11 +35,15 @@ export async function decisionAtVisit(db: D1Database, appointmentId: string): Pr
   return piece === undefined ? null : decisionOf(piece.body);
 }
 
-/** The job being closed: which visit, whose, and when. */
+/**
+ * The job being closed: which visit, whose, and when; and the decision ops gave, closing it by hand where no piece step
+ * reached us (./hand-close.ts).
+ */
 interface ClosingJob {
   readonly id: string;
   readonly personId: string;
   readonly windowStart: Date;
+  readonly said?: Decision | null;
 }
 
 /**
@@ -47,8 +51,7 @@ interface ClosingJob {
  * declined or with the fit booked for later, or the product's, whose payment link is then asked for unless the client
  * paid for it in the app before it started (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). A visit that
  * fitted nothing lets an unpaid ask go, and gives a payment back, or leaves it to ops where the fit is booked for
- * later. Null where nothing is asked: a visit that fitted nothing, one paid before it started, or one whose piece step
- * records no decision.
+ * later. Null where nothing is asked: a visit that fitted nothing, one paid before it started, or one with no decision.
  */
 export async function closeOneVisit(
   db: D1Database,
@@ -56,7 +59,7 @@ export async function closeOneVisit(
   job: ClosingJob,
   now: Date,
 ): Promise<LinkSent | null> {
-  const decision = await decisionAtVisit(db, job.id);
+  const decision = (await decisionAtVisit(db, job.id)) ?? job.said ?? null;
   if (decision === null) return null;
 
   if (!fitsToday(decision)) {

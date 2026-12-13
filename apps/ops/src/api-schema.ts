@@ -2139,7 +2139,84 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** What closing this visit by hand must say: what was fitted, where the technician's phone never sent it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The visit's ID. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What the close asks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CloseAsks"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such visit in the caller's cities */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
         put?: never;
         /** Close a visit by hand, as done, partly done or a no-show, for work whose technician's phone was lost */
         post: {
@@ -2167,7 +2244,7 @@ export interface paths {
                         "application/json": components["schemas"]["HandClosed"];
                     };
                 };
-                /** @description invalid_request: no reason, or times that do not fit the visit's day or end after now */
+                /** @description invalid_request: no reason, times that do not fit the visit's day or end after now, or no choice, or one not offered, where the close asks what was fitted */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -33611,6 +33688,18 @@ export interface components {
             /** @description With confirm, required: why, kept with the cancel and never written to the audit log. */
             reason?: string;
         };
+        CloseAsks: {
+            /** Format: uuid */
+            visit_id: string;
+            /** @description The hair patches a close as done must choose from: those offered that day, or the one the client has paid for in the app. Null where it asks nothing: any visit but a consultation and fit in one whose choice the technician's phone never sent. */
+            fit: {
+                hair_patches: {
+                    tier: string;
+                    name: string;
+                }[];
+                paid: boolean;
+            } | null;
+        };
         HandClosed: {
             /** Format: uuid */
             visit_id: string;
@@ -33633,6 +33722,18 @@ export interface components {
             ended_at?: string;
             /** @description Why it is closed by hand, and, for a visit partly done, why: kept with the visit. */
             reason: string;
+            choice?: components["schemas"]["ClientChoice"];
+        };
+        /** @description Required to close as done a visit whose close asks what was fitted (GET on this path). */
+        ClientChoice: {
+            product: string;
+        } | {
+            product: string;
+            /** @enum {boolean} */
+            fit_later: true;
+        } | {
+            /** @enum {boolean} */
+            declined: true;
         };
         LetIn: {
             /** @description Why, as ops write it: kept with the visit, and shown with the no-show's evidence. */

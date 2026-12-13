@@ -94,6 +94,7 @@ const FINANCE_KINDS = [
   "payment_link",
   "payment_link_failed",
   "invoice_draft",
+  "invoice_undecided",
   "invoice_unpriced",
   "invoice_untaxed",
   "invoice_refused",

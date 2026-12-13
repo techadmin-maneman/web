@@ -1,16 +1,20 @@
 // Ops closing a visit by hand, for work that only lived on a technician's phone that was lost before it sent anything.
 // The visit moves to its outcome's status and its visits row is written in one batch with the audit entry, so a second
 // close, or the phone's own close landing first, leaves the first standing. A one visit closed as done is then decided
-// by the client's choice at its piece step, as the phone's own close decides it. A no-show stands on the technician's
-// check-in, once its wait has run out, as the phone's own does, and opens the case ops rule on.
+// by the client's choice: the one at its piece step, as the phone's own close decides it, or, where the phone sent
+// none, the one ops give, without which it does not close (docs/decisions/0401-what-was-fitted-is-asked.md). A no-show
+// stands on the technician's check-in, once its wait has run out, as the phone's own does, and opens the case ops rule
+// on.
 
 import { unsignedByHand } from "../field/sign-offs.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { CLOSED_BY_HAND, needsSignOff } from "../../policy/sign-off.ts";
-import { fitsToday } from "../../policy/one-visit.ts";
+import { fitsToday, type Decision } from "../../policy/one-visit.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import type { Waits } from "../../policy/no-show.ts";
+import { offeredProducts } from "../booking/services.ts";
+import { fitApprovalOf } from "../money/fit-approvals.ts";
 import { noShowReadiness, openNoShowCase } from "../no-shows/no-shows.ts";
 import { latestArrival } from "./check-ins.ts";
 import { auditStatementIfClosed, type AuditEntry } from "../platform/audit.ts";
@@ -34,6 +38,8 @@ interface HandClose {
   /** When the work began and ended; a no-show gives none. */
   readonly startedAt: string | null;
   readonly endedAt: string | null;
+  /** What the client decided at a one visit, as ops were told it; null where they gave none. */
+  readonly choice: Decision | null;
   readonly byHand: ClosedByHand;
   readonly audit: AuditEntry;
   /** The no-show waits in force, which ops set. */
@@ -50,8 +56,14 @@ type HandClosed =
     }
   | {
       readonly kind: "refused";
-      readonly code: "not_found" | "already_closed" | "too_early_to_close" | "bad_times" | "no_check_in";
+      readonly code: "not_found" | "already_closed" | "too_early_to_close" | "bad_times" | "bad_choice" | "no_check_in";
     };
+
+/** What closing a one visit by hand must say: the hair patch, of these, and whether the client has paid for it. */
+export interface FitAsked {
+  readonly hair_patches: { readonly tier: string; readonly name: string }[];
+  readonly paid: boolean;
+}
 
 interface ClosingVisit {
   status: AppointmentStatus;
@@ -72,13 +84,51 @@ function timesFit(times: { startedAt: string; endedAt: string }, visitStart: str
 }
 
 /**
+ * What ops must say of a one visit's fit to close it as done: one of the hair patches offered that day, or the one the
+ * client has paid for in the app. Null where nothing is asked: any other visit, or one whose piece step reached us.
+ */
+export async function fitAskedOf(db: D1Database, appointmentId: string): Promise<FitAsked | null> {
+  const visit = await db
+    .prepare("SELECT one_visit, window_start FROM appointments WHERE id = ?1 AND deleted_at IS NULL")
+    .bind(appointmentId)
+    .first<{ one_visit: string | null; window_start: string }>();
+  if (visit?.one_visit !== "booked" || (await decisionAtVisit(db, appointmentId)) !== null) return null;
+  const [offered, approval] = await Promise.all([
+    offeredProducts(db, indiaDate(new Date(visit.window_start))),
+    fitApprovalOf(db, appointmentId),
+  ]);
+  const paid = approval !== null && !approval.refunded && ["paid", "free"].includes(approval.state);
+  const named = offered.map(({ tier, name }) => ({ tier, name }));
+  return { hair_patches: paid ? named.filter((each) => each.tier === approval.product) : named, paid };
+}
+
+/** A one visit's decision: its piece step's, else the one ops give; "bad_choice" where it needs one and has none. */
+async function decisionToClose(db: D1Database, close: HandClose): Promise<Decision | "bad_choice" | null> {
+  const asked = await fitAskedOf(db, close.appointmentId);
+  if (asked === null) return decisionAtVisit(db, close.appointmentId);
+  const { choice } = close;
+  if (choice === null) return "bad_choice";
+  if ("declined" in choice) return choice;
+  return asked.hair_patches.some((each) => each.tier === choice.product) ? choice : "bad_choice";
+}
+
+/**
  * Whether a fit closed by hand as done needed the client's sign-off (src/policy/sign-off.ts): one with none on record
  * is then recorded as declined, ops' close as why, so Care are given its Tasks row as for any fit closed without one.
  */
-async function needsSignOffByHand(db: D1Database, visit: ClosingVisit, appointmentId: string): Promise<boolean> {
-  if (visit.one_visit === null) return needsSignOff(visit.type, null);
-  const decision = await decisionAtVisit(db, appointmentId);
-  return needsSignOff(visit.type, { fitsToday: decision !== null && fitsToday(decision) });
+const needsSignOffByHand = (visit: ClosingVisit, decision: Decision | null): boolean =>
+  needsSignOff(visit.type, visit.one_visit === null ? null : { fitsToday: decision !== null && fitsToday(decision) });
+
+/** The hair patch whose first fit is to be booked, by its tier. */
+const pickOf = (decision: Decision): string | null => ("fit_later" in decision ? decision.product : null);
+
+/** What a one visit that fitted nothing leaves on its record, as a consultation's close: going ahead, with their pick. */
+function aheadOf(decision: Decision | null): {
+  readonly goingAhead: boolean | null;
+  readonly pickedTier: string | null;
+} {
+  if (decision === null || fitsToday(decision)) return { goingAhead: null, pickedTier: null };
+  return { goingAhead: "fit_later" in decision, pickedTier: pickOf(decision) };
 }
 
 /** Closes the visit as ops say it went, once: refused for a visit already closed, still to come, or not ours. */
@@ -101,10 +151,12 @@ export async function closeByHand(db: D1Database, deps: LinkDeps, close: HandClo
   if (startedAt === null || endedAt === null) return { kind: "refused", code: "bad_times" };
   const times = { startedAt, endedAt };
   if (!timesFit(times, windowStart, now)) return { kind: "refused", code: "bad_times" };
+  const decision = close.outcome === "done" && visit.one_visit !== null ? await decisionToClose(db, close) : null;
+  if (decision === "bad_choice") return { kind: "refused", code: "bad_choice" };
 
   const at = now.toISOString();
   const unsigned =
-    close.outcome === "done" && close.clientSignOff && (await needsSignOffByHand(db, visit, close.appointmentId))
+    close.outcome === "done" && close.clientSignOff && needsSignOffByHand(visit, decision)
       ? [
           unsignedByHand(db, {
             appointmentId: close.appointmentId,
@@ -124,6 +176,7 @@ export async function closeByHand(db: D1Database, deps: LinkDeps, close: HandClo
       outcome: close.outcome,
       times,
       partialReason: null,
+      ...aheadOf(decision),
       at,
       byHand: close.byHand,
     }),
@@ -133,7 +186,12 @@ export async function closeByHand(db: D1Database, deps: LinkDeps, close: HandClo
   ]);
   if (moved === undefined || moved.meta.changes === 0) return { kind: "refused", code: "already_closed" };
   if (close.outcome === "done" && visit.one_visit !== null) {
-    const job = { id: close.appointmentId, personId: visit.person_id, windowStart: new Date(windowStart) };
+    const job = {
+      id: close.appointmentId,
+      personId: visit.person_id,
+      windowStart: new Date(windowStart),
+      said: decision,
+    };
     await closeOneVisit(db, deps, job, now);
   }
   return { kind: "closed", status: CLOSES_AS[close.outcome], durationMinutes: durationOf(times) };

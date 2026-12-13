@@ -2820,6 +2820,127 @@ Request body:
 }
 ```
 
+### GET /api/visits/{id}/close
+
+What closing this visit by hand must say: what was fitted, where the technician's phone never sent it
+
+**200**: What the close asks
+
+```json
+{
+  "$ref": "#/components/schemas/CloseAsks"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such visit in the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/visits/{id}/close
 
 Close a visit by hand, as done, partly done or a no-show, for work whose technician's phone was lost
@@ -2840,7 +2961,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: no reason, or times that do not fit the visit's day or end after now
+**400**: invalid_request: no reason, times that do not fit the visit's day or end after now, or no choice, or one not offered, where the close asks what was fitted
 
 ```json
 {
@@ -49255,6 +49376,65 @@ Request body:
 }
 ```
 
+### CloseAsks
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "visit_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "fit": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "hair_patches": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tier": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tier",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "paid": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "hair_patches",
+            "paid"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The hair patches a close as done must choose from: those offered that day, or the one the client has paid for in the app. Null where it asks nothing: any visit but a consultation and fit in one whose choice the technician's phone never sent."
+    }
+  },
+  "required": [
+    "visit_id",
+    "fit"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### HandClosed
 
 ```json
@@ -49320,6 +49500,9 @@ Request body:
       "type": "string",
       "maxLength": 300,
       "description": "Why it is closed by hand, and, for a visit partly done, why: kept with the visit."
+    },
+    "choice": {
+      "$ref": "#/components/schemas/ClientChoice"
     }
   },
   "required": [
@@ -49327,6 +49510,66 @@ Request body:
     "reason"
   ],
   "additionalProperties": false
+}
+```
+
+### ClientChoice
+
+```json
+{
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "product": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "product"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "product": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "fit_later": {
+          "type": "boolean",
+          "enum": [
+            true
+          ]
+        }
+      },
+      "required": [
+        "product",
+        "fit_later"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "declined": {
+          "type": "boolean",
+          "enum": [
+            true
+          ]
+        }
+      },
+      "required": [
+        "declined"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "description": "Required to close as done a visit whose close asks what was fitted (GET on this path)."
 }
 ```
 

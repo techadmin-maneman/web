@@ -10,7 +10,7 @@ import type { Context } from "hono";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import type { AuditEntry } from "../../domain/platform/audit.ts";
 import { waiveCheckIn } from "../../domain/visits/check-ins.ts";
-import { closeByHand } from "../../domain/visits/hand-close.ts";
+import { closeByHand, fitAskedOf } from "../../domain/visits/hand-close.ts";
 import {
   changeableVisitFor,
   changeTerms,
@@ -94,6 +94,52 @@ const cancelRoute = opsRoute({
   },
 });
 
+/** What the client decided at a consultation and fit in one visit, as the technician's phone would have sent it. */
+const ClientChoiceSchema = z
+  .union([
+    z.object({ product: z.string().min(1).max(40) }).strict(),
+    z.object({ product: z.string().min(1).max(40), fit_later: z.literal(true) }).strict(),
+    z.object({ declined: z.literal(true) }).strict(),
+  ])
+  .openapi("ClientChoice", {
+    description:
+      "The hair patch fitted, by its tier; the one whose first fit is to be booked; or that they decided against it.",
+  });
+
+const CloseAsksSchema = z
+  .object({
+    visit_id: z.uuid(),
+    fit: z
+      .union([
+        z
+          .object({
+            hair_patches: z.array(z.object({ tier: z.string(), name: z.string() }).strict()),
+            paid: z.boolean(),
+          })
+          .strict(),
+        z.null(),
+      ])
+      .openapi({
+        description:
+          "The hair patches a close as done must choose from: those offered that day, or the one the client has paid " +
+          "for in the app. Null where it asks nothing: any visit but a consultation and fit in one whose choice the " +
+          "technician's phone never sent.",
+      }),
+  })
+  .strict()
+  .openapi("CloseAsks");
+
+const closeAsksRoute = opsRoute({
+  method: "get",
+  path: "/api/visits/{id}/close",
+  summary: "What closing this visit by hand must say: what was fitted, where the technician's phone never sent it",
+  request: { params: visitParams },
+  responses: {
+    200: { description: "What the close asks", ...json(CloseAsksSchema) },
+    404: errorResponse("not_found: no such visit in the caller's cities"),
+  },
+});
+
 const HandCloseSchema = z
   .object({
     outcome: z.enum(["done", "partial", "no_show"]),
@@ -107,6 +153,9 @@ const HandCloseSchema = z
       .openapi({ description: "When it ended: after it began, and not later than now; left out for a no-show." }),
     reason: z.string().trim().max(REASON_MAX_CHARS).openapi({
       description: "Why it is closed by hand, and, for a visit partly done, why: kept with the visit.",
+    }),
+    choice: ClientChoiceSchema.optional().openapi({
+      description: "Required to close as done a visit whose close asks what was fitted (GET on this path).",
     }),
   })
   .strict()
@@ -131,7 +180,10 @@ const closeRoute = opsRoute({
           .openapi("HandClosed"),
       ),
     },
-    400: errorResponse("invalid_request: no reason, or times that do not fit the visit's day or end after now"),
+    400: errorResponse(
+      "invalid_request: no reason, times that do not fit the visit's day or end after now, or no choice, or one not " +
+        "offered, where the close asks what was fitted",
+    ),
     404: errorResponse("not_found: no such visit in the caller's cities"),
     409: errorResponse(
       "already_closed: the visit is closed or cancelled, or the technician's phone closed it; " +
@@ -207,6 +259,11 @@ function visitAudit(
 
 export function registerOpsVisitChanges(app: App): void {
   app.openapi(cancelRoute, (c) => cancelForClient(c, c.req.valid("param").id, c.req.valid("json")));
+  app.openapi(closeAsksRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    if (!(await withinRouteReach(c, "visit", id))) return refuse(c, "not_found");
+    return c.json({ visit_id: id, fit: await fitAskedOf(c.env.DB, id) }, 200);
+  });
   app.openapi(closeRoute, (c) => closeForTechnician(c, c.req.valid("param").id, c.req.valid("json")));
   app.openapi(letInRoute, async (c) => {
     const { deps, log } = c.var;
@@ -291,6 +348,7 @@ async function closeForTechnician(c: Context<AppEnv>, visitId: string, asked: z.
     outcome: asked.outcome,
     startedAt: asked.started_at ?? null,
     endedAt: asked.ended_at ?? null,
+    choice: asked.choice ?? null,
     byHand: { by: actorOf(c).id, reason: asked.reason },
     audit: visitAudit(c, "visit.close", visitId, { outcome: asked.outcome }),
     waits: (await opsInputs(c)).noShowWaitMin,
@@ -306,5 +364,6 @@ async function closeForTechnician(c: Context<AppEnv>, visitId: string, asked: z.
   if (closed.code === "bad_times") {
     return refuse(c, "invalid_request", ["started_at", "ended_at"]);
   }
+  if (closed.code === "bad_choice") return refuse(c, "invalid_request", ["choice"]);
   return c.json(errorBody(closed.code, requestId), 409);
 }

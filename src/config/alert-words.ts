@@ -215,6 +215,9 @@ export const ALERT_WORDS = {
     `Visit ${a.visit}.`,
   invoice_void: (a: { readonly invoice: string; readonly visit: string }) =>
     `Raise a new invoice in Books if visit ${a.visit} still owes one: invoice ${a.invoice} is void.`,
+  invoice_undecided: (a: { readonly visit: string }) =>
+    `Find out what was fitted at visit ${a.visit}, then bill it in Books by hand: it closed as done with no hair ` +
+    `patch recorded, so its client was not asked to pay and it is not invoiced.`,
   invoice_unpriced: (a: { readonly visit: string }) =>
     `Raise visit ${a.visit}'s invoice in Books by hand: the price book has no price for its day.`,
   invoice_untaxed: (a: { readonly visit: string }) =>
