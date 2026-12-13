@@ -41,7 +41,7 @@ Production's first fortnight, read on 13 December 2026, showed what brought a vi
    which open an ad's page as an ordinary phone, by the network Cloudflare saw them on. A landing or a batch of usage
    from one is answered, and is neither kept nor sent to PostHog (`src/policy/robots.ts`).
 8. **The visits already kept are put right by the same rules**, with each client's last touch and each conversion's
-   (migration 0277). No first touch moves, so no client changes channel but by point 5 and
+   (migration 0276). No first touch moves, so no client changes channel but by point 5 and
    [ADR 0403](0403-the-other-ads.md).
 
 ## Consequences

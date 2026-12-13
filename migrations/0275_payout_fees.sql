@@ -1,4 +1,4 @@
--- Migration number: 0276
+-- Migration number: 0275
 -- When a payout's fee was read from Razorpay's report of the payments in it (docs/decisions/0402-the-fee-read-from-the-
 -- payouts-payments.md). Razorpay's own record of a payout says its fee was nothing. The Worker already deployed writes
 -- none, so each payout it keeps is read again, as are those kept before.

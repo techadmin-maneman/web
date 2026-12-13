@@ -24,7 +24,7 @@ the Reddit ad's link was made as a partner's. An e-mail of ours counted as Direc
    "How they heard of us" has no answer for them, so ops ask those clients, as ADR
    [0389](0389-how-they-heard-of-us-from-the-channel.md) has it for a channel that does not tell.
 5. **The visits already kept are put right**, with the clients and conversions that read them, and the Reddit ad's
-   link now says `reddit` (migration 0277).
+   link now says `reddit` (migration 0276).
 
 ## Consequences
 
