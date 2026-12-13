@@ -125,6 +125,9 @@ test.describe("the service area", () => {
     await sent;
     await expect(page.getByRole("status").filter({ hasText: served.deleted("122018") })).toBeVisible();
     await expect(row(page, "122018")).toHaveCount(0);
+    // It was Gurgaon's only one, so its tab is gone: Delhi's are shown, not an empty table under no tab.
+    await expect(page.getByRole("button", { name: "Delhi · 1 of 2" })).toHaveAttribute("aria-current", "true");
+    await expect(row(page, "110017")).toBeVisible();
   });
 
   // On a phone the table's head shows only its box that chooses every pincode, its words beside it, since the heads

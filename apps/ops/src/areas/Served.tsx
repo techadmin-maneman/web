@@ -254,6 +254,13 @@ function useChosen(pincodes: readonly ServedPincode[], setPincodes: ChangePincod
   return { chosen, setChosen, clear, pause, takeOff };
 }
 
+/** The city shown, and how another is: once its last pincode is deleted it has no tab, and the first that has is shown. */
+function useCity(pincodes: readonly ServedPincode[]) {
+  const first = pincodes[0]?.city ?? "";
+  const [city, setCity] = useState(first);
+  return [pincodes.some((each) => each.city === city) ? city : first, setCity] as const;
+}
+
 interface AreaProps {
   readonly pincodes: readonly ServedPincode[];
   readonly setPincodes: ChangePincodes;
@@ -262,7 +269,7 @@ interface AreaProps {
 
 function Area({ pincodes, setPincodes, cities }: AreaProps) {
   const { chosen, setChosen, clear, pause, takeOff } = useChosen(pincodes, setPincodes);
-  const [city, setCity] = useState(pincodes[0]?.city ?? "");
+  const [city, setCity] = useCity(pincodes);
   const [upload, setUpload] = useState<Upload | null>(null);
   const access = useAccess();
   const mayChange = access.mayCall("POST /api/service-area");
