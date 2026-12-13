@@ -226,6 +226,34 @@ test("narrows to a member of staff by name, and to a client found by name", asyn
   await expect(page).not.toHaveURL(/person=/);
 });
 
+// Beside the numbers, two who share a first name were cut to it on a phone: "Neha K…" and "Neha K…".
+test("gives each client found their whole name on a phone, the number beneath", async ({ page }) => {
+  const found = (id: string, name: string) => ({
+    ...{ id: `0d1e2f30-0000-4000-8000-00000000000${id}`, name, mobile: `+91981000000${id}` },
+    ...{ stage: "active" as const, next_visit: null, under_way: false },
+  });
+  const clients = [found("1", "Neha Krishnamurthy"), found("2", "Neha Krishnamoorthy")];
+  await open(page);
+  await answer(page, { "POST /api/clients/find": json({ clients, more: false }) });
+  const finder = page
+    .getByRole("search", { name: activity.filters.label })
+    .getByRole("combobox", { name: activity.filters.findClient });
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    await finder.fill("neha");
+    const options = page.getByRole("listbox", { name: activity.filters.findClient }).getByRole("option");
+    await expect(options).toHaveCount(2);
+    for (const { name } of clients) {
+      const words = options.getByText(name, { exact: true });
+      expect(
+        await words.evaluate((drawn) => drawn.scrollWidth - drawn.clientWidth),
+        `${name} at ${String(width)}`,
+      ).toBe(0);
+    }
+    await finder.fill("");
+  }
+});
+
 test("narrows a client's own record on their History tab", async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   await openClient(page, `/clients/${CLIENT.id}/history`, { ...STAFF, [READ]: narrowed });

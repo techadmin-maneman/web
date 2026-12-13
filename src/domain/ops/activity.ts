@@ -118,7 +118,7 @@ const clientsName = CLIENTS_OWN.map(
                               WHERE r.id = a.subject_id AND p.erased_at IS NULL)`,
 ).join("\n      ");
 
-/** A service or a price, its kind and its tier or code: the service's name, else the hair system's. */
+/** A service or a price, its kind and its tier or code: the service's name, else the hair patch's. */
 const serviceName = (kind: string, tier: string): string => `COALESCE(
         (SELECT name FROM services WHERE kind = ${kind} AND tier = ${tier}),
         (SELECT name FROM consumables WHERE ${kind} = 'hair_system' AND code = ${tier}))`;

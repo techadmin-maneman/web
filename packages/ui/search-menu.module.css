@@ -41,6 +41,7 @@
     border-radius: var(--ui-radius-box);
     background: var(--ui-raised);
     color: var(--ui-text);
+    container: search-panel / inline-size;
   }
 
   /* Open beneath the box where the results are the page, as on a phone's search sheet. */
@@ -90,6 +91,20 @@
     font-size: var(--fs-13);
     font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
+  }
+
+  /* In a narrow panel, as under a box that shares a phone's line, the figure stands beneath the name, which takes the
+     whole line. */
+  @container search-panel (width < 18rem) {
+    .option {
+      flex-wrap: wrap;
+      gap: 0;
+      padding-block: var(--sp-4);
+    }
+
+    .label {
+      flex-basis: 100%;
+    }
   }
 
   .none {

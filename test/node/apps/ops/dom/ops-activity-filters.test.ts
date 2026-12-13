@@ -61,8 +61,10 @@ describe("Activity’s filters", () => {
 
   it("name the client picked, kept in the history entry and not in the address, and no other by that name", () => {
     entryHolds({ scroll: 120 });
-    const picked = withClient({ id: CLIENT, name: "Kabir Mehta" });
-    expect(picked).toMatchObject({ scroll: 120 });
+    const found = { id: CLIENT, name: "Kabir Mehta", mobile: "+919810000101", stage: "active" };
+    const picked = withClient(found);
+    // Of all the search found of them, no more than that stays in the browser.
+    expect(picked).toEqual({ scroll: 120, activityClient: { id: CLIENT, name: "Kabir Mehta" } });
     entryHolds(picked);
     expect(appliedOf({ person: CLIENT })).toEqual([{ name: "person", words: "Kabir Mehta" }]);
     const other = "33000000-0000-4000-8000-000000000001";

@@ -80,11 +80,11 @@ function clientNamed(person: string | undefined): string | null {
   return kept.id === person && typeof kept.name === "string" ? kept.name : null;
 }
 
-/** The history entry's state with the client picked, or with none. */
+/** The history entry's state with the client picked, their ID and name alone of all a search finds, or with none. */
 export function withClient(client: { readonly id: string; readonly name: string } | null): unknown {
   const state: unknown = window.history.state;
   const others = typeof state === "object" && state !== null ? state : {};
-  return { ...others, [CLIENT]: client };
+  return { ...others, [CLIENT]: client === null ? null : { id: client.id, name: client.name } };
 }
 
 /** A filter with no list of its own in the bar, in words, as its chip says it: "Kabir Mehta", "Visit · 22000000". */
