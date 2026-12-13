@@ -17,7 +17,7 @@ import { WholeWords } from "@maneman/ui/WholeWords";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { dotted } from "@maneman/web-kit/kept-whole";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { api, type Tasks } from "../api.ts";
 import { needsAHand, tasks } from "../content.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
@@ -142,6 +142,7 @@ function useOpenCount(counts: { open: number; overdue: number }, alerts: number,
 
 /** What the queue is given: the alerts counted beside it, where to say how many are open, and what it is narrowed to. */
 interface QueueProps {
+  readonly heading: RefObject<HTMLHeadingElement | null>;
   readonly alerts: number;
   readonly onOpen: (count: number) => void;
   readonly filter: TaskFilter;
@@ -181,7 +182,7 @@ function actingOnRows(on: {
   });
 }
 
-function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
+function TaskQueue({ heading, alerts, onOpen, filter, onFilter }: QueueProps) {
   const { loaded, retry, lapsed } = useBoard();
   const [signedIn] = useLoad(whoami);
   const access = useAccess();
@@ -190,7 +191,6 @@ function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
   const [opened, setOpened] = useState<string | null>(null);
   const [snoozed, setSnoozed] = useState<{ until: string; count: number } | null>(null);
   const [all, setAll] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
   const board = loaded.state === "loaded" ? loaded.value : null;
   const now = new Date(apiNow());
   const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as : null;
@@ -266,11 +266,26 @@ function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
   );
 }
 
+/**
+ * Which of the two is open. The last alert gone takes its tab with it: the tasks are opened, so an alert raised later
+ * does not take them away, and the keyboard goes to their heading where it was left with nothing.
+ */
+function useView(alerts: number, tasksHeading: RefObject<HTMLHeadingElement | null>) {
+  const [view, setView] = useState<"tasks" | "alerts">("tasks");
+  useEffect(() => {
+    if (view === "tasks" || alerts > 0) return;
+    setView("tasks");
+    if (document.activeElement === document.body) tasksHeading.current?.focus();
+  }, [view, alerts, tasksHeading]);
+  return [alerts === 0 ? "tasks" : view, setView] as const;
+}
+
 /** Tasks and alerts apart: the work people do first, what the system needs a hand with a tab away. */
 export function TasksScreen() {
   const [alerts, setAlerts] = useState(0);
   const [open, setOpen] = useState(0);
-  const [view, setView] = useState<"tasks" | "alerts">("tasks");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [view, setView] = useView(alerts, heading);
   const [filter, setFilter] = useState<TaskFilter>(() => filterOf(window.location.search, Object.keys(tasks.groups)));
   const views = needsAHand.views;
   return (
@@ -295,11 +310,11 @@ export function TasksScreen() {
           </TabButton>
         </Tabs>
       )}
-      <div hidden={view !== "alerts" || alerts === 0}>
+      <div hidden={view !== "alerts"}>
         <NeedsAHand onCount={setAlerts} />
       </div>
-      <div className={styles.board} hidden={view === "alerts" && alerts > 0}>
-        <TaskQueue alerts={alerts} onOpen={setOpen} filter={filter} onFilter={setFilter} />
+      <div className={styles.board} hidden={view === "alerts"}>
+        <TaskQueue heading={heading} alerts={alerts} onOpen={setOpen} filter={filter} onFilter={setFilter} />
       </div>
     </div>
   );
