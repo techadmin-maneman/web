@@ -6,6 +6,7 @@ import { Checkbox, ChoiceGroup, Field, Select, TextInput, type FieldControl } fr
 import {
   choicesWith,
   fitFormOf,
+  greyBox,
   historyFormOf,
   REMEDIES,
   toggleRemedy,
@@ -160,6 +161,9 @@ export function RowBox(props: BoxProps & { readonly row: Row; readonly products:
       </Select>
     );
   }
+  const onFigure = (text: string) => {
+    setDraft({ ...draft, fit: { ...draft.fit, figures: { ...draft.fit.figures, [row]: text } } });
+  };
   return (
     <TextInput
       {...control}
@@ -167,8 +171,9 @@ export function RowBox(props: BoxProps & { readonly row: Row; readonly products:
       inputMode="decimal"
       value={draft.fit.figures[row]}
       onChange={(event) => {
-        setDraft({ ...draft, fit: { ...draft.fit, figures: { ...draft.fit.figures, [row]: event.target.value } } });
+        onFigure(event.target.value);
       }}
+      {...(row === "grey_percent" && greyBox(draft.fit.figures[row], onFigure))}
     />
   );
 }

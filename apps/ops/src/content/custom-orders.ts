@@ -12,7 +12,7 @@ export const customOrders = {
   actions: "Actions",
   /** "CU-0007" */
   number: (number: number) => keptWhole(`CU-${String(number).padStart(4, "0")}`),
-  /** "8×10 in, 1B, 20% grey, 100% density" */
+  /** Length by width: "10×8 in, 1B, 20% grey, 100% density" */
   spec: (order: {
     base_width_in: number;
     base_length_in: number;
@@ -20,7 +20,7 @@ export const customOrders = {
     grey_percent: number;
     density_percent: number;
   }) =>
-    `${String(order.base_width_in)}×${String(order.base_length_in)} in, ${order.colour}, ${String(order.grey_percent)}% grey, ${String(order.density_percent)}% density`,
+    `${String(order.base_length_in)}×${String(order.base_width_in)} in, ${order.colour}, ${String(order.grey_percent)}% grey, ${String(order.density_percent)}% density`,
   statuses: {
     awaiting_payment: "Awaiting payment",
     paid: "Paid, being ordered",

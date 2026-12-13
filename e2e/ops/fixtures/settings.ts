@@ -499,7 +499,7 @@ export const PACKAGES = {
       hair_systems: [
         {
           code: "hs_essential_8x10_1b",
-          name: "Mane Man Essential · 8 × 10 in · #1B · 0% grey · 100% density",
+          name: "Mane Man Essential · 10 × 8 in · #1B · 0% grey · 100% density",
           base_width_in: 8,
           base_length_in: 10,
           colour: "1B",

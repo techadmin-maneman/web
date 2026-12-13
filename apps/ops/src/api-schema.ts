@@ -33875,7 +33875,7 @@ export interface components {
             /** @description The id of the version the form started from: the latest as it was read; null where there was none. */
             based_on: string | null;
         };
-        /** @description Every field is sent, null where it was not taken. */
+        /** @description Every field is sent, null where it was not taken; a null grey is kept as 0. */
         HairFitSpecWrite: {
             /** @enum {string|null} */
             norwood_stage: "I" | "II" | "III" | "IV" | "V" | "VI" | "VII" | null;
@@ -34150,7 +34150,7 @@ export interface components {
             /** @enum {string} */
             kind: "no_profile" | "incomplete" | "custom" | "stocked";
             /** @description What the profile lacks; empty unless incomplete. */
-            missing: ("product" | "base_width_in" | "base_length_in" | "colour" | "grey_percent" | "density_percent")[];
+            missing: ("product" | "base_length_in" | "base_width_in" | "colour" | "grey_percent" | "density_percent")[];
             code: string | null;
             name: string | null;
             city: string | null;

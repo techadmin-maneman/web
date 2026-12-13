@@ -35,7 +35,7 @@ test("counts the client’s visits and replacements, and the month their piece f
   await expect(fact("Issues raised")).toHaveText(opsCopy.clients.history.issues(1, 1));
   const glance = factIn(page, opsCopy.clients.glance.title);
   await expect(glance(opsCopy.clients.glance.visits)).toHaveText("6");
-  await expect(glance(opsCopy.clients.glance.hairSystem)).toHaveText("Essential 8×10");
+  await expect(glance(opsCopy.clients.glance.hairSystem)).toHaveText("Essential 10×8");
   await expect(glance(opsCopy.clients.glance.replaceBy)).toHaveText("Mar 2028");
 });
 

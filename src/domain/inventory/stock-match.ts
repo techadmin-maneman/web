@@ -15,8 +15,8 @@ const consumableName = (db: D1Database, code: string) =>
 /** The profile's fields a match needs, in the profile's own names. */
 export const MATCHED_FIELDS = [
   "product",
-  "base_width_in",
   "base_length_in",
+  "base_width_in",
   "colour",
   "grey_percent",
   "density_percent",

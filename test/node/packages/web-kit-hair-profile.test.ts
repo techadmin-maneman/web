@@ -9,6 +9,7 @@ import {
   COLOURS,
   figureOf,
   fitFilledIn,
+  greyBox,
   fitFormOf,
   fitOf,
   historyFilledIn,
@@ -44,6 +45,56 @@ describe("the profile form", () => {
     expect(fitOf(typed({ base_width_in: "80" }))).toBeNull();
   });
 
+  // A profile with no grey would match no stock code (docs/decisions/0106-a-clients-hair-profile.md).
+  it("sends a grey left blank as none", () => {
+    const form = fitFormOf(null);
+    expect(form.figures).toEqual({ base_width_in: "", base_length_in: "", grey_percent: "" });
+    expect(fitOf(form)).toMatchObject({ base_width_in: null, base_length_in: null, grey_percent: 0 });
+    const typed = (grey_percent: string) => fitOf({ ...form, figures: { ...form.figures, grey_percent } });
+    expect([typed(" "), typed("20"), typed("0")].map((fit) => fit?.grey_percent)).toEqual([0, 20, 0]);
+  });
+
+  // Typed before the 0 it opened with, a 5 read 50 and was sent.
+  it("reads a blank grey as 0, and takes what is typed in place of a 0", () => {
+    expect(["", "0", "20", "twenty"].map((held) => greyBox(held, () => undefined).value)).toEqual([
+      "0",
+      "0",
+      "20",
+      "twenty",
+    ]);
+
+    const typedIn = (held: string, box: string, data: string | null) => {
+      const heard: string[] = [];
+      greyBox(held, (text) => heard.push(text)).onChange({ currentTarget: { value: box }, nativeEvent: { data } });
+      return heard;
+    };
+    expect([typedIn("", "50", "5"), typedIn("", "05", "5"), typedIn("0", "50", "5")]).toEqual([["5"], ["5"], ["5"]]);
+    // Only a 0 gives way: a 0 typed after a 5 is 50.
+    expect([typedIn("5", "50", "0"), typedIn("20", "205", "5")]).toEqual([["50"], ["205"]]);
+    // Cleared, or 0 typed, it is held as the answer it is, not as a box nobody has typed in.
+    expect([typedIn("2", "", null), typedIn("", "", null), typedIn("", "00", "0")]).toEqual([["0"], ["0"], ["0"]]);
+  });
+
+  // A 3 typed where the 2 of a 20 was deleted read 3.
+  it("keeps the 0 a delete leaves of a longer grey for what is typed beside it, until the box is left", () => {
+    const box = { value: "" };
+    let held = "20";
+    const press = (value: string, data: string | null) => {
+      box.value = value;
+      greyBox(held, (text) => {
+        held = text;
+      }).onChange({ currentTarget: box, nativeEvent: { data } });
+      return held;
+    };
+    expect([press("0", null), press("30", "3")]).toEqual(["0", "30"]);
+    expect([press("0", null), press("", null), press("50", "5")]).toEqual(["0", "0", "5"]);
+
+    held = "20";
+    press("0", null);
+    greyBox(held, () => undefined).onBlur({ currentTarget: box });
+    expect(press("50", "5")).toBe("5");
+  });
+
   // The chips ran #1 … #8, #1B, as an object's integer-like keys come first.
   it("offers the colours in the suppliers' order, #1B after #1", () => {
     expect(COLOURS.slice(0, 3)).toEqual(["1", "1B", "2"]);
@@ -59,9 +110,15 @@ describe("the profile form", () => {
     const read = fitOf({ ...form, choices: { ...form.choices, norwood_stage: "V", colour: "1B" } });
     expect(fitFilledIn(begun, read)).toEqual({
       choices: { ...form.choices, norwood_stage: "V", colour: "2" },
-      figures: begun.figures,
+      figures: { ...begun.figures, grey_percent: "0" },
     });
     expect(fitFilledIn(begun, null)).toEqual(begun);
+
+    // A grey nobody typed takes the one recorded; a 0 typed over a 20 stays, though a newer version says 20 still.
+    const recorded = fitOf({ ...form, figures: { ...form.figures, grey_percent: "20" } });
+    const filled = (grey_percent: string) =>
+      fitFilledIn({ ...form, figures: { ...form.figures, grey_percent } }, recorded).figures.grey_percent;
+    expect(["", "0", "30"].map(filled)).toEqual(["20", "0", "30"]);
 
     const answered = { remedies: ["none" as const], transplant_year: null, skin_and_allergies: "Dry" };
     const blank = { remedies: [], year: "", skin: "" };
