@@ -557,6 +557,19 @@
    "added": "2026-12-13",
    "ref": "e2e/ops/counts.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M143",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "A cache's key holds everything its reader goes by. hashFiles hashes what files hold and not their names: where the reader goes by names (wrangler knows an applied migration by its file name), hash the names into the key too, and name the action that makes the cache. The restored state must pass for what a fresh build makes.",
+   "source": "FAIL ci/cache-local-d1 round 1",
+   "added": "2026-12-13",
+   "ref": "test/node/tooling/ci-workflow.test.ts",
+   "automate": "test"
   }
  ]
 }

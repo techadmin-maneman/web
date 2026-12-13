@@ -75,6 +75,7 @@ describe("the migrated local D1, kept between runs", () => {
     const restore = steps[cached("restore")];
     const makers = [
       "migrations/**",
+      ".github/actions/local-d1/action.yml",
       "scripts/release/mark-database.ts",
       "src/config/environments.ts",
       "wrangler.jsonc",
@@ -89,7 +90,21 @@ describe("the migrated local D1, kept between runs", () => {
     });
   });
 
-  // A pull request's run reads main's cache as well as its own, and nothing else runs these jobs on main.
+  // The hash of the files is the same for a migration only given another number, and the database is not.
+  it("is not found once a migration has another name", () => {
+    const key = String(steps[cached("restore")]?.with?.key);
+    expect(key).toContain("${{ steps.names.outputs.hash }}");
+    const names = steps.find((step) => step.id === "names");
+    const hashOf = (...files: string[]) =>
+      runStep({ run: `mkdir migrations && touch ${files.join(" ")}\n${names?.run ?? ""}` }, {}).outputs.hash;
+    const before = hashOf("migrations/0001_people.sql", "migrations/0091_words.sql");
+    expect(before).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashOf("migrations/0001_people.sql", "migrations/0091_words.sql")).toBe(before);
+    expect(hashOf("migrations/0001_people.sql", "migrations/0092_words.sql")).not.toBe(before);
+  });
+
+  // A pull request's run reads main's cache as well as its own. The nightly run is what always fills main's: a staging
+  // deploy runs these jobs only where no pull request passed them on the same files.
   it("is how every job gets its database, the nightly run on main among them", () => {
     const users = WORKFLOW_FILES.flatMap((file) =>
       allSteps(workflow(file)).flatMap(({ job, step }) => (step.uses === ACTION ? [`${file} ${job}`] : [])),
