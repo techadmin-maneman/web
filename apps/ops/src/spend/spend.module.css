@@ -4,3 +4,8 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
+
+/* Beneath a note, where it came from breaks after its name alone. */
+.from {
+  white-space: nowrap;
+}

@@ -99,11 +99,12 @@ Nothing here needs a release. The first two have dates.
   - **Owner:**
     - a system user in the Mane Man portfolio given ad account `29024836017144602` (Manage campaigns), and an app with
       `ads_management`; one token from it with `ads_management` alone, never expiring, in `.env.meta-conversions` as
-      `META_AUDIENCE_TOKEN`, for staging and production both;
+      `META_AUDIENCE_TOKEN`, for production; staging, which sends Meta nothing, takes the one that only reads spend
+      (below);
     - Meta's Custom Audience terms accepted for the ad account, and Customer Match's in Google Ads.
   - **Developer:** each environment's three in one `W secret bulk`, beside its Meta and Google secrets, the JSON piped
-    in: staging `GOOGLE_ADS_AUDIENCE_LIST_ID` `9514232390`, `META_AUDIENCE_ID` `120262129444580370` and the token;
-    production `9514232387`, `120262129444360370` and the same token, on the owner's go. `META_AUDIENCE_ID` without its
+    in: staging `GOOGLE_ADS_AUDIENCE_LIST_ID` `9514232390`, `META_AUDIENCE_ID` `120262129444580370` and its own token;
+    production `9514232387`, `120262129444360370` and production's token, on the owner's go. `META_AUDIENCE_ID` without its
     token stops the Worker; another environment's list is refused at start.
   - **Check:** Google took our own validate-only add and removal of a made-up number for both lists (2 December 2026).
     On staging, a first fit paid by a client who is not a test record shows both `audience_members` rows `added`
@@ -126,6 +127,7 @@ Nothing here needs a release. The first two have dates.
   - Its e-mail added to the Google Ads account, **Admin** → **Access and security**, as **Read only**.
   - The key's contents set as `GOOGLE_ADS_READER_KEY`, piped in, never typed.
   - Each account's time zone is Asia/Kolkata, so its days are ours.
+  - Google Ads spend typed with no campaign for the last 30 days taken off: the account gives those days from then on.
   - **Check:** at ten past the hour, Growth › Spend lists entries from **Ad account** whose month's total is the Google
     Ads and Meta Ads Manager totals for the same days, and no `ad_spend:` alert is open.
 

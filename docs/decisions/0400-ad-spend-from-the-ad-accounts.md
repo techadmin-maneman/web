@@ -45,7 +45,8 @@ new client read as nothing while three campaigns ran. The owner asked that it be
 - A day here is the account's day, so each account must keep India's time: checked as it is set up
   ([go-live](../go-live.md)).
 - A CSV imported for a day no read had reached, for a campaign renamed before one did, stays beside the account's entry
-  under the new name: staff take it off.
+  under the new name: staff take it off. So does a cost typed with no campaign before an account's first read, which is
+  taken off as the account is connected ([go-live](../go-live.md)).
 - ChatGPT's and Reddit's ads have no read here: their spend is typed on the Spend page.
 - Tests: `test/worker/money/ad-spend.test.ts`, `test/worker/money/ad-spend-requests.test.ts`,
   `test/worker/reports/spend.test.ts`.
