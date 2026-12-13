@@ -3,7 +3,7 @@
 
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { answer, json, type OpsReply } from "./answer.ts";
+import { answer, changedBy, json, type OpsReply } from "./answer.ts";
 import { CLOSE, EDITING, review } from "../../apps/ops/src/content/common.ts";
 import { words as copy } from "../../apps/ops/src/content/words.ts";
 import { givesAway, hairSystems } from "../../site/src/content/hair-systems.ts";
@@ -96,6 +96,25 @@ test("changes a message where its wording reads, keeping its details", async ({ 
   await expect(record.getByRole("status")).toHaveText(EDITING.saved);
   expect(sent).toEqual({ key: REMINDER.key, text: reworded });
   await expect(row(page, "Visit reminder")).toContainText("see you tomorrow.");
+});
+
+// A line was kept as last worded here, so a colleague's wording of it since was not shown.
+test("shows a line as next read, after it was changed here", async ({ page }) => {
+  const worded = (now: string) => ({
+    ...FAQ,
+    now,
+    changed: { by: "growth@maneman.test", at: "2026-10-11T06:30:00.000Z" },
+  });
+  const list = (faq: Word) => ({ words: [REMINDER, HERO, faq], published: null, messages: "at_once" });
+  const lines = changedBy(list(FAQ), list(worded("Ask us anything")), json({ word: worded("Your questions") }));
+  await open(page, { "GET /api/words": lines.read, "POST /api/words": lines.write });
+  const record = await recordOf(page, "Questions, title");
+  await record.getByRole("button", { name: `${EDITING.change} ${copy.form.wording}` }).click();
+  await record.getByRole("textbox", { name: copy.form.wording }).fill("Your questions");
+  await record.getByRole("button", { name: EDITING.save }).click();
+  await expect(record.getByRole("status")).toHaveText(EDITING.saved);
+  await record.getByRole("button", { name: CLOSE }).click();
+  await expect(row(page, "Questions, title")).toContainText("Ask us anything");
 });
 
 test("says why words are refused", async ({ page }) => {

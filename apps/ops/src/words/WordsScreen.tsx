@@ -19,6 +19,7 @@ import { useTableView, type Column, type TableView } from "@maneman/ui/useTableV
 import { words as copy } from "../content/words.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
+import { useLatest } from "../lib/useLatest.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { placeOf, WordRecord } from "./WordForm.tsx";
 import { LastPublished, PublishCheck } from "./WordsPublish.tsx";
@@ -103,19 +104,18 @@ function WordsTable({ view, onOpen }: { view: TableView<Word>; onOpen: (key: str
 
 function Words() {
   const [loaded, retry] = useLoad(wordsApi.words);
-  /** Each line as its last change left it, so the table follows a change without reading the list again. */
-  const [changed, setChanged] = useState<ReadonlyMap<string, Word>>(new Map());
+  const [latest, setLatest] = useLatest(loaded);
   const [open, setOpen] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [said, say] = useSaid();
   const access = useAccess();
-  const rows = loaded.state === "loaded" ? loaded.value.words.map((word) => changed.get(word.key) ?? word) : [];
+  const rows = latest?.words ?? [];
   const view = useTableView(rows, TABLE_COLUMNS, { search: searchedFor });
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const opened = rows.find((word) => word.key === open);
   const keep = (word: Word) => {
-    setChanged(new Map([...changed, [word.key, word]]));
+    setLatest((now) => ({ ...now, words: now.words.map((each) => (each.key === word.key ? word : each)) }));
   };
   const mayPublish = access.mayCall("POST /api/words/publish");
   const unpublished = rows.filter((word) => word.on_site === false).length;
@@ -145,7 +145,6 @@ function Words() {
             unpublished={unpublished}
             onDone={() => {
               setPublishing(false);
-              setChanged(new Map());
               say(copy.publish.done);
               retry();
             }}
