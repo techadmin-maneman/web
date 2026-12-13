@@ -1,5 +1,5 @@
-// Migration 0275: a hair patch's size reads length by width, so stock codes typed the wrong way round are put right and
-// every name is written again; and a grey left blank on a profile we took is none. Every name here is made up.
+// Patch sizes put right: a hair patch's size reads length by width, so stock codes typed the wrong way round are
+// turned and every name is written again; and a grey left blank on a profile we took is none. Every name here is made up.
 
 import type { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
@@ -45,7 +45,7 @@ const patches = (db: DatabaseSync) =>
 const greys = (db: DatabaseSync) =>
   db.prepare("SELECT id, grey_percent AS grey FROM hair_profiles ORDER BY rowid").all();
 
-describe("migration 0275", () => {
+describe("the migration of patch sizes", () => {
   it("turns round a stock code wider than it is long, and names every one length by width", () => {
     const db = inUse();
     aPatch(db, "typed_length_first", [8, 6]);
