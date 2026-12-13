@@ -61,6 +61,9 @@
   --ops-field: var(--ops-area); /* a form's short field at its narrowest: two to a drawer's row, three to a panel's */
   --ops-date: var(--skeleton-card); /* a date box that shows the whole year beside the picker's button */
   --ops-scroll-max-h: 70dvh; /* the dispatch board, which scrolls under its head past it */
+  --ops-chats-above: 7rem; /* what stands above Messages' box: the page's head, and a row of tabs or the phone's bar */
+  --ops-chat-min-h: 28rem; /* a chat at its shortest, with room to read it over its reply box */
+  --ops-reply-phone: 3.5rem; /* a chat's reply box on a phone: two lines */
   /* A dispatch block is this tall for each slot it takes. The board draws 22, 34 and 46 px, under two lines of type
      that make one slot and a slot and a half read alike (ADR 0025, item 49). */
   --ops-slot: 42px;
