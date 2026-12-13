@@ -5,12 +5,21 @@ import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Job, JobSummary, Me } from "../../../apps/tech/src/api.ts";
 import { keepCards, loadDay, loadJob } from "../../../apps/tech/src/lib/useDay.ts";
-import { all, clearing, wipe } from "../../../apps/tech/src/store/db.ts";
+import { all, clearing, sameHands, wipe } from "../../../apps/tech/src/store/db.ts";
 import { deviceId, enrolled, keepMe } from "../../../apps/tech/src/store/device.ts";
-import { keepJob, keptDay, keptJob, keptToFix } from "../../../apps/tech/src/store/jobs.ts";
+import { keepFinishAsk } from "../../../apps/tech/src/store/finish-asks.ts";
+import {
+  keepDay,
+  keepJob,
+  keptDay,
+  keptJob,
+  keptJobs,
+  keptStates,
+  keptToFix,
+} from "../../../apps/tech/src/store/jobs.ts";
 import { frames, keepDoorFrame, keepFrame, queue, replay } from "../../../apps/tech/src/store/outbox.ts";
 import { leaveSignedOut, settleSetAside } from "../../../apps/tech/src/store/set-aside.ts";
-import { settleFirst } from "../../../apps/tech/src/store/settled.ts";
+import { noOnes, settleFirst } from "../../../apps/tech/src/store/settled.ts";
 import { accepted, TAKE } from "./tech-outbox-replay-fixtures.ts";
 
 afterEach(async () => {
@@ -106,6 +115,7 @@ describe("a phone cleared while a tap was being kept", () => {
     ["a step", () => queue("start", JOB, null)],
     ["a photograph", () => keepFrame({ jobId: JOB, angle: "front", phase: "before", frame: new Blob(["front"]) })],
     ["the photograph of a door", () => keepDoorFrame(JOB, new Blob(["door"]))],
+    ["a way to finish the visit", () => keepFinishAsk(JOB, "ops_call", sameHands())],
   ])("keeps none of it: %s", async (_, tap) => {
     // Whose the work is, still being settled as they sign out.
     const { promise, resolve } = Promise.withResolvers<undefined>();
@@ -115,7 +125,7 @@ describe("a phone cleared while a tap was being kept", () => {
     resolve(undefined);
     await settling;
     await kept;
-    for (const name of ["outbox", "frames", "starts"] as const) expect(await all(name), name).toEqual([]);
+    for (const name of ["outbox", "frames", "starts", "device"] as const) expect(await all(name), name).toEqual([]);
   });
 
   it("keeps no step the store was still being read for", async () => {
@@ -138,6 +148,66 @@ describe("a phone cleared while a tap was being kept", () => {
     clearing();
     await expect(settling).rejects.toThrow("the session ended");
     expect((await all("device")).map((record) => record.key)).toContain("set_aside");
+  });
+});
+
+/** The phone's store, refusing every read from here. */
+function unreadable(): void {
+  for (const name of ["get", "getAll"] as const)
+    vi.spyOn(IDBObjectStore.prototype, name).mockImplementation(() => {
+      throw new DOMException("the store is gone", "UnknownError");
+    });
+}
+
+/** The phone cleared as its store is asked for something, before it answers. */
+function clearedAsAsked(method: "get" | "getAll" | "put", store: "days" | "cards"): void {
+  const real = Reflect.get(IDBObjectStore.prototype, method) as (of: unknown) => IDBRequest;
+  const spy = vi.spyOn(IDBObjectStore.prototype, method) as unknown as {
+    mockImplementation: (as: (this: IDBObjectStore, of: unknown) => IDBRequest) => void;
+  };
+  spy.mockImplementation(function (of) {
+    if (this.name === store) clearing();
+    return real.call(this, of);
+  });
+}
+
+describe("what the app has in its own memory", () => {
+  it.each([
+    ["kept", "put", "cards", () => keepJob(CARD)],
+    ["read", "get", "cards", () => keptJob(JOB)],
+    ["read with the rest", "getAll", "days", () => keptStates()],
+  ] as const)("holds nothing that was being %s as the phone was cleared", async (_, method, store, ask) => {
+    await keepJob(CARD);
+    await keepDay(DAY, [ROW]);
+    clearing();
+    clearedAsAsked(method, store);
+    await ask();
+    unreadable();
+    await expect(keptJob(JOB)).rejects.toThrow("the store is gone");
+    await expect(keptDay(DAY)).rejects.toThrow("the store is gone");
+  });
+
+  it("is shown where the phone never said whose its store is, and not once nobody is signed in", async () => {
+    await expect(settleFirst(() => Promise.reject(new Error("the store is gone")))).rejects.toThrow("gone");
+    await keepJob(CARD);
+    await keepDay(DAY, [ROW]);
+    expect(await keptJob(JOB)).toEqual(CARD);
+    expect(await keptDay(DAY)).toEqual([ROW]);
+    expect([...(await keptJobs()).keys()]).toEqual([JOB]);
+    const toNobody = async () => {
+      noOnes();
+      await expect(keptJob(JOB)).rejects.toThrow("nobody is signed in");
+      await expect(keptDay(DAY)).rejects.toThrow("nobody is signed in");
+      await expect(keptJobs()).rejects.toThrow("nobody is signed in");
+    };
+    await toNobody();
+
+    // Nor where the store was known to have stopped, when it is shown without being asked for.
+    await settleFirst(() => Promise.resolve());
+    unreadable();
+    expect(await keptJob(JOB)).toEqual(CARD);
+    expect([...(await keptJobs()).keys()]).toEqual([JOB]);
+    await toNobody();
   });
 });
 

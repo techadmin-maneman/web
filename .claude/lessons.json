@@ -590,11 +590,51 @@
     "ui"
    ],
    "check": "automated",
-   "text": "a line drawn over a camera or a full-height screen on a short phone: the action and what is framed stay in view at 360 x 640",
+   "text": "a line drawn over a camera or a full-height screen on a short phone: the action and what is framed stay in view at 360 x 640, with nothing drawn over the frame",
    "source": "feat/technician-profile, round 2, ui-reviewer FAIL",
    "added": "2026-12-13",
    "ref": "e2e/tech/store-silent.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M146",
+   "class": "async",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a device that reads but refuses writes, opened again by its own user: a sign-in that has to write something first still shows and sends what was waiting",
+   "source": "feat/technician-profile, round 3, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-session.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M147",
+   "class": "data",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a sign-out whose wipe the browser refused: nothing opens on the device with no signal until somebody signs in, and what says whose its work is goes only once its successor is kept",
+   "source": "feat/technician-profile, round 3, security-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-session.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M148",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a wait before sending again holds for every way a round starts by itself: the timer, a read answered again, the app brought to the front, signal coming back",
+   "source": "feat/technician-profile, round 3, code-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-outbox-hook.test.ts",
+   "automate": "test"
   }
  ]
 }

@@ -6,6 +6,7 @@ import { GLYPHS } from "@maneman/brand/icons";
 import { Button, buttonLook } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { Link } from "@maneman/ui/router";
+import { formLine } from "@maneman/web-kit/kept-whole";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { broken, changed as copy, storage, today as todayCopy, unsaved, whatStopped } from "../content.ts";
 import { jobLabel } from "../lib/kind.ts";
@@ -74,7 +75,7 @@ export function Unsaved() {
   if (!silent) return null;
   return (
     <div className={styles.stopped} role="alert">
-      <p className={styles.stoppedLine}>{unsaved.line}</p>
+      <p className={styles.stoppedLine}>{formLine(unsaved.line)}</p>
       <Button
         variant="outlineOnInk"
         size="small"

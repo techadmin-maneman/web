@@ -4,13 +4,13 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CheckIn, Job, JobSummary, Me } from "../../../apps/tech/src/api.ts";
-import { deviceRecord, put, wipe } from "../../../apps/tech/src/store/db.ts";
+import { clearing, deviceRecord, put, sameHands, wipe } from "../../../apps/tech/src/store/db.ts";
 import { deviceId, keepMe, keptMe } from "../../../apps/tech/src/store/device.ts";
 import { keepFinishAsk } from "../../../apps/tech/src/store/finish-asks.ts";
 import { keepArrival, keepDay, keepJob, keptArrival, keptDay, keptJob } from "../../../apps/tech/src/store/jobs.ts";
 import type { DeviceRecord } from "../../../apps/tech/src/store/records.ts";
 import { events, frames, keepDoorFrame, keepFrame, queue } from "../../../apps/tech/src/store/outbox.ts";
-import { leaveSignedOut, settleSetAside } from "../../../apps/tech/src/store/set-aside.ts";
+import { leaveSignedOut, setAsideNoMore, settleSetAside } from "../../../apps/tech/src/store/set-aside.ts";
 import * as jobs from "../../../apps/tech/src/store/jobs.ts";
 import { noOnes, settleFirst } from "../../../apps/tech/src/store/settled.ts";
 
@@ -135,10 +135,40 @@ describe("signing in again", () => {
     await leaveSignedOut("technician_inactive", SWITCHED_OFF_AT);
 
     await settleSetAside(IMRAN, SWITCHED_OFF_AT + 2 * DAY_MS);
+    await keepMe(me(IMRAN));
+    await setAsideNoMore(sameHands());
 
     expect(await unsent()).toEqual({ steps: 1, photographs: 1 });
     // Set aside no more: a session that then ends wipes the phone whole.
     expect(await leaveSignedOut("session_required", SWITCHED_OFF_AT + 3 * DAY_MS)).toBe(false);
+  });
+
+  it("still says whose it is until the phone says who they are, so the next technician is given none of it", async () => {
+    await aDaysWork();
+    await leaveSignedOut("technician_inactive", SWITCHED_OFF_AT);
+
+    // Theirs to go on with, but there was no room to keep who they are.
+    await settleSetAside(IMRAN, SWITCHED_OFF_AT + DAY_MS);
+    expect(await unsent()).toEqual({ steps: 1, photographs: 1 });
+    expect(await deviceRecord("set_aside")).toMatchObject({ technician_id: IMRAN });
+
+    await settleSetAside(SAMEER, SWITCHED_OFF_AT + DAY_MS);
+    expect(await unsent()).toEqual({ steps: 0, photographs: 0 });
+    expect(await deviceRecord("set_aside")).toBeNull();
+  });
+
+  it("goes on as theirs where the phone will not let go of the mark", async () => {
+    await aDaysWork();
+    await leaveSignedOut("technician_inactive", SWITCHED_OFF_AT);
+    vi.spyOn(IDBObjectStore.prototype, "delete").mockImplementation(() => {
+      throw new DOMException("the store is gone", "UnknownError");
+    });
+
+    expect(await settleSetAside(IMRAN, SWITCHED_OFF_AT + DAY_MS)).toBe(true);
+    await setAsideNoMore(sameHands());
+
+    expect(await unsent()).toEqual({ steps: 1, photographs: 1 });
+    expect(await deviceRecord("set_aside")).toMatchObject({ technician_id: IMRAN });
   });
 
   it("drops it when someone else signs in on the phone", async () => {
@@ -185,6 +215,7 @@ describe("signing in again", () => {
 
   it("reads nothing the phone keeps of the jobs until it is settled whose they are", async () => {
     await aDaysWork();
+    clearing();
     const gone = () => Promise.reject(new Error("the store is gone"));
     await expect(settleFirst(gone)).rejects.toThrow("the store is gone");
     const readers = Object.entries(jobs).filter(([name]) => name.startsWith("kept"));
@@ -250,7 +281,7 @@ describe("signing in again", () => {
 
   it("drops all another technician left where the phone would not be wiped, but for the phone’s own ID", async () => {
     const phone = await aDaysWork();
-    await keepFinishAsk(JOB, "ops_call");
+    await keepFinishAsk(JOB, "ops_call", sameHands());
     await put("device", { key: "checklist_draft", job_id: JOB, done: ["fold"] });
     await put("device", { key: "options_draft", job_id: JOB, picked: "standard" });
     const drafts = { fit: {}, history: { skin: "eczema" } } as unknown as Pick<ProfileDraft, "fit" | "history">;
@@ -270,7 +301,7 @@ describe("signing in again", () => {
     "drops the rest at the next ask where the store stopped at %s",
     async (stopsAt) => {
       await aDaysWork();
-      await keepFinishAsk(JOB, "ops_call");
+      await keepFinishAsk(JOB, "ops_call", sameHands());
       await put("device", { key: "profile_draft", job_id: JOB, page: "ask", fit: {}, history: {} } as ProfileDraft);
       const stopping = (of: "clear" | "delete") => {
         const real = Reflect.get(IDBObjectStore.prototype, of) as (key: unknown) => IDBRequest<undefined>;

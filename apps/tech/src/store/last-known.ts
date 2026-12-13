@@ -5,7 +5,7 @@
 import { all, get, put, sameHands } from "./db.ts";
 import { isFailing } from "./failing.ts";
 import type { Records } from "./records.ts";
-import { settled } from "./settled.ts";
+import { isNoOnes, settled } from "./settled.ts";
 
 type Known = "days" | "cards";
 
@@ -37,13 +37,16 @@ export async function keepKnown<S extends Known>(name: S, key: string, record: R
   }
 }
 
-/** The one kept under a key, once it is settled whose it is (./settled.ts). */
+/**
+ * The one kept under a key, once it is settled whose the store's is (./settled.ts). What is known is this technician's
+ * own, so where that will not be settled it is shown all the same.
+ */
 export async function oneKnown<S extends Known>(name: S, key: string): Promise<Records[S] | null> {
-  await settled();
   const before = known(name).get(key);
-  if (before !== undefined && unread(name)) return before;
-  const still = sameHands();
+  if (before !== undefined && unread(name) && !isNoOnes()) return before;
   try {
+    await settled();
+    const still = sameHands();
     const record = await get(name, key);
     if (still()) {
       if (record === null) known(name).delete(key);
@@ -52,7 +55,7 @@ export async function oneKnown<S extends Known>(name: S, key: string): Promise<R
     return record;
   } catch (failure) {
     const left = known(name).get(key);
-    if (left === undefined) throw failure;
+    if (left === undefined || isNoOnes()) throw failure;
     return left;
   }
 }
@@ -62,11 +65,11 @@ export async function allKnown<S extends Known>(
   name: S,
   keyOf: (record: Records[S]) => string,
 ): Promise<readonly Records[S][]> {
-  await settled();
   const before = [...known(name).values()];
-  if (before.length > 0 && unread(name)) return before;
-  const still = sameHands();
+  if (before.length > 0 && unread(name) && !isNoOnes()) return before;
   try {
+    await settled();
+    const still = sameHands();
     const records = await all(name);
     if (still()) {
       const now = known(name);
@@ -76,7 +79,7 @@ export async function allKnown<S extends Known>(
     return records;
   } catch (failure) {
     const left = [...known(name).values()];
-    if (left.length === 0) throw failure;
+    if (left.length === 0 || isNoOnes()) throw failure;
     return left;
   }
 }

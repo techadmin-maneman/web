@@ -8,6 +8,7 @@ import { all, clear, clearing, deviceRecord, put, remove, sameHands, wipe } from
 import { keptMe } from "./device.ts";
 import { dropCards, dropJobs } from "./jobs.ts";
 import { unsentJobs } from "./outbox.ts";
+import { isSigningOut, signedOut, signingOut } from "./signing-out.ts";
 
 const KEPT_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -20,6 +21,7 @@ const stillKept = (aside: { readonly at: number }, now: number) => now - aside.a
  * days, or nothing at all. Answers whether work is set aside.
  */
 export async function leaveSignedOut(code: string | null, now: number = Date.now()): Promise<boolean> {
+  signingOut();
   try {
     if (code !== DEVICE_REVOKED && (await keepsWork(code, now))) {
       await dropAllButWork();
@@ -29,9 +31,8 @@ export async function leaveSignedOut(code: string | null, now: number = Date.now
     // A store that will not answer keeps nothing: the phone is wiped whole below.
   }
   // A delete the browser refused is tried once more, and told to us if it fails again: clients' details may be left.
-  if (!(await wipe()) && !(await wipe())) {
-    reportClientError({ kind: "error", message: "IndexedDB could not be wiped when its session ended" });
-  }
+  if ((await wipe()) || (await wipe())) signedOut();
+  else reportClientError({ kind: "error", message: "IndexedDB could not be wiped when its session ended" });
   return false;
 }
 
@@ -65,18 +66,34 @@ async function dropWork(): Promise<void> {
   await dropJobs();
   for (const key of HALF_DONE) await remove("device", key);
   await remove("device", "me");
+  await remove("device", "set_aside");
 }
 
 /**
  * On a sign-in: what the phone holds goes on if it is theirs, and work set aside within its seven days; it is dropped
- * otherwise. Another technician's is here where ops switched them off, or where the phone would not be wiped. A
- * session that ends meanwhile settles it instead.
+ * otherwise. Another technician's is here where ops switched them off, or where the phone would not be wiped; one that
+ * says nobody's is theirs too, unless it outlived a sign-out. A session that ends meanwhile settles it instead. Answers
+ * whether the phone itself says what is on it is theirs.
  */
-export async function settleSetAside(technicianId: string, now: number = Date.now()): Promise<void> {
+export async function settleSetAside(technicianId: string, now: number = Date.now()): Promise<boolean> {
   const theirs = sameHands();
   const aside = await setAside();
-  const left = aside?.technician_id ?? (await keptMe())?.id ?? technicianId;
+  const left = aside?.technician_id ?? (await keptMe())?.id ?? null;
   if (!theirs()) throw new Error("the session ended before whose the work is was settled");
-  if (left !== technicianId || (aside !== null && !stillKept(aside, now))) await dropWork();
-  if (aside !== null) await remove("device", "set_aside");
+  const goesOn = left === technicianId && (aside === null || stillKept(aside, now));
+  if (!goesOn && (left !== null || isSigningOut())) await dropWork();
+  signedOut();
+  return goesOn;
+}
+
+/**
+ * Work set aside goes on as any other's once the phone says who they are (./device.ts, keepMe), and not before: the
+ * mark is all that says whose it is until then. One the phone will not let go of now goes the next time.
+ */
+export async function setAsideNoMore(theirs: () => boolean): Promise<void> {
+  try {
+    if ((await setAside()) !== null && theirs()) await remove("device", "set_aside");
+  } catch {
+    // Both say it is theirs.
+  }
 }

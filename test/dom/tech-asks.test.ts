@@ -1,15 +1,20 @@
 // The technician's asks of ops on the phone (docs/decisions/0249-schedule-kit-and-me.md): when an ask was made, today's
-// time or an earlier day's date and time; and the job's line follows the card, open while the ask is, gone once ops
-// settle it.
+// time or an earlier day's date and time; the job's line follows the card, open while the ask is, gone once ops settle
+// it; and how to finish a visit, asked as the phone was signed out, is not kept for whoever has it next.
 
+import "fake-indexeddb/auto";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../../apps/tech/src/api.ts";
-import { reschedule as copy } from "../../apps/tech/src/content.ts";
+import { closeOut, reschedule as copy } from "../../apps/tech/src/content.ts";
 import { stamp } from "../../apps/tech/src/lib/when.ts";
+import { deviceRecord, wipe } from "../../apps/tech/src/store/db.ts";
+import { contractChecked } from "./contract-fetch.ts";
+import { answered } from "./render-hook.ts";
 
 const { Reschedule } = await import("../../apps/tech/src/job/Reschedule.tsx");
+const { FinishTheWork } = await import("../../apps/tech/src/steps/ClosedParts.tsx");
 
 describe("when an ask was made", () => {
   const now = new Date("2026-11-12T06:30:00.000Z");
@@ -23,7 +28,7 @@ describe("when an ask was made", () => {
   });
 });
 
-describe("the ask to reschedule on the job", () => {
+describe("the technician's asks on the job", () => {
   let host: HTMLElement;
   let root: Root;
 
@@ -60,5 +65,22 @@ describe("the ask to reschedule on the job", () => {
     draw(null);
     expect(host.querySelector('[role="status"]')).toBeNull();
     expect(host.textContent).toContain(copy.open);
+  });
+
+  it("keeps no way to finish the visit that was tapped before the phone was cleared", async () => {
+    const cleared = async () => {
+      await wipe();
+      throw new TypeError("Failed to fetch");
+    };
+    vi.stubGlobal("fetch", contractChecked("tech", cleared));
+    act(() => {
+      root.render(createElement(FinishTheWork, { job: job(null), closing: false }));
+    });
+    act(() => {
+      host.querySelector("button")?.click();
+    });
+    for (let turn = 0; turn < 20; turn += 1) await answered();
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(closeOut.finish.failed);
+    expect(await deviceRecord("finish_asks")).toBeNull();
   });
 });

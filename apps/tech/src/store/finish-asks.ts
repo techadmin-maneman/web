@@ -6,7 +6,7 @@ import { api, unreachable, type FinishAsk } from "../api.ts";
 import { update } from "./db.ts";
 import type { DeviceRecord } from "./records.ts";
 import type { Queued } from "./replay.ts";
-import { oneOfTheirs } from "./settled.ts";
+import { oneOfTheirs, settled, stillFor } from "./settled.ts";
 
 type Asks = Readonly<Record<string, FinishAsk>>;
 
@@ -14,8 +14,13 @@ const asksIn = (kept: DeviceRecord | null): Asks => (kept?.key === "finish_asks"
 
 const held = async (): Promise<Asks> => asksIn(await oneOfTheirs("device", "finish_asks"));
 
-/** Keeps a suggestion that could not go yet, in the place of any kept for the visit before. */
-export async function keepFinishAsk(jobId: string, ask: FinishAsk): Promise<void> {
+/**
+ * Keeps a suggestion that could not go yet, in the place of any kept for the visit before, while the phone is in the
+ * hands it was tapped in (`theirs`).
+ */
+export async function keepFinishAsk(jobId: string, ask: FinishAsk, theirs: () => boolean): Promise<void> {
+  await settled();
+  stillFor(theirs);
   await update("device", "finish_asks", (kept) => ({
     key: "finish_asks",
     asks: { ...asksIn(kept), [jobId]: ask },

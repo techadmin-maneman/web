@@ -27,8 +27,8 @@ answered.
    full.
 3. **What has stopped is told by the kind of ask:** a read or a write of one store. Only the same kind answered says it
    works again, since a phone can go on reading while it keeps nothing. A read that failed is asked again by itself once
-   the store answers anything. A round of sending the store stopped is not begun again for thirty seconds, so what the
-   phone cannot let go of is not sent over and over.
+   the store answers anything. The app does not begin again by itself for thirty seconds a round of sending the store
+   stopped, however soon it reads again, so what the phone cannot let go of is not sent over and over.
 4. **The screens go on from what is known.** The API's card is shown, and where there is no signal either, the days and
    cards as the app last had them, from its own memory, until the phone is cleared. A line above every screen, the sign-in
    too, says that the phone has stopped saving, with Reload, which mends it; the door's camera, which covers that line,
@@ -41,11 +41,14 @@ answered.
    are shown.
 5. **Whose the work on the phone is comes first.** On a sign-in, and on an opening with no signal, anything another
    technician left is dropped: their unsent writes and photographs, the clients' cards, and what they had half done; whose
-   it was goes last, so a drop that stops part-way is finished at the next ask. The phone's own ID stays. Until that has
-   been answered, and from a sign-out until the next sign-in, nothing on the phone is shown, sent or added to.
+   it was goes last, so a drop that stops part-way is finished at the next ask. Work set aside for a technician ops
+   switched off says it is theirs until the phone has kept who signed in, so it is never left as nobody's. The phone's
+   own ID stays. Until that has been answered, and from a sign-out until the next sign-in, nothing on the phone is shown,
+   sent or added to. A phone that already says it is theirs, and only keeps nothing new, shows and sends what waits.
 6. **A sign-out is not held up by it, and is final.** The screen says "Signing out…" until the phone is cleared. A wipe the
-   browser never answers is tried once more and reported to us, as one it refuses is. What was asked of the API or of the
-   store before a phone was cleared writes nothing to it after: no day, card, arrival or photograph.
+   browser never answers is tried once more and reported to us, as one it refuses is; a phone it would not clear is still
+   signed out, and opens on the sign-in with no signal too, until somebody signs in. What was asked of the API or of the
+   store before a phone was cleared writes nothing to it after: no day, card, arrival, photograph or way to finish a visit.
 7. **A step's head comes from the card in hand,** not from a second read of the store, so the client's name, the steps and
    Safety are there with the step.
 8. **A tap being kept says so.** The step's action, the camera's controls and the sheets show that they are
@@ -56,6 +59,6 @@ answered.
 - A store that answers again by itself after a step opened without it loses at most what was half filled in on that step
   before: the step starts again from the card. Nothing sent, and no photograph, is touched, and what waits goes on sending.
 - Tests: `test/node/front-ends/tech-store.test.ts`, `test/node/front-ends/tech-cleared.test.ts`,
-  `test/node/front-ends/tech-set-aside.test.ts`, `test/dom/tech-outbox-hook.test.ts`, `test/dom/tech-session.test.ts`,
+  `test/node/front-ends/tech-set-aside.test.ts`, `test/dom/tech-outbox-hook.test.ts`, `test/dom/tech-session.test.ts`, `test/dom/tech-asks.test.ts`,
   `test/dom/tech-day-hook.test.ts`, `test/node/front-ends/tech-outbox-replay.test.ts`,
   `e2e/tech/store-silent.e2e.ts`, `e2e/tech/steps-hair-profile.e2e.ts`.

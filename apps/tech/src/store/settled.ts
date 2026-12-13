@@ -9,9 +9,9 @@ let settling: Promise<void> | null = null;
 let signedIn = true;
 
 /** Settles it now, and before every later ask until it is done. */
-export function settleFirst(work: () => Promise<void>): Promise<void> {
+export function settleFirst(work: () => Promise<unknown>): Promise<void> {
   signedIn = true;
-  settle = work;
+  settle = () => work().then(() => undefined);
   settling = null;
   return settled();
 }
@@ -35,6 +35,11 @@ export function settled(): Promise<void> {
     if (settling === attempt) settling = null;
   });
   return attempt;
+}
+
+/** What was asked before the phone was cleared for someone else is not kept after it (./db.ts, sameHands). */
+export function stillFor(theirs: () => boolean): void {
+  if (!theirs()) throw new Error("the phone was cleared before this could be kept");
 }
 
 /** What a store holds of theirs, once it is settled that it is. */

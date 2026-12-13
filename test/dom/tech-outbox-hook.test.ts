@@ -140,8 +140,8 @@ describe("the phone’s store answering again after it had stopped", () => {
     hook.unmount();
   });
 
-  it("sends once where the phone reads but keeps nothing, and goes on saying it has stopped saving", async () => {
-    await queue("start", "a", null);
+  /** The API taking every step sent: their addresses. */
+  function taking(): string[] {
     const sent: string[] = [];
     const measured = { checked_in_at: null, wait_ends_at: null, distance_m: null };
     const progress = { ...measured, started_at: "2030-09-02T04:00:00.000Z", outcome: null, steps_done: [] };
@@ -151,11 +151,63 @@ describe("the phone’s store answering again after it had stopped", () => {
       return Promise.resolve(Response.json(landed, { status: 202 }));
     };
     vi.stubGlobal("fetch", contractChecked("tech", taken));
-    for (const act of ["put", "delete"] as const) {
-      vi.spyOn(IDBObjectStore.prototype, act).mockImplementation(() => {
+    return sent;
+  }
+
+  const refusing = (method: "put" | "delete" | "getAll") =>
+    vi.spyOn(IDBObjectStore.prototype, method).mockImplementation(() => {
+      throw new DOMException("the store is gone", "UnknownError");
+    });
+
+  /** A step sent that the phone could not let go of, its reads failing with that write and answered again since. */
+  async function stoppedOnceSent() {
+    await queue("start", "a", null);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    const sent = taking();
+    const refused: { mockRestore: () => void }[] = [];
+    for (const method of ["put", "delete"] as const)
+      vi.spyOn(IDBObjectStore.prototype, method).mockImplementation(() => {
+        if (refused.length === 0) refused.push(refusing("getAll"));
         throw new DOMException("the store is gone", "UnknownError");
       });
-    }
+    const hook = renderHook(() => {
+      useReplayTriggers(true, () => Promise.resolve());
+    });
+    await act(() => expect(replay()).rejects.toThrow("gone"));
+    await turnsAfter(0);
+    expect(sent).toHaveLength(1);
+    for (const each of refused) each.mockRestore();
+    await act(() => get("device", "me"));
+    await turnsAfter(1_000);
+    expect(sent).toHaveLength(1);
+    return { sent, hook };
+  }
+
+  it("sends what it could not let go of no sooner than half a minute on, though it reads again", async () => {
+    const { sent, hook } = await stoppedOnceSent();
+    document.dispatchEvent(new Event("visibilitychange"));
+    await turnsAfter(1_000);
+    expect(sent).toHaveLength(1);
+
+    await turnsAfter(30_000);
+    expect(sent).toHaveLength(2);
+    hook.unmount();
+  });
+
+  it("waits no longer than that where the phone's clock is put back", async () => {
+    const { sent, hook } = await stoppedOnceSent();
+    vi.setSystemTime(Date.now() - 24 * 60 * 60 * 1000);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await turnsAfter(0);
+    expect(sent).toHaveLength(2);
+    hook.unmount();
+  });
+
+  it("sends once where the phone reads but keeps nothing, and goes on saying it has stopped saving", async () => {
+    await queue("start", "a", null);
+    const sent = taking();
+    refusing("put");
+    refusing("delete");
     const hook = renderHook(() => {
       useReplayTriggers(true, () => Promise.resolve());
       return useOutboxSubscription();

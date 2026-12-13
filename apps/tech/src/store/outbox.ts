@@ -40,7 +40,8 @@ import {
   type JobAccount,
   type Queued,
 } from "./replay.ts";
-import { allOfTheirs, isNoOnes, settled } from "./settled.ts";
+import { inTurn, nextRoundIn, noNextRound, NO_SIGNAL_WAIT_MS, stoppedOnceSent } from "./next-round.ts";
+import { allOfTheirs, isNoOnes, settled, stillFor } from "./settled.ts";
 import { uuidv7 } from "./uuidv7.ts";
 import { sendFinishAsks } from "./finish-asks.ts";
 import { classify, classifyUpload, type Verdict } from "./verdict.ts";
@@ -80,11 +81,6 @@ export const events = (): Promise<Queued[]> => allOfTheirs("outbox");
 /** The plain account of what has not yet reached us, one line per job. */
 export async function held(): Promise<JobAccount[]> {
   return account(await events());
-}
-
-/** What was asked before the phone was cleared for someone else is not kept after it. */
-function stillFor(theirs: () => boolean): void {
-  if (!theirs()) throw new Error("the phone was cleared before this could be kept");
 }
 
 /** One of a job's steps in a state, by the outbox's index. */
@@ -352,34 +348,27 @@ export async function sendAgain(jobId: string): Promise<void> {
 }
 
 let running: Promise<Replayed> | null = null;
-let wake: ReturnType<typeof setTimeout> | null = null;
+
+/** Whether the round under way has sent something it has not yet let go of. */
+let notLetGo = false;
 
 /**
- * How soon a round that stopped for want of signal goes again. A photograph that does not go up never puts the app
- * offline (../api.ts), so coming back online cannot be what starts the next round.
- */
-const NO_SIGNAL_WAIT_MS = 30_000;
-
-/**
- * The next round, while the app is in front: for when the earliest write waiting out a failure may go again, or soon
- * where the last round stopped for want of signal. After a round the phone's own store stopped it is never sooner than
- * that, since what was sent may still be here to send.
+ * The next round: for when the earliest write waiting out a failure may go again, or soon where the last round stopped
+ * for want of signal. After a round the phone's own store stopped it is never sooner than that, since what was sent may
+ * still be here to send.
  */
 async function wakeForNextTry(stopped: Stopped | "by-the-phone"): Promise<void> {
-  if (wake !== null) clearTimeout(wake);
-  wake = null;
+  noNextRound();
   const soon = Date.now() + NO_SIGNAL_WAIT_MS;
   const due = stopped === "offline" ? soon : nextTryAt(await events());
   if (due === null) return;
-  const at = stopped === "by-the-phone" ? Math.max(due, soon) : due;
-  wake = setTimeout(
-    () => {
-      wake = null;
-      if (document.visibilityState === "visible") void replay();
-    },
-    Math.max(0, at - Date.now()),
-  );
+  nextRoundIn((stopped === "by-the-phone" ? Math.max(due, soon) : due) - Date.now(), replay);
 }
+
+/** A round the app starts by itself (../lib/useReplayTriggers.ts). */
+export const replayInTurn = (): void => {
+  inTurn(replay);
+};
 
 /**
  * Sends everything waiting, oldest first, one at a time so a job's own writes
@@ -395,6 +384,7 @@ export function replay(): Promise<Replayed> {
     })
     .finally(() => {
       running = null;
+      if (stopped === "by-the-phone" && notLetGo) stoppedOnceSent();
       changed();
       // A store that would not be read starts the next round once it answers (../lib/useReplayTriggers.ts).
       void wakeForNextTry(stopped).catch(() => undefined);
@@ -512,9 +502,11 @@ async function run(): Promise<Replayed> {
   /** The jobs with a photograph that would not go up: they wait for the next round. */
   const notUp = new Set<string>();
   for (;;) {
+    notLetGo = false;
     const event = nextToSend((await events()).filter((each) => !notUp.has(each.job_id)));
     if (event === null) return { ...round, stopped: notUp.size > 0 ? "offline" : null };
 
+    notLetGo = true;
     const verdict = await send(event);
     if (verdict === null) round.sent += 1;
     else if (verdict.kind === "retry_later") return { ...round, stopped: "offline" };

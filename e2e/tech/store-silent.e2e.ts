@@ -455,12 +455,19 @@ test("asks for the photograph of the door again where the phone did not keep it"
   await page.setViewportSize({ width: 360, height: 640 });
   await expect(shutter).toBeInViewport({ ratio: 1 });
   const guide = camera.locator("video + span");
+  const clearOfThePrompt = async () => {
+    const [frame, prompt] = [await guide.boundingBox(), await camera.getByText(notHome.camera.missed).boundingBox()];
+    if (frame === null || prompt === null) throw new Error("the frame and its prompt are not drawn");
+    expect(frame.y + frame.height).toBeLessThanOrEqual(prompt.y);
+  };
   await expect(guide).toBeInViewport({ ratio: 1 });
+  await clearOfThePrompt();
   await page.evaluate(() => {
     document.documentElement.style.setProperty("zoom", "1.3");
   });
   await expect(shutter).toBeInViewport({ ratio: 1 });
   await expect(guide).toBeInViewport({ ratio: 1 });
+  await clearOfThePrompt();
   await page.evaluate(() => {
     document.documentElement.style.removeProperty("zoom");
   });

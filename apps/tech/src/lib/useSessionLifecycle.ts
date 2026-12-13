@@ -9,10 +9,11 @@ import { go } from "../route.ts";
 import type { Out, SignOut } from "../session.ts";
 import { clearing, sameHands, StorageFull } from "../store/db.ts";
 import { enrolled, enrolledAt, keepMe, keptMe, startFromKeptClock } from "../store/device.ts";
-import { replay } from "../store/outbox.ts";
+import { replayInTurn } from "../store/outbox.ts";
 import { askToKeep, type Keeping } from "../store/persist.ts";
-import { leaveSignedOut, settleSetAside } from "../store/set-aside.ts";
+import { leaveSignedOut, setAsideNoMore, settleSetAside } from "../store/set-aside.ts";
 import { noOnes, settleFirst } from "../store/settled.ts";
+import { isSigningOut } from "../store/signing-out.ts";
 
 type SessionState =
   | { readonly kind: "checking" }
@@ -41,13 +42,24 @@ function whyOut(code: string | null, hadSession: boolean, workKept: boolean): Ou
 /**
  * The phone made the technician's who has signed in: what another left on it goes, and only then who they are is kept,
  * so until then the phone still says whose that is. Kept, the next basement opens signed in; with no room, it does not.
+ * A phone that will not write, but says what it holds is theirs, goes on as it is.
  */
 async function makeTheirs(me: Me, still: () => boolean): Promise<void> {
-  await settleSetAside(me.id);
+  const saysSo = await settleSetAside(me.id);
   if (!still()) return;
-  await keepMe(me).catch((error: unknown) => {
-    if (!(error instanceof StorageFull)) throw error;
-  });
+  try {
+    await keepMe(me);
+  } catch (error) {
+    if (saysSo || error instanceof StorageFull) return;
+    throw error;
+  }
+  await setAsideNoMore(still);
+}
+
+/** With no signal: the phone goes on as whoever it says it is. */
+async function goOnAs(me: Me, still: () => boolean): Promise<void> {
+  await settleSetAside(me.id);
+  await setAsideNoMore(still);
 }
 
 export function useSessionLifecycle(): Lifecycle {
@@ -96,20 +108,20 @@ export function useSessionLifecycle(): Lifecycle {
       void enrolled().catch(() => undefined);
       void askToKeep().then(setKeeping, () => undefined);
       setState({ kind: "in", me: answer.body, offline: false });
-      void replay();
+      replayInTurn();
       return;
     }
     // The 401 has already ended the session (`end` above).
     if (answer.status === 401) return;
     // No signal, or the API is having a bad minute: the phone works from what it holds.
     await startFromKeptClock().catch(() => undefined);
-    const kept = await keptMe().catch(() => null);
+    const kept = isSigningOut() ? null : await keptMe().catch(() => null);
     if (!still()) return;
     if (kept === null) {
       setState({ kind: "out", why: "fresh" });
       return;
     }
-    await settleFirst(() => settleSetAside(kept.id)).catch(() => undefined);
+    await settleFirst(() => goOnAs(kept, still)).catch(() => undefined);
     if (!still()) return;
     void askToKeep().then(setKeeping, () => undefined);
     setState({ kind: "in", me: kept, offline: true });

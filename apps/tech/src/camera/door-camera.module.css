@@ -84,6 +84,14 @@
   border-radius: var(--ui-radius-box);
 }
 
+/* Too short a view for the prompt to clear it: the frame takes the middle of the room above. */
+@container (height < 21rem) {
+  .guide {
+    width: min(60cqw, 42cqh, (100cqh - var(--sp-72)) * 2 / 3);
+    margin-bottom: var(--sp-64);
+  }
+}
+
 .prompt {
   position: absolute;
   right: 0;
