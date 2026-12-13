@@ -238,7 +238,7 @@ export interface Asking {
   readonly onAsk: () => void;
 }
 
-const FAILED = messageLook({ tone: "error", ground: "ink", className: styles.failed });
+const FAILED = messageLook({ tone: "error", ground: "ink", ofRow: true });
 
 function QuestionsLine({ answered, failed, onAsk }: Asking) {
   const words = referral.questions;
