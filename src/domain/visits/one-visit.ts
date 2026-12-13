@@ -46,6 +46,31 @@ interface ClosingJob {
   readonly said?: Decision | null;
 }
 
+/** What a decision makes of the visit: the hair patch's fit, or a consultation that fitted nothing. */
+const madeOf = (decision: Decision) =>
+  fitsToday(decision)
+    ? { oneVisit: "fitted", type: "first_fit", tier: decision.product }
+    : { oneVisit: "declined", type: "consultation", tier: STANDARD_TIER };
+
+/**
+ * The decision on the visit itself, written in the batch of a close by hand and only if that close is the one that
+ * stands: whatever fails after it, the visit is decided, and a payment not given back shows on the Tasks board.
+ */
+export function decidedIfClosed(
+  db: D1Database,
+  closed: { readonly appointmentId: string; readonly by: string; readonly at: string },
+  decision: Decision,
+): D1PreparedStatement {
+  const made = madeOf(decision);
+  return db
+    .prepare(
+      `UPDATE appointments SET one_visit = ?2, type = ?3, tier = ?4
+       WHERE id = ?1
+         AND EXISTS (SELECT 1 FROM visit_outcomes WHERE appointment_id = ?1 AND closed_by = ?5 AND updated_at = ?6)`,
+    )
+    .bind(closed.appointmentId, made.oneVisit, made.type, made.tier, closed.by, closed.at);
+}
+
 /**
  * Closes a one visit as done, by the client's decision at its latest piece step: the visit becomes a consultation,
  * declined or with the fit booked for later, or the product's, whose payment link is then asked for unless the client
@@ -59,7 +84,8 @@ export async function closeOneVisit(
   job: ClosingJob,
   now: Date,
 ): Promise<LinkSent | null> {
-  const decision = (await decisionAtVisit(db, job.id)) ?? job.said ?? null;
+  const atVisit = await decisionAtVisit(db, job.id);
+  const decision = atVisit ?? job.said ?? null;
   if (decision === null) return null;
 
   if (!fitsToday(decision)) {
@@ -78,7 +104,9 @@ export async function closeOneVisit(
     onPackageBooked(db, { personId: job.personId, type: "first_fit", tier: decision.product }),
     boardMoved(db),
   ]);
-  if ((await fitApprovalOf(db, job.id))?.state === "paid") return null;
+  const approval = await fitApprovalOf(db, job.id);
+  // A payment given back leaves the fit to pay where only ops say it was done: no phone starts a fit on one.
+  if (approval?.state === "paid" && (atVisit !== null || !approval.refunded)) return null;
   const visit = {
     appointmentId: job.id,
     personId: job.personId,

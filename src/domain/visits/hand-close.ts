@@ -13,12 +13,12 @@ import { fitsToday, type Decision } from "../../policy/one-visit.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import type { Waits } from "../../policy/no-show.ts";
-import { offeredProducts } from "../booking/services.ts";
+import { offeredProducts, serviceOf } from "../booking/services.ts";
 import { fitApprovalOf } from "../money/fit-approvals.ts";
 import { noShowReadiness, openNoShowCase } from "../no-shows/no-shows.ts";
 import { latestArrival } from "./check-ins.ts";
 import { auditStatementIfClosed, type AuditEntry } from "../platform/audit.ts";
-import { closeOneVisit, decisionAtVisit } from "./one-visit.ts";
+import { closeOneVisit, decidedIfClosed, decisionAtVisit } from "./one-visit.ts";
 import type { LinkDeps } from "../money/payment-links.ts";
 import { landedOutcome } from "./visit-begun.ts";
 import { closeVisit, durationOf, moveVisit, STEPS, type AppointmentStatus, type ClosedByHand } from "./visit-status.ts";
@@ -98,8 +98,11 @@ export async function fitAskedOf(db: D1Database, appointmentId: string): Promise
     fitApprovalOf(db, appointmentId),
   ]);
   const paid = approval !== null && !approval.refunded && ["paid", "free"].includes(approval.state);
-  const named = offered.map(({ tier, name }) => ({ tier, name }));
-  return { hair_patches: paid ? named.filter((each) => each.tier === approval.product) : named, paid };
+  if (!paid) return { hair_patches: offered.map(({ tier, name }) => ({ tier, name })), paid };
+  // The one they paid for, offered still or not.
+  const product = approval.product;
+  const service = await serviceOf(db, "first_fit", product);
+  return { hair_patches: [{ tier: product, name: service?.name ?? product }], paid };
 }
 
 /** A one visit's decision: its piece step's, else the one ops give; "bad_choice" where it needs one and has none. */
@@ -121,6 +124,13 @@ const needsSignOffByHand = (visit: ClosingVisit, decision: Decision | null): boo
 
 /** The hair patch whose first fit is to be booked, by its tier. */
 const pickOf = (decision: Decision): string | null => ("fit_later" in decision ? decision.product : null);
+
+/** The decision a close went by, as its audit entry says it: the money that follows goes by it too. */
+function decisionAudited(decision: Decision | null): NonNullable<AuditEntry["detail"]> {
+  if (decision === null) return {};
+  if ("declined" in decision) return { decision: "declined" };
+  return { decision: fitsToday(decision) ? "fitted" : "fit_later", product: decision.product };
+}
 
 /** What a one visit that fitted nothing leaves on its record, as a consultation's close: going ahead, with their pick. */
 function aheadOf(decision: Decision | null): {
@@ -180,7 +190,15 @@ export async function closeByHand(db: D1Database, deps: LinkDeps, close: HandClo
       at,
       byHand: close.byHand,
     }),
-    auditStatementIfClosed(db, close.audit, now, close.appointmentId),
+    auditStatementIfClosed(
+      db,
+      { ...close.audit, detail: { ...close.audit.detail, ...decisionAudited(decision) } },
+      now,
+      close.appointmentId,
+    ),
+    ...(decision === null
+      ? []
+      : [decidedIfClosed(db, { appointmentId: close.appointmentId, by: close.byHand.by, at }, decision)]),
     ...unsigned,
     ...visitUpkeep(db, { visits: [close.appointmentId] }, at),
   ]);
