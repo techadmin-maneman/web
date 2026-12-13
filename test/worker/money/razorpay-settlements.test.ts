@@ -167,6 +167,31 @@ describe("the hourly catch-up", () => {
     expect(await fees()).toEqual([{ id: "setl_D1", fees: 634, tax: 96, read: 1 }]);
   });
 
+  it("keeps a payout that bore no fee as read, and asks for it no more", async () => {
+    payments.settled.push(settlement("setl_F1", 2));
+    payments.settledOn.set("2026-09-19", [line("setl_F1", 1_900_000, 0, 0)]);
+    await runAt(33);
+    expect(await fees()).toEqual([{ id: "setl_F1", fees: 0, tax: 0, read: 1 }]);
+
+    payments.settledOn.set("2026-09-19", [line("setl_F1", 1_900_000, 24_000, 3_660)]);
+    await runAt(93);
+    expect(await fees()).toEqual([{ id: "setl_F1", fees: 0, tax: 0, read: 1 }]);
+  });
+
+  it("reads five payouts' fees a run, the newest first, and the rest the next hour", async () => {
+    const ids = [1, 2, 3, 4, 5, 6].map((daysAgo) => `setl_G${String(daysAgo)}`);
+    ids.forEach((id, index) => {
+      const daysAgo = index + 1;
+      payments.settled.push(settlement(id, daysAgo));
+      payments.settledOn.set(`2026-09-${String(21 - daysAgo)}`, [line(id, 1_900_000, 24_000, 3_660)]);
+    });
+    const read = async () => (await fees()).filter((each) => each.read === 1).map((each) => each.id);
+    await runAt(33);
+    expect(await read()).toEqual(ids.slice(0, 5));
+    await runAt(93);
+    expect(await read()).toEqual(ids);
+  });
+
   it("keeps no fee while the report does not add up, tells ops after three hours, and closes it once it does", async () => {
     payments.settled.push(settlement("setl_E1", 2));
     payments.settledOn.set("2026-09-19", [line("setl_E1", 1_000_000, 24_000, 3_660)]);

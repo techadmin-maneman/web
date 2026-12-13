@@ -58,6 +58,9 @@ beforeEach(async () => {
 });
 
 /** A visit with Imran: its own ID in fsm_id. */
+/** A piece step as the technician's phone sends it, less what the client chose. */
+const PIECE = { piece_code: "MM-NAT-4417-A", base: "Lace", supplier_lot: "L-22" };
+
 async function visit(type: string, start: string, status = "scheduled") {
   const minutes = type === "first_fit" ? 180 : 90;
   const end = new Date(new Date(start).getTime() + minutes * 60_000).toISOString();
@@ -397,7 +400,7 @@ describe("POST /api/visits/:id/close", () => {
 
   it("closes a one visit as done on the product chosen at its piece step, and sends its payment link", async () => {
     await visit("first_fit", THIS_MORNING, "in_progress");
-    const piece = { piece_code: "MM-NAT-4417-A", base: "Lace", supplier_lot: "L-22", product: "natural" };
+    const piece = { ...PIECE, product: "natural" };
     await env.DB.batch([
       env.DB.prepare("UPDATE appointments SET one_visit = 'booked' WHERE id = ?1").bind(VISIT),
       env.DB.prepare(
@@ -499,6 +502,28 @@ describe("POST /api/visits/:id/close", () => {
       expect((await close({}, { ...TIMES, choice: { product: "natural" } })).status).toBe(200);
       expect(await stands()).toMatchObject({ tier: "natural", one_visit: "fitted" });
       expect(payments.made.links).toEqual([]);
+    });
+
+    it("gives back what the client paid in the app where they decided against it at the visit", async () => {
+      await paid(4_500_000);
+      await asked("paid", "natural");
+      expect((await close({}, { ...TIMES, choice: { declined: true } })).status).toBe(200);
+      expect(await stands()).toMatchObject({ type: "consultation", one_visit: "declined" });
+      expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 4_500_000 }]);
+    });
+
+    it("closes on what the technician's phone says, where that came before ops' close did", async () => {
+      expect(await asks()).not.toBeNull();
+      await env.DB.prepare(
+        `INSERT INTO job_events (id, appointment_id, event_id, technician_id, kind, body, occurred_at, received_at,
+           updated_at)
+         VALUES ('event-1', ?1, 'event-piece-01', 't1', 'piece', ?2, ?3, ?3, ?3)`,
+      )
+        .bind(VISIT, JSON.stringify({ ...PIECE, product: "natural" }), THIS_MORNING)
+        .run();
+      expect((await close({}, { ...TIMES, choice: { product: "classic" } })).status).toBe(200);
+      expect(await stands()).toMatchObject({ tier: "natural", one_visit: "fitted" });
+      expect(payments.made.links).toMatchObject([{ amount: 4_500_000 }]);
     });
 
     it("is asked of no other visit, nor of one closed as partly done", async () => {
