@@ -378,18 +378,7 @@ jobs:
       # names too, which a container's resolver does not give.
       - name: The local hosts' names
         run: echo "127.0.0.1 app.localhost ops.localhost tech.localhost" >> /etc/hosts
-      # The migrated local D1 is the same for every job until a migration (or what marks the database) changes, so it is
-      # kept in the cache under their hash: each job restores it in seconds instead of applying every migration again.
-      - name: The migrated local D1, from the cache
-        id: local-d1
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .wrangler/state/v3/d1
-          key: local-d1-${{ hashFiles('migrations/**', 'scripts/release/mark-database.ts', 'wrangler.jsonc', 'package-lock.json') }}
-      - name: Local secrets, and every migration applied to an empty D1 when the cache had none
-        run: |
-          node scripts/dev/ensure-dev-vars.ts
-          if [ "${{ steps.local-d1.outputs.cache-hit }}" != "true" ]; then npm run db:local; fi
+      - uses: ./.github/actions/local-d1
       - name: Build the site and the Phase 2 apps (local)
         run: |
           npm run build:site -- --env local
@@ -434,18 +423,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
 
-      # The migrated local D1 is the same for every job until a migration (or what marks the database) changes, so it is
-      # kept in the cache under their hash: each job restores it in seconds instead of applying every migration again.
-      - name: The migrated local D1, from the cache
-        id: local-d1
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .wrangler/state/v3/d1
-          key: local-d1-${{ hashFiles('migrations/**', 'scripts/release/mark-database.ts', 'wrangler.jsonc', 'package-lock.json') }}
-      - name: Local secrets, and every migration applied to an empty D1 when the cache had none
-        run: |
-          node scripts/dev/ensure-dev-vars.ts
-          if [ "${{ steps.local-d1.outputs.cache-hit }}" != "true" ]; then npm run db:local; fi
+      - uses: ./.github/actions/local-d1
       - name: Nothing is left unapplied
         run: |
           node node_modules/wrangler/bin/wrangler.js d1 migrations list DB --local --env="" | tee migrations.txt

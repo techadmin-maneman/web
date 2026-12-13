@@ -1,0 +1,28 @@
+name: The local D1
+description: The local secrets, and the local D1 with every migration applied and marked as local's.
+runs:
+  using: composite
+  steps:
+    - name: Local secrets
+      shell: bash
+      run: node scripts/dev/ensure-dev-vars.ts
+    # The migrated database is the same for every job until a migration, what marks it, wrangler or the command itself
+    # (package.json) changes, so it is kept under their hash. A pull request's run reads its own branch's cache and
+    # main's, which nightly-browser.yml fills.
+    - name: The migrated database, from the cache
+      id: d1
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .wrangler/state/v3/d1
+        key: local-d1-${{ hashFiles('migrations/**', 'scripts/release/mark-database.ts', 'src/config/environments.ts', 'wrangler.jsonc', 'package.json', 'package-lock.json') }}
+    - name: Every migration applied to an empty D1, where the cache had none
+      if: steps.d1.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm run db:local
+    # Saved here, not at the job's end, when the job's tests have written to it.
+    - name: The migrated database, into the cache
+      if: steps.d1.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .wrangler/state/v3/d1
+        key: ${{ steps.d1.outputs.cache-primary-key }}
