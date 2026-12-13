@@ -50,20 +50,30 @@ export const empty =
     return route.fulfill({ status });
   };
 
-/** A read and the write that changes it, as the API keeps them: read again after the write, the page has `after`. */
-export function changedBy(
-  before: unknown,
-  after: unknown,
-  reply: Answer = json(after),
-): Record<"read" | "write", Answer> {
-  let now = before;
+interface Kept {
+  readonly read: Answer;
+  /** A write that leaves `after` to be read. */
+  readonly to: (after: unknown, reply?: Answer) => Answer;
+}
+
+/** What a page reads, as the API keeps it: read again after a write, it is as that write left it. */
+export function keeping(first: unknown): Kept {
+  let now = first;
   return {
     read: (route) => json(now)(route),
-    write: (route) => {
-      now = after;
-      return reply(route);
-    },
+    to:
+      (after, reply = json(after)) =>
+      (route) => {
+        now = after;
+        return reply(route);
+      },
   };
+}
+
+/** A read and the one write that changes it: read again after the write, the page has `after`. */
+export function changedBy(before: unknown, after: unknown, reply?: Answer): Record<"read" | "write", Answer> {
+  const kept = keeping(before);
+  return { read: kept.read, write: kept.to(after, reply) };
 }
 
 export const jpeg =

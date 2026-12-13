@@ -4,7 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { gate } from "./book-visit-fixtures.ts";
 import { CLOSE, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { counts as copy } from "../../apps/ops/src/content/counts.ts";
@@ -280,7 +280,11 @@ test("starts a count of one item at one place, and opens it", async ({ page }) =
 // Each item's class read beside the counts, and changed in a drawer (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md).
 test("reads each item's count class beside the counts, and changes one in its drawer", async ({ page }) => {
   const changed = { ...BOOK, classes: [{ ...BOOK.classes[0], count_class: "weekly" as const, set: true }] };
-  await open(page, { "POST /api/consumables/{code}/count-class": json(changed) });
+  const changing = changedBy(BOOK, changed);
+  await open(page, {
+    "GET /api/count-tasks": changing.read,
+    "POST /api/consumables/{code}/count-class": changing.write,
+  });
   const classes = page.getByRole("region", { name: copy.classesTitle });
   await expect(classes.getByRole("term")).toHaveText(["Solvent"]);
   await expect(classes.getByRole("definition")).toHaveText([copy.classes.quarterly]);

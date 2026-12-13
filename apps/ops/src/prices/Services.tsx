@@ -11,7 +11,6 @@ import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { useLoad } from "@maneman/ui/useLoad";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useState } from "react";
 import type { OpsService, ServiceCatalogue } from "../api.ts";
 import { PriceRow } from "./PriceRow.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -129,16 +128,14 @@ function Consultation(props: {
 }
 
 export function Services() {
-  const [loaded, retry] = useLoad(pricesApi.services);
-  /** The services after a change, so the page follows without reading it again. */
-  const [shown, setShown] = useState<ServiceCatalogue | null>(null);
+  const [loaded, retry, setShown] = useLoad(pricesApi.services);
   const access = useAccess();
   const mayPrice = access.mayCall("POST /api/prices");
   const mayOpenRules = access.mayCall("GET /api/settings");
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const current = shown ?? loaded.value;
+  const current = loaded.value;
   const refresh = async () => {
     const answer = await pricesApi.services();
     if (answer.ok) setShown(answer.body);

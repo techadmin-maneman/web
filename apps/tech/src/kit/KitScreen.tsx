@@ -201,8 +201,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
 export function KitScreen() {
   const { offline } = useSession();
   const heading = useScreen(copy.title);
-  const [loaded, retry] = useLoad(api.kit);
-  const [after, setAfter] = useState<Kit | null>(null);
+  const [loaded, retry, setAfter] = useLoad(api.kit);
   // What became of what left the list of what is on its way, or of the request: said where they were, each time anew.
   const [said, setSaid] = useState<{ readonly words: string; readonly times: number } | null>(null);
   // A kit write that went through: the kit as it now stands.
@@ -210,7 +209,7 @@ export function KitScreen() {
     setAfter(fresh);
     setSaid((was) => (words === null ? null : { words, times: (was?.times ?? 0) + 1 }));
   };
-  const kit = after ?? (loaded.state === "loaded" ? loaded.value : null);
+  const kit = loaded.state === "loaded" ? loaded.value : null;
   // Ops are the way on only where the kit shows nothing: empty, with nothing coming or to hand back, or not read.
   const askOps =
     kit === null

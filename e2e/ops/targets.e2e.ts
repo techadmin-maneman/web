@@ -4,7 +4,7 @@
 
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { answer, json, type OpsReply } from "./answer.ts";
+import { answer, changedBy, json, type OpsReply } from "./answer.ts";
 import { targets as copy } from "../../apps/ops/src/content/targets.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 
@@ -53,7 +53,8 @@ test("sets a month’s target for a city, by measure", async ({ page }) => {
 });
 
 test("takes a target off once its figure is emptied", async ({ page }) => {
-  await open(page, { "POST /api/targets/remove": json({ ...SEPTEMBER, targets: [] }) });
+  const removing = changedBy(SEPTEMBER, { ...SEPTEMBER, targets: [] });
+  await open(page, { "GET /api/targets": removing.read, "POST /api/targets/remove": removing.write });
   const change = page.getByRole("button", { name: `${EDITING.change} ${copy.measures.new_clients}` });
   await expect(change.locator("..")).toContainText("40");
   await change.click();

@@ -191,15 +191,13 @@ function PartnerTable({ list, onOpen }: { list: PartnerList; onOpen: (id: string
 }
 
 export function Partners() {
-  const [loaded, retry] = useLoad(referralsApi.partners);
-  /** The list as the last change left it, so the panel follows a change without reading it again. */
-  const [changed, setChanged] = useState<PartnerList | null>(null);
+  const [loaded, retry, setChanged] = useLoad(referralsApi.partners);
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/referral-channels");
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const list = changed ?? loaded.value;
+  const list = loaded.value;
   const opened = list.channels.find((each) => each.id === open);
   return (
     <>

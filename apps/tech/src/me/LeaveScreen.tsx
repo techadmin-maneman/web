@@ -182,10 +182,9 @@ const TONES: Readonly<Record<LeaveRequests["requests"][number]["state"], string 
 
 export function LeaveScreen() {
   const { offline } = useSession();
-  const [loaded, retry] = useLoad(api.leave);
-  const [after, setAfter] = useState<LeaveRequests | null>(null);
+  const [loaded, retry, setAfter] = useLoad(api.leave);
   const [retried, setRetried] = useState(false);
-  const asks = after ?? (loaded.state === "loaded" ? loaded.value : null);
+  const asks = loaded.state === "loaded" ? loaded.value : null;
   // The form waits for the list, which brings the days left of each kind, and is drawn once: nothing under a thumb
   // moves, and no kind is sent before it is shown. A list that fails still leaves the form to ask with, and a retry
   // of it keeps the form, and what was typed, where it is.

@@ -8,7 +8,17 @@ import type { Page } from "@playwright/test";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { CLIENT, fails, HAIR_PROFILE, json, NEW_RECORD, RECORD, type Call, type OpsReply } from "./fixtures.ts";
+import {
+  changedBy,
+  CLIENT,
+  fails,
+  HAIR_PROFILE,
+  json,
+  NEW_RECORD,
+  RECORD,
+  type Call,
+  type OpsReply,
+} from "./fixtures.ts";
 import {
   NO_CUSTOM_ORDERS,
   NO_STOCK_MATCH,
@@ -492,8 +502,10 @@ test.describe("the client’s custom orders", () => {
         },
       ],
     } satisfies OpsReply<"/api/clients/{id}/custom-orders">;
+    const raising = changedBy(NO_CUSTOM_ORDERS, raised);
     await openClient(page, `/clients/${CLIENT.id}/pieces`, {
-      [`POST ${RECORD_PATH}/custom-orders`]: json(raised),
+      [`GET ${RECORD_PATH}/custom-orders`]: raising.read,
+      [`POST ${RECORD_PATH}/custom-orders`]: raising.write,
     });
     const section = page.getByRole("region", { name: customCopy.title });
     await section.getByRole("button", { name: customCopy.raise.open }).click();

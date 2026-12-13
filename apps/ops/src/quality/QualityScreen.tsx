@@ -126,14 +126,13 @@ function Recalls({ quality, opener, onOpen }: { quality: Quality; opener: RowOpe
 }
 
 export function QualityScreen() {
-  const [loaded, retry] = useLoad(loadRecalls);
-  const [quality, setQuality] = useState<Quality | null>(null);
+  const [loaded, retry, setQuality] = useLoad(loadRecalls);
   const [opened, setOpened] = useState<Detail | null>(null);
   const { open: openId, setOpen, panelId, opener } = useRowPanel();
   const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const access = useAccess();
-  const current = quality ?? (loaded.state === "loaded" ? loaded.value : null);
+  const current = loaded.state === "loaded" ? loaded.value : null;
   const reload = () => {
     void loadRecalls().then((answer) => {
       if (answer.ok) setQuality(answer.body);

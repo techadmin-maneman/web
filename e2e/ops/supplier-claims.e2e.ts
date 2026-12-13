@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test, TINY_JPEG } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, jpeg, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, fails, jpeg, json, keeping, type Answers, type OpsReply } from "./fixtures.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectTableFits } from "./table-fits.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
@@ -96,7 +96,8 @@ const posted = (page: Page, path: string) =>
 
 test("lists each claim with its reason and value, and marks a drafted one sent", async ({ page }) => {
   const sent = { ...CLAIMS, claims: [{ ...CLAIM, state: "sent" as const, note: "Photos emailed." }] };
-  await open(page, { "POST /api/supplier-claims/{id}/send": json(sent) });
+  const sending = changedBy(CLAIMS, sent);
+  await open(page, { "GET /api/supplier-claims": sending.read, "POST /api/supplier-claims/{id}/send": sending.write });
   const claims = page.getByRole("region", { name: copy.claims.title });
   const row = claims.getByRole("row").filter({ hasText: "CL-0001" });
   await expect(row).toContainText("Lumina Hair Co");
@@ -193,9 +194,10 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
     ...CLAIMS,
     claims: [{ ...sentClaim, state: "accepted" as const, outcome: "credit" as const, credit_amount: 400 }],
   };
+  const settling = changedBy({ ...CLAIMS, claims: [sentClaim] }, credited);
   await open(page, {
-    "GET /api/supplier-claims": json({ ...CLAIMS, claims: [sentClaim] }),
-    "POST /api/supplier-claims/{id}/decide": json(credited),
+    "GET /api/supplier-claims": settling.read,
+    "POST /api/supplier-claims/{id}/decide": settling.write,
   });
   const claims = page.getByRole("region", { name: copy.claims.title });
   await claims.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
@@ -215,10 +217,11 @@ test("claims a returned piece inside its warranty, and writes off another with w
     more: false,
     returns: [late],
   };
+  const kept = keeping({ ...CLAIMS, returns: [PIECE, late] });
   await open(page, {
-    "GET /api/supplier-claims": json({ ...CLAIMS, returns: [PIECE, late] }),
-    "POST /api/returned-pieces/{id}/claim": json(claimed),
-    "POST /api/returned-pieces/{id}/write-off": json({ ...claimed, returns: [] }),
+    "GET /api/supplier-claims": kept.read,
+    "POST /api/returned-pieces/{id}/claim": kept.to(claimed),
+    "POST /api/returned-pieces/{id}/write-off": kept.to({ ...claimed, returns: [] }),
     "POST /api/stock-photos": json({ photo_id: PHOTO_ID }, 201),
     "GET /api/stock-photos/{id}": jpeg(TINY_JPEG.buffer),
   });

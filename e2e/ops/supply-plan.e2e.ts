@@ -6,7 +6,7 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { supplyPlan as copy } from "../../apps/ops/src/content/supply-plan.ts";
 import { review } from "../../apps/ops/src/content/common.ts";
 
@@ -116,7 +116,11 @@ test("says beside its title how many lines await approval, one approved not amon
 
 test("lists each transfer and order with why, and approves one at a changed quantity", async ({ page }) => {
   const approved = { ...PLAN, lines: [{ ...LOAN, state: "approved" as const, quantity: 4 }, ORDER] };
-  await open(page, { "POST /api/supply-plan/lines/{id}/approve": json(approved) });
+  const approving = changedBy(PLAN, approved);
+  await open(page, {
+    "GET /api/supply-plan": approving.read,
+    "POST /api/supply-plan/lines/{id}/approve": approving.write,
+  });
   const transfers = page.getByRole("region", { name: copy.transfers });
   const row = transfers.getByRole("row").filter({ hasText: "Solvent" });
   await expect(row).toContainText("Delhi stockroom");
@@ -142,13 +146,16 @@ test("puts the lines for one place together, and approves them all at the quanti
 }) => {
   const TAPE = { ...LOAN, id: "pl-3", consumable_code: "tape_strips", name: "Tape strips", proposed: 12 };
   const approving: string[] = [];
+  const lines = [LOAN, TAPE, ORDER];
+  const plan = changedBy(
+    { ...PLAN, lines },
+    { ...PLAN, lines: lines.map((line) => ({ ...line, state: "approved" as const })) },
+  );
   await open(page, {
-    "GET /api/supply-plan": json({ ...PLAN, lines: [LOAN, TAPE, ORDER] }),
+    "GET /api/supply-plan": plan.read,
     "POST /api/supply-plan/lines/{id}/approve": (route: Route) => {
       approving.push(new URL(route.request().url()).pathname);
-      return json({ ...PLAN, lines: [LOAN, TAPE, ORDER].map((line) => ({ ...line, state: "approved" as const })) })(
-        route,
-      );
+      return plan.write(route);
     },
   });
   const transfers = page.getByRole("region", { name: copy.transfers });

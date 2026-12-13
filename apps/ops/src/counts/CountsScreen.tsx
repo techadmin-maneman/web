@@ -105,11 +105,10 @@ const STATE_TONES: Readonly<Record<CountTasks["tasks"][number]["state"], BadgeTo
 };
 
 export function CountsScreen() {
-  const [loaded, retry] = useLoad(loadTasks);
-  const [countTasks, setCountTasks] = useState<CountTasks | null>(null);
+  const [loaded, retry, setCountTasks] = useLoad(loadTasks);
   const { open, setOpen, panelId, opener } = useRowPanel();
   const access = useAccess();
-  const current = countTasks ?? (loaded.state === "loaded" ? loaded.value : null);
+  const current = loaded.state === "loaded" ? loaded.value : null;
   const due = current?.tasks.filter((task) => task.state !== "done").length ?? 0;
   useHeaderSub(due === 0 ? undefined : copy.due(due));
   // The list read again after a count changed: a failed read says so, with the way to read it again.

@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { answer, json, type OpsReply } from "./answer.ts";
+import { answer, changedBy, json, type OpsReply } from "./answer.ts";
 import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { deleting } from "../../apps/ops/src/content/common.ts";
 import { partnerCommission as copy } from "../../apps/ops/src/content/partner-commission.ts";
@@ -85,10 +85,12 @@ test("shows last month’s fits, what refunds took back, what is due and what is
 
 test("records the month’s payment, saying beneath the boxes when it falls short", async ({ page }) => {
   let sent: unknown = null;
+  const paying = changedBy(AUGUST, PAID);
   await open(page, {
+    "GET /api/partner-statements": paying.read,
     "POST /api/partner-statements/{id}/payouts": (route: Route) => {
       sent = route.request().postDataJSON();
-      return json(PAID)(route);
+      return paying.write(route);
     },
   });
   await row(page)

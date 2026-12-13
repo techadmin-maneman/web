@@ -280,13 +280,12 @@ function OrdersTable({
 
 export function CustomOrders({ clientId }: { clientId: string }) {
   const load = useCallback(() => clientsApi.customOrders(clientId), [clientId]);
-  const [loaded, retry] = useLoad(load);
-  const [customOrders, setCustomOrders] = useState<CustomOrders | null>(null);
+  const [loaded, retry, setCustomOrders] = useLoad(load);
   const [raising, setRaising] = useState(false);
   const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const access = useAccess();
-  const current = customOrders ?? (loaded.state === "loaded" ? loaded.value : null);
+  const current = loaded.state === "loaded" ? loaded.value : null;
   // A change takes the button that made it with it, as Cancel the order or Send the link: the focus lands on the
   // panel's heading rather than on nothing.
   useEffect(() => {

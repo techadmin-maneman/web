@@ -16,7 +16,7 @@ import { useAccess } from "../lib/access.ts";
 import { notWhole } from "../lib/whole.ts";
 import { FormActions } from "@maneman/ui/FormActions";
 
-export type Plan = Success<paths["/api/supply-plan"]["get"]>;
+type Plan = Success<paths["/api/supply-plan"]["get"]>;
 export type Line = Plan["lines"][number];
 
 /** What a decision answered: the whole plan, or the refusal. */

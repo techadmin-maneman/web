@@ -289,11 +289,10 @@ export function CountTaskPanel({
   onClose: () => void;
 }) {
   const load = useCallback(() => countsApi.countTask(id), [id]);
-  const [loaded, retry] = useLoad(load);
-  const [task, setTask] = useState<Task | null>(null);
+  const [loaded, retry, setTask] = useLoad(load);
   const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
-  const current = task ?? (loaded.state === "loaded" ? loaded.value : null);
+  const current = loaded.state === "loaded" ? loaded.value : null;
   const answered = (answer: Answer, words: (waiting: number) => string) => {
     if (!answer.ok) {
       setFailure({ code: answer.code, fields: answer.fields });

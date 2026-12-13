@@ -321,8 +321,7 @@ function LeaveForm({
 /** Read when the tab opens and again after every change, since the dispatch board reads the same rows. */
 export function Leave({ technician }: { technician: TechnicianSummary }) {
   const load = useCallback(() => techniciansApi.standingLeave(technician.id), [technician.id]);
-  const [loaded, retry] = useLoad(load);
-  const [fresh, setFresh] = useState<readonly StandingLeave[] | null>(null);
+  const [loaded, retry, answered] = useLoad(load);
   const [recording, setRecording] = useState(false);
   const [recorded, setRecorded] = useState(false);
   const mayRecord = useAccess().mayCall("POST /api/technicians/{id}/leave");
@@ -330,10 +329,10 @@ export function Leave({ technician }: { technician: TechnicianSummary }) {
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />;
 
-  const leave = fresh ?? loaded.value.leave;
+  const { leave } = loaded.value;
   const readAgain = async () => {
     const answer = await techniciansApi.standingLeave(technician.id);
-    if (answer.ok) setFresh(answer.body.leave);
+    if (answer.ok) answered(answer.body);
   };
 
   const add =
