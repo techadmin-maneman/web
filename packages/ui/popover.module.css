@@ -116,6 +116,7 @@
     border-radius: var(--ui-radius-box);
     background: var(--ui-raised);
     color: var(--ui-text);
+    translate: var(--panel-x, 0) 0;
   }
 
   .above {

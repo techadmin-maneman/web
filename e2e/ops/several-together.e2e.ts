@@ -259,9 +259,8 @@ test("offers no box to an arrival check a claim names, and deletes the others to
   expect(sent).toEqual(["DELETE /api/qc-points/q-knots", "DELETE /api/qc-points/q-smell"]);
 });
 
-test("deletes the pincodes chosen that we do not go to and nothing names, and keeps the rest chosen", async ({
-  page,
-}) => {
+/** Gurgaon's pincodes, the three ticked: one served, and two that may be deleted. */
+async function threePincodes(page: Page): Promise<void> {
   const [saket, lajpat, sector] = SERVICE_AREA.pincodes;
   if (saket === undefined || lajpat === undefined || sector === undefined) throw new Error("the fixture has three");
   const nearby = { ...sector, pincode: "122019", area: "Sec66" };
@@ -274,6 +273,31 @@ test("deletes the pincodes chosen that we do not go to and nothing names, and ke
   for (const pincode of ["122001", "122018", "122019"]) {
     await page.getByRole("checkbox", { name: areas.served.chosen.one(pincode), exact: true }).check();
   }
+}
+
+// On a phone the button stands at the page's edge, and its question once ran off it.
+test("asks within the page whatever its width, and as the window changes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await threePincodes(page);
+  await page.getByRole("button", { name: tables.onChosen(deleting.open, 2) }).click();
+  const question = page.getByText(deleting.several(["122018", "122019"]), { exact: true });
+  for (const width of [390, 360, 320, 601, 700, 768, 844, 1024, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(
+      async () => {
+        const box = await question.boundingBox();
+        expect(box?.x).toBeGreaterThanOrEqual(0);
+        expect((box?.x ?? 0) + (box?.width ?? width)).toBeLessThanOrEqual(width);
+      },
+      `at ${String(width)} px`,
+    ).toPass({ timeout: 2000 });
+  }
+});
+
+test("deletes the pincodes chosen that we do not go to and nothing names, and keeps the rest chosen", async ({
+  page,
+}) => {
+  await threePincodes(page);
   const sent = changes(page);
   await page.getByRole("button", { name: tables.onChosen(deleting.open, 2) }).click();
   await expect(page.getByText(deleting.several(["122018", "122019"]), { exact: true })).toBeVisible();
