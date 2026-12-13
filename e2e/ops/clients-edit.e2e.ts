@@ -478,6 +478,28 @@ test.describe("a client's second number", () => {
     await expect(page.getByText(opsCopy.clients.head.second(phoneWords(SECOND)))).toHaveCount(0);
   });
 
+  test("stays off where two are taken off at once and the first is answered last", async ({ page }) => {
+    const { promise: answered, resolve: answer } = Promise.withResolvers<true>();
+    await withTwo(page, {
+      [REMOVE]: async (route: Route) => {
+        const { mobile } = route.request().postDataJSON() as { mobile: string };
+        if (mobile === THIRD) return json({ second_numbers: [] })(route);
+        await answered;
+        return json({ second_numbers: [THIRD] })(route);
+      },
+    });
+    await remove(page, SECOND).click();
+    await confirm(page).click();
+    await remove(page, THIRD).click();
+    await confirm(page).last().click();
+    await expect(drawer(page).getByText(second.label, { exact: true })).toHaveCount(0);
+    const last = page.waitForResponse((response) => response.url().endsWith("/second-number/remove"));
+    answer(true);
+    await (await last).finished();
+    await expect(drawer(page).getByText(second.removed)).toBeVisible();
+    await expect(drawer(page).getByText(second.label, { exact: true })).toHaveCount(0);
+  });
+
   test("stays theirs where ops think again, and where the API fails, which says why", async ({ page }) => {
     await withTwo(page, { [REMOVE]: fails(503, "unavailable") });
     await remove(page, SECOND).click();

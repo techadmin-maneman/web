@@ -267,7 +267,12 @@ function useEdited(clientId: string, read: ClientRecord) {
     rememberClient({ id: clientId, name: record.name, stage: record.stage, notAClient: record.not_a_client });
   }, [clientId, record.name, record.stage, record.not_a_client]);
   const onEdited = (change: Omit<Edited, "over">) => {
-    setEdited({ ...edits, ...change, over: read });
+    setEdited((was) => {
+      const { second_numbers: before = read.second_numbers, ...rest } = was.over === read ? was : {};
+      const left = change.second_numbers ?? before;
+      // Two numbers taken off at once may be answered in either order: an answer only takes more away.
+      return { ...rest, ...change, second_numbers: before.filter((each) => left.includes(each)), over: read };
+    });
   };
   return { name, record, onEdited };
 }
