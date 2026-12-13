@@ -94,16 +94,16 @@ async function checksOf(repository: string, runs: readonly unknown[], get: GitHu
       from: text(job, "started_at"),
       to: text(job, "completed_at"),
     }));
-    // GitHub calls a job that ran out of time cancelled. The last job still runs after it, and is cancelled with the rest
-    // where the whole run was.
-    const wentOn = new Set(
+    // GitHub calls a job that ran out of time cancelled. The last job still starts after it, and is cancelled with the
+    // rest where the whole run was. A deploy cancelled after it may have been stopped by hand, and is left out.
+    const lastStarted = new Map(
       jobs
         .filter(({ name, conclusion }) => name === LAST_JOB && !["cancelled", "skipped"].includes(conclusion))
-        .map(({ attempt }) => attempt),
+        .map(({ attempt, from }) => [attempt, from]),
     );
     for (const { name, conclusion, attempt, from, to } of jobs) {
       const passed = conclusion === "success";
-      const failed = RED.includes(conclusion) || (conclusion === "cancelled" && wentOn.has(attempt));
+      const failed = RED.includes(conclusion) || (conclusion === "cancelled" && to <= (lastStarted.get(attempt) ?? ""));
       if (WAITING_JOBS.includes(name) || (!passed && !failed)) continue;
       // A later try lists the jobs it kept from the one before as they were.
       const once = `${text(run, "id")} ${name} ${from}`;

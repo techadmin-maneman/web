@@ -173,6 +173,17 @@ describe("the report on CI's health", () => {
     expect(row("build")).toEqual(["1", "1", "0", "2.0", "2.0"]);
   });
 
+  it("counts a staging deploy stopped by hand, after ci passed, as no failure", async () => {
+    const { row } = await reportOn([aRun(1, { path: ".github/workflows/deploy-staging.yml", run_attempt: 2 })], {
+      1: [
+        aJob("checks / checks", "success", 9, 10),
+        aJob("deploy staging", "cancelled", 10, 11),
+        aJob("deploy staging", "success", 20, 23, 2),
+      ],
+    });
+    expect(row("deploy staging")).toEqual(["1", "0", "0", "3.0", "3.0"]);
+  });
+
   it("reads the staging deploy's jobs too, ci's under the names ci gives them, and no other workflow's", async () => {
     const { asked, row } = await reportOn(
       [
