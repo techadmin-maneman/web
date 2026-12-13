@@ -31,6 +31,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { countsApi } from "./counts-api.ts";
 import styles from "./counts.module.css";
 import { WholeWords } from "@maneman/ui/WholeWords";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 
 type Task = Success<paths["/api/count-tasks/{id}"]["get"]>;
 
@@ -142,6 +143,7 @@ function Counting({
   const [found, setFound] = useState<Readonly<Record<string, Found>>>({});
   const foundOf = (item: Item) => found[item.consumable_code] ?? NOT_FOUND;
   const ready = items.every((item) => counted(item, foundOf(item)));
+  const [busy, once] = useOneAtATime();
   const save = async () => {
     const body = { lines: items.map((item) => lineOf(item, foundOf(item))) };
     const answer = recount
@@ -164,7 +166,14 @@ function Counting({
         />
       ))}
       <FormActions>
-        <Button icon={ACTION_ICONS.check} variant="primary" size="small" disabled={!ready} onClick={() => void save()}>
+        <Button
+          icon={ACTION_ICONS.check}
+          variant="primary"
+          size="small"
+          busy={busy}
+          disabled={!ready}
+          onClick={() => void once(save)}
+        >
           {words.save}
         </Button>
       </FormActions>
@@ -177,6 +186,11 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
   const load = useCallback(() => countsApi.differences(task.task.id), [task.task.id]);
   const [loaded, retry] = useLoad(load);
   const [note, setNote] = useState("");
+  const [busy, once] = useOneAtATime();
+  const signOff = async () => {
+    const answer = await countsApi.signOff(task.task.id, note.trim());
+    onAnswer(answer, () => copy.signedSaid);
+  };
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   return (
@@ -231,12 +245,9 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
           icon={ACTION_ICONS.circleCheck}
           variant="primary"
           size="small"
+          busy={busy}
           disabled={note.trim() === ""}
-          onClick={() =>
-            void countsApi.signOff(task.task.id, note.trim()).then((answer) => {
-              onAnswer(answer, () => copy.signedSaid);
-            })
-          }
+          onClick={() => void once(signOff)}
         >
           {copy.signOff}
         </Button>

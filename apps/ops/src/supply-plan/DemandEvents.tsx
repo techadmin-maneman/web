@@ -22,6 +22,7 @@ import { useSaid } from "../lib/said.ts";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { supplyPlanApi } from "./supply-plan-api.ts";
 
 export type Calendar = Success<paths["/api/demand-events"]["get"]>;
@@ -113,6 +114,7 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
     draft.endsOn !== "" &&
     draft.percent.trim() !== "" &&
     Number.isInteger(percent);
+  const [busy, once] = useOneAtATime();
   const add = async () => {
     const answer = await supplyPlanApi.addDemandEvent({
       name: draft.name.trim(),
@@ -155,7 +157,14 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
         />
       </div>
       <FormActions>
-        <Button icon={ACTION_ICONS.check} variant="primary" size="small" disabled={!ready} onClick={() => void add()}>
+        <Button
+          icon={ACTION_ICONS.check}
+          variant="primary"
+          size="small"
+          busy={busy}
+          disabled={!ready}
+          onClick={() => void once(add)}
+        >
           {copy.save}
         </Button>
       </FormActions>

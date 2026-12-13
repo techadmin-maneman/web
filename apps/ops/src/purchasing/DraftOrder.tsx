@@ -20,6 +20,7 @@ import type { Orders } from "./types.ts";
 import styles from "./purchasing.module.css";
 import { FormRefusal, Refusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { purchasingApi } from "./purchasing-api.ts";
 import { totalWords } from "./order-words.ts";
 
@@ -29,6 +30,15 @@ interface Line {
 }
 
 const WHOLE = /^\d{1,7}$/;
+
+/** An order's lines as it starts: the supplier's first item, at its minimum. */
+const firstLine = (supplier: Supplier | undefined): readonly Line[] =>
+  (supplier?.items ?? [])
+    .slice(0, 1)
+    .map((item) => ({ code: item.consumable_code, quantity: String(item.minimum_order) }));
+
+/** Whether a line asks for some, in whole SKUs. */
+const isWhole = (line: Line) => WHOLE.test(line.quantity.trim()) && Number(line.quantity) > 0;
 
 /** How many times over Settings' cost a supplier's price must be to be questioned. */
 const FAR_ABOVE = 5;
@@ -235,23 +245,18 @@ export function DraftOrder({
   const stocked = orders.suppliers.filter((each) => each.items.length > 0);
   const [supplierId, setSupplierId] = useState(stocked[0]?.id ?? "");
   const supplier = stocked.find((each) => each.id === supplierId);
-  const firstItem = supplier?.items[0];
-  const [lines, setLines] = useState<readonly Line[]>(() =>
-    firstItem === undefined ? [] : [{ code: firstItem.consumable_code, quantity: String(firstItem.minimum_order) }],
-  );
+  const [lines, setLines] = useState(() => firstLine(supplier));
   const [expected, setExpected] = useState("");
   const [note, setNote] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
+  const [busy, once] = useOneAtATime();
   if (supplier === undefined) return <Note>{copy.draft.noItems}</Note>;
-  /** A supplier picked starts from its first item, at its minimum. */
   const pick = (id: string) => {
-    const item = stocked.find((each) => each.id === id)?.items[0];
     setSupplierId(id);
-    setLines(item === undefined ? [] : [{ code: item.consumable_code, quantity: String(item.minimum_order) }]);
+    setLines(firstLine(stocked.find((each) => each.id === id)));
   };
   const consumable = (code: string) => orders.consumables.find((each) => each.code === code);
-  const ready =
-    lines.length > 0 && lines.every((line) => WHOLE.test(line.quantity.trim()) && Number(line.quantity) > 0);
+  const ready = lines.length > 0 && lines.every(isWhole);
   const draft = async () => {
     const body = {
       supplier_id: supplier.id,
@@ -270,7 +275,6 @@ export function DraftOrder({
     setNote("");
     onDrafted(answer.body, copy.draft.drafted);
   };
-  const sendDraft = () => void draft();
   return (
     <div>
       <SupplierPick
@@ -289,7 +293,14 @@ export function DraftOrder({
       />
       <OrderTotal supplier={supplier} lines={lines} />
       <FormActions>
-        <Button icon={ACTION_ICONS.filePlus} variant="primary" size="small" disabled={!ready} onClick={sendDraft}>
+        <Button
+          icon={ACTION_ICONS.filePlus}
+          variant="primary"
+          size="small"
+          busy={busy}
+          disabled={!ready}
+          onClick={() => void once(draft)}
+        >
           {copy.draft.send}
         </Button>
       </FormActions>

@@ -11,12 +11,14 @@ import { counts as copy } from "../content/counts.ts";
 import type { CountTasks } from "./CountClasses.tsx";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { countsApi } from "./counts-api.ts";
 
 export function StartCount({ countTasks, onStarted }: { countTasks: CountTasks; onStarted: (id: string) => void }) {
   const [place, setPlace] = useState("");
   const [item, setItem] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
+  const [busy, once] = useOneAtATime();
   const start = async () => {
     const answer = await countsApi.startCount({ place_id: place, consumable_code: item });
     if (answer.ok) {
@@ -68,8 +70,9 @@ export function StartCount({ countTasks, onStarted }: { countTasks: CountTasks; 
             icon={ACTION_ICONS.clipboardCheck}
             variant="primary"
             size="small"
+            busy={busy}
             disabled={place === "" || item === ""}
-            onClick={() => void start()}
+            onClick={() => void once(start)}
           >
             {copy.start}
           </Button>

@@ -19,6 +19,7 @@ import type { paths } from "../api-schema.ts";
 import form from "@maneman/ui/forms.module.css";
 import { counts as copy } from "../content/counts.ts";
 import { Refusal } from "@maneman/ui/Refusal";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { countsApi } from "./counts-api.ts";
 
 export type CountTasks = Success<paths["/api/count-tasks"]["get"]>;
@@ -71,14 +72,18 @@ function ClassChoices({
 }) {
   const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
-  const change = async (code: string, chosen: string) => {
-    const answer = await countsApi.setCountClass(code, { count_class: chosen === OWN ? null : (chosen as CountClass) });
-    if (answer.ok) {
-      onChanged(answer.body);
-      say(copy.classSaid);
-      setFailure(null);
-    } else setFailure({ code: answer.code, fields: answer.fields });
-  };
+  const [busy, once] = useOneAtATime();
+  const change = (code: string, chosen: string) =>
+    once(async () => {
+      const answer = await countsApi.setCountClass(code, {
+        count_class: chosen === OWN ? null : (chosen as CountClass),
+      });
+      if (answer.ok) {
+        onChanged(answer.body);
+        say(copy.classSaid);
+        setFailure(null);
+      } else setFailure({ code: answer.code, fields: answer.fields });
+    });
   return (
     <>
       {countTasks.classes.map((item) => {
@@ -90,6 +95,7 @@ function ClassChoices({
                 {...control}
                 width="choice"
                 value={item.set ? item.count_class : OWN}
+                disabled={busy}
                 onChange={(event) => void change(item.consumable_code, event.target.value)}
               >
                 <option value={OWN}>{copy.ownClass(copy.classes[own])}</option>
