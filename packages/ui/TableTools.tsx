@@ -12,7 +12,7 @@ import { Field, Select } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import { SearchInput } from "./SearchInput.tsx";
 import { Toolbar } from "./Toolbar.tsx";
-import { CellDetail, columnWidth, FIGURE, givesWay, SortButton, SUM, Table } from "./Table.tsx";
+import { CellDetail, columnWidth, FIGURE, givesWay, NO_SUM, SortButton, SUM, Table } from "./Table.tsx";
 import { classes } from "./classes.ts";
 import type { ReactNode } from "react";
 import { tables as copy } from "./words.ts";
@@ -294,7 +294,12 @@ export function TableTotal<Row>({
         {drawn.slice(span).map((column, nth) => (
           <td
             key={column.label}
-            className={classes(SUM, column.figure === true ? FIGURE : undefined, givesWay(column.givesWay))}
+            className={classes(
+              SUM,
+              column.total === undefined && NO_SUM,
+              column.figure === true && FIGURE,
+              givesWay(column.givesWay),
+            )}
           >
             {column.total !== undefined && keptWhole(column.total(view.matched))}
             <TotalsBeneath view={view} drawn={drawn} at={span + nth} />

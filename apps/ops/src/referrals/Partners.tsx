@@ -70,22 +70,22 @@ function PartnerRow({ partner, onOpen }: { partner: Partner; onOpen: () => void 
           </span>
         </TextLink>
         <CellDetail once={OPENS} name={heads.opens}>
-          {partner.opens}
+          {quantity(partner.opens)}
         </CellDetail>
       </td>
-      <td className={classes(styles.figure, givesWay(OPENS))}>{partner.opens}</td>
+      <td className={classes(styles.figure, givesWay(OPENS))}>{quantity(partner.opens)}</td>
       <td>
         {copy.friendGets(partner.friend_visits, partner.valid_days)}
         <CellDetail name={heads.discount}>{partner.discount_code ?? <NoValue />}</CellDetail>
       </td>
       <td className={classes(styles.figure, givesWay(COMMISSION))}>{rupees(partner.commission)}</td>
       <td className={styles.figure}>
-        {partner.referred}
+        {quantity(partner.referred)}
         <CellDetail once={FITTED} name={heads.fitted}>
-          {partner.fitted}
+          {quantity(partner.fitted)}
         </CellDetail>
       </td>
-      <td className={classes(styles.figure, givesWay(FITTED))}>{partner.fitted}</td>
+      <td className={classes(styles.figure, givesWay(FITTED))}>{quantity(partner.fitted)}</td>
       <td className={styles.figure}>{rupees(partner.earned)}</td>
       <td className={styles.figure}>{rupees(partner.owed)}</td>
     </tr>

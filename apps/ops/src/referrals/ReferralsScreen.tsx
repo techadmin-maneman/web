@@ -337,11 +337,11 @@ function ReferrersTable({ version }: { version: number }) {
                       {referrer.name}
                     </OpsLink>
                   </th>
-                  <td className={FIGURE}>{referrer.opens}</td>
-                  <td className={FIGURE}>{referrer.consultations}</td>
-                  <td className={FIGURE}>{referrer.fits}</td>
-                  <td className={FIGURE}>{referrer.granted}</td>
-                  <td className={FIGURE}>{referrer.redeemed}</td>
+                  <td className={FIGURE}>{quantity(referrer.opens)}</td>
+                  <td className={FIGURE}>{quantity(referrer.consultations)}</td>
+                  <td className={FIGURE}>{quantity(referrer.fits)}</td>
+                  <td className={FIGURE}>{quantity(referrer.granted)}</td>
+                  <td className={FIGURE}>{quantity(referrer.redeemed)}</td>
                 </tr>
               ))}
             </tbody>

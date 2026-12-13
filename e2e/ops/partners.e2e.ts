@@ -66,6 +66,7 @@ const SEVERAL = {
       code: "TGV4M8RD",
       paused_at: "2026-09-02T05:00:00.000Z",
       discount_code: "SAKET10",
+      opens: 1_284,
       earned: 11_500_000,
       owed: 2_300_000,
     },
@@ -89,10 +90,14 @@ test("keeps the partners to the page, every row as tall, and says which is pause
   const words = `${copy.columns.commission}: Rs. 1,500 · ${copy.paused}`;
   await expect(paused.getByText(words).filter({ visible: true })).toHaveCount(1);
   await expect(table.locator("tfoot")).toContainText("Rs. 24,500");
+  // Thousands are marked in a row as in the total.
+  await expect(paused.getByText("1,284").filter({ visible: true })).toHaveCount(1);
 
   // A phone's rows leave most of it out, so the total stands beneath them with each column's name.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator("tfoot")).toContainText("Rs. 24,500");
+  // Opens, booked, fitted, earned and owed: the link, which adds up to nothing, is not named.
+  await expect(page.locator("tfoot td").filter({ visible: true })).toHaveCount(5);
 });
 
 /** The terms as they stand, with the one changed. */

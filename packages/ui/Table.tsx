@@ -199,6 +199,9 @@ export const FIGURE = styles.figure;
 /** A total's cell (./TableTools.tsx's TableTotal), whose sums may stand one over the next. */
 export const SUM = styles.sum;
 
+/** The same where the column adds up to nothing itself, and only its neighbour's total comes beneath: none on a card. */
+export const NO_SUM = styles.noSum;
+
 /** The cell of a row's own buttons, as a payment's Refund: as wide as they are; on a phone's card at the edge, unnamed. */
 export const ACTIONS = styles.actions;
 

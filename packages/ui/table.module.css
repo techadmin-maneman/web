@@ -717,16 +717,20 @@
     white-space: normal;
   }
 
-  .table[data-cards] tfoot td:empty {
+  .table[data-cards] tfoot td:is(:empty, .noSum) {
     display: none;
   }
 
   /* More than one figure: each on a line of its own beside its column's name, as a card's values are. */
-  .table[data-cards] tfoot tr:has(td:not(:empty) ~ td:not(:empty)) {
+  .table[data-cards] tfoot tr:has(td:not(:empty, .noSum) ~ td:not(:empty, .noSum)) {
     display: block;
   }
 
-  .table[data-cards] tfoot tr:has(td:not(:empty) ~ td:not(:empty)) td:not(:empty) {
+  .table[data-cards] tfoot tr:has(td:not(:empty, .noSum) ~ td:not(:empty, .noSum)) th {
+    padding: var(--sp-4) 0;
+  }
+
+  .table[data-cards] tfoot tr:has(td:not(:empty, .noSum) ~ td:not(:empty, .noSum)) td:not(:empty, .noSum) {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -734,7 +738,7 @@
     padding: var(--sp-4) 0;
   }
 
-  .table[data-cards] tfoot tr:has(td:not(:empty) ~ td:not(:empty)) td:not(:empty)::before {
+  .table[data-cards] tfoot tr:has(td:not(:empty, .noSum) ~ td:not(:empty, .noSum)) td:not(:empty, .noSum)::before {
     content: attr(data-label);
     font-size: var(--fs-13);
     font-weight: var(--weight-regular);
