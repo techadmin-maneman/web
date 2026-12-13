@@ -3,7 +3,7 @@
 // here with the questions a booking has left to ask.
 
 import type { Page } from "@playwright/test";
-import { expect, expectNothingPersonalSent, recordedOnward, test } from "../support.ts";
+import { expect, expectNoPointerOn, expectNothingPersonalSent, recordedOnward, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { indiaDate } from "../../packages/web-kit/dates.ts";
 import { passedThrough } from "./booking-fixtures.ts";
@@ -69,6 +69,7 @@ test("Home asks, and the answers are sent once there is one to each", async ({ p
   // Nothing pressed or typed is in a recording: the page is one blank box there.
   await recordedOnward(page, usage);
   expectNothingPersonalSent(usage, ["latex", "pressed", /tagName\W+textarea/]);
+  await expectNoPointerOn(page, usage, remedy(page, copy.remedyNames.transplant));
 
   await send(page).click();
   await thanked(page);
@@ -144,6 +145,24 @@ test("only what we do not have is asked, and not being sure is an answer", async
   await send(page).click();
   await thanked(page);
   expect(sent).toEqual([{ norwood_stage: null, remedies: [], skin_and_allergies: null }]);
+});
+
+test("the reminder in the inbox asks them, and opens them", async ({ page }) => {
+  await asking(page, { stage: true, remedies: true, skin: true });
+  const alert = { id: "a1", kind: "hair_questions", visit_id: "v1", update: null, at: new Date().toISOString() };
+  await page.route("**/api/me/alerts", (route) =>
+    route.fulfill({ json: { alerts: [{ ...alert, read: false }], push_key: null } }),
+  );
+  await page.route("**/api/me/alerts/read", (route) => route.fulfill({ status: 204 }));
+  await signIn(page);
+  await page.goto("/alerts");
+  const words = appCopy.ALERTS.hair_questions;
+  const reminder = page.getByRole("link", { name: words?.title });
+  await expect(reminder).toContainText(words?.line ?? "no words");
+  for (const size of SIZES) await holds(page, size, "the inbox, its reminder asking");
+  expect(await axeViolations(page)).toEqual([]);
+  await reminder.click();
+  await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.questions })).toBeVisible();
 });
 
 test("answers that did not send are kept, to send again", async ({ page }) => {

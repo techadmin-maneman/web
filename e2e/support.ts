@@ -2,7 +2,7 @@
 // any test in which the page broke the site's content security policy, and
 // gives every client app test the stand-in Turnstile its first screen needs.
 
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import { LOCAL_LOGIN_CODE } from "../scripts/lib/local-stack.ts";
 import sharp from "sharp";
 import { gunzipSync } from "node:zlib";
@@ -431,6 +431,34 @@ export async function recordedOnward(page: Page, traffic: readonly UsageCall[]):
     return batches();
   };
   await expect.poll(moved, { timeout: wait }).toBeGreaterThan(before);
+}
+
+/**
+ * Fails if a recording says the pointer was on `choice`, which it leaves out: the place alone would say what was
+ * chosen. The pointer goes to it and to the page's top bar in turn, since the recorder notes one place in 50 ms, until
+ * the bar's has been sent, so all before it has too. The running test is given that long more.
+ */
+export async function expectNoPointerOn(page: Page, traffic: readonly UsageCall[], choice: Locator): Promise<void> {
+  const wait = USAGE_SETTLE_MS + 20_000;
+  test.setTimeout(test.info().timeout + wait);
+  const box = await choice.boundingBox();
+  if (box === null) throw new Error("the choice is not drawn");
+  const places = () =>
+    traffic
+      .filter(({ path }) => path === "/s/")
+      .flatMap(({ body }) => [...body.matchAll(/"positions":(\[[^\]]*\])/g)])
+      .flatMap(([, found]) => JSON.parse(found ?? "[]") as { x: number; y: number }[]);
+  const bar = { x: 200, y: 30 };
+  let onBar = false;
+  const moved = async () => {
+    if (onBar) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    else await page.mouse.move(bar.x, bar.y);
+    onBar = !onBar;
+    return places().filter(({ x, y }) => x === bar.x && y === bar.y).length;
+  };
+  await expect.poll(moved, { timeout: wait }).toBeGreaterThan(2);
+  const on = places().filter(({ x, y }) => x > box.x && x < box.x + box.width && y > box.y && y < box.y + box.height);
+  expect(on, "places on the choice").toEqual([]);
 }
 
 /**

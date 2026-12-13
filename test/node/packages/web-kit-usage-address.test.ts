@@ -67,6 +67,20 @@ describe("cleanUsageEvent", () => {
     expect(cleanUsageEvent(book, SITE).properties.title).toBe("Book a free consultation — Mane Man");
   });
 
+  it("leaves out each place the pointer was over what is not recorded, and an entry of those alone", () => {
+    const moved = (...positions: object[]) => ({ type: 3, data: { source: 1, positions } });
+    const [hidden, drawn] = [
+      { x: 180, y: 420, id: -1, timeOffset: 0 },
+      { x: 20, y: 160, id: 41, timeOffset: 50 },
+    ];
+    const scrolled = { type: 3, data: { source: 3, id: 1, x: 0, y: 300 } };
+    const event = {
+      event: "$snapshot",
+      properties: { $snapshot_data: [moved(hidden, drawn), moved(hidden), scrolled, moved(drawn)] },
+    };
+    expect(cleanUsageEvent(event, SITE).properties.$snapshot_data).toEqual([moved(drawn), scrolled, moved(drawn)]);
+  });
+
   it("leaves what is not an address as it was", () => {
     const event = { event: "booking_step", properties: { step: "form", served: true, page: "book", count: 2 } };
     expect(cleanUsageEvent(event, SITE)).toEqual(event);
