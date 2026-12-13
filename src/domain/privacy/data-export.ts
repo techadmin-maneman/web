@@ -67,8 +67,10 @@ export const EXPORT_QUERIES = {
   chats: `SELECT c.created_at AS thread, c.last_message_at, c.closed_at, c.close_reason, m.direction, m.text, m.sent_at,
       m.delivered_at, m.read_at
     FROM conversations c LEFT JOIN chat_messages m ON m.conversation_id = c.id AND m.direction <> 'note'
-    WHERE c.person_id = ?1
-      OR (c.person_id IS NULL AND c.mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?1))
+    WHERE (c.person_id = ?1
+      OR (c.person_id IS NULL AND c.mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?1)))
+      -- One kept for our automatic messages alone, which are under messages, has nothing of its own.
+      AND (m.id IS NOT NULL OR c.last_inbound_at IS NOT NULL OR c.archive_key IS NOT NULL)
     ORDER BY m.sent_at`,
   // By the first name clients know them by, as the app says it; the team where they have none yet.
   care_person: `SELECT COALESCE(n.name, 'care_team') AS care_person, o.since FROM care_owners o
@@ -145,8 +147,8 @@ export const EXPORT_QUERIES = {
   try_ons: `SELECT stage, preset, hair_color, state, photo_consent_version, photo_consent_at, kept_at, upload_deleted_at,
       look_shown_at, ga_client_id, ga_session_id, gate_notice, ad_consent, created_at
     FROM tryon_jobs WHERE person_id = ?1 ORDER BY created_at`,
-  // What was sent and when, never its words.
-  messages: `SELECT kind, state, created_at, sent_at, delivered_at, read_at FROM outbound_messages WHERE person_id = ?1
+  // What was sent and when, in the words it went in since they are kept.
+  messages: `SELECT kind, text, state, created_at, sent_at, delivered_at, read_at FROM outbound_messages WHERE person_id = ?1
     ORDER BY created_at`,
   grievances:
     "SELECT text, state, response, resolved_at, created_at FROM grievances WHERE person_id = ?1 ORDER BY created_at",

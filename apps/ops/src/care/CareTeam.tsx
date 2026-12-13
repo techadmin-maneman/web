@@ -31,7 +31,7 @@ import form from "@maneman/ui/forms.module.css";
 import styles from "./care.module.css";
 import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { PhoneAlerts } from "./PhoneAlerts.tsx";
+import { AlertsOf, PhoneAlerts } from "./PhoneAlerts.tsx";
 import { periodOf, TeamTable, todayOf } from "./TeamTable.tsx";
 
 const copy = care.team;
@@ -280,6 +280,7 @@ function MemberRecord(props: {
           value={<LeaveList leave={member.leave} mayManage={mayManage} onChanged={() => void reread()} />}
         />
         <ReadRow label={copy.columns.today} value={todayOf(member)} />
+        <ReadRow label={copy.columns.alerts} value={<AlertsOf member={member} />} />
       </div>
       {mayChange && adding && (
         <AddLeave

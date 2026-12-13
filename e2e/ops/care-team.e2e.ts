@@ -18,14 +18,26 @@ const member = {
   on_shift_since: "2026-09-21T03:30:00.000Z",
   day_off: false,
   open_chats: 12,
+  alert_devices: 2,
 };
 
 const TEAM = {
-  team: [member, { ...member, email: "dev@maneman.test", name: null, clients: 0, open_chats: 0, on_shift_since: null }],
+  team: [
+    member,
+    {
+      ...member,
+      email: "dev@maneman.test",
+      name: null,
+      clients: 0,
+      open_chats: 0,
+      on_shift_since: null,
+      alert_devices: 0,
+    },
+  ],
   me: "ops@maneman.test",
 } satisfies OpsReply<"/api/care-team">;
 
-test("keeps the Care team to the page at every width, the name beneath the address where it has no column", async ({
+test("keeps the Care team to the page at every width, the name and the alerts beneath their neighbours where they have no column", async ({
   page,
 }) => {
   await answer(page, { "GET /api/care-team": json(TEAM) });
@@ -34,6 +46,7 @@ test("keeps the Care team to the page at every width, the name beneath the addre
   await expectTableFits(page, table);
   const asha = table.getByRole("row").filter({ hasText: member.email });
   await expect(asha.getByText(member.name).filter({ visible: true })).toHaveCount(1);
+  await expect(asha.getByText(care.team.alerts.devices(2)).filter({ visible: true })).toHaveCount(1);
 });
 
 test("gives the Care team's e-mail addresses no more than half the table at a desk", async ({ page }) => {

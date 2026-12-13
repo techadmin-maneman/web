@@ -173,8 +173,14 @@ describe("the building, asked for in the chat", () => {
 });
 
 describe("the ask, in the Care inbox", () => {
-  it("is named among our automatic messages, and is not the chat's last line", async () => {
+  it("is among our automatic messages, and their own words stay the chat's last line", async () => {
     await wrote();
+    await env.DB.prepare(
+      `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at)
+       VALUES ('in-1', ?1, 'in', 'client', 'Do you come to Sector 65?', ?2, ?2)`,
+    )
+      .bind(CHAT, NOW.toISOString())
+      .run();
     await book();
     await confirm();
     const ops = appFor("local", fakeDependencies({ now: () => NOW }), {}, "ops");
@@ -185,7 +191,7 @@ describe("the ask, in the Care inbox", () => {
     const { conversations } = await (
       await request(ops, "/api/conversations?view=all")
     ).json<{ conversations: { last_line: string | null }[] }>();
-    expect(conversations).toMatchObject([{ last_line: null }]);
+    expect(conversations).toMatchObject([{ last_line: "Do you come to Sector 65?" }]);
   });
 
   it("is no answer to what they write that night, which still gets one", async () => {

@@ -32,7 +32,7 @@ export interface SpaBuild {
   readonly landing?: string;
   /**
    * Whether its service worker keeps the build; the console's only shows a push
-   * (docs/decisions/0323-the-unanswered-lead-alert.md), so it has no precache to hold to a budget.
+   * (docs/decisions/0388-every-message-in-the-chat.md), so it has no precache to hold to a budget.
    */
   readonly precache?: false;
 }

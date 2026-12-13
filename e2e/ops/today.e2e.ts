@@ -25,26 +25,40 @@ const CARE = {
   by_person: [],
 } satisfies OpsReply<"/api/care-numbers">;
 
+const KUNAL = {
+  id: "7c000000-0000-4000-8000-000000000001",
+  person: { id: "22000000-0000-4000-8000-000000000002", name: "Kunal Mehta" },
+  mobile: "+919812345678",
+  state: "open",
+  care_person: null,
+  care_name: null,
+  technician: null,
+  covered_by: null,
+  last_message_at: "2025-09-19T05:30:00.000Z",
+  priority: null,
+  never_wrote: false,
+  last_line: "The front is lifting",
+  last_message: null,
+  waiting_since: "2025-09-19T05:30:00.000Z",
+  reply_by: "2025-09-19T06:00:00.000Z",
+} satisfies OpsReply<"/api/conversations">["conversations"][number];
+
+/** A client's chat, and one from a number we don't know. */
 const WAITING = {
   conversations: [
+    KUNAL,
     {
-      id: "7c000000-0000-4000-8000-000000000001",
-      person: { id: "22000000-0000-4000-8000-000000000002", name: "Kunal Mehta" },
-      mobile: "+919812345678",
-      state: "open",
-      care_person: null,
-      care_name: null,
-      technician: null,
-      covered_by: null,
-      last_message_at: "2025-09-19T05:30:00.000Z",
-      asked_for_person: false,
-      last_line: "The front is lifting",
-      waiting_since: "2025-09-19T05:30:00.000Z",
-      reply_by: "2025-09-19T06:00:00.000Z",
+      ...KUNAL,
+      id: "7c000000-0000-4000-8000-000000000003",
+      person: null,
+      mobile: "+919811122333",
+      last_line: "Do you come to Noida?",
+      waiting_since: "2025-09-19T06:20:00.000Z",
+      reply_by: "2025-09-19T07:20:00.000Z",
     },
   ],
   next_cursor: null,
-  counts: { open: 1, mine: 0, waiting: 0 },
+  counts: { open: 2, mine: 0, waiting: 0 },
 } satisfies OpsReply<"/api/conversations">;
 
 /** Who is signed in, with one grant across the country, or in one city. */
@@ -253,8 +267,9 @@ test("opens Customer Care on Care's home: their board under Needs you, and the c
     copy.notes.oldest(60),
   );
   const chats = page.getByRole("region", { name: care.views.open });
-  await expect(chats.getByRole("listitem")).toHaveCount(1);
+  await expect(chats.getByRole("listitem")).toHaveCount(2);
   await expect(chats).toContainText(care.overdue("11:30 am"));
+  await expect(chats).toContainText("+91 98111 22333");
   // A remedy past the limit is decided on its task, so its tile opens Tasks, not Messages.
   await expect(
     page.getByRole("main").getByRole("link", { name: new RegExp(`^${tasks.groups.remedy_approval}`) }),

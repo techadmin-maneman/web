@@ -161,7 +161,7 @@ describe("the Care inbox", () => {
 
 describe("the Care inbox's list, a page at a time", () => {
   interface Page {
-    conversations: { mobile: string; person: { name: string } | null }[];
+    conversations: { mobile: string; person: { name: string } | null; priority: string | null }[];
     next_cursor: string | null;
     counts: { open: number; mine: number; waiting: number };
   }
@@ -196,6 +196,34 @@ describe("the Care inbox's list, a page at a time", () => {
     const all = [...first.conversations, ...rest.conversations].map((each) => each.mobile);
     expect(new Set(all).size).toBe(60);
     expect(all.at(-1)).toBe("+919811000000");
+  });
+
+  it("puts every chat waiting on us first, priority ones at the top, longest waiting first, and on no later page", async () => {
+    await sixtyThreads();
+    const waiting = (mobile: string, at: string, asked = false) =>
+      env.DB.prepare(
+        "UPDATE conversations SET last_inbound_at = ?2, asked_for_person_at = ?3 WHERE mobile_e164 = ?1",
+      ).bind(mobile, at, asked ? at : null);
+    // One of them moved last of all, and the others long before the latest fifty.
+    await env.DB.batch([
+      waiting("+919811000002", "2026-09-21T05:00:00.000Z"),
+      waiting("+919811000001", "2026-09-21T06:00:00.000Z", true),
+      waiting("+919810000001", "2026-09-21T04:00:00.000Z"),
+      waiting("+919811000000", "2026-09-21T05:30:00.000Z", true),
+    ]);
+    const first = await page("");
+    expect(first.conversations.slice(0, 5).map(({ mobile, priority }) => [mobile, priority])).toEqual([
+      ["+919811000000", "asked_for_person"],
+      ["+919811000001", "asked_for_person"],
+      ["+919810000001", null],
+      ["+919811000002", null],
+      ["+919811000058", null],
+    ]);
+    expect(first.conversations).toHaveLength(54);
+    const rest = await page(`cursor=${first.next_cursor ?? ""}`);
+    const all = [...first.conversations, ...rest.conversations].map((each) => each.mobile);
+    expect(all).toHaveLength(60);
+    expect(new Set(all).size).toBe(60);
   });
 
   // The chips count every thread, not only the page listed (docs/decisions/0332-the-rest-as-drawn.md).

@@ -2,7 +2,7 @@
 
 - Status: accepted, on the owner's yes of 13 December 2026
 - Date: 2026-12-13
-- Topic: Money
+- Topic: Money and Books
 - Amends [0288](0288-attribution-and-conversions.md): the funnel gives every payment's revenue beside the first fits'
 - Amends [0338](0338-every-use.md): a code's revenue is before GST
 

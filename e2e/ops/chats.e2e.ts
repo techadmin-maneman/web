@@ -1,0 +1,152 @@
+// Messages as a screen (docs/decisions/0388-every-message-in-the-chat.md): the priority chats first, a chat in the
+// list's place on a phone, its newest message and its reply box in view whatever stands over the page, and a client who
+// never wrote. Every name and number is made up.
+
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
+import { answer, json, type OpsReply } from "./answer.ts";
+import { ARJUN, automatic, chats, threadOf, wrote, type Conversation } from "./fixtures/chats.ts";
+import { signedInLocally } from "./fixtures/whoami.ts";
+import { care as copy } from "../../apps/ops/src/content/care.ts";
+import { clients } from "../../apps/ops/src/content/clients.ts";
+import { shell } from "../../apps/ops/src/content/shell.ts";
+import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
+import { indiaClock } from "../../packages/web-kit/dates.ts";
+
+const NOW = new Date("2026-09-21T05:40:00.000Z");
+const DESK = { width: 1440, height: 900 };
+/** Short of a laptop's width: the chats, then the chat, one beneath another. */
+const TABLET = { width: 768, height: 1024 };
+const PHONE = { width: 390, height: 844 };
+
+const chatWith = (n: number, name: string, over: Partial<Conversation> = {}): Conversation => ({
+  ...ARJUN,
+  id: `c0000000-0000-4000-8000-0000000000${String(n)}`,
+  person: { id: `d0000000-0000-4000-8000-0000000000${String(n)}`, name },
+  mobile: `+9198100000${String(n)}`,
+  ...over,
+});
+
+const URGENT = chatWith(10, "Nikhil Rao", {
+  priority: "visit_tomorrow",
+  last_line: "The edge has lifted. ".repeat(30),
+});
+const LONG_NAME = chatWith(11, "Venkataraghavan Subramaniam-Krishnamurthy", { priority: "asked_for_person" });
+const OTHERS = Array.from({ length: 14 }, (_, at) => chatWith(20 + at, `Client ${String(at + 1)}`));
+const LAST = chatWith(40, "Vivek Nair");
+const LIST = [URGENT, LONG_NAME, ...OTHERS, LAST];
+
+/** Enough said that the chat runs past its own room, the newest last. */
+const NEWEST = "Can you come at four instead?";
+const SAID = [
+  ...Array.from({ length: 12 }, (_, at) =>
+    automatic(`2026-09-${String(at + 2).padStart(2, "0")}T04:00:00.000Z`, "visit_reminder", "Hi, see you tomorrow."),
+  ),
+  wrote("2026-09-21T05:12:00.000Z", NEWEST),
+];
+
+const ALERTS = {
+  rings: true,
+  priority: [
+    {
+      conversation_id: URGENT.id,
+      name: "Nikhil Rao",
+      mobile: URGENT.mobile,
+      reason: "visit_tomorrow",
+      since: "2026-09-21T05:12:00.000Z",
+    },
+  ],
+  waiting: LIST.length,
+  urgent: true,
+  push_key: null,
+} satisfies OpsReply<"/api/message-alerts">;
+
+async function openMessages(page: Page, size: { width: number; height: number }, list: readonly Conversation[] = LIST) {
+  await page.clock.install({ time: NOW });
+  await page.setViewportSize(size);
+  await answer(page, {
+    "GET /api/whoami": signedInLocally(["Gurgaon"]),
+    "GET /api/message-alerts": json(ALERTS),
+    "GET /api/conversations": json(chats(list, { open: list.length, mine: 0, waiting: 0 })),
+    "GET /api/conversations/{id}": (route) => {
+      const id = new URL(route.request().url()).pathname.split("/").at(-1);
+      const chat = list.find((each) => each.id === id) ?? ARJUN;
+      return json(threadOf(chat, SAID))(route);
+    },
+    "GET /api/care-team": json({ team: [], me: "asha@maneman.test" }),
+    "GET /api/quick-replies": json({ replies: [] }),
+  });
+  await page.goto("/messages");
+}
+
+const row = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}`) });
+const replyBox = (page: Page) => page.getByRole("textbox", { name: copy.compose.label });
+
+/** Drawn whole inside the window, above the tab bar on a phone. */
+async function inView(page: Page, what: Locator) {
+  await expect(what).toBeVisible();
+  const foot = await page.locator("#content").evaluate((main) => main.getBoundingClientRect().bottom);
+  const box = await what.boundingBox();
+  expect(box?.y).toBeGreaterThanOrEqual(0);
+  expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual(foot);
+}
+
+for (const size of [DESK, TABLET, PHONE])
+  test(`puts the priority chats first, and opens at the newest message, at ${String(size.width)}`, async ({ page }) => {
+    await openMessages(page, size);
+    await expect(
+      page.getByText(shell.messages.title(1, indiaClock("2026-09-21T05:12:00.000Z").replace(" ", "\u00a0"))),
+    ).toBeVisible();
+    await expect(page.getByRole("list", { name: copy.parts.priority }).getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByText(copy.part(copy.parts.others, OTHERS.length + 1))).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+    await row(page, "Nikhil Rao").click();
+    await inView(page, page.getByRole("region", { name: copy.thread.title("Nikhil Rao") }).getByText(NEWEST));
+    await inView(page, replyBox(page));
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+test("draws a chat in the list's place on a phone, and Back returns to the list where it was left", async ({
+  page,
+}) => {
+  await openMessages(page, PHONE);
+  await row(page, "Vivek Nair").scrollIntoViewIfNeeded();
+  const left = await page.locator("#content").evaluate((main) => main.scrollTop);
+  expect(left).toBeGreaterThan(0);
+  await row(page, "Vivek Nair").click();
+  await expect(row(page, "Client 1 ")).toBeHidden();
+  await inView(page, replyBox(page));
+  await page.getByRole("button", { name: copy.chats, exact: true }).click();
+  await expect(row(page, "Vivek Nair")).toBeFocused();
+  expect(await page.locator("#content").evaluate((main) => main.scrollTop)).toBe(left);
+});
+
+test("cuts what was last said to two lines on a phone, and a long name with an ellipsis at a desk", async ({
+  page,
+}) => {
+  await openMessages(page, PHONE);
+  const said = row(page, "Nikhil Rao").getByText("The edge has lifted.");
+  expect((await said.boundingBox())?.height).toBeLessThan(45);
+  await page.setViewportSize(DESK);
+  const name = row(page, "Venkataraghavan").getByText("Venkataraghavan Subramaniam-Krishnamurthy");
+  expect(await name.evaluate((words) => words.scrollWidth > words.clientWidth)).toBe(true);
+  await expect(name).toHaveCSS("text-overflow", "ellipsis");
+});
+
+test("offers a call to a client who has never written, in the reply box's place", async ({ page }) => {
+  const never = chatWith(50, "Vivek Nair", {
+    state: "closed",
+    never_wrote: true,
+    waiting_since: null,
+    reply_by: null,
+    last_line: "Hi Vivek, you’re booked.",
+  });
+  await openMessages(page, PHONE, [never]);
+  await row(page, "Vivek Nair").click();
+  await expect(page.getByText(copy.thread.notWritten)).toBeVisible();
+  await expect(replyBox(page)).toHaveCount(0);
+  const call = page.getByRole("link", { name: clients.callLabel("Vivek Nair", phoneWords(never.mobile)) });
+  await expect(call).toHaveAttribute("href", `tel:${never.mobile}`);
+  await inView(page, call);
+});

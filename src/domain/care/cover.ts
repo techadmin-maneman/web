@@ -35,37 +35,43 @@ export interface RotaMember {
   readonly day_off: boolean;
   /** Their clients' chats open now. */
   readonly open_chats: number;
+  /** How many of their devices ring for a message waiting on us. */
+  readonly alert_devices: number;
 }
+
+/** What is kept of the team, read at once, leave from an India date on. */
+const rotaRows = (db: D1Database, today: string) =>
+  readAll(db, {
+    weekly: read<{ email: string; weekday: number }>(
+      db.prepare("SELECT email, weekday FROM care_weekly_off ORDER BY weekday"),
+    ),
+    names: read<{ email: string; name: string }>(db.prepare("SELECT email, name FROM care_names")),
+    owners: read<{ email: string; clients: number }>(
+      db.prepare("SELECT email, COUNT(*) AS clients FROM care_owners GROUP BY email"),
+    ),
+    shifts: read<{ email: string; on_shift_since: string }>(
+      db.prepare("SELECT email, on_shift_since FROM staff WHERE on_shift_since IS NOT NULL"),
+    ),
+    open: read<{ email: string; n: number }>(
+      db.prepare(
+        `SELECT o.email, COUNT(*) AS n FROM conversations c JOIN care_owners o ON o.person_id = c.person_id
+           WHERE c.state = 'open' GROUP BY o.email`,
+      ),
+    ),
+    devices: read<{ email: string; n: number }>(
+      db.prepare("SELECT email, COUNT(*) AS n FROM staff_push_subscriptions GROUP BY email"),
+    ),
+    leave: read<{ id: string; email: string; from_date: string; to_date: string }>(
+      db
+        .prepare("SELECT id, email, from_date, to_date FROM care_leave WHERE to_date >= ?1 ORDER BY from_date")
+        .bind(today),
+    ),
+  });
 
 /** The team as it stands on an India date: each member's days off, and who covers whom. */
 export async function careRota(db: D1Database, today: string): Promise<RotaMember[]> {
-  const [team, rows] = await Promise.all([
-    careTeam(db),
-    readAll(db, {
-      weekly: read<{ email: string; weekday: number }>(
-        db.prepare("SELECT email, weekday FROM care_weekly_off ORDER BY weekday"),
-      ),
-      names: read<{ email: string; name: string }>(db.prepare("SELECT email, name FROM care_names")),
-      owners: read<{ email: string; clients: number }>(
-        db.prepare("SELECT email, COUNT(*) AS clients FROM care_owners GROUP BY email"),
-      ),
-      shifts: read<{ email: string; on_shift_since: string }>(
-        db.prepare("SELECT email, on_shift_since FROM staff WHERE on_shift_since IS NOT NULL"),
-      ),
-      open: read<{ email: string; n: number }>(
-        db.prepare(
-          `SELECT o.email, COUNT(*) AS n FROM conversations c JOIN care_owners o ON o.person_id = c.person_id
-           WHERE c.state = 'open' GROUP BY o.email`,
-        ),
-      ),
-      leave: read<{ id: string; email: string; from_date: string; to_date: string }>(
-        db
-          .prepare("SELECT id, email, from_date, to_date FROM care_leave WHERE to_date >= ?1 ORDER BY from_date")
-          .bind(today),
-      ),
-    }),
-  ]);
-  const { weekly, names, owners, shifts, open, leave } = rows;
+  const [team, rows] = await Promise.all([careTeam(db), rotaRows(db, today)]);
+  const { weekly, names, owners, shifts, open, devices, leave } = rows;
   const onShiftSince = (email: string) => shifts.find((row) => row.email === email)?.on_shift_since ?? null;
   const openChats = (email: string) => open.find((row) => row.email === email)?.n ?? 0;
   const offOf = (email: string): OffDays => ({
@@ -97,6 +103,7 @@ export async function careRota(db: D1Database, today: string): Promise<RotaMembe
     on_shift_since: onShiftSince(member.email),
     day_off: dayOff.has(member.email),
     open_chats: openChats(member.email),
+    alert_devices: devices.find((row) => row.email === member.email)?.n ?? 0,
   }));
   return [
     ...members,
@@ -112,6 +119,7 @@ export async function careRota(db: D1Database, today: string): Promise<RotaMembe
       on_shift_since: null,
       day_off: false,
       open_chats: openChats(owner.email),
+      alert_devices: 0,
     })),
   ];
 }
@@ -220,15 +228,6 @@ export async function setOnShift(db: D1Database, email: string, on: boolean, now
     .prepare("UPDATE staff SET on_shift_since = ?2 WHERE email = ?1")
     .bind(email, on ? now.toISOString() : null)
     .run();
-}
-
-/** Whether the person is on Care shift now, as they marked it. */
-export async function isOnShift(db: D1Database, email: string): Promise<boolean> {
-  const since = await db
-    .prepare("SELECT on_shift_since FROM staff WHERE email = ?1")
-    .bind(email)
-    .first<string | null>("on_shift_since");
-  return since !== null;
 }
 
 /** Leave taken back; false for leave we do not have. */

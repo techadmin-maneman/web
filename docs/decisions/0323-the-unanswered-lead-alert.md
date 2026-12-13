@@ -1,6 +1,6 @@
 # 0323. The unanswered-lead alert
 
-- Status: accepted
+- Status: superseded by [0388](0388-every-message-in-the-chat.md)
 - Date: 2026-11-25
 - Topic: Messages and the CRM
 

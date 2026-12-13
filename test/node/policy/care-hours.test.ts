@@ -11,7 +11,6 @@ import {
   careIsOn,
   careMinutesBetween,
   lastClosed,
-  leadAlertAt,
   replyBy,
 } from "../../../src/policy/care-hours.ts";
 import { indiaInstant } from "../../../src/lib/india-time.ts";
@@ -84,24 +83,5 @@ describe("Care's times for the client app", () => {
       first_reply: 60,
     });
     expect(clockOf(570)).toBe("09:30");
-  });
-});
-
-describe("a new lead's alert", () => {
-  it("comes once it has waited the alert minutes while Care are on", () => {
-    expect(leadAlertAt(india("2026-11-26", "11:00"))).toEqual(india("2026-11-26", "11:05"));
-    expect(leadAlertAt(india("2026-11-26", "18:55"))).toEqual(india("2026-11-26", "19:00"));
-  });
-
-  it("counts a wait over closing from the next opening", () => {
-    expect(leadAlertAt(india("2026-11-26", "18:58"))).toEqual(india("2026-11-27", "09:33"));
-    expect(leadAlertAt(india("2026-11-26", "23:10"))).toEqual(india("2026-11-27", "09:35"));
-    expect(leadAlertAt(india("2026-11-27", "07:00"))).toEqual(india("2026-11-27", "09:35"));
-  });
-
-  it("follows the minutes ops set", () => {
-    expect(leadAlertAt(india("2026-11-26", "11:00"), { ...CARE_HOURS, lead_alert: 15 })).toEqual(
-      india("2026-11-26", "11:15"),
-    );
   });
 });

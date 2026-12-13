@@ -30,7 +30,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | A client's rating of a visit | `visit_ratings` | A rating given since is lost: the visit asks for one again, and a low one since is gone from the Tasks board | Nothing to redo: a client who rated since may rate again; ask Care to call any client whose low rating they saw since `<T>` |
 | A technician's asks of ops: items, and a visit to move | `kit_requests`, `reschedule_requests` | An ask made since is lost, and one ops settled since is open again on the Tasks board | Closing again on the Tasks board what was settled since `<T>`; the technician asks again for anything lost |
 | Kit templates | `kit_templates`, `kit_template_lines` | A template added since is gone, and one changed or deleted since is as it was | Making the changes again on the console's Kit templates page |
-| A client's alerts in their app, Care's lead alerts, and the browsers that take their pushes | `client_app_alerts`, `client_push_subscriptions`, `staff_push_subscriptions`, `lead_alert_pushes` | An alert written since is gone from the inbox, and one read since is new again; a browser that allowed pushes since takes none | Nothing: the messages since stay in WhatsApp, and each app or console subscribes on opening |
+| A client's alerts in their app, and the browsers that take theirs and Care's | `client_app_alerts`, `client_push_subscriptions`, `staff_push_subscriptions`, `lead_alert_pushes` | An alert written since is gone from the inbox, and one read since is new again; a browser that allowed pushes since takes none | Nothing: the messages since stay in WhatsApp, and each app or console subscribes on opening |
 | A technician's alerts, the kinds they turned off, and the phones that take their pushes | `tech_alerts`, `tech_alert_kinds_off`, `push_subscriptions` | An alert written since is gone from the inbox, and one read since is new again; a kind turned off since is on, and a phone that allowed pushes since takes none | Nothing: the cron writes the day's alerts again as they fall due, a kind is turned off again in Alerts, and the phone subscribes again when the app next opens |
 | Number changes, deletion requests, grievances | `number_change_requests`, `people`, `deletion_requests`, `grievances` | A client's new number stops working; a request, or its answer, is lost | Deciding each again in the console |
 | Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `fit_approvals`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits | Adding the rows since `<T>`, checked against Razorpay's dashboard |
@@ -98,7 +98,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [consumable_usage](#consumable_usage): What each service, a kind of visit at a tier of the price book, is expected to use of each consumable: where the technician's steppers start (ADR 0087).
 - [consumables](#consumables): The consumables ops keep: name, unit, SKU, what one costs, the reorder levels, the day it is retired from, and FSM's part for it (ADR 0087).
 - [consumables_used](#consumables_used): The consumables a technician recorded at a job's third step, with what its service expected and what one cost that day (ADR 0038, ADR 0087).
-- [conversations](#conversations): The Care inbox: one thread for each number that writes to our WhatsApp number, matched to its client where we know the number (ADR 0129).
+- [conversations](#conversations): The Care inbox: one thread for each number that writes to our WhatsApp number, and for each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388).
 - [conversions](#conversions): Each lead, consultation booked and done, and payment, recorded once for Google and Meta, with the client's channels when it happened and each platform's send (ADR 0288).
 - [count_lines](#count_lines): Each item a count task counted: what the ledger held, which the counter never saw, the count, any recount, and whether the ledger took it (ADR 0185).
 - [count_tasks](#count_tasks): Each cycle count of one class of items at one place: raised once its period comes round, counted blind, counted again where it differs, signed off where that stands (ADR 0185).
@@ -144,7 +144,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [kit_template_lines](#kit_template_lines): Each tool and consumable a kit template holds, in SKUs (ADR 0378).
 - [kit_templates](#kit_templates): What fills a technician's kit in one go, by name, such as one for each clipper (ADR 0378).
 - [last_visits](#last_visits): Each client's last first fit, service or replacement done, and last consultation done, kept from the view `last_visits_now` by each write that changes their visits (src/domain/visits/visit-upkeep.ts); the Tasks board's At-risk client and First fit to book read it (ADR 0086), the second along `last_visits_unfitted`, the clients not fitted since their consultation.
-- [lead_alert_pushes](#lead_alert_pushes): Each lead's wait already pushed to Care on shift, kept a week, so a lead is pushed once (ADR 0323).
+- [lead_alert_pushes](#lead_alert_pushes): No longer written or read: each lead's wait once pushed to Care on shift, until a later release drops it (ADR 0388).
 - [leads](#leads): Each booking, waitlist sign-up and try-on claim as the CRM receives it, and whether it has reached the CRM and FSM (ADR 0011, ADR 0012).
 - [leave_requests](#leave_requests): A technician's ask for leave from their phone, which Operations approve or decline on Tasks; an approval records the leave and names it.
 - [lost_reasons](#lost_reasons): Why a client is not going ahead with a fit after their consultation, as ops set them, one they took off kept as retired; none means the committed list (ADR 0149).
@@ -160,7 +160,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [ops_settings](#ops_settings): The business inputs ops set in the console, a row each; a row that is not there means the committed default (ADR 0061).
 - [ops_settings_snapshot](#ops_settings_snapshot): One row holding every `ops_settings` value, kept by that table's triggers: the one row a request reads (ADR 0088).
 - [otp_challenges](#otp_challenges): Each one-time code sent, as a hash, with its sends and attempts (ADR 0030, ADR 0052).
-- [outbound_messages](#outbound_messages): Each WhatsApp message, from queued to sent, delivered and read (ADR 0041).
+- [outbound_messages](#outbound_messages): Each WhatsApp message, from queued to sent, delivered and read, with its words and buttons as it went (ADR 0041, ADR 0388).
 - [packages](#packages): Each package a client chooses and stays on: how often its service visit falls due and how many months its hair system is worn; its first fit, service visit and replacement are rows of `services` under its code, which its hair systems name as their product (ADR 0211).
 - [partial_reasons](#partial_reasons): The reasons a job may be left partly done, as ops set them, one they took off kept as retired; none means the committed list (ADR 0087).
 - [partner_payouts](#partner_payouts): Each month's payment to a partner, as Finance made it from the payout tool, with its reference (ADR 0124).
@@ -213,7 +213,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [staff](#staff): Each member of staff on the console's Staff list, by their Access e-mail, and whether they are let in (ADR 0109).
 - [staff_access_mode](#staff_access_mode): One row: whether the console enforces the Staff list yet, and who last set it (ADRs 0109, 0342).
 - [staff_notes](#staff_notes): Staff's short notes on a client, at the top of their page: a change writes a new note in the place of the one before, and one taken off is marked so, never deleted, until an erasure.
-- [staff_push_subscriptions](#staff_push_subscriptions): The phones that take a Care person's unanswered-lead pushes, one subscription a phone, by the push service's address (ADR 0323).
+- [staff_push_subscriptions](#staff_push_subscriptions): The phones that ring for the messages waiting on us, one subscription a phone, by the push service's address and the phone's own keys (ADR 0388).
 - [staff_roles](#staff_roles): The roles each member of staff holds, each at a place: national, a zone or a city (ADR 0335).
 - [staff_service_tokens](#staff_service_tokens): The Access service tokens let in as every caller was before the Staff list, such as CI's (ADR 0109).
 - [staff_tasks](#staff_tasks): A task ops wrote themselves on Tasks: what needs doing, the department it is for, the client it is about if any, its city, when it is due, who wrote it and who marked it done (ADR 0302).
@@ -591,7 +591,7 @@ Indexes:
 
 Every message in a Care inbox thread: what the client wrote, our replies, and notes only staff see (ADR 0129).
 
-Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0248_chat_receipts.sql`, `0264_whatsapp_menu.sql`.
+Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0248_chat_receipts.sql`, `0264_whatsapp_menu.sql`, `0271_every_message_in_the_chat.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -608,6 +608,7 @@ Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0248_chat
 | `delivered_at` | TEXT | yes |  |  | When WhatsApp delivered our reply to the client's phone, as MSG91 reported it; null until then, and for the rest. |
 | `read_at` | TEXT | yes |  |  | When the client read our reply, as MSG91 reported it; null until then, and for the rest. |
 | `menu` | TEXT | yes |  |  |  |
+| `buttons` | TEXT | yes |  |  | The words on the buttons under a message of ours, a JSON array; NULL where it had none, or went before they were kept. |
 
 Indexes:
 
@@ -1010,9 +1011,9 @@ Indexes:
 
 ## conversations
 
-The Care inbox: one thread for each number that writes to our WhatsApp number, matched to its client where we know the number (ADR 0129).
+The Care inbox: one thread for each number that writes to our WhatsApp number, and for each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388).
 
-Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care_numbers_indexes.sql`, `0179_chat_archives.sql`, `0264_whatsapp_menu.sql`.
+Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care_numbers_indexes.sql`, `0179_chat_archives.sql`, `0264_whatsapp_menu.sql`, `0271_every_message_in_the_chat.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1035,9 +1036,13 @@ Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care
 | `asked_for_person_at` | TEXT | yes |  |  |  |
 | `menu_sent` | TEXT | yes |  |  |  |
 | `menu_sent_at` | TEXT | yes |  |  |  |
+| `rang_at` | TEXT | yes |  |  | When Care's phones last rang for the chat. |
+| `rang_for` | TEXT | yes |  |  | The client's latest message when they did, by when it came (last_inbound_at). |
+| `everyone_rang_at` | TEXT | yes |  |  | When every phone of Care's and the admins' last rang for it, nobody on shift having answered. |
 
 Indexes:
 
+- `conversations_by_last_message`: on (`last_message_at`, `id`)
 - `conversations_by_number`: unique on (`mobile_e164`)
 - `conversations_by_opened`: on (`opened_at`)
 - `conversations_by_person`: on (`person_id`), where `person_id IS NOT NULL`
@@ -2033,7 +2038,7 @@ Triggers: `last_visits_fitted_added`, `last_visits_fitted_changed`.
 
 ## lead_alert_pushes
 
-Each lead's wait already pushed to Care on shift, kept a week, so a lead is pushed once (ADR 0323).
+No longer written or read: each lead's wait once pushed to Care on shift, until a later release drops it (ADR 0388).
 
 Made by `0241_lead_alerts.sql`.
 
@@ -2397,9 +2402,9 @@ Indexes:
 
 ## outbound_messages
 
-Each WhatsApp message, from queued to sent, delivered and read (ADR 0041).
+Each WhatsApp message, from queued to sent, delivered and read, with its words and buttons as it went (ADR 0041, ADR 0388).
 
-Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`.
+Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2419,10 +2424,13 @@ Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand
 | `delivered_at` | TEXT | yes |  |  | When WhatsApp reported the message delivered to the phone, and read. The first report wins. |
 | `read_at` | TEXT | yes |  |  |  |
 | `due_at` | TEXT | yes |  |  |  |
+| `text` | TEXT | yes |  |  | The words as they went, never the address a button opens; NULL for one sent before they were kept, and once erased. |
+| `buttons` | TEXT | yes |  |  | The words on its buttons, a JSON array; NULL where it had none. |
 
 Indexes:
 
 - `outbound_messages_by_created`: on (`created_at`)
+- `outbound_messages_by_person`: on (`person_id`, `sent_at`)
 - `outbound_messages_by_provider_id`: on (`provider_message_id`)
 - `outbound_messages_by_state`: on (`state`, `queued_at`)
 - `outbound_messages_by_subject`: on (`subject_id`)
@@ -3713,15 +3721,17 @@ Indexes:
 
 ## staff_push_subscriptions
 
-The phones that take a Care person's unanswered-lead pushes, one subscription a phone, by the push service's address (ADR 0323).
+The phones that ring for the messages waiting on us, one subscription a phone, by the push service's address and the phone's own keys (ADR 0388).
 
-Made by `0241_lead_alerts.sql`.
+Made by `0241_lead_alerts.sql`; changed by `0271_every_message_in_the_chat.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `endpoint` | TEXT | no |  | primary key |  |
 | `email` | TEXT | no |  | → `staff.email` |  |
 | `subscribed_at` | TEXT | no |  |  |  |
+| `p256dh` | TEXT | yes |  |  | The phone's own keys, which encrypt a push to it; NULL for a phone turned on before a push said anything. |
+| `auth` | TEXT | yes |  |  | Its secret beside that key, for the same; NULL with it. |
 
 Indexes:
 

@@ -290,10 +290,20 @@ type Decision = "confirm" | "reject";
  * A record that holds the new number but never became a client, with a try-on or a waitlist entry and nothing
  * booked, gives the number up, since the client has proved it is now theirs. That record keeps what it holds, has no
  * number, is signed out, and is sent nothing more.
+ *
+ * `alongside` is what else moves with a number confirmed, written in its batch while the client still has the old one.
  */
 export async function decideNumberChange(
   db: D1Database,
-  options: { id: string; decision: Decision; staff: string; reason: string | null; audit: AuditEntry; now: Date },
+  options: {
+    id: string;
+    decision: Decision;
+    staff: string;
+    reason: string | null;
+    audit: AuditEntry;
+    alongside: (change: Pick<NumberChange, "personId" | "newMobileE164">) => readonly D1PreparedStatement[];
+    now: Date;
+  },
 ): Promise<{ readonly personId: string } | "not_waiting" | "number_in_use"> {
   const change = await findNumberChange(db, options.id);
   if (change?.state !== "awaiting_ops") return "not_waiting";
@@ -331,6 +341,7 @@ export async function decideNumberChange(
           "UPDATE number_change_requests SET replaced_mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?2) WHERE id = ?1",
         )
         .bind(change.id, change.personId),
+      ...options.alongside(change),
       db.prepare("UPDATE people SET mobile_e164 = ?2 WHERE id = ?1").bind(change.personId, change.newMobileE164),
       revokeOthersStatement(db, client, change.sessionId, options.now),
       decision,

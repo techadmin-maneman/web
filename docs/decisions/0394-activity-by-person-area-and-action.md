@@ -2,7 +2,7 @@
 
 - Status: accepted, on the owner's yes of 13 December 2026 to the drawings
 - Date: 2026-12-13
-- Topic: Access and audit
+- Topic: The ops console
 - Amends [0031](0031-access-and-audit.md): what Activity narrows by, on its page and on a client's History tab
 
 ## Context

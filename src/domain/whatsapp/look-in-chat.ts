@@ -11,6 +11,7 @@ import { failedWords, resultWords } from "../../policy/look-words.ts";
 import { isMessageHeldBack } from "../../policy/staging-test-records.ts";
 import type { ButtonsMessage, MessagingProvider } from "../../providers/messaging/index.ts";
 import { keepAutoReply } from "../care/after-hours.ts";
+import { buttonWords } from "../care/automatic-messages.ts";
 import { wroteSince } from "../care/chat-opened.ts";
 import { isOutOfTries } from "../try-on/daily-tries.ts";
 
@@ -69,7 +70,15 @@ export async function tellLookFailed(
   if (isMessageHeldBack(settings.messaging, { automatic: false, ...to })) return;
   const outOfTries = await isOutOfTries(db, failed.mobile_e164, { now, settings });
   const { text, replies } = failedWords(failed.fault, failed.language, outOfTries);
-  const result = await messaging.buttons(failed.mobile_e164, { text, buttons: { kind: "replies", replies } });
+  const message = { text, buttons: { kind: "replies", replies } } as const;
+  const result = await messaging.buttons(failed.mobile_e164, message);
   if (!result.ok) log.warn("look_failure_untold", { job_id: jobId, detail: result.detail });
-  await keepAutoReply(db, { conversationId: failed.conversation_id, text, result, at: now, menu: "look" });
+  await keepAutoReply(db, {
+    conversationId: failed.conversation_id,
+    text,
+    result,
+    at: now,
+    menu: "look",
+    buttons: buttonWords(message),
+  });
 }

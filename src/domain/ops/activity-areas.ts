@@ -219,6 +219,7 @@ export const CALL_AREAS: readonly Rule<ActivityArea>[] = [
   ["/api/kit-templates*", "stock"],
   ["/api/leads*", "clients"],
   ["/api/leave-requests*", "technicians"],
+  ["/api/message-alerts*", "messages"],
   ["/api/no-shows*", "visits"],
   ["/api/number-changes*", "clients"],
   ["/api/packages*", "prices"],

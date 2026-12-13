@@ -13,14 +13,13 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import { queueCrmContact } from "../../http/contact-sync.ts";
 import type { AppEnv } from "../../http/context.ts";
 import {
-  conversationThread,
   INBOX_VIEWS,
   listConversations,
   PAGE_THREADS,
-  PIECE_REPORTS,
   type InboxContext,
   countConversations,
 } from "../../domain/care/inbox.ts";
+import { conversationThread, PIECE_REPORTS } from "../../domain/care/chat-thread.ts";
 import { CHAT_PRESSES } from "../../config/whatsapp-menu.ts";
 import { coverOn } from "../../domain/care/cover.ts";
 import { failWornPiece } from "../../domain/inventory/piece-failures.ts";
@@ -28,6 +27,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { addNote, CLOSE_REASONS, closeConversation, replyTo } from "../../domain/care/replies.ts";
 import { routeReach } from "../../http/staff-access.ts";
 import { narrowedTo } from "../../policy/access.ts";
+import { PRIORITY_REASONS } from "../../policy/message-alerts.ts";
 
 const ConversationSchema = z
   .object({
@@ -50,10 +50,22 @@ const ConversationSchema = z
       description: "Who covers the Care person today, while they are off; null while they are on.",
     }),
     last_message_at: z.iso.datetime(),
-    asked_for_person: z.boolean().openapi({
-      description: "They pressed Talk to us on the WhatsApp menu, and wait on a person still.",
+    priority: z.union([z.enum(PRIORITY_REASONS), z.null()]).openapi({
+      description:
+        "Why it comes first among those waiting on us: they asked for a person, reported a problem, or have a visit " +
+        "today or tomorrow; null where it does not.",
     }),
-    last_line: z.union([z.string(), z.null()]),
+    never_wrote: z.boolean().openapi({
+      description: "Whether we have only ever written to them: no reply of ours reaches them until they write.",
+    }),
+    last_line: z.union([z.string(), z.null()]).openapi({
+      description:
+        "The last thing said or pressed in the chat; where nobody has, our latest automatic message. Null in a " +
+        "thread read by itself, and for one kept before its words were.",
+    }),
+    last_message: z.union([z.string(), z.null()]).openapi({
+      description: "Where last_line is null in the list, the kind of our latest automatic message.",
+    }),
     waiting_since: z.union([z.iso.datetime(), z.null()]).openapi({
       description: "When the client last wrote, unanswered since; null when nothing waits on us.",
     }),
@@ -93,6 +105,9 @@ const ItemSchema = z
         button: z
           .enum(CHAT_PRESSES)
           .openapi({ description: "The button they pressed: one of the WhatsApp menu's, or Answer here." }),
+        text: z.union([z.string(), z.null()]).openapi({
+          description: "The button's words, as they read on the client's phone; null once erased.",
+        }),
       })
       .strict(),
     z
@@ -102,6 +117,12 @@ const ItemSchema = z
         message: z.string().openapi({
           description: "The automatic message's kind, as outbound_messages names it, or the thread's own name for one.",
         }),
+        text: z.union([z.string(), z.null()]).openapi({
+          description:
+            "Its words as they went, never a login code; null for one not gone yet, one sent before its words were " +
+            "kept, and once erased.",
+        }),
+        buttons: z.array(z.string()).openapi({ description: "The words on its buttons." }),
         state: z.string(),
         delivered_at: z.union([z.iso.datetime(), z.null()]),
         read_at: z.union([z.iso.datetime(), z.null()]),
@@ -130,7 +151,7 @@ const ThreadSchema = z
 const listRoute = opsRoute({
   method: "get",
   path: "/api/conversations",
-  summary: "The Care inbox's threads of a view, the latest first, a page at a time",
+  summary: "The Care inbox's threads of a view: those waiting on us, then the latest first, a page at a time",
   request: {
     query: z.object({
       view: z.enum(INBOX_VIEWS).default("open"),
@@ -147,9 +168,11 @@ const listRoute = opsRoute({
       ...json(
         z
           .object({
-            conversations: z
-              .array(ConversationSchema)
-              .openapi({ description: `At most ${String(PAGE_THREADS)}, the latest first.` }),
+            conversations: z.array(ConversationSchema).openapi({
+              description:
+                "On the first page, every one waiting on us, priority ones first and the longest waiting first in " +
+                `each; then at most ${String(PAGE_THREADS)}, the latest first.`,
+            }),
             next_cursor: NextCursor,
             counts: z
               .object({ open: z.number().int(), mine: z.number().int(), waiting: z.number().int() })
@@ -174,7 +197,7 @@ const THREAD_PLACE = /^[^_]+_[^_]+$/;
 const threadRoute = opsRoute({
   method: "get",
   path: "/api/conversations/{id}",
-  summary: "One thread: the chat and our automatic messages to the client, in order",
+  summary: "One thread: the chat and every automatic message of ours to the client, in order",
   request: { params: z.object({ id: z.uuid() }) },
   responses: {
     200: {
@@ -249,10 +272,11 @@ const closeRoute = opsRoute({
   },
 });
 
-/** The Care hours ops set, and who covers whom today. */
+/** Today, the Care hours ops set, and who covers whom. */
 async function inboxContext(c: Context<AppEnv>): Promise<InboxContext> {
-  const [{ careHours }, cover] = await Promise.all([opsInputs(c), coverOn(c.env.DB, indiaDate(c.var.deps.now()))]);
-  return { hours: careHours, cover };
+  const today = indiaDate(c.var.deps.now());
+  const [{ careHours }, cover] = await Promise.all([opsInputs(c), coverOn(c.env.DB, today)]);
+  return { today, hours: careHours, cover };
 }
 
 /** Who acts, and when, as each change records it. */

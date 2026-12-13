@@ -18,7 +18,7 @@
   background: var(--ui-raised);
 }
 
-/* A lead waiting (./LeadBanner.tsx): the SOS banner's shape in the attention colour, so an SOS stays the one in red. */
+/* Messages waiting (./MessageBanner.tsx): the SOS banner's shape in the attention colour; only an SOS is in red. */
 .attention {
   border-left-color: var(--status-attention);
 }

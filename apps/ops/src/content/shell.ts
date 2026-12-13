@@ -11,18 +11,32 @@ export const DEPARTMENT_NAMES = {
 } as const;
 
 export const shell = {
-  /** A lead who wrote, past their alert time, on every screen of a Care person on shift until Care reply (ADR 0323). */
-  leads: {
-    /** "New lead waiting since 11:02 am"; "3 new leads waiting, the first since 24 Nov, 10:02 pm" */
+  /** The priority messages waiting on us, over every page (docs/decisions/0388-every-message-in-the-chat.md). */
+  messages: {
+    /** "Priority message waiting since 11:02 am"; "3 priority messages waiting, the first since 24 Nov, 10:02 pm" */
     title: (count: number, since: string) =>
       keptWhole(
         count === 1
-          ? `New lead waiting since ${since}`
-          : `${String(count)} new leads waiting, the first since ${since}`,
+          ? `Priority message waiting since ${since}`
+          : `${String(count)} priority messages waiting, the first since ${since}`,
       ),
-    /** "Rohit Malhotra wrote on WhatsApp"; "+91 98111 12222 wrote on WhatsApp" for a number we don't know */
-    wrote: (name: string | null, number: string) => keptWhole(`${name ?? number} wrote on WhatsApp`),
+    /** "Nikhil Rao · asked for a person", or the number where we don't know it */
+    line: (who: string, why: string) => keptWhole(`${who} · ${why}`),
+    why: {
+      asked_for_person: "asked for a person",
+      problem: "reported a problem",
+      visit_today: "visit today",
+      visit_tomorrow: "visit tomorrow",
+    },
     openChat: "Open chat",
+    /** This device's alerts for every message waiting on us. */
+    alerts: {
+      off: "Alerts are off on this device.",
+      turnOn: "Turn on alerts",
+      on: "Alerts are on here.",
+      blocked: "This browser blocks the console’s alerts. Allow them in its settings.",
+      failed: "Alerts couldn’t be turned on. Try again.",
+    },
   },
 
   /** A technician's SOS, on every screen until someone marks it handled (docs/decisions/0248-safety.md). */
@@ -137,6 +151,9 @@ export const shell = {
   /** A section's name in the navigation, read out with the count of tasks waiting in it. */
   waiting: (section: string, count: number, overdue: boolean) =>
     keptWhole(overdue ? `${section}, ${String(count)} waiting, some overdue` : `${section}, ${String(count)} waiting`),
+  /** Messages' badge read out: the chats waiting on us, some of them a priority or past their reply time. */
+  chatsWaiting: (section: string, count: number, urgent: boolean) =>
+    keptWhole(urgent ? `${section}, ${String(count)} waiting, some urgent` : `${section}, ${String(count)} waiting`),
   /** Stock's badge read out: the places low on something. */
   lowPlaces: (section: string, count: number) =>
     keptWhole(`${section}, ${String(count)} ${count === 1 ? "place" : "places"} low`),

@@ -130,7 +130,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     putBackBy: "Making the changes again on the console's Kit templates page",
   },
   {
-    what: "A client's alerts in their app, Care's lead alerts, and the browsers that take their pushes",
+    what: "A client's alerts in their app, and the browsers that take theirs and Care's",
     tables: ["client_app_alerts", "client_push_subscriptions", "staff_push_subscriptions", "lead_alert_pushes"],
     leftAtT:
       "An alert written since is gone from the inbox, and one read since is new again; a browser that allowed pushes since takes none",

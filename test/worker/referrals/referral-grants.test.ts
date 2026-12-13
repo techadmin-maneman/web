@@ -12,7 +12,10 @@ import {
 } from "../../../src/domain/referrals/referral-grants.ts";
 import { composeFriendFitted } from "../../../src/domain/referrals/referral-messages.ts";
 import { REFERRAL_REWARD } from "../../../src/policy/referral-reward.ts";
-import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { createLogger } from "../../../src/log.ts";
+import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
+import { sendMessage } from "../../../src/queues/messaging.ts";
+import { captureLogs, eraseByMobile, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
 import {
   REFERRER,
   FRIEND,
@@ -196,6 +199,53 @@ describe("a friend with two first fits done", () => {
       "SELECT COUNT(*) AS n FROM outbound_messages WHERE kind = 'friend_fitted'",
     ).first();
     expect(told).toEqual({ n: 1 });
+  });
+});
+
+describe("the friend's name, in the words the referrer's chat keeps", () => {
+  /** The referrer told of the fit; `during` happens as the message goes. */
+  async function told(during: () => Promise<unknown> = () => Promise.resolve()) {
+    await firstFit(FIT, FRIEND);
+    await settleReferrals(env.DB, NOW, REFERRAL_REWARD);
+    const message = () =>
+      env.DB.prepare("SELECT id, state, text FROM outbound_messages WHERE kind = 'friend_fitted'").first<{
+        id: string;
+        state: string;
+        text: string | null;
+      }>();
+    const messaging: MessagingProvider = {
+      send: async () => {
+        await during();
+        return { ok: true, providerMessageId: "wa-1" };
+      },
+      connection: () => Promise.resolve({ open: true }),
+    };
+    const deps = fakeDependencies({ messaging });
+    const messageId = (await message())?.id ?? "";
+    await sendMessage({ db: env.DB, config: LOCAL_CONFIG, deps, log: createLogger(), messageId });
+    return message;
+  }
+
+  it("goes with the friend's erasure, and the rest of the referrer's messages keep their words", async () => {
+    const message = await told();
+    expect(await message()).toMatchObject({ state: "sent", text: expect.stringContaining("Karan") as string });
+    await env.DB.prepare(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_id, state, queued_at, sent_at, text)
+       VALUES ('reminder', ?1, ?2, 'visit_reminder', 'visit', 'sent', ?1, ?1, 'See you tomorrow.')`,
+    )
+      .bind(NOW.toISOString(), REFERRER)
+      .run();
+
+    await eraseByMobile("+919810000002");
+    expect(await message()).toMatchObject({ state: "sent", text: null });
+    expect(await env.DB.prepare("SELECT text FROM outbound_messages WHERE id = 'reminder'").first("text")).toBe(
+      "See you tomorrow.",
+    );
+  });
+
+  it("is not kept where the friend was erased as it went", async () => {
+    const message = await told(() => eraseByMobile("+919810000002"));
+    expect(await message()).toMatchObject({ state: "sent", text: null });
   });
 });
 
