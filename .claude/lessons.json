@@ -570,6 +570,308 @@
    "added": "2026-12-13",
    "ref": "test/node/tooling/ci-workflow.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M144",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a write asked again after a time-out: every other write waiting on the same connection is given up and asked again with it, in order, so the older never lands over the newer",
+   "source": "feat/technician-profile, round 1, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-store.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M145",
+   "class": "data",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a name kept on the device (a draft's page, a step) given a new meaning by this build: what an earlier build kept under it opens somewhere that still asks everything",
+   "source": "feat/technician-profile, round 1, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/steps-hair-profile.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M146",
+   "class": "async",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a keep whose failure is swallowed, then a line that says it was kept: the line follows what the store answered",
+   "source": "feat/technician-profile, round 1, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M147",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a state in which nothing is saved, held to every other line on the screen at once with it: the no-signal line, a sheet's count, a field's note, and a screen drawn over the line that says why",
+   "source": "feat/technician-profile, round 1, ui-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M148",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a tap that can now take seconds: the button it was made on says it is working, and a wait the app goes into says what for",
+   "source": "feat/technician-profile, round 1, ui-reviewer should-fix",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M149",
+   "class": "async",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a sign-out while a call or a write is on its way: each write made after an answer asks first whether the device has been cleared since, the refused photograph and the re-read card as well as the landed one",
+   "source": "feat/technician-profile, round 1, security-reviewer note",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-cleared.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M150",
+   "class": "data",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a device whose wipe failed, signed into by somebody else: what the last one left is dropped before anything is read, shown or sent as theirs",
+   "source": "feat/technician-profile, round 1, security-reviewer note",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-session.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M151",
+   "class": "async",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a store that goes on answering reads while it refuses writes: a state of failure kept for all asks together is ended by the first read, and what could not be removed from a queue is sent again without end",
+   "source": "feat/technician-profile, round 2, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-outbox-replay.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M152",
+   "class": "async",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a screen that stands on what it last read keeps it when the read is asked again and fails, with no signal as well as with one",
+   "source": "feat/technician-profile, round 2, found with the fix",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-day-hook.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M153",
+   "class": "data",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a removal in several steps takes the mark that says whose it is last, so one that stops part-way is finished at the next ask",
+   "source": "feat/technician-profile, round 2, code-reviewer should-fix",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-set-aside.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M154",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sheet open over the line that says why its tap failed: the sheet closes, or says it itself",
+   "source": "feat/technician-profile, round 2, ui-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M155",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a line drawn over a camera or a full-height screen on a short phone: the action and what is framed stay in view at 360 x 640, with nothing drawn over the frame",
+   "source": "feat/technician-profile, round 2, ui-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M156",
+   "class": "async",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a device that reads but refuses writes, opened again by its own user: a sign-in that has to write something first still shows and sends what was waiting",
+   "source": "feat/technician-profile, round 3, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-session.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M157",
+   "class": "data",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a sign-out whose wipe the browser refused: nothing opens on the device with no signal until somebody signs in, and what says whose its work is goes only once its successor is kept",
+   "source": "feat/technician-profile, round 3, security-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-session.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M158",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a wait before sending again holds for every way a round starts by itself: the timer, a read answered again, the app brought to the front, signal coming back (that one in test/dom/tech-session.test.ts)",
+   "source": "feat/technician-profile, round 3, code-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-outbox-hook.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M159",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a read still out when a write lands: its older answer drawn, kept on the phone or shared with the read the landing asks for; and a watched value that comes and goes between two looks (kept, sent and let go before the screen is drawn), so nothing reads again",
+   "source": "technician release, an intermittent failure of job.e2e.ts",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-day-hook.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M160",
+   "class": "async",
+   "triggers": [
+    "async",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a check of who is signed in that fails for want of signal, run again with somebody already in: they stay in as who they are, whatever the device's own store says or will not say, and a slower answer to an earlier check does not undo it",
+   "source": "feat/technician-profile, round 4, code-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-session.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M161",
+   "class": "async",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "an answer that comes once the next person has the device, to something kept by a number or a name theirs has taken since the wipe: it marks and removes nothing of theirs, and their own work still goes in its turn",
+   "source": "feat/technician-profile, round 4, security-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-cleared.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M162",
+   "class": "data",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a mark that keeps work through one way a session ends, still there when it ends another way: a sign-out the person chose clears everything, and is marked before anything slow is waited for",
+   "source": "feat/technician-profile, round 4, security-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-set-aside.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M163",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a sheet whose answer is on its way: Close, Escape pressed twice, a tap around it and the phone's Back each leave it open until the answer is in",
+   "source": "feat/technician-profile, round 4, ui-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-held-sheet.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M164",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a line that wraps at 390 or 360 px with its last word alone below the rest: measured over every line of the screen, in the state that makes the line longest",
+   "source": "feat/technician-profile, round 4, ui-reviewer",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/today.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M165",
+   "class": "async",
+   "triggers": [
+    "async",
+    "form"
+   ],
+   "check": "automated",
+   "text": "two writes to one list sent close together (two numbers taken off at once), the first answered last: its older answer must not put back what the second took off; each answer only takes more away",
+   "source": "feat/client-page, own check before round 3",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-edit.e2e.ts",
+   "automate": "test"
   }
  ]
 }

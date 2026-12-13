@@ -238,7 +238,7 @@ function Counting({
 }: {
   job: Job;
   refused: Queued | null;
-  onFinish: (body: EventBody<"consumables">) => void;
+  onFinish: (body: EventBody<"consumables">) => Promise<void>;
   onBack: () => void;
 }) {
   const offered = job.consumables;
@@ -251,36 +251,32 @@ function Counting({
   );
   const [adding, setAdding] = useState(false);
 
+  const listed = shown.flatMap((code) => offered.find((each) => each.code === code) ?? []);
   const others = offered.filter((each) => !shown.includes(each.code));
   const used = usedOf(shown, counts);
   const why = useWhyShort(job, used);
 
   return (
     <StepFrame
+      job={job}
       title={copy.titles.consumables}
       ready={!why.waiting}
       unfinished={copy.consumables.pickWhy}
       notice={refused === null ? null : copy.corrected.other}
       onBack={onBack}
-      onAction={() => {
-        onFinish(why.reason === null ? { items: used } : { items: used, short_reason: why.reason });
-      }}
+      onAction={() => onFinish(why.reason === null ? { items: used } : { items: used, short_reason: why.reason })}
     >
       <ul className={shared.list}>
-        {shown.flatMap((code) => {
-          const consumable = offered.find((each) => each.code === code);
-          if (consumable === undefined) return [];
-          return [
-            <Stepper
-              key={code}
-              consumable={consumable}
-              count={counts.get(code) ?? 0}
-              onChange={(count) => {
-                setCounts(new Map(counts).set(code, count));
-              }}
-            />,
-          ];
-        })}
+        {listed.map((consumable) => (
+          <Stepper
+            key={consumable.code}
+            consumable={consumable}
+            count={counts.get(consumable.code) ?? 0}
+            onChange={(count) => {
+              setCounts(new Map(counts).set(consumable.code, count));
+            }}
+          />
+        ))}
       </ul>
       {offered.length === 0 && <p className={shared.note}>{copy.consumables.nothingOffered}</p>}
       {others.length > 0 && (
@@ -330,5 +326,5 @@ export function Consumables({ id }: { id: string }) {
         consumables: loaded.value.consumables.map((each) => ({ ...each, expected: 0 })),
       }
     : loaded.value;
-  return <Counting job={job} refused={refused} onFinish={(body) => void finish(body)} onBack={back} />;
+  return <Counting job={job} refused={refused} onFinish={finish} onBack={back} />;
 }

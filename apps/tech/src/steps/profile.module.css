@@ -1,7 +1,9 @@
 /* What ./Profile.tsx alone draws; what it shares is in ./steps.module.css. */
 
-/* A page's head at the step's gutter. */
+/* A page's head at the step's gutter. Where its title and where it starts from do not fit a line, each has its own. */
 .pageHead {
+  flex-wrap: wrap;
+  row-gap: var(--sp-4);
   padding-inline: var(--screen-gutter);
 }
 

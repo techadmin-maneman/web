@@ -7,7 +7,7 @@ import { ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import type { Job, JobSummary, OutcomeRequest } from "../api.ts";
 import { badges, closeOut as copy, titles } from "../content.ts";
 import { kindNameLower } from "../lib/kind.ts";
@@ -26,11 +26,13 @@ import {
   keptArrival,
   keptCalled,
   keptClosed,
+  keptClosure,
   keptOutcome,
   keptPhotographed,
   keptStates,
 } from "../store/jobs.ts";
 import type { Queued } from "../store/outbox.ts";
+import type { KeptClosure } from "../store/records.ts";
 import { classes } from "@maneman/ui/classes";
 import { endsLook, Fact } from "@maneman/ui/DescriptionList";
 import frame from "../frame/frame.module.css";
@@ -291,54 +293,57 @@ function WhatsNext(props: {
   return first === null ? null : <DoneForToday first={first} />;
 }
 
-/** A close-out's own close: its outcome, or its no-show. */
-const isClose = (event: Queued, jobId: string) =>
-  event.job_id === jobId && (event.kind === "outcome" || event.kind === "no_show");
+/** The write a close kept on the phone went as: a no-show refused as early before an outcome says nothing of it. */
+const wentAs = (close: KeptClosure) => (close.outcome === null ? "no_show" : "outcome");
 
 /**
- * How a job closed: as its card or the phone's outbox says, else as the API's answer to its outcome did once it landed.
- *
- * A close that lands is kept as the API heard it and then leaves the outbox, but what the phone heard is read again
- * only once the outbox has changed, and a day the phone no longer keeps is not kept with it: the close may be in
- * neither, so the outcome it was sent with stands. While the close-out is open only a landing takes a close out of the
- * outbox; one the API refused stays there, refused, and the job is not closed.
+ * How a job closed: as its card, the day's list or the phone's outbox says, else as the technician closed it on this
+ * phone, kept at the tap. A close can land between two looks at the outbox, and nothing read before it says so. One
+ * still in the outbox there was refused: the job is not closed. "Got it" on a refusal lets go of the kept close too.
  */
-function useOutcome(
-  job: Job | null,
+export function outcomeNow(
+  job: Job,
   queued: readonly Queued[],
-  states: ReadonlyMap<string, Heard> | null,
+  heard: Heard | undefined,
+  close: KeptClosure | null,
 ): Outcome | null {
-  const [sent, setSent] = useState<{ readonly jobId: string; readonly outcome: Outcome } | null>(null);
-  const heard = states?.get(job?.id ?? "")?.outcome ?? null;
-  if (job === null) return null;
-  const outcome = outcomeOf(
-    { id: job.id, progress: { ...job.progress, outcome: job.progress.outcome ?? heard } },
-    queued,
+  const progress = { ...job.progress, outcome: job.progress.outcome ?? heard?.outcome ?? null };
+  const outcome = outcomeOf({ id: job.id, progress }, queued);
+  if (outcome !== null || close === null) return outcome;
+  if (queued.some((event) => event.job_id === job.id && event.kind === wentAs(close))) return null;
+  return close.outcome === null ? "no_show" : (close.outcome?.outcome ?? null);
+}
+
+/** A job that is not closed, with the way back to it. */
+function NotClosed({ id }: { id: string }) {
+  return (
+    <main className={classes(frame.screen, light.paperScreen)} data-look="light">
+      <Failed
+        message={copy.notClosed}
+        retry={copy.backToJob}
+        onRetry={() => {
+          go(`/jobs/${id}`);
+        }}
+      />
+    </main>
   );
-  const queuedHere = queued.filter((event) => isClose(event, job.id));
-  if (outcome !== null) {
-    const sending = queuedHere.some((event) => event.state === "waiting");
-    if (sending && (sent?.jobId !== job.id || sent.outcome !== outcome)) setSent({ jobId: job.id, outcome });
-    return outcome;
-  }
-  return sent?.jobId === job.id && queuedHere.length === 0 ? sent.outcome : null;
 }
 
 export function CloseOut({ id }: { id: string }) {
   const waiting = useOutbox();
   const [loaded, retry] = useJob(id, signatureOf(waiting));
-  const states = valueOr(useAsync(keptStates, signatureOf(waiting))[0], null);
-  const outcome = useOutcome(loaded.state === "loaded" ? loaded.value : null, waiting.events, states);
+  const [heardHere] = useAsync(keptStates, signatureOf(waiting));
+  const states = valueOr(heardHere, null);
   const [day] = useDay(todayInIndia());
   const names = useNames();
   const heading = useScreen(titles.closeOut);
 
-  const readClosed = useCallback(async () => ({ closed: await keptClosed(id), arrival: await keptArrival(id) }), [id]);
-  const kept = valueOr(useAsync(readClosed)[0], null);
-  const closedAt = kept?.closed ?? null;
+  const readKept = useCallback(async () => ({ close: await keptClosure(id), arrival: await keptArrival(id) }), [id]);
+  const [keptHere] = useAsync(readKept);
+  const kept = valueOr(keptHere, null);
+  const close = kept?.close ?? null;
   // A fit closed at its piece, "Can't fit today", as the phone kept its close.
-  const readSaid = useCallback(() => keptOutcome(id), [id]);
-  const said = valueOr(useAsync(readSaid)[0], null);
+  const said = close?.outcome ?? null;
 
   if (loaded.state === "loading") return <ScreenLoading />;
   if (loaded.state === "failed") {
@@ -346,22 +351,15 @@ export function CloseOut({ id }: { id: string }) {
   }
 
   const job = loaded.value;
+  const outcome = outcomeNow(job, waiting.events, states?.get(id), waiting.read ? close : null);
   if (outcome === null) {
-    return (
-      <main className={classes(frame.screen, light.paperScreen)} data-look="light">
-        <Failed
-          message={copy.notClosed}
-          retry={copy.backToJob}
-          onRetry={() => {
-            go(`/jobs/${id}`);
-          }}
-        />
-      </main>
-    );
+    // Until the phone's own account is read, nothing says the job is not closed.
+    const reading = !waiting.read || [keptHere, heardHere].some((read) => read.state === "pending");
+    return reading ? <ScreenLoading /> : <NotClosed id={id} />;
   }
 
   const who = names.get(id) ?? job.client?.name ?? "";
-  const took = tookOf(arrivedAt(job, kept?.arrival ?? null, waiting.events), closedAt, waiting.events, id);
+  const took = tookOf(arrivedAt(job, kept?.arrival ?? null, waiting.events), close?.at ?? null, waiting.events, id);
 
   const sets = job.progress.steps_done.filter((step) => step === "before_photos" || step === "after_photos").length;
   const queuedFrames = waiting.frames.filter((frame) => frame.job_id === id).length;

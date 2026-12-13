@@ -51,7 +51,7 @@ function Tasks({
   declined: boolean;
   refused: Queued | null;
   draft: Draft<"checklist_draft"> | null;
-  onFinish: (body: EventBody<"checklist">) => void;
+  onFinish: (body: EventBody<"checklist">) => Promise<void>;
   onBack: () => void;
 }) {
   // The list it opened with, while it is open, but for the client's no heard since, which only shortens it: the choice
@@ -79,6 +79,7 @@ function Tasks({
   const last = at >= items.length - 1;
   return (
     <StepFrame
+      job={job}
       title={titleOf(job, shownDeclined)}
       page={at}
       action={last ? undefined : visit.nextTask}
@@ -88,13 +89,13 @@ function Tasks({
         if (at > 0) setAt(at - 1);
         else onBack();
       }}
-      onAction={() => {
+      onAction={async () => {
         if (!last) {
           setAt(at + 1);
           return;
         }
         remove("device", "checklist_draft").catch(() => undefined);
-        onFinish({ done: items.map((each) => each.id) });
+        await onFinish({ done: items.map((each) => each.id) });
       }}
     >
       {item !== undefined && <Task job={job} item={item} at={at} total={items.length} />}
@@ -142,7 +143,7 @@ export function Checklist({ id }: { id: string }) {
       declined={fitsNothingToday(job, queued)}
       refused={refused}
       draft={kept.draft}
-      onFinish={(body) => void finish(body)}
+      onFinish={finish}
       onBack={back}
     />
   );

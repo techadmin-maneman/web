@@ -43,7 +43,7 @@ const useWriteOut = () => useSyncExternalStore(join, isWriteOut, isWriteOut);
 /** Holds the drawer it is called in; what it gives back lets go. Null outside a drawer. */
 export const HoldOpen = createContext<(() => () => void) | null>(null);
 
-/** Whether the drawer this is drawn in is held: its Cancel and Back (./CancelButton.tsx) wait, as its cross does. */
+/** Whether the drawer or sheet this is drawn in is held: its Cancel and Back (./CancelButton.tsx) wait, as its Close does. */
 export const Held = createContext(false);
 
 /** Whether a write, or anything in a drawer, holds it, and what HoldOpen gives its contents. */

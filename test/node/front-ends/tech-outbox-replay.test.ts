@@ -21,6 +21,7 @@ import {
   unsentJobs,
 } from "../../../apps/tech/src/store/outbox.ts";
 import { MOST_TRIES } from "../../../apps/tech/src/store/replay.ts";
+import { noOnes, settleFirst } from "../../../apps/tech/src/store/settled.ts";
 import { api, accepted, TAKE, answerPhotos } from "./tech-outbox-replay-fixtures.ts";
 
 afterEach(async () => {
@@ -321,6 +322,41 @@ describe("sending what the phone holds", () => {
       expect(sent).toHaveLength(2);
     });
     vi.useRealTimers();
+  });
+
+  it("waits half a minute where the phone could not let go of what it sent, though its time to go again is past", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    vi.stubGlobal("document", { visibilityState: "visible", querySelector: () => null });
+    await queue("start", "a", null);
+    api(() => ({ status: 500, json: { error: { code: "internal_error", request_id: "r", fields: [] } } }));
+    await replay();
+    vi.setSystemTime(Date.now() + 60_000);
+    const sent = api(() => accepted);
+    const kept = vi.spyOn(IDBObjectStore.prototype, "delete").mockImplementation(() => {
+      throw new DOMException("the store is gone", "UnknownError");
+    });
+    await expect(replay()).rejects.toThrow("the store is gone");
+    kept.mockRestore();
+    // Read after the round has read when to go again.
+    expect(await events()).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(sent).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.waitFor(async () => {
+      expect(await events()).toEqual([]);
+    });
+    expect(sent).toHaveLength(2);
+    vi.useRealTimers();
+  });
+
+  it("sends nothing while nobody is signed in", async () => {
+    await queue("start", "a", null);
+    noOnes();
+    const sent = api(() => accepted);
+    expect(await replay()).toMatchObject({ sent: 0, stopped: "signed-out" });
+    expect(sent).toEqual([]);
+    await settleFirst(() => Promise.resolve());
   });
 
   it("goes on with the other jobs while one’s photograph will not go up", async () => {

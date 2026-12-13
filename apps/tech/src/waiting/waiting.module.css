@@ -95,6 +95,11 @@
   margin-top: 0;
 }
 
+/* With nothing to press beneath, the box's own room is enough. */
+.stopped > :last-child {
+  margin-bottom: 0;
+}
+
 /* Nothing waiting, as the prototype says it: 16 px in the ink, 24 px under the head. */
 .nothing {
   margin: 0;

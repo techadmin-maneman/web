@@ -13,8 +13,8 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { StepProgress, type StepState } from "@maneman/ui/Progress";
 import { Link } from "@maneman/ui/router";
-import { useAsync, valueOr } from "@maneman/ui/useAsync";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Job } from "../api.ts";
 import { steps as copy, visit } from "../content.ts";
 import { Safety } from "../frame/Safety.tsx";
@@ -23,7 +23,6 @@ import { done, sentBackFor } from "../lib/progress.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { routeOf, usePath } from "../route.ts";
-import { keptJob } from "../store/jobs.ts";
 import { screensOf } from "../visit/index.ts";
 import styles from "./step-frame.module.css";
 import { theirs } from "../lang/index.ts";
@@ -51,9 +50,8 @@ function useSettled(page: unknown): boolean {
   return Object.is(settledOn, page);
 }
 
-/** Where the visit stands, from the step's address and the card the phone keeps: no step needs to say where it is. */
+/** Where the visit stands, from the step's address and the card it was opened with: no step needs to say where it is. */
 interface Where {
-  readonly job: Job;
   readonly at: number;
   readonly states: readonly StepState[];
   /** The step the visit goes to after this one, by its name: the first after it not yet sent; null where none is. */
@@ -62,13 +60,10 @@ interface Where {
   readonly sentBack: string | null;
 }
 
-function useWhere(): Where | null {
+function useWhere(job: Job): Where | null {
   const route = routeOf(usePath());
-  const id = route.page === "step" ? route.id : "";
-  const readKept = useCallback(() => keptJob(id).catch(() => null), [id]);
-  const job = valueOr(useAsync(readKept)[0], null);
   const { events } = useOutbox();
-  if (route.page !== "step" || job === null) return null;
+  if (route.page !== "step") return null;
   const screens = screensOf(job);
   const sent = done(job, events);
   const here = screens.findIndex((screen) => screen.event === route.step);
@@ -79,13 +74,13 @@ function useWhere(): Where | null {
     return sent.has(screen.event) ? "done" : "todo";
   });
   const next = screens.slice(here + 1).find((screen) => screen.event !== route.step && !sent.has(screen.event));
-  return { job, at: here + 1, states, next: next?.title ?? null, sentBack: sentBackFor(job, events, route.step) };
+  return { at: here + 1, states, next: next?.title ?? null, sentBack: sentBackFor(job, events, route.step) };
 }
 
 /** The visit's steps as a bar, with which one this is, opening the visit's plan. */
-function StepBar({ where }: { where: Where }) {
+function StepBar({ jobId, where }: { jobId: string; where: Where }) {
   return (
-    <Link className={styles.bar} to={`/jobs/${where.job.id}/plan`} aria-label={visit.allSteps}>
+    <Link className={styles.bar} to={`/jobs/${jobId}/plan`} aria-label={visit.allSteps}>
       <StepProgress steps={where.states} />
       <span className={styles.barLine}>
         <span>{visit.step(where.at, where.states.length)}</span>
@@ -110,7 +105,40 @@ function labelOf(where: Where | null): string {
 const sentBackLine = (reason: string | null): string | null =>
   reason === null ? null : visit.fixIt(theirs(/[.!?]$/.test(reason.trim()) ? reason.trim() : `${reason.trim()}.`));
 
+/** The step's one action at the foot, dimmed while it waits on something, said above it, or is keeping the step. */
+function StepAction(props: {
+  readonly ready: boolean;
+  readonly settled: boolean;
+  readonly unfinished: string | undefined;
+  readonly onAction: () => void | Promise<void>;
+  readonly children: string;
+}) {
+  const [busy, once] = useOneAtATime();
+  const act = () =>
+    void once(async () => {
+      await props.onAction();
+    });
+  return (
+    <ActionBar helper={props.ready ? undefined : props.unfinished}>
+      {(helperId) => (
+        <Button
+          variant="primary"
+          size="action"
+          disabled={!props.ready}
+          busy={busy}
+          settling={!props.settled}
+          aria-describedby={helperId}
+          onClick={act}
+        >
+          {props.children}
+        </Button>
+      )}
+    </ActionBar>
+  );
+}
+
 export function StepFrame({
+  job,
   title,
   at,
   of,
@@ -123,6 +151,8 @@ export function StepFrame({
   onAction,
   children,
 }: {
+  /** The card in hand, which the head, the bar and Safety read. */
+  readonly job: Job;
   readonly title: string;
   /** How far through this screen's own work it is: items done, tasks seen. */
   readonly at?: number;
@@ -137,12 +167,13 @@ export function StepFrame({
   /** The API refused what this step sent, and it is being put right. */
   readonly notice?: string | null;
   readonly onBack: () => void;
-  readonly onAction: () => void;
+  /** Where the step is being kept on the phone, done once it is: the action says it is working until then. */
+  readonly onAction: () => void | Promise<void>;
   readonly children: ReactNode;
 }) {
   const heading = useScreen(title);
   const settled = useSettled(page);
-  const where = useWhere();
+  const where = useWhere(job);
   const label = action ?? labelOf(where);
   // A refusal says what to put right; failing one, what ops said when they sent the step back.
   const said = notice ?? sentBackLine(where?.sentBack ?? null);
@@ -154,15 +185,11 @@ export function StepFrame({
           <h1 className={styles.title} ref={heading} tabIndex={-1}>
             {title}
           </h1>
-          {where !== null && (
-            <p className={styles.sub}>
-              {visit.whoAndWhat(where.job.client?.name ?? kindNameLower(where.job), kindNameLower(where.job))}
-            </p>
-          )}
+          <p className={styles.sub}>{visit.whoAndWhat(job.client?.name ?? kindNameLower(job), kindNameLower(job))}</p>
         </div>
-        {where !== null && <Safety jobId={where.job.id} className={styles.safety} />}
+        <Safety jobId={job.id} className={styles.safety} />
       </header>
-      {where !== null && <StepBar where={where} />}
+      {where !== null && <StepBar jobId={job.id} where={where} />}
       <div className={styles.body}>
         {said !== null && (
           <ProblemCard className={styles.notice} title={visit.refused} live>
@@ -176,20 +203,9 @@ export function StepFrame({
         )}
         {children}
       </div>
-      <ActionBar helper={ready ? undefined : unfinished}>
-        {(helperId) => (
-          <Button
-            variant="primary"
-            size="action"
-            disabled={!ready}
-            settling={!settled}
-            aria-describedby={helperId}
-            onClick={onAction}
-          >
-            {label}
-          </Button>
-        )}
-      </ActionBar>
+      <StepAction ready={ready} settled={settled} unfinished={unfinished} onAction={onAction}>
+        {label}
+      </StepAction>
     </main>
   );
 }

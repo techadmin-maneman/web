@@ -1,7 +1,7 @@
 // One photograph kept on the phone, sent up with its thumbnail. The outbox says which and when (./outbox.ts).
 
 import { api } from "../api.ts";
-import { get, put } from "./db.ts";
+import { get, put, sameHands } from "./db.ts";
 import type { Frame, SetFrame } from "./records.ts";
 import { classify, classifyUpload, type Refused, type Verdict } from "./verdict.ts";
 
@@ -27,6 +27,7 @@ export async function fileOf(frame: Frame): Promise<Blob> {
  * replaces itself.
  */
 export async function uploadFrame(frame: SetFrame): Promise<Verdict | null> {
+  const theirs = sameHands();
   let link = await api.uploadLink(frame.job_id, frame.phase, frame.angle);
   if (!link.ok) return classify(link);
   let take = frame.take;
@@ -39,7 +40,11 @@ export async function uploadFrame(frame: SetFrame): Promise<Verdict | null> {
       if (!link.ok) return classify(link);
       sent = await api.upload(link.body.upload_url, file);
     }
-    if (!sent.ok) return linkLapsed(sent) ? { kind: "not_up" } : markIfRefused(frame, file, classifyUpload(sent));
+    if (!sent.ok) {
+      const verdict: Verdict = linkLapsed(sent) ? { kind: "not_up" } : classifyUpload(sent);
+      if (verdict.kind === "refused" && theirs()) await markRefused(frame, file);
+      return verdict;
+    }
     // An API from before thumbnails names no take: the photograph goes alone.
     take = sent.body?.take;
   }
@@ -67,9 +72,7 @@ const linkLapsed = (answer: Refused) => answer.status === 404;
  * A photograph the API would not take is marked, so the capture screen asks for its angle again. It is kept as the
  * copy that was sent, never as the store's own file, which WebKit would lose.
  */
-async function markIfRefused(frame: SetFrame, file: Blob, verdict: Verdict): Promise<Verdict> {
-  if (verdict.kind !== "refused") return verdict;
+async function markRefused(frame: SetFrame, file: Blob): Promise<void> {
   const { id, job_id, angle, phase, kept_at } = frame;
   await put("frames", { id, job_id, angle, phase, kept_at, frame: file, refused: true } satisfies Frame);
-  return verdict;
 }
