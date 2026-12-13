@@ -35,8 +35,10 @@ const HAND_BUSY = {
 
 /** A write's answer is useLoad's to keep: a screen's own copy hides every read after it. */
 const OWN_ANSWER = {
-  selector:
+  selector: [
     "LogicalExpression[operator='??'][left.type=/^(Identifier|ChainExpression)$/] > .right:matches(:has([object.name='loaded'][property.name='value']), [object.name='loaded'][property.name='value'])",
+    "ConditionalExpression > .alternate[object.name='loaded'][property.name='value']",
+  ].join(", "),
   message: "Give a write's answer to useLoad's third value: kept beside it, it hides each later read.",
 };
 

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { DISCOUNT_CODES, empty, fails, json } from "./fixtures.ts";
+import { DISCOUNT_CODES, empty, fails, json, keeping } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
 import { expectTableFits, expectTotals } from "./table-fits.ts";
 import { deleting } from "../../apps/ops/src/content/common.ts";
@@ -340,5 +340,31 @@ test.describe("the discount codes", () => {
     const request = posted(page, `/api/discount-codes/${wedding.id}/off`);
     await record.getByRole("button", { name: copy.switching.confirm, exact: true }).click();
     await request;
+  });
+
+  // The list read again after a change stood over every read after it, until the page was left.
+  test("shows the codes as next read after one is switched off here, a colleague's since among them", async ({
+    page,
+  }) => {
+    const [wedding] = DISCOUNT_CODES.codes;
+    if (wedding === undefined) throw new Error("the fixture has no code");
+    const codes = keeping({ ...DISCOUNT_CODES, codes: [wedding] });
+    let reads = 0;
+    const off = { ...wedding, switched_off: { by: "owner@maneman.in", at: "2027-09-10T06:00:00.000Z" } };
+    const theirs = { ...wedding, id: "aa000000-0000-4000-8000-000000000009", code: "DIWALI26" };
+    await open(page, "/settings/discount-codes", {
+      "GET /api/discount-codes": (route) => {
+        reads += 1;
+        // The page's own read follows its drawer's, and a colleague has made a code between the two.
+        if (reads === 3) return codes.to({ ...DISCOUNT_CODES, codes: [theirs, off] })(route);
+        return codes.read(route);
+      },
+      [`POST /api/discount-codes/${wedding.id}/off`]: codes.to({ ...DISCOUNT_CODES, codes: [off] }, empty()),
+    });
+    const record = await recordOf(page, "WEDDNG25");
+    await record.getByRole("button", { name: copy.switching.label("WEDDNG25") }).click();
+    await record.getByRole("button", { name: copy.switching.confirm, exact: true }).click();
+    await expect(record).toBeHidden();
+    await expect(row(page, "DIWALI26")).toBeVisible();
   });
 });

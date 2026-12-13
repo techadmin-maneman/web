@@ -146,17 +146,11 @@ function CodesOrUses(props: { readonly children: ReactNode }) {
 export function DiscountCodes() {
   const [finding, setFinding] = useState<string | null>(null);
   const load = useCallback(() => discountCodesApi.discountCodes(finding), [finding]);
-  const [loaded, retry] = useLoad(load);
-  /** The list as it was read again after a change, for the search it answers: another may be in force by then. */
-  const [again, setAgain] = useState<{ readonly finding: string | null; readonly list: DiscountCodeList } | null>(null);
+  const [loaded, retry, , reread] = useLoad(load);
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const [view, setView] = useState<View>("live");
 
-  const refresh = async () => {
-    const answer = await discountCodesApi.discountCodes(finding);
-    if (answer.ok) setAgain({ finding, list: answer.body });
-  };
   const opening = (id: string) => {
     say(null);
     setOpen(id);
@@ -164,7 +158,7 @@ export function DiscountCodes() {
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const codes = again?.finding === finding ? again.list : loaded.value;
+  const codes = loaded.value;
   const none = codes.codes.length === 0;
   const why = finding === null ? copy.none : copy.noneFound;
   const opened = codes.codes.find((code) => code.id === open);
@@ -172,7 +166,7 @@ export function DiscountCodes() {
   return (
     <>
       <PageActions>
-        <MakeCodes codes={codes} onMade={() => void refresh()} />
+        <MakeCodes codes={codes} onMade={() => void reread()} />
       </PageActions>
       <Figures totals={codes.totals} />
       <CodesOrUses>
@@ -184,17 +178,9 @@ export function DiscountCodes() {
             today={codes.today}
             whole={codes.codes.length < codes.listed_most}
             views={none ? null : <ViewChoice view={view} counts={viewCounts(codes)} onView={setView} />}
-            finding={
-              <FindForm
-                finding={finding}
-                onFind={(code) => {
-                  setAgain(null);
-                  setFinding(code);
-                }}
-              />
-            }
+            finding={<FindForm finding={finding} onFind={setFinding} />}
             onOpen={opening}
-            onChanged={refresh}
+            onChanged={reread}
           />
           {opened !== undefined && (
             <OpenCode
@@ -206,7 +192,7 @@ export function DiscountCodes() {
               onDone={async (words) => {
                 setOpen(null);
                 say(words);
-                await refresh();
+                await reread();
               }}
             />
           )}
