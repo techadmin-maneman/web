@@ -34,3 +34,10 @@ export const dotsKept = (line: string): string => line.replaceAll(" · ", " · 
 /** Parts drawn on a line with dots between, those given. */
 export const dotted = (...parts: readonly (string | null | undefined)[]): string =>
   dotsKept(parts.filter((part) => part !== null && part !== undefined && part !== "").join(" · "));
+
+/** As dotted, the parts never parted from each other: a time, and what became of the message sent then. */
+export const dottedWhole = (...parts: readonly (string | null | undefined)[]): string =>
+  dotted(...parts).replaceAll("\u00a0· ", "\u00a0·\u00a0");
+
+/** A message's own words as drawn: its values whole, a range of times or dates ("4–4:30 pm") among them. */
+export const messageWhole = (words: string): string => keptWhole(words).replace(/–(?=\d)/g, "–\u2060");

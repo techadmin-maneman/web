@@ -33,7 +33,16 @@ import {
   skuName,
   skusFor,
 } from "../../../packages/web-kit/figures.ts";
-import { areaWhole, dotsKept, dotted, formLine, keptWhole, plainSpaces } from "../../../packages/web-kit/kept-whole.ts";
+import {
+  areaWhole,
+  dotsKept,
+  dotted,
+  dottedWhole,
+  formLine,
+  keptWhole,
+  messageWhole,
+  plainSpaces,
+} from "../../../packages/web-kit/kept-whole.ts";
 import { roundRupees, rupees } from "../../../packages/web-kit/money.ts";
 import {
   CALL_DISPLAY,
@@ -382,6 +391,19 @@ describe("a line's values kept whole", () => {
     expect(dotted("Lead", null, "Gurgaon", undefined, "")).toBe(`Lead${NB}· Gurgaon`);
     expect(dotted("Lead")).toBe("Lead");
     expect(dotted(null)).toBe("");
+  });
+
+  it("keeps a time and what became of its message on one line", () => {
+    expect(dottedWhole("6:02 pm", null, "delivered", "read")).toBe(`6:02 pm${NB}·${NB}delivered${NB}·${NB}read`);
+    expect(dottedWhole("6:02 pm", null)).toBe("6:02 pm");
+  });
+
+  it("keeps a message's dates and its ranges of times whole", () => {
+    expect(messageWhole("Your fit is Wed 16 Dec, 4–4:30 pm, with Imran.")).toBe(
+      `Your fit is Wed${NB}16${NB}Dec, 4–\u20604:30${NB}pm, with Imran.`,
+    );
+    expect(messageWhole("11:30 am–12 noon")).toBe(`11:30${NB}am–\u206012${NB}noon`);
+    expect(messageWhole("No figure after it – as here")).toBe("No figure after it – as here");
   });
 
   it("keeps a form's line whole in WhatsApp, its last word never alone, in English and in Hindi", () => {
