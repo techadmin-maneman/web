@@ -73,7 +73,7 @@ function MarkForm(props: {
       props.onMarked(answer.body);
     });
   return (
-    <FormDrawer title={copy.title(props.piece.piece_code)} onClose={props.onCancel}>
+    <FormDrawer title={copy.title(props.piece.piece_code)} busy={busy} onClose={props.onCancel}>
       <form
         // The picker keeps to the fit and today; a day typed outside them is the API's to refuse, in our words.
         noValidate

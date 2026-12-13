@@ -238,7 +238,7 @@ export function NewTask(props: {
     <Drawer
       titleId={TITLE_ID}
       title={copy.title}
-      close={CLOSE}
+      close={busy ? null : CLOSE}
       onDismiss={props.onDismiss}
       onSubmit={(event) => {
         event.preventDefault();

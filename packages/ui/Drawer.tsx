@@ -2,13 +2,15 @@
 // what the head holds beside it, and the body beneath. A drawer that is one form has the form as its body. Every
 // drawer closes the same way: the cross at the head's right, which stays in view as the body scrolls, or Escape.
 // Its foot, where it has one, holds its actions at the window's foot however short the body. On a phone it fills
-// the window. A value in it changes in place (./EditableRow.tsx), never in a dialog over it.
+// the window. A value in it changes in place (./EditableRow.tsx), never in a dialog over it. While anything in it is
+// on its way it stays open (./hold-open.ts).
 
 import { ICONS } from "@maneman/brand/icons";
 import type { ComponentProps, ReactNode } from "react";
 import { Dialog } from "./Dialog.tsx";
 import { ChangeInDialog } from "./change-in-dialog.ts";
 import { IconButton } from "./IconButton.tsx";
+import { HoldOpen, useHolds } from "./hold-open.ts";
 import styles from "./drawer.module.css";
 import { typeLook } from "./type.ts";
 
@@ -64,7 +66,10 @@ export function Drawer(props: {
   readonly sub?: ReactNode;
   /** What the head holds at its right, before the cross: a badge. */
   readonly aside?: ReactNode;
-  /** What the cross is read as, the app's word for Close; null while the drawer must stay open, as a send runs. */
+  /**
+   * What the cross is read as, the app's word for Close; null while the drawer must stay open, as a send started above
+   * it runs. One started in it holds it by itself.
+   */
   readonly close: string | null;
   readonly onDismiss: () => void;
   /** Where the body is one form, what its submit does. */
@@ -73,39 +78,38 @@ export function Drawer(props: {
   readonly foot?: ReactNode;
   readonly children: ReactNode;
 }) {
+  const [held, hold] = useHolds();
+  const close = held ? null : props.close;
   const title = (
     <h2 className={typeLook("title-3", styles.title)} id={props.titleId}>
       {props.title}
     </h2>
   );
   return (
-    <Dialog
-      className={styles.drawer}
-      labelledBy={props.titleId}
-      canClose={props.close !== null}
-      onDismiss={props.onDismiss}
-    >
-      <div className={styles.head}>
-        {props.sub === undefined ? (
-          title
-        ) : (
-          <div>
-            {title}
-            <p className={styles.sub}>{props.sub}</p>
-          </div>
-        )}
-        <div className={styles.aside}>
-          {props.aside}
-          {props.close === null ? (
-            <span className={styles.crossRoom} />
+    <Dialog className={styles.drawer} labelledBy={props.titleId} canClose={close !== null} onDismiss={props.onDismiss}>
+      <HoldOpen value={hold}>
+        <div className={styles.head}>
+          {props.sub === undefined ? (
+            title
           ) : (
-            <IconButton d={ICONS.cross} size="md" label={props.close} onClick={props.onDismiss} />
+            <div>
+              {title}
+              <p className={styles.sub}>{props.sub}</p>
+            </div>
           )}
+          <div className={styles.aside}>
+            {props.aside}
+            {close === null ? (
+              <span className={styles.crossRoom} />
+            ) : (
+              <IconButton d={ICONS.cross} size="md" label={close} onClick={props.onDismiss} />
+            )}
+          </div>
         </div>
-      </div>
-      <Body onSubmit={props.onSubmit} foot={props.foot}>
-        <ChangeInDialog.Provider value={false}>{props.children}</ChangeInDialog.Provider>
-      </Body>
+        <Body onSubmit={props.onSubmit} foot={props.foot}>
+          <ChangeInDialog.Provider value={false}>{props.children}</ChangeInDialog.Provider>
+        </Body>
+      </HoldOpen>
     </Dialog>
   );
 }

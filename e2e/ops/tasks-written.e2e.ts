@@ -111,7 +111,7 @@ test("writes a task for a department about a client found by name, due when chos
   ]);
 });
 
-test("lets no client be chosen while the task is being added", async ({ page }) => {
+test("lets no client be chosen, nor the panel be left, while the task is being added", async ({ page }) => {
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -133,6 +133,9 @@ test("lets no client be chosen while the task is being added", async ({ page }) 
   await panel.getByRole("button", { name: copy.add }).click();
   await expect(choose).toBeDisabled();
   await expect(panel.getByRole("button", { name: copy.find })).toBeDisabled();
+  await expect(panel.getByRole("button", { name: opsCopy.CLOSE })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeVisible();
   release();
   await expect(panel).toHaveCount(0);
 });
