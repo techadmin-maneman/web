@@ -1,12 +1,12 @@
-// Google's Data Manager API as our service account (docs/decisions/0288-attribution-and-conversions.md): a token the
-// Worker asks Google for with a JWT signed by the account's key, kept until five minutes before it lapses. Both the
-// conversions and the Converted clients lists sign in with it.
+// Google's APIs as a service account of ours (docs/decisions/0288-attribution-and-conversions.md): a token the Worker
+// asks Google for with a JWT signed by the account's key, kept until five minutes before it lapses. The conversions and
+// the Converted clients lists sign in to the Data Manager API with it, and the ads' cost to Google Ads'.
 
 import { toBase64Url } from "../lib/base64url.ts";
 import { vendorFetch, VendorUnreachable, type Vendor, type VendorFetchDependencies } from "./vendor-fetch.ts";
 
 const TIMEOUT_MS = 10_000;
-const SCOPE = "https://www.googleapis.com/auth/datamanager";
+const DATA_MANAGER = "https://www.googleapis.com/auth/datamanager";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 
 export interface ServiceAccount {
@@ -30,11 +30,11 @@ async function signingKey(pem: string): Promise<CryptoKey> {
 const encoded = (part: object) => toBase64Url(new TextEncoder().encode(JSON.stringify(part)));
 
 /** The JWT the service account asks for its token with. */
-async function assertion(account: ServiceAccount, now: Date): Promise<string> {
+async function assertion(account: ServiceAccount, scope: string, now: Date): Promise<string> {
   const issued = Math.floor(now.getTime() / 1000);
   const unsigned = `${encoded({ alg: "RS256", typ: "JWT" })}.${encoded({
     iss: account.clientEmail,
-    scope: SCOPE,
+    scope,
     aud: TOKEN_URL,
     iat: issued,
     exp: issued + 3600,
@@ -58,6 +58,7 @@ export function googleSignIn(
   account: ServiceAccount,
   deps: VendorFetchDependencies & { readonly now: () => Date },
   vendor: Vendor,
+  scope = DATA_MANAGER,
 ): GoogleSignIn {
   let token: { readonly value: string; readonly until: number } | null = null;
   return {
@@ -69,7 +70,7 @@ export function googleSignIn(
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
           grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-          assertion: await assertion(account, now),
+          assertion: await assertion(account, scope, now),
         }),
       });
       if (answer instanceof VendorUnreachable) return { kind: "retry", error: answer.message };

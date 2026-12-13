@@ -27,6 +27,7 @@ import { captureUsage, forgetUsage, resumeUsage, stopUsage } from "@maneman/web-
 import { CAMPAIGN_TAGS } from "@maneman/web-kit/usage-address";
 import type { BookingWindow } from "@rules/config/scheduling.ts";
 import { ANALYTICS_IDS } from "./analytics-ids.ts";
+import { fromOurPage } from "./attribution.ts";
 import { ENVIRONMENT } from "./build.ts";
 import { INVITE_PATH_IN_URL } from "./invite.ts";
 import { keep } from "./usage-key-kept.ts";
@@ -195,11 +196,14 @@ const withoutPersonal = (parameters: Record<string, unknown>) =>
 
 /**
  * Removes any query parameter that is not a campaign tag from the address, so
- * no tag reads a name or number someone put in a link. Runs before the tags load.
+ * no tag reads a name or number someone put in a link; and the campaign tags too
+ * from a page opened from another of ours, where an ad's browser copied them, so
+ * no tag counts a second campaign. Runs before the tags load.
  */
 function clearUnknownParameters(): void {
   const url = new URL(location.href);
-  const unknown = [...url.searchParams.keys()].filter((key) => !kept(key));
+  const inside = fromOurPage(url, document.referrer);
+  const unknown = [...url.searchParams.keys()].filter((key) => !kept(key) || (inside && CAMPAIGN_TAGS.test(key)));
   if (unknown.length === 0) return;
   for (const key of unknown) url.searchParams.delete(key);
   history.replaceState(history.state, "", url);

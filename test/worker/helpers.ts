@@ -96,6 +96,7 @@ export const LOCAL_SETTINGS: Settings = {
   devRoutes: false,
   push: null,
   conversions: { testMode: true, meta: null, google: null, ga4: null, sendsFrom: null },
+  adSpend: { google: null, meta: null },
 };
 
 export const LOCAL_CONFIG: StaticConfig = {
@@ -114,6 +115,7 @@ export const LOCAL_CONFIG: StaticConfig = {
     META_CAPI_PROVIDER: "stub",
     GA4_MP_PROVIDER: "stub",
     GOOGLE_ADS_PROVIDER: "stub",
+    AD_SPEND_PROVIDER: "none",
     HR_PROVIDER: "stub",
     POSTHOG_PROVIDER: "stub",
   },

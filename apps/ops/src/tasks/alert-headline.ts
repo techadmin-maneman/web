@@ -1,19 +1,27 @@
 // What an alert on Tasks says first: its first sentence, without the system IDs an engineer needs, which its Details
 // keep with the rest of its words.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
+
 /** A UUID, a vendor's long number, or a Razorpay ID. */
-const ID = String.raw`(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\b\d{12,}\b|\b(?:pay|rfnd|order|plink|inv)_[A-Za-z0-9]+)`;
+const ID = String.raw`(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\b\d{12,}\b|\b(?:pay|rfnd|order|plink|inv|setl)_[A-Za-z0-9]+)`;
 
 /** Brackets around an ID, with whatever else they say of it, or around a code's own name, as "(link_paid)". */
 const BRACKETED_ID = new RegExp(String.raw`\s*\((?:[^()]*${ID}[^()]*|[a-z]+(?:_[a-z]+)+)\)`, "g");
 const BARE_ID = new RegExp(String.raw`\s*${ID}`, "g");
 
 /** A sentence's end: a stop and a space before a capital, but never the stop of "Rs." before an amount. */
-const SENTENCE_END = /(?<!\bRs)[.!?]\s+(?=[A-Z])/;
+const SENTENCE_END = /(?<!\bRs)[.!?]\s+(?=[A-Z])/g;
+
+/** Whether every bracket opened so far is closed, as a vendor's own words in brackets may be several sentences. */
+const closed = (words: string) => words.split("(").length === words.split(")").length;
+
+/** An alert's words as drawn: values whole, and no line ending in "no" or "not", where it reads as its opposite. */
+export const alertDrawn = (words: string): string => keptWhole(words).replace(/\b(no|not) (?=\S)/gi, "$1\u00a0");
 
 export function headlineOf(message: string): string {
-  const end = SENTENCE_END.exec(message);
-  const first = end === null ? message : message.slice(0, end.index + 1);
+  const end = [...message.matchAll(SENTENCE_END)].find(({ index }) => closed(message.slice(0, index)));
+  const first = end === undefined ? message : message.slice(0, end.index + 1);
   return first
     .replace(BRACKETED_ID, "")
     .replace(BARE_ID, "")

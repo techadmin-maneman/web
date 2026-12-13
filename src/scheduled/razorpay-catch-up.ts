@@ -25,6 +25,7 @@ export async function razorpayCatchUpJob(run: CatchUpRun): Promise<void> {
   const catchUp = {
     payments: deps.payments,
     alertOnce: deps.alertOnce,
+    resolveAlert: deps.resolveAlert,
     log,
     hashSalt: config.settings.ipHashSalt,
     book: holdBooker(run),

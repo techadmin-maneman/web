@@ -94,6 +94,7 @@ const FINANCE_KINDS = [
   "payment_link",
   "payment_link_failed",
   "invoice_draft",
+  "invoice_undecided",
   "invoice_unpriced",
   "invoice_untaxed",
   "invoice_refused",
@@ -120,6 +121,7 @@ const FINANCE_KINDS = [
   "fit_paid_off_order",
   "fit_refund",
   "razorpay_event_failing",
+  "payout_fee",
 ];
 
 const OPERATIONS_KINDS = [

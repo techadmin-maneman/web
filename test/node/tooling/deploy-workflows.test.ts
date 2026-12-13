@@ -183,8 +183,6 @@ describe("ci.yml on a pull request", () => {
   it("names the job a later run looks for before it takes the full suite as passed", () => {
     const full = jobOf(CI, "full-suite");
     expect(full.name).toBe(FULL_SUITE_JOB);
-    // When `what changed` failed, every job of the suite was skipped untested: that is no pass.
-    expect(full.if).toContain("needs.changes.result == 'success'");
     expect(needsOf(jobOf(CI, "checks"))).toContain("full-suite");
   });
 

@@ -21,6 +21,7 @@ import {
   metaPlaceHash,
 } from "../../lib/ad-match.ts";
 import { DAY_MS, MINUTE_MS } from "../../lib/durations.ts";
+import { WORTH_BEFORE_GST } from "./conversion-upkeep.ts";
 import type { Logger } from "../../log.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import type {
@@ -115,18 +116,14 @@ const CURRENT_ADDRESS = `LEFT JOIN addresses a ON a.id = (SELECT x.id FROM addre
 
 /** Each platform's sends falling due, the oldest first. */
 const DUE_META = `SELECT c.event_id, c.event, c.subject_id, c.person_id, c.occurred_at,
-    CASE WHEN c.event IN ('first_fit_paid', 'service_paid')
-      THEN (SELECT COALESCE(y.amount_ex_gst, y.amount) FROM payments y WHERE y.id = c.subject_id) ELSE c.value_paise END
-      AS value_paise, c.source_url, c.created_at, c.meta_tries AS tries, p.mobile_e164, p.name, p.test_record, p.erased_at,
+    ${WORTH_BEFORE_GST} AS value_paise, c.source_url, c.created_at, c.meta_tries AS tries, p.mobile_e164, p.name, p.test_record, p.erased_at,
     pa.sharing_stopped_at, COALESCE(sp.city, a.city) AS city, ci.state, a.pincode
   FROM conversions c JOIN people p ON p.id = c.person_id LEFT JOIN person_attribution pa ON pa.person_id = c.person_id
     ${CURRENT_ADDRESS}
   WHERE c.meta_state = 'pending' AND c.meta_next_at <= ?1
   ORDER BY c.meta_next_at LIMIT ?2`;
 const DUE_GOOGLE = `SELECT c.event_id, c.event, c.subject_id, c.person_id, c.occurred_at,
-    CASE WHEN c.event IN ('first_fit_paid', 'service_paid')
-      THEN (SELECT COALESCE(y.amount_ex_gst, y.amount) FROM payments y WHERE y.id = c.subject_id) ELSE c.value_paise END
-      AS value_paise, c.source_url, c.created_at, c.google_tries AS tries, p.mobile_e164, p.name, p.test_record, p.erased_at,
+    ${WORTH_BEFORE_GST} AS value_paise, c.source_url, c.created_at, c.google_tries AS tries, p.mobile_e164, p.name, p.test_record, p.erased_at,
     pa.sharing_stopped_at, COALESCE(sp.city, a.city) AS city, ci.state, a.pincode
   FROM conversions c JOIN people p ON p.id = c.person_id LEFT JOIN person_attribution pa ON pa.person_id = c.person_id
     ${CURRENT_ADDRESS}

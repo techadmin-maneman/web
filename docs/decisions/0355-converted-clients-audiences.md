@@ -1,6 +1,7 @@
 # 0355. Converted clients lists on Google and Meta
 
-- Status: accepted, on the owner's brief of 2 December 2026
+- Status: accepted, on the owner's brief of 2 December 2026. Amended by [0398](0398-staging-sends-meta-nothing.md):
+  staging sends Meta nothing
 - Amends [0288](0288-attribution-and-conversions.md) on what Google and Meta are given of a client
 - Date: 2026-12-02
 - Topic: Platform

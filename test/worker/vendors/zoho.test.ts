@@ -283,8 +283,14 @@ describe("Zoho record and note contents", () => {
     expect(noteFor(booked).content).toBe("Asked for a visit in Gurgaon, 10:30 am, proposed 2026-09-23.");
   });
 
+  // Someone marked not a client who then calls, or whose mark is taken back, has a record from before (ADR 0396).
+  it("notes that someone wrote or called on a record the CRM already has, and no try-on", () => {
+    expect(noteFor(crmLead({ source: "whatsapp", contactable: false })).title).toBe("Wrote on WhatsApp");
+    expect(noteFor(crmLead({ source: "phone", contactable: false })).title).toBe("Called us");
+  });
+
   it("writes notes without personal data", () => {
-    for (const source of ["form", "waitlist", "tryon"] as const) {
+    for (const source of ["form", "waitlist", "tryon", "whatsapp", "phone"] as const) {
       const note = JSON.stringify(noteFor(crmLead({ source })));
       expect(note).not.toMatch(/Arjun|9810000001/);
     }

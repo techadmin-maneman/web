@@ -199,6 +199,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "event_id",
       "subject_id",
       "person_id",
+      "value_paise",
       "meta_tries",
       "meta_next_at",
       "meta_error",
@@ -206,7 +207,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "google_next_at",
       "google_error",
     ],
-    whyLeftOut: "Our keys, and how each send to Google and Meta went.",
+    whyLeftOut: "Our keys, how each send went, and a payment's worth as first kept: it is given before GST instead.",
     erasure: {
       why: "Kept, as the record of what Google and Meta were told, which named them only hashed; nothing more is sent of an erased client.",
     },

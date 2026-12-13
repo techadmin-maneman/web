@@ -11,7 +11,7 @@ import { REF_PATTERN } from "@rules/config/ref-tokens.ts";
 import { consentAnswer } from "./analytics.ts";
 import type { Attribution } from "./api.ts";
 import { sendDecline, sendLanding } from "./landing-api.ts";
-import { attributionFrom, carriesCampaign, withMetaCookies } from "./attribution.ts";
+import { attributionFrom, carriesCampaign, sameAd, withMetaCookies } from "./attribution.ts";
 import { rememberInvite } from "./remembered-invite.ts";
 
 const FIRST = "mm_first_touch";
@@ -149,7 +149,7 @@ export function captureAttribution({ stop, settleMs = SETTLE_MS }: Capture = {})
   const landed: Kept = { touch, at: new Date().toISOString() };
   const keptFirst = kept(FIRST);
   const keptLast = kept(LAST);
-  const campaign = carriesCampaign(touch);
+  const campaign = carriesCampaign(touch) && (keptLast === null || !sameAd(touch, keptLast.touch));
   // An earlier page's campaign landing the API never answered goes again, under its own key, so it is kept once.
   const unheard = keptLast !== null && keptLast.at === unheardAt() && keptLast.at !== keptFirst?.at ? keptLast : null;
   if (keptFirst === null) keep(FIRST, JSON.stringify(landed));

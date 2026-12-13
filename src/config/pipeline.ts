@@ -37,6 +37,8 @@ export type RazorpayEventMessage = z.infer<typeof RazorpayEventMessageSchema>;
 /** After this many failed tries a CRM write stops being retried, and ops are told (docs/decisions/0012-zoho-sync.md). */
 export const MAX_SYNC_ATTEMPTS = 10;
 export const QUICK_RETRY_DELAY_SECONDS = 30;
+/** The CRM's search has shown a new record by then: two minutes at the slowest seen. */
+export const CRM_SEARCH_SETTLES_MS = 10 * MINUTE_MS;
 
 export const CrmSyncMessageSchema = z.union([
   z.object({ lead_id: z.uuid(), request_id: z.string() }),

@@ -75,13 +75,7 @@ function nightOf(db: D1Database, warehouse: WarehouseProvider, given: NightGiven
   });
   const technicians = once(() => technicianRows(db));
   const cities = once(() => cityRows(db));
-  const leads = once(async () =>
-    leadTables(
-      db,
-      await keys(),
-      (await cities()).rows.map((row) => String(row.city)),
-    ),
-  );
+  const leads = once(async () => leadTables(db, await keys()));
   const capacity = once(async () => {
     const technicianCities = new Map(
       (await technicians()).rows.map((row) => [

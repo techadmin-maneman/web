@@ -120,7 +120,7 @@ function EntryCells({ entry }: { entry: SpendEntry }) {
       <td>
         {entry.note ?? <NoValue />}
         <CellDetail once={FROM} name={copy.columns.from}>
-          {copy.from[entry.source]}
+          <span className={styles.from}>{copy.from[entry.source]}</span>
         </CellDetail>
         <CellDetail once={ADDED_BY}>
           <Address of={whoWords(entry.entered_by)} />

@@ -54,6 +54,7 @@ checkout: a database, an org, Cloudflare or GitHub. A script that reads a secret
 | Script                      | What it does                                                                                                                       | Run by                           | Writes |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ------ |
 | `already-checked.ts`        | which checks these very files already passed                                                                                       | `ci.yml`                         | no     |
+| `apply-ruleset.ts`          | sets main's branch rules on GitHub: a pull request, the named checks on a head that holds all of main, no one past them            | by hand, an admin                | GitHub |
 | `audit.ts`                  | `npm audit`, with the reviewed allowlist, and the production dependencies with none                                                | `npm run audit`, CI              | no     |
 | `auto-merge.ts`             | merges a pull request that passed and should merge itself                                                                          | `auto-merge.yml`                 | GitHub |
 | `production-pages.ts`       | production's built pages opened in Chromium from a local server, failing on an error                                               | `npm run build` first            | no     |

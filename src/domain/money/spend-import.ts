@@ -1,14 +1,15 @@
 // Google's and Meta's spend, taken from the daily CSV each ad account exports (docs/decisions/0288-attribution-and-
-// conversions.md): one entry per day and campaign, under the platform's channel, in the city the campaign's name starts
-// with or national (docs/decisions/0148-the-channel-rule.md). The same rows twice are refused while the first are on the
-// figures; spend an API pulls one day can be added through these same rows.
+// conversions.md): one entry per day and campaign, under the platform's channel, in the campaign's city or national
+// (./campaign-cities.ts). The same rows twice are refused while the first are on the figures, and a day and
+// campaign already read from the account itself (./ad-spend.ts) is left out, so it never counts twice.
 
 import { sha256Hex } from "../../lib/hash.ts";
-import { campaignCity } from "../../policy/channels.ts";
+import { campaignCities } from "./campaign-cities.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { spendStatement } from "./spend.ts";
 
-const CHANNEL = { google: "google_ads", meta: "meta_ads" } as const;
+/** The channel each ad platform's spend is put under. */
+export const PLATFORM_CHANNEL = { google: "google_ads", meta: "meta_ads" } as const;
 
 export interface ImportedRow {
   readonly day: string;
@@ -17,11 +18,11 @@ export interface ImportedRow {
   readonly amount: number;
 }
 
-/** Adds the rows; "already_imported" where the same rows are on the figures already. Says how many were added. */
+/** Adds the rows; "already_imported" where they are all on the figures already. Says how many were added. */
 export async function importSpend(
   db: D1Database,
   change: {
-    readonly platform: keyof typeof CHANNEL;
+    readonly platform: keyof typeof PLATFORM_CHANNEL;
     readonly rows: readonly ImportedRow[];
     readonly actor: AuditActor;
     readonly requestId: string;
@@ -37,17 +38,27 @@ export async function importSpend(
     .bind(importId)
     .first();
   if (taken !== null) return "already_imported";
-  const { results } = await db.prepare("SELECT name FROM cities").all<{ name: string }>();
-  const cities = results.map((row) => row.name);
+  const channel = PLATFORM_CHANNEL[change.platform];
+  const { results } = await db
+    .prepare(
+      `SELECT spent_date, campaign FROM spend_entries
+       WHERE source = 'api' AND channel = ?1 AND spent_date BETWEEN ?2 AND ?3 AND removed_at IS NULL`,
+    )
+    .bind(channel, sorted[0]?.day ?? "", sorted.at(-1)?.day ?? "")
+    .all<{ spent_date: string; campaign: string }>();
+  const read = new Set(results.map((row) => `${row.spent_date}|${row.campaign}`));
+  const rows = sorted.filter((row) => !read.has(`${row.day}|${row.campaign}`));
+  if (rows.length === 0) return "already_imported";
+  const cityOf = await campaignCities(db);
   const by = { actorId: change.actor.id, at: change.now };
-  const statements = sorted.map(
+  const statements = rows.map(
     (row) =>
       spendStatement(
         db,
         {
           spent_date: row.day,
-          city: campaignCity(row.campaign, cities),
-          channel: CHANNEL[change.platform],
+          city: cityOf(row.campaign),
+          channel,
           campaign: row.campaign,
           amount: row.amount,
           note: null,
@@ -61,7 +72,7 @@ export async function importSpend(
   );
   // An earlier file's rows for the same days and campaigns are this one's to replace: exports overlap, and the latest
   // has the platform's final figures. One batch, so a file is on the figures whole or not at all.
-  const replaced = [...new Set(sorted.map((row) => `${row.day}|${row.campaign}`))];
+  const replaced = [...new Set(rows.map((row) => `${row.day}|${row.campaign}`))];
   await db.batch([
     db
       .prepare(
@@ -69,7 +80,7 @@ export async function importSpend(
          WHERE source = 'csv' AND channel = ?3 AND removed_at IS NULL
            AND spent_date || '|' || campaign IN (SELECT value FROM json_each(?4))`,
       )
-      .bind(change.actor.id, change.now.toISOString(), CHANNEL[change.platform], JSON.stringify(replaced)),
+      .bind(change.actor.id, change.now.toISOString(), channel, JSON.stringify(replaced)),
     ...statements,
     auditStatement(
       db,
@@ -79,10 +90,10 @@ export async function importSpend(
         action: "spend.import",
         subject: { kind: "spend", id: importId },
         requestId: change.requestId,
-        detail: { platform: change.platform, rows: sorted.length },
+        detail: { platform: change.platform, rows: rows.length },
       },
       change.now,
     ),
   ]);
-  return sorted.length;
+  return rows.length;
 }

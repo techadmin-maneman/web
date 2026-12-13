@@ -7,7 +7,16 @@
 export type LinkKind = "society" | "offer";
 
 /** Where an offer link is put. */
-export const OFFER_SOURCES = ["google", "meta", "youtube", "whatsapp", "newsletter", "partner"] as const;
+export const OFFER_SOURCES = [
+  "google",
+  "meta",
+  "chatgpt",
+  "reddit",
+  "youtube",
+  "whatsapp",
+  "newsletter",
+  "partner",
+] as const;
 
 /** How it is put there: a paid ad, an unpaid post, an e-mail, or print. */
 export const OFFER_MEDIUMS = ["cpc", "paid_social", "social", "email", "offline"] as const;
