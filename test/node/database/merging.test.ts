@@ -163,9 +163,16 @@ describe("merging two records", () => {
   );
 
   // A column added to one of these is named in its rule, or could be written over.
-  it.each(["consents", "credit_ledger", "terms_acceptances", "usage_choices"])(
+  it.each([
+    ["consents", []],
+    ["credit_ledger", []],
+    ["terms_acceptances", []],
+    ["usage_choices", []],
+    // Priced, then taken off, once each.
+    ["discount_code_uses", ["amount_off", "removed_at"]],
+  ] as const)(
     "leaves %s written once: the client alone changes, to the one kept, and a row put back as it was passes",
-    async (table) => {
+    async (table, later) => {
       const db = filled([MERGED], "channel_attributions");
       db.exec("PRAGMA ignore_check_constraints = ON; PRAGMA foreign_keys = OFF;");
       const passes = (set: string) => {
@@ -177,7 +184,7 @@ describe("merging two records", () => {
         }
       };
       const columns = columnsOf(db, table).map((column) => column.name);
-      expect(columns.filter((column) => passes(`${column} = 'another'`))).toEqual([]);
+      expect(columns.filter((column) => passes(`${column} = 'another'`))).toEqual(later);
       expect(passes(columns.map((column) => `${column} = ${column}`).join(", "))).toBe(true);
       expect(await mergeClients(asD1(db), MERGING)).toBe("merged");
       expect(heldBy(db, [table, "person_id"], KEPT)).toBe(1);

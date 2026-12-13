@@ -14,10 +14,14 @@ export const ROWS_AT_T: readonly string[] = [
   // A fitted client, whose name has an apostrophe, and a friend they invited, who has a consultation booked.
   `INSERT INTO people (id, created_at, mobile_e164, name, contactable)
      VALUES ('p1', '${AT}', '+919810000001', 'Arjun D''Souza', 1)`,
-  // Beside the friend, another record of the client who comes after <T>, merged into theirs then.
+  // Beside the friend, another record of the client who comes after <T>, merged into theirs then; and two records of one
+  // client, merged since (MERGED_SINCE_T), the one kept having no number, no customer in Books and an open invite.
   `INSERT INTO people (id, created_at, mobile_e164, name)
-     VALUES ('p2', '${AT}', '+919810000002', 'Rohit Malhotra'), ('p4', '${AT}', '+919810000004', 'Meera O')`,
-  `INSERT INTO second_numbers (mobile_e164, person_id, added_at) VALUES ('+919810000021', 'p1', '${AT}')`,
+     VALUES ('p2', '${AT}', '+919810000002', 'Rohit Malhotra'), ('p4', '${AT}', '+919810000004', 'Meera O'),
+       ('p6', '${AT}', 'released:p6', 'Kunal Sethi'), ('p7', '${AT}', '+919810000007', 'Kunal S')`,
+  `UPDATE people SET books_customer_id = 'bc7' WHERE id = 'p7'`,
+  `INSERT INTO second_numbers (mobile_e164, person_id, added_at)
+     VALUES ('+919810000021', 'p1', '${AT}'), ('+919810000022', 'p1', '${AT}')`,
   `INSERT INTO leads (id, person_id, created_at, source, city, request_id) VALUES ('l1', 'p2', '${AT}', 'form', 'Gurgaon', 'r1')`,
   `INSERT INTO visit_blackouts (date, reason) VALUES ('2026-10-02', 'Gandhi Jayanti')`,
   `INSERT INTO city_blackouts (date, city, reason) VALUES ('2026-10-03', 'Gurgaon', 'Local holiday')`,
@@ -33,7 +37,9 @@ export const ROWS_AT_T: readonly string[] = [
   `INSERT INTO events (id, created_at, name) VALUES ('e1', '${AT}', 'lead_created')`,
   `INSERT INTO tryon_jobs (id, created_at, upload_key, state, person_id, lead_id, photo_consent_version, photo_consent_at,
      ip_hash, request_id)
-     VALUES ('j1', '${AT}', 'uploads/j1', 'ready', 'p2', 'l1', 'photo-v1', '${AT}', 'a-hash', 'r1')`,
+     VALUES ('j1', '${AT}', 'uploads/j1', 'ready', 'p2', 'l1', 'photo-v1', '${AT}', 'a-hash', 'r1'),
+       ('j2', '${AT}', 'uploads/j2', 'ready', 'p2', 'l1', 'photo-v1', '${AT}', 'a-hash', 'r2')`,
+  `UPDATE tryon_jobs SET kept_at = '${AT}' WHERE id = 'j2'`,
   `INSERT INTO tryon_sessions (id, person_id, created_at, expires_at) VALUES ('ts1', 'p2', '${AT}', '${LATER}')`,
   `INSERT INTO retarget_signals (event_id, signal, subject_id, person_id, occurred_at, meta_state, ga4_state, created_at)
      VALUES ('tryon_look_shared.j1', 'tryon_look_shared', 'j1', 'p2', '${AT}', 'sent', 'skipped', '${AT}')`,
@@ -186,8 +192,11 @@ export const ROWS_AT_T: readonly string[] = [
   `INSERT INTO pincode_directory (pincode, district, state, office_names, refreshed_on)
      VALUES ('122002', 'GURGAON', 'HARYANA', 'DLF Phase 1 S.O', '2025-10-03')`,
   `INSERT INTO referral_codes (code, person_id, created_at, updated_at) VALUES ('ARJUN1', 'p1', '${AT}', '${AT}')`,
-  `INSERT INTO referral_attributions (id, code, referred_person_id, first_touch_at, via, created_at, updated_at)
-     VALUES ('ra1', 'ARJUN1', 'p2', '${AT}', 'consultation', '${AT}', '${AT}')`,
+  `INSERT INTO referral_attributions (id, code, referred_person_id, first_touch_at, via, grant_state, created_at,
+     updated_at)
+     VALUES ('ra1', 'ARJUN1', 'p2', '${AT}', 'consultation', 'pending', '${AT}', '${AT}'),
+       ('ra6', 'ARJUN1', 'p6', '${AT}', 'consultation', 'pending', '${AT}', '${AT}'),
+       ('ra7', 'ARJUN1', 'p7', '${AT}', 'consultation', 'granted', '${AT}', '${AT}')`,
   `INSERT INTO credit_ledger (id, person_id, kind, visits, source_kind, source_id, created_at)
      VALUES ('cl1', 'p1', 'grant', 3, 'referral', 'ra1', '${AT}'), ('cl4', 'p4', 'grant', 1, 'ops', 'rm4', '${AT}')`,
   `INSERT INTO waitlist_entries (id, pincode, person_id, contact_consent_at, created_at)
@@ -393,10 +402,17 @@ export const ROWS_AT_T: readonly string[] = [
   ...EVERY_VISIT_UPKEEP,
 ];
 
+/** Two records that both stood at <T>, for a real merge since: the kept one takes what the other gives up. */
+export const MERGED_SINCE_T = { kept: "p6", merged: "p7", now: new Date(SINCE) };
+
 /** What was written between <T> and the export: rows added, changed and deleted, in tables of every kind. */
 export const WRITTEN_SINCE_T: readonly string[] = [
-  // A second number taken off a client, which someone new writes from.
-  `DELETE FROM second_numbers WHERE mobile_e164 = '+919810000021'`,
+  // Two second numbers taken off a client: someone new writes from one, and their friend signs in with the other.
+  `DELETE FROM second_numbers WHERE person_id = 'p1'`,
+  `UPDATE people SET mobile_e164 = '+919810000022' WHERE id = 'p2'`,
+  // Another of the friend's looks kept in the app, in place of the one that was.
+  `UPDATE tryon_jobs SET kept_at = NULL WHERE id = 'j2'`,
+  `UPDATE tryon_jobs SET kept_at = '${SINCE}' WHERE id = 'j1'`,
   // A new client, and what they agreed to, wrote and asked for.
   `INSERT INTO people (id, created_at, mobile_e164, name)
      VALUES ('p3', '${SINCE}', '+919810000003', 'Meera O''Brien'), ('p5', '${SINCE}', '+919810000021', 'Kabir Anand')`,

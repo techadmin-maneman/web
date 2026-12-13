@@ -131,7 +131,7 @@ END;
 -- A use taken off a booking moves too, and changes in nothing else.
 DROP TRIGGER discount_code_uses_written_once;
 CREATE TRIGGER discount_code_uses_written_once BEFORE UPDATE ON discount_code_uses
-WHEN OLD.code_id IS NOT NEW.code_id OR OLD.hold_id IS NOT NEW.hold_id
+WHEN OLD.id IS NOT NEW.id OR OLD.code_id IS NOT NEW.code_id OR OLD.hold_id IS NOT NEW.hold_id
   OR OLD.appointment_id IS NOT NEW.appointment_id OR OLD.given_by IS NOT NEW.given_by
   OR OLD.given_by_id IS NOT NEW.given_by_id OR OLD.created_at IS NOT NEW.created_at
   OR (OLD.amount_off IS NOT NULL AND OLD.amount_off IS NOT NEW.amount_off)

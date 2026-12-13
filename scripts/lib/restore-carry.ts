@@ -4,7 +4,8 @@
 // no statement may leave a row pointing at one not there:
 //
 // - The export's rows go first into a bare copy of each table, which no key, check or trigger watches.
-// - Then each table, after the tables it points at, has its rows added, or changed to match, in one statement.
+// - Then each table, after the tables it points at, has its rows added, or changed to match, in one statement. Before
+//   that, a row holding a unique value another row has in the export lets go of it, as after a merge or a new number.
 // - Then each table, before the tables it points at, loses the rows gone since <T>; a table with a BEFORE DELETE
 //   trigger that raises never does, and is only ever added to.
 // - A table that points at itself has those columns changed last, once every row they may point at is there.
@@ -40,12 +41,39 @@ export interface ForeignKey {
   readonly to: string;
 }
 
+export interface UniqueKey {
+  readonly columns: readonly { readonly name: string; readonly notNull: 0 | 1 }[];
+  /** The index's own WHERE, which only some rows meet; null where every row is in it. */
+  readonly where: string | null;
+}
+
 /** A table's keys, as scripts/lib/schema-keys.ts reads them from the export's schema. */
 export interface TableKeys {
   /** The primary key's columns, in order; none for a table keyed only by its rowid. */
   readonly primaryKey: readonly string[];
   readonly foreignKeys: readonly ForeignKey[];
+  /** The others it is unique by, but not one worked out from its columns (`lower(name)`). */
+  readonly uniqueKeys: readonly UniqueKey[];
 }
+
+/** The unique keys of the table ?1, for uniqueKeyOf. */
+export const UNIQUE_KEYS = `SELECT
+    (SELECT json_group_array(json_object('name', c.name, 'notNull', c."notnull"))
+       FROM pragma_index_info(k.name) i JOIN pragma_table_info(?1) c ON c.cid = i.cid) AS columns,
+    (SELECT sql FROM sqlite_master WHERE name = k.name) AS sql
+  FROM pragma_index_list(?1) k WHERE k."unique" = 1 AND k.origin <> 'pk'
+    AND NOT EXISTS (SELECT 1 FROM pragma_index_info(k.name) WHERE name IS NULL)`;
+
+export interface UniqueKeyRow {
+  readonly columns: string;
+  /** Null for one written in the table's own definition. */
+  readonly sql: string | null;
+}
+
+export const uniqueKeyOf = ({ columns, sql }: UniqueKeyRow): UniqueKey => ({
+  columns: JSON.parse(columns) as UniqueKey["columns"],
+  where: /\)\s*WHERE\s+([\s\S]+)$/i.exec(sql ?? "")?.[1] ?? null,
+});
 
 export interface Carry {
   /** The carry-back file's statements, in the order they run. */
@@ -77,7 +105,7 @@ interface Trigger {
 
 interface Export {
   readonly tables: readonly string[];
-  /** Each table's CREATE TABLE statement. */
+  /** Each table's CREATE TABLE statement, and each unique index's. */
   readonly schema: readonly string[];
   readonly triggers: readonly Trigger[];
   readonly rows: readonly Row[];
@@ -137,14 +165,15 @@ function readExport(exported: string): Export {
       triggers.push(trigger);
       continue;
     }
+    if (/^CREATE UNIQUE INDEX /i.test(statement)) schema.push(statement);
     const row = rowOf(statement);
     if (row !== null) rows.push(row);
   }
   return { tables, schema, triggers, rows };
 }
 
-/** The export's CREATE TABLE statements, for its tables' keys (scripts/lib/schema-keys.ts). */
-export const createTablesIn = (exported: string): readonly string[] => readExport(exported).schema;
+/** The export's tables and unique indexes, for the tables' keys (scripts/lib/schema-keys.ts). */
+export const schemaIn = (exported: string): readonly string[] => readExport(exported).schema;
 
 /**
  * A trigger's writes to a table that is only ever added to could never be matched again, so the carry would be wrong.
@@ -162,6 +191,44 @@ function refuseTriggersIntoAddOnly(triggers: readonly Trigger[], addOnly: Readon
 }
 
 const copyOf = (table: string) => `"restore_carry_${table}"`;
+const quoted = (names: readonly string[]) => names.map((name) => `"${name}"`);
+
+/**
+ * What a unique key's column holds until its row is matched: nothing, or where it must hold something, a word of the
+ * row's own. Null for a key made only of columns that point at other rows, which no row passes to another.
+ */
+function standIn({ columns }: UniqueKey, { primaryKey, foreignKeys }: TableKeys): string | null {
+  const free = columns.filter(({ name }) => !primaryKey.includes(name));
+  const empty = free.find(({ notNull }) => notNull === 0);
+  if (empty !== undefined) return `"${empty.name}" = NULL`;
+  const own = free.find(({ name }) => !foreignKeys.some(({ from }) => from === name));
+  return own === undefined ? null : `"${own.name}" = 'restoring:' || ${quoted(primaryKey).join(" || ':' || ")}`;
+}
+
+/**
+ * The rows that hold a unique key the export has on another row, made to let go of it: SQLite checks the key as it
+ * changes each row, in an order of its own. Where no table points at this one they are deleted, to be added again with
+ * those it lacks.
+ */
+function letGo(table: string, keys: TableKeys, pointedAt: boolean): string[] {
+  if (keys.primaryKey.length === 0) return [];
+  return keys.uniqueKeys.flatMap((unique) => {
+    const names = quoted(unique.columns.map(({ name }) => name));
+    const inKey = [
+      ...(unique.where === null ? [] : [`(${unique.where})`]),
+      ...names.map((name) => `${name} IS NOT NULL`),
+    ];
+    const copied = (columns: readonly string[]) =>
+      `(SELECT ${columns.join(", ")} FROM ${copyOf(table)} WHERE ${inKey.join(" AND ")})`;
+    const row = [...quoted(keys.primaryKey), ...names];
+    const passedOn =
+      `WHERE ${inKey.join(" AND ")} AND (${names.join(", ")}) IN ${copied(names)} ` +
+      `AND (${row.join(", ")}) NOT IN ${copied(row)};`;
+    if (!pointedAt) return [`DELETE FROM "${table}" ${passedOn}`];
+    const held = standIn(unique, keys);
+    return held === null ? [] : [`UPDATE "${table}" SET ${held} ${passedOn}`];
+  });
+}
 
 /**
  * The table's rows that differ from the copy's changed to match, then the copy's rows it lacks added, then the columns
@@ -171,7 +238,6 @@ const copyOf = (table: string) => `"restore_carry_${table}"`;
 function matchRows(table: string, columns: readonly string[], keys: TableKeys): string[] {
   const list = columns.join(", ");
   const copy = `${copyOf(table)} AS copy`;
-  const quoted = (names: readonly string[]) => names.map((column) => `"${column}"`);
   const key = quoted(keys.primaryKey);
   const toItself = quoted(keys.foreignKeys.filter((foreign) => foreign.table === table).map(({ from }) => from));
   const matching = (keyColumns: readonly string[], same: string) =>
@@ -201,13 +267,13 @@ function deleteGone(table: string, columns: readonly string[] | undefined, prima
     const same = columns.map((column) => `copy.${column} IS "${table}".${column}`).join(" AND ");
     return `DELETE FROM "${table}" WHERE NOT EXISTS (SELECT 1 FROM ${copyOf(table)} AS copy WHERE ${same});`;
   }
-  const key = primaryKey.map((column) => `"${column}"`).join(", ");
+  const key = quoted(primaryKey).join(", ");
   return `DELETE FROM "${table}" WHERE (${key}) NOT IN (SELECT ${key} FROM ${copyOf(table)});`;
 }
 
 /**
  * The carry-back file for an export, leaving the tables named as they were at <T>. `keys` are the export's tables'
- * primary and foreign keys, as scripts/lib/schema-keys.ts reads them.
+ * keys, as scripts/lib/schema-keys.ts reads them.
  */
 export function carryBack(
   exported: string,
@@ -229,10 +295,13 @@ export function carryBack(
 
   const carriedRows = rows.filter((row) => carried.includes(row.table));
   const columnsOf = new Map(carriedRows.map((row) => [row.table, row.columns]));
-  const keysOf = (table: string): TableKeys => keys.get(table) ?? { primaryKey: [], foreignKeys: [] };
+  const keysOf = (table: string): TableKeys => keys.get(table) ?? { primaryKey: [], foreignKeys: [], uniqueKeys: [] };
+  const pointedAt = new Set([...keys.values()].flatMap(({ foreignKeys }) => foreignKeys.map((key) => key.table)));
   const match = (table: string) => {
     const columns = columnsOf.get(table);
-    return columns === undefined ? [] : matchRows(table, columns, keysOf(table));
+    if (columns === undefined) return [];
+    const passed = refusingDelete.has(table) ? [] : letGo(table, keysOf(table), pointedAt.has(table));
+    return [...passed, ...matchRows(table, columns, keysOf(table))];
   };
   const gone = (table: string) => [deleteGone(table, columnsOf.get(table), keysOf(table).primaryKey)];
   const byForeignKeys = (names: readonly string[]) =>

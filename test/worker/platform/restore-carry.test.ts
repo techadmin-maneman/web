@@ -5,9 +5,17 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { carryBack, type ForeignKey, type TableKeys } from "../../../scripts/lib/restore-carry.ts";
+import {
+  carryBack,
+  UNIQUE_KEYS,
+  uniqueKeyOf,
+  type ForeignKey,
+  type TableKeys,
+  type UniqueKeyRow,
+} from "../../../scripts/lib/restore-carry.ts";
+import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { markDatabase } from "../helpers.ts";
-import { ROWS_AT_T, WRITTEN_SINCE_T } from "./restore-fixtures.ts";
+import { MERGED_SINCE_T, ROWS_AT_T, WRITTEN_SINCE_T } from "./restore-fixtures.ts";
 
 /** The switch the runbook sets before the export, and again as soon as the database is back at <T>. */
 const MAINTENANCE_ON = `INSERT INTO maintenance (id, reason, started_at)
@@ -57,7 +65,12 @@ async function keysOfDatabase(): Promise<Map<string, TableKeys>> {
     const foreignKeys = await env.DB.prepare(`SELECT "table", "from", "to" FROM pragma_foreign_key_list(?)`)
       .bind(table)
       .all<ForeignKey>();
-    keys.set(table, { primaryKey: primary.results.map((column) => column.name), foreignKeys: foreignKeys.results });
+    const unique = await env.DB.prepare(UNIQUE_KEYS).bind(table).all<UniqueKeyRow>();
+    keys.set(table, {
+      primaryKey: primary.results.map((column) => column.name),
+      foreignKeys: foreignKeys.results,
+      uniqueKeys: unique.results.map(uniqueKeyOf),
+    });
   }
   return keys;
 }
@@ -81,7 +94,10 @@ async function goBackTo(atT: readonly string[]): Promise<void> {
 /** The runbook's steps: the export, back to <T>, the switch on again, and the carry-back. */
 async function restoreWholeDatabase(leave: readonly string[] = []) {
   const atT = await exportDatabase();
-  await run([...WRITTEN_SINCE_T, MAINTENANCE_ON]);
+  await run(WRITTEN_SINCE_T);
+  const by = { actor: { kind: "staff", id: "ops@example.com" }, requestId: "merge" } as const;
+  expect(await mergeClients(env.DB, { ...MERGED_SINCE_T, ...by })).toBe("merged");
+  await run([MAINTENANCE_ON]);
   const now = await exportDatabase();
   const carry = carryBack(asFile(now), await keysOfDatabase(), leave);
   await goBackTo(atT);
