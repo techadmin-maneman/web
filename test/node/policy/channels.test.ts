@@ -104,6 +104,11 @@ describe("a touch's channel", () => {
     expect(touchChannel({ ...NONE, referrer: "https://search.google.com/" })).toBe("organic_search");
   });
 
+  it("reads an app named for something every object has as any other site", () => {
+    for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty"])
+      expect(touchChannel({ ...NONE, referrer: `android-app://${name}/` })).toBe("referral_site");
+  });
+
   it("is what a call was put under, where the call carried nothing else", () => {
     expect(touchChannel({ ...NONE, via: "call", declared: "meta_ads" })).toBe("meta_ads");
     expect(touchChannel({ ...NONE, via: "call", declared: "meta_ads", code: "friend" })).toBe("referral");

@@ -66,7 +66,7 @@ export const NO_CODES: Codes = { ref: null, soc: null, offer: null };
 type LinkTags = Pick<Carried, "utm_source" | "utm_medium" | "utm_campaign">;
 
 /** What the codes are, as we hold them: the code kind for the channel rule, the link, and the invite as given. */
-interface Resolved {
+export interface Resolved {
   readonly inviteCode: string | null;
   readonly codeKind: TouchCode | null;
   readonly linkId: string | null;

@@ -41,7 +41,6 @@ describe("a robot, by the network it runs on", () => {
   it.each([
     ["Meta's", 32934],
     ["Google's", 15169],
-    ["Google Cloud's", 396982],
   ])("is one on %s own, though its browser passes for a phone", (_, network) => {
     expect(isARobot({ userAgent: PHONE, network })).toBe(true);
   });

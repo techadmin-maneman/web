@@ -4,6 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { touchOldLeads } from "../../../src/domain/attribution/backfill.ts";
+import { createLogger } from "../../../src/log.ts";
 import { clientKeys } from "../../../src/domain/analytics/client-key.ts";
 import { copyTonight } from "../../../src/domain/analytics/nightly.ts";
 import { CHANNELS } from "../../../src/policy/channels.ts";
@@ -240,7 +241,7 @@ describe("the copy's channels", () => {
       ),
     ]);
     // Leads from before touches, given theirs as the hourly job gives them (ADR 0288).
-    await touchOldLeads(env.DB);
+    await touchOldLeads(env.DB, createLogger());
     const warehouse = createStubWarehouse();
 
     await copyTonight(env.DB, warehouse, night);

@@ -70,10 +70,11 @@ async function adSpendJob({ env, deps, config, log, budget }: CronContext): Prom
   await readAdSpend(env.DB, { accounts, log, ...told }, budget, deps.now());
 }
 
+/** What retention lets go of goes first, so nothing an old lead holds can keep it. */
 async function attributionUpkeepJob({ env, deps, log }: CronContext): Promise<void> {
-  const touched = await touchOldLeads(env.DB);
-  if (touched > 0) log.info("old_leads_touched", { leads: touched });
   await letAttributionGo(env.DB, deps.now());
+  const touched = await touchOldLeads(env.DB, log);
+  if (touched > 0) log.info("old_leads_touched", { leads: touched });
 }
 
 /**

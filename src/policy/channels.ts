@@ -104,17 +104,17 @@ const SOCIAL = [
   "whatsapp",
 ];
 /** The Android apps that name themselves as the page before, "android-app://<app>", by the site each one is. */
-const APP_SITES: Readonly<Record<string, string>> = {
-  "com.google.android.googlequicksearchbox": "google",
-  "com.google.android.youtube": "youtube",
-  "com.facebook.katana": "facebook",
-  "com.instagram.android": "instagram",
-  "com.instagram.barcelona": "threads",
-  "com.linkedin.android": "linkedin",
-  "com.reddit.frontpage": "reddit",
-  "com.twitter.android": "twitter",
-  "com.whatsapp": "whatsapp",
-};
+const APP_SITES: ReadonlyMap<string, string> = new Map([
+  ["com.google.android.googlequicksearchbox", "google"],
+  ["com.google.android.youtube", "youtube"],
+  ["com.facebook.katana", "facebook"],
+  ["com.instagram.android", "instagram"],
+  ["com.instagram.barcelona", "threads"],
+  ["com.linkedin.android", "linkedin"],
+  ["com.reddit.frontpage", "reddit"],
+  ["com.twitter.android", "twitter"],
+  ["com.whatsapp", "whatsapp"],
+]);
 /** Who sells the ads tagged with a source: YouTube's are Google's, and WhatsApp's and Threads' are Meta's. */
 const SOLD_BY: readonly { readonly channel: ChannelCode; readonly sources: readonly string[] }[] = [
   { channel: "google_ads", sources: ["google", "youtube"] },
@@ -132,7 +132,7 @@ const lower = (text: string | null) => (text ?? "").trim().toLowerCase();
 function siteOf(referrer: string | null): string {
   if (referrer === null) return "";
   const app = /^android-app:\/\/([^/]+)/.exec(referrer)?.[1];
-  if (app !== undefined) return APP_SITES[app] ?? app;
+  if (app !== undefined) return APP_SITES.get(app) ?? app;
   try {
     return new URL(referrer).hostname.replace(/^(www|m|mobile|l|lm|out|in|search)\./, "");
   } catch {

@@ -6,7 +6,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { letAttributionGo, touchOldLeads } from "../../../src/domain/attribution/backfill.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { createLogger } from "../../../src/log.ts";
+import { captureLogs, markDatabase, NOW } from "../helpers.ts";
 import { aPerson } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 
@@ -35,7 +36,7 @@ describe("an old lead", () => {
       },
     );
 
-    expect(await touchOldLeads(env.DB)).toBe(1);
+    expect(await touchOldLeads(env.DB, createLogger())).toBe(1);
     expect(await rows("SELECT at, via, channel, gclid FROM touches")).toEqual([
       { at: "2026-08-01T06:00:00.000Z", via: "site", channel: "google_ads", gclid: "Cj0KCQ_old" },
     ]);
@@ -43,7 +44,27 @@ describe("an old lead", () => {
     expect(await rows("SELECT attributed_channel, heard_from, heard_from_by FROM person_attribution")).toEqual([
       { attributed_channel: "google_ads", heard_from: "salon_partner", heard_from_by: "care" },
     ]);
-    expect(await touchOldLeads(env.DB)).toBe(0);
+    expect(await touchOldLeads(env.DB, createLogger())).toBe(0);
+  });
+});
+
+describe("old leads together", () => {
+  it("are each given a touch but one that fails, which is logged and holds up none of the others", async () => {
+    const logs = captureLogs();
+    const { id } = await aPerson();
+    for (const [lead, day] of [["bad", "01"] as const, ["good", "02"] as const]) {
+      const seen = { person_id: id, created_at: `2026-08-${day}T06:00:00.000Z`, utm_source: "google" };
+      await writeRow("leads", { id: lead, request_id: lead }, seen);
+    }
+    await env.DB.prepare(
+      `CREATE TRIGGER bad_lead BEFORE UPDATE OF touch_id ON leads WHEN NEW.id = 'bad'
+       BEGIN SELECT RAISE(ABORT, 'refused'); END`,
+    ).run();
+
+    expect(await touchOldLeads(env.DB, createLogger())).toBe(1);
+    expect(await rows("SELECT id FROM leads WHERE touch_id IS NOT NULL")).toEqual([{ id: "good" }]);
+    expect(logs.lines()).toContainEqual(expect.objectContaining({ event: "old_lead_untouched", lead_id: "bad" }));
+    await env.DB.prepare("DROP TRIGGER bad_lead").run();
   });
 });
 
@@ -188,7 +209,7 @@ describe("an old lead given its touch after the client's newer one", () => {
       { person_id: personId, created_at: daysAgo(30), utm_source: "google", utm_medium: "cpc", gclid: "Cj0KCQ_old" },
     );
 
-    expect(await touchOldLeads(env.DB)).toBe(1);
+    expect(await touchOldLeads(env.DB, createLogger())).toBe(1);
     expect(
       await rows(
         `SELECT t.at, pa.attributed_channel FROM person_attribution pa JOIN touches t ON t.id = pa.first_touch_id`,

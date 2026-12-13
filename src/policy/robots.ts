@@ -8,12 +8,12 @@ const ROBOT =
 
 /**
  * The networks of Meta's and Google's own machines, by AS number: nobody browses from one. Both open an ad's page
- * from there as an ordinary phone, and say nothing of being a robot.
+ * from there as an ordinary phone, and say nothing of being a robot. Google Cloud's is no such network: some companies'
+ * staff browse through it.
  */
 const MACHINES: ReadonlySet<unknown> = new Set([
   32934, // Meta
   15169, // Google
-  396982, // Google Cloud
 ]);
 
 export function isARobot(visit: { readonly userAgent: string | null; readonly network: unknown }): boolean {
