@@ -44,7 +44,7 @@ describe("the profile form", () => {
     expect(fitOf(typed({ base_width_in: "80" }))).toBeNull();
   });
 
-  // A profile with no grey matched no stock code (the owner, 13 December 2026).
+  // A profile with no grey would match no stock code (docs/decisions/0106-a-clients-hair-profile.md).
   it("starts the grey at none, and sends one left blank as none", () => {
     const form = fitFormOf(null);
     expect(form.figures).toEqual({ base_width_in: "", base_length_in: "", grey_percent: "0" });
