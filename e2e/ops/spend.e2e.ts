@@ -6,6 +6,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type OpsReply } from "./answer.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
+import { shell } from "../../apps/ops/src/content/shell.ts";
 import { spend as copy } from "../../apps/ops/src/content/spend.ts";
 import { fullDate } from "../../packages/web-kit/dates.ts";
 import { tables } from "../../packages/ui/words.ts";
@@ -327,7 +328,7 @@ test("keeps an ad account's long campaign names to the page", async ({ page }) =
   await page.setViewportSize({ width: 1440, height: 900 });
   const row = page.getByRole("row").filter({ hasText: "Hair patch consultation" });
   await expect(row.getByRole("cell", { name: copy.from.api, exact: true })).toBeInViewport({ ratio: 1 });
-  await expect(row.getByRole("cell", { name: "System", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(row.getByRole("cell", { name: shell.serviceToken, exact: true })).toBeInViewport({ ratio: 1 });
 });
 
 test("keeps the entries to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {

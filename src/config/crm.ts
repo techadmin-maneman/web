@@ -21,8 +21,8 @@ export const CRM_ORG_HAS_REFERRAL_FIELDS = true as boolean;
  * Last_Contact_Date and Last_Contact_Reason with LAST_CONTACT_REASONS' values; and the Lead_Source and Lead_Status of
  * someone who wrote to us (docs/decisions/0396-whoever-writes-is-a-lead.md) or called
  * (docs/decisions/0288-attribution-and-conversions.md). Made by scripts/ops/setup-crm.ts and proved by
- * scripts/ops/check-zoho-setup.ts on 13 December 2026. Off, nothing of the last contact is written, and a WhatsApp or
- * phone lead waits, pending, unsent.
+ * scripts/ops/check-zoho-setup.ts. Off, nothing of the last contact is written, and a WhatsApp or phone
+ * lead waits, pending, unsent.
  */
 export const CRM_ORG_HAS_CARE_FIELDS = true as boolean;
 

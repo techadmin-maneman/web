@@ -72,7 +72,7 @@ describe("sweeper: leads", () => {
     ]);
   });
 
-  // They waited for the org's sources and statuses, which it has had since 13 December 2026 (ADR 0138).
+  // They waited for the org's sources and statuses, which it has now (src/config/crm.ts).
   it("sends the WhatsApp and phone leads that waited for the org to have their values", async () => {
     await insertLead("whatsapp-old", "pending", 0, minutesAgo(40));
     await insertLead("phone-old", "pending", 0, minutesAgo(30));
