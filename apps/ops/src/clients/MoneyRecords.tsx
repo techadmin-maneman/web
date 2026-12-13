@@ -25,6 +25,7 @@ import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { indiaDate, longDate } from "@maneman/web-kit/dates";
+import { dotted } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
@@ -40,21 +41,21 @@ const copy = clients.payments;
 const linkCopy = clients.links;
 const invoiceCopy = clients.invoices;
 
-/** What a row was for: the visit it paid for, or the booking that is to be one, a late fee, or a refund. */
-function whatOf(entry: ClientPayment): string {
-  if (entry.kind === "refund") return copy.refund;
-  if (entry.purpose === "late_fee") return copy.lateFee;
+/** What a row was for: the visit it paid for, or the booking that is to be one, with its day; a late fee, or a refund. */
+function whatOf(entry: ClientPayment): { readonly what: string; readonly day: string | null } {
+  if (entry.kind === "refund") return { what: copy.refund, day: null };
+  if (entry.purpose === "late_fee") return { what: copy.lateFee, day: null };
   const paidFor = entry.visit ?? entry.booking;
   const type = paidFor?.type ?? null;
-  if (paidFor === null || type === null) return copy.unlinked;
-  return copy.visit(clients.visits.types[type], plainDate(paidFor.date));
+  if (paidFor === null || type === null) return { what: copy.unlinked, day: null };
+  return { what: clients.visits.types[type], day: copy.visitDay(plainDate(paidFor.date)) };
 }
 
 /** The discount code a visit's payment was made with, and what it took off before GST; null for none. */
 function codeOf(entry: ClientPayment): string | null {
   if (entry.kind === "refund" || entry.discount_code === null) return null;
   const { code, amount_off: off } = entry.discount_code;
-  return copy.code(clients.visits.code.applied(code, off === null ? null : rupees(off)));
+  return clients.visits.code.applied(code, off === null ? null : rupees(off));
 }
 
 /** How it was paid, as Razorpay names it, "UPI" or "Card"; null for a refund, which goes back the way it came. */
@@ -78,6 +79,22 @@ export const paidToDate = (payments: readonly ClientPayment[]): number =>
     if (each.kind === "payment") return sum + each.amount;
     return each.status === "failed" ? sum : sum - each.amount;
   }, 0);
+
+/** What it was for; as the table narrows, the visit's day goes beneath with how it was paid, so every row has two lines. */
+function WhatLines({ entry }: { entry: ClientPayment }) {
+  const { what, day } = whatOf(entry);
+  const beneath = dotted(day, methodOf(entry));
+  return (
+    <>
+      {/* In one span, which a phone's card keeps as one. */}
+      <span>
+        {what}
+        {day !== null && <span className={givesWay(METHOD)}> {day}</span>}
+      </span>
+      <CellDetail once={METHOD}>{beneath === "" ? <NoValue /> : beneath}</CellDetail>
+    </>
+  );
+}
 
 /** As the table narrows, how each was paid stands beneath what it was for, then its reference too. */
 const METHOD = "second";
@@ -125,13 +142,12 @@ function PaymentTable({ payments }: { payments: readonly ClientPayment[] }) {
                     <ReferenceCell entry={entry} />
                   </td>
                   <td>
-                    {whatOf(entry)}
+                    <WhatLines entry={entry} />
                     {code !== null && (
                       <CellDetail>
                         <WholeWords text={code} />
                       </CellDetail>
                     )}
-                    <CellDetail once={METHOD}>{method ?? <NoValue />}</CellDetail>
                     <CellDetail once={REFERENCE}>{reference ?? <NoValue />}</CellDetail>
                     {entry.kind === "payment" && entry.utr !== null && (
                       <CellDetail once={REFERENCE}>{copy.utr(entry.utr)}</CellDetail>

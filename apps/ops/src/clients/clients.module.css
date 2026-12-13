@@ -254,6 +254,18 @@
 
 /* ---- Visits and Payments: tables in the client page's style -------------- */
 
+/* What was kept of a payment, beneath its state: two short lines, which leave the other columns their room. */
+.keptLine {
+  white-space: normal;
+}
+
+@media (min-width: 601px) {
+  .keptLine {
+    display: block;
+    max-width: calc(var(--sp-64) * 2);
+  }
+}
+
 .visits {
   display: flex;
   flex-direction: column;

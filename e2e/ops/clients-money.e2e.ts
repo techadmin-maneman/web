@@ -241,6 +241,39 @@ test("keeps a refund's row as tall as a payment's, at a desk and on a laptop", a
   await expectRowsAlike(page, paymentsPanel(page).getByRole("table"), { to: 1024 });
 });
 
+// "Rs. 1,255 kept, cancelled late" held its column to one line, and broke what every other payment was for in two.
+test("leaves the other payments their room beside what was kept of one", async ({ page }) => {
+  const several = severalPayments();
+  const kept = {
+    change: "cancelled" as const,
+    at: "2027-08-21T05:00:00.000Z",
+    visit_started_at: "2027-08-22T03:30:00.000Z",
+    amount: 125_500,
+  };
+  const payments = several.payments.map((each, nth) => {
+    if (each.kind === "refund") return each;
+    return nth === 2
+      ? { ...each, utr: null, status: "partially_refunded" as const, refunded_amount: 36_000 }
+      : { ...each, charge: kept };
+  });
+  await openClient(page, `/clients/${CLIENT.id}/payments`, { [READ_RECORD]: json({ ...several, payments }) });
+  await expect(paymentsPanel(page).locator("tbody tr")).toHaveCount(4);
+  const table = paymentsPanel(page).getByRole("table");
+  await expectRowsAlike(page, table, { to: 768, but: " kept, " });
+  await expectTableFits(page, table);
+  // On a phone's card the visit and its day read as one, a space between them.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const day = table.getByText("of 22 Aug 2027", { exact: true }).filter({ visible: true }).first();
+  const gap = await day.evaluate((drawn) => {
+    const before = document.createRange();
+    if (drawn.previousSibling !== null) before.selectNodeContents(drawn.previousSibling);
+    const own = document.createRange();
+    own.selectNodeContents(drawn);
+    return own.getBoundingClientRect().left - before.getBoundingClientRect().right;
+  });
+  expect(gap).toBeLessThan(6);
+});
+
 test("names the discount code a payment was made with, and what it took off", async ({ page }) => {
   const [paid] = RECORD.payments;
   const withCode = {
@@ -252,7 +285,7 @@ test("names the discount code a payment was made with, and what it took off", as
   } satisfies OpsReply<"/api/clients/{id}">;
   await openClient(page, `/clients/${CLIENT.id}/payments`, { [READ_RECORD]: json(withCode) });
   const payment = page.getByRole("region", { name: opsCopy.clients.payments.title }).getByRole("row").nth(1);
-  await expect(payment).toContainText("Code AUDTEST, Rs. 1,000 off");
+  await expect(payment.getByText("Code AUDTEST, Rs. 1,000 off", { exact: true })).toBeVisible();
 });
 
 // A booking paid for and not yet a visit read as a bare "Payment".

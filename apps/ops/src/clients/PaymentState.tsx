@@ -8,6 +8,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import type { ClientPayment, ClientPaymentLink } from "../api.ts";
 import { clients } from "../content.ts";
+import styles from "./clients.module.css";
 import { WholeWords } from "@maneman/ui/WholeWords";
 
 const copy = clients.payments;
@@ -48,7 +49,9 @@ export function StateCell({ entry }: { entry: ClientPayment }) {
       <Badge tone={tone}>{words}</Badge>
       {kept !== null && (
         <CellDetail>
-          <WholeWords text={kept} />
+          <span className={styles.keptLine}>
+            <WholeWords text={kept} />
+          </span>
         </CellDetail>
       )}
     </>

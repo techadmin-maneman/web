@@ -603,6 +603,8 @@ export const clients = {
     none: "No payments yet.",
     /** "Service visit of 22 Aug 2027", and a late fee named as one. */
     visit: (type: string, date: string) => keptWhole(`${type} of ${date}`),
+    /** Its day alone, after the visit's kind or on the line beneath it: "of 22 Aug 2027". */
+    visitDay: (date: string) => keptWhole(`of ${date}`),
     unlinked: "Payment",
     lateFee: "Late fee",
     refund: "Refund",
@@ -618,9 +620,6 @@ export const clients = {
     /** What a late change or a no-show's charge kept of the payment: "Rs. 1,234 kept, cancelled late". */
     kept: (amount: string, why: string) => keptWhole(`${amount} kept, ${why}`),
     keptFor: { cancelled: "cancelled late", moved: "moved late", no_show: "not home" },
-    // A discount code on a payment, which no board draws.
-    /** "Code AUDTEST, Rs. 100 off", beneath what the payment was for. */
-    code: (applied: string) => keptWhole(`Code ${applied}`),
     /** A payment refunded by ops, with why: one made twice. */
     refundOpen: "Refund",
     refundLabel: (amount: string) => keptWhole(`Refund ${amount} of this payment`),
