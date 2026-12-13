@@ -177,6 +177,11 @@ test.describe("the client’s hair profile", () => {
     await expect(grey).toHaveValue("0");
     await page.keyboard.type("20");
     await expect(grey).toHaveValue("20");
+    // Its first digit alone changed, as a recorded grey is corrected.
+    await grey.press("Home");
+    await grey.press("Delete");
+    await page.keyboard.type("3");
+    await expect(grey).toHaveValue("30");
     await grey.fill("");
     await expect(grey).toHaveValue("0");
     const sent = page.waitForRequest(

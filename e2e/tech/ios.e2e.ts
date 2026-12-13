@@ -68,6 +68,11 @@ test("takes a grey typed in place of the 0 it opens with, wherever the box is ta
     await grey.click({ position: { x, y: 28 } });
     await page.keyboard.type("5");
     await expect(grey).toHaveValue("5");
+    await grey.fill("20");
+    await grey.press("Home");
+    await grey.press("Delete");
+    await page.keyboard.type("3");
+    await expect(grey).toHaveValue("30");
     await grey.fill("");
   }
 });

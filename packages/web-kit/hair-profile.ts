@@ -113,10 +113,14 @@ interface Typing {
   readonly nativeEvent: object;
 }
 
+/** The boxes whose 0 is what a delete left of a longer figure, until each is typed in or left. */
+const partDeleted = new WeakSet<object>();
+
 /**
  * The grey's box, on the phone and in the console: one nobody has typed in reads 0 and is held blank, so a grey recorded
  * since can fill it in, where a 0 typed, or left by clearing it, is an answer and stays. What is typed takes the place of
- * a 0 wherever the caret stood: a 5 typed before it read 50, and no selection of the 0 outlasts a tap in Safari.
+ * a 0 wherever the caret stood: a 5 typed before it read 50, and no selection of the 0 outlasts a tap in Safari. Only the
+ * 0 left of a 20 whose 2 was deleted keeps its place, for the 3 that makes it 30.
  */
 export function greyBox(held: string, onChange: (text: string) => void) {
   const none = String(NO_GREY);
@@ -125,8 +129,14 @@ export function greyBox(held: string, onChange: (text: string) => void) {
     value,
     onChange: ({ currentTarget, nativeEvent }: Typing) => {
       const typed = "data" in nativeEvent && typeof nativeEvent.data === "string" ? nativeEvent.data : "";
-      const text = value === none && typed !== "" ? typed : currentTarget.value;
+      const givesWay = value === none && !partDeleted.has(currentTarget);
+      const text = givesWay && typed !== "" ? typed : currentTarget.value;
+      if (typed === "" && value.length > 1 && text === none) partDeleted.add(currentTarget);
+      else partDeleted.delete(currentTarget);
       onChange(text.trim() === "" ? none : text);
+    },
+    onBlur: ({ currentTarget }: { readonly currentTarget: object }) => {
+      partDeleted.delete(currentTarget);
     },
   };
 }

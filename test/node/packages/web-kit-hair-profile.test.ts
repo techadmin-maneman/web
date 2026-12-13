@@ -75,6 +75,26 @@ describe("the profile form", () => {
     expect([typedIn("2", "", null), typedIn("", "", null), typedIn("", "00", "0")]).toEqual([["0"], ["0"], ["0"]]);
   });
 
+  // A 3 typed where the 2 of a 20 was deleted read 3.
+  it("keeps the 0 a delete leaves of a longer grey for what is typed beside it, until the box is left", () => {
+    const box = { value: "" };
+    let held = "20";
+    const press = (value: string, data: string | null) => {
+      box.value = value;
+      greyBox(held, (text) => {
+        held = text;
+      }).onChange({ currentTarget: box, nativeEvent: { data } });
+      return held;
+    };
+    expect([press("0", null), press("30", "3")]).toEqual(["0", "30"]);
+    expect([press("0", null), press("", null), press("50", "5")]).toEqual(["0", "0", "5"]);
+
+    held = "20";
+    press("0", null);
+    greyBox(held, () => undefined).onBlur({ currentTarget: box });
+    expect(press("50", "5")).toBe("5");
+  });
+
   // The chips ran #1 … #8, #1B, as an object's integer-like keys come first.
   it("offers the colours in the suppliers' order, #1B after #1", () => {
     expect(COLOURS.slice(0, 3)).toEqual(["1", "1B", "2"]);
