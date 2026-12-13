@@ -32,6 +32,14 @@ const isOnOneLine = (text: Locator) =>
     return range.getBoundingClientRect().height < line * 1.5 && node.scrollWidth <= node.clientWidth;
   });
 
+/** How many lines the text is drawn on. */
+const linesOf = (text: Locator) =>
+  text.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+  });
+
 /** Where a part ends, at its right. */
 const endOf = async (part: Locator) => {
   const box = await part.boundingBox();
@@ -164,9 +172,15 @@ for (const [width, height] of [
 
 test("says once that someone has neither name nor number now, with no call or chat offered", async ({ page }) => {
   const released = { ...NEW_RECORD, name: "", mobile: `released:${CLIENT.id}` };
+  await page.setViewportSize({ width: 360, height: 740 });
   await answer(page, { [`GET /api/clients/${CLIENT.id}`]: json(released) });
   await page.goto(`/clients/${CLIENT.id}/visits`);
-  await expect(page.getByRole("heading", { level: 1, name: NO_NAME_OR_NUMBER })).toBeVisible();
+  const title = page.getByRole("heading", { level: 1, name: NO_NAME_OR_NUMBER });
+  await expect(title).toBeVisible();
+  // On two lines at most, short of the buttons beside it.
+  expect(await linesOf(title)).toBeLessThanOrEqual(2);
+  const beside = await page.getByRole("button", { name: book.open }).first().boundingBox();
+  expect(await endOf(title)).toBeLessThanOrEqual(beside?.x ?? 0);
   await expect(page.getByRole("button", { name: book.open }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /^(Call|WhatsApp)/ })).toHaveCount(0);
   await expect(page.getByText(NO_NUMBER, { exact: true })).toHaveCount(0);

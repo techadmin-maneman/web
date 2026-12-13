@@ -306,12 +306,48 @@ describe("someone who wrote to us", () => {
     expect(plain(chatOpen()?.querySelector("h3 a"))).toBe(NUMBER);
   });
 
+  it("follows a colleague's mark, the facts beside the chat and the list with its head", async () => {
+    await settled();
+    await show();
+    await open(NIKHIL);
+    expect(facts()[0]).toBe(`${panel.leadSince}: 14 Dec 2026`);
+    mark(JSON.stringify({ not_a_client: true }));
+    // Read again as the page comes back into view, as it is every few seconds.
+    await acted(() => document.dispatchEvent(new Event("visibilitychange")));
+    await settled();
+    await acted(() => undefined);
+    expect(button(notAClient.label)?.getAttribute("aria-pressed")).toBe("true");
+    expect(plain(page.querySelector("aside"))).not.toContain(panel.leadSince);
+    expect(facts().at(-1)).toBe(`${copy.carePerson.label}: ${panel.none}`);
+    expect(moves()).toHaveLength(0);
+    expect(document.getElementById(`chat-${NIKHIL.id}`)).toBeNull();
+    expect(document.body.textContent).not.toContain(notAClient.marked);
+  });
+
+  it("keeps the mark in the chat of one whose number is someone else's now, with no way to change it", async () => {
+    const id = NIKHIL.person?.id ?? "";
+    const gone = { ...NIKHIL, mobile: `released:${id}`, not_a_client: true, care_person: null };
+    held = { ...gone, never_wrote: true };
+    list = [held];
+    await show();
+    await open(held);
+    expect(plain(chatOpen()?.querySelector("h3"))).toBe(`Nikhil Rao ${notAClient.label}`);
+    expect(button(notAClient.label)).toBeUndefined();
+    expect(facts().at(-1)).toBe(`${copy.carePerson.label}: ${panel.none}`);
+    expect(moves()).toHaveLength(0);
+    // Nor any way to reach them, which is said in the reply box's place.
+    expect(plain(chatOpen())).toContain(thread.unreachable);
+    expect(chatOpen()?.querySelector(`a[href^="tel:"]`)).toBeNull();
+  });
+
   it("draws no initials for one whose number is someone else's now", async () => {
     const id = NIKHIL.person?.id ?? "";
     held = { ...NIKHIL, person: { id, name: "" }, mobile: `released:${id}` };
     list = [held];
     await show();
-    expect(plain(document.getElementById(`chat-${NIKHIL.id}`))).toMatch(new RegExp(`^#${NO_NAME_OR_NUMBER}`));
+    expect(plain(document.getElementById(`chat-${NIKHIL.id}`))).toContain(
+      `#${NO_NAME_OR_NUMBER.replace("\u00a0", " ")}`,
+    );
   });
 });
 

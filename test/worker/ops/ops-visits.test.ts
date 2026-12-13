@@ -10,7 +10,16 @@ import { nameForBooking } from "../../../src/domain/clients/client-names.ts";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { type PaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
-import { appFor, captureLogs, fakeDependencies, LOCAL_SETTINGS, markDatabase, NOW, request } from "../helpers.ts";
+import {
+  appFor,
+  captureLogs,
+  eraseByMobile,
+  fakeDependencies,
+  LOCAL_SETTINGS,
+  markDatabase,
+  NOW,
+  request,
+} from "../helpers.ts";
 import {
   IMRAN,
   SANDEEP,
@@ -285,6 +294,23 @@ describe("POST /api/visits: the name a booking needs", () => {
     expect((await book(asked)).status).toBe(201);
     expect(await nameOf()).toEqual({ name: "Rohit Malhotra", name_unproved: 0 });
     expect(await named()).toEqual([{ subject_id: ROHIT }]);
+  });
+
+  it("puts no name back on someone erased while their payment link was being made", async () => {
+    await rohit("fitted");
+    await nameless();
+    const erasedMeanwhile: PaymentsProvider = {
+      ...payments,
+      createPaymentLink: async (link) => {
+        await eraseByMobile(link.customer.contact);
+        return payments.createPaymentLink(link);
+      },
+    };
+    const asked = { client: ROHIT, kind: "service", date: WEDNESDAY, window: "morning", name: "Rohit Malhotra" };
+    await book(asked, { payments: erasedMeanwhile });
+    expect(payments.made.links).toHaveLength(1);
+    expect(await nameOf()).toMatchObject({ name: "Erased" });
+    expect(await named()).toEqual([]);
   });
 
   it("books under the name WhatsApp gave where none is typed", async () => {

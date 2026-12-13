@@ -255,9 +255,16 @@ describe("Not a client", () => {
     expect((await mark(true, stopped?.id)).status).toBe(404);
   });
 
-  it("is not offered in a chat whose number is someone else's now", async () => {
-    await env.DB.prepare("UPDATE conversations SET mobile_e164 = 'released:' || person_id").run();
-    expect(await chatOf()).toMatchObject({ not_a_client: null });
+  it("stands in a chat whose number is someone else's now, and is changed there no more", async () => {
+    await mark(true);
+    const { id } = await chatOf();
+    for (const table of ["conversations", "people"])
+      await env.DB.prepare(
+        `UPDATE ${table} SET mobile_e164 = 'released:' || ${table === "people" ? "id" : "person_id"}`,
+      ).run();
+    expect(await chatOf()).toMatchObject({ not_a_client: true, care_person: null });
+    expect((await mark(false, id)).status).toBe(404);
+    expect(await chatOf()).toMatchObject({ not_a_client: true });
   });
 
   it("lifts when they call, which makes them a lead by phone, new to us", async () => {

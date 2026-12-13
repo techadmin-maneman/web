@@ -62,7 +62,8 @@
       font-size: var(--fs-28);
     }
 
-    .title.number {
+    .title.number,
+    .title.small {
       font-size: var(--fs-20);
     }
 

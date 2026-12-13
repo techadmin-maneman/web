@@ -6,12 +6,13 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fileInbound } from "../../../src/domain/care/inbox.ts";
 import { leadsFromChats } from "../../../src/domain/care/leads-from-chats.ts";
+import { pincodeTold } from "../../../src/domain/clients/people.ts";
 import { stopBeforeKnown } from "../../../src/domain/messages/stop-messages.ts";
 import { MINUTE_MS } from "../../../src/lib/durations.ts";
 import { createLogger } from "../../../src/log.ts";
 import { MESSAGE_PURPOSES } from "../../../src/policy/consents.ts";
 import { aPerson, aTechnician } from "../fixtures/index.ts";
-import { captureLogs, fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
+import { captureLogs, eraseByMobile, fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
 import { listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 import { post, site } from "../site/consultations-fixtures.ts";
 import { rows, WRITER, writerOf, writes } from "./whatsapp-writer.ts";
@@ -225,6 +226,14 @@ describe("a name typed later", () => {
     await env.DB.prepare("UPDATE people SET client_since = ?1").bind(NOW.toISOString()).run();
     await call("Vikram Sethi");
     expect(await writerOf()).toMatchObject({ name: "Rohit", name_unproved: 1 });
+  });
+
+  it("puts no pincode told on a call on someone erased since the call was taken", async () => {
+    await writes("Hello", { name: "Rohit" });
+    const writer = await writerOf();
+    await eraseByMobile(WRITER);
+    await pincodeTold(env.DB, writer?.id ?? "", "122018").run();
+    expect(await rows("SELECT name, pincode FROM people")).toEqual([{ name: "Erased", pincode: null }]);
   });
 
   it("on a call takes the place of WhatsApp's for good, with the pincode they gave", async () => {

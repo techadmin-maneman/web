@@ -157,11 +157,12 @@ function ActingHead(props: {
   const conversation = chat?.conversation ?? props.listed;
   const { id, not_a_client: marked } = conversation;
   const nameId = useId();
-  useNameOnceGone(nameId, marked !== null);
+  const mayMark = marked !== null && hasNumber(conversation.mobile);
+  useNameOnceGone(nameId, mayMark);
   const room = <span className={styles.actionRoom} />;
   const actions = (
     <>
-      {marked !== null &&
+      {mayMark &&
         (chat === null ? (
           room
         ) : (
@@ -191,17 +192,39 @@ function ActingHead(props: {
   );
 }
 
-/** At the foot of a chat with a client who has never written: a reply would not reach them, so the way to call. */
+/**
+ * At the foot of a chat with a client who has never written: a reply would not reach them, so the way to call, where we
+ * have a number of theirs.
+ */
 function CallInstead({ conversation }: { readonly conversation: Conversation }) {
   const { mobile } = conversation;
+  const reachable = hasNumber(mobile);
   return (
     <div className={styles.never}>
-      <Note>{thread.notWritten}</Note>
-      <ButtonLink icon={ACTION_ICONS.phone} variant="outline" size="small" href={`tel:${mobile}`}>
-        {clients.callLabel(whoOf(conversation), phoneWords(mobile))}
-      </ButtonLink>
+      <Note>{reachable ? thread.notWritten : thread.unreachable}</Note>
+      {reachable && (
+        <ButtonLink icon={ACTION_ICONS.phone} variant="outline" size="small" href={`tel:${mobile}`}>
+          {clients.callLabel(whoOf(conversation), phoneWords(mobile))}
+        </ButtonLink>
+      )}
     </div>
   );
+}
+
+/**
+ * Tells the page when a read finds the mark changed, by a colleague, by a booking, or by a press that never answered, so
+ * the list and the column beside say what the head does. A press here keeps the mark it made in what this gives, as the
+ * page hears of that press anyway.
+ */
+function useMarkChanged(chat: Conversation | null, listed: Conversation, onChanged: (chat: Conversation) => void) {
+  const known = useRef(listed.not_a_client);
+  useEffect(() => {
+    if (chat === null || chat.not_a_client === known.current) return;
+    known.current = chat.not_a_client;
+    onChanged(chat);
+    dataChanged();
+  }, [chat, onChanged]);
+  return known;
 }
 
 export function Thread({
@@ -222,12 +245,15 @@ export function Thread({
   useEffect(() => {
     setChanged(null);
   }, [loaded]);
+  const chat = loaded.state === "loaded" ? (changed ?? loaded.value) : null;
+  const known = useMarkChanged(chat?.conversation ?? null, conversation, onChanged);
   const [said, say] = useSaid();
   const [refused, setRefused] = useState<Failure | null>(null);
   const mayAct = useAccess().mayCall("POST /api/conversations/{id}/replies");
   const who = whoOf(conversation);
   const label = thread.title(who);
   const applied = (next: ChatThread, words: string) => {
+    known.current = next.conversation.not_a_client;
     setChanged(next);
     setRefused(null);
     say(words);
@@ -235,7 +261,6 @@ export function Thread({
     refresh();
     onChanged(next.conversation);
   };
-  const chat = loaded.state === "loaded" ? (changed ?? loaded.value) : null;
   const head = (
     <ActingHead
       listed={conversation}
@@ -245,10 +270,8 @@ export function Thread({
       refused={refused}
       onRefused={(failure) => {
         setRefused(failure);
-        // Refused as they have booked since, say: the chat, the list and the column beside are read again as they stand.
-        // Failed any other way, as with no signal, the chat alone is: it keeps what it shows where a read fails.
-        if (failure?.fields?.includes("not_a_client")) dataChanged();
-        else if (failure !== null) refresh();
+        // The chat is read again as it stands, they have booked since, say, and keeps what it shows with no signal.
+        if (failure !== null) refresh();
       }}
       onThread={applied}
     />
@@ -272,7 +295,7 @@ export function Thread({
         <ThreadItems items={items} them={themOf(conversation)} label={label} />
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      {mayAct && asItStands.never_wrote && hasNumber(asItStands.mobile) && <CallInstead conversation={asItStands} />}
+      {mayAct && asItStands.never_wrote && <CallInstead conversation={asItStands} />}
       {mayAct && !asItStands.never_wrote && (
         <Composer
           conversationId={conversation.id}

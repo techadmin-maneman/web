@@ -13,10 +13,11 @@ export interface NameForBooking {
   readonly keptWith: (holdId: string) => D1PreparedStatement[];
 }
 
-/** That nobody proved the person ?`person`'s name and the hold ?`hold` stands for them: confirmed, or its link made. */
+/** That nobody proved the name of person ?`person`, not erased since, and hold ?`hold` stands: confirmed, or linked. */
 const standsUnnamed = (person: number, hold: number): string =>
   `EXISTS (SELECT 1 FROM slot_holds h JOIN people p ON p.id = h.person_id
-     WHERE h.id = ?${String(hold)} AND p.id = ?${String(person)} AND (p.name = '' OR p.name_unproved = 1)
+     WHERE h.id = ?${String(hold)} AND p.id = ?${String(person)} AND p.erased_at IS NULL
+       AND (p.name = '' OR p.name_unproved = 1)
        AND (h.confirmed_at IS NOT NULL OR h.payment_link_id IS NOT NULL))`;
 
 /**

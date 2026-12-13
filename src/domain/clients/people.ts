@@ -61,7 +61,9 @@ export function nameTyped(
 /** The pincode told on a call by someone who had never proved their number to us, where we have none of theirs. */
 export function pincodeTold(db: D1Database, personId: string, pincode: string | undefined): D1PreparedStatement {
   return db
-    .prepare("UPDATE people SET pincode = COALESCE(pincode, ?2) WHERE id = ?1 AND name_unproved = 1")
+    .prepare(
+      "UPDATE people SET pincode = COALESCE(pincode, ?2) WHERE id = ?1 AND name_unproved = 1 AND erased_at IS NULL",
+    )
     .bind(personId, pincode ?? null);
 }
 

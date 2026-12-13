@@ -72,7 +72,7 @@ export const RAZORPAY_DOWN = "Razorpay isn’t responding. Try again in a minute
 export const NO_NUMBER = "No number";
 
 /** The same, for one who has given us no name. */
-export const NO_NAME_OR_NUMBER = "No name or number";
+export const NO_NAME_OR_NUMBER = "No name or\u00a0number";
 
 /** Shown wherever a number would be, for a client erased since, whose number is gone. */
 export const ERASED_MOBILE = "Erased client";

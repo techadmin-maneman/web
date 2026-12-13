@@ -19,6 +19,7 @@ export const PageTitle = createContext<ReactNode>(null);
 export function PageHeader({
   title,
   titleRef,
+  smallTitle,
   mark,
   beside,
   meta,
@@ -32,6 +33,8 @@ export function PageHeader({
   readonly title: ReactNode;
   /** The heading, which takes the keyboard as another page opens. */
   readonly titleRef?: Ref<HTMLHeadingElement>;
+  /** Words in a name's place, as small on a phone as a number there is. */
+  readonly smallTitle?: boolean | undefined;
   /** Before the title, as a client's initials. */
   readonly mark?: ReactNode;
   /** Beside the title, before its figures: a record's badges. */
@@ -59,7 +62,10 @@ export function PageHeader({
           <div className={styles.heading}>
             {over !== undefined && over !== null && <span className={styles.over}>{over}</span>}
             <h1
-              className={typeLook("title-1", classes(styles.title, isNumber(title) && styles.number))}
+              className={typeLook(
+                "title-1",
+                classes(styles.title, isNumber(title) && styles.number, smallTitle && styles.small),
+              )}
               ref={titleRef}
               tabIndex={-1}
             >

@@ -207,8 +207,10 @@ function useHeadTold() {
 /** A record's initials before its name, its badges beside it and its facts beneath, where its page gives them. */
 function recordParts(record: string | undefined, head: RecordHead | undefined) {
   if (record === undefined || head === undefined) return {};
+  const mark = markOf(record);
   return {
-    mark: <Initials name={markOf(record)} />,
+    mark: <Initials name={mark} />,
+    smallTitle: mark === "",
     beside: head.badges.map((badge) => (
       <Badge key={badge.words} tone={badge.tone}>
         {badge.words}
