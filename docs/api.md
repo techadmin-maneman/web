@@ -6198,6 +6198,18 @@ Frappe HR's webhook: employees and leave
           "enum": [
             true
           ]
+        },
+        "person_key": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off."
         }
       },
       "required": [
@@ -6242,6 +6254,11 @@ Frappe HR's webhook: employees and leave
     "code": {
       "type": "string",
       "pattern": "^\\d{6}$"
+    },
+    "mobile": {
+      "type": "string",
+      "maxLength": 20,
+      "description": "The number the code went to, where the page may measure who holds it: asks for their person_key."
     }
   },
   "required": [

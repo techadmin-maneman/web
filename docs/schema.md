@@ -4716,7 +4716,7 @@ Indexes:
 
 The key each person is measured under in PostHog, the reporting copy's key for them, kept once a page is given it, so a page that kept it can ask whether it may still be used (docs/posthog/DESIGN.md).
 
-Made by `0256_usage_keys.sql`; changed by `0258_usage_forget.sql`.
+Made by `0256_usage_keys.sql`; changed by `0258_usage_forget.sql`, `0272_new_usage_keys.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4732,6 +4732,7 @@ Indexes:
 
 - A `UNIQUE` constraint: unique on (`usage_key`)
 - `usage_keys_to_forget`: on (`forget_from`), where `forget_from IS NOT NULL`
+- `usage_keys_untold`: on (`created_at`), where `facts_sent IS NULL`
 
 ## vendor_breakers
 

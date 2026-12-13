@@ -116,8 +116,9 @@ export function askForNumberCode(request: NumberCodeRequest): Promise<Answer<Num
   return post<NumberCode>("/api/number-code", request);
 }
 
-export function verifyNumberCode(codeId: string, code: string): Promise<Answer<NumberCodeVerify>> {
-  return post<NumberCodeVerify>("/api/number-code/verify", { code_id: codeId, code });
+/** With the number, the answer carries the key whoever holds it is measured under. */
+export function verifyNumberCode(codeId: string, code: string, mobile?: string): Promise<Answer<NumberCodeVerify>> {
+  return post<NumberCodeVerify>("/api/number-code/verify", { code_id: codeId, code, ...(mobile && { mobile }) });
 }
 
 /** A sign-in to the client app for a number proved here that a booking holds, which the app finishes. */

@@ -57,6 +57,8 @@ const FLUSH_MS = 4_000;
 /** Long enough for PostHog to have started, had the page started it. */
 const STARTED_MS = USAGE_SETTLE_MS + 3_000 + FLUSH_MS;
 
+const CODE_CHECK = "**/api/number-code/verify";
+
 /** Where the site keeps the visitor's answer to the cookie bar (site/src/lib/analytics.ts). */
 const CONSENT_KEY = "mm-ad-consent";
 
@@ -157,6 +159,7 @@ test("each step of a city page's hero reaches PostHog with nothing personal", as
   await answered(page);
   const traffic = usageTraffic(page);
   await mockApi(page);
+  await page.route(CODE_CHECK, (route) => route.fulfill({ json: { verified: true, person_key: PERSON_KEY } }));
   const tried = page.waitForRequest(isUsage, { timeout: STARTED_MS });
   // Islands further down wake only once scrolled to: the hero's is the one this needs.
   await page.goto("/areas/gurgaon");
@@ -174,6 +177,9 @@ test("each step of a city page's hero reaches PostHog with nothing personal", as
   await recordedThrough(page, traffic, booking.changeYou);
   await hero.getByLabel(numberCode.label).fill(NUMBER_CODE);
   await press(booking.confirmNumber);
+  // The code joins them to their key here too, so one who stops at the pincode is known (ADR 0390).
+  const identified = () => usageEvents(traffic).find(({ event }) => event === "$identify")?.properties.distinct_id;
+  await expect.poll(identified, { timeout: 15_000 }).toBe(PERSON_KEY);
   await hero.getByLabel(referral.pincode.title).fill(SERVED.pincode);
   await press(referral.pincode.check);
   await expect(hero.getByRole("button", { name: booking.start })).toBeVisible();
@@ -203,6 +209,36 @@ test("a proved number in an area we serve is joined to its key before anything i
 
   const identified = () => usageEvents(traffic).find(({ event }) => event === "$identify")?.properties.distinct_id;
   await expect.poll(identified, { timeout: 15_000 }).toBe(PERSON_KEY);
+});
+
+// The code itself joins them, so one who stops at the pincode is still known (docs/decisions/0390-a-clients-name-and-
+// number-in-posthog.md).
+test("a proved number is joined to its key before any pincode", async ({ page }) => {
+  const traffic = usageTraffic(page);
+  await mockApi(page);
+  await page.route(CODE_CHECK, (route) => route.fulfill({ json: { verified: true, person_key: PERSON_KEY } }));
+  await visit(page, "/book");
+  const checked = page.waitForRequest(CODE_CHECK);
+  await leaveDetails(page);
+
+  expect((await checked).postDataJSON()).toMatchObject({ mobile: "9810000000" });
+  const identified = () => usageEvents(traffic).find(({ event }) => event === "$identify")?.properties.distinct_id;
+  await expect.poll(identified, { timeout: STARTED_MS }).toBe(PERSON_KEY);
+  expectNothingPersonalSent(traffic, PERSONAL);
+});
+
+test("a visitor who declined cookies is asked no key with their code", async ({ page }) => {
+  const traffic = usageTraffic(page);
+  await mockApi(page);
+  await visit(page, "/book");
+  await decline(page);
+  const checked = page.waitForRequest(CODE_CHECK);
+  await leaveDetails(page);
+
+  expect((await checked).postDataJSON()).not.toHaveProperty("mobile");
+  await checkPincode(page, SERVED.pincode);
+  await bookServed(page);
+  expect(usageEvents(traffic)).toEqual([]);
 });
 
 // PostHog keeps whom it knows in the browser's storage, apart from the key the site keeps: a Decline lets go of both,

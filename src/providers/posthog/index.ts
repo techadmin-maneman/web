@@ -10,8 +10,16 @@ import type { VendorFetchDependencies } from "../vendor-fetch.ts";
 import { createPostHogUsage } from "./posthog.ts";
 import { createStubUsage } from "./stub.ts";
 
-/** What PostHog keeps of a client, set on their person with each milestone: never a name, a number or an address. */
+/**
+ * What PostHog keeps of a client, set on their person with each milestone: never an address
+ * (docs/decisions/0390-a-clients-name-and-number-in-posthog.md).
+ */
 export interface UsageFacts {
+  /**
+   * "Ravi Kumar +919810012345": their name, then their number with no space in it. PostHog's search of people reads
+   * this one field, so either finds them.
+   */
+  readonly name: string;
   readonly city: string | null;
   readonly stage: ClientStage;
   /** Where a fitted client stands; null for one never fitted. */

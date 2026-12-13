@@ -19,6 +19,7 @@ const BOOKED: UsageEventToSend = {
   timestamp: "2026-09-20T06:30:00.000Z",
   properties: {},
   facts: {
+    name: "Ravi Testname +919810012345",
     city: "Gurgaon",
     stage: "lead",
     standing: null,

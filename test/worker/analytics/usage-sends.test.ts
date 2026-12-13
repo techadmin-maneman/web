@@ -1,5 +1,5 @@
 // Sending the milestones waiting in usage_events to PostHog (src/domain/analytics/usage-sends.ts): due rows in one
-// batch a run, each under the client's key with their facts, never their name, number or address; tried again after a
+// batch a run, each under the client's key with their facts, never their address; tried again after a
 // failure, a longer wait each time, and given up once the waits run out; skipped where the client may no longer be
 // measured, or the milestone was recorded long after it happened; and every row held an hour, ops told once, while
 // PostHog refuses the token (docs/posthog/DESIGN.md). NOW is Monday 21 September 2026, 12 noon in India. Nothing here
@@ -113,17 +113,25 @@ describe("sending the milestones", () => {
     expect(sent[0]).toHaveLength(2);
     expect(sent[0]?.find(({ distinctId }) => distinctId === keys.get(ravi))).toMatchObject({
       event: "consultation_booked",
-      facts: { city: "Gurgaon", stage: "lead", standing: null, channel: "meta_ads", lead_month: "2026-09" },
+      facts: {
+        name: "Ravi Testname +919810012345",
+        city: "Gurgaon",
+        stage: "lead",
+        standing: null,
+        channel: "meta_ads",
+        lead_month: "2026-09",
+      },
     });
     expect(sent[0]?.map(({ uuid }) => uuid)).toContain(row?.id);
-    expect(JSON.stringify(sent)).not.toMatch(/Ravi Testname|9810012345|98100 12345|Palm Grove|122018/);
+    expect(JSON.stringify(sent)).not.toMatch(/Palm Grove|122018/);
     expect(await rows()).toMatchObject([
       { state: "sent", sent_at: NOW.toISOString() },
       { state: "sent", sent_at: NOW.toISOString() },
     ]);
   });
 
-  it("says which message a cohort's was", async () => {
+  /** A lead who has booked nothing, sent a cohort's message: one milestone waiting. */
+  async function messaged(): Promise<string> {
     const { id = "" } = await aPerson({ mobile_e164: "+919810012348" });
     const at = NOW.toISOString();
     await env.DB.batch([
@@ -136,10 +144,40 @@ describe("sending the milestones", () => {
       ).bind(id, at),
       cohortMessageUsageEvent(env.DB, "send-1", at),
     ]);
+    return id;
+  }
+
+  it("says which message a cohort's was", async () => {
+    await messaged();
     const { sent, platform } = scripted();
     await run(platform);
 
     expect(sent).toMatchObject([[{ event: "cohort_message_sent", properties: { template: "cohort_app_v1" } }]]);
+  });
+
+  const declined = (personId: string) =>
+    env.DB.prepare(
+      `INSERT INTO touches (id, at, via, person_id, channel, campaign_signal, ad_consent)
+       VALUES ('touch-1', ?1, 'site', ?2, 'meta_ads', 1, 'denied')`,
+    )
+      .bind(NOW.toISOString(), personId)
+      .run();
+
+  it("skips a lead who declined cookies and has booked nothing", async () => {
+    await declined(await messaged());
+    const { sent, platform } = scripted();
+    await run(platform);
+
+    expect(sent).toEqual([]);
+    expect(await rows()).toMatchObject([{ state: "skipped", error: "cookies_declined", tries: 0 }]);
+  });
+
+  it("sends a booking by one who declined cookies", async () => {
+    await declined(await booked());
+    const { sent, platform } = scripted();
+    await run(platform);
+
+    expect(sent).toMatchObject([[{ event: "consultation_booked" }]]);
   });
 
   it("waits 1, then 5 minutes after a failure, longer each time, and gives up once its waits run out", async () => {

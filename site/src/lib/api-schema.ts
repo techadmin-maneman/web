@@ -4425,6 +4425,8 @@ export interface components {
         NumberCodeVerify: {
             /** @enum {boolean} */
             verified: true;
+            /** @description The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off. */
+            person_key?: string | null;
         } | {
             /** @enum {boolean} */
             verified: false;
@@ -4435,6 +4437,8 @@ export interface components {
             /** Format: uuid */
             code_id: string;
             code: string;
+            /** @description The number the code went to, where the page may measure who holds it: asks for their person_key. */
+            mobile?: string;
         };
         /** @description A sign-in the client app finishes once, within ten minutes, at POST /api/auth/verify. */
         NumberSignIn: {

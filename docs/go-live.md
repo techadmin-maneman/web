@@ -138,7 +138,10 @@ Nothing here needs a release. The first two have dates.
     wait to be deleted in PostHog, and ops are told once (`usage_forget_held`).
 - [ ] **Check, after the release:** a visit to maneman.in shows in PostHog's Activity within a minute, its address
       cleaned; a recording of it hides every field; a booking with a proved number joins the visit to a person whose
-      properties are our facts, never a name or number; the next five-minute run sends its `consultation_booked`.
+      properties are our facts, never an address; the next five-minute run sends its `consultation_booked`.
+- [ ] **Check, after the release that names clients** ([ADR 0390](decisions/0390-a-clients-name-and-number-in-posthog.md)):
+      /privacy reads 1.05; the morning after, PostHog's People finds a client by part of their name and by part
+      of their number.
 - [ ] **Check, after the release that carries cohorts in the console** ([ADR 0366](decisions/0366-posthog-cohorts-in-the-console.md)):
       a test cohort in PostHog with `[console]` in its description shows in Growth › Cohorts within the hour, with
       the clients we know in it; a client in it shows the cohort and their newest actions on How they found us.
