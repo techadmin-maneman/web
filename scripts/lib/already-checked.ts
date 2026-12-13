@@ -4,8 +4,9 @@
 // A pass counts only for exactly the same files. In a pull request, that is a run on the same head commit, made
 // while the head held all of main, as this run's does: both then checked the head's own files, since main only
 // moves forward. On a staging deploy, it is the merge of a pull request that was up to date with main, which has
-// exactly the tree of the pull request's head, and the passes are that head's. A pass of any one check counts on
-// its own: a run whose browser tests failed still passed its unit tests. Anything else, or anything GitHub cannot
+// exactly the tree of the pull request's head, and the passes are that head's. The static checks and the unit tests
+// count each on its own: a run whose browser tests failed still passed its unit tests. The full suite waits on every
+// check, so it counts only from a run that passed them all. Anything else, or anything GitHub cannot
 // tell us, runs every check.
 //
 // It imports nothing from node_modules: its job installs nothing.

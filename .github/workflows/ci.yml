@@ -4,10 +4,10 @@
 # build, the browser tests of every app and Lighthouse, the deployed code on new migrations and the local smoke.
 # Adding a label starts no run.
 #
-# No check runs twice on the same files. The static checks, the unit and
-# contract tests and the full suite each take as passed what an earlier run passed on exactly these files: in a pull
-# request, an earlier run on the same head, and on a staging deploy, the merged pull request's head when the merge has
-# its files (scripts/lib/already-checked.ts).
+# The static checks, the unit and contract tests and the full suite each take as passed what an earlier run passed on
+# exactly these files: in a pull request, an earlier run on the same head, and on a staging deploy, the merged pull
+# request's head when the merge has its files (scripts/lib/already-checked.ts). The full suite counts only from a run
+# whose every check passed. To run a failed job again and keep the passes beside it: gh run rerun <run id> --failed.
 #
 # Jobs that do not need each other run side by side, so a run takes the longest
 # job's time rather than every job's. The browser tests are the longest, and
@@ -37,8 +37,8 @@ concurrency:
 
 jobs:
   # The review, held on GitHub's side (review-gate.yml): a pull request's head commit carries `claude-review` only once
-  # the logic, security and UI reviewers passed it. Every other job waits on it, so no runner is spent on an
-  # unreviewed commit. It runs, and passes, on a staging deploy too: GitHub skips every job behind a skipped one, however
+  # the logic, security and UI reviewers passed it. Every other job waits on it, so an unreviewed commit has none of the
+  # checks run on it. It runs, and passes, on a staging deploy too: GitHub skips every job behind a skipped one, however
   # far behind, and the gates below would read a deploy that checked nothing as one with nothing to check.
   review:
     permissions:
@@ -291,8 +291,7 @@ jobs:
 
   # Migrations run before code, so the code now deployed runs on this branch's schema until the deploy, and
   # again after a rollback: its own Worker tests must pass on these migrations (docs/decisions/0006).
-  # In four parts on four runners, as the branch's own tests are: on one it took 16 to 26 minutes and held up every run
-  # that changed a migration.
+  # In four quarters on four runners, as the branch's own unit tests are: on one it took longer than every other job.
   old-code-on-new-schema:
     name: deployed code on these migrations (${{ matrix.shard }} of 4)
     needs: changes
@@ -300,7 +299,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
     steps:

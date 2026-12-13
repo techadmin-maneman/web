@@ -176,6 +176,19 @@ describe("a workflow that calls another", () => {
   });
 });
 
+// A part left out of the matrix, or a count that is not its length, would leave some of the deployed code's tests unrun.
+describe("the deployed code's tests on a branch's migrations", () => {
+  it("run in as many parts as the matrix has, each part by its own number", () => {
+    const job = jobOf(CI, "old-code-on-new-schema");
+    const parts = job.strategy?.matrix?.shard as number[];
+    expect(parts).toEqual(parts.map((_, place) => place + 1));
+    const step = stepOf(job, "The base branch's Worker tests, on this branch's migrations");
+    expect(step.env?.SHARD).toBe(`\${{ matrix.shard }}/${String(parts.length)}`);
+    const ran = runStep(step, { node: "true" }, { BASE: "origin/main", SHARD: "2/4" });
+    expect(ran.calls.node).toEqual(["scripts/ci/old-code-on-new-schema.ts --base origin/main --shard 2/4"]);
+  });
+});
+
 // The repository is public: a self-hosted runner would run a fork's pull request on the machine it lives on.
 describe("where every workflow runs", () => {
   it.each(WORKFLOW_FILES)(
