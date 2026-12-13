@@ -179,16 +179,12 @@ describe("a page’s load", () => {
     expect(hook.current()[0]).toEqual({ state: "loaded", value: "as the write left it" });
   });
 
-  it("keeps a write’s answer while the read after it fails, and a failure after that says so", async () => {
+  /** A page opened and written from, each read after that answered in turn, and what it shows after the next of them. */
+  const afterAWrite = async (later: readonly Answered<string>[]) => {
     vi.useFakeTimers();
     onTestFinished(() => void vi.useRealTimers());
-    const refused: Answered<string> = { ok: false, status: 503, requestId: "req-1" };
-    const answers: Answered<string>[] = [
-      { ok: true, body: "as it opened" },
-      refused,
-      { ok: true, body: "as it stands" },
-    ];
-    const load = () => Promise.resolve(answers.shift() ?? refused);
+    const answers: Answered<string>[] = [{ ok: true, body: "as it opened" }, ...later];
+    const load = () => Promise.resolve(answers.shift() ?? { ok: false as const, status: 500, requestId: "too many" });
     const hook = render(() => useLoad(load));
     const readAgain = async () => {
       await act(async () => {
@@ -203,10 +199,40 @@ describe("a page’s load", () => {
     act(() => {
       hook.current()[2]("as the write left it");
     });
+    return readAgain;
+  };
+  const asWritten = { state: "loaded", value: "as the write left it" };
 
-    expect(await readAgain()).toEqual({ state: "loaded", value: "as the write left it" });
+  it("keeps a write’s answer while the reads after it get none, and a failure after one that did says so", async () => {
+    const noSignal: Answered<string> = { ok: false, status: 0, requestId: null };
+    const down: Answered<string> = { ok: false, status: 503, requestId: "req-1" };
+    const readAgain = await afterAWrite([noSignal, down, { ok: true, body: "as it stands" }, down]);
+    expect(await readAgain()).toEqual(asWritten);
+    expect(await readAgain()).toEqual(asWritten);
     expect(await readAgain()).toEqual({ state: "loaded", value: "as it stands" });
     expect(await readAgain()).toEqual({ state: "failed", notFound: false, requestId: "req-1" });
+  });
+
+  it("shows a read refused after a write, and goes on showing that it failed once the API is down", async () => {
+    const refused: Answered<string> = { ok: false, status: 403, requestId: "req-1" };
+    const readAgain = await afterAWrite([refused, { ok: false, status: 503, requestId: "req-2" }]);
+    expect(await readAgain()).toEqual({ state: "failed", notFound: false, requestId: "req-1" });
+    expect(await readAgain()).toEqual({ state: "failed", notFound: false, requestId: "req-2" });
+  });
+
+  it("shows a failure to a page asked again from loading, not the write’s answer from before", async () => {
+    const answers: Answered<string>[] = [{ ok: true, body: "as it opened" }];
+    const load = () => Promise.resolve(answers.shift() ?? { ok: false as const, status: 503, requestId: "req-2" });
+    const hook = render(() => useLoad(load));
+    await settled();
+    act(() => {
+      hook.current()[2]("as the write left it");
+    });
+    act(() => {
+      hook.current()[1]();
+    });
+    await settled();
+    expect(hook.current()[0]).toEqual({ state: "failed", notFound: false, requestId: "req-2" });
   });
 
   it("draws nothing of a write answered once the page shows another record", async () => {

@@ -13,7 +13,7 @@ let page: HTMLDivElement;
 let root: Root;
 let answers: Answer[];
 let reads: number;
-let shown: { refresh: () => void; retry: () => void };
+let shown: { refresh: () => void; retry: () => void; answered: (body: string) => void };
 
 const NOT_THERE: Answer = { ok: false, status: 503, requestId: "r-1" };
 
@@ -23,8 +23,8 @@ const load = () => {
 };
 
 function Probe() {
-  const { loaded, refresh, retry } = useLiveLoad(load, 20_000);
-  shown = { refresh, retry };
+  const { loaded, refresh, retry, answered } = useLiveLoad(load, 20_000);
+  shown = { refresh, retry, answered };
   return createElement("p", null, loaded.state === "loaded" ? loaded.value : loaded.state);
 }
 
@@ -92,6 +92,58 @@ describe("useLiveLoad", () => {
     expect(page.textContent).toBe("loading");
     await settle();
     expect(page.textContent).toBe("one chat");
+  });
+});
+
+describe("useLiveLoad given a write's answer", () => {
+  it("shows it at once, over a read sent before it, and the next read after it", async () => {
+    answers = [
+      { ok: true, body: "two messages" },
+      { ok: true, body: "two messages, read before the reply" },
+      { ok: false, status: 503, requestId: "r-3" },
+      { ok: true, body: "four messages" },
+    ];
+    act(() => {
+      root.render(createElement(Probe));
+    });
+    await settle();
+    act(() => {
+      shown.refresh();
+      shown.answered("three messages");
+    });
+    expect(page.textContent).toBe("three messages");
+    await settle();
+    expect(page.textContent).toBe("three messages");
+    // A read that fails leaves it there, as it leaves whatever is shown.
+    for (const then of ["three messages", "four messages"]) {
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(page.textContent).toBe(then);
+    }
+    expect(reads).toBe(4);
+  });
+
+  it("draws nothing of it once the page shows another record", async () => {
+    const first = () => Promise.resolve<Answer>({ ok: true, body: "Arjun's chat" });
+    const other = () => Promise.resolve<Answer>({ ok: true, body: "Rohit's chat" });
+    let take: (body: string) => void = () => undefined;
+    function Live({ of }: { of: () => Promise<Answer> }) {
+      const { loaded, answered } = useLiveLoad(of, 20_000);
+      take = answered;
+      return createElement("p", null, loaded.state === "loaded" ? loaded.value : loaded.state);
+    }
+    act(() => {
+      root.render(createElement(Live, { of: first }));
+    });
+    await settle();
+    const sentFromFirst = take;
+    act(() => {
+      root.render(createElement(Live, { of: other }));
+    });
+    await settle();
+    act(() => {
+      sentFromFirst("Arjun's chat, replied to");
+    });
+    expect(page.textContent).toBe("Rohit's chat");
   });
 });
 

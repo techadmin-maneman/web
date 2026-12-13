@@ -15,6 +15,9 @@ export type Loaded<T> =
   | { readonly state: "failed"; readonly notFound: boolean; readonly requestId: string | null }
   | { readonly state: "loaded"; readonly value: T };
 
+/** Whether the API answered that this is not theirs to read, or not there: it speaks of the page, as no answer does not. */
+const isRefused = (status: number) => status >= 400 && status < 500;
+
 // ---- What the app's writes change ----------------------------------------------------------------------------------
 
 /**
@@ -117,15 +120,15 @@ const useChanges = () => useSyncExternalStore(hearChanges, () => changes);
  * on every render. A load that throws fails as one the API never answered. `key` names what a read made anew for each
  * opening asks, everything it depends on in it, so a page opened again finds its last answer
  * (docs/decisions/0350-the-consoles-speed.md). The third returned takes the page as a write answered with it: shown at
- * once, over any read sent before, until a read after it comes, not one that fails; and only kept where the page now
- * shows another record.
+ * once, over any read sent before, until a read after it comes or is refused, not one that got no answer; and only
+ * kept where the page now shows another record.
  */
 export function useLoad<T>(
   load: () => Promise<Answered<T>>,
   key?: string,
 ): readonly [Loaded<T>, () => void, (value: T) => void] {
   const last = keptOf(load, key) as Answered<T> | undefined;
-  /** A write's answer, and the read it stands in for: it stays on screen while the reads after it fail. */
+  /** A write's answer, and the read it stands in for: it stays on screen while the reads after it get no answer. */
   const written = useRef<{ readonly read: object; readonly answer: Answered<T> } | null>(null);
   // Each answer is kept under the read and key it was asked for, never under a later key while that one's is out.
   const read = useMemo(() => {
@@ -133,8 +136,8 @@ export function useLoad<T>(
       const before = written.current;
       const answer = await load();
       const since = written.current;
-      if (!answer.ok) return since?.read === ask ? since.answer : answer;
-      keep(load, key, answer);
+      if (!answer.ok && !isRefused(answer.status)) return since?.read === ask ? since.answer : answer;
+      if (answer.ok) keep(load, key, answer);
       if (since === before) written.current = null;
       return answer;
     };
@@ -151,6 +154,11 @@ export function useLoad<T>(
   useEffect(() => {
     shown.current = read;
   }, [read]);
+  /** Asked again from loading, the read's own answer is shown, a failure too: no write's stands in for it. */
+  const again = useCallback(() => {
+    written.current = null;
+    retry();
+  }, [retry]);
   const answered = useCallback(
     (value: T) => {
       const answer = { ok: true, body: value } as const;
@@ -161,7 +169,7 @@ export function useLoad<T>(
     },
     [load, key, read, settleOn],
   );
-  return [loaded, retry, answered] as const;
+  return [loaded, again, answered] as const;
 }
 
 interface LiveLoad<T> {
@@ -172,6 +180,8 @@ interface LiveLoad<T> {
   readonly reread: () => Promise<void>;
   /** Reads again from loading, as "Try again" does. */
   readonly retry: () => void;
+  /** Takes the page as a write answered with it, as useLoad's third does: over any read sent before, until the next. */
+  readonly answered: (value: T) => void;
 }
 
 const NOT_ANSWERED = { state: "failed", notFound: false, requestId: null } as const;
@@ -228,7 +238,20 @@ export function useLiveLoad<T>(load: () => Promise<Answered<T>>, everyMs: number
   const refresh = useCallback(() => void read(true), [read]);
   const reread = useCallback(() => read(true), [read]);
   const retry = useCallback(() => void read(false), [read]);
-  return { loaded, refresh, reread, retry };
+  const shown = useRef(read);
+  useEffect(() => {
+    shown.current = read;
+  }, [read]);
+  const answered = useCallback(
+    (value: T) => {
+      keep(load, key, { ok: true, body: value });
+      if (shown.current !== read) return;
+      reads.current += 1;
+      setLoaded({ state: "loaded", value });
+    },
+    [load, key, read],
+  );
+  return { loaded, refresh, reread, retry, answered };
 }
 
 function loadedOf<T>(settled: Settled<Answered<T>>): Loaded<T> {
