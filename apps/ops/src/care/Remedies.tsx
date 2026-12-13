@@ -29,6 +29,7 @@ import { shortDate, indiaDate } from "@maneman/web-kit/dates";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { care } from "../content/care.ts";
+import { foundBy } from "../lib/found-by.ts";
 import { calledOf } from "../lib/called.ts";
 import { useAccess } from "../lib/access.ts";
 import { useDaysAsked } from "../lib/days-asked.ts";
@@ -287,7 +288,7 @@ export function RemediesPanel() {
   const mayDecide = useAccess().mayCall("POST /api/remedies/{id}/approve");
   const read = loaded.state === "loaded" ? loaded.value : null;
   const view = useTableView(read?.remedies ?? [], COLUMNS, {
-    search: whom,
+    search: (remedy) => foundBy(whom(remedy), remedy.person.mobile ?? null),
     period: { chosen: period, choose: setPeriod },
   });
   return (

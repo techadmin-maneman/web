@@ -1,4 +1,4 @@
-// A client's number, city, invite and last chat written onto their CRM lead (src/queues/crm-sync.ts). What the lead is
+// A client's name, number, city, invite and last chat written onto their CRM lead (src/queues/crm-sync.ts). What the lead is
 // owed is kept in D1 until it has it (src/domain/clients/contact-updates.ts), so the sweeper sends again what the queue
 // leaves.
 
@@ -7,6 +7,7 @@ import { MAX_SYNC_ATTEMPTS, QUICK_RETRY_DELAY_SECONDS } from "../config/pipeline
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import type { Dependencies } from "../dependencies.ts";
 import { contactUpdateSent, contactUpdateTried, owedUpdate } from "../domain/clients/contact-updates.ts";
+import { passLeadOn } from "../domain/clients/merged-outside.ts";
 import { noteAnswered } from "../domain/platform/vendor-breakers.ts";
 import { indiaDate } from "../lib/india-time.ts";
 import type { Logger } from "../log.ts";
@@ -37,17 +38,32 @@ function lastContactOf(row: PersonRow): { date: string; reason: string | null } 
   return { date: indiaDate(new Date(row.last_closed_at)), reason };
 }
 
+/** What became of a person whose record is gone, for the CRM's note on it. */
+export const whyGone = (mergedInto: string | null): "erased" | "merged" => (mergedInto === null ? "erased" : "merged");
+
+/** Whether a lead written for a record merged meanwhile is the kept record's now: it is then written again with that one. */
+export const isPassedOn = async (
+  db: D1Database,
+  lead: { readonly personId: string; readonly crmLeadId: string | null; readonly now: Date },
+): Promise<boolean> =>
+  lead.crmLeadId !== null && (await passLeadOn(db, { merged: lead.personId, lead: lead.crmLeadId, now: lead.now }));
+
 /**
- * The person was erased while their lead or a change of theirs was being written to the CRM, so that write may have
- * landed after the erasure's and put their details back. The record is blanked again; if that fails, the sweeper
- * retries the erasure.
+ * The person was erased, or merged into another record of theirs, while their lead or a change of theirs was being
+ * written to the CRM, so that write may have landed after the erasure's and put their details back. It is blanked again, unless
+ * the lead is the other record's now; if that fails, the sweeper retries the erasure.
  */
 export async function eraseAgain(
   { db, deps, log }: { readonly db: D1Database; readonly deps: Dependencies; readonly log: Logger },
   { personId, crmLeadId }: { readonly personId: string; readonly crmLeadId: string | null },
 ): Promise<void> {
+  if (await isPassedOn(db, { personId, crmLeadId, now: deps.now() })) return;
+  const mergedInto = await db
+    .prepare("SELECT merged_into FROM people WHERE id = ?1")
+    .bind(personId)
+    .first<string>("merged_into");
   try {
-    await deps.crm.erasePerson(personId, crmLeadId);
+    await deps.crm.erasePerson(personId, crmLeadId, whyGone(mergedInto));
     log.info("crm_erased_after_sync", { person_id: personId });
   } catch (error) {
     await oweErasure(db, personId, describe(error));

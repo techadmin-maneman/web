@@ -60,8 +60,8 @@ export const care = {
     today: "Today",
     /** In the reply box's place: WhatsApp takes our words only within a day of theirs. */
     notWritten: "They haven’t written yet. Call them instead.",
-    /** In its place too, where we have no number of theirs to call either. */
-    unreachable: "No number to reach them on.",
+    /** In its place too, in a chat whose number is theirs no more. */
+    unreachable: "This chat can’t be replied to.",
     delivered: "delivered",
     notDelivered: "not\u00a0delivered",
     read: "read",
@@ -93,6 +93,8 @@ export const care = {
   /** A client's chat on their own page, where they have written to us or we to them. */
   clientChat: {
     none: "No messages yet.",
+    /** The switch between the chats of a client who writes from more than one number. */
+    numbers: "Their numbers",
   },
   carePerson: {
     label: "Care person",

@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0406. 0090 and 0091 and 0356 and 0397 and 0404 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0406. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -204,6 +204,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0384](0384-drives-on-past-days-and-the-console.md) The drive to a visit shows on past days, and on the console
 - [0385](0385-the-questions-before-a-visit.md) The questions before a visit
 - [0395](0395-the-questions-once-booked.md) The questions, once booked
+- [0404](0404-two-profile-pages-and-a-silent-store.md) The hair profile in two pages, and a phone whose store stops answering
 
 ### Money and Books
 
@@ -433,6 +434,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0374](0374-the-consoles-phone-screens.md) The console's phone screens
 - [0392](0392-rows-deleted-together-totals-and-periods.md) Rows deleted together, a total row, and a period on every dated list
 - [0394](0394-activity-by-person-area-and-action.md) Activity by person, area and action
+- [0397](0397-merging-two-clients.md) Merging two records of one client, and editing a name
 - [0401](0401-what-was-fitted-is-asked.md) What was fitted is asked when a visit is closed by hand
 - [0405](0405-a-write-holds-its-drawer.md) A write is sent once, and its drawer waits for the answer
 
@@ -543,7 +545,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0103](0103-the-home-pages-first-copy-round.md) | The home page's first copy round | 2026-10-01 | accepted | [0213](0213-the-sites-second-copy-round.md), [0215](0215-the-range-as-a-table.md), [0387](0387-hair-patch.md) |
 | [0104](0104-the-try-ons-look-on-whatsapp-only.md) | The try-on's look on WhatsApp only | 2026-10-01 | accepted, on the owner's ruling D3 of 1 October 2026 | [0214](0214-from-the-site-into-the-app.md), [0217](0217-the-try-ons-photo-taken-and-looked-at.md), [0219](0219-one-line-consents.md), [0276](0276-a-message-whatsapp-refuses.md), [0379](0379-the-try-on-inside-whatsapp.md) |
 | [0105](0105-a-consultation-and-fit-in-one-visit.md) | A consultation and fit in one visit | 2026-10-01 | accepted, on the owner's ruling D2 of 1 October 2026 and the rulings of the same day on the piece, the payment and the length | [0299](0299-fit-today.md), [0358](0358-the-fit-is-paid-before-it-starts.md), [0401](0401-what-was-fitted-is-asked.md) |
-| [0106](0106-a-clients-hair-profile.md) | A client's hair profile: the fit spec and their history | 2026-10-01 | accepted, on the owner's rulings of 1 October 2026 | [0240](0240-consultation-rules-and-inches.md), [0270](0270-the-design-checks-api-side.md), [0385](0385-the-questions-before-a-visit.md) |
+| [0106](0106-a-clients-hair-profile.md) | A client's hair profile: the fit spec and their history | 2026-10-01 | accepted, on the owner's rulings of 1 October 2026 | [0240](0240-consultation-rules-and-inches.md), [0270](0270-the-design-checks-api-side.md), [0385](0385-the-questions-before-a-visit.md), [0404](0404-two-profile-pages-and-a-silent-store.md) |
 | [0107](0107-referral-rewards-in-the-console.md) | What a referral earns, set in the console, each side apart | 2026-10-01 | accepted, on the owner's ruling of 1 October 2026 |  |
 | [0108](0108-discount-codes.md) | Discount codes | 2026-10-01 | accepted, on the owner's rulings of 1 October 2026 | [0283](0283-changed-and-deleted-while-unused.md), [0357](0357-whole-rupees-after-a-code.md) |
 | [0109](0109-console-departments-and-access.md) | The console by departments, and who may do what in it | 2026-10-02 | accepted, on the owner's ruling of 2 October 2026 | [0198](0198-cities-as-data.md), [0208](0208-the-console-redesigned.md), [0283](0283-changed-and-deleted-while-unused.md) |
@@ -679,10 +681,10 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0239](0239-technician-light-look.md) | The technician app's new look: white, navy and Plex, screen by screen | 2026-11-10 | accepted |  |
 | [0240](0240-consultation-rules-and-inches.md) | A consultation uses nothing from the kit, a first fit takes the profile, and the head is measured in inches | 2026-11-10 | accepted |  |
 | [0241](0241-tab-shell-today-and-me.md) | The technician app's tab bar, Today redrawn, and Me with sign out | 2026-11-10 | accepted |  |
-| [0242](0242-client-record.md) | A client's record for the technicians: alerts, the handoff note, and their history | 2026-11-11 | accepted |  |
+| [0242](0242-client-record.md) | A client's record for the technicians: alerts, the handoff note, and their history | 2026-11-11 | accepted | [0397](0397-merging-two-clients.md) |
 | [0243](0243-job-and-the-door.md) | The job and the door in the new look | 2026-11-11 | accepted |  |
 | [0244](0244-the-visit-engine.md) | The visit engine, its plan, and the photographs | 2026-11-11 | accepted | [0245](0245-the-steps.md) |
-| [0245](0245-the-steps.md) | The visit's steps in the new look | 2026-11-12 | accepted | [0246](0246-closed-and-sent-back.md), [0258](0258-the-technician-design-pass.md), [0296](0296-no-empty-reference-photograph.md) |
+| [0245](0245-the-steps.md) | The visit's steps in the new look | 2026-11-12 | accepted | [0246](0246-closed-and-sent-back.md), [0258](0258-the-technician-design-pass.md), [0296](0296-no-empty-reference-photograph.md), [0404](0404-two-profile-pages-and-a-silent-store.md) |
 | [0246](0246-closed-and-sent-back.md) | Closed, and a step sent back | 2026-11-11 | accepted |  |
 | [0247](0247-the-steps-left.md) | The steps left from PR 7 | 2026-11-11 | accepted |  |
 | [0248](0248-safety.md) | A technician's safety on a visit | 2026-11-11 | accepted |  |
@@ -743,7 +745,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0303](0303-snoozing-a-task.md) | Snoozing a task | 2026-11-23 | accepted | [0307](0307-the-people-rulings.md) |
 | [0304](0304-the-work-screens-to-the-22-november-redesign.md) | The Work screens, to the 22 November redesign | 2026-11-23 | accepted | [0306](0306-the-people-screens-to-the-22-november-redesign.md) |
 | [0305](0305-a-technicians-start-date.md) | A technician's start date | 2026-11-24 | accepted |  |
-| [0306](0306-the-people-screens-to-the-22-november-redesign.md) | The People screens, to the 22 November redesign | 2026-11-24 | accepted | [0307](0307-the-people-rulings.md) |
+| [0306](0306-the-people-screens-to-the-22-november-redesign.md) | The People screens, to the 22 November redesign | 2026-11-24 | accepted | [0307](0307-the-people-rulings.md), [0397](0397-merging-two-clients.md) |
 | [0307](0307-the-people-rulings.md) | The People rulings | 2026-11-24 | accepted |  |
 | [0308](0308-the-inventory-screens-to-the-22-november-redesign.md) | The Inventory screens, to the 22 November redesign | 2026-11-24 | accepted |  |
 | [0309](0309-the-requests-and-money-screens-to-the-22-november-redesign.md) | The Requests and Money screens, to the 22 November redesign | 2026-11-24 | accepted |  |
@@ -833,10 +835,12 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0394](0394-activity-by-person-area-and-action.md) | Activity by person, area and action | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 to the drawings |  |
 | [0395](0395-the-questions-once-booked.md) | The questions, once booked | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
 | [0396](0396-whoever-writes-is-a-lead.md) | Whoever writes is a lead | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
+| [0397](0397-merging-two-clients.md) | Merging two records of one client, and editing a name | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
 | [0398](0398-staging-sends-meta-nothing.md) | Staging sends Meta nothing | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
 | [0399](0399-one-tap-on-an-ad-one-landing.md) | One tap on an ad is one landing | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
 | [0400](0400-ad-spend-from-the-ad-accounts.md) | Ad spend from the ad accounts | 2026-12-13 | accepted, on the owner's ask of 13 December 2026 |  |
 | [0401](0401-what-was-fitted-is-asked.md) | What was fitted is asked when a visit is closed by hand | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
 | [0402](0402-the-fee-read-from-the-payouts-payments.md) | Razorpay's fee, read from the payments in its payout | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
 | [0403](0403-the-other-ads.md) | The ads neither Google nor Meta sells, and e-mail | 2026-12-13 | accepted, on the owner's ask of 13 December 2026 |  |
+| [0404](0404-two-profile-pages-and-a-silent-store.md) | The hair profile in two pages, and a phone whose store stops answering | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
 | [0405](0405-a-write-holds-its-drawer.md) | A write is sent once, and its drawer waits for the answer | 2026-12-13 | accepted |  |

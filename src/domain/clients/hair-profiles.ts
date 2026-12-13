@@ -14,6 +14,7 @@
 import type { VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
+import { standingRecordSql } from "../../lib/second-numbers.ts";
 import {
   historyProblems,
   questionsLeft,
@@ -90,7 +91,7 @@ type Correction =
   { readonly kind: "recorded" } | { readonly kind: "invalid"; readonly fields: string[] } | { readonly kind: "moved" };
 
 /** The fit spec's columns, in the order the table and the API name them. */
-const FIT_COLUMNS = [
+export const FIT_COLUMNS = [
   "norwood_stage",
   "base_width_in",
   "base_length_in",
@@ -241,20 +242,20 @@ export async function recordFromClient(
   const asked = questionsLeft(latest, answered);
   if (asked === null) return;
 
-  const kept = latest?.history ?? null;
   const fit = { ...latest?.fit, ...(asked.stage ? { norwood_stage: answers.stage } : {}) };
   const history = {
-    remedies: asked.remedies ? [...answers.remedies] : (kept?.remedies ?? []),
-    transplant_year: kept?.transplant_year ?? null,
-    skin_and_allergies: asked.skin ? answers.skinAndAllergies : (kept?.skin_and_allergies ?? null),
+    remedies: asked.remedies ? [...answers.remedies] : (latest?.history?.remedies ?? []),
+    transplant_year: latest?.history?.transplant_year ?? null,
+    skin_and_allergies: asked.skin ? answers.skinAndAllergies : (latest?.history?.skin_and_allergies ?? null),
   };
   // After the version it fills in, which may have been recorded since `now`, so it is the latest.
   const at = latest === null ? now : new Date(Math.max(now.getTime(), Date.parse(latest.recorded_at) + 1));
   const version = { id: crypto.randomUUID(), personId, recordedBy: "client" as const, fit, history, now: at };
   const written = await insertVersion(db, version, latest?.id ?? null).run();
   if (written.meta.changes > 0) return;
-  const here = db.prepare("SELECT 1 FROM people WHERE id = ?1 AND erased_at IS NULL").bind(personId);
-  if ((await here.first()) !== null) await recordFromClient(db, personId, answers, now);
+  const here = db.prepare(`SELECT id FROM people WHERE id = ${standingRecordSql("?1")} AND erased_at IS NULL`);
+  const standing = await here.bind(personId).first<string>("id");
+  if (standing !== null) await recordFromClient(db, standing, answers, now);
 }
 
 /** Whether the client has answered the questions before a visit. */
@@ -403,15 +404,17 @@ type RecordedBy =
   | { readonly staff: string }
   | "client";
 
-/** The person is the write's second value, and not erased: an erasure in the same instant leaves nothing behind. */
-const NOT_ERASED = "EXISTS (SELECT 1 FROM people WHERE id = ?2 AND erased_at IS NULL)";
+/** The person is the write's second value, or whoever their record was merged into since it was read. */
+const PERSON = standingRecordSql("?2");
+/** An erasure in the same instant leaves nothing behind. */
+const NOT_ERASED = `EXISTS (SELECT 1 FROM people WHERE id = ${PERSON} AND erased_at IS NULL)`;
 
 /**
  * A version, written once, and never for a person erased: a second of the same event at a visit is ignored, for the
  * unique index to settle. Given `whileLatestIs`, it is written only while that is the client's latest version's ID
  * (null: while they have none).
  */
-function insertVersion(
+export function insertVersion(
   db: D1Database,
   version: {
     readonly id: string;
@@ -452,7 +455,7 @@ function insertVersion(
     history?.transplant_year ?? null,
     history?.skin_and_allergies ?? null,
   ];
-  const placeholders = values.map((_, index) => `?${String(index + 1)}`).join(", ");
+  const placeholders = values.map((_, index) => (index === 1 ? PERSON : `?${String(index + 1)}`)).join(", ");
   if (whileLatestIs === undefined) {
     return db
       .prepare(
@@ -461,12 +464,12 @@ function insertVersion(
       )
       .bind(...values);
   }
-  // The person is ?2. IS, unlike =, takes null for null: a client with no version yet.
+  // IS, unlike =, takes null for null: a client with no version yet.
   const latest = `?${String(values.length + 1)}`;
   return db
     .prepare(
       `INSERT INTO hair_profiles (${columns.join(", ")})
-       SELECT ${placeholders} WHERE ${NOT_ERASED} AND (${latestIdQuery("?2")}) IS ${latest}`,
+       SELECT ${placeholders} WHERE ${NOT_ERASED} AND (${latestIdQuery(PERSON)}) IS ${latest}`,
     )
     .bind(...values, whileLatestIs);
 }

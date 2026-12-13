@@ -16,9 +16,16 @@ export function migrationNamed(part: string): string {
 }
 
 export function apply(db: DatabaseSync, file: string): void {
-  db.exec("BEGIN");
-  db.exec(readFileSync(`migrations/${file}`, "utf8"));
-  db.exec("COMMIT");
+  try {
+    db.exec("BEGIN");
+    db.exec(readFileSync(`migrations/${file}`, "utf8"));
+    db.exec("COMMIT");
+  } catch (error) {
+    // SQLite's own words name no file, and vitest.config.ts applies them all before any test.
+    throw new Error(`migrations/${file} does not apply: ${error instanceof Error ? error.message : String(error)}`, {
+      cause: error,
+    });
+  }
 }
 
 /** A database with every migration before `file` applied. */

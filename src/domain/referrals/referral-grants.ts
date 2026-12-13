@@ -27,6 +27,7 @@ import { clawBack, grantCreditsIf } from "../money/credits.ts";
 import type { MessageKind } from "../../config/message-kinds.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { PAYMENT_HELD, statusIn } from "../../config/statuses.ts";
+import { recordsOfSql } from "../../lib/second-numbers.ts";
 
 interface ReferralAttribution {
   readonly id: string;
@@ -88,16 +89,18 @@ async function fraudSignals(
 }
 
 /**
- * Every number a person holds or has held: their own now, and each a change ops
+ * Every number a person holds or has held, on any record merged into theirs: their own now, and each a change ops
  * confirmed moved them to or from. A change withdrawn or rejected never happened.
  */
 async function numbersHeld(db: D1Database, personId: string): Promise<string[]> {
   const { results } = await db
     .prepare(
       `SELECT mobile_e164 AS mobile FROM people WHERE id = ?1
-       UNION SELECT new_mobile_e164 FROM number_change_requests WHERE person_id = ?1 AND state = 'confirmed'
+       UNION SELECT mobile_e164 FROM second_numbers WHERE person_id = ?1
+       UNION SELECT new_mobile_e164 FROM number_change_requests
+         WHERE person_id IN ${recordsOfSql("?1")} AND state = 'confirmed'
        UNION SELECT replaced_mobile_e164 FROM number_change_requests
-         WHERE person_id = ?1 AND state = 'confirmed' AND replaced_mobile_e164 IS NOT NULL`,
+         WHERE person_id IN ${recordsOfSql("?1")} AND state = 'confirmed' AND replaced_mobile_e164 IS NOT NULL`,
     )
     .bind(personId)
     .all<{ mobile: string }>();

@@ -188,6 +188,8 @@ export const me = localised({
     uploaded: "Everything is uploaded.",
     /** Work on the phone not yet sent, which signing out would lose: "5 uploads will be lost." */
     lost: (count: number) => `${String(count)} ${count === 1 ? "upload" : "uploads"} will be lost.`,
+    /** Where the phone's store has stopped, so what is still on it is not known. */
+    unknown: "Anything not uploaded yet will be lost.",
     cancel: "Cancel",
   },
   closeContact: "Close",
@@ -247,6 +249,11 @@ export const storage = localised({
   bar: "Phone storage full. Free up space to keep saving your work.",
   // The prototype says "Free 200 MB": the phone cannot know how much it needs.
   camera: "Phone storage full. Free up space to keep taking photos.",
+} as const);
+
+/** When the phone's own store stops answering, which loading the app again mends. */
+export const unsaved = localised({
+  line: "This phone has stopped saving your work. Reload the app to go on.",
 } as const);
 
 /** A new version of the app, waiting to be taken (packages/web-kit/sw-update.ts). */
@@ -907,6 +914,8 @@ export const steps = localised({
     uncheckedAction: "Waiting for the label check",
     // The board draws no lookup with no signal.
     offline: "No signal. Saved as typed, not checked.",
+    /** The same where the phone has stopped saving. */
+    offlineUnsaved: "No signal. Not checked.",
     notThisClient: "That hair patch isn’t this client’s.",
     notThisClientAction: "That hair patch isn’t this client’s",
     // "MM-ESS-0000451-D · fitted 10 May": the piece a replacement takes off.
@@ -1227,16 +1236,15 @@ export const profile = localised({
   chooseStage: "Choose the stage to continue",
   /** Next, held back by a figure outside its range: which one. */
   checkFigure: (figure: string) => `${figure.replace(/ \(.*\)$/, "")} is out of range`,
-  // The fit spec's second page: what the hair system is matched to.
-  match: { title: "Colour and style" },
-  /** Each page's head, as the prototype draws them, the measure's with where the profile came from at its end. */
-  measureHead: "Measure",
-  matchHead: "Match",
+  /** The second page, after what the client is asked. */
+  match: { title: "Measure and match" },
+  /** The first page's head: a new client is asked; answers already held are checked with them. */
+  askHead: "Ask the client",
+  checkHead: "Check with the client",
   newClient: "New client",
   fromConsultation: (date: string) => `From consultation, ${date}`,
   fromClient: "From the client",
   history: {
-    title: "History",
     remedies: "Remedies tried",
     year: "The transplant’s year",
     skin: "Skin conditions and allergies",
@@ -1278,6 +1286,8 @@ export const session = localised({
   workKept:
     "Your account is switched off. Unsent work stays on this phone for 7 days and sends once you’re switched back on and sign in.",
   checking: "Loading…",
+  /** From the tap on Sign out until the phone is cleared. */
+  signingOut: "Signing out…",
 } as const);
 
 // The kit (docs/decisions/0164-the-kit-screen.md). No board draws it; every line is ours.

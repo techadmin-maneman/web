@@ -1,6 +1,6 @@
 # 0205. The pipeline as it runs
 
-- Status: accepted. Amended 13 December 2026: a pull request's CI waits for its review, and the branch rules require both. The deployed code's tests run in four parts.
+- Status: accepted. Amended 13 December 2026: a pull request's CI waits for its review, and the branch rules require both. The deployed code's tests run in four parts, and the browser tests and the smoke take the migrated local D1 from the cache.
 - Date: 2026-10-15
 - Topic: Platform
 - Supersedes [0006](0006-deployment-pipeline.md), whose amendments over three weeks it brings into one page; 0006 keeps the history of how each part got here
@@ -21,9 +21,11 @@ ADR 0006 set the pipeline on 21 September 2026 and was amended in place eight ti
 - **unit tests**, in four quarters on four runners, each keeping its coverage; then **tests**, which merges them and holds them to the floors in `vitest.config.ts`: mm-api's code and the scripts' shared modules, with floors of their own for the vendor clients and the money modules, and the front ends', each glob to its own.
 - **deployed code on these migrations**, when a migration changed, in four quarters on four runners: the base branch's Worker tests on this branch's migrations (`scripts/ci/old-code-on-new-schema.ts`), since that code runs on them until the deploy and after a rollback.
 - **build**: every Worker bundled for every environment without deploying, and production's built pages opened in Chromium (`scripts/ci/production-pages.ts`).
-- **browser tests**, in two halves, every project, with Lighthouse in the first against each page's budget; Playwright tries a failed test once more, and the nightly run (`nightly-browser.yml`) fails on any test that needed it.
-- **smoke (local)**: every migration on an empty D1, the Workers under `wrangler dev`, the smoke suite, and a production-with-stubs Worker that must refuse to start.
+- **browser tests**, in four quarters, every project, and Lighthouse on a runner of its own against each page's budget; Playwright tries a failed test once more, and the nightly run (`nightly-browser.yml`) fails on any test that needed it.
+- **smoke (local)**: the migrated local D1, with nothing left unapplied, the Workers under `wrangler dev`, the smoke suite, and a production-with-stubs Worker that must refuse to start.
 - **full suite**: passes once every job above passed or was rightly skipped, and fails when the review did not. It is the one job a merge and a deploy look for.
+
+The browser tests and the smoke start from a local D1 with every migration applied (`.github/actions/local-d1`). A run that brings a new migration applies them all to an empty one and keeps the result, before a test writes to it; later runs take it from the cache, where the nightly run on main leaves it for every pull request.
 
 CI warns past 800 changed lines in files people wrote (`scripts/lib/pr-size.ts`); a pull request is one batch of related work (CONTRIBUTING.md, "Keep it small").
 

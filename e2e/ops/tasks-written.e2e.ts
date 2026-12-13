@@ -15,7 +15,18 @@ const WRITTEN = "aa000000-0000-4000-8000-000000000001";
 const ROHIT = { id: "22000000-0000-4000-8000-000000000007", name: "Rohit Malhotra", mobile: "+91 98100 04417" };
 
 const FOUND = {
-  clients: [{ ...ROHIT, stage: "active", next_visit: null, under_way: false, not_a_client: false }],
+  clients: [
+    {
+      ...ROHIT,
+      stage: "active",
+      next_visit: null,
+      under_way: false,
+      not_a_client: false,
+      second_number: null,
+      city: "Gurgaon",
+      same_address: false,
+    },
+  ],
   more: false,
 } satisfies OpsReply<"/api/clients/find", "post">;
 

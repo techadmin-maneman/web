@@ -95,6 +95,24 @@ describe("an open sheet in the history", () => {
     expect(tab.paths()).toEqual(["/visits/1"]);
   });
 
+  it("stays on Back for as long as it is held, its entry put back, and closes on the next once let go", async () => {
+    const { enterSheet } = await load();
+    const onBack = vi.fn();
+    let held = true;
+    enterSheet(onBack, () => held);
+    for (let back = 0; back < 2; back += 1) {
+      tab.history.back();
+      await settled();
+      expect(onBack).not.toHaveBeenCalled();
+      expect(tab.paths()).toEqual(["/visits/1", "/visits/1"]);
+    }
+    held = false;
+    tab.history.back();
+    await settled();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(tab.paths()).toEqual(["/visits/1"]);
+  });
+
   it("takes its entry out as it closes, so the next Back leaves the page as it did before", async () => {
     const { enterSheet } = await load();
     const onBack = vi.fn();

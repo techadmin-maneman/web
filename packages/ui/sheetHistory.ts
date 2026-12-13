@@ -54,9 +54,10 @@ function putEntry(number: number): void {
 
 /**
  * Gives an open sheet its entry in the history, once any sheet's entry on its way out has gone. `onBack` runs when
- * Back steps off it. Call the answer as the sheet leaves the page.
+ * Back steps off it; while `stays` says so, the sheet stays instead, with its entry put back. Call the answer as the
+ * sheet leaves the page.
  */
-export function enterSheet(onBack: () => void): () => void {
+export function enterSheet(onBack: () => void, stays: () => boolean = () => false): () => void {
   lastNumber += 1;
   const number = lastNumber;
   openSheets.add(number);
@@ -65,9 +66,14 @@ export function enterSheet(onBack: () => void): () => void {
 
   const onPop = () => {
     if (!inHistory || sheetAt() === number) return;
-    inHistory = false;
     // A move to another page took the entry's place: the page goes, and the sheet with it.
-    if (window.location.href === page) onBack();
+    const moved = window.location.href !== page;
+    if (!moved && stays()) {
+      putEntry(number);
+      return;
+    }
+    inHistory = false;
+    if (!moved) onBack();
   };
   afterSheets(() => {
     if (!openSheets.has(number)) return;

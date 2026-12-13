@@ -5,6 +5,7 @@ import type { ConsentSource } from "../../policy/consents.ts";
 import { nameTyped } from "../clients/people.ts";
 import { recordConsent } from "../privacy/consents.ts";
 import { acceptTerms } from "../privacy/terms-acceptances.ts";
+import { personOfNumber } from "../../lib/second-numbers.ts";
 
 /** The person a form is from, and the writes that record them, the consent they gave and the terms they agreed to. */
 interface FormPerson {
@@ -14,10 +15,7 @@ interface FormPerson {
 }
 
 /** The person who holds this number; null for a number nobody holds yet. */
-export async function personWithMobile(db: D1Database, mobile: string): Promise<string | null> {
-  const row = await db.prepare("SELECT id FROM people WHERE mobile_e164 = ?1").bind(mobile).first<{ id: string }>();
-  return row?.id ?? null;
-}
+export const personWithMobile = (db: D1Database, mobile: string): Promise<string | null> => personOfNumber(db, mobile);
 
 /**
  * The person with this number, new or known, the consent they gave, on the page they gave it, and their agreement to

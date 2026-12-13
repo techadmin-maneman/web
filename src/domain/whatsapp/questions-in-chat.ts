@@ -19,6 +19,7 @@ import type { BookedChat, BookedContext } from "./after-booking.ts";
 import { formToken } from "./form-token.ts";
 import type { MenuContext, MenuForm } from "./menu.ts";
 import { questionsFormOpens } from "./questions-form.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 /** What asking them in a chat needs. */
 export interface AskContext {
@@ -68,7 +69,7 @@ export async function answerHerePressed(
   const person = await db
     .prepare(
       `SELECT p.id, p.test_record FROM people p
-       WHERE p.mobile_e164 = ?1 AND p.erased_at IS NULL
+       WHERE p.id = ${personOfNumberSql("?1")}
          AND EXISTS (SELECT 1 FROM appointments a JOIN outbound_messages m ON m.subject_id = a.id
            WHERE a.person_id = p.id AND m.kind IN ('hair_questions', 'visit_reminder') AND m.state = 'sent'
              AND ${isAskedBefore("a")})`,

@@ -134,9 +134,12 @@ export const clients = {
   ],
   /** The head's facts beneath the name, and a badge beside it once their replacement is past its day. */
   head: {
-    since: (month: string) => keptWhole(`Client since ${month}`),
+    /** "Client since 3 Dec 2026", the day they first booked. */
+    since: (date: string) => keptWhole(`Client since ${date}`),
     /** Someone who has booked nothing yet: "Lead since 14 Dec 2026". */
     leadSince: (date: string) => keptWhole(`Lead since ${date}`),
+    /** A number of theirs beside the one they sign in with. */
+    second: (number: string) => keptWhole(`Second number ${number}`),
     /** Their Care person, last among the head's facts. */
     care: (who: string) => keptWhole(`Care: ${who}`),
     replacementLate: "Replacement overdue",
@@ -870,18 +873,22 @@ export const clients = {
   profile: {
     title: "Hair profile",
     none: "No hair profile yet.",
-    /** "21 Sep 2026 · Imran, at the consultation", as each version is headed. */
-    version: (date: string, by: string) => keptWhole(`${date} · ${by}`),
-    /** What a field was in the version before, beside what it is now: "was 4", or "was blank" where it had none. */
-    was: (value: string | null) => keptWhole(value === null ? "was blank" : `was ${value}`),
+    /** What it was, in a drawer from its head: each change, when, by whom, and from what to what. */
+    history: {
+      title: "Hair profile history",
+      /** "12 Dec 2026, 10:25 am" */
+      when: (date: string, time: string) => keptWhole(`${date}, ${time}`),
+      /** Read aloud for the arrow between what a value was and what it became. */
+      to: "to",
+      cleared: "Cleared",
+      none: "No changes.",
+    },
     atVisit: (name: string, visit: string) => keptWhole(`${name}, at the ${visit.toLowerCase()}`),
     byOps: (staff: string) => keptWhole(`${staff}, correction`),
     /** The client's own answers to the questions before a visit. */
     byClient: "Client, before the visit",
     unnamed: "A technician",
     aVisit: "visit",
-    fit: "Fit spec",
-    versions: "Every version",
     /** The headings the profile's rows stand under. */
     groups: { base: "Base", hair: "Hair", product: "Product", history: "Health history" },
     rows: {

@@ -12,21 +12,27 @@
 import type { CheckIn, Job, JobState, JobSummary, OutcomeRequest, VisitToFix } from "../api.ts";
 import { choiceIn } from "../lib/progress.ts";
 import { dayAfter } from "../lib/when.ts";
-import { all, clear, get, put, remove } from "./db.ts";
+import { all, clear, put, remove, update } from "./db.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { synced } from "./last-sync.ts";
+import { allKnown, keepKnown, oneKnown } from "./last-known.ts";
+import type { KeptArrival, KeptClosure, KeptDay } from "./records.ts";
+import { allOfTheirs, oneOfTheirs } from "./settled.ts";
+
+const keptDays = () => allKnown("days", (day: KeptDay) => day.date);
+const keptCards = () => allKnown("cards", (card: Job) => card.id);
 
 export async function keepDay(date: string, jobs: readonly JobSummary[], settled = true): Promise<void> {
-  await put("days", { date, jobs, settled });
+  await keepKnown("days", date, { date, jobs, settled });
 }
 
 export async function keptDay(date: string): Promise<readonly JobSummary[] | null> {
-  return (await get("days", date))?.jobs ?? null;
+  return (await oneKnown("days", date))?.jobs ?? null;
 }
 
 /** Whether a kept day's list stood when kept; a day kept before this was known, or none kept, as it did. */
 export async function keptDaySettled(date: string): Promise<boolean> {
-  return (await get("days", date))?.settled ?? true;
+  return (await oneKnown("days", date))?.settled ?? true;
 }
 
 /**
@@ -36,9 +42,10 @@ export async function keptDaySettled(date: string): Promise<boolean> {
 export async function keepLanded(jobId: string, state: JobState): Promise<void> {
   // The phone's work reached us: Pending uploads says when (./last-sync.ts).
   synced(apiNow());
-  for (const day of await all("days")) {
-    if (!day.jobs.some((job) => job.id === jobId)) continue;
-    await put("days", { ...day, jobs: day.jobs.map((job) => (job.id === jobId ? { ...job, progress: state } : job)) });
+  const landed = (job: JobSummary) => (job.id === jobId ? { ...job, progress: state } : job);
+  for (const { date, jobs } of await all("days")) {
+    if (!jobs.some((job) => job.id === jobId)) continue;
+    await update("days", date, (day) => (day === null ? null : { ...day, jobs: day.jobs.map(landed) }));
   }
 }
 
@@ -47,10 +54,10 @@ export type Heard = JobState & { readonly arrived: boolean };
 
 /** Where each job of the days the phone holds stood when last heard of, by job. */
 export async function keptStates(): Promise<Map<string, Heard>> {
-  const arrivals = await all("arrivals");
+  const arrivals = await allOfTheirs("arrivals");
   const arrived = new Set(arrivals.filter((row) => row.arrival?.passed === true).map((row) => row.job_id));
   const states = new Map<string, Heard>();
-  for (const day of await all("days")) {
+  for (const day of await keptDays()) {
     for (const job of day.jobs) states.set(job.id, { ...job.progress, arrived: arrived.has(job.id) });
   }
   // A check-in counts before the day that holds its job is kept.
@@ -59,12 +66,22 @@ export async function keptStates(): Promise<Map<string, Heard>> {
 }
 
 export async function keepJob(job: Job): Promise<void> {
-  await put("cards", job);
+  await keepKnown("cards", job.id, job);
 }
 
 export async function keptJob(id: string): Promise<Job | null> {
-  return get("cards", id);
+  return oneKnown("cards", id);
 }
+
+/** How many writes have landed since the app opened, and how many had once each job's latest did. */
+let landedCount = 0;
+const landedAt = new Map<string, number>();
+
+/** How many writes have landed: noted as an answer is asked for, for `landedSince`. */
+export const landings = (): number => landedCount;
+
+/** Whether a write of the job's landed since `asked` of them had: an answer asked for then may be from before it. */
+export const landedSince = (asked: number, jobId: string): boolean => (landedAt.get(jobId) ?? 0) > asked;
 
 /**
  * What a landed write leaves on the day and card the phone keeps: where the job stands, a one visit's choice from its
@@ -76,39 +93,49 @@ export async function keepWhatLanded(
   state: JobState | null,
   answer: unknown = null,
 ): Promise<void> {
+  landedCount += 1;
+  landedAt.set(event.job_id, landedCount);
   if (state !== null) await keepLanded(event.job_id, state);
   const choice = event.kind === "piece" ? choiceIn(event.body) : null;
   const asked = event.kind === "fit_approval" ? (answer as Job["fit_approval"]) : null;
-  const card = choice === null && asked === null ? null : await keptJob(event.job_id);
-  if (card?.one_visit !== true) return;
-  await keepJob({ ...card, client_choice: choice ?? card.client_choice, fit_approval: asked ?? card.fit_approval });
+  if (choice === null && asked === null) return;
+  await update("cards", event.job_id, (card) =>
+    card?.one_visit === true
+      ? { ...card, client_choice: choice ?? card.client_choice, fit_approval: asked ?? card.fit_approval }
+      : null,
+  );
+}
+
+/** One part of a no-show's evidence, kept beside the others of its job. */
+async function keepAtTheDoor(jobId: string, part: Partial<KeptArrival>): Promise<void> {
+  await update("arrivals", jobId, (kept) => ({ ...(kept ?? { job_id: jobId }), ...part }));
 }
 
 /** What the check-in measured: the distance, the radius, and when the no-show wait ends. */
 export async function keepArrival(jobId: string, arrival: CheckIn): Promise<void> {
-  await put("arrivals", { ...((await get("arrivals", jobId)) ?? { job_id: jobId }), arrival });
+  await keepAtTheDoor(jobId, { arrival });
 }
 
 export async function keptArrival(jobId: string): Promise<CheckIn | null> {
-  return (await get("arrivals", jobId))?.arrival ?? null;
+  return (await oneOfTheirs("arrivals", jobId))?.arrival ?? null;
 }
 
 /** That the technician called the client from the door: part of a no-show's evidence, kept with the check-in's. */
 export async function keepCalled(jobId: string, at: number = apiNow()): Promise<void> {
-  await put("arrivals", { ...((await get("arrivals", jobId)) ?? { job_id: jobId }), called_at: at });
+  await keepAtTheDoor(jobId, { called_at: at });
 }
 
 export async function keptCalled(jobId: string): Promise<number | null> {
-  return (await get("arrivals", jobId))?.called_at ?? null;
+  return (await oneOfTheirs("arrivals", jobId))?.called_at ?? null;
 }
 
 /** When the door's photograph was taken, kept with the call's, for the no-show's close to say. */
 export async function keepPhotographed(jobId: string, at: number = apiNow()): Promise<void> {
-  await put("arrivals", { ...((await get("arrivals", jobId)) ?? { job_id: jobId }), photographed_at: at });
+  await keepAtTheDoor(jobId, { photographed_at: at });
 }
 
 export async function keptPhotographed(jobId: string): Promise<number | null> {
-  return (await get("arrivals", jobId))?.photographed_at ?? null;
+  return (await oneOfTheirs("arrivals", jobId))?.photographed_at ?? null;
 }
 
 /** When the technician took the outcome, which the close-out's duration runs to, and what was chosen, which it repeats. */
@@ -120,12 +147,14 @@ export async function keepClosed(
   await put("closures", { job_id: jobId, at, outcome });
 }
 
+export const keptClosure = (jobId: string): Promise<KeptClosure | null> => oneOfTheirs("closures", jobId);
+
 export async function keptClosed(jobId: string): Promise<number | null> {
-  return (await get("closures", jobId))?.at ?? null;
+  return (await keptClosure(jobId))?.at ?? null;
 }
 
 export async function keptOutcome(jobId: string): Promise<OutcomeRequest | null> {
-  return (await get("closures", jobId))?.outcome ?? null;
+  return (await keptClosure(jobId))?.outcome ?? null;
 }
 
 /**
@@ -137,7 +166,7 @@ export async function keepStartAtCheckIn(jobId: string, startsAt: string): Promi
 }
 
 export async function keptStartAtCheckIn(jobId: string): Promise<string | null> {
-  return (await get("starts", jobId))?.starts_at ?? null;
+  return (await oneOfTheirs("starts", jobId))?.starts_at ?? null;
 }
 
 /** Once the technician lets go of a job's work: a check-in on it again keeps the start the card then has. */
@@ -154,7 +183,7 @@ export async function forgetMarks(jobId: string): Promise<void> {
 /** Each job whose card the phone holds, by its client's name: what the close-out reads. */
 export async function keptNames(): Promise<Map<string, string>> {
   const names = new Map<string, string>();
-  for (const card of await all("cards")) if (card.client !== null) names.set(card.id, card.client.name);
+  for (const card of await keptCards()) if (card.client !== null) names.set(card.id, card.client.name);
   return names;
 }
 
@@ -183,8 +212,8 @@ const heldOf = (job: Listed, client: string | null): HeldJob => ({
  */
 export async function keptJobs(): Promise<Map<string, HeldJob>> {
   const jobs = new Map<string, HeldJob>();
-  for (const day of await all("days")) for (const job of day.jobs) jobs.set(job.id, heldOf(job, null));
-  for (const card of await all("cards")) jobs.set(card.id, heldOf(card, card.client?.name ?? null));
+  for (const day of await keptDays()) for (const job of day.jobs) jobs.set(job.id, heldOf(job, null));
+  for (const card of await keptCards()) jobs.set(card.id, heldOf(card, card.client?.name ?? null));
   return jobs;
 }
 
@@ -204,7 +233,7 @@ export async function keepToFix(visits: readonly VisitToFix[]): Promise<void> {
 const isList = (value: unknown): value is readonly VisitToFix[] => Array.isArray(value);
 
 export async function keptToFix(): Promise<readonly VisitToFix[]> {
-  const kept = await get("device", "to_fix");
+  const kept = await oneOfTheirs("device", "to_fix");
   // A list a broken answer left unreadable reads as none, until the day is read again.
   return kept?.key === "to_fix" && isList(kept.visits) ? kept.visits : [];
 }

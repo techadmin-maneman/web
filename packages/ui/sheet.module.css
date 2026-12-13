@@ -43,6 +43,12 @@
     color: var(--ink-soft);
   }
 
+  /* Waiting on the sheet's answer, as a busy button does (./button.module.css). */
+  .close:disabled {
+    opacity: var(--busy-opacity);
+    cursor: default;
+  }
+
   /* Its ring inside its box: on a sheet as tall as the screen it stands at the dialog's top edge, which would cut a
      ring drawn outside. */
   .close:focus-visible {

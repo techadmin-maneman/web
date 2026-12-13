@@ -257,7 +257,7 @@ function Choosing({
   clientChoice: ClientChoice | null;
   signOffWaits?: boolean;
   refused: Queued | null;
-  onFinish: (body: EventBody<"outcome">) => void;
+  onFinish: (body: EventBody<"outcome">) => Promise<void>;
   onBack: () => void;
 }) {
   const sent = outcomeSent(
@@ -284,16 +284,18 @@ function Choosing({
   const sendsLink = closesOneVisit && !declined && !bookedLater(clientChoice) && !job.pay_before_fit;
   return (
     <StepFrame
+      job={job}
       title={copy.titles.outcome}
       action={sendsLink ? copy.outcome.sendLinkAndClose : undefined}
       ready={ready}
       unfinished={stillToChoose(choice, unanswered, signOffWaits)}
       notice={refused === null ? null : copy.corrected.other}
       onBack={onBack}
-      onAction={() => {
-        if (choice === "partial" && reason !== null) onFinish(notes.add({ outcome: "partial", reason }));
-        else onFinish(notes.add(doneOf(asksWhy, notGoingAhead, lost, clientChoice)));
-      }}
+      onAction={() =>
+        choice === "partial" && reason !== null
+          ? onFinish(notes.add({ outcome: "partial", reason }))
+          : onFinish(notes.add(doneOf(asksWhy, notGoingAhead, lost, clientChoice)))
+      }
     >
       {!consultation && (
         <Result
@@ -345,7 +347,7 @@ function ConsultationOutcome({
   job: Job;
   refused: Queued | null;
   draft: Draft<"options_draft"> | null;
-  onFinish: (body: EventBody<"outcome">) => void;
+  onFinish: (body: EventBody<"outcome">) => Promise<void>;
   onBack: () => void;
 }) {
   const [page, setPage] = useState<"options" | "close">(refused === null ? "options" : "close");
@@ -364,6 +366,7 @@ function ConsultationOutcome({
     return (
       <StepFrame
         key="options"
+        job={job}
         title={options.title}
         action={visit.next(copy.titles.outcome)}
         ready
@@ -385,7 +388,7 @@ function ConsultationOutcome({
       refused={refused}
       onFinish={(body) => {
         forgetDraft("options_draft", job.id).catch(() => undefined);
-        onFinish(body);
+        return onFinish(body);
       }}
       onBack={() => {
         setPage("options");
@@ -404,15 +407,7 @@ export function Outcome({ id }: { id: string }) {
   }
   const job = loaded.value;
   if (job.type === "consultation" && !job.one_visit) {
-    return (
-      <ConsultationOutcome
-        job={job}
-        refused={refused}
-        draft={kept.draft}
-        onFinish={(body) => void finish(body)}
-        onBack={back}
-      />
-    );
+    return <ConsultationOutcome job={job} refused={refused} draft={kept.draft} onFinish={finish} onBack={back} />;
   }
   return (
     <Choosing
@@ -420,7 +415,7 @@ export function Outcome({ id }: { id: string }) {
       clientChoice={choiceOf(job, queued)}
       signOffWaits={job.steps.includes("sign_off") && !done(job, queued).has("sign_off")}
       refused={refused}
-      onFinish={(body) => void finish(body)}
+      onFinish={finish}
       onBack={back}
     />
   );

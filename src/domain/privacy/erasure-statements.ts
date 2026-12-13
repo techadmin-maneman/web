@@ -6,9 +6,14 @@ import type { NoticePurpose } from "../../config/notices.ts";
 import { blankProfiles } from "../clients/hair-profiles.ts";
 import { recordConsent } from "./consents.ts";
 import { goneNumberSql } from "../../lib/mobile.ts";
+import { numbersOfSql, recordsOfSql } from "../../lib/second-numbers.ts";
 
 /** Of the person's addresses, one a technician's check-in was measured against. */
 const MEASURED_AGAINST = "EXISTS (SELECT 1 FROM checkins c WHERE c.address_id = addresses.id)";
+/** Their own record and each merged into it, which keeps what only it did (docs/decisions/0397-merging-two-clients.md). */
+const THEIR_RECORDS = recordsOfSql("?1");
+const THEIR_NUMBERS = numbersOfSql("?1");
+
 /**
  * Everything else the batch changes, in an order the foreign keys allow: what
  * points at a row is dealt with before the row is deleted.
@@ -76,7 +81,7 @@ export async function personalDataStatements(
     // Their first name on a referral, which the referrer's tracker shows until now; blank, it reads "A friend",
     // which says nothing of the erasure. Counsel may rule it can stay (docs/open-points.md, item 63).
     db
-      .prepare("UPDATE referral_attributions SET friend_first_name = NULL WHERE referred_person_id = ?1")
+      .prepare(`UPDATE referral_attributions SET friend_first_name = NULL WHERE referred_person_id IN ${THEIR_RECORDS}`)
       .bind(personId),
     ...careRecords(db, personId, at),
     // And the client's own words to the technician on a visit (src/domain/clients/client-notes.ts), and why they disputed a
@@ -107,6 +112,8 @@ export async function personalDataStatements(
          WHERE id = ?1`,
       )
       .bind(personId, at),
+    // Their other numbers are nobody's too, now their chats and touches from each are theirs and blanked.
+    db.prepare("DELETE FROM second_numbers WHERE person_id = ?1").bind(personId),
     ...withdrawals,
   ];
 }
@@ -115,13 +122,10 @@ export async function personalDataStatements(
 function careRecords(db: D1Database, personId: string, at: string): D1PreparedStatement[] {
   return [
     // Their chats with the Care team: the words go, and the thread closes, its number nobody's
-    // (docs/decisions/0129-the-care-inbox.md). A thread from their number not yet theirs, begun before they were a
-    // client, is made theirs first, while the person's row still holds the number.
+    // (docs/decisions/0129-the-care-inbox.md). A thread from a number of theirs not yet theirs, begun before they were a
+    // client, is made theirs first, while their number is still held.
     db
-      .prepare(
-        `UPDATE conversations SET person_id = ?1
-       WHERE person_id IS NULL AND mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?1)`,
-      )
+      .prepare(`UPDATE conversations SET person_id = ?1 WHERE person_id IS NULL AND mobile_e164 IN ${THEIR_NUMBERS}`)
       .bind(personId),
     db
       .prepare(
@@ -178,10 +182,11 @@ function appPersonalData(db: D1Database, personId: string): D1PreparedStatement[
     db.prepare(`DELETE FROM addresses WHERE person_id = ?1 AND NOT ${MEASURED_AGAINST}`).bind(personId),
     db
       .prepare(
-        "DELETE FROM otp_challenges WHERE number_change_id IN (SELECT id FROM number_change_requests WHERE person_id = ?1)",
+        `DELETE FROM otp_challenges WHERE number_change_id IN (
+           SELECT id FROM number_change_requests WHERE person_id IN ${THEIR_RECORDS})`,
       )
       .bind(personId),
-    db.prepare("DELETE FROM number_change_requests WHERE person_id = ?1").bind(personId),
+    db.prepare(`DELETE FROM number_change_requests WHERE person_id IN ${THEIR_RECORDS}`).bind(personId),
     db.prepare("UPDATE grievances SET text = 'Erased', response = NULL WHERE person_id = ?1").bind(personId),
     // How they reached us, where they are, and how much hair they had lost; the lead stays, as the record of a booking.
     db
@@ -192,12 +197,12 @@ function appPersonalData(db: D1Database, personId: string): D1PreparedStatement[
       )
       .bind(personId),
     // What each touch carried goes, and their browser is theirs no more; each touch and its channel stay, as figures
-    // (docs/decisions/0288-attribution-and-conversions.md). A chat their number sent before it was theirs is made
-    // theirs first, while the person's row still holds the number.
+    // (docs/decisions/0288-attribution-and-conversions.md). A chat a number of theirs sent before it was theirs is made
+    // theirs first, while their number is still held.
     db
       .prepare(
         `UPDATE touches SET person_id = ?1, mobile_e164 = NULL
-         WHERE person_id IS NULL AND mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?1)`,
+         WHERE person_id IS NULL AND mobile_e164 IN ${THEIR_NUMBERS}`,
       )
       .bind(personId),
     db
@@ -231,7 +236,7 @@ function opsWordsAbout(db: D1Database, personId: string): D1PreparedStatement[] 
     db
       .prepare(
         `UPDATE referral_attributions SET review_reason = NULL, attach_reason = NULL
-         WHERE referred_person_id = ?1 OR code IN (SELECT code FROM referral_codes WHERE person_id = ?1)`,
+         WHERE referred_person_id IN ${THEIR_RECORDS} OR code IN (SELECT code FROM referral_codes WHERE person_id = ?1)`,
       )
       .bind(personId),
     // Found through the check-in, which each case is keyed on, so the lookup is indexed.

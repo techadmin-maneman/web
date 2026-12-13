@@ -16,21 +16,13 @@ import {
   touchStatement,
 } from "./touches.ts";
 import { visitorOfRef } from "./visitors.ts";
+import { personOfNumber } from "../../lib/second-numbers.ts";
 
 /** What a click-to-WhatsApp ad's first message says of the ad. */
 export interface AdReferral {
   readonly ctwaClid: string | null;
   readonly sourceId: string | null;
   readonly sourceUrl: string | null;
-}
-
-/** The person who holds the number, where one does and is not erased. */
-async function holderOf(db: D1Database, mobileE164: string): Promise<string | null> {
-  const row = await db
-    .prepare("SELECT id FROM people WHERE mobile_e164 = ?1 AND erased_at IS NULL")
-    .bind(mobileE164)
-    .first<{ id: string }>();
-  return row?.id ?? null;
 }
 
 /** Records the message's touch where it carries a reference or an ad's referral; nothing for any other message. */
@@ -47,7 +39,7 @@ export async function touchFromChat(
   const visitorId = ref === null ? null : await visitorOfRef(db, ref);
   const { referral } = message;
   if (visitorId === null && referral === null) return;
-  const personId = await holderOf(db, message.mobileE164);
+  const personId = await personOfNumber(db, message.mobileE164);
   if (personId !== null && visitorId !== null) await claimVisitor(db, visitorId, personId, message.now);
   await recordTouch(db, {
     at: message.now,

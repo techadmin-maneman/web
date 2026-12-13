@@ -40,7 +40,7 @@ export function changed(said: string): string {
 export const isChanged = (said: string): boolean => CHANGED.has(said);
 
 /** After a changed refusal, the page read again. */
-export const LATEST = "Here’s the latest.";
+export const LATEST = "Here’s\u00a0the\u00a0latest.";
 
 /** What a value changed where it reads says (@maneman/ui/EditableRow). */
 export const EDITING = { change: "Change", save: "Save", cancel: "Cancel", saved: "Saved", now: "Now" } as const;

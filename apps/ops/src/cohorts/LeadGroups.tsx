@@ -27,7 +27,8 @@ import { clientPath } from "../route.ts";
 import type { CohortCallList } from "./CohortCalls.tsx";
 import { CohortDrawer } from "./CohortDrawer.tsx";
 import type { CohortMessage } from "./CohortSend.tsx";
-import { foundBy, whenOf } from "./cells.ts";
+import { foundBy } from "../lib/found-by.ts";
+import { whenOf } from "./cells.ts";
 import { leadGroupsApi, type Lead, type LeadGroup, type LeadGroupList } from "./cohorts-api.ts";
 import styles from "./cohorts.module.css";
 

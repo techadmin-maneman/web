@@ -33,12 +33,14 @@ import { CUSTOMER_CARE_KINDS, deletionWaitingKey } from "../../policy/alerts.ts"
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
+import { moveLateRowsTo } from "../merging/late-rows.ts";
 import { recordEvent } from "../try-on/tryon.ts";
 import { type CrmSyncMessage } from "../../config/pipeline.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
 import { personalDataStatements } from "./erasure-statements.ts";
 import { deleteErasedFiles, type ErasureEnv } from "./erasure-files.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
+import { personOfNumber, recordsOfSql } from "../../lib/second-numbers.ts";
 
 export interface ErasureSummary {
   readonly personId: string;
@@ -86,13 +88,8 @@ export interface EraseOptions {
 }
 
 /** The person, not yet erased, who has this number. */
-export async function personWithMobile(db: D1Database, mobileE164: string): Promise<string | null> {
-  const person = await db
-    .prepare("SELECT id FROM people WHERE mobile_e164 = ?1 AND erased_at IS NULL")
-    .bind(mobileE164)
-    .first<{ id: string }>();
-  return person?.id ?? null;
-}
+export const personWithMobile = (db: D1Database, mobileE164: string): Promise<string | null> =>
+  personOfNumber(db, mobileE164);
 
 /** Whether there is a person by this ID not yet erased. */
 export async function stillToErase(db: D1Database, personId: string): Promise<boolean> {
@@ -263,7 +260,7 @@ export async function erasePerson({
     db
       .prepare(
         `UPDATE outbound_messages SET text = NULL, buttons = NULL WHERE text IS NOT NULL AND (person_id = ?1
-           OR subject_id IN (SELECT id FROM referral_attributions WHERE referred_person_id = ?1))`,
+           OR subject_id IN (SELECT id FROM referral_attributions WHERE referred_person_id IN ${recordsOfSql("?1")}))`,
       )
       .bind(personId),
     ...letGoOfBookings(db, personId, at),
@@ -308,6 +305,8 @@ export async function eraseAndQueue(
   options: EraseOptions,
 ): Promise<ErasureSummary | null> {
   const { audit, now, log } = options;
+  // What reached a record merged into theirs since the last hourly pass is theirs, and goes with them.
+  await moveLateRowsTo(env.DB, personId, now);
   // Read before the batch, which lets go of the bookings they belong to.
   const linkIds = await openLinkIds(env.DB, personId, now);
   const summary = await erasePerson({

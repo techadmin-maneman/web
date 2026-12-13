@@ -300,8 +300,15 @@ export const ALERT_WORDS = {
   crm_lead: (a: { readonly lead: string; readonly attempts: number; readonly reason: string }) =>
     `Send lead ${a.lead} again from Tasks once Zoho is back: it did not reach the CRM after ` +
     `${String(a.attempts)} attempts (${a.reason}).`,
-  crm_erasure: (a: { readonly person: string; readonly attempts: number; readonly reason: string }) =>
-    `Send person ${a.person}'s erasure again from Tasks, or blank their CRM record by hand and mark it done there: ` +
+  crm_erasure: (a: {
+    readonly person: string;
+    readonly why: "erased" | "merged";
+    readonly attempts: number;
+    readonly reason: string;
+  }) =>
+    (a.why === "merged"
+      ? `Send merged record ${a.person}'s second CRM lead to be blanked again from Tasks, or blank it by hand and mark it done there: `
+      : `Send person ${a.person}'s erasure again from Tasks, or blank their CRM record by hand and mark it done there: `) +
     `it failed ${String(a.attempts)} times (${a.reason}).`,
   message_failed: (a: {
     readonly message: string;

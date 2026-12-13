@@ -1,4 +1,5 @@
-// The name a booking needs (docs/decisions/0396-whoever-writes-is-a-lead.md): someone who wrote to us may have given
+// A client's name as staff type it. They correct it on the client's page (docs/decisions/0397-merging-two-clients.md).
+// And a booking needs one (docs/decisions/0396-whoever-writes-is-a-lead.md): someone who wrote to us may have given
 // none, so staff type it as they book for them. It becomes theirs in the write that makes the booking stand, so a
 // booking refused keeps nothing of it. It takes the place of none, and of one WhatsApp or a form gave since staff opened
 // the page, which nobody proved. Audited.
@@ -48,4 +49,29 @@ export async function nameForBooking(
         .bind(personId, name, holdId),
     ],
   };
+}
+
+/**
+ * The client's name as staff corrected it, proved from now on, audited; a name that is theirs already changes nothing.
+ * Whether there is such a client, not erased.
+ */
+export async function renameClient(
+  db: D1Database,
+  typed: Written & { readonly personId: string; readonly name: string },
+): Promise<boolean> {
+  const { personId, name } = typed;
+  const changes = (person: number, given: number): string =>
+    `EXISTS (SELECT 1 FROM people p WHERE p.id = ?${String(person)} AND p.erased_at IS NULL
+       AND (p.name <> ?${String(given)} OR p.name_unproved = 1))`;
+  const [, , standing] = await db.batch([
+    auditStatementWhen(db, opsEntry(typed, "client.rename", { kind: "person", id: personId }), typed.now, {
+      sql: changes(10, 11),
+      binds: [personId, name],
+    }),
+    db
+      .prepare(`UPDATE people SET name = ?2, name_unproved = 0 WHERE id = ?1 AND ${changes(1, 2)}`)
+      .bind(personId, name),
+    db.prepare("SELECT 1 FROM people WHERE id = ?1 AND erased_at IS NULL").bind(personId),
+  ]);
+  return (standing?.results.length ?? 0) > 0;
 }

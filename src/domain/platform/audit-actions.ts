@@ -73,6 +73,11 @@ export const AUDIT_ACTIONS = [
   "lead.call",
   "client.heard_from",
   "client.named",
+  // A client's name corrected, two records of one client made one, and a second number of theirs taken off
+  // (docs/decisions/0397-merging-two-clients.md).
+  "client.rename",
+  "client.merge",
+  "client.number_remove",
   "client.sharing_stop",
   // A lead recorded as lost, or taken back (docs/decisions/0320-lead-stages.md).
   "client.lost",

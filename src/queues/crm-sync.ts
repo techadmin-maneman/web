@@ -24,7 +24,7 @@ import { leadNotice } from "../domain/leads/lead-notice.ts";
 import { crmErasureKey, crmLeadKey } from "../policy/alerts.ts";
 import { noteAnswered } from "../domain/platform/vendor-breakers.ts";
 import { asTheCrmHas, crmHeld, describe, heldBy } from "./crm-held.ts";
-import { eraseAgain, erasedSince, oweErasure, updateContact } from "./crm-contact-update.ts";
+import { eraseAgain, erasedSince, isPassedOn, oweErasure, updateContact, whyGone } from "./crm-contact-update.ts";
 import { DONE, runConsumer } from "./consumer.ts";
 import {
   CRM_SEARCH_SETTLES_MS,
@@ -221,7 +221,8 @@ async function leadFailed(
   const failed = { lead_id: row.lead_id, attempts, error, ...failure.timed };
   // It may have landed all the same, its answer lost, after their erasure had blanked the CRM.
   if (await erasedSince(db, row.person_id)) {
-    await oweErasure(db, row.person_id, description);
+    const { person_id: personId, zoho_lead_id: crmLeadId } = row;
+    if (!(await isPassedOn(db, { personId, crmLeadId, now: deps.now() }))) await oweErasure(db, personId, description);
     log.warn("crm_erasure_owed_again", failed);
     return { retrySoon: false };
   }
@@ -319,7 +320,11 @@ interface ErasedRow {
   readonly zoho_lead_id: string | null;
   readonly erased_at: string;
   readonly crm_erased_at: string | null;
-  /** Whether a lead of theirs was never answered for, so the CRM may have made a record we know nothing of. */
+  readonly merged_into: string | null;
+  /**
+   * Whether a lead of theirs, the other record's once merged, was never answered for, so the CRM may have made a record
+   * we know nothing of.
+   */
   readonly unanswered_lead: number;
 }
 
@@ -340,8 +345,8 @@ export async function eraseInCrm(
 ): Promise<{ retrySoon: boolean }> {
   const person = await db
     .prepare(
-      `SELECT zoho_lead_id, erased_at, crm_erased_at,
-         EXISTS (SELECT 1 FROM leads l WHERE l.person_id = people.id AND l.source <> 'tryon'
+      `SELECT zoho_lead_id, erased_at, crm_erased_at, merged_into,
+         EXISTS (SELECT 1 FROM leads l WHERE l.person_id IN (people.id, people.merged_into) AND l.source <> 'tryon'
            AND l.sync_state <> 'synced') AS unanswered_lead
        FROM people WHERE id = ?1 AND erased_at IS NOT NULL`,
     )
@@ -366,7 +371,7 @@ export async function eraseInCrm(
   const attempts = attempt?.crm_erasure_attempts ?? 1;
 
   try {
-    const { found } = await deps.crm.erasePerson(personId, person.zoho_lead_id);
+    const { found } = await deps.crm.erasePerson(personId, person.zoho_lead_id, whyGone(person.merged_into));
     const now = deps.now();
     await noteAnswered(db, "crm", deps.resolveAlert);
     if (!found && mayShowLater(person, now)) {
@@ -402,7 +407,12 @@ export async function eraseInCrm(
     if (attempts >= MAX_SYNC_ATTEMPTS) {
       await deps.alertOnce({
         key: crmErasureKey(personId),
-        message: ALERT_WORDS.crm_erasure({ person: personId, attempts, reason: description }),
+        message: ALERT_WORDS.crm_erasure({
+          person: personId,
+          why: whyGone(person.merged_into),
+          attempts,
+          reason: description,
+        }),
       });
     }
     return { retrySoon: attempts === 1 };

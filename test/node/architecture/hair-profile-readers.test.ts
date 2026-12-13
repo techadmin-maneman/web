@@ -19,11 +19,12 @@ describe("the hair profile's table", () => {
   it("is read and written in its own domain file alone", () => {
     // The audit log names it too, only to write a correction's entry once its row is there; the map of personal data,
     // to say what the export and the erasure do with it; and the row types written from the migrations, which name
-    // every table. None reads a column of it.
+    // every table; and the merge of two clients, to pass one's rows to the other. None reads a column of it.
     expect(naming(/\bhair_profiles\b/).sort()).toEqual(
       [
         "src/domain/platform/audit.ts",
         "src/domain/clients/hair-profiles.ts",
+        "src/domain/merging/merge-records.ts",
         "src/lib/rows.ts",
         "src/policy/personal-data.ts",
       ].sort(),
@@ -45,6 +46,7 @@ describe("the hair profile's table", () => {
         "src/domain/booking/client-prices.ts",
         "src/domain/booking/packages-console.ts",
         "src/domain/clients/client-package.ts",
+        "src/domain/merging/joined-profile.ts",
         "src/domain/privacy/data-export.ts",
         "src/domain/privacy/erasure-statements.ts",
         "src/domain/field/job-card.ts",

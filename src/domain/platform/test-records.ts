@@ -3,6 +3,7 @@
 
 import type { EnvironmentName } from "../../config/environments.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 export async function isTestNumber(
   db: D1Database,
@@ -11,7 +12,7 @@ export async function isTestNumber(
   typedName: string,
 ): Promise<boolean> {
   const held = await db
-    .prepare("SELECT test_record FROM people WHERE mobile_e164 = ?1")
+    .prepare(`SELECT test_record FROM people WHERE id = ${personOfNumberSql("?1")}`)
     .bind(mobileE164)
     .first<{ test_record: number }>();
   return held === null ? testRecordAtCreation(environment, typedName) : held.test_record === 1;

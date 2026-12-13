@@ -352,7 +352,9 @@ export const QUEUES: readonly Queue[] = [
            AS detail,
          json_object('reference', 'MM-ISS-' || printf('%04d', r.number), 'fitted_on', date(a.window_start, '+330 minutes'),
            'sign_off', s.state,
-           'conversation_id', (SELECT c.id FROM conversations c WHERE c.mobile_e164 = pe.mobile_e164),
+           'conversation_id', COALESCE((SELECT c.id FROM conversations c JOIN second_numbers n ON n.mobile_e164 = c.mobile_e164
+                                          WHERE c.id = r.conversation_id AND n.person_id = pe.id),
+                                       (SELECT c.id FROM conversations c WHERE c.mobile_e164 = pe.mobile_e164)),
            'photos', (SELECT COUNT(*) FROM client_report_photos p JOIN client_reports l ON l.id = p.report_id
                        WHERE l.claim_visit_id = r.claim_visit_id AND l.number >= r.number),
            'references', (SELECT json_group_array('MM-ISS-' || printf('%04d', l.number)) FROM client_reports l

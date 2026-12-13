@@ -129,14 +129,16 @@ export interface PersonRow {
   created_at: string;
 }
 
+/** A client as they stand: when they first booked, and whether they were erased. */
+type AnyPerson = PersonRow & { client_since: string | null; erased_at: string | null };
+
 /** The client by ID, erased or not; null when there is no such person or they are outside the caller's cities. */
-export async function anyClientInReach(
-  c: Context<AppEnv>,
-  id: string,
-): Promise<(PersonRow & { erased_at: string | null }) | null> {
-  const person = await c.env.DB.prepare("SELECT id, name, mobile_e164, created_at, erased_at FROM people WHERE id = ?1")
+export async function anyClientInReach(c: Context<AppEnv>, id: string): Promise<AnyPerson | null> {
+  const person = await c.env.DB.prepare(
+    "SELECT id, name, mobile_e164, created_at, client_since, erased_at FROM people WHERE id = ?1",
+  )
     .bind(id)
-    .first<PersonRow & { erased_at: string | null }>();
+    .first<AnyPerson>();
   if (person === null || !(await withinRouteReach(c, "client", id))) return null;
   return person;
 }

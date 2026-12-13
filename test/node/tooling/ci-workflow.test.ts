@@ -2,8 +2,10 @@
 // decides something, run with the commands it calls faked (./workflows.ts). A step that fails on a blip wastes a run;
 // one that never fails checks nothing. actionlint, in the static job, checks the rest of the file's shape.
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { jobOf, needsOf, runStep, stepOf, workflow, WORKFLOW_FILES, type Job } from "./workflows.ts";
+import { parse } from "yaml";
+import { allSteps, jobOf, needsOf, runStep, stepOf, workflow, WORKFLOW_FILES, type Job } from "./workflows.ts";
 
 const CI = workflow("ci.yml");
 const signatures = stepOf(jobOf(CI, "static"), "Registry signatures");
@@ -48,6 +50,70 @@ describe("the registry signatures step", () => {
     expect(changed(["scripts/ci/audit.ts"])).toBe("true");
     expect(changed(["scripts/lib/audit.ts"])).toBe("true");
     expect(changed(["src/app.ts", "docs/runbook.md", "scripts/lib/audit-log.ts"])).not.toBe("true");
+  });
+});
+
+describe("the migrated local D1, kept between runs", () => {
+  const ACTION = "./.github/actions/local-d1";
+  const action = parse(readFileSync(`${ACTION}/action.yml`, "utf8")) as { runs: Job };
+  const steps = action.runs.steps ?? [];
+  const cached = (kind: string) => steps.findIndex((step) => step.uses?.startsWith(`actions/cache/${kind}@`) === true);
+
+  // Saved at a job's end, the database would hold what the job's tests wrote, and every later run would start from it.
+  it("is saved as soon as it is migrated, before any test writes to it", () => {
+    const migrate = steps.findIndex((step) => step.run === "npm run db:local");
+    expect(cached("restore")).toBeGreaterThan(-1);
+    expect(migrate).toBe(cached("restore") + 1);
+    expect(cached("save")).toBe(migrate + 1);
+    expect(steps.filter((step) => step.uses?.startsWith("actions/cache@") === true)).toEqual([]);
+    for (const place of [migrate, cached("save")]) {
+      expect(steps[place]?.if).toBe("steps.d1.outputs.cache-hit != 'true'");
+    }
+  });
+
+  it("is found under the hash of all that makes it, and under nothing else", () => {
+    const restore = steps[cached("restore")];
+    const makers = [
+      "migrations/**",
+      ".github/actions/local-d1/action.yml",
+      "scripts/release/mark-database.ts",
+      "src/config/environments.ts",
+      "wrangler.jsonc",
+      "package.json",
+      "package-lock.json",
+    ];
+    for (const file of makers) expect(restore?.with?.key).toContain(`'${file}'`);
+    expect(restore?.with?.["restore-keys"]).toBeUndefined();
+    expect(steps[cached("save")]?.with).toEqual({
+      path: restore?.with?.path,
+      key: "${{ steps.d1.outputs.cache-primary-key }}",
+    });
+  });
+
+  // The hash of the files is the same for a migration only given another number, and the database is not.
+  it("is not found once a migration has another name", () => {
+    const key = String(steps[cached("restore")]?.with?.key);
+    expect(key).toContain("${{ steps.names.outputs.hash }}");
+    const names = steps.find((step) => step.id === "names");
+    const hashOf = (...files: string[]) =>
+      runStep({ run: `mkdir migrations && touch ${files.join(" ")}\n${names?.run ?? ""}` }, {}).outputs.hash;
+    const before = hashOf("migrations/0001_people.sql", "migrations/0091_words.sql");
+    expect(before).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashOf("migrations/0001_people.sql", "migrations/0091_words.sql")).toBe(before);
+    expect(hashOf("migrations/0001_people.sql", "migrations/0092_words.sql")).not.toBe(before);
+  });
+
+  // A pull request's run reads main's cache as well as its own. The nightly run is what always fills main's: a staging
+  // deploy runs these jobs only where no pull request passed them on the same files.
+  it("is how every job gets its database, the nightly run on main among them", () => {
+    const users = WORKFLOW_FILES.flatMap((file) =>
+      allSteps(workflow(file)).flatMap(({ job, step }) => (step.uses === ACTION ? [`${file} ${job}`] : [])),
+    );
+    expect(users).toEqual(["ci.yml browser", "ci.yml smoke", "nightly-browser.yml browser"]);
+    const byHand = WORKFLOW_FILES.flatMap((file) => allSteps(workflow(file))).filter(
+      ({ step }) => step.run?.includes("db:local") === true,
+    );
+    expect(byHand).toEqual([]);
   });
 });
 

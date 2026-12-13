@@ -12,6 +12,7 @@ import { nameTyped, personByMobile, pincodeTold } from "../clients/people.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { withAttribution } from "./attribution.ts";
 import { NOTHING_CARRIED, NO_CODES, numberClaimStatements, resolveCodes, touchStatement } from "./touches.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 export interface CallLead {
   readonly name: string;
@@ -105,9 +106,7 @@ export async function leadFromCall(
       call.now,
     );
   const known = await db
-    .prepare(
-      `SELECT p.id, ${notAClientSql("p")} AS not_a_client FROM people p WHERE p.mobile_e164 = ?1 AND p.erased_at IS NULL`,
-    )
+    .prepare(`SELECT p.id, ${notAClientSql("p")} AS not_a_client FROM people p WHERE p.id = ${personOfNumberSql("?1")}`)
     .bind(call.mobileE164)
     .first<{ id: string; not_a_client: number }>();
   if (known !== null) {

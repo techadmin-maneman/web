@@ -7,7 +7,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { carryBack, createTablesIn } from "../lib/restore-carry.ts";
+import { carryBack, schemaIn } from "../lib/restore-carry.ts";
 import { keysOf } from "../lib/schema-keys.ts";
 
 const { values, positionals } = parseArgs({
@@ -21,7 +21,7 @@ if (exportFile === undefined || carryFile === undefined) {
 }
 
 const exported = readFileSync(exportFile, "utf8");
-const carry = carryBack(exported, keysOf(createTablesIn(exported)), values.leave);
+const carry = carryBack(exported, keysOf(schemaIn(exported)), values.leave);
 writeFileSync(carryFile, `${carry.statements.join("\n")}\n`);
 
 const list = (tables: readonly string[]) => (tables.length === 0 ? "none" : tables.join(", "));

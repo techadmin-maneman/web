@@ -89,22 +89,41 @@ async function storeVersion(
   return version;
 }
 
-/** Takes the client's card down: the house card shows on new opens, under a new version. */
+/**
+ * Takes the client's card down: the house card shows on new opens, under a new version. The file's key is let go last,
+ * so asked again after its deletion failed, this deletes it.
+ */
 export async function revokeCard(db: D1Database, bucket: R2Bucket, personId: string, now: Date): Promise<void> {
-  const row = await db
-    .prepare("SELECT code, card_key FROM referral_codes WHERE person_id = ?1 AND card_state = 'personal'")
-    .bind(personId)
-    .first<{ code: string; card_key: string | null }>();
-  if (row === null) return;
   await db
     .prepare(
-      `UPDATE referral_codes SET card_state = 'house', card_version = card_version + 1, card_key = NULL,
-         updated_at = ?2
-       WHERE code = ?1`,
+      `UPDATE referral_codes SET card_state = 'house', card_version = card_version + 1, updated_at = ?2
+       WHERE person_id = ?1 AND card_state = 'personal'`,
     )
-    .bind(row.code, now.toISOString())
+    .bind(personId, now.toISOString())
     .run();
-  if (row.card_key !== null) await deleteCounted(db, bucket, [row.card_key]);
+  const taken = await db
+    .prepare(
+      "SELECT code, card_key FROM referral_codes WHERE person_id = ?1 AND card_state = 'house' AND card_key IS NOT NULL",
+    )
+    .bind(personId)
+    .first<{ code: string; card_key: string }>();
+  if (taken === null) return;
+  await deleteCounted(db, bucket, [taken.card_key]);
+  // Not the key of a card made meanwhile.
+  await db
+    .prepare("UPDATE referral_codes SET card_key = NULL WHERE code = ?1 AND card_key = ?2")
+    .bind(taken.code, taken.card_key)
+    .run();
+}
+
+/** The same where their last word on photographs on cards is no, as one given on another record of theirs can be. */
+export async function revokeUnconsentedCard(
+  db: D1Database,
+  bucket: R2Bucket,
+  personId: string,
+  now: Date,
+): Promise<void> {
+  if (!(await cardConsent(db, personId))) await revokeCard(db, bucket, personId, now);
 }
 
 /** The personal card to show for a code, if it has one still live; otherwise the house card is shown. */

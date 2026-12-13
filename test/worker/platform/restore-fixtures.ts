@@ -14,7 +14,14 @@ export const ROWS_AT_T: readonly string[] = [
   // A fitted client, whose name has an apostrophe, and a friend they invited, who has a consultation booked.
   `INSERT INTO people (id, created_at, mobile_e164, name, contactable)
      VALUES ('p1', '${AT}', '+919810000001', 'Arjun D''Souza', 1)`,
-  `INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('p2', '${AT}', '+919810000002', 'Rohit Malhotra')`,
+  // Beside the friend, another record of the client who comes after <T>, merged into theirs then; and two records of one
+  // client, merged since (MERGED_SINCE_T), the one kept having no number, no customer in Books and an open invite.
+  `INSERT INTO people (id, created_at, mobile_e164, name)
+     VALUES ('p2', '${AT}', '+919810000002', 'Rohit Malhotra'), ('p4', '${AT}', '+919810000004', 'Meera O'),
+       ('p6', '${AT}', 'released:p6', 'Kunal Sethi'), ('p7', '${AT}', '+919810000007', 'Kunal S')`,
+  `UPDATE people SET books_customer_id = 'bc7' WHERE id = 'p7'`,
+  `INSERT INTO second_numbers (mobile_e164, person_id, added_at)
+     VALUES ('+919810000021', 'p1', '${AT}'), ('+919810000022', 'p1', '${AT}')`,
   `INSERT INTO leads (id, person_id, created_at, source, city, request_id) VALUES ('l1', 'p2', '${AT}', 'form', 'Gurgaon', 'r1')`,
   `INSERT INTO visit_blackouts (date, reason) VALUES ('2026-10-02', 'Gandhi Jayanti')`,
   `INSERT INTO city_blackouts (date, city, reason) VALUES ('2026-10-03', 'Gurgaon', 'Local holiday')`,
@@ -30,7 +37,9 @@ export const ROWS_AT_T: readonly string[] = [
   `INSERT INTO events (id, created_at, name) VALUES ('e1', '${AT}', 'lead_created')`,
   `INSERT INTO tryon_jobs (id, created_at, upload_key, state, person_id, lead_id, photo_consent_version, photo_consent_at,
      ip_hash, request_id)
-     VALUES ('j1', '${AT}', 'uploads/j1', 'ready', 'p2', 'l1', 'photo-v1', '${AT}', 'a-hash', 'r1')`,
+     VALUES ('j1', '${AT}', 'uploads/j1', 'ready', 'p2', 'l1', 'photo-v1', '${AT}', 'a-hash', 'r1'),
+       ('j2', '${AT}', 'uploads/j2', 'ready', 'p2', 'l1', 'photo-v1', '${AT}', 'a-hash', 'r2')`,
+  `UPDATE tryon_jobs SET kept_at = '${AT}' WHERE id = 'j2'`,
   `INSERT INTO tryon_sessions (id, person_id, created_at, expires_at) VALUES ('ts1', 'p2', '${AT}', '${LATER}')`,
   `INSERT INTO retarget_signals (event_id, signal, subject_id, person_id, occurred_at, meta_state, ga4_state, created_at)
      VALUES ('tryon_look_shared.j1', 'tryon_look_shared', 'j1', 'p2', '${AT}', 'sent', 'skipped', '${AT}')`,
@@ -58,11 +67,13 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('nc1', 'p1', '${AT}', '+919810000009', 'verifying')`,
   `INSERT INTO deletion_requests (id, person_id, created_at, state) VALUES ('dr1', 'p2', '${AT}', 'requested')`,
   `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at)
-     VALUES ('c1', 'p1', 'contact', 'contact-v1', 1, '${AT}')`,
+     VALUES ('c1', 'p1', 'contact', 'contact-v1', 1, '${AT}'), ('c4', 'p4', 'contact', 'contact-v1', 1, '${AT}')`,
   `INSERT INTO terms_acceptances (id, person_id, terms_version, privacy_version, source, created_at)
-     VALUES ('ta1', 'p1', '1.00', '1.00', 'site_booking', '${AT}')`,
+     VALUES ('ta1', 'p1', '1.00', '1.00', 'site_booking', '${AT}'),
+       ('ta4', 'p4', '1.00', '1.00', 'site_booking', '${AT}')`,
   // The client turned measurement off; the friend proved their number, and was given the key PostHog measures them under.
-  `INSERT INTO usage_choices (id, person_id, measured, source, created_at) VALUES ('uc1', 'p1', 0, 'app_profile', '${AT}')`,
+  `INSERT INTO usage_choices (id, person_id, measured, source, created_at) VALUES ('uc1', 'p1', 0, 'app_profile', '${AT}'),
+     ('uc4', 'p4', 1, 'app_profile', '${AT}')`,
   `INSERT INTO usage_keys (person_id, usage_key, created_at) VALUES ('p2', '0123456789abcdef0123456789abcdef', '${AT}')`,
   // The friend is in a cohort Growth shows in the console, and was sent its message.
   `INSERT INTO usage_cohorts (posthog_id, name, posthog_count, calculated_at, synced_at)
@@ -181,10 +192,13 @@ export const ROWS_AT_T: readonly string[] = [
   `INSERT INTO pincode_directory (pincode, district, state, office_names, refreshed_on)
      VALUES ('122002', 'GURGAON', 'HARYANA', 'DLF Phase 1 S.O', '2025-10-03')`,
   `INSERT INTO referral_codes (code, person_id, created_at, updated_at) VALUES ('ARJUN1', 'p1', '${AT}', '${AT}')`,
-  `INSERT INTO referral_attributions (id, code, referred_person_id, first_touch_at, via, created_at, updated_at)
-     VALUES ('ra1', 'ARJUN1', 'p2', '${AT}', 'consultation', '${AT}', '${AT}')`,
+  `INSERT INTO referral_attributions (id, code, referred_person_id, first_touch_at, via, grant_state, created_at,
+     updated_at)
+     VALUES ('ra1', 'ARJUN1', 'p2', '${AT}', 'consultation', 'pending', '${AT}', '${AT}'),
+       ('ra6', 'ARJUN1', 'p6', '${AT}', 'consultation', 'pending', '${AT}', '${AT}'),
+       ('ra7', 'ARJUN1', 'p7', '${AT}', 'consultation', 'granted', '${AT}', '${AT}')`,
   `INSERT INTO credit_ledger (id, person_id, kind, visits, source_kind, source_id, created_at)
-     VALUES ('cl1', 'p1', 'grant', 3, 'referral', 'ra1', '${AT}')`,
+     VALUES ('cl1', 'p1', 'grant', 3, 'referral', 'ra1', '${AT}'), ('cl4', 'p4', 'grant', 1, 'ops', 'rm4', '${AT}')`,
   `INSERT INTO waitlist_entries (id, pincode, person_id, contact_consent_at, created_at)
      VALUES ('wl1', '110001', 'p2', '${AT}', '${AT}')`,
   `INSERT INTO grievances (id, person_id, text, state, created_at)
@@ -388,10 +402,20 @@ export const ROWS_AT_T: readonly string[] = [
   ...EVERY_VISIT_UPKEEP,
 ];
 
+/** Two records that both stood at <T>, for a real merge since: the kept one takes what the other gives up. */
+export const MERGED_SINCE_T = { kept: "p6", merged: "p7", now: new Date(SINCE) };
+
 /** What was written between <T> and the export: rows added, changed and deleted, in tables of every kind. */
 export const WRITTEN_SINCE_T: readonly string[] = [
+  // Two second numbers taken off a client: someone new writes from one, and their friend signs in with the other.
+  `DELETE FROM second_numbers WHERE person_id = 'p1'`,
+  `UPDATE people SET mobile_e164 = '+919810000022' WHERE id = 'p2'`,
+  // Another of the friend's looks kept in the app, in place of the one that was.
+  `UPDATE tryon_jobs SET kept_at = NULL WHERE id = 'j2'`,
+  `UPDATE tryon_jobs SET kept_at = '${SINCE}' WHERE id = 'j1'`,
   // A new client, and what they agreed to, wrote and asked for.
-  `INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('p3', '${SINCE}', '+919810000003', 'Meera O''Brien')`,
+  `INSERT INTO people (id, created_at, mobile_e164, name)
+     VALUES ('p3', '${SINCE}', '+919810000003', 'Meera O''Brien'), ('p5', '${SINCE}', '+919810000021', 'Kabir Anand')`,
   `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at)
      VALUES ('c2', 'p3', 'contact', 'contact-v1', 1, '${SINCE}')`,
   `INSERT INTO grievances (id, person_id, text, state, created_at)
@@ -406,6 +430,14 @@ export const WRITTEN_SINCE_T: readonly string[] = [
   `INSERT INTO hair_profiles (id, person_id, staff, created_at, norwood_stage) VALUES ('hp2', 'p3', 'ops@example.com', '${SINCE}', '3')`,
   `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
      VALUES ('du2', 'dc1', 'p3', 'ap4', 'ops', 'ops@example.com', '${SINCE}')`,
+  // Their other record merged into this one, and the fitted client's name corrected.
+  `UPDATE people SET merged_into = 'p3' WHERE id = 'p4'`,
+  ...["consents", "terms_acceptances", "usage_choices", "credit_ledger"].map(
+    (table) => `UPDATE ${table} SET person_id = 'p3' WHERE person_id = 'p4'`,
+  ),
+  `INSERT INTO second_numbers (mobile_e164, person_id, added_at) VALUES ('+919810000004', 'p3', '${SINCE}')`,
+  `UPDATE people SET name = '', mobile_e164 = 'merged:p4', erased_at = '${SINCE}' WHERE id = 'p4'`,
+  `UPDATE people SET name = 'Arjun D''Souza Rao' WHERE id = 'p1'`,
   // The friend's consultation done, with its outcome: last_visits follows.
   `UPDATE appointments SET status = 'completed' WHERE id = 'ap2'`,
   `INSERT INTO visit_outcomes (id, appointment_id, outcome, updated_at) VALUES ('v2', 'ap2', 'done', '${SINCE}')`,

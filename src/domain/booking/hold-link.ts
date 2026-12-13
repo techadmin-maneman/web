@@ -26,6 +26,19 @@ async function linkMadeBefore(payments: PaymentsProvider, reference: string): Pr
   }
 }
 
+/** Cancels a link whose hold went while Razorpay made it; one Razorpay will not cancel closes as the hold would have. */
+async function cancelUnkept(
+  deps: { readonly payments: PaymentsProvider; readonly log: Logger },
+  holdId: string,
+  linkId: string,
+): Promise<void> {
+  try {
+    await deps.payments.cancelPaymentLink(linkId);
+  } catch (error) {
+    deps.log.warn("hold_link_not_cancelled", { hold_id: holdId, reason: failureReason(error) });
+  }
+}
+
 /** The hold's link's reference, "MM-7KQ3-9F2D", which its payment then takes: given it now, or kept from a try before. */
 async function holdReference(db: D1Database, holdId: string, now: Date): Promise<string> {
   const [, kept] = await db.batch<{ reference: string | null }>([
@@ -39,7 +52,8 @@ async function holdReference(db: D1Database, holdId: string, now: Date): Promise
  * Asks Razorpay for the hold's payment link, closing as the hold does, and keeps it on the hold. Razorpay texts it to
  * a client whose number is on the allowlist, which in production is every client; the answer says whether it did, so
  * ops are never told a link went that did not. A name typed for the client is theirs once the link is made. Null when
- * Razorpay made none that can be found, and the hold is then the caller's to let go.
+ * Razorpay made none that can be found, and the hold is then the caller's to let go; or when the hold was let go while
+ * it did, as by the client's erasure, and the link is cancelled.
  */
 export async function sendHoldLink(
   db: D1Database,
@@ -79,12 +93,19 @@ export async function sendHoldLink(
   if (made === null) return null;
   if (!notify) deps.log.info("payment_link_not_texted", { hold_id: hold.id });
   // Beside Razorpay's SMS, the link on WhatsApp.
-  await db.batch([
+  const [kept] = await db.batch([
     db
-      .prepare("UPDATE slot_holds SET payment_link_id = ?2, payment_link_url = ?3, updated_at = ?4 WHERE id = ?1")
+      .prepare(
+        `UPDATE slot_holds SET payment_link_id = ?2, payment_link_url = ?3, updated_at = ?4
+         WHERE id = ?1 AND state = 'held'`,
+      )
       .bind(hold.id, made.id, made.shortUrl, now.toISOString()),
     ...(typedName?.keptWith(hold.id) ?? []),
   ]);
+  if ((kept?.meta.changes ?? 0) === 0) {
+    await cancelUnkept(deps, hold.id, made.id);
+    return null;
+  }
   const link = { url: made.shortUrl, amount: sale.price.amount, what: visitPaidFor(asked), openUntil: closesAt };
   await queuePayLink(db, { ...link, personId: asked.personId, subject: { kind: "hold", id: hold.id } }, now, deps.log);
   return { ...made, texted: notify };

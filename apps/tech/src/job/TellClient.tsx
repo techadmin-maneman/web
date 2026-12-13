@@ -8,12 +8,12 @@ import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useId, useState } from "react";
 import { firstNameOf } from "@rules/lib/names.ts";
 import type { Job } from "../api.ts";
 import { job as copy } from "../content.ts";
 import { callLink, wayTo } from "../lib/navigate.ts";
+import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { clock } from "../lib/when.ts";
 import { queue, replay } from "../store/outbox.ts";
 import styles from "./tell-client.module.css";
@@ -45,9 +45,9 @@ export function MessageSheet({
 }) {
   const titleId = useId();
   const [minutes, setMinutes] = useState<number>(20);
-  const [busy, once] = useOneAtATime();
+  const [busy, keep] = useSheetKeeps(onClose);
   const tell = (preset: Preset, words: string) =>
-    once(async () => {
+    keep(async () => {
       await queue("update", job.id, { preset, minutes });
       void replay();
       onSent(preset, words);
@@ -59,7 +59,8 @@ export function MessageSheet({
         variant={preset === "on_the_way" ? "primary" : "outline"}
         size="action"
         className={styles.word}
-        disabled={busy || at !== undefined}
+        busy={busy}
+        disabled={at !== undefined}
         onClick={() => void tell(preset, words)}
       >
         {at === undefined ? words : copy.tell.sentAt(clock(at))}
@@ -67,7 +68,7 @@ export function MessageSheet({
     );
   };
   return (
-    <Sheet labelledBy={titleId} rises={false} onClose={onClose}>
+    <Sheet labelledBy={titleId} rises={false} held={busy} onClose={onClose}>
       <SheetClose quiet onClose={onClose}>
         {copy.tell.close}
       </SheetClose>

@@ -25,6 +25,8 @@ import {
   ownUnpaid,
   paidNotBooked,
 } from "../../../src/domain/booking/hold-stages.ts";
+import { attributionStatements } from "../../../src/domain/merging/merge-attribution.ts";
+import { endStatements, moveStatements, upkeepStatements } from "../../../src/domain/merging/merge-records.ts";
 import { hasHairQuestionsSql } from "../../../src/domain/clients/hair-profiles.ts";
 import { notAClientSql, onlyWroteSql } from "../../../src/domain/clients/not-a-client.ts";
 import { isAskedBefore } from "../../../src/domain/visits/hair-questions.ts";
@@ -37,6 +39,13 @@ import { addressThen } from "../../../src/domain/dispatch/day-drives.ts";
 import { tierOf } from "../../../src/config/visit-types.ts";
 import { indiaDateSql } from "../../../src/lib/india-time.ts";
 import { hasNumberSql } from "../../../src/lib/mobile.ts";
+import {
+  numbersOfSql,
+  personOfNumberSql,
+  recordsOfSql,
+  signInNumberSql,
+  standingRecordSql,
+} from "../../../src/lib/second-numbers.ts";
 
 /**
  * Each module the entry imports, and each one those import in turn: every statement the entry could run is in one of
@@ -258,6 +267,14 @@ const UNPLANNED = [
   { file: "src/domain/ops/tasks.ts", source: "read(queue.sql, kept)" },
   // One reason list's row, by its code (docs/decisions/0149-lost-reasons.md).
   { file: "src/domain/field/job-sheet-settings.ts", source: "INSERT INTO ${REASON_LISTS[which.list].table}" },
+  // A person written once for their number, by its key, or left as they are.
+  { file: "src/domain/clients/people.ts", source: "ON CONFLICT (mobile_e164) ${held}" },
+  // Two records merged, and what came late to one: each statement handed to one prepare, and planned as it is built below.
+  { file: "src/domain/clients/merged-address.ts", source: "sql" },
+  { file: "src/domain/clients/merged-people.ts", source: "sql" },
+  { file: "src/domain/merging/merge-attribution.ts", source: '${answers.join(", ")}' },
+  { file: "src/domain/merging/merge-invites.ts", source: "sql" },
+  { file: "src/domain/merging/merge-records.ts", source: "sql" },
   // One row inserted from an object's columns, its conflict clause at most reading the row's own key.
   { file: "src/lib/sql.ts", source: 'tail === "" ? sql : `${sql} ${tail}`' },
 ];
@@ -300,10 +317,15 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   lastReplyAt,
   missedDayOver,
   notAClientSql,
+  numbersOfSql,
   onlyWroteSql,
   ownUnpaid,
   paidNotBooked,
+  personOfNumberSql,
   priorityColumns,
+  recordsOfSql,
+  signInNumberSql,
+  standingRecordSql,
   statusIn: STATUSES.statusIn,
   statusNotIn: STATUSES.statusNotIn,
   tierOf,
@@ -495,6 +517,29 @@ describe("the cron's path, followed from cron.ts", () => {
 
     const unseeded = [...named].filter((table) => real.has(table) && !SMALL_TABLES.has(table) && !seeded.has(table));
     expect(unseeded.sort()).toEqual([]);
+  });
+});
+
+describe("what came late to a merged record", () => {
+  it("is moved each hour with no growing table read from end to end", () => {
+    const built: string[] = [];
+    const statement = { bind: () => statement };
+    const recording = {
+      prepare: (sql: string) => {
+        built.push(sql);
+        return statement;
+      },
+    } as unknown as D1Database;
+    const pair = { kept: "kept", merged: "merged" };
+    const now = new Date("2026-12-13T09:30:00.000Z");
+    const at = now.toISOString();
+    moveStatements(recording, pair, at);
+    endStatements(recording, pair, now);
+    attributionStatements(recording, pair, at);
+    upkeepStatements(recording, pair, at);
+    expect(built.length).toBeGreaterThan(50);
+    const db = migrated();
+    expect(built.flatMap((sql) => fullReads(db, sql))).toEqual([]);
   });
 });
 

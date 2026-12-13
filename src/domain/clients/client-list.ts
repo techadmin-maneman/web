@@ -63,14 +63,20 @@ interface ClientListing {
 /** Everyone but the erased, and those who wrote to us and are marked not a client. */
 const IS_LISTED = `client.erased_at IS NULL AND NOT ${notAClientSql("client")}`;
 
+/** What the person whose ID `person` is has paid, less what was refunded, in paise, in SQL: Paid to date. */
+export const paidToDateSql = (person: string): string =>
+  `((SELECT COALESCE(SUM(paid_in.amount), 0) FROM payments paid_in
+       WHERE paid_in.person_id = ${person} AND paid_in.status != 'failed')
+      - (SELECT COALESCE(SUM(paid_back.amount), 0) FROM refunds paid_back
+         JOIN payments paid_in ON paid_in.id = paid_back.payment_id
+         WHERE paid_in.person_id = ${person} AND paid_back.status != 'failed'))`;
+
 /** A page of the list, with each one's package and what they have paid, worked out for that page alone. */
 const LISTED = `
   SELECT page.*,
     (SELECT f.name FROM people p JOIN services f ON f.kind = 'first_fit' AND f.tier = p.package
      WHERE p.id = page.id) AS package_name,
-    (SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.person_id = page.id AND p.status != 'failed')
-      - (SELECT COALESCE(SUM(r.amount), 0) FROM refunds r JOIN payments p ON p.id = r.payment_id
-         WHERE p.person_id = page.id AND r.status != 'failed') AS paid
+    ${paidToDateSql("page.id")} AS paid
   FROM (SELECT * FROM (
     SELECT client.id, client.name, client.mobile_e164, client.created_at, ${stageSql("client", "?7", "?8")} AS stage,
       ${NEXT_VISIT_COLUMNS("client")},

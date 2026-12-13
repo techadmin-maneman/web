@@ -65,12 +65,14 @@ export async function eraseBooksCustomers(db: D1Database, pass: BooksErasurePass
   return erased;
 }
 
+/** A record merged into another keeps its customer, with the invoices issued to it, until that client is erased. */
 async function dueErasures(db: D1Database, now: Date): Promise<DueErasure[]> {
   const paymentsWaitedFor = new Date(now.getTime() - PAYMENT_WAIT_MS).toISOString();
   const { results } = await db
     .prepare(
       `SELECT pe.id, pe.books_customer_id, pe.crm_contact_id FROM people pe
        WHERE pe.erased_at IS NOT NULL AND pe.books_customer_id IS NOT NULL AND pe.books_erased_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM people kept WHERE kept.id = pe.merged_into AND kept.erased_at IS NULL)
          AND pe.books_erasure_attempts < ?1
          AND (pe.erased_at < ?3 OR NOT EXISTS (
            SELECT 1 FROM payments p

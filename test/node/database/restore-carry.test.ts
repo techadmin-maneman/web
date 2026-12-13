@@ -1,7 +1,8 @@
 // How the carry-back reads an export's schema. test/worker/platform/restore-carry.test.ts runs it on the real one.
 
+import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { carryBack as carryBackWith, createTablesIn } from "../../../scripts/lib/restore-carry.ts";
+import { carryBack as carryBackWith, schemaIn } from "../../../scripts/lib/restore-carry.ts";
 import { keysOf } from "../../../scripts/lib/schema-keys.ts";
 
 const lines = (...statements: string[]) => statements.join("\n");
@@ -41,7 +42,7 @@ const EXPORT = lines(
 
 /** The carry-back, with the keys the runbook's script reads from the export. */
 const carryBack = (exported: string, leave?: readonly string[]) =>
-  carryBackWith(exported, keysOf(createTablesIn(exported)), leave);
+  carryBackWith(exported, keysOf(schemaIn(exported)), leave);
 
 describe("the carry-back file", () => {
   it("reads which tables refuse a delete and which a trigger writes to", () => {
@@ -147,6 +148,41 @@ describe("the carry-back file", () => {
       "END;",
     );
     expect(carryBack(moreTriggers).writtenByTriggers).toEqual(["stock", "balances", "notes"]);
+  });
+
+  // SQLite checks a unique key as each row changes, so a value two rows passed between them must be let go of first.
+  it("puts back unique values that passed from row to row, two rows' own swapped included", () => {
+    const schema = [
+      "CREATE TABLE people (id TEXT PRIMARY KEY, mobile TEXT NOT NULL UNIQUE, customer TEXT, left_at TEXT);",
+      "CREATE TABLE invites (id TEXT PRIMARY KEY, person_id TEXT NOT NULL UNIQUE REFERENCES people (id));",
+      "CREATE UNIQUE INDEX people_by_customer ON people (customer) WHERE left_at IS NULL;",
+    ];
+    const rows = (people: readonly string[], invites: readonly string[]) => [
+      ...people.map((row) => `INSERT INTO "people" ("id","mobile","customer","left_at") VALUES(${row});`),
+      ...invites.map((row) => `INSERT INTO "invites" ("id","person_id") VALUES(${row});`),
+    ];
+    // Two swap numbers; the first takes the second's customer; the third, who has left, keeps a customer the fourth has
+    // now. One invite is gone and another is its person's, and two swap theirs.
+    const then = rows(
+      ["'p1','+1',NULL,NULL", "'p2','+2','C1',NULL", "'p3','+3','C3',NULL", "'p4','+4',NULL,NULL"],
+      ["'i1','p1'", "'i2','p2'", "'i3','p3'", "'i4','p4'"],
+    );
+    const now = rows(
+      ["'p1','+2','C1',NULL", "'p2','+1',NULL,NULL", "'p3','+3','C3','2026-10-02'", "'p4','+4','C3',NULL"],
+      ["'i2','p1'", "'i3','p4'", "'i4','p3'"],
+    );
+    const loaded = (inserted: readonly string[]) => {
+      const db = new DatabaseSync(":memory:");
+      for (const statement of [...schema, ...inserted]) db.exec(statement);
+      return db;
+    };
+    const held = (db: DatabaseSync) =>
+      ["people", "invites"].map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY id`).all());
+
+    const restored = loaded(then);
+    for (const statement of carryBack(lines(...schema.slice(0, 2), ...now, ...schema.slice(2))).statements)
+      restored.exec(statement);
+    expect(held(restored)).toEqual(held(loaded(now)));
   });
 
   it("refuses a trigger it cannot read rather than guess", () => {

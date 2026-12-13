@@ -1,7 +1,10 @@
-// The moments the phone sends what it holds without being asked: signal coming back, and the app coming to the front.
+// The moments the phone sends what it holds without being asked: signal coming back, the app coming to the front, and
+// its own store read again after it had stopped. A store that only keeps nothing starts none, and one that stopped a
+// round waits its turn (../store/next-round.ts): what was sent would go again, since the phone cannot let go of it.
 
 import { useEffect, useRef } from "react";
-import { replay } from "../store/outbox.ts";
+import { onReadAgain } from "../store/failing.ts";
+import { replayInTurn } from "../store/outbox.ts";
 
 export function useReplayTriggers(online: boolean, check: () => Promise<void>): void {
   // Back on signal: ask the API again, which also replays everything the outbox
@@ -26,11 +29,19 @@ export function useReplayTriggers(online: boolean, check: () => Promise<void>): 
    */
   useEffect(() => {
     const back = () => {
-      if (document.visibilityState === "visible") void replay();
+      if (document.visibilityState === "visible") replayInTurn();
     };
     document.addEventListener("visibilitychange", back);
     return () => {
       document.removeEventListener("visibilitychange", back);
     };
   }, []);
+
+  useEffect(
+    () =>
+      onReadAgain(() => {
+        replayInTurn();
+      }),
+    [],
+  );
 }

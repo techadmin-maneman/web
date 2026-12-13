@@ -206,3 +206,18 @@ export function replacedPiecesStatement(
     )
     .bind(fitted.personId, fitted.pieceCode, fitted.appointmentId, fitted.now.toISOString());
 }
+
+/**
+ * The same for a client whose two records became one (docs/decisions/0397-merging-two-clients.md): a piece another was
+ * fitted after came off the day that one went on, taken as India's noon.
+ */
+export function onePieceWornStatement(db: D1Database, personId: string, at: string): D1PreparedStatement {
+  const later = "FROM pieces n WHERE n.person_id = ?1 AND n.deleted_at IS NULL AND n.fitted_at > pieces.fitted_at";
+  return db
+    .prepare(
+      `UPDATE pieces SET replaced_at = (SELECT substr(MIN(n.fitted_at), 1, 10) || 'T06:30:00.000Z' ${later}), synced_at = ?2
+       WHERE person_id = ?1 AND deleted_at IS NULL AND failed_at IS NULL AND replaced_at IS NULL
+         AND EXISTS (SELECT 1 ${later})`,
+    )
+    .bind(personId, at);
+}

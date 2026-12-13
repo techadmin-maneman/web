@@ -68,7 +68,7 @@ export interface Invite {
 }
 
 /**
- * A code's invite; null if no such code. An erased referrer's invite stays valid, with the house card. The referrer
+ * A code's invite, under the code of the client a record of theirs was merged into; null if no such code. An erased referrer's invite stays valid, with the house card. The referrer
  * is named only if their latest consent to cards was given on a notice that told them so: the profile's, or the
  * pay step's when booking gave it (ADR 0080).
  */
@@ -88,7 +88,9 @@ export async function inviteOf({
          (SELECT c.granted = 1 AND c.notice_version IN (${naming}) FROM consents c
           WHERE c.person_id = r.person_id AND c.purpose = 'photos_referral_cards'
           ORDER BY c.created_at DESC, c.rowid DESC LIMIT 1) AS named
-       FROM referral_codes r JOIN people p ON p.id = r.person_id WHERE r.code = ?1`,
+       FROM referral_codes asked JOIN people inviter ON inviter.id = asked.person_id
+         JOIN people p ON p.id = COALESCE(inviter.merged_into, inviter.id) JOIN referral_codes r ON r.person_id = p.id
+       WHERE asked.code = ?1`,
     )
     .bind(code.toUpperCase(), ...NAMING_NOTICES)
     .first<{

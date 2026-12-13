@@ -19,6 +19,7 @@ import { guides, leaving as leavingCopy, me as copy } from "../content.ts";
 import { RowEnd } from "../frame/RowEnd.tsx";
 import { ReachOps } from "../frame/ReachOps.tsx";
 import { SyncLabel, useUnsent } from "../frame/SyncLabel.tsx";
+import { useOutbox } from "../lib/useOutbox.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { useSession } from "../session.ts";
 import { Incentives, Quality } from "./Standing.tsx";
@@ -32,15 +33,22 @@ type Leaving = "asking" | "going" | "stayed" | null;
 
 /**
  * The question before signing out, as the prototype asks it: that everything is uploaded, or how many uploads would be
- * lost; Cancel keeps them, and they send themselves once there is signal.
+ * lost; Cancel keeps them, and they send themselves once there is signal. Where the phone could not be read and nothing
+ * was known to wait, that anything still on it would be lost.
  */
-function SignOutSheet(props: { readonly unsent: number; readonly onLeave: () => void; readonly onStay: () => void }) {
+function SignOutSheet(props: {
+  readonly unsent: number;
+  readonly lost: boolean;
+  readonly onLeave: () => void;
+  readonly onStay: () => void;
+}) {
+  const none = props.lost ? copy.sheet.unknown : copy.sheet.uploaded;
   return (
     <ConfirmSheet
       onPaper
       quietYes
       title={copy.sheet.title}
-      body={props.unsent === 0 ? copy.sheet.uploaded : copy.sheet.lost(props.unsent)}
+      body={props.unsent > 0 ? copy.sheet.lost(props.unsent) : none}
       yes={copy.signOut}
       no={copy.sheet.cancel}
       onYes={props.onLeave}
@@ -73,8 +81,10 @@ function useWithOps(): number {
 
 /** The Account list: each of the technician's pages, what waits to send, the way to ops, and signing out. */
 function Account(props: { readonly onContact: () => void; readonly onSignOut: () => void }) {
+  const { lost } = useOutbox();
   const { unsent, stopped } = useUnsent();
   const withOps = useWithOps();
+  const none = lost ? null : copy.nothingPending;
   return (
     <ListRows className={styles.rows} label={copy.account}>
       <ListRow title={guides.title} end={<RowEnd value={guides.kinds} />} to="/guides" />
@@ -85,7 +95,7 @@ function Account(props: { readonly onContact: () => void; readonly onSignOut: ()
       <ListRow
         title={copy.pending}
         to="/waiting"
-        end={<RowEnd value={unsent > 0 ? String(unsent) : copy.nothingPending} />}
+        end={<RowEnd value={unsent > 0 ? String(unsent) : none} />}
         endTone={pendingTone(stopped)}
       />
       <ListRow title={copy.contact} end={<RowEnd value={null} />} onClick={props.onContact} />
@@ -101,6 +111,7 @@ function Account(props: { readonly onContact: () => void; readonly onSignOut: ()
 
 export function MeScreen() {
   const { me, offline, signOut } = useSession();
+  const { lost } = useOutbox();
   const { unsent } = useUnsent();
   const [leaving, setLeaving] = useState<Leaving>(null);
   const [contact, setContact] = useState(false);
@@ -158,6 +169,7 @@ export function MeScreen() {
       {leaving === "asking" && (
         <SignOutSheet
           unsent={unsent}
+          lost={lost}
           onStay={() => {
             setLeaving(null);
           }}

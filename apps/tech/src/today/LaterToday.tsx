@@ -13,7 +13,7 @@ import { kindName } from "../lib/kind.ts";
 import type { RowState } from "../lib/progress.ts";
 import type { Queued } from "../store/outbox.ts";
 import type { Heard } from "../store/jobs.ts";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { formLine, keptWhole } from "@maneman/web-kit/kept-whole";
 import { howClosed } from "../lib/today.ts";
 import { apiDate, clock, dayAfter, runsOver, todayInIndia } from "../lib/when.ts";
 import styles from "./today.module.css";
@@ -70,8 +70,8 @@ function Row(props: {
       title={<span className={closed ? styles.quiet : undefined}>{props.client ?? kindName(job)}</span>}
       meta={
         <>
-          <span className={styles.rowLine}>{keptWhole(what)}</span>
-          {last !== null && <span className={styles.rowLine}>{keptWhole(last)}</span>}
+          <span className={styles.rowLine}>{formLine(what)}</span>
+          {last !== null && <span className={styles.rowLine}>{formLine(last)}</span>}
         </>
       }
       end={<Chevron />}

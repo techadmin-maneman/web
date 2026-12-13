@@ -65,13 +65,19 @@ const LEAVE = `state = iif(state = 'added' OR member_hash IS NOT NULL, 'removing
   error = iif(state = 'added' OR member_hash IS NOT NULL, NULL, ?2), next_at = NULL, tries = 0`;
 const LEAVING = "(state IN ('added', 'pending') OR (state = 'failed' AND member_hash IS NOT NULL))";
 
-/** The statement that takes a client off both lists, as they are erased or ask us to stop. `why` says which. */
+/**
+ * The statement that takes a client off both lists, as they are erased or ask us to stop. `why` says which, and
+ * `where`, SQL over ?1, the client, holds it to a batch in which they did.
+ */
 export function audienceLeaveStatement(
   db: D1Database,
   personId: string,
   why: "erased" | "sharing_stopped",
+  { where = "1 = 1" }: { readonly where?: string } = {},
 ): D1PreparedStatement {
-  return db.prepare(`UPDATE audience_members SET ${LEAVE} WHERE person_id = ?1 AND ${LEAVING}`).bind(personId, why);
+  return db
+    .prepare(`UPDATE audience_members SET ${LEAVE} WHERE person_id = ?1 AND ${LEAVING} AND ${where}`)
+    .bind(personId, why);
 }
 
 /**

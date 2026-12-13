@@ -1,0 +1,97 @@
+/* "Edit client" (./EditClient.tsx) and its merge (./MergeClients.tsx), in a drawer at the page's right. */
+
+/* The way to merge, apart from the name's own form above it. */
+.other {
+  margin-top: var(--sp-32);
+}
+
+/* A second number above it, drawn as a ListRow with Remove at its end at every width; the question Remove asks takes the
+   line beneath. */
+.second {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8) var(--sp-12);
+  min-height: var(--row-min-height);
+  padding: var(--row-pad-y) var(--row-pad-x);
+}
+
+.secondWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  font-size: var(--row-title-text);
+  font-weight: var(--row-title-weight);
+}
+
+.secondLabel {
+  font-size: var(--row-meta-text);
+  font-weight: var(--weight-regular);
+  color: var(--ui-text-muted);
+}
+
+.found {
+  margin-top: var(--sp-16);
+}
+
+/* On a phone their initials and chevrons are in line with the box above them, so a number and what follows it keep to
+   a line. */
+@media (max-width: 600px) {
+  .found {
+    --row-pad-x: 0;
+  }
+}
+
+.said {
+  margin-top: var(--sp-16);
+}
+
+/* The two records side by side, one over the other on a phone. */
+.records {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--field-cell)), 1fr));
+  gap: var(--sp-12);
+}
+
+.record {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.holds {
+  font-size: var(--fs-13);
+  color: var(--ui-text-muted);
+}
+
+.after {
+  margin-top: var(--sp-16);
+}
+
+/* On a line of its own above the foot's buttons, which hold no form's inset. The room beneath, with the foot's own gap,
+   keeps the tick's press area, taller than its line, off the buttons. */
+.before {
+  --form-inset: 0;
+
+  flex: 1 0 100%;
+  padding-bottom: var(--sp-4);
+}
+
+.spoke {
+  margin-top: var(--sp-12);
+}
+
+/* An address runs over two lines or three, whole words at a time. */
+.address {
+  overflow-wrap: break-word;
+}
+
+/* Each number of theirs on a line of its own. */
+.numbers {
+  display: flex;
+  flex-direction: column;
+}

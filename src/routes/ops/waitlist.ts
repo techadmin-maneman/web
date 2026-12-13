@@ -274,7 +274,7 @@ async function referrersFrom(db: D1Database, offset: number, reached: PlacesReac
          COALESCE(f.granted, 0) AS granted, COALESCE(s.redeemed, 0) AS redeemed
        FROM referral_codes r JOIN people p ON p.id = r.person_id
        LEFT JOIN funnel f ON f.code = r.code LEFT JOIN spent s ON s.code = r.code
-       WHERE ${withinReach("client", "p", "?3")}
+       WHERE p.merged_into IS NULL AND ${withinReach("client", "p", "?3")}
        ORDER BY fits DESC, r.opens DESC, p.name, r.code
        LIMIT ?1 OFFSET ?2`,
     )

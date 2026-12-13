@@ -2,7 +2,8 @@
 // renamed if somebody does, since anyone can type a number into a form. Only a name that came with no proof the number
 // was theirs, WhatsApp's or a form's, makes way for one that does (docs/decisions/0396-whoever-writes-is-a-lead.md).
 
-import { insertRow } from "../../lib/sql.ts";
+import { hasNumberSql } from "../../lib/mobile.ts";
+import { personOfNumberSql, signInNumberSql } from "../../lib/second-numbers.ts";
 
 interface TypedPerson {
   readonly id: string;
@@ -22,23 +23,22 @@ interface TypedPerson {
 }
 
 export function personByMobile(db: D1Database, person: TypedPerson): D1PreparedStatement {
-  return insertRow(
-    db,
-    "people",
-    {
-      id: person.id,
-      created_at: person.at,
-      mobile_e164: person.mobile,
-      name: person.name,
-      contactable: person.contactable === "becomes" ? 1 : 0,
-      test_record: person.testRecord ? 1 : 0,
-      pincode: person.pincode ?? null,
-      name_unproved: person.nameProved ? 0 : 1,
-    },
-    person.contactable === "becomes"
-      ? "ON CONFLICT (mobile_e164) DO UPDATE SET contactable = 1"
-      : "ON CONFLICT (mobile_e164) DO NOTHING",
-  );
+  const held = person.contactable === "becomes" ? "DO UPDATE SET contactable = 1" : "DO NOTHING";
+  return db
+    .prepare(
+      `INSERT INTO people (id, created_at, mobile_e164, name, contactable, test_record, pincode, name_unproved)
+       VALUES (?1, ?2, ${signInNumberSql("?3")}, ?4, ?5, ?6, ?7, ?8) ON CONFLICT (mobile_e164) ${held}`,
+    )
+    .bind(
+      person.id,
+      person.at,
+      person.mobile,
+      person.name,
+      person.contactable === "becomes" ? 1 : 0,
+      person.testRecord ? 1 : 0,
+      person.pincode ?? null,
+      person.nameProved ? 0 : 1,
+    );
 }
 
 /**
@@ -53,7 +53,8 @@ export function nameTyped(
   return db
     .prepare(
       `UPDATE people SET name = ?2, name_unproved = 1 - ?3
-       WHERE mobile_e164 = ?1 AND erased_at IS NULL AND (name = '' OR (name_unproved = 1 AND ?3 = 1 AND client_since IS NULL))`,
+       WHERE id = ${personOfNumberSql("?1")}
+         AND (name = '' OR (name_unproved = 1 AND ?3 = 1 AND client_since IS NULL))`,
     )
     .bind(typed.mobile, typed.name, typed.proved ? 1 : 0);
 }
@@ -81,3 +82,20 @@ export function becameClients(db: D1Database, whose: string, list: string, at: s
     )
     .bind(list, at);
 }
+
+/**
+ * For a caller's batch: someone left with no number to sign in with signs in with the second one they had last. Nothing
+ * for anyone who has one, or has no second.
+ */
+export const signInWithSecond = (db: D1Database, personId: string): D1PreparedStatement[] => [
+  db
+    .prepare(
+      `UPDATE people SET mobile_e164 = COALESCE((SELECT mobile_e164 FROM second_numbers WHERE person_id = ?1
+          ORDER BY added_at DESC, mobile_e164 LIMIT 1), mobile_e164)
+       WHERE id = ?1 AND NOT ${hasNumberSql("mobile_e164")}`,
+    )
+    .bind(personId),
+  db
+    .prepare("DELETE FROM second_numbers WHERE mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?1)")
+    .bind(personId),
+];

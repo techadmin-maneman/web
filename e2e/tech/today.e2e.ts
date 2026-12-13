@@ -88,6 +88,26 @@ test("a job closed out on another phone is done with on Today, and the next is t
   await expect(page.getByRole("button", { name: techCopy.job.viewSummary })).toBeVisible();
 });
 
+/** The lines of the page whose last word is drawn alone, below the rest. */
+const endingOnOneWord = (page: Page) =>
+  page.getByRole("main").evaluate((main) => {
+    const alone: string[] = [];
+    const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    const top = (text: Node, at: number) => {
+      range.setStart(text, at);
+      range.setEnd(text, at + 1);
+      return range.getBoundingClientRect().top;
+    };
+    while (texts.nextNode()) {
+      const text = texts.currentNode;
+      const words = (text.textContent ?? "").trimEnd();
+      const last = words.search(/\S+$/);
+      if (last > 1 && top(text, last) - top(text, last - 2) > 4) alone.push(words);
+    }
+    return alone;
+  });
+
 test("says when a job under way runs into the next", async ({ page }) => {
   const fake = await fakeTech(page);
   // Begun at 10 am, the 90-minute visit runs to 11:30, past the 11 o'clock it must be done by for Vikram's.
@@ -96,6 +116,10 @@ test("says when a job under way runs into the next", async ({ page }) => {
   await page.goto("/");
   await expect(nextJob(page)).toContainText(techCopy.today.next.inProgress);
   await expect(nextJob(page)).toContainText(techCopy.today.runsOver("11 am", "11:30 am"));
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await endingOnOneWord(page), `at ${String(width)} px`).toEqual([]);
+  }
 });
 
 test("says there are no more jobs under the title once every job has closed, the list headed Today", async ({

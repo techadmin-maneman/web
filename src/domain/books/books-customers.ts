@@ -117,3 +117,17 @@ export async function updateCustomerOf(
   await books.updateCustomer(person.books_customer_id, await customerFrom(db, personId, person, gst));
   return true;
 }
+
+/**
+ * The customer the visit's payment was recorded under, which its invoice must be raised to for the two to be set
+ * together. Null for a person erased.
+ */
+export const paidCustomerOf = (db: D1Database, visitId: string): Promise<string | null> =>
+  db
+    .prepare(
+      `SELECT pa.books_customer_id FROM payments pa JOIN people pe ON pe.id = pa.person_id AND pe.erased_at IS NULL
+       WHERE pa.appointment_id = ?1 AND pa.books_payment_id IS NOT NULL AND pa.books_customer_id IS NOT NULL
+       ORDER BY pa.captured_at LIMIT 1`,
+    )
+    .bind(visitId)
+    .first<string>("books_customer_id");

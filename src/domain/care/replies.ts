@@ -10,6 +10,7 @@ import { hasNumber } from "../../lib/has-number.ts";
 import type { ProblemCategory } from "../../policy/problems.ts";
 import { FROM_APP } from "./chat-opened.ts";
 import { openReportsOf } from "./issue-log.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 /** What a chat was about, as Care close it. */
 export const CLOSE_REASONS = [
@@ -184,7 +185,7 @@ export async function closeConversation(
   // Closing the chat settles what the issue log of the client on its number reads open, in this chat or one on a number
   // they held before, and leaves what it reads settled as it was (docs/decisions/0259-the-issue-log.md).
   const holder = await db
-    .prepare("SELECT pe.id FROM people pe JOIN conversations c ON c.mobile_e164 = pe.mobile_e164 WHERE c.id = ?1")
+    .prepare(`SELECT ${personOfNumberSql("c.mobile_e164")} AS id FROM conversations c WHERE c.id = ?1`)
     .bind(change.conversationId)
     .first<string>("id");
   const open = holder === null ? [] : (await openReportsOf(db, holder)).map((report) => report.id);

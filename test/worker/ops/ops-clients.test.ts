@@ -5,8 +5,10 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
-import { CLIENTS_FOUND } from "../../../src/routes/ops/clients.ts";
+import { CLIENTS_FOUND } from "../../../src/domain/clients/find-clients.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { anAddress } from "../fixtures/index.ts";
+import { AT, writeRow } from "../fixtures/rows.ts";
 import { PERSON, OTHER, MOBILE, person, record, upcomingVisit } from "./ops-clients-fixtures.ts";
 
 let ops: App;
@@ -68,6 +70,9 @@ describe("POST /api/clients/find", () => {
           not_a_client: false,
           next_visit: null,
           under_way: false,
+          second_number: null,
+          city: null,
+          same_address: false,
         },
       ],
       more: false,
@@ -102,9 +107,46 @@ describe("POST /api/clients/find", () => {
     expect(await found("0091 98200 00003")).toEqual(["Rohini Sethi"]);
   });
 
+  // D1 refuses a LIKE pattern over 50 bytes, and a letter of Hindi is three.
+  it("finds a client by a long name in Hindi", async () => {
+    const name = "सत्यनारायण मल्होत्रा";
+    await person("11111111-1111-4111-8111-111111111114", name, "+919820000004");
+    expect(await found(name)).toEqual([name]);
+  });
+
   it("treats a percent sign or an underscore as itself, not as a wildcard", async () => {
     expect(await found("%%")).toEqual([]);
     expect(await found("R_hit")).toEqual([]);
+  });
+
+  // docs/decisions/0397-merging-two-clients.md
+  it("finds a client by a second number of theirs, and gives it beside the one they sign in with", async () => {
+    await writeRow("second_numbers", { mobile_e164: "+919899900009", person_id: OTHER, added_at: AT }, {});
+    const { clients } = await (await find("98999 00009")).json<{ clients: unknown[] }>();
+    expect(clients).toMatchObject([{ id: OTHER, mobile: "+919810000002", second_number: "+919899900009" }]);
+    expect(await found("vikram")).toEqual(["Vikram Sethi"]);
+    const [byName] = (await (await find("vikram")).json<{ clients: unknown[] }>()).clients;
+    expect(byName).toMatchObject({ second_number: null });
+  });
+
+  it("looks for a client's other record: never their own, and which of them live at their address", async () => {
+    const ROHINI = "11111111-1111-4111-8111-111111111113";
+    await anAddress(PERSON, { flat: "7B", line1: "Palm Grove", pincode: "122018" });
+    await anAddress(OTHER, { flat: "7b ", line1: "palm grove", pincode: "122018" });
+    await anAddress(ROHINI, { flat: "8", line1: "Palm Grove", pincode: "122018" });
+    const beside = async (text: string) => {
+      const body = { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://maneman.test" } };
+      const answer = await request(ops, "/api/clients/find", {
+        ...body,
+        body: JSON.stringify({ text, beside: PERSON }),
+      });
+      return (await answer.json<{ clients: { id: string; same_address: boolean }[] }>()).clients;
+    };
+    expect(await beside("rohit")).toEqual([]);
+    expect(await beside("sethi")).toMatchObject([
+      { id: ROHINI, same_address: false },
+      { id: OTHER, same_address: true },
+    ]);
   });
 
   it("leaves out an erased client", async () => {

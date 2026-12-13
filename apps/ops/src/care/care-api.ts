@@ -26,6 +26,8 @@ export type ReportPhoto = Success<paths["/api/conversations/{id}/report-photos"]
 export const careApi = {
   conversations: (view: ConversationView, search: string, cursor?: string) =>
     client.get("/api/conversations", { query: { view, ...(search === "" ? {} : { search }), cursor } }),
+  /** One client's chats, one for each number they write from or wrote from. */
+  chatsOf: (person: string) => client.get("/api/conversations", { query: { view: "all", person } }),
   conversation: (id: string) => client.get("/api/conversations/{id}", { path: { id } }),
   /** The photographs the client sent with their reports, listed; each is read on its own, its viewing logged. */
   reportPhotos: (id: string) => client.get("/api/conversations/{id}/report-photos", { path: { id } }),

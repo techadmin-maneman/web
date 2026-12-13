@@ -10,7 +10,7 @@
 
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { useCallback, useMemo } from "react";
-import { api, unreachable, type Job, type JobSummary } from "../api.ts";
+import { api, unreachable, type Job, type JobSummary, type VisitToFix } from "../api.ts";
 import {
   forgetOld,
   keepDay,
@@ -21,8 +21,11 @@ import {
   keptJob,
   keptJobs,
   keptNames,
+  landedSince,
+  landings,
   type HeldJob,
 } from "../store/jobs.ts";
+import { sameHands } from "../store/db.ts";
 import { unsentJobs } from "../store/outbox.ts";
 import { todayInIndia } from "./when.ts";
 
@@ -40,8 +43,15 @@ export type KeptLoad<T> =
   /**
    * `fromPhone` is true when this is what the phone kept, not what the API just said. `settled`, for a day, is false
    * while its visits may still be given to the technician the evening before, as the API said when last asked.
+   * `sentBack`, for a day the API just answered, is the visits with steps ops sent back.
    */
-  | { readonly state: "loaded"; readonly value: T; readonly fromPhone: boolean; readonly settled?: boolean };
+  | {
+      readonly state: "loaded";
+      readonly value: T;
+      readonly fromPhone: boolean;
+      readonly settled?: boolean;
+      readonly sentBack?: readonly VisitToFix[];
+    };
 
 const failed = (requestId: string | null, gone = false): Failed => ({ state: "failed", requestId, gone });
 
@@ -53,13 +63,49 @@ async function forgetStale(): Promise<void> {
 // In both loads, keeping is for the next basement: a phone with no room to keep
 // an answer (App says so) still shows it now, so a failed keep is let pass.
 
+/**
+ * How long a day's answer waits to be kept before it is shown: kept first, since Today reads what was kept beside it,
+ * and no longer than this, since the phone's store can stop.
+ */
+const KEEP_WAIT_MS = 1_000;
+
+const waitOver = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, KEEP_WAIT_MS);
+  });
+
+/** Keeps a day's answer, for as long as the phone is whose it was asked for (`theirs`): a sign-out leaves none of it. */
+async function keepAnswer(
+  date: string,
+  day: {
+    readonly jobs: readonly JobSummary[];
+    readonly settled: boolean;
+    readonly sent_back: readonly VisitToFix[];
+  },
+  theirs: () => boolean,
+): Promise<void> {
+  const keeping = [() => keepDay(date, day.jobs, day.settled), () => keepToFix(day.sent_back), forgetStale];
+  for (const keep of keeping) if (theirs()) await keep().catch(() => undefined);
+}
+
+/** The API's answer, asked for again where a write of one of its jobs landed while it was out: it may be from before. */
+async function sinceLandings<A>(ask: () => Promise<A>, jobsOf: (answer: A) => readonly string[]): Promise<A> {
+  const asked = landings();
+  const answer = await ask();
+  const before = landings() > asked && jobsOf(answer).some((id) => landedSince(asked, id));
+  return before ? sinceLandings(ask, jobsOf) : answer;
+}
+
 export async function loadDay(date: string): Promise<KeptLoad<readonly JobSummary[]>> {
-  const answer = await api.jobs(date);
+  const theirs = sameHands();
+  const answer = await sinceLandings(
+    () => api.jobs(date),
+    (day) => (day.ok ? day.body.jobs.map((job) => job.id) : []),
+  );
   if (answer.ok) {
-    await keepDay(date, answer.body.jobs, answer.body.settled).catch(() => undefined);
-    await keepToFix(answer.body.sent_back).catch(() => undefined);
-    await forgetStale().catch(() => undefined);
-    return { state: "loaded", value: answer.body.jobs, fromPhone: false, settled: answer.body.settled };
+    const { jobs, settled, sent_back: sentBack } = answer.body;
+    await Promise.race([keepAnswer(date, answer.body, theirs), waitOver()]);
+    return { state: "loaded", value: jobs, fromPhone: false, settled, sentBack };
   }
   if (!unreachable(answer)) return failed(answer.requestId);
   const kept = await keptDay(date).catch(() => null);
@@ -71,21 +117,17 @@ export async function loadDay(date: string): Promise<KeptLoad<readonly JobSummar
 /** How long a card just fetched counts as fresh to keep: going back to Today does not fetch every card again. */
 const CARD_FRESH_MS = 60_000;
 
-/** When each card was last fetched, and each fetch under way, by job: Today and the job's own screen share them. */
+/** When each card was last fetched, by job. */
 const cardFetchedAt = new Map<string, number>();
-const cardsFetching = new Map<string, ReturnType<typeof api.job>>();
 
-/** A card from the API, joining the fetch of it already under way. */
-function fetchCard(id: string): ReturnType<typeof api.job> {
-  const under = cardsFetching.get(id);
-  if (under !== undefined) return under;
-  const fetching = api.job(id).then((answer) => {
-    cardsFetching.delete(id);
-    if (answer.ok) cardFetchedAt.set(id, Date.now());
-    return answer;
-  });
-  cardsFetching.set(id, fetching);
-  return fetching;
+/** A card from the API. Today's fetch and the job's own screen's, out together, are one call (../api.ts). */
+async function fetchCard(id: string): ReturnType<typeof api.job> {
+  const answer = await sinceLandings(
+    () => api.job(id),
+    (card) => (card.ok ? [id] : []),
+  );
+  if (answer.ok) cardFetchedAt.set(id, Date.now());
+  return answer;
 }
 
 /**
@@ -109,10 +151,12 @@ async function withLanded(card: Job): Promise<Job> {
 }
 
 export async function loadJob(id: string): Promise<KeptLoad<Job>> {
+  const theirs = sameHands();
   const answer = await fetchCard(id);
   if (answer.ok) {
     const card = await withLanded(answer.body);
-    await keepJob(card).catch(() => undefined);
+    // Kept for a basement; the screen does not wait for it.
+    if (theirs()) keepJob(card).catch(() => undefined);
     return { state: "loaded", value: card, fromPhone: false };
   }
   if (!unreachable(answer)) return failed(answer.requestId, answer.code === "not_found");
@@ -167,12 +211,14 @@ export async function keepCards(jobs: readonly JobSummary[]): Promise<void> {
 }
 
 async function keepCard(id: string): Promise<void> {
+  const theirs = sameHands();
   // Fresh, and still on the phone: a sign-out since wipes the phone and keeps it all again.
   const fresh = Date.now() - (cardFetchedAt.get(id) ?? 0) < CARD_FRESH_MS;
   if (fresh && (await keptJob(id).catch(() => null)) !== null) return;
   const answer = await fetchCard(id);
   if (!answer.ok) return;
-  await keepJob(await withLanded(answer.body)).catch(() => undefined);
+  const card = await withLanded(answer.body);
+  if (theirs()) await keepJob(card).catch(() => undefined);
 }
 
 /**
