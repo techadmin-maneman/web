@@ -275,11 +275,13 @@ async function threePincodes(page: Page): Promise<void> {
   }
 }
 
-// On a phone the button stands at the page's edge, and its question once ran off it.
+// On a phone the button stands at the page's edge: its question once ran off the page, and it past its panel.
 test("asks within the page whatever its width, and as the window changes", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await threePincodes(page);
-  await page.getByRole("button", { name: tables.onChosen(deleting.open, 2) }).click();
+  const several = page.getByRole("button", { name: tables.onChosen(deleting.open, 2) });
+  const bar = page.getByRole("search", { name: areas.served.chosen.count(3) });
+  await several.click();
   const question = page.getByText(deleting.several(["122018", "122019"]), { exact: true });
   for (const width of [390, 360, 320, 601, 700, 768, 844, 1024, 390]) {
     await page.setViewportSize({ width, height: 844 });
@@ -288,6 +290,8 @@ test("asks within the page whatever its width, and as the window changes", async
         const box = await question.boundingBox();
         expect(box?.x).toBeGreaterThanOrEqual(0);
         expect((box?.x ?? 0) + (box?.width ?? width)).toBeLessThanOrEqual(width);
+        const [room, button] = [await bar.boundingBox(), await several.boundingBox()];
+        expect((button?.x ?? width) + (button?.width ?? 0)).toBeLessThanOrEqual((room?.x ?? 0) + (room?.width ?? 0));
       },
       `at ${String(width)} px`,
     ).toPass({ timeout: 2000 });
