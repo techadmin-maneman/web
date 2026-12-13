@@ -18,7 +18,10 @@ WHERE campaign_signal = 1 AND via = 'site' AND (utm_content IS NOT NULL OR utm_t
     AND ad.utm_term IS touches.utm_term
     AND REPLACE(ad.utm_content, '+', ' ') IS REPLACE(touches.utm_content, '+', ' '));
 
--- The Reddit ad's link, made before the list of sources had Reddit in it.
+-- The Reddit ad's link, made before the list of sources had Reddit in it, and the visits it brought.
+UPDATE touches SET utm_source = 'reddit'
+WHERE utm_source = 'partner' AND utm_medium = 'cpc' AND EXISTS (SELECT 1 FROM campaign_links l
+  WHERE l.slug = 'reddit-launch-offer' AND (l.id = touches.link_id OR l.utm_campaign = touches.utm_campaign));
 UPDATE campaign_links SET utm_source = 'reddit'
 WHERE slug = 'reddit-launch-offer' AND utm_source = 'partner' AND utm_medium = 'cpc';
 
@@ -41,9 +44,17 @@ UPDATE touches SET channel = 'email'
 WHERE channel IN ('direct', 'organic_search', 'organic_social', 'referral_site')
   AND LOWER(TRIM(utm_medium)) = 'email';
 
--- Google's own app is Google's search.
-UPDATE touches SET channel = 'organic_search'
-WHERE channel = 'referral_site' AND referrer LIKE 'android-app://com.google.android.googlequicksearchbox%';
+-- An Android app is the site it belongs to, and Reddit, Threads and a site's own addresses for phones are as their sites.
+UPDATE touches SET channel = CASE
+  WHEN page.host IN ('com.google.android.googlequicksearchbox', 'search.yahoo.com') THEN 'organic_search'
+  ELSE 'organic_social' END
+FROM (SELECT id, substr(address, 1, instr(address || '/', '/') - 1) AS host
+  FROM (SELECT id, substr(referrer, instr(referrer, '://') + 3) AS address FROM touches WHERE channel = 'referral_site')) page
+WHERE page.id = touches.id AND page.host IN ('com.google.android.googlequicksearchbox', 'search.yahoo.com',
+  'com.google.android.youtube', 'com.facebook.katana', 'com.instagram.android', 'com.instagram.barcelona',
+  'com.linkedin.android', 'com.reddit.frontpage', 'com.twitter.android', 'com.whatsapp', 'reddit.com', 'www.reddit.com',
+  'm.reddit.com', 'out.reddit.com', 'threads.com', 'www.threads.com', 'l.threads.com', 'threads.net', 'www.threads.net',
+  'l.threads.net', 'in.linkedin.com', 'mobile.twitter.com');
 
 -- Each client's channel is their first touch's, but where a code's took its place.
 UPDATE conversions SET attributed_channel = COALESCE((SELECT t.channel FROM person_attribution a
@@ -66,4 +77,4 @@ UPDATE conversions SET last_touch_channel = COALESCE(
     (SELECT t.channel FROM person_attribution a JOIN touches t ON t.id = a.first_touch_id
       WHERE a.person_id = conversions.person_id),
     last_touch_channel)
-WHERE last_touch_channel IN ('direct', 'organic_search', 'organic_social', 'referral_site');
+WHERE person_id IN (SELECT person_id FROM person_attribution WHERE first_touch_id IS NOT NULL);

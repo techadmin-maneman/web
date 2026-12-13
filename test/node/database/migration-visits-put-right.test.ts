@@ -3,6 +3,7 @@
 
 import type { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
+import { touchChannel } from "../../../src/policy/channels.ts";
 import { apply, databaseBefore, migrationNamed } from "./migrations.ts";
 
 const THIS = migrationNamed("_visits_put_right.sql");
@@ -62,6 +63,46 @@ describe("the visits put right", () => {
     expect(channelsOf(db)).toEqual({
       client: { last_touch_id: "a", attributed_channel: "organic_search", last_touch_channel: "organic_search" },
       event: { attributed_channel: "organic_search", last_touch_channel: "organic_search" },
+    });
+  });
+
+  it("reads each page before as the rule now does: an Android app, Reddit, Threads, a site's phone address", () => {
+    const pages = [
+      ...["com.google.android.googlequicksearchbox", "com.google.android.youtube", "com.facebook.katana"],
+      ...["com.instagram.android", "com.instagram.barcelona", "com.linkedin.android", "com.reddit.frontpage"],
+      ...["com.twitter.android", "com.whatsapp", "com.google.android.gm"],
+    ].map((app) => `android-app://${app}/`);
+    const hosts = [
+      ...["www.reddit.com", "reddit.com", "m.reddit.com", "out.reddit.com", "www.threads.com", "threads.com"],
+      ...["l.threads.com", "www.threads.net", "threads.net", "l.threads.net", "in.linkedin.com", "mobile.twitter.com"],
+      ...["search.yahoo.com", "news.example.com", "notreddit.com"],
+    ].map((host) => `https://${host}/`);
+    const referrers = [...pages, ...hosts, "https://www.reddit.com", "https://www.reddit.com/r/bald?x=//y"];
+    const db = applied((into) => {
+      for (const referrer of referrers) {
+        visit(into, { id: referrer, referrer, channel: "referral_site", campaign_signal: 0 });
+      }
+    });
+    const none = { code: null, declared: null, gclid: null, gbraid: null, wbraid: null, fbclid: null, ctwaClid: null };
+    const byRule = (referrer: string) =>
+      touchChannel({ ...none, utmSource: null, utmMedium: null, utmCampaign: null, via: "site", referrer });
+    const kept = db.prepare("SELECT referrer, channel FROM touches").all();
+    expect(Object.fromEntries(kept.map((row) => [row.referrer, row.channel]))).toEqual(
+      Object.fromEntries(referrers.map((referrer) => [referrer, byRule(referrer)])),
+    );
+  });
+
+  it("takes back what a page with an ad's copied tags had credited to it, from another ad's client", () => {
+    const tags = { utm_source: "meta", utm_medium: "paid", utm_content: "reel", channel: "meta_ads" };
+    const db = applied((into) => {
+      visit(into, { ...tags, id: "a", visitor_id: "p", at: "2026-12-10T00:00:00.000Z", fbclid: "IwAR" });
+      visit(into, { id: "b", visitor_id: "p", gclid: "g", channel: "google_ads" });
+      visit(into, { ...tags, id: "c", visitor_id: "p", at: LATER });
+      client(into, "p", "a", "c", ["meta_ads", "meta_ads"]);
+    });
+    expect(channelsOf(db)).toEqual({
+      client: { last_touch_id: "b", attributed_channel: "meta_ads", last_touch_channel: "google_ads" },
+      event: { attributed_channel: "meta_ads", last_touch_channel: "google_ads" },
     });
   });
 
@@ -157,15 +198,23 @@ describe("the visits put right", () => {
     });
   });
 
-  it("puts Reddit on the link its ad opens, and on no other link", () => {
+  it("puts Reddit on the link its ad opens, and on the visits it brought, and on no other link", () => {
     const db = applied((into) => {
       const link = (id: string, slug: string) => {
         into.exec(`INSERT INTO campaign_links (id, kind, slug, code, name, utm_source, utm_medium, utm_campaign,
-          created_by, created_at) VALUES ('${id}', 'offer', '${slug}', '${id}', 'x', 'partner', 'cpc', 'c', 'g', '${AT}')`);
+          created_by, created_at) VALUES ('${id}', 'offer', '${slug}', '${id}', 'x', 'partner', 'cpc', '${slug}', 'g', '${AT}')`);
       };
       link("a", "reddit-launch-offer");
       link("b", "salon-offer");
+      const ad = { utm_source: "partner", utm_medium: "cpc" };
+      visit(into, { ...ad, id: "1", visitor_id: "p", link_id: "a", utm_campaign: "reddit-launch-offer" });
+      visit(into, { ...ad, id: "2", utm_campaign: "reddit-launch-offer", channel: "referral_site" });
+      visit(into, { ...ad, id: "3", link_id: "b", utm_campaign: "salon-offer" });
+      visit(into, { id: "4", link_id: "a" });
+      client(into, "p", "1", "1", ["direct", "direct"]);
     });
+    expect(touches(db).map((row) => row.channel)).toEqual(["reddit_ads", "reddit_ads", "other_ads", "reddit_ads"]);
+    expect(channelsOf(db).event).toEqual({ attributed_channel: "reddit_ads", last_touch_channel: "reddit_ads" });
     expect(db.prepare("SELECT id, utm_source FROM campaign_links ORDER BY id").all()).toEqual([
       { id: "a", utm_source: "reddit" },
       { id: "b", utm_source: "partner" },

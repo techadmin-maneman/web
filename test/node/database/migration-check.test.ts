@@ -38,6 +38,13 @@ describe("migration check", () => {
     ]);
   });
 
+  it("rejects a LIKE pattern longer than D1 takes, in bytes", () => {
+    const like = (pattern: string) => `UPDATE t SET a = 1 WHERE b LIKE '${pattern}';`;
+    expect(checkMigrations([create("0001_x.sql", like(`${"a".repeat(49)}%`))])).toEqual([]);
+    expect(checkMigrations([create("0001_x.sql", like(`${"a".repeat(50)}%`))])[0]).toMatch(/longer than D1 matches/);
+    expect(checkMigrations([create("0001_x.sql", like(`${"क".repeat(17)}%`))])[0]).toMatch(/longer than D1 matches/);
+  });
+
   it("ignores destructive words inside comments", () => {
     expect(
       checkMigrations([create("0001_x.sql", "-- never DROP TABLE here\n/* DELETE FROM x */\nCREATE TABLE t (a);")]),

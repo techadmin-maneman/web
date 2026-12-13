@@ -74,6 +74,7 @@ export function checkMigrations(files: readonly MigrationFile[], options: Migrat
     problems.push(...checkName(file, index + 1));
     problems.push(...checkDestructive(file, options.adrExists));
     problems.push(...checkTriggers(file));
+    problems.push(...checkPatterns(file));
     if (index + 1 >= WRITTEN_RULES_FROM) problems.push(...checkWriting(file));
   }
   if (options.atBase !== undefined) problems.push(...checkUnchanged(files, options.atBase));
@@ -126,6 +127,20 @@ function checkTriggers(file: MigrationFile): string[] {
     }
   }
   return problems;
+}
+
+/** The longest pattern D1 matches LIKE or GLOB against, in bytes. */
+const PATTERN_BYTES = 50;
+
+/**
+ * No LIKE or GLOB longer than D1 takes: it refuses one only as a row is read, so a local database, its table empty,
+ * and SQLite itself both let it pass. Compare with substr() or instr() instead.
+ */
+function checkPatterns(file: MigrationFile): string[] {
+  const patterns = [...withoutComments(file.sql).matchAll(/\b(?:LIKE|GLOB)\s+'((?:[^']|'')*)'/gi)];
+  return patterns
+    .filter(([, pattern = ""]) => new TextEncoder().encode(pattern).length > PATTERN_BYTES)
+    .map(([, pattern = ""]) => `${file.name}: '${pattern}' is longer than D1 matches LIKE against; use substr()`);
 }
 
 /**
