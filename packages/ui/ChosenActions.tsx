@@ -240,10 +240,17 @@ export function ChosenButton<Row>(props: {
 export function ChosenSaid({ said, count }: { readonly said: Said | null; readonly count: number }) {
   if (said === null) return null;
   if (!said.refused) return <Toast key={said.nth}>{said.words}</Toast>;
+  return <Refused key={said.nth} words={said.words} count={count} />;
+}
+
+/** Some not done. Where every row was let go before the answer came, it is said at the window's foot instead. */
+function Refused({ words, count }: { readonly words: string; readonly count: number }) {
+  const [late] = useState(count === 0);
+  if (late) return <Toast>{words}</Toast>;
   if (count === 0) return null;
   return (
     <InlineMessage tone="error" className={styles.refused}>
-      {said.words}
+      {words}
     </InlineMessage>
   );
 }

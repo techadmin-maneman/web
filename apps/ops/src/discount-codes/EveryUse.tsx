@@ -1,6 +1,6 @@
 // Discount codes' Every use (docs/decisions/0338-every-use.md): every use of every code, newest first, found by a client
-// or a code, one code, or the days it was made on; each client opening their page; older uses a page at a time. The API keeps them to
-// the reader's cities.
+// or a code, one code, or the days it was made on; each client opening their page; older uses a page at a time. The API
+// keeps them to the reader's cities.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";

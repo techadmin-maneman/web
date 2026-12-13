@@ -1,7 +1,7 @@
 // The Care team on the Messages page (docs/decisions/0134-care-cover.md, 0136-care-names.md): each member's name as
 // clients know it, clients, weekly days off and leave, and who covers them today. A member's row opens their record
-// beside the table (./TeamTable.tsx), where a Customer Care manager changes the name and the days off where they read, adds or cancels
-// leave, and moves every client to another member (docs/decisions/0212-editing-in-place.md).
+// beside the table (./TeamTable.tsx), where a Customer Care manager changes the name and the days off where they read,
+// adds or cancels leave, and moves every client to another member (docs/decisions/0212-editing-in-place.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";

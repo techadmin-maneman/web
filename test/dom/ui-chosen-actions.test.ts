@@ -37,6 +37,8 @@ const refusal = (code: string) =>
 
 /** Each row's answer, taken in turn as it is sent; done where none is given. */
 let answers: Record<string, string>;
+/** Where set, what a row is sent to waits on this, then refuses with the code it gives. */
+let waits: Promise<string> | null;
 let sent: string[];
 let notes: string[];
 let page: HTMLDivElement;
@@ -50,6 +52,7 @@ function Codes() {
     reaches: (code) => code.kept !== true && reaches(code),
     send: ({ name }) => {
       sent.push(`${does} ${name}`);
+      if (waits !== null) return waits.then((code) => ({ ok: false, code }));
       const code = answers[name];
       return Promise.resolve(code === undefined ? { ok: true } : { ok: false, code });
     },
@@ -84,6 +87,7 @@ function Codes() {
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   answers = {};
+  waits = null;
   sent = [];
   notes = [];
   page = document.createElement("div");
@@ -189,6 +193,25 @@ describe("rows chosen together", () => {
     await send("Delete 1", "Delete");
     expect(page.textContent).toContain("1 not deleted.");
     press(button("Clear"));
+    expect(page.textContent).not.toContain("not deleted");
+  });
+
+  it("says a refusal that comes after the rows were let go, once", async () => {
+    let answer: (code: string) => void = () => undefined;
+    waits = new Promise((resolve) => {
+      answer = resolve;
+    });
+    press(box("Choose TEST1"));
+    press(button("Delete 1"));
+    press(button("Delete"));
+    press(button("Clear"));
+    expect(ticked()).toEqual([]);
+    answer("in_use");
+    await answered();
+    await answered();
+    expect(document.body.textContent).toContain("1 not deleted. That code could not be deleted.");
+    // Not again, as another row is chosen and let go.
+    press(box("Choose TYPO10"));
     expect(page.textContent).not.toContain("not deleted");
   });
 

@@ -1,7 +1,7 @@
 // Every piece the client has been fitted with, as the technician's phone records them (src/routes/ops/client-pieces.ts);
-// Care mark one failed, or take a failure back, at its row's end (./PieceFailure.tsx). Beneath them the hair profile (./HairProfile.tsx), the stock it matches
-// (./StockMatch.tsx) and custom orders (./CustomOrders.tsx), each loaded when the tab first opens. Only the live
-// piece's replacement date is in brass.
+// Care mark one failed, or take a failure back, at its row's end (./PieceFailure.tsx). Beneath them the hair profile
+// (./HairProfile.tsx), the stock it matches (./StockMatch.tsx) and custom orders (./CustomOrders.tsx), each loaded when
+// the tab first opens. Only the live piece's replacement date is in brass.
 
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
