@@ -111,7 +111,7 @@ describe("Zoho: access tokens", () => {
   });
 });
 
-describe("Zoho: a person's changed number, address or invite", () => {
+describe("Zoho: a person's changed name, number, address or invite", () => {
   const CONTACT = {
     personId: "person-1",
     mobileE164: "+919810000003",
@@ -122,7 +122,7 @@ describe("Zoho: a person's changed number, address or invite", () => {
     lastContact: null,
   };
 
-  it("writes the number and city onto the known record, with workflows off, and adds no note", async () => {
+  it("writes the name, number and city onto the known record, with workflows off, and adds no note", async () => {
     const { crm, calls } = zoho({ [TOKEN_URL]: () => tokenIssued(), [LEADS_URL]: () => updated("zoho-9") });
     expect(await crm.updateContact(CONTACT, "zoho-9")).toEqual({ crmLeadId: "zoho-9" });
     expect(calls.map((call) => `${call.method} ${new URL(call.url).pathname}`)).toEqual([
@@ -130,7 +130,7 @@ describe("Zoho: a person's changed number, address or invite", () => {
       "PUT /crm/v8/Leads/zoho-9",
     ]);
     expect(bodyOf(calls[1])).toEqual({
-      data: [{ Last_Name: "Rohit Malhotra", Mobile: "+919810000003", City: "Gurgaon" }],
+      data: [{ D1_Person_ID: "person-1", Last_Name: "Rohit Malhotra", Mobile: "+919810000003", City: "Gurgaon" }],
       trigger: [],
     });
   });
@@ -165,7 +165,7 @@ describe("Zoho: a person's changed number, address or invite", () => {
   // An invite ops attached (ADR 0089), in the field the org gains with scripts/ops/setup-crm.ts (src/config/crm.ts).
   it("writes the invite's code once the org has the referral fields, and nothing of it before", () => {
     const invited = { ...CONTACT, inviteCode: "VSAB23" };
-    const known = { Last_Name: "Rohit Malhotra", Mobile: "+919810000003" };
+    const known = { D1_Person_ID: "person-1", Last_Name: "Rohit Malhotra", Mobile: "+919810000003" };
     expect(contactRecordFor(invited, { referral: true })).toEqual({
       ...known,
       City: "Gurgaon",
@@ -177,13 +177,23 @@ describe("Zoho: a person's changed number, address or invite", () => {
 
   it("blanks a number that is another client's now, and the name it stood for", () => {
     const moved = { ...CONTACT, mobileE164: null, name: "No name" };
-    expect(contactRecordFor(moved)).toEqual({ Last_Name: "No name", Mobile: null, City: "Gurgaon" });
+    expect(contactRecordFor(moved)).toEqual({
+      D1_Person_ID: "person-1",
+      Last_Name: "No name",
+      Mobile: null,
+      City: "Gurgaon",
+    });
   });
 
   // A client's last closed chat (ADR 0137), in the fields the org gains with scripts/ops/setup-crm.ts.
   it("writes the last chat's date and what it was about once the org has the fields, and nothing of it before", () => {
     const talked = { ...CONTACT, lastContact: { date: "2026-10-12", reason: "Fit problem" } };
-    const known = { Last_Name: "Rohit Malhotra", Mobile: "+919810000003", City: "Gurgaon" };
+    const known = {
+      D1_Person_ID: "person-1",
+      Last_Name: "Rohit Malhotra",
+      Mobile: "+919810000003",
+      City: "Gurgaon",
+    };
     expect(contactRecordFor(talked, { referral: true, contact: true })).toEqual({
       ...known,
       Last_Contact_Date: "2026-10-12",
@@ -210,6 +220,18 @@ describe("Zoho: erasing a person", () => {
     });
     expect(bodyOf(calls[2]).data).toEqual([
       { Note_Title: "Personal data erased", Note_Content: "Erased at the person's request." },
+    ]);
+  });
+
+  it("says a record merged into the client's other one was merged, not erased", async () => {
+    const { crm, calls } = zoho({ [TOKEN_URL]: () => tokenIssued(), [LEADS_URL]: () => updated("zoho-9") });
+    expect(await crm.erasePerson("person-1", "zoho-9", "merged")).toEqual({ found: true });
+    expect(bodyOf(calls[1])).toEqual({
+      data: [{ Last_Name: "Merged", Mobile: null, Email: null, Contact_Consent: false, Description: null }],
+      trigger: [],
+    });
+    expect(bodyOf(calls[2]).data).toEqual([
+      { Note_Title: "Merged", Note_Content: "This client had two records. Their other one holds everything now." },
     ]);
   });
 

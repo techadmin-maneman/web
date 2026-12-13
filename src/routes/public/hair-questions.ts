@@ -40,7 +40,7 @@ export function registerHairQuestions(app: App): void {
     const problems = historyProblems(said, now);
     if (problems.length > 0) return refuse(c, "invalid_request", problems);
 
-    const personId = await answererOf(c.var.config.settings.tryon.linkSigningKey, token, now);
+    const personId = await answererOf(c.env.DB, c.var.config.settings.tryon.linkSigningKey, token, now);
     if (personId === null) return refuse(c, "not_found");
     await recordFromClient(c.env.DB, personId, { stage, remedies, skinAndAllergies }, now);
     return c.body(null, 204);

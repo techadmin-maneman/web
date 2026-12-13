@@ -331,13 +331,26 @@ describe("someone who wrote to us", () => {
     list = [held];
     await show();
     await open(held);
-    expect(plain(chatOpen()?.querySelector("h3"))).toBe(`Nikhil Rao ${notAClient.label}`);
+    expect(plain(chatOpen()?.querySelector("h3"))).toBe(`Nikhil Rao ${NO_NUMBER} ${notAClient.label}`);
     expect(button(notAClient.label)).toBeUndefined();
     expect(facts().at(-1)).toBe(`${copy.carePerson.label}: ${panel.none}`);
     expect(moves()).toHaveLength(0);
     // Nor any way to reach them, which is said in the reply box's place.
     expect(plain(chatOpen())).toContain(thread.unreachable);
     expect(chatOpen()?.querySelector(`a[href^="tel:"]`)).toBeNull();
+  });
+
+  it.each([
+    ["offers to close the chat of one whose number is theirs no more while it stands open", "open"],
+    ["offers nothing in it once it is closed", "closed"],
+  ] as const)("%s", async (_, state) => {
+    held = { ...NIKHIL, mobile: `released:${NIKHIL.id}`, state };
+    list = [held];
+    await show();
+    await open(held);
+    expect(plain(chatOpen())).toContain(thread.unreachable);
+    expect(chatOpen()?.querySelector("textarea")).toBeNull();
+    expect(button(copy.compose.closeChat) !== undefined).toBe(state === "open");
   });
 
   it("draws no initials for one whose number is someone else's now", async () => {

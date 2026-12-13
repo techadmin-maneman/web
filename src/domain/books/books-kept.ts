@@ -60,7 +60,7 @@ interface KeptRow {
 export async function keptMoney(pass: Pass): Promise<KeptRow[]> {
   const { results } = await pass.db
     .prepare(
-      `SELECT p.id, p.person_id, p.books_payment_id, pe.books_customer_id, p.appointment_id, p.kind, p.amount,
+      `SELECT p.id, p.person_id, p.books_payment_id, COALESCE(p.books_customer_id, pe.books_customer_id) AS books_customer_id, p.appointment_id, p.kind, p.amount,
          p.refunded_amount, p.gst_percent, c.kind AS change, c.kept_amount AS change_kept, n.kept_amount AS no_show_kept,
          a.type, a.tier, a.service_city, s.books_item_id, pe.erased_at IS NOT NULL AS erased
        FROM payments p JOIN people pe ON pe.id = p.person_id JOIN appointments a ON a.id = p.appointment_id
@@ -70,7 +70,7 @@ export async function keptMoney(pass: Pass): Promise<KeptRow[]> {
          AND n.decision = 'charged' AND n.kept_amount > 0
          AND NOT EXISTS (SELECT 1 FROM no_show_disputes d WHERE d.case_id = n.id AND d.ruling = 'refunded')
        WHERE p.books_payment_id IS NOT NULL AND p.books_applied_at IS NULL AND p.amount > p.refunded_amount
-         AND pe.books_customer_id IS NOT NULL
+         AND COALESCE(p.books_customer_id, pe.books_customer_id) IS NOT NULL
          AND (p.kind = 'late_fee' OR c.id IS NOT NULL OR n.id IS NOT NULL)
          AND (n.id IS NULL OR (n.dispute_until < ?1
            AND NOT EXISTS (SELECT 1 FROM no_show_disputes d WHERE d.case_id = n.id AND d.ruling IS NULL)))

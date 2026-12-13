@@ -29,8 +29,8 @@ interface PaymentToRecord extends PaymentPaidFor {
 export async function paymentsToRecord(pass: Pass): Promise<PaymentToRecord[]> {
   const { results } = await pass.db
     .prepare(
-      `SELECT p.id, p.person_id, p.razorpay_payment_id, p.reference, p.amount, p.captured_at, pe.books_customer_id,
-         p.kind, COALESCE(a.type, h.type) AS visit_type, a.window_start AS visit_start, h.date AS visit_day
+      `SELECT p.id, p.person_id, p.razorpay_payment_id, p.reference, p.amount, p.captured_at,
+         COALESCE(p.books_customer_id, pe.books_customer_id) AS books_customer_id, p.kind, COALESCE(a.type, h.type) AS visit_type, a.window_start AS visit_start, h.date AS visit_day
        FROM payments p JOIN people pe ON pe.id = p.person_id
          LEFT JOIN appointments a ON a.id = p.appointment_id
          LEFT JOIN slot_holds h ON h.razorpay_order_id = p.razorpay_order_id
@@ -46,7 +46,7 @@ export async function paymentsToRecord(pass: Pass): Promise<PaymentToRecord[]> {
 /** True when Books has it now. */
 export async function recordPayment(pass: Pass, payment: PaymentToRecord): Promise<boolean> {
   const { db, deps } = pass;
-  if (!(await claimToRecord(pass, payment.id))) return false;
+  if (!(await claimToRecord(pass, payment))) return false;
   const mode = paidOutsideRazorpay(payment.razorpay_payment_id) ? "UPI" : "Razorpay";
   const takenAs = payment.razorpay_payment_id.replace(UPI_MARK, "");
   const failed = {

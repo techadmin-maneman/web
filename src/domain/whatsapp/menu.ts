@@ -36,6 +36,7 @@ import { buttonWords, LOGIN_CODE } from "../care/automatic-messages.ts";
 import { careHaveIt } from "../care/chat-opened.ts";
 import { bookingFormOpens } from "./booking-form.ts";
 import { lookFormOpens } from "./look-form.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 /** What the menu needs: the database, the time, whether ops have it on, and the way to answer. */
 export interface MenuContext {
@@ -96,7 +97,7 @@ const senderOf = (db: D1Database, mobileE164: string) =>
        FROM (SELECT ?1 AS mobile_e164) n
          LEFT JOIN conversations c ON c.mobile_e164 = n.mobile_e164
          LEFT JOIN people linked ON linked.id = c.person_id
-         LEFT JOIN people holder ON holder.mobile_e164 = n.mobile_e164
+         LEFT JOIN people holder ON holder.id = ${personOfNumberSql("n.mobile_e164")}
          LEFT JOIN technicians t ON t.mobile_e164 = n.mobile_e164 AND t.active = 1`,
     )
     .bind(mobileE164)

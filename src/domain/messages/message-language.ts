@@ -5,13 +5,16 @@ import { HINDI_APPROVED } from "../../config/hindi-templates.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { hindiParams, type HindiParams } from "../../policy/hindi-messages.ts";
+import { numbersOfSql } from "../../lib/second-numbers.ts";
 
-/** Whether they chose Hindi, and no visit of theirs is past the consultation: a fit, or what follows one. */
+/** Whether they chose Hindi, in the chat they last wrote in, and no visit of theirs is past the consultation: a fit, or what follows one. */
 async function readsHindi(db: D1Database, personId: string): Promise<boolean> {
   const chose = await db
     .prepare(
-      `SELECT 1 FROM people p JOIN conversations c ON c.mobile_e164 = p.mobile_e164
-       WHERE p.id = ?1 AND c.language = 'hi'
+      `SELECT 1 FROM people p
+       WHERE p.id = ?1
+         AND (SELECT c.language FROM conversations c WHERE c.mobile_e164 IN ${numbersOfSql("p.id")} AND c.language IS NOT NULL
+                ORDER BY c.last_inbound_at DESC LIMIT 1) = 'hi'
          AND NOT EXISTS (
            SELECT 1 FROM appointments a WHERE a.person_id = p.id AND a.deleted_at IS NULL AND a.status <> 'cancelled'
              AND (a.one_visit = 'fitted' OR (a.type <> 'consultation' AND a.one_visit IS NULL)))`,

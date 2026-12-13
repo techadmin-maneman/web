@@ -151,6 +151,12 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     putBackBy: "Deciding each again in the console",
   },
   {
+    what: "Two records of one client merged",
+    tables: ["second_numbers", "people"],
+    leftAtT: "Two records merged since `<T>` are two again, each with what it held then",
+    putBackBy: "Merging them again from the client's page in the console",
+  },
+  {
     what: "Payments and refunds",
     tables: ["payments", "refunds", "razorpay_events", "payment_links", "fit_approvals", "razorpay_settlements"],
     leftAtT:

@@ -32,7 +32,6 @@ import { retellUndelivered } from "../domain/platform/alerts.ts";
 import { jobsLastWell } from "../domain/platform/cron-runs.ts";
 import { alertAgedDeletions } from "../domain/privacy/deletion.ts";
 import { recordUtilisation } from "../domain/dispatch/dispatch-utilisation.ts";
-import { deleteLeftFiles } from "../domain/privacy/erasure-files.ts";
 import { tellOfNewGrievances } from "../domain/ops/grievances.ts";
 import { queueCreditReminders } from "../domain/money/credit-reminders.ts";
 import { queueNextServiceReminders } from "../domain/visits/next-visit.ts";
@@ -81,6 +80,7 @@ import { queueFollowUps } from "../domain/visits/follow-ups.ts";
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import { techAlertsJob } from "./tech-alerts.ts";
 import { CARE_JOBS } from "./care-jobs.ts";
+import { RECORD_JOBS } from "./record-jobs.ts";
 import {
   cycleCountsJob,
   expiringStockJob,
@@ -235,11 +235,6 @@ async function cancelRefundsJob({ env, deps, log, budget }: CronContext): Promis
   if (settled > 0) log.warn("cancel_refunds_settled", { count: settled });
   const noShows = await settleOwedNoShowRefunds(env.DB, { ...deps, budget }, deps.now());
   if (noShows > 0) log.warn("no_show_refunds_settled", { count: noShows });
-}
-
-async function erasedFilesJob({ env, deps, log }: CronContext): Promise<void> {
-  const finished = await deleteLeftFiles(env, deps.now(), log);
-  if (finished > 0) log.info("erased_files_deleted", { people: finished });
 }
 
 async function booksErasuresJob({ env, deps, log, budget }: CronContext): Promise<void> {
@@ -541,7 +536,6 @@ export const CRON_JOBS: readonly CronJob[] = [
   // Clients' Care threads closed and quiet a year, their messages moved to the backups bucket
   // (docs/decisions/0207-closed-chats-archived.md).
   { name: "chat_archive", needs: "nothing", every: 60, at: 37, run: chatArchiveJob },
-  // What an erasure could not delete from R2 at the time (docs/decisions/0066-erasure-all-or-nothing.md).
-  { name: "erased_files", needs: "nothing", every: 60, at: 59, run: erasedFilesJob },
+  ...RECORD_JOBS,
   { name: "requeue_crm_erasures", needs: "nothing", every: 60, at: 59, run: requeueCrmErasures },
 ];

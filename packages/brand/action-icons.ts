@@ -20,6 +20,7 @@ export const ACTION_ICONS = {
   calendarSync:
     "M11 10v4h4M11 14l1.535-1.605a5 5 0 018 1.5M16 2v3M21 18l-1.535 1.605a5 5 0 01-8-1.5M21 22v-4h-4M21 8.517V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h3.517M3 9h4M8 2v3",
   arrowUpDown: "M21 16l-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16",
+  merge: "M8 6l4-4 4 4M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22M20 22l-5-5",
   arrowRightLeft: "M16 3l4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16",
   userCheck: "M16 11l2 2 4-4M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0",
   phone:

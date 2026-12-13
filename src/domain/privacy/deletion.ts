@@ -22,6 +22,7 @@ import {
   type ErasureBlockers,
   type ErasureQueueEnv,
 } from "./erasure.ts";
+import { moveLateRowsTo } from "../merging/late-rows.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
 import { liveContact } from "../clients/profile.ts";
 import type { Composed } from "../messages/visit-message-text.ts";
@@ -179,6 +180,7 @@ export async function decideDeletion(
     return { kind: "rejected", personId, messageId: message.id };
   }
 
+  await moveLateRowsTo(db, personId, options.now);
   const blockers = await erasureBlockers(db, personId, options.now);
   const refusal = erasureRefusal(blockers);
   if (refusal !== null) return { kind: "refused", refusal, blockers };

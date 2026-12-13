@@ -25,6 +25,7 @@ import { onceForKey } from "./idempotency.ts";
 import { inboundContext } from "./inbound-context.ts";
 import { opsInputs } from "./ops-inputs.ts";
 import { formRequest } from "./public-form.ts";
+import { personOfNumberSql } from "../lib/second-numbers.ts";
 
 function whatsappRequest(c: Context<AppEnv>, mobileE164: string): FormRequest {
   const { settings } = c.var.config;
@@ -98,7 +99,7 @@ export async function questionsFormContext(c: Context<AppEnv>, holder: FormHolde
   const db = c.env.DB;
   const now = c.var.deps.now();
   const client = await db
-    .prepare("SELECT id FROM people WHERE mobile_e164 = ?1 AND erased_at IS NULL")
+    .prepare(`SELECT id FROM people WHERE id = ${personOfNumberSql("?1")}`)
     .bind(holder.mobileE164)
     .first<{ id: string }>();
   return {

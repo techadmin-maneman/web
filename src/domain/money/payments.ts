@@ -16,6 +16,7 @@ import { toE164 } from "../../lib/mobile.ts";
 import type { RazorpayPayment, RazorpayRefund } from "../../providers/payments/razorpay.ts";
 import { confirmPaidHold } from "../booking/bookings.ts";
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
+import { personOfNumber, standingRecord } from "../../lib/second-numbers.ts";
 
 type PaymentStatus = "authorized" | "captured" | "failed" | "refunded" | "partially_refunded";
 
@@ -357,16 +358,14 @@ export async function otherCaptureOf(db: D1Database, payment: RazorpayPayment): 
     .first<string>("razorpay_payment_id");
 }
 
-/** Our person: named in our order's notes, else found by the mobile number paid with. Never made up. */
+/** Our person: named in our order's notes, or whom that record has since been merged into; else found by the mobile number paid with. Never made up. */
 async function personOf(db: D1Database, notedId: unknown, contact: string | null): Promise<string | null> {
   if (typeof notedId === "string") {
-    const noted = await db.prepare("SELECT id FROM people WHERE id = ?1").bind(notedId).first<{ id: string }>();
-    if (noted !== null) return noted.id;
+    const noted = await standingRecord(db, notedId);
+    if (noted !== null) return noted;
   }
   const mobile = contact === null ? null : toE164(contact);
-  if (mobile === null) return null;
-  const found = await db.prepare("SELECT id FROM people WHERE mobile_e164 = ?1").bind(mobile).first<{ id: string }>();
-  return found?.id ?? null;
+  return mobile === null ? null : personOfNumber(db, mobile);
 }
 
 async function appointmentOf(db: D1Database, notedId: unknown): Promise<string | null> {

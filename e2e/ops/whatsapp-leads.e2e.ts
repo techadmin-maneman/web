@@ -177,10 +177,15 @@ test("says once that someone has neither name nor number now, with no call or ch
   await page.goto(`/clients/${CLIENT.id}/visits`);
   const title = page.getByRole("heading", { level: 1, name: NO_NAME_OR_NUMBER });
   await expect(title).toBeVisible();
-  // On two lines at most, short of the buttons beside it.
+  // On two lines at most, short of the search beside it and clear of the actions beneath.
   expect(await linesOf(title)).toBeLessThanOrEqual(2);
-  const beside = await page.getByRole("button", { name: book.open }).first().boundingBox();
+  const beside = await page.getByRole("button", { name: shell.search, exact: true }).boundingBox();
   expect(await endOf(title)).toBeLessThanOrEqual(beside?.x ?? 0);
+  const [own, actions] = await Promise.all([
+    title.boundingBox(),
+    page.getByRole("button", { name: book.open }).first().boundingBox(),
+  ]);
+  expect((own?.y ?? 0) + (own?.height ?? 0)).toBeLessThanOrEqual(actions?.y ?? 0);
   await expect(page.getByRole("button", { name: book.open }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /^(Call|WhatsApp)/ })).toHaveCount(0);
   await expect(page.getByText(NO_NUMBER, { exact: true })).toHaveCount(0);

@@ -140,6 +140,7 @@ const CHAT: OpsReply<"/api/conversations">["conversations"][number] = {
   last_message_at: "2026-09-21T05:12:00.000Z",
   priority: null,
   never_wrote: false,
+  second_number: false,
   not_a_client: null,
   last_line: "Can I move tomorrow’s visit to the evening?",
   last_message: null,

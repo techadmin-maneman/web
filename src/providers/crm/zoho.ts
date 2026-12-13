@@ -71,10 +71,11 @@ export function createZohoCrm(settings: ZohoSettings, deps: ZohoDependencies): C
     return { crmLeadId: id, created: false };
   }
 
-  async function erase(api: ZohoApi, id: string): Promise<{ found: boolean }> {
+  async function erase(api: ZohoApi, id: string, why: keyof typeof BLANKED): Promise<{ found: boolean }> {
+    const { name, note } = BLANKED[why];
     // Workflows off: nothing should chase, or e-mail about, an erased person.
-    await api.updateLead(id, ERASED_RECORD, { runWorkflows: false });
-    await api.addNote(id, { title: "Personal data erased", content: "Erased at the person's request." });
+    await api.updateLead(id, { Last_Name: name, ...ERASED_RECORD }, { runWorkflows: false });
+    await api.addNote(id, note);
     return { found: true };
   }
 
@@ -125,15 +126,15 @@ export function createZohoCrm(settings: ZohoSettings, deps: ZohoDependencies): C
     eraseContact: (contactId) =>
       eraseContact(createZohoApi(settings, { ...deps, log: deps.log.child({ crm_contact_id: contactId }) }), contactId),
 
-    async erasePerson(personId, knownCrmLeadId) {
+    async erasePerson(personId, knownCrmLeadId, why = "erased") {
       const api = createZohoApi(settings, { ...deps, log: deps.log.child({ person_id: personId }) });
       const id = knownCrmLeadId ?? (await api.findLeadByPersonId(personId));
       if (id === null) return { found: false };
       try {
-        return await erase(api, id);
+        return await erase(api, id, why);
       } catch (error) {
         const found = await foundAgain(api, error, personId, knownCrmLeadId);
-        return found === null ? { found: false } : erase(api, found);
+        return found === null ? { found: false } : erase(api, found, why);
       }
     },
   };
@@ -151,9 +152,20 @@ async function eraseContact(api: ZohoApi, contactId: string): Promise<{ found: b
   return { found: true };
 }
 
-/** What an erased person's record keeps: the lead history, without who it was. */
+/** What a blanked record is called, and its note, by what became of the person. */
+const BLANKED = {
+  erased: {
+    name: "Erased",
+    note: { title: "Personal data erased", content: "Erased at the person's request." },
+  },
+  merged: {
+    name: "Merged",
+    note: { title: "Merged", content: "This client had two records. Their other one holds everything now." },
+  },
+} as const;
+
+/** What a blanked record keeps beside its name: the lead history, without who it was. */
 const ERASED_RECORD: Readonly<Record<string, unknown>> = {
-  Last_Name: "Erased",
   Mobile: null,
   Email: null,
   Contact_Consent: false,
@@ -241,14 +253,19 @@ const INVITE_ATTACHED_NOTE = {
 } as const;
 
 /**
- * The Zoho Leads fields a change of number, address or invite, or a chat closed, writes: the invite's and the last
+ * The Zoho Leads fields a change of name, number, address or invite, or a chat closed, writes: the invite's and the last
  * contact's only where the org has them.
  */
 export function contactRecordFor(
   contact: CrmContact,
   fields: OrgFields = { referral: CRM_ORG_HAS_REFERRAL_FIELDS, contact: CRM_ORG_HAS_CARE_FIELDS },
 ): Record<string, unknown> {
-  const record: Record<string, unknown> = { Last_Name: contact.name, Mobile: contact.mobileE164 };
+  // Its person too: a lead passed on from a record merged into theirs is found by them from now on.
+  const record: Record<string, unknown> = {
+    D1_Person_ID: contact.personId,
+    Last_Name: contact.name,
+    Mobile: contact.mobileE164,
+  };
   if (contact.city !== null) record.City = contact.city;
   if (fields.referral && contact.inviteCode !== null) record.Referral_Code = contact.inviteCode;
   if (fields.contact === true && contact.lastContact !== null) {

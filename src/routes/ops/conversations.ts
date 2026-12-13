@@ -37,6 +37,10 @@ const ConversationSchema = z
       description: "The client whose number it is; null for a number we do not know.",
     }),
     mobile: z.string(),
+    second_number: z.boolean().openapi({
+      description:
+        "Whether the number is one of the client's beside the one they sign in with, each with its own chat.",
+    }),
     state: z.enum(["open", "waiting", "closed"]),
     care_person: z.union([z.string(), z.null()]).openapi({
       description: "The client's Care person, by e-mail; null for a number we do not know, or a client not given one.",
@@ -164,6 +168,9 @@ const listRoute = opsRoute({
       city: CityAsked,
       search: z.string().trim().max(80).optional().openapi({
         description: "A client's name, or a number, or part of either.",
+      }),
+      person: z.uuid().optional().openapi({
+        description: "One client's chats alone, for their page, one whose number is theirs no more included.",
       }),
       cursor: CursorQuery,
     }),
@@ -368,15 +375,15 @@ export function registerOpsConversations(app: App): void {
 
   app.openapi(listRoute, async (c) => {
     const me = staffMemberOf(c)?.id ?? "";
-    const { view, search, cursor, city } = c.req.valid("query");
+    const { view, search, person, cursor, city } = c.req.valid("query");
     const before = cursor === undefined ? undefined : placeOf(cursor);
     if (before === null || (before !== undefined && !THREAD_PLACE.test(before))) return refuse(c, "invalid_request");
     const context = await inboxContext(c);
     const reached = narrowedTo(await routeReach(c), city);
     const cities = reached.kind === "everywhere" ? undefined : [...reached.cities];
     const [page, counts] = await Promise.all([
-      listConversations(c.env.DB, { view, me, search, before, cities }, context),
-      countConversations(c.env.DB, { me, search, cities }, context),
+      listConversations(c.env.DB, { view, me, search, person, before, cities }, context),
+      countConversations(c.env.DB, { me, search, person, cities }, context),
     ]);
     const next = page.nextBefore === null ? null : cursorOf(page.nextBefore);
     return c.json({ conversations: page.conversations, next_cursor: next, counts }, 200);

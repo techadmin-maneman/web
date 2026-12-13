@@ -207,3 +207,35 @@ export async function letFittedLooksGo(env: KeepEnv, now: Date): Promise<number>
     .run();
   return results.length;
 }
+
+/**
+ * What a client whose two records became one no longer keeps (docs/decisions/0397-merging-two-clients.md): both files of
+ * a try-on kept on the record let go where the other keeps its own, and, where their first fit is photographed, the
+ * look. The sweep passes each by: the one try-on is over, and the other's first fit may be months old.
+ */
+export async function letMergedLooksGo(env: KeepEnv, personId: string): Promise<void> {
+  const db = env.DB;
+  const { results } = await db
+    .prepare(
+      `SELECT id, kept_at, copy_key, kept_look_key FROM tryon_jobs WHERE person_id = ?1 AND (
+         (kept_at IS NOT NULL AND kept_look_key IS NOT NULL)
+         OR (kept_at IS NULL AND state = 'expired' AND (copy_key IS NOT NULL OR kept_look_key IS NOT NULL)))`,
+    )
+    .bind(personId)
+    .all<{ id: string; kept_at: string | null; copy_key: string | null; kept_look_key: string | null }>();
+  if (results.length === 0) return;
+  const fitted = await firstFitPhotographed(db, personId);
+  const going = results.filter((row) => row.kept_at === null || fitted);
+  const keys = going
+    .flatMap((row) => [row.kept_look_key, row.kept_at === null ? row.copy_key : null])
+    .filter((key) => key !== null);
+  if (keys.length === 0) return;
+  await deleteCounted(db, env.CLIENT_PHOTOS, keys);
+  await db
+    .prepare(
+      `UPDATE tryon_jobs SET kept_look_key = NULL, copy_key = iif(kept_at IS NULL, NULL, copy_key)
+       WHERE id IN (SELECT value FROM json_each(?1))`,
+    )
+    .bind(JSON.stringify(going.map((row) => row.id)))
+    .run();
+}

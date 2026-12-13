@@ -146,7 +146,7 @@ export function FindClient({ onPick }: { onPick: (client: { readonly id: string;
           results: clients.map((client) => ({
             key: client.id,
             label: calledOf(client.name, client.mobile),
-            ...(hasName(client.name) ? { detail: phoneWords(client.mobile) } : {}),
+            ...(hasName(client.name) ? { detail: phoneWords(client.second_number ?? client.mobile) } : {}),
             onChoose: () => {
               setText("");
               onPick({ id: client.id, name: calledOf(client.name, client.mobile) });

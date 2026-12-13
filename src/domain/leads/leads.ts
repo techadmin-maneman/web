@@ -7,6 +7,7 @@
 import type { LossExtent } from "../../config/booking.ts";
 import type { PageTouch } from "../attribution/lead-touch.ts";
 import { personByMobile } from "../clients/people.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 /** Where the visitor came from, as the page sent it: the lead keeps the tags the CRM reads, its touch the rest. */
 export type LeadAttribution = PageTouch;
@@ -33,7 +34,6 @@ interface BookingLead {
 
 export async function saveBookingLead(db: D1Database, lead: BookingLead): Promise<void> {
   const at = lead.now.toISOString();
-  const personId = "(SELECT id FROM people WHERE mobile_e164 = ?)";
   const attribution = lead.attribution;
 
   await db.batch([
@@ -52,7 +52,7 @@ export async function saveBookingLead(db: D1Database, lead: BookingLead): Promis
       .prepare(
         `INSERT INTO leads (id, person_id, created_at, source, city, loss_extent, proposed_visit_date,
            utm_source, utm_medium, utm_campaign, utm_content, gclid, fbclid, referrer, landing_path, request_id)
-         VALUES (?, ${personId}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?1, ${personOfNumberSql("?2")}, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)`,
       )
       .bind(
         lead.leadId,

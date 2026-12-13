@@ -4,6 +4,7 @@
 // as the console knows them. A page at a time, each going on from the last.
 
 import type { Surface } from "../../config/environments.ts";
+import { recordsOfSql, standingRecordSql } from "../../lib/second-numbers.ts";
 import { instantsOf } from "../../lib/india-time.ts";
 import { AUDIT_ACTIONS, type AuditAction, type AuditActor } from "../platform/audit.ts";
 import { z } from "zod";
@@ -78,7 +79,8 @@ const CLIENTS_OWN: readonly ClientsOwn[] = [
   { kind: "appointment", rows: "appointments r", person: "r.person_id" },
   { kind: "hold", rows: "slot_holds r", person: "r.person_id" },
   { kind: "slot_hold", rows: "slot_holds r", person: "r.person_id" },
-  { kind: "number_change", rows: "number_change_requests r", person: "r.person_id" },
+  // It stays with the record it was asked on, merged since or not.
+  { kind: "number_change", rows: "number_change_requests r", person: standingRecordSql("r.person_id") },
   { kind: "deletion", rows: "deletion_requests r", person: "r.person_id" },
   { kind: "grievance", rows: "grievances r", person: "r.person_id" },
   { kind: "no_show_dispute", rows: "no_show_disputes r", person: "r.person_id" },
@@ -117,6 +119,10 @@ const clientsName = CLIENTS_OWN.map(
     `WHEN '${kind}' THEN (SELECT NULLIF(p.name, '') FROM ${rows} JOIN people p ON p.id = ${person}
                               WHERE r.id = a.subject_id AND p.erased_at IS NULL)`,
 ).join("\n      ");
+
+/** An entry about a person, by their name: the client's whose record it has been merged into, where it has. */
+const personsName = `(SELECT NULLIF(name, '') FROM people
+        WHERE id = ${standingRecordSql("a.subject_id")} AND erased_at IS NULL)`;
 
 /** A service or a price, its kind and its tier or code: the service's name, else the hair patch's. */
 const serviceName = (kind: string, tier: string): string => `COALESCE(
@@ -159,13 +165,13 @@ const ACTIVITY_SQL = `
     (SELECT r.detail FROM audit_log r INDEXED BY audit_log_by_request
       WHERE r.request_id = a.request_id AND r.action = 'call.refused') AS refused,
     CASE a.actor_kind
-      WHEN 'client' THEN (SELECT NULLIF(name, '') FROM people WHERE id = a.actor AND erased_at IS NULL)
+      WHEN 'client' THEN (SELECT NULLIF(name, '') FROM people WHERE id = ${standingRecordSql("a.actor")} AND erased_at IS NULL)
       WHEN 'technician' THEN (SELECT name FROM technicians WHERE id = a.actor)
       WHEN 'service' THEN (SELECT label FROM staff_service_tokens WHERE client_id = a.actor)
     END AS actor_name,
     CASE a.subject_kind
-      WHEN 'person' THEN (SELECT NULLIF(name, '') FROM people WHERE id = a.subject_id AND erased_at IS NULL)
-      WHEN 'client' THEN (SELECT NULLIF(name, '') FROM people WHERE id = a.subject_id AND erased_at IS NULL)
+      WHEN 'person' THEN ${personsName}
+      WHEN 'client' THEN ${personsName}
       WHEN 'consumable' THEN COALESCE((SELECT name FROM consumables WHERE code = a.subject_id), ${KEPT_NAME})
       WHEN 'tool' THEN (SELECT code FROM stock_units WHERE id = a.subject_id)
       WHEN 'kit_template' THEN COALESCE((SELECT name FROM kit_templates WHERE id = a.subject_id), ${KEPT_NAME})
@@ -213,7 +219,8 @@ const ACTIVITY_SQL = `
   WHERE (?1 IS NULL OR a.actor_kind = ?1 OR (?1 = 'automatic' AND a.actor_kind IN ('system', 'service')))
     AND (?2 IS NULL OR a.actor = ?2)
     AND (?3 IS NULL OR a.action = ?3)
-    AND (?4 IS NULL OR (a.actor_kind = 'client' AND a.actor = ?4) OR (a.subject_kind IN ('person', 'client') AND a.subject_id = ?4)
+    AND (?4 IS NULL OR (a.actor_kind = 'client' AND a.actor IN ${recordsOfSql("?4")})
+         OR (a.subject_kind IN ('person', 'client') AND a.subject_id IN ${recordsOfSql("?4")})
          OR ${theirs})
     AND (?5 IS NULL OR (a.subject_kind = 'appointment' AND a.subject_id = ?5)
          OR (a.subject_kind IN ('hold', 'slot_hold') AND a.subject_id IN (SELECT id FROM slot_holds WHERE appointment_id = ?5)))

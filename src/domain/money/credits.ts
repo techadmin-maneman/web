@@ -470,3 +470,21 @@ export async function clawBack(db: D1Database, source: CreditSource, sourceId: s
     ),
   );
 }
+
+/**
+ * A client's credits passed on as their record is merged into another (docs/decisions/0397-merging-two-clients.md). A
+ * grant both hold from one source, an invite between the two, is given once: the other stays behind, with what was
+ * spent of it.
+ */
+export const passCreditsOn = (
+  db: D1Database,
+  { kept, merged }: { readonly kept: string; readonly merged: string },
+): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE credit_ledger SET person_id = ?2 WHERE person_id = ?1 AND COALESCE(grant_id, id) NOT IN (
+         SELECT mine.id FROM credit_ledger mine JOIN credit_ledger theirs ON theirs.person_id = ?2
+            AND theirs.kind = 'grant' AND theirs.source_kind = mine.source_kind AND theirs.source_id = mine.source_id
+          WHERE mine.person_id = ?1 AND mine.kind = 'grant')`,
+    )
+    .bind(merged, kept);

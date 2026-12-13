@@ -8,6 +8,7 @@ import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { refusal, type Refusal } from "../../lib/refusal.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { jobSheet } from "../field/job-sheet-settings.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 interface Written {
   readonly actor: AuditActor;
@@ -166,8 +167,7 @@ export async function failClaimedPiece(
 const wornPieceOnChat = (db: D1Database, conversationId: string) =>
   db
     .prepare(
-      `SELECT p.person_id, p.piece_code FROM conversations c JOIN people pe ON pe.mobile_e164 = c.mobile_e164
-       JOIN pieces p ON p.person_id = pe.id
+      `SELECT p.person_id, p.piece_code FROM conversations c JOIN pieces p ON p.person_id = ${personOfNumberSql("c.mobile_e164")}
        WHERE c.id = ?1 AND p.deleted_at IS NULL AND p.failed_at IS NULL AND p.replaced_at IS NULL
          AND p.fitted_at IS NOT NULL
        ORDER BY p.fitted_at DESC LIMIT 1`,

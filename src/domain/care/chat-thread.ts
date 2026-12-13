@@ -14,6 +14,7 @@ import { CHAT_PRESSES, NAMED_MESSAGES, type ChatPress, type NamedMessage } from 
 import { read, readAll } from "../../lib/read-all.ts";
 import { refusalOf } from "../../policy/message-refusals.ts";
 import type { ProblemCategory } from "../../policy/problems.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 /** One entry of a thread: a chat message, or one of our automatic messages to the client. */
 type ThreadItem =
@@ -153,7 +154,7 @@ export async function conversationThread(
   const row = await db
     .prepare(
       `SELECT ${CHAT_COLUMNS}, NULL AS last_line, NULL AS last_message, ${priorityColumns("c", "?2", "?3")}, c.archive_key,
-         (SELECT holder.id FROM people holder WHERE holder.mobile_e164 = c.mobile_e164) AS holder_id
+         ${personOfNumberSql("c.mobile_e164")} AS holder_id
        FROM ${CHATS} WHERE c.id = ?1`,
     )
     .bind(id, ...visitBounds(context.today))

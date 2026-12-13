@@ -314,9 +314,11 @@ export const api = {
   toldByPhone: (moveId: string) => client.post("/api/dispatch/moves/{id}/told", { path: { id: moveId } }),
   /**
    * Clients by part of a name or of a number. What ops type goes in the body,
-   * never in a path or a query string, so a number stays out of logs and referrers.
+   * never in a path or a query string, so a number stays out of logs and referrers. `beside` is a client whose other
+   * record is looked for.
    */
-  findClients: (text: string) => client.post("/api/clients/find", { body: { text }, looks: true }),
+  findClients: (text: string, beside?: string) =>
+    client.post("/api/clients/find", { body: beside === undefined ? { text } : { text, beside }, looks: true }),
   /** Every technician, active and switched off, for the search that goes to their page. */
   roster: () => client.get("/api/technicians"),
   client: (id: string) => client.get("/api/clients/{id}", { path: { id } }),

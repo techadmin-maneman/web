@@ -62,6 +62,18 @@
   .crumbs li:nth-last-child(2)::before {
     content: none;
   }
+
+  .crumbs ol {
+    flex-wrap: nowrap;
+  }
+
+  /* A long name is cut short here, whole in the page's own title beneath. */
+  .crumbs li:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* What a phone alone has: the search and the person in the page's head, the city's chips, the tab bar. */

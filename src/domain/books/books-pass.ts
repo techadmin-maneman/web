@@ -114,16 +114,20 @@ export async function closeFailures(pass: Pass, record: FailedRecord): Promise<v
 
 /**
  * Takes the payment for this pass, marking it tried now, so an overlapping run leaves it and a failure waits an hour;
- * false where another run took it first, or has recorded it since.
+ * false where another run took it first, or has recorded it since. It keeps the customer it is recorded under, which a
+ * later try, and its invoice, go to even once its client is another record (docs/decisions/0397-merging-two-clients.md).
  */
-export async function claimToRecord(pass: Pass, paymentId: string): Promise<boolean> {
+export async function claimToRecord(
+  pass: Pass,
+  payment: { readonly id: string; readonly books_customer_id: string },
+): Promise<boolean> {
   const claimed = await pass.db
     .prepare(
-      `UPDATE payments SET books_checked_at = ?1
+      `UPDATE payments SET books_checked_at = ?1, books_customer_id = COALESCE(books_customer_id, ?4)
        WHERE id = ?2 AND books_payment_id IS NULL AND (books_checked_at IS NULL OR books_checked_at < ?3)
        RETURNING id`,
     )
-    .bind(pass.at, paymentId, pass.recheck)
+    .bind(pass.at, payment.id, pass.recheck, payment.books_customer_id)
     .first();
   return claimed !== null;
 }

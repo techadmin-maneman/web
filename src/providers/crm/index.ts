@@ -62,7 +62,7 @@ export interface CrmSyncResult {
   readonly created: boolean;
 }
 
-/** A person's details as they are now, after a change of number or address, or an invite ops attached. */
+/** A person's details as they are now, after a change of name, number or address, or an invite ops attached. */
 export interface CrmContact {
   readonly personId: string;
   /** Null where their number is now another client's: the record's is blanked. */
@@ -83,18 +83,19 @@ export interface CrmProvider {
   /** Creates the person's CRM record, or updates it and adds a note. */
   syncLead(lead: CrmLead, knownCrmLeadId: string | null): Promise<CrmSyncResult>;
   /**
-   * Blanks an erased person's record: name, number and e-mail, and the consent
-   * to contact them. `found` is false when the CRM never had them.
+   * Blanks the record of a person erased, or merged into another record of
+   * theirs: name, number and e-mail, and the consent to contact them, with a
+   * note that says which. `found` is false when the CRM never had them.
    */
-  erasePerson(personId: string, knownCrmLeadId: string | null): Promise<{ found: boolean }>;
+  erasePerson(personId: string, knownCrmLeadId: string | null, why?: "erased" | "merged"): Promise<{ found: boolean }>;
   /**
    * Blanks an erased client's Contact, the one Books' CRM integration made of their Books customer, and deletes it.
    * `found` is false when the CRM no longer has it.
    */
   eraseContact(contactId: string): Promise<{ found: boolean }>;
   /**
-   * Writes a person's number, their address's city and the invite they came
-   * through onto their record, with workflows off: nothing chases a client for
+   * Writes a person's name and number, their address's city and the invite they
+   * came through onto their record, with workflows off: nothing chases a client for
    * a change of number. An invite ops have just attached is noted as well. The
    * record's ID, or null when the CRM never had them.
    */

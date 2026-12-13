@@ -3,6 +3,7 @@
 
 import type { NoticePurpose } from "../../config/notices.ts";
 import type { ConsentSource } from "../../policy/consents.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 /**
  * Whether a write adds a row:
@@ -37,7 +38,7 @@ interface ConsentWrite {
 }
 
 const PERSON_BY_ID = "?2";
-const PERSON_BY_MOBILE = "(SELECT id FROM people WHERE mobile_e164 = ?2)";
+const PERSON_BY_MOBILE = personOfNumberSql("?2");
 
 function personSql(person: ConsentPerson): string {
   return "id" in person ? PERSON_BY_ID : PERSON_BY_MOBILE;

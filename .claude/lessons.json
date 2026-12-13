@@ -858,6 +858,118 @@
    "added": "2026-12-13",
    "ref": "e2e/tech/today.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M165",
+   "class": "async",
+   "triggers": [
+    "async",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a drawer with more than one thing to send (a name, each number's Remove, a step further): while one is on its way the rest of that drawer waits, or a close, an older answer or a second write loses what was said; a write from elsewhere on the page holds none of it",
+   "source": "feat/client-page, own check before round 3; ui-reviewer, round 3",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-edit.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M166",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a number, address or chat held by a record that is later merged, erased or given up: what a stranger writes on it after that day must not join the old holder's log; every hold read from history has an end",
+   "source": "feat/client-page, round 3, security-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/worker/care/issue-log.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M167",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "focus"
+   ],
+   "check": "automated",
+   "text": "a question drawn in the place of the button that asked it: the focus goes to its safe answer, and back to the button on Cancel or a refusal, never to the page",
+   "source": "feat/client-page, round 3, ui-reviewer",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-edit.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M168",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a press area made larger than its control (a 44 px tick): measured at 390 and 1440 px, it stops short of the next control's",
+   "source": "feat/client-page, round 3, ui-reviewer",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-edit.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M169",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "list"
+   ],
+   "check": "automated",
+   "text": "two things in one switch or list that can carry the same label (two numbers taken off, two clients of one name): each is told apart by something shown, and the one that can be acted on comes first",
+   "source": "feat/client-page, round 3, ui-reviewer",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-people.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M170",
+   "class": "data",
+   "triggers": [
+    "write",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a later pass that finishes what a write did (late rows moved each hour) runs every step the write runs, the statuses and links read off the rows included, not the moves alone",
+   "source": "feat/client-page, round 3, code-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/worker/merging/merged-record.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M171",
+   "class": "data",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a preview of a write: every field it shows is worked out by the write's own rule, so what is promoted, kept or dropped is on screen before it is confirmed",
+   "source": "feat/client-page, round 3, security-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/worker/merging/second-number.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M172",
+   "class": "a whole-database restore blocked by a new rule",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a trigger that refuses an update, a key between rows of one table, or a number that moves between rows: the whole-database restore writes whole rows back, the unchanged columns too, in an order of its own, so the new kind of write goes into WRITTEN_SINCE_T in restore-fixtures.ts, between rows that both stood at <T>; and what a rule set aside during a restore kept out is refused in code, since the API goes on answering",
+   "source": "CI on #1107, and round 5, code-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/worker/platform/restore-carry.test.ts",
+   "automate": "test"
   }
  ]
 }

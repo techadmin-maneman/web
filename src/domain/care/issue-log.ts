@@ -8,6 +8,8 @@
 
 import { reportNumberOf, reportReference, type ProblemCategory } from "../../policy/problems.ts";
 import { AUTO_REPLY } from "./after-hours.ts";
+import { goneNumberSql } from "../../lib/mobile.ts";
+import { numbersOfSql, recordsOfSql } from "../../lib/second-numbers.ts";
 
 type IssueState = "open" | "in_progress" | "resolved";
 
@@ -156,6 +158,37 @@ function reportIssue(
   };
 }
 
+/** A change of number stays with the record that made it. */
+const RECORDS = recordsOfSql("?1");
+
+/**
+ * That a record of the client's held the chat's number when the message `m` went: the one its last change before then
+ * took it to, or before any change, the one it started on. Before and after, the number was or may be another's. A
+ * record merged into theirs held its own until then, and from then on the number is a second one of theirs, or no longer.
+ */
+const HELD_THEN = `EXISTS (SELECT 1 FROM people pe WHERE pe.id IN ${RECORDS}
+    AND (pe.merged_into IS NULL OR m.sent_at <= pe.erased_at) AND c.mobile_e164 = COALESCE(
+    (SELECT n.new_mobile_e164 FROM number_change_requests n
+      WHERE n.person_id = pe.id AND n.state = 'confirmed' AND n.decided_at <= m.sent_at
+      ORDER BY n.decided_at DESC LIMIT 1),
+    -- The number a first change replaced, where one was; a change that kept none reads nothing before it.
+    CASE WHEN EXISTS (SELECT 1 FROM number_change_requests n WHERE n.person_id = pe.id AND n.state = 'confirmed')
+         THEN (SELECT n.replaced_mobile_e164 FROM number_change_requests n
+                WHERE n.person_id = pe.id AND n.state = 'confirmed' ORDER BY n.decided_at LIMIT 1)
+         ELSE pe.mobile_e164 END))`;
+
+/** That it is a second number of theirs, which no change had yet to bring them when the message went. */
+const SECOND_THEN = `(EXISTS (SELECT 1 FROM second_numbers s WHERE s.mobile_e164 = c.mobile_e164 AND s.person_id = ?1)
+    AND NOT EXISTS (SELECT 1 FROM number_change_requests n WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed'
+      AND n.new_mobile_e164 = c.mobile_e164 AND n.decided_at > m.sent_at))`;
+
+/**
+ * That the chat was on a second number of theirs since taken off them. A client who has changed number may have left
+ * one behind with another's words in it, and is read by the numbers they held alone.
+ */
+const TAKEN_OFF = `(c.person_id = ?1 AND c.mobile_e164 = ${goneNumberSql("released", "c.id")}
+    AND NOT EXISTS (SELECT 1 FROM number_change_requests n WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed'))`;
+
 async function reportsOf(db: D1Database, personId: string): Promise<Issue[]> {
   const { results: reports } = await db
     .prepare(
@@ -177,28 +210,17 @@ async function reportsOf(db: D1Database, personId: string): Promise<Issue[]> {
            FROM conversations c
            JOIN chat_messages m ON m.conversation_id = c.id
            LEFT JOIN care_names cn ON cn.email = m.author
-          -- The chats on every number the client has held: the one they hold now, and each a change took them to or
-          -- from.
-          WHERE c.mobile_e164 IN (SELECT pe.mobile_e164 FROM people pe WHERE pe.id = ?1
-                                  UNION SELECT n.new_mobile_e164 FROM number_change_requests n
-                                         WHERE n.person_id = ?1 AND n.state = 'confirmed'
-                                  UNION SELECT n.replaced_mobile_e164 FROM number_change_requests n
-                                         WHERE n.person_id = ?1 AND n.state = 'confirmed')
+          -- The chats on every number the client has held: those they hold now, and each a change took them to or from.
+          WHERE (c.mobile_e164 IN ${numbersOfSql("?1")}
+              OR c.mobile_e164 IN (SELECT n.new_mobile_e164 FROM number_change_requests n
+                                     WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed'
+                                   UNION SELECT n.replaced_mobile_e164 FROM number_change_requests n
+                                     WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed')
+              OR ${TAKEN_OFF})
             AND m.direction IN ('in', 'out') AND m.sent_at > ?2
             -- The after-hours answer is no reply from Care (docs/decisions/0133-the-after-hours-reply.md).
             AND m.author <> ?3
-            -- Only while the client held the chat's number: the one the last change before the message took them to, or
-            -- before any change, the one they started on. Before and after, the number was or may be another's.
-            AND c.mobile_e164 = COALESCE(
-                  (SELECT n.new_mobile_e164 FROM number_change_requests n
-                    WHERE n.person_id = ?1 AND n.state = 'confirmed' AND n.decided_at <= m.sent_at
-                    ORDER BY n.decided_at DESC LIMIT 1),
-                  -- The number a first change replaced, where one was; a change that kept none reads nothing before it.
-                  CASE WHEN EXISTS (SELECT 1 FROM number_change_requests n
-                                     WHERE n.person_id = ?1 AND n.state = 'confirmed')
-                       THEN (SELECT n.replaced_mobile_e164 FROM number_change_requests n
-                              WHERE n.person_id = ?1 AND n.state = 'confirmed' ORDER BY n.decided_at LIMIT 1)
-                       ELSE (SELECT pe.mobile_e164 FROM people pe WHERE pe.id = ?1) END)
+            AND (${HELD_THEN} OR ${SECOND_THEN} OR ${TAKEN_OFF})
           ORDER BY m.sent_at`,
       )
       .bind(personId, oldest, AUTO_REPLY),

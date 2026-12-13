@@ -13,6 +13,8 @@ import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { type PaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
+import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
+import { createLogger } from "../../../src/log.ts";
 import {
   A_REFERENCE,
   appFor,
@@ -173,6 +175,48 @@ describe("POST /api/visits: a paid visit goes out as a payment link", () => {
     expect(answer.status).toBe(503);
     expect(await answer.json()).toMatchObject({ error: { code: "unavailable" } });
     expect(await holdsCount()).toBe(0);
+  });
+
+  it("cancels the link of a client erased while Razorpay made it, and books nothing", async () => {
+    await rohit("fitted");
+    const cancelled = payments.made.cancelledLinks;
+    const erasedMeanwhile: PaymentsProvider = {
+      ...payments,
+      createPaymentLink: async (link) => {
+        await erasePerson({ env, personId: ROHIT, now: NOW, log: createLogger() });
+        expect(cancelled).toEqual([]);
+        return payments.createPaymentLink(link);
+      },
+    };
+    const answer = await book(
+      { client: ROHIT, kind: "service", date: WEDNESDAY, window: "evening" },
+      { payments: erasedMeanwhile },
+    );
+    expect(answer.status).toBe(503);
+    expect(cancelled).toHaveLength(1);
+    const kept = await env.DB.prepare("SELECT state, payment_link_id FROM slot_holds").all();
+    expect(kept.results).toEqual([{ state: "released", payment_link_id: null }]);
+    const { results } = await env.DB.prepare("SELECT id FROM outbound_messages").all();
+    expect(results).toEqual([]);
+  });
+
+  it("says so in the log where the link of a hold let go cannot be cancelled", async () => {
+    await rohit("fitted");
+    const logs = captureLogs();
+    const stuck: PaymentsProvider = {
+      ...payments,
+      createPaymentLink: async (link) => {
+        await env.DB.prepare("UPDATE slot_holds SET state = 'released'").run();
+        return payments.createPaymentLink(link);
+      },
+      cancelPaymentLink: () => Promise.reject(new ProviderError(503, "SERVER_ERROR", "down")),
+    };
+    const answer = await book(
+      { client: ROHIT, kind: "service", date: WEDNESDAY, window: "evening" },
+      { payments: stuck },
+    );
+    expect(answer.status).toBe(503);
+    expect(logs.lines()).toContainEqual(expect.objectContaining({ event: "hold_link_not_cancelled" }));
   });
 
   it("keeps the link Razorpay made under the hold's reference though its answer never came", async () => {

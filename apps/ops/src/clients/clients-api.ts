@@ -1,7 +1,7 @@
-// A client's page's calls to mm-api: the list of clients, booking, cancelling and closing a visit, credits, an address
-// given on the phone, an invite, the photographs, pieces, hair profile and custom orders, a visit's discount code, a
-// refund, and erasing the client. Each is the console's client's (../api.ts), one function a route, so a call is found,
-// and changed, in one place.
+// A client's page's calls to mm-api: the list of clients, their name and their other record, booking, cancelling and
+// closing a visit, credits, an address given on the phone, an invite, the photographs, pieces, hair profile and custom
+// orders, a visit's discount code, a refund, and erasing the client. Each is the console's client's (../api.ts), one
+// function a route, so a call is found, and changed, in one place.
 
 import type { Sent, Success } from "@maneman/web-kit/api";
 import {
@@ -17,15 +17,25 @@ import {
   type InviteAttachment,
   type VisitType,
 } from "../api.ts";
-import type { paths } from "../api-schema.ts";
+import type { components, paths } from "../api-schema.ts";
 
 export type ClientAttribution = Success<paths["/api/clients/{id}/attribution"]["get"]>;
 export type ClientUsage = Success<paths["/api/clients/{id}/usage"]["get"]>;
 export type HeardFromAnswer = Sent<paths["/api/clients/{id}/heard-from"]["post"]>;
 export type LeadLost = Sent<paths["/api/clients/{id}/lost"]["post"]>;
 export type CallLead = Sent<paths["/api/leads/call"]["post"]>;
+export type RecordToMerge = components["schemas"]["RecordToMerge"];
 
 export const clientsApi = {
+  rename: (id: string, name: string) => client.post("/api/clients/{id}/name", { path: { id }, body: { name } }),
+  /** A client's two records, and the client once merged, whichever is kept. */
+  recordsToMerge: (id: string, other: string) => client.get("/api/clients/{id}/merge/{other}", { path: { id, other } }),
+  /** Merges `other` into the record kept, for good, once staff said they spoke to the client. */
+  merge: (kept: string, other: string) =>
+    client.post("/api/clients/{id}/merge", { path: { id: kept }, body: { other, spoke_to_client: true } }),
+  /** Takes a second number off a client; the answer is those left. */
+  removeSecondNumber: (id: string, mobile: string) =>
+    client.post("/api/clients/{id}/second-number/release", { path: { id }, body: { mobile } }),
   attribution: (id: string) => client.get("/api/clients/{id}/attribution", { path: { id } }),
   usage: (id: string) => client.get("/api/clients/{id}/usage", { path: { id } }),
   setHeardFrom: (id: string, body: HeardFromAnswer) =>

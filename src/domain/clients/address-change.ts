@@ -6,7 +6,7 @@ import { paidNotBooked } from "../booking/hold-stages.ts";
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 
 /** The cities of the client's visits still to come: booked, or paid for and on their way to being booked. */
-async function citiesOfVisitsToCome(db: D1Database, personId: string): Promise<string[]> {
+export async function citiesOfVisitsToCome(db: D1Database, personId: string): Promise<string[]> {
   const { results } = await db
     .prepare(
       `SELECT sp.city FROM appointments a JOIN serviceable_pincodes sp ON sp.pincode = a.service_pincode

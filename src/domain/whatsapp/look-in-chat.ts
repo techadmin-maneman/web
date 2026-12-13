@@ -14,6 +14,7 @@ import { keepAutoReply } from "../care/after-hours.ts";
 import { buttonWords } from "../care/automatic-messages.ts";
 import { wroteSince } from "../care/chat-opened.ts";
 import { isOutOfTries } from "../try-on/daily-tries.ts";
+import { numbersOfSql } from "../../lib/second-numbers.ts";
 
 /**
  * What the chat is sent with the look. Null for a look asked for on the site, or where they last wrote more than a day
@@ -27,8 +28,9 @@ export async function lookInChat(
   const asked = await db
     .prepare(
       `SELECT j.preset, j.whatsapp_language AS language
-       FROM tryon_jobs j JOIN people p ON p.id = j.person_id JOIN conversations c ON c.mobile_e164 = p.mobile_e164
-       WHERE j.id = ?1 AND j.whatsapp_language IS NOT NULL AND ${wroteSince("c", "?2")}`,
+       FROM tryon_jobs j JOIN conversations c ON c.mobile_e164 IN ${numbersOfSql("j.person_id")}
+       WHERE j.id = ?1 AND j.whatsapp_language IS NOT NULL AND ${wroteSince("c", "?2")}
+       ORDER BY c.last_inbound_at DESC LIMIT 1`,
     )
     .bind(jobId, new Date(now.getTime() - DAY_MS).toISOString())
     .first<{ preset: PresetId; language: ChatLanguage }>();
@@ -52,10 +54,11 @@ export async function tellLookFailed(
   if (messaging.buttons === undefined || !settings.messaging.enabled) return;
   const failed = await db
     .prepare(
-      `SELECT j.whatsapp_language AS language, COALESCE(j.failure_reason, j.failure_code) AS fault, p.mobile_e164,
+      `SELECT j.whatsapp_language AS language, COALESCE(j.failure_reason, j.failure_code) AS fault, c.mobile_e164,
          p.test_record, c.id AS conversation_id
-       FROM tryon_jobs j JOIN people p ON p.id = j.person_id JOIN conversations c ON c.mobile_e164 = p.mobile_e164
-       WHERE j.id = ?1 AND j.state = 'failed' AND j.whatsapp_language IS NOT NULL AND p.erased_at IS NULL`,
+       FROM tryon_jobs j JOIN people p ON p.id = j.person_id JOIN conversations c ON c.mobile_e164 IN ${numbersOfSql("p.id")}
+       WHERE j.id = ?1 AND j.state = 'failed' AND j.whatsapp_language IS NOT NULL AND p.erased_at IS NULL
+       ORDER BY c.last_inbound_at DESC LIMIT 1`,
     )
     .bind(jobId)
     .first<{

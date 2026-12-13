@@ -16,6 +16,7 @@ import { recordConsent } from "../privacy/consents.ts";
 import type { LeadAttribution } from "../leads/leads.ts";
 import { recordEvent, type JobRow } from "./tryon.ts";
 import { nameTyped, personByMobile } from "../clients/people.ts";
+import { personOfNumber, personOfNumberSql } from "../../lib/second-numbers.ts";
 
 /**
  * Reserves the job for this claim, so two claims at once cannot both create a lead; false when another claim
@@ -41,8 +42,8 @@ export function lookSince(
 ): Promise<{ readonly state: JobState; readonly preset: PresetId } | null> {
   return db
     .prepare(
-      `SELECT j.state, j.preset FROM tryon_jobs j JOIN people p ON p.id = j.person_id
-       WHERE p.mobile_e164 = ? AND j.claimed_at >= ? AND j.preset IS NOT NULL
+      `SELECT j.state, j.preset FROM tryon_jobs j
+       WHERE j.person_id = ${personOfNumberSql("?1")} AND j.claimed_at >= ?2 AND j.preset IS NOT NULL
          AND j.state NOT IN ('awaiting_upload', 'failed')
        LIMIT 1`,
     )
@@ -72,7 +73,7 @@ interface NewClaim {
 }
 
 /** The person a claim is for, by the number it binds. */
-const PERSON_BY_MOBILE = "(SELECT id FROM people WHERE mobile_e164 = ?)";
+const PERSON_BY_MOBILE = personOfNumberSql("?2");
 
 /** The claim's lead, with how the visitor came to the try-on. */
 function claimLead(
@@ -84,7 +85,7 @@ function claimLead(
     .prepare(
       `INSERT INTO leads (id, person_id, created_at, source, utm_source, utm_medium, utm_campaign, utm_content,
          gclid, fbclid, referrer, landing_path, request_id)
-       VALUES (?, ${PERSON_BY_MOBILE}, ?, 'tryon', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?1, ${PERSON_BY_MOBILE}, ?3, 'tryon', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`,
     )
     .bind(
       leadId,
@@ -159,7 +160,7 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
       // decline keeps no GA4 IDs.
       db
         .prepare(
-          `UPDATE tryon_jobs SET person_id = (SELECT id FROM people WHERE mobile_e164 = ?1), lead_id = ?2,
+          `UPDATE tryon_jobs SET person_id = ${personOfNumberSql("?1")}, lead_id = ?2,
              number_proved_at = ?3, ga_client_id = iif(${CLAIM_DECLINED}, NULL, ?4),
              ga_session_id = iif(${CLAIM_DECLINED}, NULL, ?5), gate_notice = ?6,
              ad_consent = iif(${CLAIM_DECLINED}, 'denied', ?7)
@@ -179,9 +180,9 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
       db
         .prepare(
           `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_id, state)
-           VALUES (?, ?, ${PERSON_BY_MOBILE}, 'tryon_result', ?, 'waiting')`,
+           VALUES (?1, ?3, ${PERSON_BY_MOBILE}, 'tryon_result', ?4, 'waiting')`,
         )
-        .bind(crypto.randomUUID(), at, mobileE164, job.id),
+        .bind(crypto.randomUUID(), mobileE164, at, job.id),
       recordEvent({
         db,
         name: "tryon_claimed",
@@ -202,9 +203,6 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
  * null for any other number, so a job ID alone never joins someone else's try-on.
  */
 export async function leadOfOwnClaim(db: D1Database, job: JobRow, mobileE164: string): Promise<string | null> {
-  const owner = await db
-    .prepare("SELECT id FROM people WHERE id = ?1 AND mobile_e164 = ?2")
-    .bind(job.person_id, mobileE164)
-    .first<{ id: string }>();
-  return owner === null ? null : job.lead_id;
+  const ownerId = await personOfNumber(db, mobileE164);
+  return ownerId === null || ownerId !== job.person_id ? null : job.lead_id;
 }

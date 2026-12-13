@@ -4,6 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { auditStatement, type AuditEntry } from "../../../src/domain/platform/audit.ts";
 import type { App } from "../../../src/http/context.ts";
 import { channelNamed } from "../../../src/policy/channels.ts";
@@ -262,6 +263,37 @@ describe("the activity log", () => {
       expect((await request(opsAs("care@maneman.in"), path)).status, path).toBe(403);
       expect((await request(opsAs("admin@maneman.in"), path)).status, path).toBe(200);
     }
+  });
+
+  it("names someone with no name by nothing but their ID", async () => {
+    await env.DB.prepare("UPDATE people SET name = '' WHERE id = ?1").bind(CLIENT).run();
+    await logged([
+      { surface: "client", actor: { kind: "client", id: CLIENT }, action: "consent.switch" },
+      {
+        surface: "ops",
+        actor: staff("asha@maneman.in"),
+        action: "client.rename",
+        subject: { kind: "person", id: CLIENT },
+      },
+    ]);
+    const { entries } = await read();
+    expect(entries[0]?.subject).toEqual({ kind: "person", id: CLIENT, label: null });
+    expect(entries[1]?.actor).toEqual({ kind: "client", id: CLIENT, name: null });
+  });
+
+  // docs/decisions/0397-merging-two-clients.md
+  it("gives a client the history of the record merged into theirs, under their name", async () => {
+    const asha = staff("asha@maneman.in");
+    await logged([
+      { surface: "client", actor: { kind: "client", id: OTHER_CLIENT }, action: "consent.switch" },
+      { surface: "ops", actor: asha, action: "client.rename", subject: { kind: "person", id: OTHER_CLIENT } },
+    ]);
+    const merging = { kept: CLIENT, merged: OTHER_CLIENT, actor: asha, requestId: "r1", now: NOW };
+    expect(await mergeClients(env.DB, merging)).toBe("merged");
+    const name = await env.DB.prepare("SELECT name FROM people WHERE id = ?1").bind(CLIENT).first<string>("name");
+    const { entries } = await read(`?person=${CLIENT}`);
+    expect(entries.map((entry) => entry.action)).toEqual(["client.merge", "client.rename", "consent.switch"]);
+    expect(entries.map((entry) => entry.subject?.label ?? entry.actor.name)).toEqual([name, name, name]);
   });
 
   it("names no erased client, only their ID", async () => {

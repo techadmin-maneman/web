@@ -13,6 +13,9 @@ import {
   stubCrmThatFails,
 } from "../helpers.ts";
 import { fakeBatch } from "../batches.ts";
+import { mergeClients } from "../../../src/domain/merging/merge.ts";
+import { aPerson } from "../fixtures/index.ts";
+import type { RowOf } from "../fixtures/rows.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
 import { CRM_SEARCH_SETTLES_MS, MAX_SYNC_ATTEMPTS, QUICK_RETRY_DELAY_SECONDS } from "../../../src/config/pipeline.ts";
 import { log, recordingCrm, leadRow, openAlertKeys } from "./crm-sync-fixtures.ts";
@@ -168,6 +171,19 @@ describe("crm-sync: erasing a person", () => {
     expect(await openAlertKeys()).toEqual([]);
   });
 
+  it("calls a merged record's lead that, and no one's erasure", async () => {
+    const { id: kept = "" } = await aPerson({ zoho_lead_id: "zoho-7" });
+    const { id: merged = "" } = await aPerson({ zoho_lead_id: "zoho-8" });
+    const by = { actor: { kind: "staff" as const, id: "asha@maneman.test" }, requestId: "r", now: NOW };
+    await mergeClients(env.DB, { kept, merged, ...by });
+    await env.DB.prepare("UPDATE people SET crm_erasure_attempts = ?1 WHERE id = ?2")
+      .bind(MAX_SYNC_ATTEMPTS - 1, merged)
+      .run();
+    const deps = fakeDependencies({ crm: stubCrmThatFails("Zoho 503") });
+    await eraseInCrm(env.DB, deps, log, merged);
+    expect(deps.alerts).toEqual([expect.stringContaining(`Send merged record ${merged}'s second CRM lead`) as string]);
+  });
+
   it("does nothing for a person who was never erased", async () => {
     await phaseOneLead();
     const person = await env.DB.prepare("SELECT id FROM people").first<{ id: string }>();
@@ -221,6 +237,46 @@ describe("crm-sync: erasing a person", () => {
     expect(erasures).toEqual(["zoho-1"]);
     expect((await leadRow(leadId))?.sync_state).toBe("synced");
     expect(deps.leadNotices).toEqual([]);
+  });
+
+  /** A CRM that syncs the lead, but its person's record is merged into `kept` while it does. */
+  async function syncedWhileMerged(kept: RowOf<"people">) {
+    const leadId = await phaseOneLead();
+    const merged = (await env.DB.prepare("SELECT id FROM people").first<string>("id")) ?? "";
+    const { id = "" } = await aPerson(kept);
+    const crm = recordingCrm();
+    const blanked: unknown[] = [];
+    const merging = {
+      ...crm,
+      syncLead: async (lead: CrmLead, knownId: string | null) => {
+        const by = { actor: { kind: "staff" as const, id: "asha@maneman.test" }, requestId: "r", now: NOW };
+        await mergeClients(env.DB, { kept: id, merged, ...by });
+        return crm.syncLead(lead, knownId);
+      },
+      erasePerson: (...asked: Parameters<CrmProvider["erasePerson"]>) => {
+        blanked.push(asked);
+        return Promise.resolve({ found: true });
+      },
+    };
+    await syncLead(env.DB, fakeDependencies({ crm: merging }), log, leadId);
+    const { results: leads } = await env.DB.prepare("SELECT id, zoho_lead_id FROM people ORDER BY merged_into").all();
+    return { kept: id, merged, leads, blanked };
+  }
+
+  // docs/decisions/0397-merging-two-clients.md
+  it("passes the lead to the client a record was merged into while it was on its way", async () => {
+    const { kept, merged, leads, blanked } = await syncedWhileMerged({});
+    expect(leads).toEqual([
+      { id: kept, zoho_lead_id: "zoho-1" },
+      { id: merged, zoho_lead_id: null },
+    ]);
+    expect(blanked).toEqual([]);
+  });
+
+  it("blanks it as merged where that client has a lead of their own", async () => {
+    const { kept, merged, leads, blanked } = await syncedWhileMerged({ zoho_lead_id: "zoho-7" });
+    expect(leads).toContainEqual({ id: kept, zoho_lead_id: "zoho-7" });
+    expect(blanked).toEqual([[merged, "zoho-1", "merged"]]);
   });
 
   it("leaves the sweeper to blank it when that second erasure fails", async () => {
@@ -361,7 +417,7 @@ describe("crm-sync: a changed number, address or invite", () => {
     return { message, deps, done: handleCrmSyncBatch(batch, env.DB, deps, log) };
   }
 
-  it("writes the person's number and city, as D1 has them now, onto their record", async () => {
+  it("writes the person's name, number and city, as D1 has them now, onto their record", async () => {
     const crm = recordingCrm();
     const { message, done } = update(crm);
     await done;
@@ -369,8 +425,8 @@ describe("crm-sync: a changed number, address or invite", () => {
       {
         contact: {
           personId: PERSON,
-          mobileE164: "+919810000003",
           name: "Rohit Malhotra",
+          mobileE164: "+919810000003",
           city: "Gurgaon",
           inviteCode: null,
           inviteAttached: false,

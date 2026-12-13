@@ -4,6 +4,7 @@
 
 import { languageChosen } from "../../policy/whatsapp-menu.ts";
 import type { ChatPress } from "../../config/whatsapp-menu.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 /**
  * The author of the client's words written in the app, a report, an update or a reopening, beside "client" for their
@@ -39,7 +40,7 @@ export const chatOpened = (db: D1Database, mobileE164: string, at: string): D1Pr
     .prepare(
       `INSERT INTO conversations (id, person_id, mobile_e164, state, opened_at, last_message_at, last_inbound_at,
          created_at, updated_at)
-       VALUES (?1, (SELECT id FROM people WHERE mobile_e164 = ?2 AND erased_at IS NULL), ?2, 'open', ?3, ?3, ?3, ?3, ?3)
+       VALUES (?1, ${personOfNumberSql("?2")}, ?2, 'open', ?3, ?3, ?3, ?3, ?3)
        ON CONFLICT (mobile_e164) DO UPDATE SET
          person_id = COALESCE(conversations.person_id, excluded.person_id),
          state = 'open',
@@ -60,7 +61,7 @@ const chatMoved = (db: D1Database, mobileE164: string, at: string): D1PreparedSt
   db
     .prepare(
       `INSERT INTO conversations (id, person_id, mobile_e164, state, opened_at, last_message_at, created_at, updated_at)
-       VALUES (?1, (SELECT id FROM people WHERE mobile_e164 = ?2 AND erased_at IS NULL), ?2, 'closed', ?3, ?3, ?3, ?3)
+       VALUES (?1, ${personOfNumberSql("?2")}, ?2, 'closed', ?3, ?3, ?3, ?3)
        ON CONFLICT (mobile_e164) DO UPDATE SET
          person_id = COALESCE(conversations.person_id, excluded.person_id),
          last_message_at = MAX(conversations.last_message_at, excluded.last_message_at),

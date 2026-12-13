@@ -17,7 +17,7 @@ The last two need `<T>`: the last good minute, in UTC, e.g. `2026-09-27T10:04:00
 Both run the Workers on the earlier database for a minute or two, so:
 
 - **Choose a quiet time**, with no technician at work and nobody likely to be paying: after 10 pm India time.
-- **Switch maintenance on first, and off at the end.** While it is on, the cron runs no job and each queue consumer hands its batch back for five minutes, so nothing acts on the earlier database. Left on for an hour, it tells ops. Going back to `<T>` undoes the switch with everything else, so each step that goes back switches it on again at once:
+- **Switch maintenance on first, and off at the end.** While it is on, the cron runs no job and each queue consumer hands its batch back for five minutes, so nothing acts on the earlier database. Left on for an hour, it tells ops. The rules on `people` that keep a number one client's and a merge to two records that stand are off until it is, so the console merges nobody meanwhile, and nobody should change a client's number. Going back to `<T>` undoes the switch with everything else, so each step that goes back switches it on again at once:
 
   ```sh
   on="INSERT OR REPLACE INTO maintenance (id, reason) VALUES (1, 'restoring D1')"
@@ -98,7 +98,7 @@ node scripts/release/mark-database.ts <env> --check
 #    first (.env.staging-access), or the suite reads Access's sign-in page and fails.
 ```
 
-`scripts/release/restore-carry.ts` reads the tables and their triggers from the export itself, and prints how it treats each. Its file makes each table as it was a moment ago: rows changed since `<T>` put back, rows added since added, rows gone since deleted. Except that:
+`scripts/release/restore-carry.ts` reads the tables and their triggers from the export itself, and prints how it treats each. Its file makes each table as it was a moment ago: rows changed since `<T>` put back, rows added since added, rows gone since deleted. A number, a Books customer or an invite that passed from one row to another since is let go by the first before the second takes it. Except that:
 
 - a table that refuses a delete, such as `consents`, `audit_log`, `credit_ledger` or `hair_profiles`, only gains the rows it lacks, and its rows changed since are changed to match, so a hair profile an erasure blanked is blanked again;
 - a table triggers write to, such as `last_visits` or `stock_balances`, is matched again last, as the export had it;

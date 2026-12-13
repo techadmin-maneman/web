@@ -1,40 +1,85 @@
-// A client's chat with Care on their own page: the Messages tab's thread, found by their number, and their Care
-// person in the page's head. Both read the inbox, so a person without it sees neither.
+// A client's chats with Care on their own page: the Messages tab's thread, and their Care person in the page's head. Both
+// read the inbox, so a person without it sees neither.
 
 import { EmptyState } from "@maneman/ui/EmptyState";
+import { Stack } from "@maneman/ui/Layout";
+import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
-import { useCallback, type ReactNode } from "react";
+import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { dotted } from "@maneman/web-kit/kept-whole";
+import { hasNumber } from "@rules/lib/has-number.ts";
+import { useCallback, useState, type ReactNode } from "react";
 import { care as copy } from "../content/care.ts";
 import { useAccess } from "../lib/access.ts";
-import { careApi } from "./care-api.ts";
+import { phoneWords } from "../lib/phone.ts";
+import { careApi, type Conversation } from "./care-api.ts";
 import { Thread } from "./Thread.tsx";
 
-/**
- * The client's latest chat, searched for by the last ten digits of their number; null where they have none, and
- * where the inbox is not to be read, which is then not asked.
- */
-function useChat(clientId: string, mobile: string, read = true) {
+const NO_CHATS: readonly Conversation[] = [];
+
+/** Those that can be answered before that of a number taken off them, and each the last written in first. */
+const byUse = (a: Conversation, b: Conversation): number => {
+  if (hasNumber(a.mobile) !== hasNumber(b.mobile)) return hasNumber(a.mobile) ? -1 : 1;
+  return b.last_message_at.localeCompare(a.last_message_at);
+};
+
+/** Each chat by its number; one that has none left, by the day it was last written in, and the time where two share it. */
+function labelsOf(chats: readonly Conversation[]): (readonly [string, string])[] {
+  const dayOf = (chat: Conversation) => shortDate(indiaDate(chat.last_message_at));
+  return chats.map((chat) => {
+    const number = phoneWords(chat.mobile);
+    if (hasNumber(chat.mobile)) return [chat.id, number];
+    const day = dayOf(chat);
+    const shared = chats.some((each) => each !== chat && !hasNumber(each.mobile) && dayOf(each) === day);
+    return [chat.id, dotted(number, shared ? `${day}, ${indiaClock(chat.last_message_at)}` : day)];
+  });
+}
+
+/** The client's chats; none where the inbox is not to be read, which is then not asked. */
+function useChats(clientId: string, read = true) {
   const load = useCallback(async () => {
-    if (!read) return { ok: true as const, body: null };
-    const answer = await careApi.conversations("all", mobile.slice(-10));
+    if (!read) return { ok: true as const, body: NO_CHATS };
+    const answer = await careApi.chatsOf(clientId);
     if (!answer.ok) return answer;
-    const chat = answer.body.conversations.find((each) => each.person?.id === clientId) ?? null;
-    return { ...answer, body: chat };
-  }, [clientId, mobile, read]);
+    return { ok: true as const, body: [...answer.body.conversations].sort(byUse) };
+  }, [clientId, read]);
   return useLoad(load);
 }
 
-function Chat(props: { clientId: string; mobile: string; none: ReactNode }) {
-  const [loaded, retry] = useChat(props.clientId, props.mobile);
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  if (loaded.value === null) return <EmptyState look="next" line={copy.clientChat.none} action={props.none} />;
-  return <Thread conversation={loaded.value} onChanged={retry} />;
+/** Their chats, one for each number: the first is shown, and then the one chosen, whatever is written since. */
+function Chats({ chats, first }: { readonly chats: readonly Conversation[]; readonly first: Conversation }) {
+  const [chosen, setChosen] = useState(first.id);
+  const shown = chats.find((chat) => chat.id === chosen) ?? first;
+  const thread = <Thread key={shown.id} conversation={shown} />;
+  if (chats.length === 1) return thread;
+  return (
+    <Stack>
+      <Toolbar label={copy.clientChat.numbers}>
+        <Segmented label={copy.clientChat.numbers} options={labelsOf(chats)} value={shown.id} onChange={setChosen} />
+      </Toolbar>
+      {thread}
+    </Stack>
+  );
 }
 
-/** The Messages tab: their chat, or a line that there is none and the way to start one. */
-export function ClientChat(props: { clientId: string; mobile: string; none: ReactNode }) {
+interface Props {
+  readonly clientId: string;
+  readonly none: ReactNode;
+}
+
+function Chat({ none, clientId }: Props) {
+  const [loaded, retry] = useChats(clientId);
+  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  const [first] = loaded.value;
+  if (first === undefined) return <EmptyState look="next" line={copy.clientChat.none} action={none} />;
+  return <Chats chats={loaded.value} first={first} />;
+}
+
+/** The Messages tab: their chat, one for each number they have written from, or that there is none and how to start one. */
+export function ClientChat(props: Props) {
   const mayRead = useAccess().mayCall("GET /api/conversations");
   return mayRead ? <Chat {...props} /> : <EmptyState look="next" line={copy.clientChat.none} action={props.none} />;
 }
@@ -43,9 +88,9 @@ export function ClientChat(props: { clientId: string; mobile: string; none: Reac
  * The client's Care person, for the page's head: null until read, where the person may not read the inbox, and where
  * the client has none yet.
  */
-export function useCarePerson(clientId: string, mobile: string): string | null {
+export function useCarePerson(clientId: string): string | null {
   const mayRead = useAccess().mayCall("GET /api/conversations");
-  const [loaded] = useChat(clientId, mobile, mayRead);
-  if (!mayRead || loaded.state !== "loaded" || loaded.value === null) return null;
-  return loaded.value.care_name ?? loaded.value.care_person;
+  const [loaded] = useChats(clientId, mayRead);
+  const first = mayRead && loaded.state === "loaded" ? loaded.value[0] : undefined;
+  return first === undefined ? null : (first.care_name ?? first.care_person);
 }

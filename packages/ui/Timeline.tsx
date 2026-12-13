@@ -38,7 +38,7 @@ export function Timeline({
         <li key={item.key} className={classes(styles.item, TONE[item.tone ?? "theirs"])}>
           {item.when !== undefined && <span className={styles.when}>{item.when}</span>}
           <span className={styles.who}>{item.who}</span>
-          {item.text !== undefined && <span className={styles.text}>{item.text}</span>}
+          {item.text !== undefined && <div className={styles.text}>{item.text}</div>}
         </li>
       ))}
     </ol>

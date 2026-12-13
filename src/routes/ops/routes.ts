@@ -73,6 +73,7 @@ import { registerOpsRemedies } from "./remedies.ts";
 import { registerOpsServiceArea } from "./service-area.ts";
 import { registerOpsServices } from "./services.ts";
 import { registerOpsPackages } from "./packages.ts";
+import { registerOpsClientEdit } from "./client-edit.ts";
 import { registerOpsClientPackage } from "./client-package.ts";
 import { registerOpsSettings } from "./settings.ts";
 import { registerOpsSlotTimes } from "./slot-times.ts";
@@ -239,6 +240,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   // The services clients book (docs/decisions/0085-services-ops-can-edit.md).
   registerOpsServices,
   registerOpsPackages,
+  registerOpsClientEdit,
   registerOpsClientPackage,
   // The consumables, the job sheet and the stock (docs/decisions/0087-consumables-and-stock.md).
   registerOpsConsumables,

@@ -76,7 +76,9 @@ function Found({ text, found }: { text: string; found: ClientsFound }) {
               </OpsLink>
               <span className={styles.foundStanding}>{standing(client)}</span>
             </span>
-            {hasName(client.name) && <span className={styles.foundMobile}>{phoneWords(client.mobile)}</span>}
+            {hasName(client.name) && (
+              <span className={styles.foundMobile}>{phoneWords(client.second_number ?? client.mobile)}</span>
+            )}
           </li>
         ))}
       </ul>
@@ -87,12 +89,15 @@ function Found({ text, found }: { text: string; found: ClientsFound }) {
 
 type Opened = ReturnType<typeof recentClients>[number];
 
-/** A name broken between its words alone; a number, where they have given no name, on one line. */
+/**
+ * A name broken between its words alone, what stands for none ("No name or number") at its plain spaces; a number, where
+ * they have given no name, on one line.
+ */
 function RecentName({ name }: { name: string }) {
   if (!/\p{L}/u.test(name)) return <span className={styles.recentNumber}>{name}</span>;
   return (
     <span className={styles.recentName}>
-      {name.split(/\s+/).map((word, index) => (
+      {name.split(/ +/).map((word, index) => (
         <Fragment key={index}>
           {index > 0 && " "}
           <span className={styles.recentWord}>{word}</span>

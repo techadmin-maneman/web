@@ -39,7 +39,8 @@ export function registerStopMessages(app: App): void {
   app.openapi(stopMessagesRoute, async (c) => {
     const { config, deps, requestId, log } = c.var;
     const now = deps.now();
-    const subject = await readStopToken(config.settings.tryon.linkSigningKey, c.req.valid("json").token, now);
+    const key = config.settings.tryon.linkSigningKey;
+    const subject = await readStopToken(c.env.DB, key, c.req.valid("json").token, now);
     if (subject === null) return refuse(c, "not_found");
 
     const withdrawn = await withdraw(c.env.DB, {
