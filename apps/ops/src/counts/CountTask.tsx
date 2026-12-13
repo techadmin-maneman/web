@@ -9,12 +9,12 @@ import type { Success } from "@maneman/web-kit/api";
 import { pluralOf } from "@maneman/web-kit/figures";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
-import { Field, TextInput } from "@maneman/ui/Field";
+import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { columnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import type { Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
 import type { paths } from "../api-schema.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -25,12 +25,13 @@ import { notWhole } from "../lib/whole.ts";
 import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { PieceScans } from "../stock/index.ts";
-import { Refusal } from "@maneman/ui/Refusal";
+import { FormRefusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
 import { countsApi } from "./counts-api.ts";
 import styles from "./counts.module.css";
 import { WholeWords } from "@maneman/ui/WholeWords";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 
 type Task = Success<paths["/api/count-tasks/{id}"]["get"]>;
 
@@ -129,20 +130,23 @@ function ItemCount({ item, found, onFound }: { item: Item; found: Found; onFound
   );
 }
 
+interface StepProps {
+  readonly task: Task;
+  /** As it is sent: what an earlier try was refused for goes. */
+  readonly onSend: () => void;
+  readonly onAnswer: (answer: Answer, said: (waiting: number) => string) => void;
+}
+
 /** Each item's boxes, blind: the figure typed, never the ledger's. */
-function Counting({
-  task,
-  onAnswer,
-}: {
-  task: Task;
-  onAnswer: (answer: Answer, said: (waiting: number) => string) => void;
-}) {
+function Counting({ task, onSend, onAnswer }: StepProps) {
   const recount = task.task.state === "recount";
   const items = task.items.filter((item) => item.state === (recount ? "recount" : "to_count"));
   const [found, setFound] = useState<Readonly<Record<string, Found>>>({});
   const foundOf = (item: Item) => found[item.consumable_code] ?? NOT_FOUND;
   const ready = items.every((item) => counted(item, foundOf(item)));
+  const [busy, once] = useOneAtATime();
   const save = async () => {
+    onSend();
     const body = { lines: items.map((item) => lineOf(item, foundOf(item))) };
     const answer = recount
       ? await countsApi.askRecount(task.task.id, body)
@@ -153,18 +157,27 @@ function Counting({
   return (
     <div className={form.group}>
       <Note>{words.note}</Note>
-      {items.map((item) => (
-        <ItemCount
-          key={item.consumable_code}
-          item={item}
-          found={foundOf(item)}
-          onFound={(now) => {
-            setFound((was) => ({ ...was, [item.consumable_code]: now }));
-          }}
-        />
-      ))}
+      <Fieldset legend={task.task.place} legendLook="hidden" disabled={busy}>
+        {items.map((item) => (
+          <ItemCount
+            key={item.consumable_code}
+            item={item}
+            found={foundOf(item)}
+            onFound={(now) => {
+              setFound((was) => ({ ...was, [item.consumable_code]: now }));
+            }}
+          />
+        ))}
+      </Fieldset>
       <FormActions>
-        <Button icon={ACTION_ICONS.check} variant="primary" size="small" disabled={!ready} onClick={() => void save()}>
+        <Button
+          icon={ACTION_ICONS.check}
+          variant="primary"
+          size="small"
+          busy={busy}
+          disabled={!ready}
+          onClick={() => void once(save)}
+        >
           {words.save}
         </Button>
       </FormActions>
@@ -173,10 +186,16 @@ function Counting({
 }
 
 /** What the ledger held beside both counts, and the sign-off with why: for a manager. */
-function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, said: () => string) => void }) {
+function SignOff({ task, onSend, onAnswer }: StepProps) {
   const load = useCallback(() => countsApi.differences(task.task.id), [task.task.id]);
   const [loaded, retry] = useLoad(load);
   const [note, setNote] = useState("");
+  const [busy, once] = useOneAtATime();
+  const signOff = async () => {
+    onSend();
+    const answer = await countsApi.signOff(task.task.id, note.trim());
+    onAnswer(answer, () => copy.signedSaid);
+  };
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   return (
@@ -220,6 +239,7 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
             {...control}
             maxLength={200}
             value={note}
+            disabled={busy}
             onChange={(event) => {
               setNote(event.target.value);
             }}
@@ -231,12 +251,9 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
           icon={ACTION_ICONS.circleCheck}
           variant="primary"
           size="small"
+          busy={busy}
           disabled={note.trim() === ""}
-          onClick={() =>
-            void countsApi.signOff(task.task.id, note.trim()).then((answer) => {
-              onAnswer(answer, () => copy.signedSaid);
-            })
-          }
+          onClick={() => void once(signOff)}
         >
           {copy.signOff}
         </Button>
@@ -245,22 +262,16 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
   );
 }
 
-function Step({
-  task,
-  onAnswer,
-}: {
-  task: Task;
-  onAnswer: (answer: Answer, said: (waiting: number) => string) => void;
-}) {
+function Step({ task, onSend, onAnswer }: StepProps) {
   const access = useAccess();
   const { state } = task.task;
   if (state === "done") return <Note>{copy.done}</Note>;
   if (state === "sign_off") {
     if (!access.mayCall("POST /api/count-tasks/{id}/sign-off")) return <Note>{copy.waiting}</Note>;
-    return <SignOff task={task} onAnswer={onAnswer} />;
+    return <SignOff task={task} onSend={onSend} onAnswer={onAnswer} />;
   }
   if (!access.mayCall("POST /api/count-tasks/{id}/counts")) return null;
-  return <Counting key={state} task={task} onAnswer={onAnswer} />;
+  return <Counting key={state} task={task} onSend={onSend} onAnswer={onAnswer} />;
 }
 
 /** What a task counts: its one item, or its class. */
@@ -290,7 +301,6 @@ export function CountTaskPanel({
     }
     setTask(answer.body);
     say(words(answer.body.items.filter((item) => item.state !== "settled").length));
-    setFailure(null);
     onChanged();
   };
   if (current === null) {
@@ -299,7 +309,13 @@ export function CountTaskPanel({
   return (
     <FormDrawer title={copy.heading(current.task.place, whatOf(current.task))} onClose={onClose}>
       <div id={panelId}>
-        <Step task={current} onAnswer={answered} />
+        <Step
+          task={current}
+          onSend={() => {
+            setFailure(null);
+          }}
+          onAnswer={answered}
+        />
         {current.items.map(
           (item) =>
             item.unknown_labels.length > 0 && (
@@ -309,7 +325,7 @@ export function CountTaskPanel({
             ),
         )}
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-        {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
+        <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />
       </div>
     </FormDrawer>
   );

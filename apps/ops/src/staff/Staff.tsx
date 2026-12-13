@@ -404,23 +404,20 @@ function ServiceTokens({ staff, onChanged }: PanelProps) {
 }
 
 export function Staff() {
-  const [loaded, retry] = useLoad(staffApi.staff);
-  /** The page as the last change left it, so it follows a change without reading it again. */
-  const [changed, setChanged] = useState<StaffList | null>(null);
-  const [rolesLoaded, retryRoles] = useLoad(rolesApi.roles);
-  const [rolesChanged, setRolesChanged] = useState<RolesBook | null>(null);
-  const book = rolesChanged ?? (rolesLoaded.state === "loaded" ? rolesLoaded.value : null);
+  const [loaded, retry, changed] = useLoad(staffApi.staff);
+  const [rolesLoaded, retryRoles, rolesChanged] = useLoad(rolesApi.roles);
+  const book = rolesLoaded.state === "loaded" ? rolesLoaded.value : null;
   const rolesFailed = book === null && rolesLoaded.state === "failed" ? retryRoles : null;
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const staff = changed ?? loaded.value;
+  const staff = loaded.value;
 
   return (
     <>
-      <Enforcement staff={staff} onChanged={setChanged} />
-      <People staff={staff} onChanged={setChanged} book={book} rolesFailed={rolesFailed} onRoles={setRolesChanged} />
-      <ServiceTokens staff={staff} onChanged={setChanged} />
+      <Enforcement staff={staff} onChanged={changed} />
+      <People staff={staff} onChanged={changed} book={book} rolesFailed={rolesFailed} onRoles={rolesChanged} />
+      <ServiceTokens staff={staff} onChanged={changed} />
     </>
   );
 }

@@ -146,6 +146,7 @@ export const api = {
   addressSuggestions: (query: string, session: string, pincode: string) =>
     client.post("/api/address/suggestions", {
       body: { q: query, session, ...(/^\d{6}$/.test(pincode) ? { pincode } : {}) },
+      looks: true,
     }),
   switchConsent: (purpose: ConsentPurpose, granted: boolean, source: ConsentScreen) =>
     client.patch("/api/consents/{purpose}", { path: { purpose }, body: { granted, source } }),

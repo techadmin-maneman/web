@@ -368,6 +368,7 @@ export async function eraseInCrm(
   try {
     const { found } = await deps.crm.erasePerson(personId, person.zoho_lead_id);
     const now = deps.now();
+    await noteAnswered(db, "crm", deps.resolveAlert);
     if (!found && mayShowLater(person, now)) {
       await db
         .prepare("UPDATE people SET crm_erasure_attempts = crm_erasure_attempts - 1 WHERE id = ?1")
@@ -382,7 +383,6 @@ export async function eraseInCrm(
         .bind(personId, now.toISOString()),
       resolveAlertStatement(db, crmErasureKey(personId), now),
     ]);
-    await noteAnswered(db, "crm", deps.resolveAlert);
     log.info("crm_erased", { person_id: personId, found, attempts });
     return { retrySoon: false };
   } catch (error) {

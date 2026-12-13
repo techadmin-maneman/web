@@ -25,9 +25,14 @@ test("marks a hair system in wear failed, why from the job sheet’s list and th
   };
   const sent: unknown[] = [];
   let undone = "";
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await openClient(page, `/clients/${CLIENT.id}/pieces`, {
     "POST /api/clients/{id}/pieces/{code}/failure": async (route) => {
       sent.push(route.request().postDataJSON());
+      await held;
       await json(marked)(route);
     },
     "DELETE /api/clients/{id}/pieces/{code}/failure": async (route) => {
@@ -52,6 +57,9 @@ test("marks a hair system in wear failed, why from the job sheet’s list and th
   await expect
     .poll(() => sent)
     .toEqual([{ failure_reason: "shedding", failed_on: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }]);
+  // It cannot be left until it is answered.
+  await expect(drawer.getByRole("button", { name: opsCopy.CLOSE })).toHaveCount(0);
+  release();
   await expect(drawer).toHaveCount(0);
   await expect(page.getByRole("row").filter({ hasText: LIVE })).toContainText("Shedding");
 

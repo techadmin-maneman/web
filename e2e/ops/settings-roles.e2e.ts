@@ -6,7 +6,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, empty, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, empty, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { wordsStart } from "./words-start.ts";
 import { roles as copy } from "../../apps/ops/src/content/roles.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
@@ -128,7 +128,14 @@ test("reads a built-in role's levels, and copies it to make one of the business'
 test("changes one of the business's own an area at a time, and asks before deleting it from those who hold it", async ({
   page,
 }) => {
-  await openRoles(page, { "PATCH /api/roles/{id}": json(ROLES), "DELETE /api/roles/{id}": empty(204) });
+  // Read again once it is deleted, the book has one a colleague added meanwhile.
+  const later = { ...ROLES, custom: [{ id: "day", name: "Day desk", levels: {} }], held: ROLES.held.slice(0, 1) };
+  const deleting = changedBy(ROLES, later, empty(204));
+  await openRoles(page, {
+    "GET /api/roles": deleting.read,
+    "PATCH /api/roles/{id}": json(ROLES),
+    "DELETE /api/roles/{id}": deleting.write,
+  });
   await page.getByRole("button", { name: copy.open("Night desk") }).click();
   const drawer = page.getByRole("dialog", { name: "Night desk" });
   const money = copy.areas.money;
@@ -147,6 +154,7 @@ test("changes one of the business's own an area at a time, and asks before delet
   await drawer.getByRole("button", { name: copy.deleting.confirm, exact: true }).click();
   expect((await removal).url()).toContain("confirm=true");
   await expect(page.getByRole("button", { name: copy.open("Night desk") })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: copy.open("Day desk") })).toBeVisible();
 });
 
 async function openStaff(page: Page, extra: Answers = {}) {
@@ -206,8 +214,12 @@ test("gives a role at the kind of place it is held, saying what it adds", async 
   });
 });
 
-test("takes a role back, saying what it takes away", async ({ page }) => {
-  await openStaff(page, { "POST /api/staff/roles/take": json({ ...ROLES, held: ROLES.held.slice(0, 1) }) });
+test("takes a role back, saying what it takes away, and shows the roles as they are read again", async ({ page }) => {
+  const none = { ...ROLES, held: ROLES.held.slice(0, 1) };
+  // A colleague gives another while the record is open.
+  const given = { ...none, held: [...none.held, { ...ROLES.held[1], id: 3, role: "finance" }] };
+  const taking = changedBy(ROLES, given, json(none));
+  await openStaff(page, { "GET /api/roles": taking.read, "POST /api/staff/roles/take": taking.write });
   const record = await staffRecord(page, "gurgaon.lead@maneman.in");
   const named = copy.person.held("Night desk", "Gurgaon");
   await record.getByRole("button", { name: copy.person.take.label(named) }).click();
@@ -218,6 +230,40 @@ test("takes a role back, saying what it takes away", async ({ page }) => {
   await record.getByRole("button", { name: copy.person.take.confirm, exact: true }).click();
   expect((await request).postDataJSON()).toEqual({ id: 2 });
   await expect(record.getByText(copy.person.none)).toBeVisible();
+
+  const lead = page
+    .getByRole("row")
+    .filter({ has: page.getByRole("button", { name: settingsCopy.staff.open("gurgaon.lead@maneman.in") }) });
+  await record.getByRole("button", { name: /Close/ }).click();
+  await expect(lead).toContainText(copy.person.held(FINANCE, "Gurgaon"));
+});
+
+test("says the roles did not load where they cannot be read again once one is taken back", async ({ page }) => {
+  let phase: "before" | "down" | "back" = "before";
+  const none = { ...ROLES, held: ROLES.held.slice(0, 1) };
+  await openStaff(page, {
+    "GET /api/roles": (route) =>
+      phase === "down" ? fails(503, "unavailable")(route) : json(phase === "before" ? ROLES : none)(route),
+    "POST /api/staff/roles/take": (route) => {
+      phase = "down";
+      return json(none)(route);
+    },
+  });
+  const record = await staffRecord(page, "gurgaon.lead@maneman.in");
+  const named = copy.person.held("Night desk", "Gurgaon");
+  await record.getByRole("button", { name: copy.person.take.label(named) }).click();
+  await record.getByRole("button", { name: copy.person.take.confirm, exact: true }).click();
+  await expect(record.getByText(copy.person.none)).toBeVisible();
+  await record.getByRole("button", { name: /Close/ }).click();
+
+  await expect(page.getByText(copy.person.failed)).toBeVisible();
+  phase = "back";
+  await page.getByRole("button", { name: copy.person.retry }).click();
+  await expect(page.getByText(copy.person.failed)).toBeHidden();
+  const lead = page
+    .getByRole("row")
+    .filter({ has: page.getByRole("button", { name: settingsCopy.staff.open("gurgaon.lead@maneman.in") }) });
+  await expect(lead).toContainText(copy.person.noneShort);
 });
 
 test("offers adding, copying, changing and deleting roles to a national Admin alone, even before enforcing", async ({

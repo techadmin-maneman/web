@@ -45,6 +45,7 @@
     "./FieldRows": "./FieldRows.tsx",
     "./FigureGrid": "./FigureGrid.tsx",
     "./HairQuestions": "./HairQuestions.tsx",
+    "./hold-open": "./hold-open.ts",
     "./HoldButton": "./HoldButton.tsx",
     "./Icon": "./Icon.tsx",
     "./Initials": "./Initials.tsx",

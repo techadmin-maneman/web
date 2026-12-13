@@ -5,6 +5,7 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { vi } from "vitest";
+import { focusWas } from "../../packages/ui/hold-open.ts";
 import type { MessageAlerts } from "../../apps/ops/src/api.ts";
 import { MessageAlertsRead } from "../../apps/ops/src/lib/message-alerts.tsx";
 import { contractChecked } from "./contract-fetch.ts";
@@ -25,6 +26,8 @@ export interface Console {
   takes: boolean;
   /** The subscriptions given to the API. */
   readonly given: unknown[];
+  /** Whether giving one was a write on its way, which would hold an open drawer until it was answered. */
+  readonly held: boolean[];
   /** The cities the alerts were read for, in order; "" for every one. */
   readonly asked: string[];
   readonly page: HTMLDivElement;
@@ -41,6 +44,7 @@ export function openConsole(): Console {
     alerts: NOTHING_WAITING,
     takes: true,
     given: [],
+    held: [],
     asked: [],
     page,
     draw: async (of) => {
@@ -71,6 +75,7 @@ export function openConsole(): Console {
         return Promise.resolve(Response.json(opened.alerts));
       }
       if (pathname === "/api/message-alerts/phone") {
+        opened.held.push(focusWas() !== null);
         opened.given.push(typeof init?.body === "string" ? JSON.parse(init.body) : null);
         return opened.takes ? Promise.resolve(new Response(null, { status: 204 })) : refused(500, "internal_error");
       }

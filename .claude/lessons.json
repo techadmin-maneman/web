@@ -437,6 +437,132 @@
    "class": "async",
    "triggers": [
     "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a drawer left (cross, Escape, Back) while anything inside it is being sent, nested forms, confirmations and forms with a busy flag of their own included",
+   "source": "fix/console-sends, reviewers' round 1",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-held-drawer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M135",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a control that goes inert, disabled or away while it has the focus: where the focus lands once the answer is in, and the box usable only frames after it",
+   "source": "fix/console-sends, reviewers' round 1",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-held-drawer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M136",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a chosen control that is also off (sending): its words in the off look's colour, not the chosen one's, in every layout of the part",
+   "source": "fix/console-sends, found in round 2's pictures",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/book-visit-sending.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M137",
+   "class": "async",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "calls that share one answer while the first is out: a switch pressed on, off and on again, and a read asked for after a write shared with one from before it",
+   "source": "fix/console-sends, found re-reading the follow-up",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/web-kit-api.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M138",
+   "class": "async",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a rule for every write, tried on the POSTs that change nothing: one that asks what it would do (confirm false) as a panel opens, and one the page sends by itself",
+   "source": "fix/console-sends, round 3",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/web-kit-api.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M139",
+   "class": "tests",
+   "triggers": [
+    "shared",
+    "api"
+   ],
+   "check": "manual",
+   "text": "a shared part changed (the drawer, the API client): the tests of the screens that open it as their page loads, named and run though they import no changed file",
+   "source": "fix/console-sends, round 3: ops-cohorts.test.ts",
+   "added": "2026-12-13",
+   "why": "select lists only the tests that import a changed file; a screen's test that draws the shared part imports none, and every screen's suite may not be run locally"
+  },
+  {
+   "id": "M140",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "focus",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a panel test that waits a zero timer for what a drawn frame does: it passes on Windows, whose timers take a frame, and fails on CI",
+   "source": "#1102 CI, ops-visit-changes.test.ts",
+   "added": "2026-12-13",
+   "ref": "test/dom/quick-timers.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M141",
+   "class": "async",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a page that keeps its last write's answer over what it reads later: a replayed or old answer then stands until the page is left",
+   "source": "fix/console-sends, round 4: Staff",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-hooks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M142",
+   "class": "layout",
+   "triggers": [
+    "form",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a refusal said on a row of a long list, tried on the row at the window's foot, not the first: the focus given back without scrolling leaves the reason out of sight",
+   "source": "fix/console-sends, round 4: CountClasses",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/counts.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M143",
+   "class": "async",
+   "triggers": [
+    "write",
     "async"
    ],
    "check": "automated",
@@ -447,7 +573,7 @@
    "automate": "test"
   },
   {
-   "id": "M135",
+   "id": "M144",
    "class": "data",
    "triggers": [
     "write",
@@ -461,7 +587,7 @@
    "automate": "test"
   },
   {
-   "id": "M136",
+   "id": "M145",
    "class": "async",
    "triggers": [
     "write",
@@ -475,7 +601,7 @@
    "automate": "test"
   },
   {
-   "id": "M137",
+   "id": "M146",
    "class": "ui",
    "triggers": [
     "ui",
@@ -489,7 +615,7 @@
    "automate": "test"
   },
   {
-   "id": "M138",
+   "id": "M147",
    "class": "ui",
    "triggers": [
     "ui",
@@ -503,7 +629,7 @@
    "automate": "test"
   },
   {
-   "id": "M139",
+   "id": "M148",
    "class": "async",
    "triggers": [
     "write",
@@ -517,7 +643,7 @@
    "automate": "test"
   },
   {
-   "id": "M140",
+   "id": "M149",
    "class": "data",
    "triggers": [
     "write",
@@ -531,7 +657,7 @@
    "automate": "test"
   },
   {
-   "id": "M141",
+   "id": "M150",
    "class": "async",
    "triggers": [
     "write"
@@ -544,7 +670,7 @@
    "automate": "test"
   },
   {
-   "id": "M142",
+   "id": "M151",
    "class": "async",
    "triggers": [
     "ui"
@@ -557,7 +683,7 @@
    "automate": "test"
   },
   {
-   "id": "M143",
+   "id": "M152",
    "class": "data",
    "triggers": [
     "write",
@@ -571,7 +697,7 @@
    "automate": "test"
   },
   {
-   "id": "M144",
+   "id": "M153",
    "class": "ui",
    "triggers": [
     "ui"
@@ -584,7 +710,7 @@
    "automate": "visual"
   },
   {
-   "id": "M145",
+   "id": "M154",
    "class": "ui",
    "triggers": [
     "ui"
@@ -597,7 +723,7 @@
    "automate": "visual"
   },
   {
-   "id": "M146",
+   "id": "M155",
    "class": "async",
    "triggers": [
     "write"
@@ -610,7 +736,7 @@
    "automate": "test"
   },
   {
-   "id": "M147",
+   "id": "M156",
    "class": "data",
    "triggers": [
     "write",
@@ -624,7 +750,7 @@
    "automate": "test"
   },
   {
-   "id": "M148",
+   "id": "M157",
    "class": "async",
    "triggers": [
     "async"

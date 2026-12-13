@@ -2,9 +2,9 @@
 // always settles, and a page's load with "Try again".
 
 import { act } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { useAsync, valueOr } from "../../packages/ui/useAsync.ts";
-import { useLoad } from "../../packages/ui/useLoad.ts";
+import { dataChanged, useLoad, type Answered } from "../../packages/ui/useLoad.ts";
 import { useOneAtATime } from "../../packages/ui/useOneAtATime.ts";
 import { renderHook, settled, type Rendered } from "./render-hook.ts";
 
@@ -135,5 +135,47 @@ describe("a page’s load", () => {
     const first = hook.current()[0];
     hook.rerender(1);
     expect(hook.current()[0]).toBe(first);
+  });
+
+  it("shows a write’s answer at once, and what is read after it once that comes", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const reads = [deferred<Answered<string>>(), deferred<Answered<string>>()];
+    let asked = 0;
+    const load = () => reads[asked++]?.promise ?? Promise.reject(new Error("read too often"));
+    const hook = render(() => useLoad(load));
+    await act(async () => {
+      reads[0]?.resolve({ ok: true, body: "as it opened" });
+      await Promise.resolve();
+    });
+
+    act(() => {
+      dataChanged();
+      hook.current()[2]("as the write left it");
+    });
+    expect(hook.current()[0]).toEqual({ state: "loaded", value: "as the write left it" });
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    expect(asked).toBe(2);
+    await act(async () => {
+      reads[1]?.resolve({ ok: true, body: "as it stands" });
+      await Promise.resolve();
+    });
+    expect(hook.current()[0]).toEqual({ state: "loaded", value: "as it stands" });
+  });
+
+  it("keeps a write’s answer over a read sent before it", async () => {
+    const before = deferred<Answered<string>>();
+    const load = () => before.promise;
+    const hook = render(() => useLoad(load));
+    act(() => {
+      hook.current()[2]("as the write left it");
+    });
+    await act(async () => {
+      before.resolve({ ok: true, body: "as it was" });
+      await before.promise;
+    });
+    expect(hook.current()[0]).toEqual({ state: "loaded", value: "as the write left it" });
   });
 });
