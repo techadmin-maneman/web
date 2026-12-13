@@ -43,7 +43,7 @@ const stagePictureOf: StagePictureOf = (choice) =>
   readFileSync(
     choice === "not_sure"
       ? "scripts/lib/not-sure.jpg"
-      : `apps/app/src/questions/stage-${String(CLIENT_STAGES.indexOf(choice) + 3)}.jpg`,
+      : `packages/brand/stages/stage-${String(CLIENT_STAGES.indexOf(choice) + 3)}.jpg`,
   ).toString("base64");
 
 /** Each form: its name and kind at WhatsApp, and its file. */
