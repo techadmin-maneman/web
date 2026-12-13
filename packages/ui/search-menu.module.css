@@ -93,9 +93,9 @@
     color: var(--ui-text-muted);
   }
 
-  /* In a narrow panel, as under a box that shares a phone's line, the figure stands beneath the name, which takes the
-     whole line. */
-  @container search-panel (width < 18rem) {
+  /* Under a box that shares a phone's line, narrower than a desk's, the figure stands beneath the name, which takes the
+     whole line, and a second where it is long. */
+  @container search-panel (width < 17rem) {
     .option {
       flex-wrap: wrap;
       gap: 0;
@@ -104,6 +104,8 @@
 
     .label {
       flex-basis: 100%;
+      overflow-wrap: anywhere;
+      white-space: normal;
     }
   }
 
