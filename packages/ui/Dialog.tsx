@@ -11,7 +11,29 @@
 // one that closes it finds it opened again while the caller still draws it.
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { focusWas } from "./hold-open.ts";
 import { useModal } from "./useModal.ts";
+
+/** The dialog on top: each is drawn in the page after the one it was opened over. */
+const topmost = () => [...document.querySelectorAll("dialog[open]")].at(-1);
+
+/** How many frames a box still held is waited for: its form draws the answer a moment after the write is answered. */
+const FRAMES = 10;
+
+/**
+ * The focus a box lost as it was held while its dialog sent, given back once it may be used again; the dialog has it
+ * where the box has gone, or stays out of use. Focus taken meanwhile is left where it is.
+ */
+function giveFocusBack(dialog: HTMLDialogElement | null, was: Element | null, frames = FRAMES): void {
+  if (!(was instanceof HTMLElement) || dialog === null) return;
+  requestAnimationFrame(() => {
+    if (!dialog.isConnected || topmost() !== dialog) return;
+    if (document.activeElement === document.body) was.focus({ preventScroll: true });
+    if (document.activeElement !== document.body) return;
+    if (was.isConnected && frames > 0) giveFocusBack(dialog, was, frames - 1);
+    else dialog.focus({ preventScroll: true });
+  });
+}
 
 export function Dialog({
   labelledBy,
@@ -36,13 +58,15 @@ export function Dialog({
 
   useEffect(() => {
     if (canClose) return undefined;
+    const was = focusWas();
+    const shown = dialog.current;
     const stop = (event: KeyboardEvent) => {
-      const over = event.target instanceof Element ? event.target.closest("dialog") : null;
-      if (event.key === "Escape" && (over === null || over === dialog.current)) event.preventDefault();
+      if (event.key === "Escape" && topmost() === shown) event.preventDefault();
     };
     document.addEventListener("keydown", stop);
     return () => {
       document.removeEventListener("keydown", stop);
+      giveFocusBack(shown, was);
     };
   }, [canClose]);
 

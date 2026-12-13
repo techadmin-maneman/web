@@ -1,12 +1,15 @@
-// What keeps a drawer open (packages/ui/Drawer.tsx, Dialog.tsx, hold-open.ts): anything in it that is on its way, until
-// the last has been answered; and whose Escape it is, with another dialog or a file box in it.
+// What keeps a drawer open (packages/ui/Drawer.tsx, Dialog.tsx, hold-open.ts): a write of the app's, however its form
+// sends it, and anything else in it on its way, until the last has been answered; where the focus goes after; and whose
+// Escape it is, with another dialog or a file box in it.
 
-import { act, createElement, type ReactNode } from "react";
+import { act, createElement, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { BackButton, CancelButton } from "../../packages/ui/CancelButton.tsx";
 import { Dialog } from "../../packages/ui/Dialog.tsx";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
+import { writeSent } from "../../packages/ui/hold-open.ts";
 import { useOneAtATime } from "../../packages/ui/useOneAtATime.ts";
 
 const CLOSE = "Close";
@@ -149,6 +152,92 @@ describe("a drawer with something on its way in it", () => {
   });
 });
 
+/**
+ * A form that keeps its own word for sending, as many do: its box is held while it sends, and until it draws the
+ * answer; and gone if `goes`.
+ */
+function OwnForm({ goes = false }: { readonly goes?: boolean }) {
+  const [step, setStep] = useState<"open" | "sending" | "refused">("open");
+  return createElement(
+    "form",
+    {
+      onSubmit: (event: Event) => {
+        event.preventDefault();
+        answers.set("write", writeSent());
+        setStep("sending");
+        answers.set("form", () => {
+          setStep("refused");
+        });
+      },
+    },
+    goes && step === "refused" ? "Gone" : createElement("input", { disabled: step === "sending" }),
+  );
+}
+
+/** Two frames, with what they change drawn. */
+const twoFrames = () =>
+  act(async () => {
+    await new Promise((drawn) => requestAnimationFrame(drawn));
+    await new Promise((drawn) => requestAnimationFrame(drawn));
+  });
+
+/** Enter in the form's box, and the answer, which lets the drawer go two frames before the form draws it. */
+async function sendAndAnswer() {
+  const box = document.querySelector("input");
+  act(() => {
+    box?.focus();
+    box?.form?.requestSubmit();
+    // jsdom leaves the focus on a box that can no longer have it; a browser takes it away.
+    box?.blur();
+  });
+  expect(crosses()).toBe(0);
+  expect(document.activeElement).toBe(document.body);
+  await answer("write");
+  expect(crosses()).toBe(1);
+  await twoFrames();
+  await answer("form");
+  await twoFrames();
+}
+
+describe("a write on its way", () => {
+  it("holds the drawer open over it, and gives the focus back to the box it was sent from", async () => {
+    draw(drawer("visit", createElement(OwnForm)));
+    await sendAndAnswer();
+    expect(document.activeElement?.tagName).toBe("INPUT");
+  });
+
+  it("leaves the focus on the dialog where that box has gone", async () => {
+    draw(drawer("visit", createElement(OwnForm, { goes: true })));
+    await sendAndAnswer();
+    expect(document.activeElement).toBe(dialogOf("visit"));
+  });
+
+  it("makes Cancel and Back wait too, but not those of the page beneath", () => {
+    const left: string[] = [];
+    const ways = (where: string) => [
+      createElement(CancelButton, { key: 1, onClick: () => left.push(`${where} cancel`) }),
+      createElement(BackButton, { key: 2, onClick: () => left.push(`${where} back`) }),
+    ];
+    draw([createElement("div", { key: 1, id: "page" }, ways("page")), drawer("visit", ways("drawer"))]);
+    const pressAll = () => {
+      act(() => {
+        for (const each of document.querySelectorAll<HTMLButtonElement>("button:not([aria-label])")) each.click();
+      });
+    };
+    const answered: (() => void)[] = [];
+    act(() => {
+      answered.push(writeSent());
+    });
+    pressAll();
+    expect(left).toEqual(["page cancel", "page back"]);
+    act(() => {
+      answered[0]?.();
+    });
+    pressAll();
+    expect(left.slice(2)).toEqual(["page cancel", "page back", "drawer cancel", "drawer back"]);
+  });
+});
+
 describe("a dialog's own Escape", () => {
   const over = (canClose: boolean) =>
     createPortal(
@@ -164,14 +253,15 @@ describe("a dialog's own Escape", () => {
       document.body,
     );
 
-  it("is not passed to the drawer it was opened from, nor kept from it by a held drawer beneath", () => {
+  it("is not passed to the drawer it was opened from, nor kept from the browser by that one, held beneath", () => {
     draw(drawer("task", [createElement(Sender, { key: 1, name: "Send" }), over(true)]));
     askedToClose(dialogOf("over"));
     expect(dismissed).toEqual(["over"]);
 
     press("Send");
     expect(escapeKept(dialogOf("over"))).toBe(false);
-    expect(escapeKept(dialogOf("task"))).toBe(true);
+    // With the focus on nothing, it is still the one on top that Escape would close.
+    expect(escapeKept(document.body)).toBe(false);
   });
 
   it("is not a file box's, put aside with nothing chosen", () => {

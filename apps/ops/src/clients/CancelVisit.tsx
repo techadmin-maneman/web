@@ -13,7 +13,6 @@ import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Checkbox, Field, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
-import { focusIfLost } from "@maneman/ui/arrival";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useEffect, useState } from "react";
@@ -24,9 +23,6 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
 
 const copy = clients.visits.cancel;
-
-/** The panel's heading, where the focus lands when what had it goes. */
-const TITLE_ID = "cancel-visit-title";
 
 type Terms =
   | { readonly state: "loading" }
@@ -176,11 +172,6 @@ function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: 
   const [changed, setChanged] = useState(false);
   // Kept here, as the form goes while changed terms are read again.
   const [reason, setReason] = useState("");
-  // The button pressed goes as the terms are read again, so the focus lands on the panel's heading, not on nothing.
-  useEffect(() => {
-    if (changed && terms.state !== "loading") focusIfLost(document.getElementById(TITLE_ID));
-  }, [changed, terms.state]);
-
   if (terms.state === "loading") return <p className={styles.note}>{copy.loading}</p>;
   if (terms.state === "failed") {
     const unreadable = unreadableOf(terms.code);
@@ -229,7 +220,7 @@ export function CancelVisit({
     onClose(cancelled !== null);
   };
   return (
-    <Drawer titleId={TITLE_ID} title={copy.title(name)} close={CLOSE} onDismiss={close}>
+    <Drawer titleId="cancel-visit-title" title={copy.title(name)} close={CLOSE} onDismiss={close}>
       {cancelled === null ? (
         <Body visitId={visitId} onCancelled={setCancelled} />
       ) : (

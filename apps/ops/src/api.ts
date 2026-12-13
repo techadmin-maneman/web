@@ -3,6 +3,7 @@
 // section's own calls are its folder's <section>-api.ts. Every call is same-origin, so Access's cookie goes with it
 // and the Origin matches, as a write on the ops surface requires (docs/decisions/0026-hosts-and-surfaces.md).
 
+import { writeSent } from "@maneman/ui/hold-open";
 import { dataChanged, forgetKept } from "@maneman/ui/useLoad";
 import { createClient, type Answer as Answered, type Sent, type Success } from "@maneman/web-kit/api";
 import { heardFromApi } from "@maneman/web-kit/clock";
@@ -236,6 +237,8 @@ export const client = createClient<paths, ErrorCode | "signed_out">({
   missingCode: (status) => (status === 0 ? "signed_out" : "unknown"),
   // A write whose answer was lost is sent again under its key, and answered as it was (src/http/idempotency.ts).
   keyWrites: true,
+  // Whichever way a screen sends one, the drawer open over it stays until it is answered (packages/ui/Drawer.tsx).
+  onSending: writeSent,
   // Every page showing data reads it again once a write lands, so none shows what the write changed.
   onWrite: dataChanged,
   // Today, a lapsed hold and an overdue task are the API's, whatever the desk's own clock says (packages/web-kit/clock.ts).
@@ -313,7 +316,7 @@ export const api = {
    * Clients by part of a name or of a number. What ops type goes in the body,
    * never in a path or a query string, so a number stays out of logs and referrers.
    */
-  findClients: (text: string) => client.post("/api/clients/find", { body: { text } }),
+  findClients: (text: string) => client.post("/api/clients/find", { body: { text }, looks: true }),
   /** Every technician, active and switched off, for the search that goes to their page. */
   roster: () => client.get("/api/technicians"),
   client: (id: string) => client.get("/api/clients/{id}", { path: { id } }),

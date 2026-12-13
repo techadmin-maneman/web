@@ -10,8 +10,9 @@ import { useHoldOpen } from "./hold-open.ts";
  * on the next render, so a tap inside that gap would otherwise get through,
  * which is why disabling alone is not enough (docs/decisions/0058-one-tap-per-intent.md).
  *
- * In a drawer it keeps the drawer open meanwhile (./hold-open.ts). One called above its drawer, in the component that
- * draws it, is out of the drawer's reach: that drawer is told, by its `busy` or its `close`.
+ * In a drawer it keeps the drawer open for the whole of it (./hold-open.ts), a photograph's upload and the write after
+ * it together. One called above its drawer is out of the drawer's reach, so work of more than its one write is told to
+ * it, by its `busy` or its `close`.
  */
 export function useOneAtATime(): readonly [boolean, (work: () => Promise<void>) => Promise<void>] {
   const [busy, setBusy] = useState(false);

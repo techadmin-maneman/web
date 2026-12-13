@@ -61,7 +61,7 @@ export const clientsApi = {
   bookVisit: (visit: VisitToBook) => client.post("/api/visits", { body: visit }),
   /** What a cancel would give back, free to the client and on their own late terms. Changes nothing. */
   cancelTerms: (visitId: string) =>
-    client.post("/api/visits/{id}/cancel", { path: { id: visitId }, body: { confirm: false } }),
+    client.post("/api/visits/{id}/cancel", { path: { id: visitId }, body: { confirm: false }, looks: true }),
   /** The cancel, on the notice ops were shown: free to the client unless `onClientTerms`. */
   cancelVisit: (visitId: string, notice: CancelTerms["notice"], onClientTerms: boolean, reason: string) =>
     client.post("/api/visits/{id}/cancel", {
@@ -84,6 +84,7 @@ export const clientsApi = {
     client.post("/api/clients/{id}/address/suggestions", {
       path: { id },
       body: /^\d{6}$/.test(pincode) ? { q, session, pincode } : { q, session },
+      looks: true,
     }),
   /** The address a client gave on the phone, saved as theirs, marked as given to ops (ADR 0092). */
   saveGivenAddress: (id: string, address: AddressGiven) =>
@@ -94,7 +95,7 @@ export const clientsApi = {
   /** Which photographs exist, by visit. No image comes with it, and nothing is audited. */
   clientPhotos: (id: string) => client.get("/api/clients/{id}/photos", { path: { id } }),
   /** Opening them: one audit entry, written before any image is served, and who opened them before (ADR 0031). */
-  openPhotos: (id: string) => client.post("/api/clients/{id}/photos/view", { path: { id } }),
+  openPhotos: (id: string) => client.post("/api/clients/{id}/photos/view", { path: { id }, looks: true }),
   /** One photograph's bytes, within the opening already logged. */
   clientPhoto: (id: string, photoId: string) =>
     client.request<Blob>("GET", `/api/clients/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}`, {

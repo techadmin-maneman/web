@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0404. 0090 and 0091 and 0356 and 0397 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0406. 0090 and 0091 and 0356 and 0397 and 0404 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -434,6 +434,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0392](0392-rows-deleted-together-totals-and-periods.md) Rows deleted together, a total row, and a period on every dated list
 - [0394](0394-activity-by-person-area-and-action.md) Activity by person, area and action
 - [0401](0401-what-was-fitted-is-asked.md) What was fitted is asked when a visit is closed by hand
+- [0405](0405-a-write-holds-its-drawer.md) A write is sent once, and its drawer waits for the answer
 
 ## Every decision, oldest first
 
@@ -838,3 +839,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0401](0401-what-was-fitted-is-asked.md) | What was fitted is asked when a visit is closed by hand | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
 | [0402](0402-the-fee-read-from-the-payouts-payments.md) | Razorpay's fee, read from the payments in its payout | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
 | [0403](0403-the-other-ads.md) | The ads neither Google nor Meta sells, and e-mail | 2026-12-13 | accepted, on the owner's ask of 13 December 2026 |  |
+| [0405](0405-a-write-holds-its-drawer.md) | A write is sent once, and its drawer waits for the answer | 2026-12-13 | accepted |  |

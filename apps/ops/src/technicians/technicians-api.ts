@@ -56,7 +56,7 @@ export const techniciansApi = {
     client.post("/api/technicians/{id}/hours", { path: { id }, body: { days: [...days] } }),
   /** One session token for the whole search, sent again with the place chosen. */
   homeSuggestions: (id: string, q: string, session: string) =>
-    client.post("/api/technicians/{id}/home/suggestions", { path: { id }, body: { q, session } }),
+    client.post("/api/technicians/{id}/home/suggestions", { path: { id }, body: { q, session }, looks: true }),
   setHome: (id: string, placeId: string, session: string) =>
     client.post("/api/technicians/{id}/home", { path: { id }, body: { place_id: placeId, session_token: session } }),
   /** Their own radius from home, in km, or the business's with null. */

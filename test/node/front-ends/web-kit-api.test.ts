@@ -232,6 +232,72 @@ describe("a keyed write", () => {
     expect(keyOf(sent[1])).toBe(keyOf(sent[0]));
     expect(keyOf(sent[2])).not.toBe(keyOf(sent[0]));
   });
+
+  it("asked for again while it is out is sent once and shares its answer, and is sent again after", async () => {
+    const sent = answering(() => json(202, { challenge_id: "c" }));
+    const api = createClient<Paths, Code>({ keyWrites: true });
+    const otp = (mobile: string) => api.post("/api/auth/otp", { body: { mobile } });
+    const [first, second] = await Promise.all([otp("9810000001"), otp("9810000001"), otp("9810000002")]);
+    expect(second).toEqual(first);
+    expect(sent.map((each) => each.init.body)).toEqual(['{"mobile":"9810000001"}', '{"mobile":"9810000002"}']);
+    await otp("9810000001");
+    expect(sent).toHaveLength(3);
+  });
+
+  it("is sent again after another, though the first is still out, so a switch pressed back and forth ends as pressed", async () => {
+    const sent = answering(() => json(202, { challenge_id: "c" }));
+    const api = createClient<Paths, Code>({ keyWrites: true });
+    const press = (mobile: string) => api.post("/api/auth/otp", { body: { mobile } });
+    await Promise.all([press("9810000001"), press("9810000002"), press("9810000001")]);
+    expect(sent.map((each) => each.init.body)).toEqual([
+      '{"mobile":"9810000001"}',
+      '{"mobile":"9810000002"}',
+      '{"mobile":"9810000001"}',
+    ]);
+    expect(new Set(sent.map(keyOf)).size).toBe(3);
+  });
+
+  it("is sent each time by a client that keys none, and where it carries a file or headers of its own", async () => {
+    const sent = answering(() => json(202, { challenge_id: "c" }));
+    const plain = createClient<Paths, Code>();
+    const body = { mobile: "9810000001" };
+    await Promise.all([plain.post("/api/auth/otp", { body }), plain.post("/api/auth/otp", { body })]);
+    expect(sent).toHaveLength(2);
+    const api = createClient<Paths, Code>({ keyWrites: true });
+    await Promise.all([
+      api.request("PUT", "/api/photos/a", { body: new Blob(["one"]) }),
+      api.request("PUT", "/api/photos/a", { body: new Blob(["two"]) }),
+      api.post("/api/auth/otp", { body, headers: { "Mm-Event-Id": "a" } }),
+      api.post("/api/auth/otp", { body, headers: { "Mm-Event-Id": "b" } }),
+    ]);
+    expect(sent).toHaveLength(6);
+  });
+});
+
+describe("a write on its way", () => {
+  it("is told as it goes and once it is answered, refused or lost; a read, or a call that only looks, never", async () => {
+    const told: string[] = [];
+    const answers = [
+      () => Promise.resolve(json(202, { challenge_id: "c" })),
+      () => Promise.resolve(refusal(400, "invalid_request")),
+      () => Promise.reject(new TypeError("lost")),
+    ];
+    vi.stubGlobal("fetch", () => (answers.shift() ?? (() => Promise.resolve(json(200, { id: "v1" }))))());
+    const api = createClient<Paths, Code>({
+      onSending: () => {
+        told.push("sent");
+        return () => told.push("answered");
+      },
+    });
+    const otp = () => api.post("/api/auth/otp", { body: { mobile: "9810000001" } });
+    await otp();
+    await otp();
+    await otp();
+    expect(told).toEqual(["sent", "answered", "sent", "answered", "sent", "answered"]);
+    await api.get("/api/visits/{id}", { path: { id: "v1" } });
+    await api.post("/api/auth/otp", { body: { mobile: "9810000001" }, looks: true });
+    expect(told).toHaveLength(6);
+  });
 });
 
 describe("a session that has ended", () => {
@@ -446,13 +512,31 @@ describe("what the screens read", () => {
     expect(sent).toHaveLength(2);
   });
 
-  it("tells the app of each write the API took, and of no read, refusal or call that only records", async () => {
+  it("is read again once a write is answered, though a read from before it is still out", async () => {
+    const held: ((response: Response) => void)[] = [];
+    vi.stubGlobal("fetch", (_url: string, init?: RequestInit) =>
+      init?.method === "POST"
+        ? Promise.resolve(json(202, { challenge_id: "c" }))
+        : new Promise<Response>((resolve) => held.push(resolve)),
+    );
+    const api = createClient<Paths, Code>();
+    const visit = () => api.get("/api/visits/{id}", { path: { id: "v1" } });
+    const before = visit();
+    await api.post("/api/auth/otp", { body: { mobile: "9810000001" } });
+    const after = visit();
+    expect(held).toHaveLength(2);
+    held[1]?.(json(200, { id: "after" }));
+    held[0]?.(json(200, { id: "before" }));
+    expect(await after).toMatchObject({ body: { id: "after" } });
+    expect(await before).toMatchObject({ body: { id: "before" } });
+  });
+
+  it("tells the app of each write the API took, and of no read, refusal or call that only looks", async () => {
     let writes = 0;
     const answers = [
       json(202, { challenge_id: "c" }),
       refusal(400, "invalid_request"),
       json(200, { id: "v1" }),
-      new Response(null, { status: 204 }),
       json(200, { photos: [] }),
     ];
     answering(() => answers.shift() ?? json(200, {}));
@@ -464,9 +548,7 @@ describe("what the screens read", () => {
     await api.post("/api/auth/otp", { body: { mobile: "9810000001" } });
     await api.post("/api/auth/otp", { body: { mobile: "9810000001" } });
     await api.get("/api/visits/{id}", { path: { id: "v1" } });
-    await api.request("POST", "/api/client-errors", { json: { message: "x" } });
-    await api.request("POST", "/api/clients/c1/photos/view", { json: {} });
-    await api.request("POST", "/api/clients/find", { json: { text: "neha" } });
+    await api.request("POST", "/api/clients/c1/photos/view", { json: {}, looks: true });
     expect(writes).toBe(1);
   });
 });

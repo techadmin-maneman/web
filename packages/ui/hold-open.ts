@@ -1,22 +1,62 @@
 // What keeps a drawer open (./Drawer.tsx) while something in it is on its way: left then, by the cross or Escape, it
-// would be done with nobody told, and done again. What sends says so from wherever it stands in the drawer
-// (./useOneAtATime.ts), so no form has to tell its drawer.
+// would be done with nobody told, and done again. A write holds every drawer open over the page from the moment it goes
+// (`writeSent`, told by the app's client), however its form sends it; work of several steps holds its own drawer for
+// the whole of it (./useOneAtATime.ts).
 
-import { createContext, useCallback, useEffect, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
+
+let out = 0;
+let sentFrom: Element | null = null;
+const listeners = new Set<() => void>();
+
+function tell(): void {
+  for (const listener of listeners) listener();
+}
+
+/** A write as it goes, from wherever the focus is; what it gives back is called once it is answered. */
+export function writeSent(): () => void {
+  if (out === 0) sentFrom = document.activeElement;
+  out += 1;
+  tell();
+  return () => {
+    out -= 1;
+    if (out === 0) sentFrom = null;
+    tell();
+  };
+}
+
+/** Where the focus was as the writes now on their way began, which a box held while they send loses; null with none. */
+export const focusWas = (): Element | null => sentFrom;
+
+function join(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+const isWriteOut = () => out > 0;
+
+/** Whether any write of the app's is on its way. */
+const useWriteOut = () => useSyncExternalStore(join, isWriteOut, isWriteOut);
 
 /** Holds the drawer it is called in; what it gives back lets go. Null outside a drawer. */
 export const HoldOpen = createContext<(() => () => void) | null>(null);
 
-/** Whether anything in a drawer holds it, and what HoldOpen gives its contents. */
+/** Whether the drawer this is drawn in is held: its Cancel and Back (./CancelButton.tsx) wait, as its cross does. */
+export const Held = createContext(false);
+
+/** Whether a write, or anything in a drawer, holds it, and what HoldOpen gives its contents. */
 export function useHolds(): readonly [boolean, () => () => void] {
   const [holds, setHolds] = useState(0);
+  const writeOut = useWriteOut();
   const hold = useCallback(() => {
     setHolds((count) => count + 1);
     return () => {
       setHolds((count) => count - 1);
     };
   }, []);
-  return [holds > 0, hold] as const;
+  return [holds > 0 || writeOut, hold] as const;
 }
 
 /** Holds the drawer this is drawn in, if it is in one, for as long as `busy`. */

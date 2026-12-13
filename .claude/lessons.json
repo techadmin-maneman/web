@@ -440,7 +440,7 @@
     "ui"
    ],
    "check": "automated",
-   "text": "a drawer left (cross, Escape, Back) while anything inside it, nested forms and confirmations included, is being sent",
+   "text": "a drawer left (cross, Escape, Back) while anything inside it is being sent, nested forms, confirmations and forms with a busy flag of their own included",
    "source": "fix/console-sends, reviewers' round 1",
    "added": "2026-12-13",
    "ref": "test/dom/ui-held-drawer.test.ts",
@@ -454,11 +454,11 @@
     "write"
    ],
    "check": "automated",
-   "text": "a control that goes inert, disabled or away while it has the focus: where the focus lands once the answer is in",
+   "text": "a control that goes inert, disabled or away while it has the focus: where the focus lands once the answer is in, and the box usable only frames after it",
    "source": "fix/console-sends, reviewers' round 1",
    "added": "2026-12-13",
-   "ref": "e2e/ops/book-visit-sending.e2e.ts",
-   "automate": "visual"
+   "ref": "test/dom/ui-held-drawer.test.ts",
+   "automate": "test"
   },
   {
    "id": "M136",
@@ -473,6 +473,20 @@
    "added": "2026-12-13",
    "ref": "e2e/ops/book-visit-sending.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M137",
+   "class": "async",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "calls that share one answer while the first is out: a switch pressed on, off and on again, and a read asked for after a write shared with one from before it",
+   "source": "fix/console-sends, found re-reading the follow-up",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/web-kit-api.test.ts",
+   "automate": "test"
   }
  ]
 }

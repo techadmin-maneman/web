@@ -275,8 +275,9 @@ describe("cancelling a client’s visit from the console", () => {
     expect(text()).toContain("Apply late terms");
     // The reason typed is kept, so confirming again asks for nothing twice.
     expect(document.querySelector("textarea")?.value).toBe("Client phoned");
-    // The button pressed went as they were read, so the focus is the heading's, not on nothing.
-    expect(document.activeElement?.textContent).toBe("Cancel Rohit Malhotra’s visit");
+    // The button pressed went as they were read, so the panel has the focus, and is read by its name.
+    await settle();
+    expect(document.activeElement?.tagName).toBe("DIALOG");
   });
 });
 
