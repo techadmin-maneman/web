@@ -1133,6 +1133,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lead/pincode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep the pincode given at a booking's first step with the lead left there */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LeadPincodeRequest"];
+                };
+            };
+            responses: {
+                /** @description Taken. A client's number, or one that left no lead, gets this answer too: nothing is written */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request: fields names what was refused */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description number_not_proved: no WhatsApp code that proved the number in the last 30 minutes */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "number_not_proved";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description rate_limited: this number has given too many pincodes today */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "rate_limited";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lead/served": {
         parameters: {
             query?: never;
@@ -4360,8 +4452,13 @@ export interface components {
             /** Format: uuid */
             code_id: string;
             code: string;
-            /** @description The number the code went to, where the page may measure who holds it: asks for their person_key. */
+            /** @description The number the code went to, where the page has kept who holds it as a lead: marks the lead as proved, and asks for their person_key. */
             mobile?: string;
+            /**
+             * @description Sent for a visitor who declined cookies, who may not be measured: no person_key is answered.
+             * @enum {boolean}
+             */
+            measured?: false;
         };
         /** @description A sign-in the client app finishes once, within ten minutes, at POST /api/auth/verify. */
         NumberSignIn: {
@@ -4552,6 +4649,16 @@ export interface components {
             pincode?: string;
         };
         LeadLeft: Record<string, never>;
+        LeadPincodeRequest: {
+            mobile: string;
+            /**
+             * Format: uuid
+             * @description The code that proved the number (POST /api/number-code/verify). It proves it for 30 minutes after it was entered.
+             */
+            number_code_id: string;
+            /** @description A six-digit Indian pincode. */
+            pincode: string;
+        };
         LeadServed: {
             /** @description Whether this Book was the lead's Lead for the ads, so the page sends its own with the same event_id. False for a lead counted already, for a client's number, where no lead was left in the last day, and for a number that stopped sharing with Google and Meta. */
             counted: boolean;

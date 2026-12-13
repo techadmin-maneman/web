@@ -4,11 +4,10 @@
 
 import { usageActionNameOf } from "../../config/usage-actions.ts";
 import { sha256Hex } from "../../lib/hash.ts";
-import { goneNumberSql } from "../../lib/mobile.ts";
 import type { UsagePlatform, UsageRecent } from "../../providers/posthog/index.ts";
 import { stageSql, type ClientStage, type StageDays } from "../clients/client-stage.ts";
 import { clientCityOf, withinReach } from "../clients/places.ts";
-import { latestConsentSql } from "../privacy/consents.ts";
+import { REACH, type Reached } from "../privacy/reached-by.ts";
 import { usageMeasured, usageMeasuredSql } from "./usage-choice.ts";
 
 const NAMED = 10;
@@ -30,7 +29,7 @@ export interface CohortMember {
   readonly city: string | null;
   readonly stage: ClientStage;
   readonly joined_at: string;
-  readonly reach: "whatsapp" | "call" | "none";
+  readonly reach: Reached;
 }
 
 export interface ClientUsage {
@@ -49,17 +48,6 @@ export interface ClientUsage {
  */
 export const IN_NOW = `m.left_at IS NULL AND client.erased_at IS NULL AND client.test_record = 0
   AND ${usageMeasuredSql("client.id")} = 1 AND ${withinReach("client", "client", "?1")}`;
-
-/**
- * How a member is reached, as PR 3 sends: WhatsApp where their latest word on news of launches is yes; else a call,
- * where they let us contact them and never turned our WhatsApp off (a STOP reply, which records a no even to what they
- * never gave, a stop link or the app's switch); and no one reaches a number given up to its new holder.
- */
-export const REACH = `CASE WHEN client.mobile_e164 = ${goneNumberSql("released", "client.id")} THEN 'none'
-    WHEN ${latestConsentSql("client.id", "whatsapp_launches")} = 1 THEN 'whatsapp'
-    WHEN client.contactable = 1 AND ${latestConsentSql("client.id", "whatsapp_launches")} IS NULL
-      AND ${latestConsentSql("client.id", "whatsapp_visits")} IS NOT 0 THEN 'call'
-    ELSE 'none' END`;
 
 const LISTED = `SELECT c.posthog_id AS id, c.name,
     (SELECT COUNT(*) FROM usage_cohort_members m JOIN people client ON client.id = m.person_id

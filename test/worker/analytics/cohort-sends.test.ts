@@ -22,6 +22,7 @@ import { aConsent, aPerson } from "../fixtures/index.ts";
 import { fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
 
 const LAUNCHES = { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" } as const;
+const COHORT = { kind: "cohort", id: 41 } as const;
 const LATER = "2026-09-21T07:00:00.000Z";
 
 let mobile = 0;
@@ -71,6 +72,16 @@ describe("a cohort's message, when its turn comes", () => {
     expect(await composeCohortMessage(env.DB, send, asha, "staging")).toEqual({
       template: "cohort_consultation_v1",
       params: ["Asha", `${PUBLIC_ORIGIN.staging}/book`],
+    });
+  });
+
+  it("greets someone who has given us no name, since WhatsApp takes no empty word", async () => {
+    const nameless = await client("");
+    await aConsent(nameless, LAUNCHES);
+    const send = await sent(nameless, "cohort_consultation_v1");
+
+    expect(await composeCohortMessage(env.DB, send, nameless, "staging")).toMatchObject({
+      params: ["there", `${PUBLIC_ORIGIN.staging}/book`],
     });
   });
 
@@ -152,7 +163,7 @@ describe("a send to a cohort, before it is confirmed", () => {
     await member(people.gone, daysAgo(9), daysAgo(1));
     await member(people.test, daysAgo(9));
     const plan = (gapDays: number) =>
-      cohortSendPlan(env.DB, { cohortId: 41, template: "cohort_consultation_v1", reach: null, gapDays, now: NOW });
+      cohortSendPlan(env.DB, { to: COHORT, template: "cohort_consultation_v1", reach: null, gapDays, now: NOW });
 
     expect(await plan(30)).toEqual({
       members: 6,
@@ -169,9 +180,10 @@ describe("a send to a cohort, before it is confirmed", () => {
     )
       .bind(NOW.toISOString())
       .run();
-    for (const cohortId of [42, 43]) {
+    for (const id of [42, 43]) {
+      const to = { kind: "cohort", id } as const;
       expect(
-        await cohortSendPlan(env.DB, { cohortId, template: "cohort_app_v1", reach: null, gapDays: 30, now: NOW }),
+        await cohortSendPlan(env.DB, { to, template: "cohort_app_v1", reach: null, gapDays: 30, now: NOW }),
       ).toBeNull();
     }
   });
@@ -187,7 +199,7 @@ const cohort41 = () =>
 /** A confirmed send's statements, as the route builds them, with its audit entry counting what it wrote. */
 async function confirmed(sending: readonly string[]) {
   const { sends, statements } = await cohortSendStatements(env.DB, {
-    cohortId: 41,
+    to: COHORT,
     template: "cohort_consultation_v1",
     sending,
     gapDays: 30,

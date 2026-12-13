@@ -150,6 +150,95 @@ describe("POST /api/lead", () => {
   });
 });
 
+/** What each lead says of how far its person got. */
+const marks = () =>
+  rows("SELECT number_proved_at, pincode, pincode_at, pincode_served FROM leads ORDER BY created_at, id");
+const UNMARKED = { number_proved_at: null, pincode: null, pincode_at: null, pincode_served: null };
+const AT = NOW.toISOString();
+
+// How far someone got who then stops (docs/decisions/0391-cohorts-before-a-booking.md).
+describe("a lead left with a number proved already", () => {
+  it("is marked proved where a code proved it in the last 30 minutes, as /try's gate may have", async () => {
+    const entered = new Date(NOW.getTime() - 29 * 60_000);
+    await provedNumberCode(MOBILE, entered);
+    expect((await leave()).status).toBe(201);
+    expect(await marks()).toEqual([{ ...UNMARKED, number_proved_at: AT }]);
+  });
+
+  it("is not where the code is older, or another number's", async () => {
+    await provedNumberCode(MOBILE, new Date(NOW.getTime() - 31 * 60_000));
+    await provedNumberCode("+919810000003");
+    await leave();
+    expect(await marks()).toEqual([UNMARKED]);
+  });
+});
+
+describe("POST /api/lead/pincode", () => {
+  beforeEach(async () => {
+    await pincode("122018", "Sector 65", "Gurgaon", true);
+    await pincode("400050", "Bandra", "Mumbai", false);
+  });
+
+  const give = async (pin: string, over: object = {}) =>
+    request(
+      site(),
+      "/api/lead/pincode",
+      post({ mobile: LEFT.mobile, number_code_id: await provedNumberCode(MOBILE), pincode: pin, ...over }),
+    );
+
+  it("keeps the last pincode given with the lead, and whether we took new clients there", async () => {
+    await leave();
+    expect((await give("122018")).status).toBe(204);
+    expect(await marks()).toEqual([{ number_proved_at: AT, pincode: "122018", pincode_at: AT, pincode_served: 1 }]);
+
+    for (const pin of ["400050", "560001"]) {
+      expect((await give(pin)).status).toBe(204);
+      expect(await marks()).toEqual([{ number_proved_at: AT, pincode: pin, pincode_at: AT, pincode_served: 0 }]);
+    }
+    expect(await rows("SELECT city FROM leads")).toEqual([{ city: null }]);
+  });
+
+  it("is kept with the latest lead alone", async () => {
+    await leave();
+    await env.DB.prepare("UPDATE leads SET created_at = ?1")
+      .bind(new Date(NOW.getTime() - 25 * 60 * 60_000).toISOString())
+      .run();
+    await leave();
+    await give("122018");
+    expect(await marks()).toMatchObject([UNMARKED, { pincode: "122018" }]);
+  });
+
+  it("refuses a number no code proved, and changes nothing", async () => {
+    await leave();
+    const answer = await give("122018", { number_code_id: crypto.randomUUID() });
+    expect(answer.status).toBe(403);
+    expect(await answer.json()).toMatchObject({ error: { code: "number_not_proved" } });
+    expect((await give("122018", { mobile: "5876543210" })).status).toBe(400);
+    expect(await marks()).toEqual([UNMARKED]);
+  });
+
+  it("answers a client's number, and one that left no lead, as any other, and writes nothing", async () => {
+    await leave();
+    await env.DB.prepare(
+      `INSERT INTO consultation_requests (id, person_id, pincode, requested_date, requested_window, created_at)
+       SELECT 'r1', id, '122018', '2026-09-25', 'afternoon', ?1 FROM people`,
+    )
+      .bind(AT)
+      .run();
+    expect((await give("122018")).status).toBe(204);
+    const nobody = "9810000003";
+    const proof = await provedNumberCode(`+91${nobody}`);
+    expect((await give("122018", { mobile: nobody, number_code_id: proof })).status).toBe(204);
+    expect(await marks()).toEqual([UNMARKED]);
+  });
+
+  it("refuses a thirty-first pincode in a day for one number", async () => {
+    await leave();
+    for (let given = 0; given < 30; given++) expect((await give("122018")).status).toBe(204);
+    expect((await give("122018")).status).toBe(429);
+  });
+});
+
 describe("POST /api/lead/served", () => {
   beforeEach(async () => {
     await pincode("122018", "Sector 65", "Gurgaon", true);
@@ -197,6 +286,7 @@ describe("POST /api/lead/served", () => {
     expect(await answer.json()).toMatchObject({ counted: true });
     const [lead] = await rows("SELECT id, city FROM leads");
     expect(lead).toEqual({ id: expect.any(String) as string, city: "Gurgaon" });
+    expect(await marks()).toEqual([{ number_proved_at: AT, pincode: "122018", pincode_at: AT, pincode_served: 1 }]);
     expect(await rows("SELECT event_id, event, subject_id FROM conversions")).toEqual([
       { event_id: EVENT, event: "lead_submit", subject_id: lead?.id },
     ]);

@@ -8,7 +8,8 @@
 // record (src/queues/crm-sync.ts).
 //
 // Once a code has proved the number and the pincode is one we serve, the same lead takes the pincode's city, and only
-// then do the ads hear of it as a Lead (docs/decisions/0363-the-number-proved-and-the-area-first.md).
+// then do the ads hear of it as a Lead (docs/decisions/0363-the-number-proved-and-the-area-first.md). Each step before
+// that marks the lead too, so Growth see where someone stopped (docs/decisions/0391-cohorts-before-a-booking.md).
 
 import { CONSULTATION_NOTICES, type LANDING_LINE } from "../../config/notices.ts";
 import { DAY_MS } from "../../lib/durations.ts";
@@ -16,7 +17,7 @@ import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 import type { Pincode } from "../clients/service-area.ts";
 import type { LeadAttribution } from "../leads/leads.ts";
 import { touchForLead } from "../attribution/lead-touch.ts";
-import { hasAskedForAVisit } from "../referrals/referrals.ts";
+import { askedForAVisitSql, hasAskedForAVisit } from "../referrals/referrals.ts";
 import { formPerson, personWithMobile } from "./form-person.ts";
 import { type FormRefusalCode, type FormRequest, type Refusal, recordLead } from "./public-booking.ts";
 
@@ -37,10 +38,15 @@ interface LeadRequest {
   readonly notice: typeof LANDING_LINE.version | null;
 }
 
-/** The leads this step left for person ?1 since ?2: a form's, with no date or window yet. */
-const LEFT_HERE_SINCE = `SELECT id FROM leads
-  WHERE person_id = ?1 AND source = 'form' AND proposed_visit_date IS NULL AND first_choice_window IS NULL
-    AND created_at > ?2`;
+/** The leads this step left for person ?1: a form's, with no date or window yet. */
+const LEFT_HERE = `SELECT id FROM leads
+  WHERE person_id = ?1 AND source = 'form' AND proposed_visit_date IS NULL AND first_choice_window IS NULL`;
+
+/** Of those, the ones left since ?2. */
+const LEFT_HERE_SINCE = `${LEFT_HERE} AND created_at > ?2`;
+
+/** The lead a step on the way to a booking marks: the last they left here, and none of someone followed up already. */
+const MARKED = `WHERE id = (${LEFT_HERE} ORDER BY created_at DESC LIMIT 1) AND NOT ${askedForAVisitSql("?1")}`;
 
 const aDayBefore = (now: Date): string => new Date(now.getTime() - DAY_MS).toISOString();
 
@@ -50,9 +56,34 @@ async function leftOneToday(db: D1Database, personId: string, now: Date): Promis
   return row !== null;
 }
 
+/** Marks the person's lead as a code proves their number. */
+export async function leadNumberProved(
+  db: D1Database,
+  input: { readonly personId: string; readonly now: Date },
+): Promise<void> {
+  await db
+    .prepare(`UPDATE leads SET number_proved_at = ?2 ${MARKED}`)
+    .bind(input.personId, input.now.toISOString())
+    .run();
+}
+
+/** Keeps the pincode a proved person gave with their lead, the last they gave, and whether we took new clients there. */
+export async function leadPincode(
+  db: D1Database,
+  input: { readonly personId: string; readonly pincode: string; readonly served: boolean; readonly now: Date },
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE leads SET pincode = ?3, pincode_at = ?2, pincode_served = ?4,
+         number_proved_at = COALESCE(number_proved_at, ?2) ${MARKED}`,
+    )
+    .bind(input.personId, input.now.toISOString(), input.pincode, input.served ? 1 : 0)
+    .run();
+}
+
 /**
  * The lead the person left here in the last day, now that their number is proved and their pincode served: it takes
- * the pincode's city, and its ID is returned for the ads' Lead. Null for a client, followed up already, or with no such
+ * the pincode and its city, and its ID is returned for the ads' Lead. Null for a client, followed up already, or with no such
  * lead.
  */
 export async function servedLead(
@@ -62,11 +93,12 @@ export async function servedLead(
   if (await hasAskedForAVisit(db, input.personId)) return null;
   const row = await db
     .prepare(
-      `UPDATE leads SET city = (SELECT name FROM cities WHERE name = ?3)
+      `UPDATE leads SET city = (SELECT name FROM cities WHERE name = ?3), pincode = ?4, pincode_at = ?5,
+         pincode_served = 1, number_proved_at = COALESCE(number_proved_at, ?5)
        WHERE id = (${LEFT_HERE_SINCE} ORDER BY created_at DESC LIMIT 1)
        RETURNING id`,
     )
-    .bind(input.personId, aDayBefore(input.now), input.pincode.city)
+    .bind(input.personId, aDayBefore(input.now), input.pincode.city, input.pincode.pincode, input.now.toISOString())
     .first<{ id: string }>();
   return row?.id ?? null;
 }

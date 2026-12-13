@@ -276,14 +276,19 @@ export async function attribute(
   return { outcome, code: kept.code, credits: kept.grant_state === "pending", lapsed: false };
 }
 
-/** Whether person ?1 has had a visit, or booked or asked for one: in SQL, to sit in a query's SELECT. */
-const ASKED_FOR_A_VISIT = `EXISTS (SELECT 1 FROM appointments WHERE person_id = ?1 AND deleted_at IS NULL)
-  OR EXISTS (SELECT 1 FROM slot_holds WHERE person_id = ?1)
-  OR EXISTS (SELECT 1 FROM consultation_requests WHERE person_id = ?1)`;
+/** Whether a person has had a visit, or booked or asked for one, as an SQL condition over the column naming them. */
+export const askedForAVisitSql = (
+  person: string,
+): string => `(EXISTS (SELECT 1 FROM appointments WHERE person_id = ${person} AND deleted_at IS NULL)
+  OR EXISTS (SELECT 1 FROM slot_holds WHERE person_id = ${person})
+  OR EXISTS (SELECT 1 FROM consultation_requests WHERE person_id = ${person}))`;
 
 /** Whether the person has had a visit, or booked or asked for one: a client already in the funnel. */
 export async function hasAskedForAVisit(db: D1Database, personId: string): Promise<boolean> {
-  const row = await db.prepare(`SELECT ${ASKED_FOR_A_VISIT} AS asked`).bind(personId).first<{ asked: number }>();
+  const row = await db
+    .prepare(`SELECT ${askedForAVisitSql("?1")} AS asked`)
+    .bind(personId)
+    .first<{ asked: number }>();
   return row?.asked === 1;
 }
 
@@ -301,7 +306,7 @@ export async function referralSourceOf(
   const row = await db
     .prepare(
       `SELECT
-         ${ASKED_FOR_A_VISIT} AS asked,
+         ${askedForAVisitSql("?1")} AS asked,
          (SELECT w.pincode FROM waitlist_entries w LEFT JOIN serviceable_pincodes pin ON pin.pincode = w.pincode
           WHERE w.person_id = ?1 AND COALESCE(pin.served, 0) = 0
           ORDER BY w.created_at DESC LIMIT 1) AS waiting_in,

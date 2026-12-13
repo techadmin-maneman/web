@@ -1,16 +1,21 @@
-// Growth's WhatsApp messages to a PostHog cohort's members (ADR 0367): a row in cohort_sends for each member a send
-// queued one for, the message's subject, and what the message says once its turn in the paced line comes.
+// Growth's WhatsApp messages to a cohort's members, a PostHog cohort's (ADR 0367) or one of people who have not booked
+// yet (docs/decisions/0391-cohorts-before-a-booking.md): a row in cohort_sends for each member a send queued one for,
+// the message's subject, and what the message says once its turn in the paced line comes.
 
 import { PUBLIC_ORIGIN, type EnvironmentName } from "../../config/environments.ts";
 import { COHORT_TEMPLATES, type CohortTemplate } from "../../config/message-templates.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { firstNameOf } from "../../lib/names.ts";
+import { hasName } from "../../lib/person-name.ts";
+import type { LeadGroupId } from "../../policy/lead-groups.ts";
 import { clientCityOf } from "../clients/places.ts";
+import { leadsInGroup } from "../leads/lead-groups.ts";
 import { joinPacedLine } from "../messages/paced-line.ts";
 import { queueCohortMessage } from "../messages/queued-messages.ts";
 import type { Composed } from "../messages/visit-message-text.ts";
 import { consentGiven } from "../privacy/consents.ts";
-import { IN_NOW, REACH } from "./usage-console.ts";
+import { REACH, type Reached } from "../privacy/reached-by.ts";
+import { IN_NOW } from "./usage-console.ts";
 
 const isCohortTemplate = (name: string): name is CohortTemplate =>
   (COHORT_TEMPLATES as readonly string[]).includes(name);
@@ -36,19 +41,27 @@ export async function composeCohortMessage(
     .first<{ template: string; name: string }>();
   if (row === null) return { skip: "no such send" };
   if (!isCohortTemplate(row.template)) return { skip: "not a cohort template" };
-  const name = firstNameOf(row.name);
+  // WhatsApp refuses a template with an empty word in it.
+  const name = hasName(row.name) ? firstNameOf(row.name) : "there";
   return row.template === "cohort_consultation_v1"
     ? { template: row.template, params: [name, `${PUBLIC_ORIGIN[environment]}/book`] }
     : { template: row.template, params: [name] };
 }
 
+/** Whom a message or a call list is for: a PostHog cohort, or one of people who have not booked yet. */
+export type CohortSentTo =
+  { readonly kind: "cohort"; readonly id: number } | { readonly kind: "lead_group"; readonly id: LeadGroupId };
+
 /** A member to call: one who let us contact them, and has not turned our WhatsApp off. */
 export interface CallRow {
   readonly id: string;
   readonly name: string;
+  /** For someone who has not booked yet and is in none of our cities, the pincode they gave. */
   readonly city: string | null;
   readonly mobile_e164: string;
 }
+
+type MemberRow = CallRow & { readonly reach: Reached };
 
 /** What a send would do: of the members the caller reaches, who gets it, who to call, and how many had it lately. */
 export interface CohortSendPlan {
@@ -60,16 +73,9 @@ export interface CohortSendPlan {
   readonly hadIt: number;
 }
 
-const PLANNED = `SELECT client.id, client.name, ${clientCityOf("client")} AS city, client.mobile_e164, ${REACH} AS reach,
-    EXISTS (SELECT 1 FROM cohort_sends s WHERE s.person_id = client.id AND s.template = ?3 AND s.created_at >= ?4)
-      AS had_it
+const MEMBERS = `SELECT client.id, client.name, ${clientCityOf("client")} AS city, client.mobile_e164, ${REACH} AS reach
   FROM usage_cohort_members m JOIN people client ON client.id = m.person_id
   WHERE m.cohort_id = ?2 AND ${IN_NOW}
-  ORDER BY m.joined_at DESC, client.name, client.id`;
-
-const TO_CALL = `SELECT client.id, client.name, ${clientCityOf("client")} AS city, client.mobile_e164
-  FROM usage_cohort_members m JOIN people client ON client.id = m.person_id
-  WHERE m.cohort_id = ?2 AND ${IN_NOW} AND ${REACH} = 'call'
   ORDER BY m.joined_at DESC, client.name, client.id`;
 
 const isOpen = async (db: D1Database, cohortId: number): Promise<boolean> =>
@@ -78,45 +84,62 @@ const isOpen = async (db: D1Database, cohortId: number): Promise<boolean> =>
     .bind(cohortId)
     .first()) !== null;
 
-/** An open cohort's members the caller reaches by a call, newest to the cohort first; null for a closed or unknown one. */
-export async function cohortCalls(
-  db: D1Database,
-  input: { readonly cohortId: number; readonly reach: string | null },
-): Promise<CallRow[] | null> {
-  if (!(await isOpen(db, input.cohortId))) return null;
-  const { results } = await db.prepare(TO_CALL).bind(input.reach, input.cohortId).all<CallRow>();
-  return results;
+interface Asked {
+  readonly to: CohortSentTo;
+  /** What the caller reaches (reachBinding). */
+  readonly reach: string | null;
+  readonly now: Date;
 }
 
+/** Its members the caller reaches, newest to it first; null for a PostHog cohort closed or unknown. */
+async function membersOf(db: D1Database, { to, reach, now }: Asked): Promise<readonly MemberRow[] | null> {
+  if (to.kind === "lead_group") {
+    const leads = await leadsInGroup(db, to.id, { reach, now });
+    return leads.map((lead) => ({ ...lead, city: lead.city ?? lead.pincode }));
+  }
+  if (!(await isOpen(db, to.id))) return null;
+  return (await db.prepare(MEMBERS).bind(reach, to.id).all<MemberRow>()).results;
+}
+
+/** Those of them reached by a call. */
+const toCallOf = (members: readonly MemberRow[]): CallRow[] =>
+  members
+    .filter((member) => member.reach === "call")
+    .map(({ id, name, city, mobile_e164 }) => ({ id, name, city, mobile_e164 }));
+
+/** A cohort's members the caller reaches by a call, newest to it first; null for a PostHog cohort closed or unknown. */
+export async function cohortCalls(db: D1Database, asked: Asked): Promise<CallRow[] | null> {
+  const members = await membersOf(db, asked);
+  return members === null ? null : toCallOf(members);
+}
+
+const HAD_IT = `SELECT DISTINCT s.person_id AS id FROM cohort_sends s JOIN json_each(?1) ON json_each.value = s.person_id
+  WHERE s.template = ?2 AND s.created_at >= ?3`;
+
+const gapFrom = (now: Date, gapDays: number): string => new Date(now.getTime() - gapDays * DAY_MS).toISOString();
+
 /**
- * Who a cohort template would reach in an open cohort, as its members stand now: on WhatsApp, those whose latest word
- * on news of launches is yes and who have not had it within `gapDays`; on the call list, those the console reaches by
- * a call (./usage-console.ts, REACH). Null for a closed or unknown cohort.
+ * Who a template would reach in a cohort, as its members stand now: on WhatsApp, those whose latest word on news of
+ * launches is yes and who have had it from no cohort within `gapDays`; on the call list, those we reach by a call
+ * (../privacy/reached-by.ts). Null for a PostHog cohort closed or unknown.
  */
 export async function cohortSendPlan(
   db: D1Database,
-  input: {
-    readonly cohortId: number;
-    readonly template: CohortTemplate;
-    readonly reach: string | null;
-    readonly gapDays: number;
-    readonly now: Date;
-  },
+  asked: Asked & { readonly template: CohortTemplate; readonly gapDays: number },
 ): Promise<CohortSendPlan | null> {
-  if (!(await isOpen(db, input.cohortId))) return null;
-  const since = new Date(input.now.getTime() - input.gapDays * DAY_MS).toISOString();
+  const members = await membersOf(db, asked);
+  if (members === null) return null;
+  const onWhatsApp = members.filter((member) => member.reach === "whatsapp").map((member) => member.id);
   const { results } = await db
-    .prepare(PLANNED)
-    .bind(input.reach, input.cohortId, input.template, since)
-    .all<CallRow & { reach: "whatsapp" | "call" | "none"; had_it: number }>();
-  const onWhatsApp = results.filter((row) => row.reach === "whatsapp");
+    .prepare(HAD_IT)
+    .bind(JSON.stringify(onWhatsApp), asked.template, gapFrom(asked.now, asked.gapDays))
+    .all<{ id: string }>();
+  const hadIt = new Set(results.map((row) => row.id));
   return {
-    members: results.length,
-    sending: onWhatsApp.filter((row) => row.had_it === 0).map((row) => row.id),
-    toCall: results
-      .filter((row) => row.reach === "call")
-      .map(({ id, name, city, mobile_e164 }) => ({ id, name, city, mobile_e164 })),
-    hadIt: onWhatsApp.filter((row) => row.had_it === 1).length,
+    members: members.length,
+    sending: onWhatsApp.filter((id) => !hadIt.has(id)),
+    toCall: toCallOf(members),
+    hadIt: hadIt.size,
   };
 }
 
@@ -137,7 +160,7 @@ export interface CohortSend {
 export async function cohortSendStatements(
   db: D1Database,
   input: {
-    readonly cohortId: number;
+    readonly to: CohortSentTo;
     readonly template: CohortTemplate;
     readonly sending: readonly string[];
     readonly gapDays: number;
@@ -145,7 +168,7 @@ export async function cohortSendStatements(
   },
 ): Promise<{ sends: CohortSend[]; statements: D1PreparedStatement[] }> {
   const at = input.now.toISOString();
-  const since = new Date(input.now.getTime() - input.gapDays * DAY_MS).toISOString();
+  const since = gapFrom(input.now, input.gapDays);
   const sends = await joinPacedLine(
     db,
     input.now,
@@ -154,12 +177,20 @@ export async function cohortSendStatements(
   const statements = sends.flatMap((send) => [
     db
       .prepare(
-        `INSERT INTO cohort_sends (id, cohort_id, person_id, template, created_at)
-         SELECT ?1, ?2, ?3, ?4, ?5
+        `INSERT INTO cohort_sends (id, cohort_id, lead_group, person_id, template, created_at)
+         SELECT ?1, ?2, ?7, ?3, ?4, ?5
          WHERE NOT EXISTS (SELECT 1 FROM cohort_sends s WHERE s.person_id = ?3 AND s.template = ?4 AND s.created_at >= ?6)
            AND EXISTS (SELECT 1 FROM people p WHERE p.id = ?3 AND p.erased_at IS NULL)`,
       )
-      .bind(send.id, input.cohortId, send.personId, input.template, at, since),
+      .bind(
+        send.id,
+        input.to.kind === "cohort" ? input.to.id : null,
+        send.personId,
+        input.template,
+        at,
+        since,
+        input.to.kind === "lead_group" ? input.to.id : null,
+      ),
     queueCohortMessage(db, {
       id: send.messageId,
       personId: send.personId,

@@ -8,13 +8,15 @@
 // A number proved here that a booking holds may also be signed in to the client app, so a visitor who has just
 // booked goes on into it: the app finishes the sign-in with the challenge and code this answers (ADR 0214).
 //
-// /book and a city page's hero keep the person before their code, so the right code answers the key they are measured
-// under too: one who stops at the pincode is still known (ADR 0390).
+// /book and a city page's hero keep the person before their code, so the right code marks their lead as proved
+// (docs/decisions/0391-cohorts-before-a-booking.md) and answers the key they are measured under: one who stops at the
+// pincode is still known (ADR 0390).
 
 import { createRoute, z, type RouteHandler } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { App, AppEnv } from "../../http/context.ts";
 import { personWithMobile } from "../../domain/booking/form-person.ts";
+import { leadNumberProved } from "../../domain/booking/public-lead.ts";
 import { checkNumberCode, createNumberCode, mobileHashOf } from "../../domain/clients/number-codes.ts";
 import { findEligiblePerson } from "../../domain/sign-in/login.ts";
 import { createChallenge } from "../../domain/sign-in/one-time-codes.ts";
@@ -27,6 +29,7 @@ import { checkTurnstile, visitorOf } from "../../http/visitor.ts";
 import { isTestNumber } from "../../domain/platform/test-records.ts";
 import { toE164 } from "../../lib/mobile.ts";
 import { CODE_TEXT, newLoginCode } from "../../policy/one-time-code.ts";
+import { NumberCodeIdSchema } from "../schemas/number-code.ts";
 import { PersonKeySchema } from "../schemas/usage.ts";
 
 const NumberCodeRequestSchema = z
@@ -47,8 +50,17 @@ const VerifyRequestSchema = z
   .object({
     code_id: z.uuid(),
     code: z.string().regex(CODE_TEXT),
-    mobile: z.string().max(20).optional().openapi({
-      description: "The number the code went to, where the page may measure who holds it: asks for their person_key.",
+    mobile: z
+      .string()
+      .max(20)
+      .optional()
+      .openapi({
+        description:
+          "The number the code went to, where the page has kept who holds it as a lead: marks the lead as proved, and " +
+          "asks for their person_key.",
+      }),
+    measured: z.literal(false).optional().openapi({
+      description: "Sent for a visitor who declined cookies, who may not be measured: no person_key is answered.",
     }),
   })
   .strict()
@@ -65,12 +77,6 @@ const NumberCodeVerifySchema = z
       .strict(),
   ])
   .openapi("NumberCodeVerify");
-
-/** The ID of a code that proved the number, which every booking and /try's gate need. */
-export const NumberCodeIdSchema = z.uuid().openapi({
-  description:
-    "The code that proved the number (POST /api/number-code/verify). It proves it for 30 minutes after it was entered.",
-});
 
 const SignInRequestSchema = z
   .object({ code_id: NumberCodeIdSchema, mobile: z.string().max(20) })
@@ -154,20 +160,26 @@ const ask: RouteHandler<typeof askRoute, AppEnv> = async (c) => {
   return c.json({ code_id: codeId }, 202);
 };
 
-/** The key of whoever holds the number the code proved; none for another number than the code's, or one nobody holds. */
-async function provedPersonKey(
+/**
+ * Marks the lead of whoever holds the number the code proved, and answers their key where they may be measured. Nothing
+ * for another number than the code's, or one nobody holds.
+ */
+async function provedPerson(
   c: Context<AppEnv>,
-  codeId: string,
-  mobile: string,
+  given: { readonly codeId: string; readonly mobile: string; readonly measured: boolean },
 ): Promise<{ person_key?: string | null }> {
-  const mobileE164 = toE164(mobile);
-  if (mobileE164 === null || !(await provedNumber(c, codeId, mobileE164))) return {};
+  const mobileE164 = toE164(given.mobile);
+  if (mobileE164 === null || !(await provedNumber(c, given.codeId, mobileE164))) return {};
   const personId = await personWithMobile(c.env.DB, mobileE164);
-  return personId === null ? {} : { person_key: await usageKeyOf(c, personId) };
+  if (personId === null) return {};
+  await leadNumberProved(c.env.DB, { personId, now: c.var.deps.now() }).catch((error: unknown) => {
+    c.var.log.warn("lead_not_marked", { code_id: given.codeId, error });
+  });
+  return given.measured ? { person_key: await usageKeyOf(c, personId) } : {};
 }
 
 const verify: RouteHandler<typeof verifyRoute, AppEnv> = async (c) => {
-  const { code_id: id, code, mobile } = c.req.valid("json");
+  const { code_id: id, code, mobile, measured } = c.req.valid("json");
   const { deps, config, log } = c.var;
   const pepper = config.settings.login.codePepper;
 
@@ -180,7 +192,7 @@ const verify: RouteHandler<typeof verifyRoute, AppEnv> = async (c) => {
   log.info("number_proved", { code_id: id });
   if (mobile === undefined) return c.json({ verified: true as const }, 200);
   // The code is spent: were the key's failure answered for it, the right code would be refused when typed again.
-  const key = await provedPersonKey(c, id, mobile).catch((error: unknown) => {
+  const key = await provedPerson(c, { codeId: id, mobile, measured: measured !== false }).catch((error: unknown) => {
     log.warn("person_key_unread", { code_id: id, error });
     return {};
   });

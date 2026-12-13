@@ -221,7 +221,9 @@ test("a proved number is joined to its key before any pincode", async ({ page })
   const checked = page.waitForRequest(CODE_CHECK);
   await leaveDetails(page);
 
-  expect((await checked).postDataJSON()).toMatchObject({ mobile: "9810000000" });
+  const sent: unknown = (await checked).postDataJSON();
+  expect(sent).toMatchObject({ mobile: "9810000000" });
+  expect(sent).not.toHaveProperty("measured");
   const identified = () => usageEvents(traffic).find(({ event }) => event === "$identify")?.properties.distinct_id;
   await expect.poll(identified, { timeout: STARTED_MS }).toBe(PERSON_KEY);
   expectNothingPersonalSent(traffic, PERSONAL);
@@ -235,7 +237,8 @@ test("a visitor who declined cookies is asked no key with their code", async ({ 
   const checked = page.waitForRequest(CODE_CHECK);
   await leaveDetails(page);
 
-  expect((await checked).postDataJSON()).not.toHaveProperty("mobile");
+  // The lead is marked as proved either way (ADR 0391), so the number goes, with word that they may not be measured.
+  expect((await checked).postDataJSON()).toMatchObject({ mobile: "9810000000", measured: false });
   await checkPincode(page, SERVED.pincode);
   await bookServed(page);
   expect(usageEvents(traffic)).toEqual([]);

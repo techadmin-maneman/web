@@ -6,11 +6,12 @@ import { createRoute, z } from "@hono/zod-openapi";
 import type { App } from "../../http/context.ts";
 import { recordLeadConversion } from "../../domain/attribution/conversions.ts";
 import { AD_NOTICE } from "../../config/notices.ts";
-import { leaveNameAndNumber } from "../../domain/booking/public-lead.ts";
+import { leadNumberProved, leaveNameAndNumber } from "../../domain/booking/public-lead.ts";
 import { PUBLIC_ORIGIN } from "../../config/environments.ts";
 import { errorResponse } from "../../http/errors.ts";
 import { answerKeyed, IdempotencyKeyHeaderSchema, onceForKey } from "../../http/idempotency.ts";
 import { PersonNameSchema } from "../../http/openapi.ts";
+import { provedLately } from "../../http/number-proof.ts";
 import { formRequest } from "../../http/public-form.ts";
 import { AttributionSchema } from "../schemas/attribution.ts";
 import { LandingLineSchema, TermsSchema } from "../schemas/terms.ts";
@@ -77,6 +78,10 @@ export function registerLead(app: App): void {
         notice: body.notice ?? null,
       });
       if (!left.ok) return left;
+      // A number proved already, as on /try, is asked no code here, so its lead is marked now (ADR 0391).
+      if (left.lead !== null && (await provedLately(c, body.mobile))) {
+        await leadNumberProved(c.env.DB, { personId: left.lead.personId, now: c.var.deps.now() });
+      }
       if (left.lead !== null && body.event_id !== undefined) {
         await recordLeadConversion(c.env.DB, {
           eventId: body.event_id,

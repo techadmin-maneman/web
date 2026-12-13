@@ -1,7 +1,7 @@
-// A cohort's WhatsApp message (docs/decisions/0367-messaging-a-cohort.md): the check before it is sent, with the cohort
-// templates to choose between, what the chosen one says, how many of the cohort it reaches and how many are left to
-// call. Only its Confirm sends it. The words are the template's own (src/config/message-templates.ts), the first name a
-// placeholder and a link WhatsApp draws as a button written out, as the launch panel's is.
+// A cohort's WhatsApp message (docs/decisions/0367-messaging-a-cohort.md): the check before it is sent, with what it
+// says, how many of the cohort it reaches and how many are left to call, and the templates to choose between where there
+// is more than one. Only its Confirm sends it. The words are the template's own (src/config/message-templates.ts), the
+// first name a placeholder and a link WhatsApp draws as a button written out, as the launch panel's is.
 
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { CheckLine, CheckPanel } from "@maneman/ui/CheckPanel";
@@ -12,21 +12,22 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useEffect, useId, useState } from "react";
-import {
-  COHORT_TEMPLATE_NAMES,
-  COHORT_TEMPLATES,
-  renderMessage,
-  type CohortTemplate,
-} from "@rules/config/message-templates.ts";
+import { COHORT_TEMPLATE_NAMES, renderMessage, type CohortTemplate } from "@rules/config/message-templates.ts";
 import form from "@maneman/ui/forms.module.css";
 import { BOOKING_URL } from "../content/common.ts";
 import { cohorts as words } from "../content/cohorts.ts";
-import { cohortsApi, type CohortSendResult } from "./cohorts-api.ts";
+import type { CohortSendAnswer, CohortSendResult } from "./cohorts-api.ts";
 import styles from "./cohorts.module.css";
 
 const copy = words.send;
 const bookingUrl = BOOKING_URL[import.meta.env.MM_ENV];
-const TEMPLATES = COHORT_TEMPLATES;
+
+/** What a cohort may be sent, the first of them chosen as the check opens. */
+export interface CohortMessage<Template extends CohortTemplate> {
+  readonly templates: readonly [Template, ...Template[]];
+  /** Without confirm, who the template would reach; with it, the send. Kept the same while its cohort is open. */
+  readonly send: (template: Template, confirm: boolean) => Promise<CohortSendAnswer>;
+}
 
 /** Why the API would not send a template. Any other answer is a failure: what it would do is asked again. */
 const REFUSALS: readonly string[] = ["not_permitted", "not_found", "template_awaiting"];
@@ -42,9 +43,12 @@ type Preview =
 const messageOf = (template: CohortTemplate) => renderMessage(template, ["{first name}", bookingUrl]) ?? "";
 
 /** What each template would do, asked at once, so choosing between them changes the figures at once. */
-async function askEach(cohortId: number): Promise<Preview> {
+async function askEach<Template extends CohortTemplate>({
+  templates,
+  send,
+}: CohortMessage<Template>): Promise<Preview> {
   const answers = await Promise.all(
-    TEMPLATES.map(async (template) => ({ template, answer: await cohortsApi.send(cohortId, template, false) })),
+    templates.map(async (template) => ({ template, answer: await send(template, false) })),
   );
   const each = new Map<CohortTemplate, Asked>();
   for (const { template, answer } of answers) {
@@ -83,30 +87,31 @@ function Asking(props: { readonly preview: Preview; readonly onRetry: () => void
   );
 }
 
-export function CohortSend(props: {
-  readonly cohortId: number;
+export function CohortSend<Template extends CohortTemplate>(props: {
+  /** The same one while its cohort is open: another is asked about anew. */
+  readonly message: CohortMessage<Template>;
   /** Whether it is being sent, and what sends it, once at a time (useOneAtATime): its drawer stays open meanwhile. */
   readonly sending: readonly [boolean, (work: () => Promise<void>) => Promise<void>];
   readonly onSent: (said: string) => void;
   readonly onBack: () => void;
 }) {
-  const { cohortId, onSent, onBack } = props;
+  const { message, onSent, onBack } = props;
   const [busy, once] = props.sending;
   const [preview, setPreview] = useState<Preview>({ state: "asking" });
   const [attempt, setAttempt] = useState(0);
-  const [template, setTemplate] = useState<CohortTemplate>("cohort_consultation_v1");
+  const [template, setTemplate] = useState<Template>(message.templates[0]);
   const [refused, setRefused] = useState<string | null>(null);
   const name = useId();
 
   useEffect(() => {
     let current = true;
-    void askEach(cohortId).then((answer) => {
+    void askEach(message).then((answer) => {
       if (current) setPreview(answer);
     });
     return () => {
       current = false;
     };
-  }, [cohortId, attempt]);
+  }, [message, attempt]);
 
   const retry = () => {
     setRefused(null);
@@ -119,14 +124,14 @@ export function CohortSend(props: {
   const send = () =>
     once(async () => {
       setRefused(null);
-      const answer = await cohortsApi.send(cohortId, template, true);
+      const answer = await message.send(template, true);
       if (answer.ok) {
         onSent(copy.done(answer.body.sending));
         return;
       }
       setRefused(answer.code);
       // Sent by someone else meanwhile, or their reach changed: the figures it was confirmed on are counted again.
-      if (answer.code === "nobody_to_send") setPreview(await askEach(cohortId));
+      if (answer.code === "nobody_to_send") setPreview(await askEach(message));
     });
 
   return (
@@ -138,20 +143,22 @@ export function CohortSend(props: {
         onSend={() => void send()}
         onBack={onBack}
       >
-        <ChoiceGroup className={styles.templates} legend={copy.legend} disabled={busy} ruled>
-          {TEMPLATES.map((each) => (
-            <Radio
-              key={each}
-              name={name}
-              label={COHORT_TEMPLATE_NAMES[each]}
-              checked={each === template}
-              onChange={() => {
-                setRefused(null);
-                setTemplate(each);
-              }}
-            />
-          ))}
-        </ChoiceGroup>
+        {message.templates.length > 1 && (
+          <ChoiceGroup className={styles.templates} legend={copy.legend} disabled={busy} ruled>
+            {message.templates.map((each) => (
+              <Radio
+                key={each}
+                name={name}
+                label={COHORT_TEMPLATE_NAMES[each]}
+                checked={each === template}
+                onChange={() => {
+                  setRefused(null);
+                  setTemplate(each);
+                }}
+              />
+            ))}
+          </ChoiceGroup>
+        )}
         <MessagePreview>{messageOf(template)}</MessagePreview>
         {/* Under the choices, so picking one never moves them, and said as it changes. */}
         <div role="status">

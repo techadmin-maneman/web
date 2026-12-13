@@ -1619,6 +1619,128 @@ Request body:
 }
 ```
 
+### POST /api/lead/pincode
+
+Keep the pincode given at a booking's first step with the lead left there
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/LeadPincodeRequest"
+}
+```
+
+**204**: Taken. A client's number, or one that left no lead, gets this answer too: nothing is written
+
+**400**: invalid_request: fields names what was refused
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: number_not_proved: no WhatsApp code that proved the number in the last 30 minutes
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "number_not_proved"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**429**: rate_limited: this number has given too many pincodes today
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "rate_limited"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/lead/served
 
 Book pressed: the lead's number proved, in a pincode we serve
@@ -6172,7 +6294,14 @@ Frappe HR's webhook: employees and leave
     "mobile": {
       "type": "string",
       "maxLength": 20,
-      "description": "The number the code went to, where the page may measure who holds it: asks for their person_key."
+      "description": "The number the code went to, where the page has kept who holds it as a lead: marks the lead as proved, and asks for their person_key."
+    },
+    "measured": {
+      "type": "boolean",
+      "enum": [
+        false
+      ],
+      "description": "Sent for a visitor who declined cookies, who may not be measured: no person_key is answered."
     }
   },
   "required": [
@@ -6953,6 +7082,36 @@ Frappe HR's webhook: employees and leave
 {
   "type": "object",
   "properties": {},
+  "additionalProperties": false
+}
+```
+
+### LeadPincodeRequest
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "mobile": {
+      "type": "string",
+      "maxLength": 20
+    },
+    "number_code_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The code that proved the number (POST /api/number-code/verify). It proves it for 30 minutes after it was entered."
+    },
+    "pincode": {
+      "type": "string",
+      "pattern": "^[1-8]\\d{5}$",
+      "description": "A six-digit Indian pincode."
+    }
+  },
+  "required": [
+    "mobile",
+    "number_code_id",
+    "pincode"
+  ],
   "additionalProperties": false
 }
 ```

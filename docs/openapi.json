@@ -489,7 +489,14 @@
           "mobile": {
             "type": "string",
             "maxLength": 20,
-            "description": "The number the code went to, where the page may measure who holds it: asks for their person_key."
+            "description": "The number the code went to, where the page has kept who holds it as a lead: marks the lead as proved, and asks for their person_key."
+          },
+          "measured": {
+            "type": "boolean",
+            "enum": [
+              false
+            ],
+            "description": "Sent for a visitor who declined cookies, who may not be measured: no person_key is answered."
           }
         },
         "required": [
@@ -1200,6 +1207,31 @@
       "LeadLeft": {
         "type": "object",
         "properties": {},
+        "additionalProperties": false
+      },
+      "LeadPincodeRequest": {
+        "type": "object",
+        "properties": {
+          "mobile": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "number_code_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The code that proved the number (POST /api/number-code/verify). It proves it for 30 minutes after it was entered."
+          },
+          "pincode": {
+            "type": "string",
+            "pattern": "^[1-8]\\d{5}$",
+            "description": "A six-digit Indian pincode."
+          }
+        },
+        "required": [
+          "mobile",
+          "number_code_id",
+          "pincode"
+        ],
         "additionalProperties": false
       },
       "LeadServed": {
@@ -3883,6 +3915,140 @@
                               "type": "string",
                               "enum": [
                                 "unavailable"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lead/pincode": {
+      "post": {
+        "summary": "Keep the pincode given at a booking's first step with the lead left there",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadPincodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Taken. A client's number, or one that left no lead, gets this answer too: nothing is written"
+          },
+          "400": {
+            "description": "invalid_request: fields names what was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "number_not_proved: no WhatsApp code that proved the number in the last 30 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "number_not_proved"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: this number has given too many pincodes today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "rate_limited"
                               ]
                             }
                           },

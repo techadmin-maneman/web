@@ -16,6 +16,7 @@ import {
   keepAndProve,
   leadCalls,
   mockApi,
+  pincodesTold,
   SERVED,
   servedCalls,
   UNSERVED,
@@ -181,6 +182,7 @@ test("books in the hero one field at a time, moving nothing, and /book goes on a
   const sent = await mockApi(page);
   const leads = await leadCalls(page);
   const served = await servedCalls(page, [COUNTED]);
+  const told = await pincodesTold(page);
   await keepAnalytics(page);
   await openGurgaon(page);
   const form = heroForm(page);
@@ -244,6 +246,8 @@ test("books in the hero one field at a time, moving nothing, and /book goes on a
   await form.press(referral.pincode.check);
   await expect(form.part.getByText(`We come to ${SERVED.area}`)).toBeVisible();
   expect(await top(form.title)).toBe(titleAt);
+  // The pincode is kept with the lead, as on /book (ADR 0391).
+  expect(told).toEqual([{ mobile: "9810000000", number_code_id: NUMBER_CODE_ID, pincode: SERVED.pincode }]);
 
   // Book tells the ads of the lead, as the city page's hero's, then /book goes on at the visit, the person kept.
   await form.press(booking.start);

@@ -1,0 +1,17 @@
+// How Growth reach someone about news and offers, as the console's cohorts show it (docs/decisions/0367-messaging-a-cohort.md).
+
+import { goneNumberSql } from "../../lib/mobile.ts";
+import { latestConsentSql } from "./consents.ts";
+
+export type Reached = "whatsapp" | "call" | "none";
+
+/**
+ * How the person in the row `client` is reached: WhatsApp where their latest word on news of launches is yes; else a
+ * call, where they let us contact them and never turned our WhatsApp off (a STOP reply, which records a no even to what
+ * they never gave, a stop link or the app's switch); and no one reaches a number given up to its new holder.
+ */
+export const REACH = `CASE WHEN client.mobile_e164 = ${goneNumberSql("released", "client.id")} THEN 'none'
+    WHEN ${latestConsentSql("client.id", "whatsapp_launches")} = 1 THEN 'whatsapp'
+    WHEN client.contactable = 1 AND ${latestConsentSql("client.id", "whatsapp_launches")} IS NULL
+      AND ${latestConsentSql("client.id", "whatsapp_visits")} IS NOT 0 THEN 'call'
+    ELSE 'none' END`;

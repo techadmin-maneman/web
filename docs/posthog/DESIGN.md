@@ -234,7 +234,9 @@ asked us to stop sharing, and leads who declined cookies and have not booked (5.
 
 ### 5.7 Cohorts in the console (PR 2)
 
-As built in PR 2, the decision is [ADR 0366](../decisions/0366-posthog-cohorts-in-the-console.md).
+As built in PR 2, the decision is [ADR 0366](../decisions/0366-posthog-cohorts-in-the-console.md). Since 13 December
+2026 these stand beneath our own cohorts of the people who have not booked yet, read from our records and not from
+PostHog, and only while one is marked ([ADR 0391](../decisions/0391-cohorts-before-a-booking.md)).
 
 - Care and Growth build cohorts in PostHog and **put `[console]` in a cohort's description** to bring it in
   (PostHog's API gives no tags).

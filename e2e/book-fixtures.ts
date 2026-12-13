@@ -112,6 +112,7 @@ export async function mockApi(
     return route.fulfill({ json: pincode === SERVED.pincode ? SERVED : UNSERVED });
   });
   await page.route("**/api/lead", (route) => route.fulfill({ status: 201, json: {} }));
+  await page.route(LEAD_PINCODE, (route) => route.fulfill({ status: 204 }));
   await page.route("**/api/lead/served", (route) => route.fulfill({ status: 201, json: COUNTED.body }));
   await page.route("**/api/consultation", (route) => {
     requests.push(route.request());
@@ -248,6 +249,18 @@ export async function leadCalls(page: Page): Promise<Request[]> {
     return route.fulfill({ status: 201, json: {} });
   });
   return calls;
+}
+
+/** Where each pincode given at the first step is kept with the lead (ADR 0391). */
+export const LEAD_PINCODE = "**/api/lead/pincode";
+
+/** The pincodes the page told us of, none of them ever answered: no step may wait on one. */
+export async function pincodesTold(page: Page): Promise<unknown[]> {
+  const told: unknown[] = [];
+  await page.route(LEAD_PINCODE, (route) => {
+    told.push(route.request().postDataJSON());
+  });
+  return told;
 }
 
 /** Book's answer for the press that counted the lead. */

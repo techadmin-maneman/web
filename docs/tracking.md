@@ -171,4 +171,6 @@ server gives that person their name and number, so the team can search for eithe
   description in PostHog holds `[console]` is brought into Growth › Cohorts every hour, with the clients we know in it;
   a client's page (How they found us) gives their cohorts and newest named actions, each with its recording, and
   Care's panel beside a chat their cohorts and newest action. From a cohort Growth sends a WhatsApp message and lists
-  who to call ([ADR 0367](decisions/0367-messaging-a-cohort.md)).
+  who to call ([ADR 0367](decisions/0367-messaging-a-cohort.md)). Above them stand the people who have not booked yet, by
+  how far they got, from our own records and so with those who declined cookies
+  ([ADR 0391](decisions/0391-cohorts-before-a-booking.md)).

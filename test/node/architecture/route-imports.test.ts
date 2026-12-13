@@ -13,7 +13,6 @@ const BASELINE = [
   "src/routes/ops/client-pieces.ts -> src/routes/tech/pieces.ts",
   "src/routes/ops/profile.ts -> src/routes/ops/erasure.ts",
   "src/routes/public/referral-landing.ts -> src/routes/public/consultations.ts",
-  "src/routes/public/tryon-claim.ts -> src/routes/public/number-codes.ts",
   "src/routes/public/tryon-result.ts -> src/routes/public/tryon-generate.ts",
   "src/routes/tech/jobs.schemas.ts -> src/routes/tech/pieces.ts",
 ];
