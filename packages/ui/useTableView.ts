@@ -1,5 +1,6 @@
-// A long table's view of its rows: sorted by a column, narrowed by a search and by the few values of a column, and
-// shown a page at a time. The rows are what the API sent; nothing here asks it again (./TableTools.tsx draws it).
+// A long table's view of its rows: sorted by a column, narrowed by a search, by the few values of a column and by a
+// period, and shown a page at a time. The rows are what the API sent; nothing here asks it again (./TableTools.tsx
+// draws it).
 
 import { useState } from "react";
 
@@ -14,9 +15,22 @@ export type ColumnWidth = "count" | "short" | "amount" | "state" | "fit";
 
 /**
  * When a column gives way as its table narrows, the first of them or a later (./Table.tsx's givesWay): its value then
- * stands beneath another column's, so no row's buttons, kept at the table's edge, cover it.
+ * stands beneath another column's, so no row's buttons, kept at the table's edge, cover it. "early" is for a table of
+ * many columns, which a whole page beside the menu on a smaller laptop does not hold.
  */
-export type GivesWay = "first" | "second" | "third";
+export type GivesWay = "early" | "first" | "second" | "third";
+
+/** Two days, the first and the last included; as a choice, "" for an end left open. */
+export interface Period {
+  readonly from: string;
+  readonly to: string;
+}
+
+/** Every day: neither end chosen. */
+export const ANY_DAY: Period = { from: "", to: "" };
+
+/** Whether either end of a period is chosen. */
+export const someDays = ({ from, to }: Period): boolean => from !== "" || to !== "";
 
 /** A column of a table: its head, and what of a row it sorts and narrows by. */
 export interface Column<Row> {
@@ -27,6 +41,13 @@ export interface Column<Row> {
   readonly choice?: (row: Row) => string;
   /** The list's word for every value, where the column has its own; "City: All" otherwise. */
   readonly all?: string;
+  /**
+   * The row's day in India, or the first and last of the days it covers: the table then narrows to a period. Null for
+   * a row with none, left out once a period is chosen. One column of a table has it.
+   */
+  readonly day?: (row: Row) => string | readonly [string, string] | null;
+  /** What the column comes to over every row that matches, shown or not, for the table's last row (TableTotal). */
+  readonly total?: (rows: readonly Row[]) => string;
   /** A column of figures, set right. */
   readonly figure?: boolean;
   /** How wide the column is drawn, by what it holds; the row's name, or a column of free words, has none. */
@@ -48,6 +69,8 @@ export interface TableView<Row> {
   readonly columns: readonly Column<Row>[];
   /** The rows to draw: narrowed, sorted, and cut to the page. */
   readonly shown: readonly Row[];
+  /** Every row that matches, those past the page too. */
+  readonly matched: readonly Row[];
   readonly matching: number;
   readonly total: number;
   readonly sorted: Sorted | null;
@@ -61,6 +84,10 @@ export interface TableView<Row> {
   readonly choose: (column: number, value: string) => void;
   /** The values a column's list offers, from the rows themselves. */
   readonly options: (column: number) => readonly string[];
+  readonly period: Period;
+  readonly setPeriod: (period: Period) => void;
+  /** The rows are those of the period chosen alone, as the page asked the API for them (the `period` option). */
+  readonly asked: boolean;
   readonly narrowed: boolean;
   readonly clear: () => void;
   /** Shows the next page; null once every matching row is shown. */
@@ -93,6 +120,45 @@ function compare(a: string | number, b: string | number): number {
   return typeof a === "number" && typeof b === "number" ? a - b : collator.compare(String(a), String(b));
 }
 
+/** Whether a row's day, or any of the days it covers, is in the period. */
+export function fallsWithin(day: string | readonly [string, string] | null, period: Period): boolean {
+  if (!someDays(period)) return true;
+  if (day === null) return false;
+  const [first, last] = typeof day === "string" ? [day, day] : day;
+  return (period.from === "" || last >= period.from) && (period.to === "" || first <= period.to);
+}
+
+/** A value a line keeps whole (@maneman/web-kit/kept-whole) found by the words typed with a plain space, or pasted. */
+const plain = (text: string) => text.replaceAll(" ", " ").toLowerCase();
+
+/** The rows in the order a column sorts them, one way or the other; as they came where it sorts by nothing. */
+function inOrder<Row>(rows: readonly Row[], columns: readonly Column<Row>[], sorted: Sorted | null): readonly Row[] {
+  const by = sorted === null ? undefined : columns[sorted.column]?.sort;
+  if (sorted === null || by === undefined) return rows;
+  return [...rows].sort((a, b) => (sorted.direction === "ascending" ? 1 : -1) * compare(by(a), by(b)));
+}
+
+/** The period the table narrows to: its own, or the one the page keeps and asks the API for. */
+function usePeriod(asked: { readonly chosen: Period; readonly choose: (period: Period) => void } | undefined) {
+  const [own, setOwn] = useState(ANY_DAY);
+  return { period: asked?.chosen ?? own, setPeriodTo: asked?.choose ?? setOwn, asked: asked !== undefined };
+}
+
+/** The rows a period, the lists and the words typed leave, in the order they came. */
+function narrow<Row>(
+  rows: readonly Row[],
+  columns: readonly Column<Row>[],
+  by: { chosen: Readonly<Record<number, string>>; period: Period; words: string; read?: (row: Row) => string },
+): readonly Row[] {
+  const dayOf = columns.find((column) => column.day !== undefined)?.day;
+  return rows.filter(
+    (row) =>
+      (dayOf === undefined || fallsWithin(dayOf(row), by.period)) &&
+      Object.entries(by.chosen).every(([column, value]) => columns[Number(column)]?.choice?.(row) === value) &&
+      (by.words === "" || by.read === undefined || plain(by.read(row)).includes(by.words)),
+  );
+}
+
 export function useTableView<Row>(
   rows: readonly Row[],
   columns: readonly Column<Row>[],
@@ -102,6 +168,8 @@ export function useTableView<Row>(
     /** The order before anyone sorts; without it, the order the rows came in. */
     readonly sorted?: Sorted;
     readonly page?: number;
+    /** The period, where the page keeps it: the rows are too many to send whole, so it asks the API for those days. */
+    readonly period?: { readonly chosen: Period; readonly choose: (period: Period) => void };
   } = {},
 ): TableView<Row> {
   const page = options.page ?? PAGE;
@@ -112,25 +180,17 @@ export function useTableView<Row>(
   };
   const [search, setSearchTo] = useState("");
   const [chosen, setChosen] = useState<Readonly<Record<number, string>>>({});
+  const { period, setPeriodTo, asked } = usePeriod(options.period);
   const [limit, setLimit] = useState(page);
 
-  // A value a line keeps whole (@maneman/web-kit/kept-whole) found by the words typed with a plain space, or pasted.
-  const plain = (text: string) => text.replaceAll(" ", " ").toLowerCase();
   const words = plain(search.trim());
-  const matching = rows.filter(
-    (row) =>
-      Object.entries(chosen).every(([column, value]) => columns[Number(column)]?.choice?.(row) === value) &&
-      (words === "" || (options.search === undefined ? true : plain(options.search(row)).includes(words))),
-  );
-  const by = sorted === null ? undefined : columns[sorted.column]?.sort;
-  const ordered =
-    sorted === null || by === undefined
-      ? matching
-      : [...matching].sort((a, b) => (sorted.direction === "ascending" ? 1 : -1) * compare(by(a), by(b)));
+  const matching = narrow(rows, columns, { chosen, period, words, read: options.search });
+  const ordered = inOrder(matching, columns, sorted);
 
   return {
     columns,
     shown: ordered.slice(0, limit),
+    matched: matching,
     matching: matching.length,
     total: rows.length,
     sorted,
@@ -156,12 +216,20 @@ export function useTableView<Row>(
     options: (column) => {
       const choice = columns[column]?.choice;
       if (choice === undefined) return [];
-      return [...new Set(rows.map(choice))].filter((value) => value !== "").sort(compare);
+      // The one chosen stays in its list though the rows no longer hold it, so the list says what it narrows to.
+      return [...new Set([...rows.map(choice), chosen[column] ?? ""])].filter((value) => value !== "").sort(compare);
     },
-    narrowed: words !== "" || Object.keys(chosen).length > 0,
+    period,
+    setPeriod: (next) => {
+      setPeriodTo(next);
+      setLimit(page);
+    },
+    asked: asked && someDays(period),
+    narrowed: words !== "" || Object.keys(chosen).length > 0 || someDays(period),
     clear: () => {
       setSearchTo("");
       setChosen({});
+      setPeriodTo(ANY_DAY);
       setLimit(page);
     },
     more:

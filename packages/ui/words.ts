@@ -72,18 +72,38 @@ export const tables = {
   sortedAs: (column: string, ascending: boolean) => `Sort: ${column} ${ascending ? "↑" : "↓"}`,
   /** Every page's city list, unnarrowed, in the one wording. */
   allCities: "All cities",
+  /** The period a table narrows to by its rows' days, either end left open until chosen. */
+  period: "Between",
+  from: "From",
+  to: "To",
   clear: "Clear",
   count: (matching: number, total: number) => `${String(matching)} of ${String(total)}`,
   none: "Nothing matches.",
   /** A table with no rows at all, before any search: nothing has come yet. */
   empty: "Nothing here yet.",
   more: "Show more",
+  /** The last row, what each column that adds up comes to over every row that matches. */
+  total: "Total",
   /** Rows chosen to act on together (./useRowSelection.ts): "3 chosen". */
   chosen: (count: number) => `${String(count)} chosen`,
   clearChosen: "Clear",
   /** The head's box, taking every row shown. */
   chooseAll: "Choose every row shown",
+  /** A row's box, by the row's name: "Choose TEST1". */
+  choose: (name: string) => `Choose ${name}`,
+  /** An action on the rows chosen that it reaches: "Delete 3". */
+  onChosen: (action: string, count: number) => `${action} ${String(count)}`,
 } as const;
+
+/** How many names a question gives before it counts the rest. */
+const NAMES_MOST = 5;
+const NAMES_SHORT = 3;
+
+/** Rows by name in a question: "TEST1, TEST2 and TYPO10", and for many, "TEST1, TEST2, TEST3 and 9 more". */
+export const named = (names: readonly string[]): string =>
+  new Intl.ListFormat("en-IN", { type: "conjunction" }).format(
+    names.length <= NAMES_MOST ? names : [...names.slice(0, NAMES_SHORT), `${String(names.length - NAMES_SHORT)} more`],
+  );
 
 /** Deleting something added by mistake: asked once, then gone for good (./DeleteAction.tsx). */
 export const deleting = {
@@ -92,6 +112,10 @@ export const deleting = {
   warning: (name: string) => `Delete ${name}? This can’t be undone.`,
   confirm: "Delete",
   sending: "Deleting…",
+  /** Several at once (./ChosenActions.tsx): the question, and after it how many went and how many did not. */
+  several: (names: readonly string[]) => `Delete ${named(names)}?`,
+  done: (count: number) => `${String(count)} deleted.`,
+  notDone: (count: number) => `${String(count)} not deleted.`,
   /** A switch that reaches everyone asks for a word typed before it goes. */
   typeToConfirm: (word: string) => `Type ${word} to confirm`,
 } as const;

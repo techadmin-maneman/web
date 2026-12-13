@@ -1,18 +1,22 @@
-// A long table's heads that sort, the bar above it that narrows it, and the button beneath it that shows the next
-// page (./useTableView.ts). A head sorts on a press and reverses on the next; aria-sort says which way it runs.
+// A long table's heads that sort, the bar above it that narrows it, the total at its foot, and the button beneath it
+// that shows the next page (./useTableView.ts). A head sorts on a press and reverses on the next; aria-sort says which
+// way it runs.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { plainDate } from "@maneman/web-kit/plain-date";
+import { DateRange } from "./DateRange.tsx";
 import { EmptyState } from "./EmptyState.tsx";
 import { TextButton } from "./TextLink.tsx";
 import { Field, Select } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import { SearchInput } from "./SearchInput.tsx";
 import { Toolbar } from "./Toolbar.tsx";
-import { columnWidth, FIGURE, givesWay, SortButton } from "./Table.tsx";
+import { CellDetail, columnWidth, FIGURE, givesWay, SortButton, SUM } from "./Table.tsx";
 import { classes } from "./classes.ts";
 import type { ReactNode } from "react";
 import { tables as copy } from "./words.ts";
-import type { GivesWay, TableView } from "./useTableView.ts";
+import type { Column, GivesWay, Period, TableView } from "./useTableView.ts";
 import styles from "./table-tools.module.css";
 
 /** The table's column heads, each that sorts a button; the caller's row holds them, with any of its own. */
@@ -51,6 +55,7 @@ export function SortHeads<Row>({ view, className }: { view: TableView<Row>; clas
 
 /** The class that draws the order's choice once the table has lost a head that sorts, as its columns give way. */
 const SORTS_ONCE: Record<GivesWay, string | undefined> = {
+  early: styles.sortsEarly,
   first: styles.sortsFirst,
   second: styles.sortsSecond,
   third: styles.sortsThird,
@@ -59,7 +64,7 @@ const SORTS_ONCE: Record<GivesWay, string | undefined> = {
 /** When the first head that sorts gives way as the table narrows; undefined where none does. */
 function sortGivesWay<Row>({ columns }: TableView<Row>): GivesWay | undefined {
   const given = columns.flatMap((column) => (column.sort === undefined ? [] : [column.givesWay]));
-  return (["first", "second", "third"] as const).find((when) => given.includes(when));
+  return (["early", "first", "second", "third"] as const).find((when) => given.includes(when));
 }
 
 /**
@@ -126,11 +131,37 @@ export function SortOnce<Row>({ view }: { view: TableView<Row> }) {
   return <SortChoice view={view} className={classes(styles.sortAlone, SORTS_ONCE[once])} />;
 }
 
-/** The search and the lists that narrow the table on one row, and at its end, once narrowed, how many rows match. */
+/** A period to narrow rows to, either end left open: "From to To" until a day is chosen. */
+export function PeriodRange({ period, onPeriod }: { period: Period; onPeriod: (period: Period) => void }) {
+  return (
+    <DateRange
+      open
+      label={copy.period}
+      fromLabel={copy.from}
+      toLabel={copy.to}
+      from={period.from}
+      to={period.to}
+      shownFrom={period.from === "" ? copy.from : plainDate(period.from)}
+      shownTo={period.to === "" ? copy.to : plainDate(period.to)}
+      onFrom={(from) => {
+        onPeriod({ ...period, from });
+      }}
+      onTo={(to) => {
+        onPeriod({ ...period, to });
+      }}
+    />
+  );
+}
+
+/**
+ * The search, the lists and the period that narrow the table on one row, and at its end, once narrowed, how many rows
+ * match.
+ */
 export function Narrowing<Row>({
   view,
   label,
   search,
+  finding,
   className,
   children,
 }: {
@@ -138,13 +169,18 @@ export function Narrowing<Row>({
   label: string;
   /** The search box's own name, where the page words it; "Search" otherwise. */
   search?: string;
+  /** A search the page sends to the API itself, in place of the table's over its own rows. */
+  finding?: ReactNode;
   className?: string;
   /** A choice of the page's own after the table's, as the period its figures count over. */
   children?: ReactNode;
 }) {
+  const dated = view.columns.some((column) => column.day !== undefined);
   const forDesk =
-    view.searchable || view.columns.some((column) => column.choice !== undefined) || children !== undefined;
+    view.searchable || dated || view.columns.some((column) => column.choice !== undefined) || children !== undefined;
   const once = sortGivesWay(view);
+  // Of rows the API was asked for by their days, a count of them all says nothing, nor does one of none while they come.
+  const counted = view.total > 0 && !(view.asked && view.matching === view.total);
   const bar = (
     <Toolbar
       label={label}
@@ -152,7 +188,7 @@ export function Narrowing<Row>({
       end={
         view.narrowed ? (
           <>
-            {copy.count(view.matching, view.total)}
+            {counted && copy.count(view.matching, view.total)}
             <TextButton tone="muted" compact icon={ACTION_ICONS.x} onClick={view.clear}>
               {copy.clear}
             </TextButton>
@@ -160,6 +196,7 @@ export function Narrowing<Row>({
         ) : undefined
       }
     >
+      {finding}
       {view.searchable && <SearchInput label={search ?? copy.search} value={view.search} onChange={view.setSearch} />}
       {view.columns.map(
         (column, at) =>
@@ -186,11 +223,82 @@ export function Narrowing<Row>({
             </Field>
           ),
       )}
+      {dated && <PeriodRange period={view.period} onPeriod={view.setPeriod} />}
       <SortChoice view={view} inBar className={classes(styles.phoneOnly, once !== undefined && SORTS_ONCE[once])} />
       {children}
     </Toolbar>
   );
   return once === undefined ? bar : <div className={styles.sortRoom}>{bar}</div>;
+}
+
+/** The totals of the columns that give way right after the column at `at`, beneath its own, as their values are. */
+function TotalsBeneath<Row>({ view, drawn, at }: { view: TableView<Row>; drawn: readonly Column<Row>[]; at: number }) {
+  const next = drawn[at + 1];
+  if (next?.total === undefined || next.givesWay === undefined) return null;
+  return (
+    <CellDetail once={next.givesWay} name={next.label}>
+      {keptWhole(next.total(view.matched))}
+    </CellDetail>
+  );
+}
+
+/** Whether a column's total moves beneath the one before it as the table narrows. */
+const movesBeneath = <Row,>(column: Column<Row> | undefined): boolean =>
+  column?.total !== undefined && column.givesWay !== undefined;
+
+/**
+ * How many columns the total's name stands across: its own and those after it with nothing to add up, so a long name
+ * takes no room from the rows above. It stops at one that gives way, or that a total moves beneath.
+ */
+function nameSpan<Row>(drawn: readonly Column<Row>[]): number {
+  const stop = drawn.findIndex(
+    (column, at) =>
+      at > 0 && (column.total !== undefined || column.givesWay !== undefined || movesBeneath(drawn[at + 1])),
+  );
+  return stop === -1 ? 1 : stop;
+}
+
+/**
+ * The table's last row: what each column that adds up comes to, over every row that matches and not the page's alone.
+ * `before` and `after` are the columns the table draws beside the view's, as the boxes that tick rows and a row's
+ * buttons. None where nothing matches.
+ */
+export function TableTotal<Row>({
+  view,
+  label = copy.total,
+  before = 0,
+  after = 0,
+}: {
+  view: TableView<Row>;
+  /** What the row is called, where the page has its own words for it: "Paid to date". */
+  label?: string | undefined;
+  before?: number;
+  after?: number;
+}) {
+  const drawn = view.columns.filter((column) => column.beneath !== true);
+  if (view.matching === 0 || drawn.every((column) => column.total === undefined)) return null;
+  const span = nameSpan(drawn);
+  return (
+    <tfoot>
+      <tr>
+        {before > 0 && <td colSpan={before} />}
+        <th scope="row" colSpan={span}>
+          {label}
+          <TotalsBeneath view={view} drawn={drawn} at={0} />
+        </th>
+        {drawn.slice(span).map((column, nth) => (
+          <td
+            key={column.label}
+            className={classes(SUM, column.figure === true ? FIGURE : undefined, givesWay(column.givesWay))}
+          >
+            {column.total !== undefined && keptWhole(column.total(view.matched))}
+            <TotalsBeneath view={view} drawn={drawn} at={span + nth} />
+          </td>
+        ))}
+        {after > 0 && <td colSpan={after} />}
+      </tr>
+    </tfoot>
+  );
 }
 
 /**
@@ -207,7 +315,7 @@ export function TableEnd<Row>({
   empty?: string;
   className?: string;
 }) {
-  if (view.total === 0) return <EmptyState look="panel" line={empty ?? copy.empty} />;
+  if (view.total === 0 && !view.asked) return <EmptyState look="panel" line={empty ?? copy.empty} />;
   if (view.matching === 0) return <EmptyState look="panel" icon={ACTION_ICONS.search} line={copy.none} />;
   if (view.more === null) return null;
   return (

@@ -116,6 +116,12 @@
     }
   }
 
+  @container table (width < 60rem) {
+    .sortsEarly {
+      display: block;
+    }
+  }
+
   @container table (width < 54rem) {
     .sortsFirst {
       display: block;

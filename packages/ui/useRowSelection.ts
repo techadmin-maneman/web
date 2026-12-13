@@ -15,6 +15,8 @@ export interface RowSelection {
   readonly clear: () => void;
   /** Only these rows chosen, as after acting on a choice, the rest let go. */
   readonly only: (keys: readonly string[]) => void;
+  /** These rows let go, as those an action is done with, the rest kept. */
+  readonly drop: (keys: readonly string[]) => void;
 }
 
 /** The rows from `from` to `to` in the order shown, both ends included; only `to` where `from` is not shown. */
@@ -62,5 +64,8 @@ export function useRowSelection(keys: readonly string[]): RowSelection {
     last.current = null;
     setChosen(new Set(keep));
   }, []);
-  return { selected, all, toggle, toggleAll, clear, only };
+  const drop = useCallback((gone: readonly string[]) => {
+    setChosen((was) => new Set([...was].filter((key) => !gone.includes(key))));
+  }, []);
+  return { selected, all, toggle, toggleAll, clear, only, drop };
 }

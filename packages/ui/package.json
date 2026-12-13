@@ -79,6 +79,7 @@
     "./SearchMenu": "./SearchMenu.tsx",
     "./Segmented": "./Segmented.tsx",
     "./SelectionBar": "./SelectionBar.tsx",
+    "./ChosenActions": "./ChosenActions.tsx",
     "./Timeline": "./Timeline.tsx",
     "./PhotoPick": "./PhotoPick.tsx",
     "./Missing": "./Missing.tsx",

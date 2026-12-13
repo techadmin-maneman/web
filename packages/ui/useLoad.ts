@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useAsync, type Settled } from "./useAsync.ts";
 
 /** A call's answer, as packages/web-kit/api.ts gives it, cut to what a page needs. */
-type Answered<T> =
+export type Answered<T> =
   | { readonly ok: true; readonly body: T }
   | { readonly ok: false; readonly status: number; readonly requestId: string | null };
 
