@@ -94,6 +94,21 @@ describe("a hair system's stock code", () => {
     expect(named).toBe(`Mane Man Platinum · ${hairSystem}`);
   });
 
+  // D1 refuses a LIKE pattern over 50 bytes, and a name in Hindi takes three a letter.
+  it("takes it however long the name its package had", async () => {
+    const { hairSystem } = await aPackage({ code: "gold", name: "मेन मैन गोल्ड प्रीमियम", firstFit: 1_000_000 });
+    const renamed = await request(job.ops, "/api/packages/gold", {
+      method: "PATCH",
+      headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Mane Man Platinum" }),
+    });
+    expect(renamed.status).toBe(200);
+    const named = await env.DB.prepare("SELECT name FROM consumables WHERE code = ?1")
+      .bind(hairSystem)
+      .first<string>("name");
+    expect(named).toBe(`Mane Man Platinum · ${hairSystem}`);
+  });
+
   it("is never offered to the consumables step, nor set as a service's expected use", async () => {
     const code = await added();
     const card = await (await job.get(`/api/tech/jobs/${JOB}`)).json<{ consumables: { code: string }[] }>();

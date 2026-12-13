@@ -8,10 +8,11 @@
 export const renamedHairSystems = (db: D1Database, tier: string, to: string, at: Date): D1PreparedStatement =>
   db
     .prepare(
+      // Compared as text: D1 refuses a LIKE pattern over 50 bytes, which a package's name can be.
       `UPDATE consumables
-       SET name = ?2 || substr(name, length((SELECT name FROM services WHERE kind = 'first_fit' AND tier = ?1)) + 1),
-         updated_at = ?3
-       WHERE code IN (SELECT code FROM hair_systems WHERE product = ?1)
-         AND name LIKE (SELECT name FROM services WHERE kind = 'first_fit' AND tier = ?1) || ' · %'`,
+       SET name = ?2 || substr(consumables.name, length(sold.name) + 1), updated_at = ?3
+       FROM (SELECT name FROM services WHERE kind = 'first_fit' AND tier = ?1) AS sold
+       WHERE consumables.code IN (SELECT code FROM hair_systems WHERE product = ?1)
+         AND substr(consumables.name, 1, length(sold.name) + 3) = sold.name || ' · '`,
     )
     .bind(tier, to, at.toISOString());
