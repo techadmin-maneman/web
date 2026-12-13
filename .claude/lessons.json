@@ -431,6 +431,104 @@
    "added": "2026-12-13",
    "ref": "test/node/tooling/ci-workflow.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M134",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a write asked again after a time-out: every other write waiting on the same connection is given up and asked again with it, in order, so the older never lands over the newer",
+   "source": "feat/technician-profile, round 1, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-store.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M135",
+   "class": "data",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a name kept on the device (a draft's page, a step) given a new meaning by this build: what an earlier build kept under it opens somewhere that still asks everything",
+   "source": "feat/technician-profile, round 1, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/steps-hair-profile.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M136",
+   "class": "async",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a keep whose failure is swallowed, then a line that says it was kept: the line follows what the store answered",
+   "source": "feat/technician-profile, round 1, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M137",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a state in which nothing is saved, held to every other line on the screen at once with it: the no-signal line, a sheet's count, a field's note, and a screen drawn over the line that says why",
+   "source": "feat/technician-profile, round 1, ui-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M138",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a tap that can now take seconds: the button it was made on says it is working, and a wait the app goes into says what for",
+   "source": "feat/technician-profile, round 1, ui-reviewer should-fix",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M139",
+   "class": "async",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a sign-out while a call or a write is on its way: each write made after an answer asks first whether the device has been cleared since, the refused photograph and the re-read card as well as the landed one",
+   "source": "feat/technician-profile, round 1, security-reviewer note",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-cleared.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M140",
+   "class": "data",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a device whose wipe failed, signed into by somebody else: what the last one left is dropped before anything is read, shown or sent as theirs",
+   "source": "feat/technician-profile, round 1, security-reviewer note",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-session.test.ts",
+   "automate": "test"
   }
  ]
 }
