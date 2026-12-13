@@ -6,8 +6,9 @@ import type { Locator, Page } from "@playwright/test";
 import { expect } from "../support.ts";
 import { tables } from "../../packages/ui/words.ts";
 
-/** From a narrow laptop down to the first width past a phone's. */
-const WIDTHS = [1180, 1024, 900, 768, 700, 601];
+/** From a desk, by the widths a laptop has, down to the first past a phone's: 1410 is where a whole page's table has the
+ * least room with every column still its own. */
+const WIDTHS = [1440, 1410, 1366, 1280, 1180, 1024, 900, 768, 700, 601];
 
 /** Expects the table to be no wider than what holds it, no words past their own cell, and every column that sorts to sort
  * still, at each width; leaves the window at the narrowest. `to` is the narrowest a table of many columns keeps to its

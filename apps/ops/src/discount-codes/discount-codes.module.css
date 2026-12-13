@@ -9,7 +9,7 @@
   --table-column-name: calc(var(--ops-column) + var(--sp-40));
 }
 
-@container table (width >= 60rem) {
+@container table (width >= 69rem) {
   .table {
     --table-column-name: auto;
   }

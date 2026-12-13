@@ -4,7 +4,7 @@
 - Date: 2026-12-13
 - Topic: The ops console
 - Amends [0338](0338-every-use.md): Every use takes a period where it took a month
-- Amends [0368](0368-console-columns-by-what-they-hold.md): below 960 px a column is as narrow as what it holds, and a
+- Amends [0368](0368-console-columns-by-what-they-hold.md): below 1104 px a column is as narrow as what it holds, and a
   column with no room stands beneath its neighbour
 
 ## Context
@@ -43,9 +43,9 @@ and for a payment's reference in a column of its own. Today/New pictures of each
      day chosen each answers as it did.
    - `month` stays on `GET /api/discount-code-uses` for a console page opened before this.
 4. **A column with no room stands beneath its neighbour** (`givesWay`, `CellDetail`), in four steps as the table
-   narrows: under 960, 864, 800 and 640 px. Its head goes, and the bar's Sort list sorts by it. Under 960 px a column's
-   kind no longer sets its least width, so a table keeps to a laptop's page. Where there is no value to stand
-   beneath, a dash does, so every row keeps one height.
+   narrows: under 1104 px, so as soon as it has less than a 1440 px desk gives it, then 864, 800 and 640. Its head
+   goes, and the bar's Sort list sorts by it. Under 1104 px a column's kind no longer sets its least width, so a table
+   keeps to a laptop's page. Where there is no value to stand beneath, a dash does, so every row keeps one height.
 5. **A payment's reference has its own column**, on a client's payments and payment links and on Payments.
 
 ## Consequences

@@ -25,6 +25,7 @@ import { HEARD_FROM } from "@rules/policy/heard-from.ts";
 import type { ReactNode } from "react";
 import { funnel as copy } from "../content/funnel.ts";
 import type { Acquisition, ChannelCode } from "./funnel-api.ts";
+import styles from "./funnel.module.css";
 
 type Figures = Acquisition["totals"];
 
@@ -100,7 +101,7 @@ export function ChannelFigures({ figures }: { figures: Acquisition }) {
         <EmptyState look="panel" line={copy.channels.none} />
       ) : (
         <TableScroll labelledBy="funnel-channels">
-          <Table>
+          <Table className={styles.channels}>
             <thead>
               <tr>
                 {copy.channels.columns.map((head, index) => (

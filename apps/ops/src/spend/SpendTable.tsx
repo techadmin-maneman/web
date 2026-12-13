@@ -80,7 +80,7 @@ const COLUMNS: readonly Column<SpendEntry>[] = [
     givesWay: FROM,
   },
   { label: copy.columns.note, sort: (entry) => entry.note ?? "" },
-  { label: copy.columns.by, sort: (entry) => whoWords(entry.entered_by), givesWay: ADDED_BY },
+  { label: copy.columns.by, sort: (entry) => whoWords(entry.entered_by), width: "amount", givesWay: ADDED_BY },
 ];
 
 /** The entries chosen are taken off one by one, each the same change as its own button's. */

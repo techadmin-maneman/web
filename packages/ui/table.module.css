@@ -193,7 +193,7 @@
     }
   }
 
-  @container table (width < 60rem) {
+  @container table (width < 69rem) {
     .givesEarly {
       display: none;
     }
@@ -315,7 +315,7 @@
 
   /* Short of a whole page's width there is nothing spare: each is as narrow as what it holds, so the table keeps to its
      panel for longer. */
-  @container table (width < 60rem) {
+  @container table (width < 69rem) {
     .widthCount,
     .widthShort,
     .widthAmount,

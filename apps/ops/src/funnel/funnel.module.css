@@ -1,4 +1,12 @@
-/* What ./FunnelScreen.tsx alone draws: the dashboards, a link to a line, set in from the panel's edges as its note. */
+/* What the Funnel page alone draws. */
+
+/* The channels' table: twelve columns, each as wide as what it holds, so the last is in view at a desk. */
+.channels {
+  --table-column-count: auto;
+  --table-column-short: auto;
+}
+
+/* The dashboards, a link to a line, set in from the panel's edges as its note. */
 
 .links {
   margin: var(--sp-12) var(--note-inset) 0;
