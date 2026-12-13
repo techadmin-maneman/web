@@ -33,6 +33,7 @@ const DEPARTMENT: Readonly<Record<string, string>> = {
   partners: "Growth",
   referrals: "Growth",
   "settings-areas": "Growth",
+  "settings-closed-days": "Growth",
   waitlist: "Growth",
   consumables: "Admin",
   "job-sheet": "Admin",

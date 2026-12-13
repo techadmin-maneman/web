@@ -139,7 +139,7 @@ function FromFile(props: {
   onAdded: (rows: readonly ServedPincode[]) => void;
   onApply: (changes: readonly AreaChange[]) => void;
 }) {
-  const { pincodes, setUpload } = props;
+  const { pincodes, upload, setUpload } = props;
   const readFile = async (file: File) => {
     const read = readServiceAreaCsv(await file.text());
     const refused = read.ok ? fileNeighbourhoodsRefused(read.rows) : uploadRefusal(read);
@@ -148,7 +148,7 @@ function FromFile(props: {
   };
   return (
     <UploadFile
-      upload={props.upload}
+      upload={upload}
       onFile={(file) => void readFile(file)}
       onAdd={async (lines, adds) => {
         const done = await addFromFile(pincodes, lines, adds);
@@ -156,7 +156,10 @@ function FromFile(props: {
         setUpload(done.upload);
       }}
       onApply={(rows) => {
-        props.onApply(changesIn(pincodes, fileDraft(pincodes, rows)));
+        const changes = changesIn(pincodes, fileDraft(pincodes, rows));
+        if (changes.length > 0) props.onApply(changes);
+        // A colleague has made every one of them since: the file has none left, and says so.
+        else if (upload?.step === "read") setUpload({ ...upload, rows: [] });
       }}
       onCancel={() => {
         setUpload(null);
@@ -249,11 +252,20 @@ function useChosen(pincodes: readonly ServedPincode[], setPincodes: ChangePincod
   return { chosen, setChosen, clear, pause, takeOff };
 }
 
-/** The city shown, and how another is: once its last pincode is deleted it has no tab, and the first that has is shown. */
+/** The city shown, and how another is: once its last pincode is gone it has no tab, and the first that has is shown. */
 function useCity(pincodes: readonly ServedPincode[]) {
   const first = pincodes[0]?.city ?? "";
   const [city, setCity] = useState(first);
-  return [pincodes.some((each) => each.city === city) ? city : first, setCity] as const;
+  if (city === first || pincodes.some((each) => each.city === city)) return [city, setCity] as const;
+  // For good, or the list would go back to it under whoever is reading once a pincode is added there.
+  setCity(first);
+  return [first, setCity] as const;
+}
+
+/** The pincodes with those just added: the list may have been read again with some, as a file's go in city by city. */
+function withAdded(pincodes: readonly ServedPincode[], added: readonly ServedPincode[]): readonly ServedPincode[] {
+  const held = new Set(pincodes.map((each) => each.pincode));
+  return [...pincodes, ...added.filter((each) => !held.has(each.pincode))];
 }
 
 interface AreaProps {
@@ -291,7 +303,7 @@ function Area({ pincodes, setPincodes, cities }: AreaProps) {
 
   /** Pincodes just added, shown in their city's tab. */
   const addRows = (rows: readonly ServedPincode[]) => {
-    setPincodes((all) => [...all, ...rows]);
+    setPincodes((all) => withAdded(all, rows));
     setCity(rows[0]?.city ?? city);
   };
 
