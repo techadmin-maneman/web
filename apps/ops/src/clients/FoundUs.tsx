@@ -13,7 +13,8 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
-import { channelNamed } from "@rules/policy/channels.ts";
+import { isOneOf } from "@rules/lib/one-of.ts";
+import { channelNamed, DECLARED_CHANNELS, type DeclaredChannel } from "@rules/policy/channels.ts";
 import { HEARD_FROM, heardByChannel, type HeardFrom } from "@rules/policy/heard-from.ts";
 import { useCallback } from "react";
 import form from "@maneman/ui/forms.module.css";
@@ -38,25 +39,31 @@ const touchWords = (touch: Touch | null) =>
 
 const HEARD = HEARD_FROM.map((each) => [each.code, each.label] as const);
 
-/** What they told us: the answer ops kept or, where the call that brought them gave their channel, what they said on it. */
-function toldUs(found: ClientAttribution): HeardFrom | null {
-  const onCall = found.first_touch?.via === "call" && found.first_touch.channel === found.attributed_channel;
-  return found.heard_from ?? (onCall ? heardByChannel(found.attributed_channel) : null);
+/** The channel they gave on the call that brought them; null where none did, or a code settled their channel since. */
+function saidOnCall({ first_touch, attributed_channel }: ClientAttribution): DeclaredChannel | null {
+  if (first_touch?.via !== "call" || first_touch.channel !== attributed_channel) return null;
+  return isOneOf(DECLARED_CHANNELS, attributed_channel) ? attributed_channel : null;
 }
 
+/** What they told us: the answer ops kept or, without one, what they said on the call that brought them. */
+const toldUs = (found: ClientAttribution): HeardFrom | null => found.heard_from ?? heardByChannel(saidOnCall(found));
+
 /**
- * The answers to pick from. Before any is told, the first is what their channel says, or "Not asked yet"; after, there
- * is neither, since an answer is changed, never taken back.
+ * The answers to pick from. Before one of them is told, the first is what they said on the call where the list has no
+ * such answer ("Already knew us"), else what their channel says, or "Not asked yet"; after, there is neither, since an
+ * answer is changed, never taken back.
  */
-function heardChoices(told: HeardFrom | null, byChannel: HeardFrom | null) {
-  if (told !== null) return HEARD;
+function heardChoices(found: ClientAttribution) {
+  if (toldUs(found) !== null) return HEARD;
+  const said = saidOnCall(found);
+  const byChannel = heardByChannel(found.attributed_channel);
   const answer = HEARD.find(([code]) => code === byChannel)?.[1];
-  return [["", answer === undefined ? copy.notAsked : copy.byChannel(answer)] as const, ...HEARD];
+  const untold = answer === undefined ? copy.notAsked : copy.byChannel(answer);
+  return [["", said === null ? untold : copy.call.channels[said]] as const, ...HEARD];
 }
 
 function Rows(props: { clientId: string; name: string; found: ClientAttribution; onChanged: () => void }) {
   const { found, clientId } = props;
-  const told = toldUs(found);
   const access = useAccess();
   const mayTell = access.mayCall("POST /api/clients/{id}/heard-from");
   const save = async (heardFrom: string, other: string | null) => {
@@ -86,8 +93,8 @@ function Rows(props: { clientId: string; name: string; found: ClientAttribution;
         <ChoiceRow
           label={copy.rows.heardFrom}
           mayChange={mayTell}
-          value={told ?? ""}
-          choices={heardChoices(told, heardByChannel(found.attributed_channel))}
+          value={toldUs(found) ?? ""}
+          choices={heardChoices(found)}
           save={(chosen) => save(chosen, chosen === "other" ? found.heard_from_other : null)}
         />
         {found.heard_from === "other" && (

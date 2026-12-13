@@ -432,6 +432,18 @@ describe("How they found us", () => {
     const told = await heardRow({ first_touch: called });
     expect(told).toContain("Society event");
     expect(told).not.toContain("not asked");
+    for (const [channel, said] of [
+      ["direct", "Already knew us"],
+      ["organic_social", "Social media"],
+    ] as const) {
+      const row = await heardRow({ first_touch: { ...called, channel }, attributed_channel: channel });
+      expect(row).toContain(said);
+      expect(row).not.toContain(copy.notAsked);
+    }
+    // A call no one put under a channel says nothing of it.
+    expect(await heardRow({ first_touch: { ...called, channel: "phone" }, attributed_channel: "phone" })).toContain(
+      copy.notAsked,
+    );
     // A friend's invite settled their channel after the call, so nobody has asked them that.
     expect(await heardRow({ first_touch: called, attributed_channel: "referral" })).toContain(
       copy.byChannel("Friend or family"),
