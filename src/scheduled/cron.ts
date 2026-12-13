@@ -314,7 +314,7 @@ async function referralsJob({ env, deps, log, inputs }: CronContext): Promise<vo
 
 /**
  * The evening's lock (./allotment-jobs.ts), then, where messaging is on, the reminders that name who is fixed, and the
- * questions before a visit, each once its reminder has gone.
+ * questions before a visit in a message of their own, only while WhatsApp has not approved the reminder that asks them.
  */
 async function remindersJob({ env, deps, log, config, inputs }: CronContext): Promise<void> {
   const hours = await lockTomorrow({ env, deps, inputs });

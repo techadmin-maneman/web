@@ -25,7 +25,9 @@ export function useStepHistory(invited: boolean, moves: StepMoves): void {
   useEffect(() => {
     if (!invited) takeHanded();
     const { entry, person } = resumed();
-    if (entry.step === "start" || entry.step === "done" || (!invited && person === null)) {
+    // A booking is not kept for a reload, so neither its confirmation nor its questions resume.
+    const resumes = entry.step === "form" || entry.step === "address";
+    if (!resumes || (!invited && person === null)) {
       startAtTheStart();
       return;
     }

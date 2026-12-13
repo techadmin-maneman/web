@@ -37,9 +37,10 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
     page: "/visits",
   },
   visit_reminder: { title: "Your visit is tomorrow", line: "See when your technician arrives.", page: "/visits" },
+  /** The reminder, while a question is left to answer: its WhatsApp message's words. */
   hair_questions: {
-    title: "A few questions before tomorrow",
-    line: "Your answers help your technician prepare.",
+    title: "Your visit is tomorrow",
+    line: "A few questions help your technician prepare.",
     page: "/questions",
   },
   payment_receipt: { title: "Payment received", line: "Your receipt is in Payments.", page: PAYMENTS },

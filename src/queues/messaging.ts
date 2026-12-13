@@ -43,7 +43,7 @@ import {
   composeReferralRejected,
 } from "../domain/referrals/referral-messages.ts";
 import { composeSiteNotice, isSiteNoticeKind } from "../domain/booking/site-notices.ts";
-import { askForBuilding } from "../domain/whatsapp/address-in-chat.ts";
+import { afterConfirmation } from "../domain/whatsapp/after-booking.ts";
 import { composeMessagesStopped, stopLink } from "../domain/messages/stop-messages.ts";
 import { composeCohortMessage } from "../domain/analytics/cohort-sends.ts";
 import { cohortMessageUsageEvent } from "../domain/attribution/usage-events.ts";
@@ -413,8 +413,9 @@ export async function sendMessage({
     await markSent(db, row, { messageId, providerMessageId: result.providerMessageId, said, at: deps.now() });
     log.info("message_sent", { attempts: claim.attempts });
     if (row.kind === "consultation_confirmation") {
-      const chat = { db, messaging: deps.messaging, environment: config.environment, log, now: deps.now() };
-      await askForBuilding(chat, row.subject_id);
+      const { environment, settings } = config;
+      const chat = { db, messaging: deps.messaging, environment, settings, log, now: deps.now() };
+      await afterConfirmation(chat, row.subject_id);
     }
     return {};
   }

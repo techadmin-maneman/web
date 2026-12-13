@@ -37,6 +37,7 @@ export type NumberCode = Schemas["NumberCode"];
 export type NumberCodeVerify = Schemas["NumberCodeVerify"];
 type NumberSignIn = Schemas["NumberSignIn"];
 export type StoppedMessages = Schemas["StoppedMessages"];
+type BookedHairAnswers = Schemas["BookedHairAnswers"];
 type PublicConsultationRequest = Body<"/api/consultation">;
 type PublicWaitlistRequest = Body<"/api/waitlist">;
 type LeadRequest = Body<"/api/lead">;
@@ -292,6 +293,11 @@ export function checkUsageKey(key: string, ms: number): Promise<Answer<null>> {
     body: JSON.stringify({ key }),
     signal: within(ms),
   });
+}
+
+/** The questions before a visit, answered on the booked page with the token its booking's answer carried. */
+export function answerHairQuestions(answers: BookedHairAnswers): Promise<Answer<null>> {
+  return post<null>("/api/hair-questions", answers);
 }
 
 /** The /stop page: withdraws the consent its link names. */

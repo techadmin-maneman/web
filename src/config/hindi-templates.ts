@@ -18,6 +18,8 @@ export const HINDI_TEXTS: Partial<Record<TemplateName, string>> = {
   hair_questions_v1: "नमस्ते {{1}}, कल से पहले कुछ सवाल।\nआपके जवाबों से टेक्नीशियन को तैयारी में मदद मिलेगी।",
   visit_reminder_v1:
     "नमस्ते {{1}}, कल मिलते हैं।\n{{3}} को {{4}} बजे के बीच {{5}} के साथ आपका {{2}} है। समय बदलना हो तो Mane Man ऐप खोलें।",
+  visit_reminder_questions_v1:
+    "नमस्ते {{1}}, कल मिलते हैं।\n{{3}} को {{4}} बजे के बीच {{5}} के साथ आपका {{2}} है। कुछ सवालों के जवाब दें, ताकि टेक्नीशियन तैयारी कर सकें।\nसमय बदलना हो तो Mane Man ऐप खोलें।",
   technician_on_the_way_v1: "नमस्ते {{1}}, {{5}} रास्ते में हैं, पहुंचने में करीब {{9}} मिनट लगेंगे।",
   technician_running_late_v1: "नमस्ते {{1}}, {{5}} को आने में करीब {{9}} मिनट की देर होगी। इंतज़ार के लिए माफ़ी।",
   technician_at_gate_v1: "नमस्ते {{1}}, {{5}} आपके गेट पर हैं।",
@@ -68,6 +70,7 @@ export const HINDI_APPROVED: ReadonlySet<TemplateName> = new Set<TemplateName>([
   "consultation_exists_v2",
   "consultation_soon_v1",
   "visit_reminder_v1",
+  "visit_reminder_questions_v1",
   "hair_questions_v1",
   "technician_on_the_way_v1",
   "technician_running_late_v1",

@@ -47,6 +47,7 @@ const BOOKED = {
   credits: true,
   invite: "valid",
   one_visit: false,
+  questions: null,
   person_key: PERSON_KEY,
 };
 

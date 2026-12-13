@@ -7259,7 +7259,7 @@ export interface components {
             } | null;
             /** @description The next visit that has not happened: a consultation for a lead. */
             next_visit: components["schemas"]["VisitSummary"] | null;
-            /** @description Which of the questions before a visit to ask: from the reminder hour the evening before a consultation or a first fit until it starts, each only where we do not have the answer. Null for none. */
+            /** @description Which of the questions before a visit to ask: from the booking of a consultation or a first fit until it starts, each only where we do not have the answer. Null for none. */
             questions: {
                 /** @description Their hair loss stage. */
                 stage: boolean;
@@ -8205,7 +8205,7 @@ export interface components {
         ClientAlert: {
             id: string;
             /**
-             * @description The message it stands beside, by its kind; sign_off_asked: the technician asks for a sign-off; fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen.
+             * @description The message it stands beside, by its kind; hair_questions: the day-before reminder, while the client has questions left to answer before the visit; sign_off_asked: the technician asks for a sign-off; fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen.
              * @enum {string}
              */
             kind: "tryon_result" | "consultation_confirmation" | "visit_reminder" | "payment_receipt" | "nothing_to_pay" | "link_paid" | "fit_refunded" | "upi_received" | "reschedule_confirmation" | "cancel_confirmation" | "visit_cancelled" | "visit_moved" | "move_proposed" | "arrival_notice" | "technician_update" | "no_show_decided" | "no_show_dispute_ruled" | "booking_refunded" | "next_service_reminder" | "friend_fitted" | "friend_credited" | "referral_rejected" | "credits_expiring" | "launch_alert" | "deletion_rejected" | "concern_received" | "concern_answered" | "recall_notice" | "consultation_follow_up" | "fit_aftercare" | "first_check_in" | "second_check_in" | "hair_questions" | "sign_off_asked" | "fit_approval_asked";

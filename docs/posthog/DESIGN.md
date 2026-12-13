@@ -207,6 +207,8 @@ asked us to stop sharing, and leads who declined cookies and have not booked (5.
 - **The site masks every input**, blanks every photo the visitor gave (try-on upload and looks), and masks every
   element that echoes what the visitor gave (marked by one shared class). Our own copy and images stay visible.
   On an invite page (`/r/…`) the referrer's first name is masked too, and the invite code never appears.
+- **An element the shared class marks is one empty box:** what is pressed or typed in it is never sent, nor where the
+  pointer was over it, which would say what was chosen (`packages/web-kit/usage-address.ts`).
 - Network and console capture off.
 - **Enforced by tests**, not by care: every image component in `packages/ui` and the site carries the blanking
   class, and an e2e run through /book, the try-on and the app's main screens decodes the recording payloads sent to

@@ -9,18 +9,10 @@ import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { clientRoute, signedIn } from "../../http/session-routes.ts";
-import { CLIENT_STAGES, historyProblems } from "../../policy/hair-profile.ts";
-import { HistorySchema } from "../schemas/hair-profile.ts";
+import { historyProblems } from "../../policy/hair-profile.ts";
+import { answersShape } from "../schemas/hair-questions.ts";
 
-const HairAnswersSchema = z
-  .object({
-    norwood_stage: z.union([z.enum(CLIENT_STAGES), z.null()]).openapi({
-      description: "Null where they are not sure, or were not asked.",
-    }),
-    ...HistorySchema.pick({ remedies: true, skin_and_allergies: true }).shape,
-  })
-  .strict()
-  .openapi("HairAnswers");
+const HairAnswersSchema = z.object(answersShape).strict().openapi("HairAnswers");
 
 const answerRoute = clientRoute({
   method: "post",

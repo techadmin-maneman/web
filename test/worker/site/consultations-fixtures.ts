@@ -29,6 +29,9 @@ export const ADDRESS = {
 /** The key PostHog measures a proved number's owner under (src/http/usage-key.ts), which every booking answers with. */
 export const PERSON_KEY: unknown = expect.stringMatching(/^[0-9a-f]{32}$/);
 
+/** The questions a first booking asks, with the token they are answered with (booked-questions.test.ts). */
+export const ALL_QUESTIONS = { token: expect.any(String) as unknown, stage: true, remedies: true, skin: true };
+
 /** What a booking of 23 September's morning is answered. */
 export const BOOKED_MORNING = {
   state: "booked",
@@ -43,6 +46,7 @@ export const BOOKED_MORNING = {
   invite: "unknown",
   one_visit: false,
   discount_code: null,
+  questions: ALL_QUESTIONS,
   person_key: PERSON_KEY,
 };
 

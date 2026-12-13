@@ -64,7 +64,6 @@ import { pricedFor } from "../../domain/booking/client-prices.ts";
 import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { partsOf } from "../../policy/packages.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
-import { cityReminderHours } from "../../domain/cities/city-rules.ts";
 import { selfServeKinds } from "../../policy/self-serve.ts";
 import { servesItself } from "../../http/self-serve.ts";
 import { oneVisitOn } from "../../domain/booking/site-visit.ts";
@@ -104,12 +103,6 @@ async function beingBookedBody(db: D1Database, underWay: BookingUnderWay | null)
   return { ...booking, one_visit: oneVisit ? await heldOneVisitPrice(db, holdId, booking.date) : null };
 }
 
-/** What the app asks the client before their visit; null for nothing. */
-async function questionsFor(c: Context<AppEnv>, personId: string, now: Date) {
-  const [inputs, cities] = await Promise.all([opsInputs(c), cityReminderHours(c.env.DB)]);
-  return hairQuestionsNow(c.env.DB, personId, now, { national: inputs.reminderHour, cities });
-}
-
 /**
  * What Home calls the client's attention to: the bell's count, Visits' open issues, a refused look to show, and the
  * questions before a visit.
@@ -119,7 +112,7 @@ async function homeAlerts(c: Context<AppEnv>, personId: string, now: Date) {
     unreadClientAlerts(c.env.DB, personId, now),
     openIssueCount(c.env.DB, personId),
     lookToShow(c.env.DB, personId, now),
-    questionsFor(c, personId, now),
+    hairQuestionsNow(c.env.DB, personId, now),
   ]);
   return { alerts_unread: unread, issues_open: issuesOpen, look_to_show: look, questions };
 }

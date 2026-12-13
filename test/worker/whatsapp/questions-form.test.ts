@@ -1,7 +1,7 @@
 // The questions before a visit inside WhatsApp (src/domain/whatsapp/questions-in-chat.ts and questions-form.ts;
-// docs/decisions/0385-the-questions-before-a-visit.md): Answer here pressed on their message, through MSG91's webhook, and
-// the form it opens, through WhatsApp's. NOW is Monday 21 September 2026, noon in India. Every name and number here is
-// made up.
+// docs/decisions/0385-the-questions-before-a-visit.md): Answer here pressed on the evening's message, through MSG91's
+// webhook, and the form it opens, through WhatsApp's. NOW is Monday 21 September 2026, noon in India. Every name and
+// number here is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -56,9 +56,9 @@ beforeEach(async () => {
   await aVisit({ id: VISIT, person_id: PERSON, type: "consultation" });
 });
 
-/** The questions' message, gone to the client. */
-async function asked(): Promise<void> {
-  const message = visitMessage(env.DB, { personId: PERSON, appointmentId: VISIT, kind: "hair_questions", now: NOW });
+/** The evening's message, gone to the client: the questions' own, or the reminder that asks them. */
+async function asked(kind: "hair_questions" | "visit_reminder" = "hair_questions"): Promise<void> {
+  const message = visitMessage(env.DB, { personId: PERSON, appointmentId: VISIT, kind, now: NOW });
   await message.statement.run();
   await env.DB.prepare("UPDATE outbound_messages SET state = 'sent'").run();
 }
@@ -138,6 +138,20 @@ describe("Answer here", () => {
     await aHairProfile(PERSON, { norwood_stage: "IV" });
     await pressesAnswer();
     expect(sent[0]?.buttons).toMatchObject({ data: { ask_stage: false, ask_remedies: true, ask_skin: true } });
+  });
+
+  it("is answered from the visit's reminder too, which asks them", async () => {
+    await asked("visit_reminder");
+    await pressesAnswer();
+    expect(sent[0]?.buttons).toMatchObject({ kind: "form", data: ALL });
+  });
+
+  it("is only words where the reminder was of a visit they are not asked before", async () => {
+    await env.DB.prepare("UPDATE appointments SET type = 'service'").run();
+    await asked("visit_reminder");
+    await pressesAnswer();
+    expect(sent).toEqual([]);
+    expect(await chatState()).toBe("open");
   });
 
   it("sends Hindi's form from Hindi's button", async () => {

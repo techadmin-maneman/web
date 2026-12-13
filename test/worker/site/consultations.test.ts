@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { consultationBody, lastBookableDay } from "../../../scripts/lib/test-booking.ts";
 import { captureLogs, fakeQueue, markDatabase, NOW, provedNumberCode, request, withProof } from "../helpers.ts";
-import { ADDRESS, pincode, VISITOR, post, site, PERSON_KEY } from "./consultations-fixtures.ts";
+import { ADDRESS, pincode, VISITOR, post, site, ALL_QUESTIONS, PERSON_KEY } from "./consultations-fixtures.ts";
 
 /**
  * The most round trips to D1 a booking from the site may wait on in turn. It waited on 14 when each read waited for the
@@ -70,6 +70,7 @@ describe("POST /api/consultation", () => {
       invite: "unknown",
       one_visit: false,
       discount_code: null,
+      questions: ALL_QUESTIONS,
       person_key: PERSON_KEY,
     });
     expect(crm.sent).toEqual([{ lead_id: expect.any(String) as string, request_id: expect.any(String) as string }]);
@@ -279,6 +280,7 @@ describe("POST /api/consultation", () => {
       invite: "unknown",
       one_visit: false,
       discount_code: null,
+      questions: null,
       person_key: PERSON_KEY,
     });
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM appointments").first()).toEqual({ n: 0 });

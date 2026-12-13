@@ -26,4 +26,4 @@ asks such a client for their building, but someone who booked on WhatsApp may no
 - It is a message in the chat rather than a template, so WhatsApp has nothing to approve. A confirmation held up more than
   a day after they last wrote goes alone.
 - A booking on the site is not asked: its form has the search.
-- Tests: `test/worker/whatsapp/address-in-chat.test.ts`.
+- Tests: `test/worker/whatsapp/after-booking.test.ts`.
