@@ -186,7 +186,7 @@ rm .env.ci-staging .env.ci-production
 
 Rotating a token later is the same: new token in a file, check it, load it, delete the file.
 
-When the GitHub plan allows (0008): require every job in `.github/workflows/ci.yml` on `main`, and add required reviewers to the `production` environment.
+`main`'s branch rules, as an admin of the repository: `node scripts/ci/apply-ruleset.ts techadmin-maneman/web claude-review "full suite"`. When the GitHub plan allows (0008): add required reviewers to the `production` environment.
 
 ## 7. Worker secrets
 
