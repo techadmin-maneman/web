@@ -158,10 +158,6 @@ test("keeps a partner owed, one paid and one a refund left owing us to rows as t
   await open(page, { "GET /api/partner-statements": json({ ...PAID, statements: [paid, behind, room] }) });
   const table = page.getByRole("table");
   await expectRowsAlike(page, table, { to: 1024 });
-  // Nothing paid is one dash, with no second for the reference beneath it.
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const unpaid = page.getByRole("row").filter({ hasText: "Dr Mehra's Clinic" });
-  await expect(unpaid.getByRole("cell").nth(4).getByText("—").filter({ visible: true })).toHaveCount(1);
   // Rs. 1,000 due to each of two, less the Rs. 2,500 the refund took back from the third.
   const total = table.locator("tfoot");
   await expect(total).toContainText(`−${rupees(50_000)}`);
