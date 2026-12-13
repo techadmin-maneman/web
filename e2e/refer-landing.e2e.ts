@@ -62,6 +62,7 @@ const BOOKED = {
   credits: true,
   invite: "valid",
   one_visit: false,
+  questions: null,
   person_key: PERSON_KEY,
 };
 
@@ -286,6 +287,7 @@ test("a code we do not know still books, without the invite’s visits", async (
         credits: false,
         invite: "unknown",
         one_visit: false,
+        questions: null,
         person_key: PERSON_KEY,
       },
     },
@@ -378,6 +380,7 @@ test("a consultation nobody can book outright is confirmed as a request", async 
         credits: true,
         invite: "valid",
         one_visit: false,
+        questions: null,
         person_key: PERSON_KEY,
       },
     },
@@ -629,6 +632,7 @@ test("an invite that has expired for this friend says so once the booking is mad
     arrives_by: null,
     area: SERVED.area,
     credits: false,
+    questions: null,
     person_key: PERSON_KEY,
   };
   await mockApi(page, { consultation: { status: 201, body: { ...expired, invite: "expired", one_visit: false } } });
@@ -670,19 +674,7 @@ test("a booking sends the details to WhatsApp, and opens the app with the number
 test("offers the consultation alone or with the fit in one visit, and asks ops for it while booking is off", async ({
   page,
 }) => {
-  const asked = {
-    state: "requested",
-    date: "2026-09-25",
-    window: "morning",
-    hours: { start: "09:00", end: "12:00" },
-    starts_at: null,
-    arrives_by: null,
-    area: SERVED.area,
-    credits: true,
-    invite: "valid",
-    one_visit: true,
-    person_key: PERSON_KEY,
-  };
+  const asked = { ...BOOKED, state: "requested", one_visit: true };
   const requests = await mockApi(page, { consultation: { status: 201, body: asked } });
   await visit(page, `/r/${CODE}`);
   await page.getByLabel(referralCopy.referral.pincode.label).fill(SERVED.pincode);
@@ -719,18 +711,7 @@ test("offers the consultation alone or with the fit in one visit, and asks ops f
 });
 
 test("a consultation asked for, not booked, still offers the app, where the request shows", async ({ page }) => {
-  const requested = {
-    state: "requested",
-    date: "2026-09-25",
-    window: "morning",
-    hours: { start: "09:00", end: "12:00" },
-    starts_at: null,
-    arrives_by: null,
-    area: SERVED.area,
-    credits: true,
-    person_key: PERSON_KEY,
-  };
-  await mockApi(page, { consultation: { status: 201, body: { ...requested, invite: "valid", one_visit: false } } });
+  await mockApi(page, { consultation: { status: 201, body: { ...BOOKED, state: "requested" } } });
   await visit(page, `/r/${CODE}`);
   await bookThrough(page);
   await expect(page.getByText(referralCopy.referral.requested.label)).toBeVisible();

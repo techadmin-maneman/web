@@ -151,6 +151,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "whatsapp -> clients",
   "whatsapp -> platform",
   "whatsapp -> try-on",
+  "whatsapp -> visits",
   "words -> platform",
 ];
 
