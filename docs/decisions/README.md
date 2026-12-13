@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0388. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0395. 0090 and 0091 and 0356 and 0388 and 0389 and 0390 and 0391 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -419,6 +419,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0350](0350-the-consoles-speed.md) The console's speed
 - [0368](0368-console-columns-by-what-they-hold.md) The console's table columns, as wide as what they hold
 - [0374](0374-the-consoles-phone-screens.md) The console's phone screens
+- [0392](0392-rows-deleted-together-totals-and-periods.md) Rows deleted together, a total row, and a period on every dated list
 
 ## Every decision, oldest first
 
@@ -454,7 +455,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0028](0028-photographs-from-the-app.md) | Photographs from the technician app | 2026-09-23 | accepted | [0093](0093-the-storage-meter.md), [0246](0246-closed-and-sent-back.md) |
 | [0029](0029-sessions.md) | Sessions for the client app | 2026-09-22 | accepted |  |
 | [0030](0030-one-time-codes.md) | One-time codes for the client app's login | 2026-09-22 | accepted | [0070](0070-vendor-correctness.md), [0097](0097-staging-logins-open-reminders-fenced.md) |
-| [0031](0031-access-and-audit.md) | Access on the ops surface, and the audit log | 2026-09-22 | accepted | [0072](0072-ops-clients-and-queues.md), [0350](0350-the-consoles-speed.md) |
+| [0031](0031-access-and-audit.md) | Access on the ops surface, and the audit log | 2026-09-22 | accepted | [0072](0072-ops-clients-and-queues.md), [0350](0350-the-consoles-speed.md), [0394](0394-activity-by-person-area-and-action.md) |
 | [0032](0032-fsm-mirror.md) | The FSM mirror, and Books documents | 2026-09-22 | superseded by 0110 on 4 October 2026: FSM's mirror is gone with FSM | [0070](0070-vendor-correctness.md), [0075](0075-tests-held-to-the-contract-and-the-local-stack.md), [0101](0101-phase-1s-path-into-fsm-removed.md), [0110](0110-field-work-without-fsm.md) |
 | [0033](0033-credit-ledger.md) | The credit ledger | 2026-09-22 | accepted | [0068](0068-a-paid-hold-is-kept.md), [0107](0107-referral-rewards-in-the-console.md) |
 | [0034](0034-clash-check.md) | The clash check | 2026-09-22 | accepted | [0069](0069-dispatch-under-concurrency.md), [0117](0117-a-technician-takes-visits-in-their-own-city.md), [0210](0210-booking-by-start-time.md) |
@@ -709,7 +710,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0285](0285-every-site-booking-is-a-sign-in.md) | Every booking on the site asks the WhatsApp code, and signs the client in | 2026-11-19 | accepted, on the owner's rulings of 19 November 2026 |  |
 | [0286](0286-the-icons-are-the-mark.md) | The browser's and the home screen's icons are the mark | 2026-11-19 | accepted, on the owner's ruling of 19 November 2026 | [0312](0312-the-consoles-favicon-everywhere.md) |
 | [0287](0287-a-start-googles-drive-refused-is-not-offered.md) | A start Google's drive leaves no room for is not offered again | 2026-11-19 | accepted, on the owner's go-ahead of 19 November 2026 | [0294](0294-learned-drive-times.md) |
-| [0288](0288-attribution-and-conversions.md) | Attribution and conversions | 2026-11-20 | accepted, on the owner's brief and rulings of 20 November 2026 | [0324](0324-the-weekly-dashboard.md), [0345](0345-click-to-whatsapp-conversions.md), [0351](0351-a-campaign-links-landing.md), [0352](0352-metas-cookies-as-sent.md), [0355](0355-converted-clients-audiences.md), [0362](0362-tryon-look-shared.md), [0363](0363-the-number-proved-and-the-area-first.md) |
+| [0288](0288-attribution-and-conversions.md) | Attribution and conversions | 2026-11-20 | accepted, on the owner's brief and rulings of 20 November 2026 | [0324](0324-the-weekly-dashboard.md), [0345](0345-click-to-whatsapp-conversions.md), [0351](0351-a-campaign-links-landing.md), [0352](0352-metas-cookies-as-sent.md), [0355](0355-converted-clients-audiences.md), [0362](0362-tryon-look-shared.md), [0363](0363-the-number-proved-and-the-area-first.md), [0393](0393-fit-revenue-and-total-revenue.md) |
 | [0289](0289-who-takes-a-visit.md) | Who takes a visit: a radius in km, an overflow ring, and the least cost | 2026-11-22 | accepted | [0290](0290-allotted-the-evening-before.md), [0293](0293-steering-booking-times.md) |
 | [0290](0290-allotted-the-evening-before.md) | A visit's technician is fixed the evening before | 2026-11-22 | accepted | [0292](0292-room-made-at-booking.md), [0297](0297-drafts-off-a-day-that-no-longer-fits.md) |
 | [0291](0291-pieces-without-labels.md) | A piece without a label never stops the fit | 2026-11-22 | accepted |  |
@@ -759,7 +760,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0335](0335-roles.md) | Roles: the built-in ones, the business's own, and who holds which | 2026-11-29 | accepted |  |
 | [0336](0336-the-roles-screens.md) | The roles screens: Roles, a person's roles on Staff, and what they'll see | 2026-11-29 | accepted | [0343](0343-each-route-names-its-area.md) |
 | [0337](0337-the-switch.md) | The switch: roles decide, with a week to switch back | 2026-11-29 | accepted | [0343](0343-each-route-names-its-area.md) |
-| [0338](0338-every-use.md) | Discount codes: every use | 2026-11-30 | accepted |  |
+| [0338](0338-every-use.md) | Discount codes: every use | 2026-11-30 | accepted | [0392](0392-rows-deleted-together-totals-and-periods.md), [0393](0393-fit-revenue-and-total-revenue.md) |
 | [0339](0339-frappe-hr-sync.md) | Frappe HR: people and leave kept in step with the console | 2026-11-30 | accepted |  |
 | [0340](0340-grants-dropped.md) | Grants dropped: roles decide alone | 2026-11-30 | accepted | [0342](0342-grants-dropped-before-launch.md) |
 | [0341](0341-payroll-through-frappe.md) | Payroll through Frappe HR: visit pay, expenses, Books and payslips | 2026-11-30 | accepted |  |
@@ -788,7 +789,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0365](0365-posthog.md) | PostHog measures the site and the client app | 2026-12-06 | accepted, on the owner's rulings of 6 December 2026 |  |
 | [0366](0366-posthog-cohorts-in-the-console.md) | PostHog's cohorts in the console | 2026-12-06 | accepted, on the owner's rulings of 6 December 2026 |  |
 | [0367](0367-messaging-a-cohort.md) | Messaging a cohort | 2026-12-07 | accepted, on the owner's rulings of 6 December 2026 |  |
-| [0368](0368-console-columns-by-what-they-hold.md) | The console's table columns, as wide as what they hold | 2026-12-06 | accepted, on the owner's ruling of 6 December 2026 |  |
+| [0368](0368-console-columns-by-what-they-hold.md) | The console's table columns, as wide as what they hold | 2026-12-06 | accepted, on the owner's ruling of 6 December 2026 | [0392](0392-rows-deleted-together-totals-and-periods.md) |
 | [0369](0369-glyphs-from-lucide.md) | Glyphs from Lucide: four in the house set, and the console's navigation | 2026-12-06 | accepted, on the owner's brief of 6 December 2026 and their rulings that day | [0382](0382-every-icon-lucides.md) |
 | [0370](0370-the-site-books-only-a-start-time.md) | The site books only a start time | 2026-12-07 | accepted, on the owner's approval of 6 December 2026 |  |
 | [0371](0371-the-try-on-opens-on-one-screen.md) | The try-on opens on one screen | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
@@ -808,3 +809,6 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0385](0385-the-questions-before-a-visit.md) | The questions before a visit | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |
 | [0386](0386-the-sites-header-menu-and-footer.md) | The site's header, menu and footer | 2026-12-08 | accepted, on the owner's approval of 8 December 2026, from drawings of each beside the ones it replaces |  |
 | [0387](0387-hair-patch.md) | "Hair patch", everywhere a person reads it | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
+| [0392](0392-rows-deleted-together-totals-and-periods.md) | Rows deleted together, a total row, and a period on every dated list | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 to the drawings |  |
+| [0393](0393-fit-revenue-and-total-revenue.md) | Fit revenue and total revenue | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
+| [0394](0394-activity-by-person-area-and-action.md) | Activity by person, area and action | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 to the drawings |  |
