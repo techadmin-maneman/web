@@ -19,6 +19,7 @@ import { useRefreshPage } from "./refresh.ts";
 import { SelectionBar } from "./SelectionBar.tsx";
 import { CHOOSE, ChooseAll } from "./Table.tsx";
 import { Toast } from "./Toast.tsx";
+import { holdReads } from "./useLoad.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { useRowSelection, type RowSelection } from "./useRowSelection.ts";
 import { deleting, isChanged, LATEST, tables } from "./words.ts";
@@ -177,8 +178,27 @@ interface Said {
   readonly nth: number;
 }
 
+/** What a run came to in words, and why a row was refused: one whose answer never came is counted as neither. */
+function outcome<Row>(
+  action: ChosenAction<Row>,
+  sent: number,
+  { done, refused }: { readonly done: readonly Row[]; readonly refused: readonly string[] },
+) {
+  const unconfirmed = refused.includes("unconfirmed");
+  const why = refused.filter((code) => code !== "unconfirmed").map(action.refusal);
+  const reason = why.find(isChanged) ?? why[0];
+  const left = sent - done.length - (unconfirmed ? 1 : 0);
+  const words = [
+    ...(done.length > 0 ? [action.done(done.length)] : []),
+    ...(left > 0 ? [action.notDone(left)] : []),
+    ...(reason === undefined ? [] : [reason]),
+    ...(unconfirmed ? [tables.unconfirmed] : []),
+  ].join(" ");
+  return { words, reason };
+}
+
 /**
- * One run at a time. The rows done are let go (`drop`); those refused, and those the action does not reach, stay
+ * One run at a time, what the page shows read again only after it. The rows done are let go (`drop`); those refused, and those the action does not reach, stay
  * chosen. Where a row had changed or gone meanwhile, or the API went out of reach with some done, the page is read
  * again, and the frame says the run's words above it: the list, read again after the first, may not come either.
  * `busy` is the button of the action running.
@@ -188,29 +208,28 @@ export function useChosenRun<Row>(keyOf: (row: Row) => string, drop: (keys: read
   const [running, setRunning] = useState<string | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
   const refresh = useRefreshPage();
+  const letGo = useRef<(() => void) | null>(null);
+  useEffect(() => () => letGo.current?.(), []);
+  const send = async (action: ChosenAction<Row>, rows: readonly Row[]) => {
+    setRunning(action.open);
+    const { done, refused } = await sentOneByOne(rows, action.send);
+    const { words, reason } = outcome(action, rows.length, { done, refused });
+    if (reason !== undefined && isChanged(reason)) {
+      refresh(`${words} ${LATEST}`);
+      return;
+    }
+    if (done.length > 0 && refused.some((code) => OUT_OF_REACH.has(code))) {
+      refresh(words);
+      return;
+    }
+    await action.onDone?.(done);
+    drop(done.map(keyOf));
+    setSaid((last) => ({ words, refused: refused.length > 0, nth: (last?.nth ?? 0) + 1 }));
+  };
   const run = (action: ChosenAction<Row>, rows: readonly Row[]) =>
     once(async () => {
-      setRunning(action.open);
-      const { done, refused } = await sentOneByOne(rows, action.send);
-      const why = refused.map(action.refusal);
-      const reason = why.find(isChanged) ?? why[0];
-      const left = rows.length - done.length;
-      const words = [
-        ...(done.length > 0 ? [action.done(done.length)] : []),
-        ...(left > 0 ? [action.notDone(left)] : []),
-        ...(reason === undefined ? [] : [reason]),
-      ].join(" ");
-      if (reason !== undefined && isChanged(reason)) {
-        refresh(`${words} ${LATEST}`);
-        return;
-      }
-      if (done.length > 0 && refused.some((code) => OUT_OF_REACH.has(code))) {
-        refresh(words);
-        return;
-      }
-      await action.onDone?.(done);
-      drop(done.map(keyOf));
-      setSaid((last) => ({ words, refused: left > 0, nth: (last?.nth ?? 0) + 1 }));
+      letGo.current = holdReads();
+      await send(action, rows).finally(letGo.current);
     });
   return { busy: busy ? running : null, said: busy ? null : said, run };
 }

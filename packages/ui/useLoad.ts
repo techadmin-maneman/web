@@ -38,11 +38,27 @@ const showing = new Set<() => void>();
 const SETTLE_MS = 250;
 let settling: ReturnType<typeof setTimeout> | null = null;
 
+/** How many runs of writes are under way that draw their own end. */
+let held = 0;
+
+/**
+ * Holds what writes would have read again until let go, as while several rows are deleted one by one: a read begun
+ * part way would come back after the last with rows gone since. Whoever holds lets go as the page it is on closes.
+ */
+export function holdReads(): () => void {
+  let holding = true;
+  held += 1;
+  return () => {
+    if (holding) held -= 1;
+    holding = false;
+  };
+}
+
 /**
  * A write the API took (the apps' clients call this on each, packages/web-kit/api.ts's onWrite): whatever page shows
  * data reads it again, keeping what it shows until the answer comes, and nothing kept from before is shown again. While
  * a sheet or a drawer is open the read waits for it to close, so what someone is in the middle of is never redrawn
- * from under them, as a cancelled visit's card would take its own sheet with it.
+ * from under them, as a cancelled visit's card would take its own sheet with it; and while reads are held.
  */
 export function dataChanged(): void {
   forgetKept();
@@ -50,7 +66,7 @@ export function dataChanged(): void {
 }
 
 function tellOnceSettled(): void {
-  if (typeof document !== "undefined" && document.querySelector("dialog[open]") !== null) {
+  if (held > 0 || (typeof document !== "undefined" && document.querySelector("dialog[open]") !== null)) {
     settling = setTimeout(tellOnceSettled, SETTLE_MS);
     return;
   }

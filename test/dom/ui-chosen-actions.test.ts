@@ -1,10 +1,10 @@
 // Rows chosen and acted on together (packages/ui/ChosenActions.tsx, ADR 0392): each action reaches the rows it can and
 // names them first, and is sent row by row; what is refused stays chosen, with why; out of reach stops the run; and a
-// row changed meanwhile reads the page again. The keyboard is never left at the top of the page.
+// row changed meanwhile reads the page again, which nothing else does until the run is over. The keyboard is never left at the top of the page.
 
 import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ChooseHead,
   ChooseRow,
@@ -14,8 +14,9 @@ import {
   type ChosenAction,
 } from "../../packages/ui/ChosenActions.tsx";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
-import { changed, LATEST } from "../../packages/ui/words.ts";
-import { answered } from "./render-hook.ts";
+import { dataChanged, useLoad } from "@maneman/ui/useLoad";
+import { changed, LATEST, tables } from "../../packages/ui/words.ts";
+import { answered, renderHook, settled } from "./render-hook.ts";
 
 interface Code {
   readonly name: string;
@@ -232,6 +233,64 @@ describe("rows chosen together", () => {
     await send("Delete 2", "Delete");
     expect(sent).toEqual(["Delete TEST1", "Delete TYPO10"]);
     expect(notes).toEqual(["1 deleted. 1 not deleted. You are offline."]);
+  });
+
+  // Counted as not deleted, it read as kept, when it may have gone.
+  it("counts a row whose answer never came as neither deleted nor not", async () => {
+    answers = { TYPO10: "unconfirmed" };
+    press(box("Choose every row shown"));
+    await send("Delete 2", "Delete");
+    expect(notes).toEqual([`1 deleted. ${tables.unconfirmed}`]);
+  });
+
+  it("says which were not sent after one whose answer never came", async () => {
+    answers = { TEST1: "unconfirmed" };
+    press(box("Choose TEST1"));
+    press(box("Choose TYPO10"));
+    await send("Delete 2", "Delete");
+    expect(sent).toEqual(["Delete TEST1"]);
+    expect(page.textContent).toContain(`1 not deleted. ${tables.unconfirmed}`);
+    expect(ticked()).toEqual(["Choose TEST1", "Choose TYPO10"]);
+  });
+
+  describe("while the rows are sent", () => {
+    const read = vi.fn(() => Promise.resolve({ ok: true as const, body: "codes" }));
+    let letGo: (code: string) => void = () => undefined;
+    let elsewhere: ReturnType<typeof renderHook>;
+    beforeEach(async () => {
+      vi.useFakeTimers();
+      read.mockClear();
+      elsewhere = renderHook(() => useLoad(read));
+      await settled();
+      waits = new Promise((resolve) => {
+        letGo = resolve;
+      });
+      press(box("Choose TEST1"));
+      press(button("Delete 1"));
+      press(button("Delete"));
+      dataChanged();
+    });
+    afterEach(() => {
+      elsewhere.unmount();
+      vi.useRealTimers();
+    });
+    const wait = () => act(() => vi.advanceTimersByTimeAsync(1000));
+
+    it("reads nothing again until the last has answered", async () => {
+      await wait();
+      expect(read).toHaveBeenCalledTimes(1);
+      letGo("in_use");
+      await wait();
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+
+    it("holds no other page's read once its own has closed, an answer still to come", async () => {
+      act(() => {
+        root.render(null);
+      });
+      await wait();
+      expect(read).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("says Deleting on the button pressed alone, while the rows are sent", async () => {

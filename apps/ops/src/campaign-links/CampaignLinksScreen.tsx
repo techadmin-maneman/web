@@ -19,7 +19,7 @@ import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Ta
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { classes } from "@maneman/ui/classes";
 import { indiaDate, listDate, yearInIndia } from "@maneman/web-kit/dates";
@@ -282,8 +282,11 @@ function Making({ list, onMade }: { list: CampaignLinks; onMade: () => void }) {
   );
 }
 
+/** The list is read again this often, and after each change behind what it shows, so a run over it is never lost. */
+const EVERY_MS = 10 * 60_000;
+
 export function CampaignLinksScreen() {
-  const [loaded, retry] = useLoad(campaignLinksApi.list);
+  const { loaded, refresh, retry } = useLiveLoad(campaignLinksApi.list, EVERY_MS);
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const access = useAccess();
@@ -294,7 +297,7 @@ export function CampaignLinksScreen() {
   return (
     <div className={form.screen}>
       {loaded.state === "loaded" && access.mayCall("POST /api/campaign-links") && (
-        <Making list={loaded.value} onMade={retry} />
+        <Making list={loaded.value} onMade={refresh} />
       )}
       <Panel titleId="campaign-links" title={copy.title}>
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
@@ -318,7 +321,7 @@ export function CampaignLinksScreen() {
             onDone={(words) => {
               setOpen(null);
               say(words);
-              retry();
+              refresh();
             }}
           />
         )}

@@ -5,6 +5,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "../support.ts";
 import { tables } from "../../packages/ui/words.ts";
+import { plainSpaces } from "../../packages/web-kit/kept-whole.ts";
 
 /** From a desk, by the widths a laptop has, down to the first past a phone's: 1410 is where a whole page's table has the
  * least room with every column still its own. */
@@ -56,4 +57,16 @@ export async function expectRowsAlike(
     const heights = await rows.evaluateAll((each) => each.map((row) => Math.round(row.getBoundingClientRect().height)));
     expect([...new Set(heights)], `the rows' heights, the window ${String(width)} px wide`).toHaveLength(1);
   }
+}
+
+/** The table's last row as it is read at a desk: its name, then what each column that adds up comes to. */
+export async function expectTotals(page: Page, table: Locator, cells: readonly string[]): Promise<void> {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const foot = table.locator("tfoot :is(th, td)");
+  await expect
+    .poll(async () => {
+      const read = await foot.evaluateAll((all) => all.map((cell) => (cell as HTMLElement).innerText.trim()));
+      return read.filter((words) => words !== "").map(plainSpaces);
+    })
+    .toEqual(cells.map(plainSpaces));
 }

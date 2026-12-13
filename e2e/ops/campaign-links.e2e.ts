@@ -3,13 +3,13 @@
 // record's foot. Retire was asked in the row's cell of buttons, its question and an unlabelled icon squeezed beside
 // Copy and the QR codes, and a retired link kept its QR buttons.
 
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, empty, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { campaignLinks as copy } from "../../apps/ops/src/content/campaign-links.ts";
-import { deleting } from "../../packages/ui/words.ts";
+import { deleting, tables } from "../../packages/ui/words.ts";
 import { expectDaysNarrow } from "./period.ts";
-import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
+import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
 
 const GREEN_VALLEY = {
   id: "33333333-3333-4333-8333-333333333333",
@@ -95,6 +95,16 @@ test("says beside its title how many links are live", async ({ page }) => {
   const row = page.getByRole("row").filter({ hasText: "An old stall" });
   await expect(row.getByRole("cell", { name: copy.states.retired, exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: copy.open("An old stall") })).toHaveText("An old stall");
+});
+
+// One person may come through two links, so People has no total.
+test("adds up what was spent on the links and the visits they brought, those that match alone", async ({ page }) => {
+  const diwali = { ...MISTAKE, name: "Diwali offer", spent: 120_000, touches: 1005, people: 2 };
+  await answer(page, { "GET /api/campaign-links": json({ ...LINKS, links: [GREEN_VALLEY, diwali] }) });
+  await page.goto("/campaign-links");
+  await expectTotals(page, page.getByRole("table"), [tables.total, "Rs. 6,200", "1,017"]);
+  await page.getByRole("search", { name: copy.find }).getByRole("searchbox").fill("diwali offer");
+  await expectTotals(page, page.getByRole("table"), [tables.total, "Rs. 1,200", "1,005"]);
 });
 
 test("narrows the links to the days they were made on", async ({ page }) => {
@@ -221,6 +231,36 @@ test("deletes a link nothing came through, asked once, and says so", async ({ pa
 });
 
 // A link whose visits brought no one may be deleted too (ADR 0354), and its question says the visits stay.
+// The list was read again from loading after a record's own change, and a run over the others lost what it came to.
+test("says what deleting the links chosen came to though another was retired meanwhile", async ({ page }) => {
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  await open(
+    page,
+    { width: 1440, height: 900 },
+    {
+      "POST /api/campaign-links/{id}/retire": empty(),
+      "DELETE /api/campaign-links/{id}": async (route: Route) => {
+        await held;
+        return fails(403, "not_permitted")(route);
+      },
+    },
+  );
+  await page.getByRole("checkbox", { name: tables.choose("test"), exact: true }).check();
+  await page.getByRole("button", { name: tables.onChosen(deleting.open, 1) }).click();
+  await page.getByRole("button", { name: deleting.open, exact: true }).click();
+  await expect(page.getByRole("button", { name: deleting.sending })).toBeVisible();
+
+  await openRecord(page, "Green Valley Towers");
+  await record(page)
+    .getByRole("button", { name: copy.retiring.label("Green Valley Towers") })
+    .click();
+  await record(page).getByRole("button", { name: copy.retiring.confirm, exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: copy.retiredSaid })).toBeVisible();
+  letGo(undefined);
+  await expect(page.getByRole("main")).toContainText(`${deleting.notDone(1)} ${copy.errors.not_permitted}`);
+  await expect(page.getByRole("checkbox", { name: tables.choose("test"), exact: true })).toBeChecked();
+});
+
 test("asks before deleting a link whose visits brought no one, saying they stay", async ({ page }) => {
   const visited = { ...MISTAKE, name: "Tried once", touches: 4 };
   await page.setViewportSize({ width: 390, height: 844 });

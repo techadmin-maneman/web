@@ -23,8 +23,10 @@ and for a payment's reference in a column of its own. Today/New pictures of each
      (0283). Each action says which rows it would reach, by name, and asks once before any goes.
    - No endpoint takes several. The rows go one after another, each the API's own change, with its own check, its own
      entry in Activity and its own refusal. One refused stays ticked, with why. Where the API is out of reach the run
-     stops there, and what was done and what was not is said above the page, which may not be able to read itself again.
-   - A change made elsewhere on the page while a run is under way is kept: the run takes away only its own rows.
+     stops there, and what was done and what was not is said above the page, which may not be able to read itself again;
+     the row whose answer never came is counted as neither.
+   - A change made elsewhere on the page while a run is under way is kept: the run takes away only its own rows, and no
+     page reads itself again until the run is over.
    - At a desk. A phone deletes from the record, save Pincodes, whose boxes a phone had. There a choice outlasts a
      search, so pincodes can be found and ticked a few at a time; Delete reaches only the ticked ones on screen.
 2. **A total row** (`TableTotal`), over every row that matches the search and the choices, not the page's alone.

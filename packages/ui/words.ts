@@ -93,6 +93,8 @@ export const tables = {
   choose: (name: string) => `Choose ${name}`,
   /** An action on the rows chosen that it reaches: "Delete 3". */
   onChosen: (action: string, count: number) => `${action} ${String(count)}`,
+  /** A row sent whose answer never came: it may have gone through. */
+  unconfirmed: "1 not confirmed. Check before trying again.",
 } as const;
 
 /** How many names a question gives before it counts the rest. */

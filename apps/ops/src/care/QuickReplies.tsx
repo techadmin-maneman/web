@@ -7,7 +7,7 @@ import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextArea, TextInput } from "@maneman/ui/Field";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLiveLoad, useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, shortDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useRef, useState } from "react";
@@ -176,7 +176,7 @@ function Replies({
 }: {
   replies: readonly Reply[];
   mayKeep: boolean;
-  onChanged: () => void;
+  onChanged: () => Promise<void>;
 }) {
   const phone = useIsPhone();
   const choosing = useChoosing(replies, (reply) => reply.id, mayKeep && !phone ? [RETIRING] : []);
@@ -201,7 +201,7 @@ function Replies({
                       <ReplyForm
                         reply={reply}
                         onAdded={() => {
-                          onChanged();
+                          void onChanged();
                           close();
                         }}
                         onCancel={close}
@@ -228,23 +228,26 @@ function Replies({
   );
 }
 
+/** The list is read again this often, and after each change behind what it shows, so a run over it is never lost. */
+const EVERY_MS = 10 * 60_000;
+
 /** The list, for a Customer Care manager to add to and retire from. */
 export function QuickRepliesPanel() {
   const load = useCallback(() => careApi.quickReplies(), []);
-  const [loaded, retry] = useLoad(load);
+  const { loaded, reread, retry } = useLiveLoad(load, EVERY_MS);
   const mayKeep = useAccess().mayCall("POST /api/quick-replies");
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   return (
     <>
-      <Replies replies={loaded.value.replies} mayKeep={mayKeep} onChanged={retry} />
+      <Replies replies={loaded.value.replies} mayKeep={mayKeep} onChanged={reread} />
       {mayKeep && (
         <PageActions>
           <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.addOne}>
             {(close) => (
               <ReplyForm
                 onAdded={() => {
-                  retry();
+                  void reread();
                   close();
                 }}
                 onCancel={close}

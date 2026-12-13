@@ -324,6 +324,43 @@ test("retires several quick replies together", async ({ page }) => {
   await expect(page.getByRole("main")).toContainText("Aftercare");
 });
 
+// Either list was read again from loading after one row's own change, and the run over the others lost what it came to.
+test("says what retiring several came to though another was retired by its own button meanwhile", async ({ page }) => {
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  const reply = (nth: number, title: string) => ({
+    id: `a1000000-0000-4000-8000-00000000000${String(nth)}`,
+    title,
+    text: "We will call you today.",
+  });
+  const [call, way, after] = [reply(1, "Call back"), reply(2, "On the way"), reply(3, "Aftercare")];
+  let replies = [call, way, after];
+  const retired = (id: string) => {
+    replies = replies.filter((each) => each.id !== id);
+    return json({ ok: true });
+  };
+  await open(page, "/settings/quick-replies", {
+    "GET /api/quick-replies": (route) => json({ replies })(route),
+    [`POST /api/quick-replies/${call.id}/retire`]: async (route: Route) => {
+      await held;
+      return retired(call.id)(route);
+    },
+    [`POST /api/quick-replies/${way.id}/retire`]: fails(403, "not_permitted"),
+    [`POST /api/quick-replies/${after.id}/retire`]: (route: Route) => retired(after.id)(route),
+  });
+  const copy = care.quick;
+  const chosen = await ask(page, [call.title, way.title], copy.retiringSeveral.open);
+  await chosen.getByRole("button", { name: copy.retiringSeveral.open, exact: true }).click();
+  await expect(page.getByRole("button", { name: copy.retiringSeveral.sending })).toBeVisible();
+  await page.getByRole("button", { name: copy.retiring.label(after.title) }).click();
+  await page.getByRole("button", { name: copy.retiring.confirm, exact: true }).last().click();
+  await expect(page.getByRole("main")).not.toContainText(after.title);
+  letGo(undefined);
+  await expect(page.getByRole("main")).toContainText(
+    `${copy.retiringSeveral.done(1)} ${copy.retiringSeveral.notDone(1)} ${copy.errors.not_permitted}`,
+  );
+  await expect(box(page, way.title)).toBeChecked();
+});
+
 test("deletes several kit templates together", async ({ page }) => {
   await answer(page, { "GET /api/kit-templates": json(KITS), "DELETE /api/kit-templates/{id}": empty() });
   await page.goto("/kit-templates");
