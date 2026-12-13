@@ -10,13 +10,13 @@ import { supplyPlanApi } from "./supply-plan-api.ts";
 const loadCalendar = () => supplyPlanApi.demandEvents();
 
 export function Planning() {
-  const [loaded, retry] = useLoad(loadCalendar);
+  const [loaded, retry, setCalendar] = useLoad(loadCalendar);
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   return (
     <>
       <ForecastPanel cities={loaded.value.cities} />
-      <EventsPanel calendar={loaded.value} />
+      <EventsPanel calendar={loaded.value} onCalendar={setCalendar} />
     </>
   );
 }

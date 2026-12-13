@@ -192,7 +192,8 @@ test("rejects a line with why", async ({ page }) => {
     ...PLAN,
     lines: [LOAN, { ...ORDER, state: "rejected" as const, reject_reason: "Bought last week" }],
   };
-  await open(page, { "POST /api/supply-plan/lines/{id}/reject": json(rejected) });
+  const plan = changedBy(PLAN, rejected);
+  await open(page, { "GET /api/supply-plan": plan.read, "POST /api/supply-plan/lines/{id}/reject": plan.write });
   const orders = page.getByRole("region", { name: copy.orders });
   await orders.getByRole("button", { name: copy.openLine("Solvent") }).click();
   const line = page.getByRole("dialog", { name: "Solvent" });
@@ -215,7 +216,14 @@ test("shows a city’s forecast, and adds an event to the calendar", async ({ pa
   };
   // The forecast's second week: its first is over, so only the second is shown.
   await page.clock.setFixedTime(new Date("2026-09-29T06:00:00.000Z"));
-  await open(page, { "POST /api/demand-events": json({ ...CALENDAR, events: [WEDDINGS, diwali] }) });
+  // A colleague has moved the other event by the time the calendar is read again.
+  const moved = { ...WEDDINGS, name: "Wedding season, early" };
+  const calendar = changedBy(
+    CALENDAR,
+    { ...CALENDAR, events: [moved, diwali] },
+    json({ ...CALENDAR, events: [WEDDINGS, diwali] }),
+  );
+  await open(page, { "GET /api/demand-events": calendar.read, "POST /api/demand-events": calendar.write });
   const forecast = page.getByRole("region", { name: copy.forecast.title });
   await expect(forecast).toContainText(copy.forecast.note(7, "21 Sep"));
   await expect(forecast.getByRole("columnheader", { name: "21 Sep" })).toHaveCount(0);
@@ -243,5 +251,7 @@ test("shows a city’s forecast, and adds an event to the calendar", async ({ pa
     uplift_percent: 25,
   });
   await expect(page.getByRole("status").filter({ hasText: copy.events.added })).toHaveText(copy.events.added);
+  await expect(events).toContainText("Diwali");
+  await expect(events).toContainText("Wedding season, early");
   expect(await axeViolations(page)).toEqual([]);
 });
