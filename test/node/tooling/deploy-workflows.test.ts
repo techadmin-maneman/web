@@ -183,8 +183,13 @@ describe("ci.yml on a pull request", () => {
   it("names the job a later run looks for before it takes the full suite as passed", () => {
     const full = jobOf(CI, "full-suite");
     expect(full.name).toBe(FULL_SUITE_JOB);
-    // When `what changed` failed, every job of the suite was skipped untested: that is no pass.
-    expect(full.if).toContain("needs.changes.result == 'success'");
+    // When `what changed` failed, or a pull request's review never passed, every job of the suite was skipped untested:
+    // that is no pass. The job runs anyway and fails, since a skipped one would read as a pass to the branch rules.
+    expect(full.if).toBe("${{ !cancelled() }}");
+    expect(needsOf(full)).toContain("review");
+    const gate = (full.steps ?? []).map((step) => step.run ?? "").join("\n");
+    expect(gate).toContain('"$CHANGES" != success');
+    expect(gate).toContain('"$REVIEW" != success');
     expect(needsOf(jobOf(CI, "checks"))).toContain("full-suite");
   });
 
