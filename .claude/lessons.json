@@ -970,6 +970,61 @@
    "added": "2026-12-13",
    "ref": "test/worker/platform/restore-carry.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M173",
+   "class": "data",
+   "triggers": [
+    "ui",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a write's answer kept in a screen's own state, beside its read or started from it, hides every read after it: it goes to useLoad's third value, useLiveLoad's answered or useLatest, and each part of the page is checked, not only the one changed",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "eslint.config.ts",
+   "automate": "lint"
+  },
+  {
+   "id": "M174",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a page that reads itself again while a form is open: the save sends what changed from what the form opened on, and the version it opened on, never the version read since, or a colleague's change is undone unsaid",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-visits.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M175",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "anything kept on screen over a failed read is kept only where no answer came or the API was down; a refusal (4xx), and Try again, show the failure",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-hooks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M176",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "manual",
+   "text": "an e2e fake that answers a write: the reads after it answer as that write left them (changedBy, keeping in e2e/ops/answer.ts), and the test waits for the write to be answered before it closes the drawer; checked once with SETTLE_MS = 0 in packages/ui/useLoad.ts and --repeat-each=3",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "why": "a fake that forgets its write passes while the read after it is 250 ms away; only a build that reads again at once shows it, and that is one build, not a rule"
   }
  ]
 }
