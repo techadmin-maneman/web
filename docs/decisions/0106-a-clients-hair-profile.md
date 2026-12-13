@@ -1,6 +1,6 @@
 # 0106. A client's hair profile: the fit spec and their history
 
-- Status: accepted, on the owner's rulings of 1 October 2026 ("Fit spec + history", and no separate consent, both recorded in ADR 0025); the defaults below are the build's, for the owner to confirm
+- Status: accepted, on the owner's rulings of 1 October 2026 ("Fit spec + history", and no separate consent, both recorded in ADR 0025); the defaults below are the build's, for the owner to confirm. Amended 13 December 2026: a grey left blank is none.
 - Date: 2026-10-01
 - Topic: Field work
 
@@ -23,3 +23,13 @@
 ## What the owner must decide
 
 The four defaults above, the lists' words, and whether clients should see their profile in the app.
+
+## Amended 13 December 2026: a grey left blank is none
+
+A technician leaves the grey blank where a client has none, and a stock code is matched on it (ADR 0173). So a profile with everything else recorded matched nothing, booking could not tell that the client's hair patch is made to order, and ops were not told that no piece was in reach. The owner ruled that a blank grey is 0.
+
+The technician's step and the console's correction open with 0 in its box. What is typed takes the place of that 0, and the box reads 0 again as soon as it is cleared. On the phone, a grey recorded since the step was begun fills in a box nobody has typed in, as it does the other figures; a 0 typed, or left by clearing the box, stays. The API keeps a null from a phone of the build before as 0. Migration 0278 fills in the versions recorded before: a technician's, ops', and the client's own answers copied over one of those. The trigger that lets a version only be blanked steps aside for that one write, and an erased client's stay blank. The client's own answers alone still hold no grey, since nothing of theirs was measured.
+
+The migration runs while the API of the build before still answers, so a profile recorded in that minute with no grey stays blank: the release that carries the migration looks for one afterwards.
+
+Tests: `test/node/database/migration-patch-sizes.test.ts`, `test/node/packages/web-kit-hair-profile.test.ts`, `test/worker/field/hair-profile.test.ts`.

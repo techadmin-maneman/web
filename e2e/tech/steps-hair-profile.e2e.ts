@@ -73,8 +73,10 @@ test.describe("the client’s hair profile", () => {
     await page.getByRole("textbox", { name: techCopy.profile.history.year }).fill("2019");
     await skinOf(page).fill("Dry at the crown");
     await toTheMatch(page);
-    await widthOf(page).fill("8");
+    // A size reads length by width, so the length is asked first.
+    await expect(page.getByRole("textbox").first()).toHaveAccessibleName(techCopy.profile.measurements.base_length_in);
     await lengthOf(page).fill("10");
+    await widthOf(page).fill("8");
     // The suppliers' order, not #1 … #8 then #1B.
     await expect(
       page.getByRole("radiogroup", { name: techCopy.profile.sections.colour, exact: true }).getByRole("radio"),
@@ -90,6 +92,15 @@ test.describe("the client’s hair profile", () => {
       techCopy.profile.colours["8"],
     ]);
     await page.getByRole("radio", { name: techCopy.profile.colours["1B"] }).click();
+    // The grey opens at none: what is typed takes its place, and left blank it is none again.
+    const grey = page.getByRole("textbox", { name: techCopy.profile.sections.grey });
+    await expect(grey).toHaveValue("0");
+    await grey.click();
+    await page.keyboard.type("20");
+    await expect(grey).toHaveValue("20");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    await expect(grey).toHaveValue("0");
     await page.getByRole("radio", { name: techCopy.profile.densities["120"] }).click();
     await page.getByRole("radio", { name: "Mane Man Natural" }).click();
     await page.getByRole("radio", { name: techCopy.profile.attachments.tape, exact: true }).click();
@@ -106,7 +117,7 @@ test.describe("the client’s hair profile", () => {
         base_width_in: 8,
         base_length_in: 10,
         colour: "1B",
-        grey_percent: null,
+        grey_percent: 0,
         density_percent: 120,
         product: "natural",
         attachment: "tape",
@@ -315,7 +326,8 @@ test.describe("the client’s hair profile", () => {
 
     // And read before it is opened again.
     fake.slowCardMs = 0;
-    fake.profile = { ...ANSWERS, id: "d0000000-0000-4000-8000-000000000003" };
+    const recorded = { ...ANSWERS.fit, grey_percent: 30 };
+    fake.profile = { ...ANSWERS, id: "d0000000-0000-4000-8000-000000000003", fit: recorded };
     await page.reload();
     await expect(stage).toBeChecked();
     await expect(skinOf(page)).toHaveValue("Dry at the crown");
@@ -323,7 +335,7 @@ test.describe("the client’s hair profile", () => {
     await next(page).click();
     await expect.poll(() => writesTo(fake, "profile").length).toBe(1);
     expect(writesTo(fake, "profile")[0]?.body).toMatchObject({
-      fit: { norwood_stage: "V" },
+      fit: { norwood_stage: "V", grey_percent: 30 },
       history: { remedies: ANSWERS.history?.remedies, skin_and_allergies: "Dry at the crown" },
       based_on: fake.profile.id,
     });
@@ -335,7 +347,7 @@ test.describe("the client’s hair profile", () => {
     await page.goto(`/jobs/${JOB_ID}`);
     const card = page.getByRole("region", { name: techCopy.steps.titles.profile });
     await expect(card.getByText("Mane Man Essential")).toBeVisible();
-    await expect(card.getByText("8 × 10 in")).toBeVisible();
+    await expect(card.getByText("10 × 8 in")).toBeVisible();
     await expect(card.getByText("#1B · 20% grey")).toBeVisible();
     await expect(card.getByText(techCopy.profile.attachments.tape, { exact: true })).toBeVisible();
     await expect(card.getByText("Dry at the crown")).toBeVisible();

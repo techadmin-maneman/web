@@ -264,7 +264,9 @@ test.describe("the packages", () => {
     const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle });
     await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
     await form.getByLabel(packagesCopy.hairSystems.length).fill("10");
-    await form.getByLabel(packagesCopy.hairSystems.grey).fill("20");
+    // Typed over the 0 it opens with.
+    await form.getByLabel(packagesCopy.hairSystems.grey).click();
+    await page.keyboard.type("20");
     await form.getByLabel(packagesCopy.hairSystems.price).fill("29800");
     await form.getByLabel(packagesCopy.hairSystems.cost).fill("12000");
     const sent = posted(page, "/api/hair-systems");

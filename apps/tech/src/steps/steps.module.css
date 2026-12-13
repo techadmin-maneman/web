@@ -269,11 +269,17 @@
   display: flex;
   align-items: center;
   min-height: var(--tech-primary);
+  padding-block: var(--sp-8);
   text-align: left;
 }
 
-/* A chosen option's words are in the full ink, and what it says beside its name with them, not in the note's grey. */
-.choice[aria-pressed="true"] .note {
+/* What a choice says before its name, in one line with it. */
+.matches {
+  color: var(--ui-text-soft);
+}
+
+/* A chosen option's words are in the full ink, and what it says beside its name with them, not in the soft grey. */
+.choice[aria-pressed="true"] .matches {
   color: inherit;
 }
 
