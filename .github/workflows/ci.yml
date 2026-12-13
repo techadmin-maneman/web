@@ -7,7 +7,8 @@
 # The static checks, the unit and contract tests and the full suite each take as passed what an earlier run passed on
 # exactly these files: in a pull request, an earlier run on the same head, and on a staging deploy, the merged pull
 # request's head when the merge has its files (scripts/lib/already-checked.ts). The full suite counts only from a run
-# whose every check passed. To run a failed job again and keep the passes beside it: gh run rerun <run id> --failed.
+# where no check failed and the build, the browser tests and the smoke each ran. To run a failed job again and keep the
+# passes beside it: gh run rerun <run id> --failed.
 #
 # Jobs that do not need each other run side by side, so a run takes the longest
 # job's time rather than every job's. The browser tests are the longest, and
@@ -58,7 +59,8 @@ jobs:
     outputs:
       code: ${{ steps.filter.outputs.code }}
       migrations: ${{ steps.filter.outputs.migrations }}
-      # What the migrations check compares with: the pull request's base branch, or a push's head before it.
+      # The code the new migrations must not break: the pull request's base branch, or a push's head before it. A commit,
+      # not a branch's name: main can move before another part of that job, or a later try of one, reads it.
       base: ${{ steps.filter.outputs.base }}
       dependencies: ${{ steps.filter.outputs.dependencies }}
       static-passed: ${{ steps.passed.outputs.static }}
@@ -109,7 +111,7 @@ jobs:
             fi
             exit 0
           fi
-          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "base=$(git rev-parse "$BASE")" >> "$GITHUB_OUTPUT"
           git diff --name-only "$BASE...HEAD" | tee changed.txt
           # docs/ and design/ are read-only reference, .claude/ is the coding agent's own, and the notes at the root are
           # read by people. Everything else, src/ and the configs included, can change what a build or a browser sees.
