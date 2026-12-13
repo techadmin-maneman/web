@@ -26,6 +26,9 @@ const SUGGESTIONS_PER_DAY = 120;
 /** The times one proved number may press /book's Book in a day: Back and Book again, and another pincode, many times over. */
 const BOOK_PRESSES_PER_DAY = 10;
 
+/** The pincodes one proved number may give at a booking's first step in a day: a home, an office and more of each. */
+const LEAD_PINCODES_PER_DAY = 30;
+
 /** The photographs one number may send in the try-on form inside WhatsApp in a day, those we cannot use among them. */
 const FORM_PHOTOS_PER_DAY = 10;
 
@@ -52,6 +55,8 @@ export const RATE_LIMITS = {
   "form:code:mobile": { per: "day", limit: (settings) => settings.login.codeMobileDailyLimit },
   // /book's Book, by the proved number (docs/decisions/0363-the-number-proved-and-the-area-first.md).
   "lead_served:mobile": { per: "day", limit: BOOK_PRESSES_PER_DAY },
+  // Each pincode given there before it (docs/decisions/0391-cohorts-before-a-booking.md).
+  "lead_pincode:mobile": { per: "day", limit: LEAD_PINCODES_PER_DAY },
 
   // The try-on (docs/decisions/0014-try-on-api.md), and its result messages to one number (ADR 0104).
   "tryon:upload:ip": { per: "hour", limit: (settings) => settings.tryon.uploadIpHourlyLimit },

@@ -1704,6 +1704,427 @@ What PostHog knows of the client: their cohorts and ten newest named actions
 }
 ```
 
+### GET /api/lead-groups
+
+The people who have not booked yet, by how far they got of late: each cohort, an empty one too
+
+**200**: The cohorts, in the page's order
+
+```json
+{
+  "$ref": "#/components/schemas/LeadGroups"
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/lead-groups/{id}
+
+The people in a cohort who have not booked yet, the latest to stop first
+
+**200**: Those the caller reaches
+
+```json
+{
+  "$ref": "#/components/schemas/LeadGroupPage"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/lead-groups/{id}/sends
+
+Send a cohort who have not booked yet a template: without confirm, who it would reach; with it, the send
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/LeadGroupSend"
+}
+```
+
+**200**: Who it would reach, or who it was sent to
+
+```json
+{
+  "$ref": "#/components/schemas/CohortSendResult"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: template_awaiting: WhatsApp has not approved the template, so MSG91 would send none of it; nobody_to_send: confirmed, it found no one left to send it to, as they had it meanwhile or their reach changed
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "template_awaiting",
+                "nobody_to_send"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/lead-groups/{id}/calls
+
+The people in a cohort who have not booked yet, reached by a call and not on WhatsApp, newest first
+
+**200**: The people to call
+
+```json
+{
+  "$ref": "#/components/schemas/CohortCalls"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/credits
 
 Add service-visit credits to a client, or take them away, with the reason
@@ -47308,7 +47729,7 @@ Request body:
     },
     "to_call": {
       "type": "integer",
-      "description": "Those to call instead, as GET /api/cohorts/{id}/calls lists."
+      "description": "Those to call instead, as the cohort's calls list them."
     },
     "had_it": {
       "type": "integer",
@@ -47370,7 +47791,8 @@ Request body:
             "format": "uuid"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Empty for someone who has given us none: their number stands in."
           },
           "city": {
             "anyOf": [
@@ -47380,7 +47802,8 @@ Request body:
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "For someone who has not booked yet and is in none of our cities, the pincode they gave."
           },
           "mobile": {
             "type": "string"
@@ -47661,6 +48084,185 @@ Request body:
     "cohorts",
     "actions",
     "person_url"
+  ],
+  "additionalProperties": false
+}
+```
+
+### LeadGroups
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "times",
+              "pincode",
+              "code",
+              "outside",
+              "look",
+              "wrote",
+              "met"
+            ]
+          },
+          "leads": {
+            "type": "integer",
+            "description": "The people in it the caller reaches."
+          },
+          "joined_today": {
+            "type": "integer",
+            "description": "Of those, how many stopped there today, in India."
+          },
+          "newest_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the newest of them stopped there; null for an empty cohort."
+          }
+        },
+        "required": [
+          "id",
+          "leads",
+          "joined_today",
+          "newest_at"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "groups"
+  ],
+  "additionalProperties": false
+}
+```
+
+### LeadGroupPage
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "leads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Empty for someone who has given us none: their number stands in."
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null once it is someone else's."
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their city, or the pincode they gave where it is in none of ours; null for neither."
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "meta_ads",
+              "referral",
+              "organic_search",
+              "business_profile",
+              "direct",
+              "partner",
+              "society",
+              "organic_social",
+              "referral_site",
+              "whatsapp",
+              "phone"
+            ],
+            "description": "The channel that brought them."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When they stopped there."
+          },
+          "reach": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "call",
+              "none"
+            ],
+            "description": "whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them and never turned our WhatsApp off; otherwise none."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mobile",
+          "place",
+          "channel",
+          "at",
+          "reach"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "leads"
+  ],
+  "additionalProperties": false
+}
+```
+
+### LeadGroupSend
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "template": {
+      "type": "string",
+      "enum": [
+        "cohort_consultation_v1"
+      ]
+    },
+    "confirm": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "template",
+    "confirm"
   ],
   "additionalProperties": false
 }
@@ -65235,6 +65837,7 @@ Request body:
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
+        "lead_group_days",
         "whatsapp_menu",
         "leave_notice_min",
         "day_ahead_hour",
@@ -65445,6 +66048,7 @@ Request body:
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
+        "lead_group_days",
         "whatsapp_menu",
         "leave_notice_min",
         "day_ahead_hour",

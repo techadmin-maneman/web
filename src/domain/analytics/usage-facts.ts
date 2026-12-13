@@ -8,6 +8,7 @@
 import { DAY_MS } from "../../lib/durations.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { hasNumber } from "../../lib/mobile.ts";
+import { hasName } from "../../lib/person-name.ts";
 import { standingOn } from "../../policy/client-standing.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import type { Logger } from "../../log.ts";
@@ -19,8 +20,12 @@ import type { OpsInputs } from "../platform/ops-settings.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import { cookiesDeclinedSql, usageMeasuredSql } from "./usage-choice.ts";
 
-/** Their name and number, or the name alone once the number is gone: what it then holds is our ID for them. */
-const nameOf = ({ name, mobile_e164 }: FactsRow): string => (hasNumber(mobile_e164) ? `${name} ${mobile_e164}` : name);
+/**
+ * Their name and number: the number alone while they have given no name, and the name alone once the number is gone,
+ * as what it then holds is our ID for them.
+ */
+const nameOf = ({ name, mobile_e164 }: FactsRow): string =>
+  [hasName(name) ? name : "", hasNumber(mobile_e164) ? mobile_e164 : ""].filter((part) => part !== "").join(" ");
 
 interface FactsRow {
   readonly id: string;

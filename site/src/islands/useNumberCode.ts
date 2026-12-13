@@ -59,8 +59,8 @@ export function useNumberCode() {
   /**
    * Checks the code typed: the code's ID once it proves the number, otherwise null and why beneath the field. The tab
    * keeps the number with `name`, the name as it now stands, or else the one typed as the code was asked. Only a form
-   * that kept the person before their code gives `name`, so it asks for their key too: what they did before the code is
-   * theirs from here (ADR 0390), unless they declined cookies.
+   * that kept the person before their code gives `name`, so their lead is marked as proved (ADR 0391) and their key
+   * asked for: what they did before the code is theirs from here (ADR 0390), unless they declined cookies.
    */
   async function confirm(name?: string): Promise<string | null> {
     if (sent === null || checking) return null;
@@ -70,8 +70,8 @@ export function useNumberCode() {
       return null;
     }
     setChecking(true);
-    const measured = name !== undefined && consentAnswer() !== "denied";
-    const answer = await verifyNumberCode(sent.codeId, typed, measured ? sent.digits : undefined);
+    const left = name === undefined ? undefined : { mobile: sent.digits, measured: consentAnswer() !== "denied" };
+    const answer = await verifyNumberCode(sent.codeId, typed, left);
     setChecking(false);
     if (answer.ok && answer.body.verified) {
       if (answer.body.person_key !== undefined) provedVisitor(answer.body.person_key);

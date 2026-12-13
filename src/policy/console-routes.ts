@@ -291,6 +291,11 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/cohorts/{id}": inOwnPlaces(["growth", "clients_care"], "view"),
   "GET /api/cohorts/{id}/calls": inOwnPlaces(["growth", "clients_care"], "view"),
   "POST /api/cohorts/{id}/sends": inOwnPlaces("growth", "manage"),
+  // The people who have not booked yet, by how far they got (docs/decisions/0391-cohorts-before-a-booking.md).
+  "GET /api/lead-groups": inOwnPlaces(["growth", "clients_care"], "view"),
+  "GET /api/lead-groups/{id}": inOwnPlaces(["growth", "clients_care"], "view"),
+  "GET /api/lead-groups/{id}/calls": inOwnPlaces(["growth", "clients_care"], "view"),
+  "POST /api/lead-groups/{id}/sends": inOwnPlaces("growth", "manage"),
   "GET /api/clients/{id}/usage": inOwnPlaces(["clients_care", "growth"], "view"),
   "POST /api/clients/{id}/heard-from": inOwnPlaces("clients_care", "act"),
   "POST /api/clients/{id}/lost": inOwnPlaces("clients_care", "act"),

@@ -24,6 +24,9 @@ const LEADS_PART: Part = {
     fbclid: text("Facebook ad click"),
     found_us: words("How you told us you found us"),
     created_at: time("When"),
+    number_proved_at: time("WhatsApp code entered"),
+    pincode: text("Pincode you gave"),
+    pincode_at: time("When you gave it"),
   },
 };
 

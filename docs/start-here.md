@@ -200,7 +200,8 @@ this map, or when the map names something that no longer exists.
 
 ### Leads and the CRM
 
-- **Database work** (`src/domain/leads/`): `leads`, `lead-notice`, `lead-stages`
+- **Database work** (`src/domain/leads/`): `leads`, `lead-notice`, `lead-stages`, `lead-groups` (the people who have not
+  booked yet, by how far they got, on Growth › Cohorts)
 - **Data** (`src/config/`): `crm`, `pipeline`
 - **Vendor** (`src/providers/`): `crm/`
 - **Jobs** (`src/queues/`): `crm-sync`
@@ -233,7 +234,8 @@ this map, or when the map names something that no longer exists.
 ### Privacy
 
 - **Database work** (`src/domain/privacy/`): `consents`, `booking-consents`, `deletion`, `erasure`, `erasure-statements`,
-  `erasure-files`, `data-export`, `my-data-page`, `retention`, `terms-acceptances`
+  `erasure-files`, `data-export`, `my-data-page`, `retention`, `terms-acceptances`, `reached-by` (how a cohort's member
+  may be reached: WhatsApp, a call, or neither)
 - **Rules** (`src/policy/`): `consents`, `account-deletion`, `retention`, `personal-data`
 - **Data** (`src/config/`): `notices`, `my-data`, `legal-versions`
 - **Routes** (`src/routes/`): `client/data`, `ops/erasure`

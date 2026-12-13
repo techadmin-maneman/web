@@ -4,7 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { PUBLIC_ORIGIN } from "../../../src/config/environments.ts";
+import { PUBLIC_ORIGIN, type EnvironmentName } from "../../../src/config/environments.ts";
 import {
   cohortSendPlan,
   cohortSendStatements,
@@ -18,10 +18,12 @@ import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
-import { aConsent, aPerson } from "../fixtures/index.ts";
+import { aConsent, aPerson, aVisit } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
 
 const LAUNCHES = { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" } as const;
+const COHORT = { kind: "cohort", id: 41 } as const;
 const LATER = "2026-09-21T07:00:00.000Z";
 
 let mobile = 0;
@@ -55,6 +57,10 @@ async function sent(personId: string, template: string, at = NOW.toISOString()):
   return id;
 }
 
+/** What a send says to this person once its turn comes. */
+const saidTo = (personId: string, sendId: string, environment: EnvironmentName = "staging") =>
+  composeCohortMessage(env.DB, sendId, personId, { environment, now: NOW });
+
 /** Their cohort messages, as the copy of their data gives them. */
 const copyOf = async (personId: string) => (await readPersonData(env.DB, env.BACKUPS, personId)).cohort_sends;
 
@@ -68,9 +74,19 @@ describe("a cohort's message, when its turn comes", () => {
     await aConsent(asha, LAUNCHES);
     const send = await sent(asha, "cohort_consultation_v1");
 
-    expect(await composeCohortMessage(env.DB, send, asha, "staging")).toEqual({
+    expect(await saidTo(asha, send)).toEqual({
       template: "cohort_consultation_v1",
       params: ["Asha", `${PUBLIC_ORIGIN.staging}/book`],
+    });
+  });
+
+  it("greets someone who has given us no name, since WhatsApp takes no empty word", async () => {
+    const nameless = await client("");
+    await aConsent(nameless, LAUNCHES);
+    const send = await sent(nameless, "cohort_consultation_v1");
+
+    expect(await saidTo(nameless, send)).toMatchObject({
+      params: ["there", `${PUBLIC_ORIGIN.staging}/book`],
     });
   });
 
@@ -79,7 +95,7 @@ describe("a cohort's message, when its turn comes", () => {
     await aConsent(ravi, LAUNCHES);
     const send = await sent(ravi, "cohort_app_v1");
 
-    expect(await composeCohortMessage(env.DB, send, ravi, "production")).toEqual({
+    expect(await saidTo(ravi, send, "production")).toEqual({
       template: "cohort_app_v1",
       params: ["Ravi"],
     });
@@ -91,7 +107,7 @@ describe("a cohort's message, when its turn comes", () => {
     await aConsent(neha, { ...LAUNCHES, granted: 0, created_at: LATER, source: "whatsapp_stop" });
     const send = await sent(neha, "cohort_consultation_v1");
 
-    expect(await composeCohortMessage(env.DB, send, neha, "staging")).toEqual({
+    expect(await saidTo(neha, send)).toEqual({
       skip: "no consent to WhatsApp about launches",
     });
   });
@@ -101,11 +117,65 @@ describe("a cohort's message, when its turn comes", () => {
     await aConsent(vikram, LAUNCHES);
     const retired = await sent(vikram, "launch_alert_v1");
 
-    expect(await composeCohortMessage(env.DB, crypto.randomUUID(), vikram, "staging")).toEqual({
+    expect(await saidTo(vikram, crypto.randomUUID())).toEqual({
       skip: "no such send",
     });
-    expect(await composeCohortMessage(env.DB, retired, vikram, "staging")).toEqual({
+    expect(await saidTo(vikram, retired)).toEqual({
       skip: "not a cohort template",
+    });
+  });
+});
+
+describe("the invitation to book, to someone who had not booked as it was sent", () => {
+  /** Someone who left their details and agreed to news, with the invitation sent to their cohort. */
+  async function invited(name: string): Promise<{ person: string; send: string }> {
+    const person = await client(name);
+    await aConsent(person, LAUNCHES);
+    const lead = {
+      id: crypto.randomUUID(),
+      person_id: person,
+      created_at: daysAgo(2),
+      source: "form",
+      request_id: "r",
+    };
+    await writeRow("leads", lead, {});
+    const send = crypto.randomUUID();
+    const row = { id: send, lead_group: "code", person_id: person, created_at: NOW.toISOString() };
+    await writeRow("cohort_sends", { ...row, template: "cohort_consultation_v1" }, {});
+    return { person, send };
+  }
+
+  it("goes while they still have not", async () => {
+    const { person, send } = await invited("Asha Rao");
+    expect(await saidTo(person, send)).toMatchObject({ template: "cohort_consultation_v1" });
+  });
+
+  it("goes to no one who booked, was lost, aged out, or was found outside our area while it waited", async () => {
+    const booked = await invited("Ravi Kumar");
+    await aVisit({ person_id: booked.person, type: "consultation" });
+    const lost = await invited("Neha Jain");
+    const why = { person_id: lost.person, lost_reason: "price", lost_at: daysAgo(0), updated_at: daysAgo(0) };
+    await writeRow("person_attribution", why, {});
+    const old = await invited("Kiran Shah");
+    await env.DB.prepare("UPDATE leads SET created_at = ?2 WHERE person_id = ?1").bind(old.person, daysAgo(31)).run();
+    const outside = await invited("Vikram Sethi");
+    await env.DB.prepare(
+      "UPDATE leads SET pincode = '400050', pincode_at = ?2, pincode_served = 0 WHERE person_id = ?1",
+    )
+      .bind(outside.person, daysAgo(0))
+      .run();
+
+    for (const { person, send } of [booked, lost, old, outside]) {
+      expect(await saidTo(person, send)).toEqual({ skip: "no longer to be invited" });
+    }
+  });
+
+  it("still goes to a PostHog cohort's member, whom another rule chose", async () => {
+    const asha = await client("Asha Rao");
+    await aConsent(asha, LAUNCHES);
+    await aVisit({ person_id: asha, type: "consultation" });
+    expect(await saidTo(asha, await sent(asha, "cohort_consultation_v1"))).toMatchObject({
+      template: "cohort_consultation_v1",
     });
   });
 });
@@ -152,7 +222,14 @@ describe("a send to a cohort, before it is confirmed", () => {
     await member(people.gone, daysAgo(9), daysAgo(1));
     await member(people.test, daysAgo(9));
     const plan = (gapDays: number) =>
-      cohortSendPlan(env.DB, { cohortId: 41, template: "cohort_consultation_v1", reach: null, gapDays, now: NOW });
+      cohortSendPlan(env.DB, {
+        to: COHORT,
+        template: "cohort_consultation_v1",
+        reach: null,
+        gapDays,
+        leadGroupDays: 30,
+        now: NOW,
+      });
 
     expect(await plan(30)).toEqual({
       members: 6,
@@ -169,9 +246,17 @@ describe("a send to a cohort, before it is confirmed", () => {
     )
       .bind(NOW.toISOString())
       .run();
-    for (const cohortId of [42, 43]) {
+    for (const id of [42, 43]) {
+      const to = { kind: "cohort", id } as const;
       expect(
-        await cohortSendPlan(env.DB, { cohortId, template: "cohort_app_v1", reach: null, gapDays: 30, now: NOW }),
+        await cohortSendPlan(env.DB, {
+          to,
+          template: "cohort_app_v1",
+          reach: null,
+          gapDays: 30,
+          leadGroupDays: 30,
+          now: NOW,
+        }),
       ).toBeNull();
     }
   });
@@ -187,7 +272,7 @@ const cohort41 = () =>
 /** A confirmed send's statements, as the route builds them, with its audit entry counting what it wrote. */
 async function confirmed(sending: readonly string[]) {
   const { sends, statements } = await cohortSendStatements(env.DB, {
-    cohortId: 41,
+    to: COHORT,
     template: "cohort_consultation_v1",
     sending,
     gapDays: 30,
@@ -242,6 +327,20 @@ describe("a send to a cohort, confirmed", () => {
 
     await (await confirmed([asha, kiran])).batch();
     expect(await counts()).toEqual({ sends: 2, messages: 2, events: 0, logged: 1 });
+  });
+
+  it("goes again within the gap to someone whose last one was stopped at its turn", async () => {
+    const [asha, kiran] = [await client("Asha Rao"), await client("Kiran Shah")];
+    for (const who of [asha, kiran]) await aConsent(who, LAUNCHES);
+    await cohort41();
+    for (const who of [asha, kiran]) await member(who, daysAgo(3));
+    await (await confirmed([asha, kiran])).batch();
+    await env.DB.prepare("UPDATE outbound_messages SET state = 'skipped' WHERE person_id = ?1").bind(asha).run();
+
+    const asked = { to: COHORT, template: "cohort_consultation_v1", reach: null, leadGroupDays: 30, now: NOW } as const;
+    expect(await cohortSendPlan(env.DB, { ...asked, gapDays: 30 })).toMatchObject({ sending: [asha], hadIt: 1 });
+    await (await confirmed([asha, kiran])).batch();
+    expect(await counts()).toMatchObject({ sends: 3, messages: 3 });
   });
 
   // Two confirms of one plan at once, from two people or a second tap: the second writes nothing, and logs nothing.

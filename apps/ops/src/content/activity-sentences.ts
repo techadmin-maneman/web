@@ -109,6 +109,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/kit-templates": "added a kit template",
   "PATCH /api/kit-templates/{id}": "changed a kit template",
   "DELETE /api/kit-templates/{id}": "deleted a kit template",
+  "POST /api/lead-groups/{id}/sends": "sent a cohort a WhatsApp message",
   "POST /api/leads/call": "recorded a call to a lead",
   "POST /api/leave-requests/{id}/decision": "decided a leave request",
   "POST /api/message-alerts/phone": "turned on message alerts on a device",
