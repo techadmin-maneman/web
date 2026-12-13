@@ -36,8 +36,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The review, held on GitHub's side (review-gate.yml): a pull request's head commit carries `claude-review` only once
+  # the logic, security and UI reviewers passed it. Every other job waits on it, so no runner is spent on an
+  # unreviewed commit; a push to main (and a call from the deploy) has no pull request and skips it.
+  review:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      statuses: read
+    uses: ./.github/workflows/review-gate.yml
+
   changes:
     name: what changed
+    needs: review
+    if: ${{ !cancelled() && (needs.review.result == 'success' || needs.review.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
