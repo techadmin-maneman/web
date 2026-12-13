@@ -12,7 +12,7 @@ async function erasedFilesJob({ env, deps, log }: CronContext): Promise<void> {
 }
 
 async function mergedRowsJob({ env, deps, log }: CronContext): Promise<void> {
-  const moved = await moveLateRows(env.DB, deps.now(), log);
+  const moved = await moveLateRows(env, deps.now(), log);
   if (moved > 0) log.info("merged_rows_moved", { rows: moved });
 }
 

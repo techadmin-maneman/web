@@ -7,9 +7,12 @@ import { hasName } from "../../lib/person-name.ts";
 import { refreshAttribution, withAttribution } from "../attribution/attribution.ts";
 import { paidToDateSql } from "../clients/client-list.ts";
 import { auditStatement, opsEntry, type Written } from "../platform/audit.ts";
+import { joinedProfile } from "./joined-profile.ts";
 import { attributionStatements } from "./merge-attribution.ts";
+import { addressAfter, addressHeld, visitsInTwoCities, type AddressHeld } from "../clients/merged-address.ts";
 import { outsideStatements } from "../clients/merged-outside.ts";
 import type { Pair } from "../clients/merged-people.ts";
+import type { SavedAddress } from "../clients/profile.ts";
 import { mergeStatements } from "./merge-records.ts";
 
 /** What a merge puts together, as one record has it or as the client will. */
@@ -71,8 +74,16 @@ const recordOf = (row: Row): RecordToMerge => ({
   messages: row.messages,
 });
 
+/** The client as they will be, and where their visits will go. */
+interface After extends Figures {
+  /** Null where neither record has one. */
+  readonly address: SavedAddress | null;
+}
+
+type Held = RecordToMerge & AddressHeld;
+
 /** What the client will be with `kept` kept and `merged` merged into it, as ./merge-records.ts writes them. */
-function afterMerging(kept: RecordToMerge, merged: RecordToMerge): Figures {
+function afterMerging(kept: Held, merged: Held): After {
   const signsIn = hasNumber(kept.mobile) ? kept : merged;
   return {
     name: hasName(kept.name) ? kept.name : merged.name,
@@ -82,6 +93,7 @@ function afterMerging(kept: RecordToMerge, merged: RecordToMerge): Figures {
     ),
     visits: kept.visits + merged.visits,
     paid: kept.paid + merged.paid,
+    address: addressAfter(kept, merged),
   };
 }
 
@@ -89,16 +101,24 @@ function afterMerging(kept: RecordToMerge, merged: RecordToMerge): Figures {
 export async function recordsToMerge(
   db: D1Database,
   ids: readonly [string, string],
-): Promise<(RecordToMerge & { readonly after: Figures })[] | null> {
+  now: Date,
+): Promise<(RecordToMerge & { readonly after: After })[] | null> {
   const { results } = await db
     .prepare(RECORD)
     .bind(...ids)
     .all<Row>();
-  const [first, second] = ids.map((id) => results.find((row) => row.id === id)).map((row) => row && recordOf(row));
-  if (first === undefined || second === undefined || first.id === second.id) return null;
+  const held = (id: string) => results.find((row) => row.id === id);
+  const rows = [held(ids[0]), held(ids[1])] as const;
+  if (rows[0] === undefined || rows[1] === undefined || rows[0].id === rows[1].id) return null;
+  const [first, second] = [recordOf(rows[0]), recordOf(rows[1])];
+  const [firstAt, secondAt] = await Promise.all([addressHeld(db, first.id, now), addressHeld(db, second.id, now)]);
+  const [ours, theirs] = [
+    { ...first, ...firstAt },
+    { ...second, ...secondAt },
+  ];
   return [
-    { ...first, after: afterMerging(first, second) },
-    { ...second, after: afterMerging(second, first) },
+    { ...first, after: afterMerging(ours, theirs) },
+    { ...second, after: afterMerging(theirs, ours) },
   ];
 }
 
@@ -107,18 +127,24 @@ export const isMerged = async (db: D1Database, { kept, merged }: Pair): Promise<
   (await db.prepare("SELECT 1 FROM people WHERE id = ?1 AND merged_into = ?2").bind(merged, kept).first()) !== null;
 
 /**
- * Merges the one into the other, audited: "gone" where either no longer stands, erased or merged meanwhile. Pressed
- * again once done, it only works out again how they found us, which follows the batch.
+ * Merges the one into the other, audited: "gone" where either no longer stands, erased or merged meanwhile, and
+ * "visit_booked" where both have visits to come in different cities. Pressed again once done, it only works out again
+ * how they found us, which follows the batch.
  */
-export async function mergeClients(db: D1Database, merging: Pair & Written): Promise<"merged" | "gone"> {
+export async function mergeClients(
+  db: D1Database,
+  merging: Pair & Written,
+): Promise<"merged" | "gone" | "visit_booked"> {
   const { kept, merged, now } = merging;
   if (await isMerged(db, merging)) {
     await refreshAttribution(db, kept, now);
     return "merged";
   }
+  if (await visitsInTwoCities(db, merging)) return "visit_booked";
   const entry = opsEntry(merging, "client.merge", { kind: "person", id: kept }, { merged });
   const statements = [
     ...mergeStatements(db, merging, now),
+    ...(await joinedProfile(db, merging, now)),
     ...attributionStatements(db, merging, now.toISOString()),
     ...(await outsideStatements(db, merging, now)),
     auditStatement(db, entry, now),

@@ -170,6 +170,19 @@ describe("crm-sync: erasing a person", () => {
     expect(await openAlertKeys()).toEqual([]);
   });
 
+  it("calls a merged record's lead that, and no one's erasure", async () => {
+    const { id: kept = "" } = await aPerson({ zoho_lead_id: "zoho-7" });
+    const { id: merged = "" } = await aPerson({ zoho_lead_id: "zoho-8" });
+    const by = { actor: { kind: "staff" as const, id: "asha@maneman.test" }, requestId: "r", now: NOW };
+    await mergeClients(env.DB, { kept, merged, ...by });
+    await env.DB.prepare("UPDATE people SET crm_erasure_attempts = ?1 WHERE id = ?2")
+      .bind(MAX_SYNC_ATTEMPTS - 1, merged)
+      .run();
+    const deps = fakeDependencies({ crm: stubCrmThatFails("Zoho 503") });
+    await eraseInCrm(env.DB, deps, log, merged);
+    expect(deps.alerts).toEqual([expect.stringContaining(`Send merged record ${merged}'s second CRM lead`) as string]);
+  });
+
   it("does nothing for a person who was never erased", async () => {
     await phaseOneLead();
     const person = await env.DB.prepare("SELECT id FROM people").first<{ id: string }>();

@@ -49,6 +49,7 @@ export const clientEdit = {
       name: "Name",
       signsIn: "Signs in with",
       second: "Second number",
+      address: "Address",
       visits: "Visits",
       paid: "Paid to date",
       messages: "Messages",
@@ -64,6 +65,7 @@ export const clientEdit = {
     errors: {
       /** Either was erased, or merged into another, meanwhile. */
       not_found: changed("One of the two records has changed."),
+      visit_booked: "Both have visits booked, in different cities. Cancel\u00a0one\u00a0first.",
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,

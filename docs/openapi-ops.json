@@ -23091,6 +23091,17 @@
               "paid": {
                 "type": "integer",
                 "description": "In paise, less what was refunded."
+              },
+              "address": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ClientAddress"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Where their visits will go; null where neither has an address."
               }
             },
             "required": [
@@ -23098,7 +23109,8 @@
               "mobile",
               "second_numbers",
               "visits",
-              "paid"
+              "paid",
+              "address"
             ],
             "additionalProperties": false,
             "description": "The client once merged, where this record is the one kept."
@@ -69769,6 +69781,44 @@
                               "type": "string",
                               "enum": [
                                 "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "visit_booked: both have visits to come, and in different cities, where one address must do",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "visit_booked"
                               ]
                             }
                           },

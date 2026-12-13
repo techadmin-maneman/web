@@ -33074,6 +33074,42 @@ Request body:
 }
 ```
 
+**409**: visit_booked: both have visits to come, and in different cities, where one address must do
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "visit_booked"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/package
 
 Put a client on a package. Their next service visit and replacement follow it
@@ -68975,6 +69011,17 @@ Request body:
         "paid": {
           "type": "integer",
           "description": "In paise, less what was refunded."
+        },
+        "address": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ClientAddress"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where their visits will go; null where neither has an address."
         }
       },
       "required": [
@@ -68982,7 +69029,8 @@ Request body:
         "mobile",
         "second_numbers",
         "visits",
-        "paid"
+        "paid",
+        "address"
       ],
       "additionalProperties": false,
       "description": "The client once merged, where this record is the one kept."

@@ -3,7 +3,6 @@
 // (docs/decisions/0397-merging-two-clients.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { focusIfLost } from "@maneman/ui/arrival";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { BackButton } from "@maneman/ui/CancelButton";
@@ -21,16 +20,18 @@ import { SearchInput } from "@maneman/ui/SearchInput";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { whenLoaded, type Loaded } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { LIST_TOOLS } from "@maneman/ui/words";
+import { addressLine } from "@maneman/web-kit/address";
 import { fullDate, indiaDate } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
-import { dotted } from "@maneman/web-kit/kept-whole";
+import { areaWhole, dotted } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { hasName } from "@rules/lib/person-name.ts";
 import { useEffect, useRef, useState } from "react";
 import type { ClientsFound } from "../api.ts";
 import { clients } from "../content.ts";
-import { FAILED } from "../content/common.ts";
 import { clientEdit } from "../content/client-edit.ts";
 import { calledOf, markOf } from "../lib/called.ts";
 import { searchable, type useClientsFound } from "../lib/clients-found.ts";
@@ -67,12 +68,13 @@ export function FindOther(props: {
     box.current?.focus();
   }, []);
   const said = saidOf(props.text, props.found);
+  const { clients: theirs, state, more, retry, requestId } = props.found;
   return (
     <>
       <SearchInput ref={box} label={copy.find} value={props.text} onChange={props.onText} />
-      {props.found.clients.length > 0 && (
+      {theirs.length > 0 && (
         <ListRows label={copy.found} inPanel className={styles.found}>
-          {props.found.clients.map((client) => {
+          {theirs.map((client) => {
             const called = calledOf(client.name, client.mobile);
             return (
               <ListRow
@@ -99,9 +101,12 @@ export function FindOther(props: {
       )}
       <div className={styles.said} role="status">
         {said !== null && <Note>{said}</Note>}
-        {props.found.more && <Note>{clients.find.more}</Note>}
+        {theirs.length > 0 && state === "settled" && (
+          <VisuallyHidden>{LIST_TOOLS.matching(theirs.length)}</VisuallyHidden>
+        )}
+        {more && <Note>{clients.find.more}</Note>}
       </div>
-      {props.found.state === "failed" && <Refusal said={FAILED} />}
+      {state === "failed" && <PanelFailed onRetry={retry} requestId={requestId} />}
     </>
   );
 }
@@ -157,10 +162,19 @@ export function useMerge(clientId: string, onMerged: (merged: Merged) => void) {
 
 type Merge = ReturnType<typeof useMerge>;
 
-/** Merge, once there is something to merge, and the way back to the search. */
-export function MergeActions({ merge, onBack }: { merge: Merge; onBack: () => void }) {
+/**
+ * Merge, once there is something to merge, and the way back to the search; above them, where the foot keeps it in view,
+ * that it is for good, and why it was refused.
+ */
+export function MergeFoot({ merge, onBack }: { merge: Merge; onBack: () => void }) {
   return (
     <>
+      {merge.records.state === "loaded" && (
+        <div className={styles.before}>
+          <Notice tone="warning">{copy.forGood}</Notice>
+          <Refused failed={merge.failed} errors={copy.errors} boxes={[]} />
+        </div>
+      )}
       <Button
         icon={ACTION_ICONS.merge}
         variant="primary"
@@ -213,6 +227,14 @@ function After({ records, kept }: { records: Records; kept: string }) {
           ...(numbers.length === 0
             ? []
             : [{ term: copy.rows.second, details: <span className={styles.numbers}>{numbers}</span> }]),
+          ...(after.address === null
+            ? []
+            : [
+                {
+                  term: copy.rows.address,
+                  details: <span className={styles.address}>{areaWhole(addressLine(after.address))}</span>,
+                },
+              ]),
           { term: copy.rows.visits, details: quantity(after.visits) },
           { term: copy.rows.paid, details: rupees(after.paid) },
           { term: copy.rows.messages, details: copy.chats[chats] ?? copy.chats[0] },
@@ -225,53 +247,39 @@ function After({ records, kept }: { records: Records; kept: string }) {
 
 /** The two records, one to keep, and the client as they will be. */
 export function TwoRecords({ merge }: { merge: Merge }) {
-  // The row pressed has gone: the drawer takes the keyboard, and its new title is read.
-  const here = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    focusIfLost(here.current?.closest("dialog") ?? null);
-  }, []);
-  return (
-    <div ref={here}>
-      {whenLoaded(merge.records, {
-        loading: <PanelLoading />,
-        failed:
-          merge.records.state === "failed" && merge.records.notFound ? (
-            <Refusal said={copy.errors.not_found} />
-          ) : (
-            <PanelFailed
-              onRetry={merge.retry}
-              requestId={merge.records.state === "failed" ? merge.records.requestId : null}
-            />
-          ),
-        loaded: (records) => (
-          <>
-            <Fieldset legend={copy.keep}>
-              <div className={styles.records}>
-                {records.map((record) => (
-                  <ChoiceCard
-                    key={record.id}
-                    name="keep"
-                    look="round"
-                    checked={merge.kept === record.id}
-                    onChange={() => {
-                      // What is being sent stands until it is answered.
-                      if (!merge.busy) merge.keep(record.id);
-                    }}
-                  >
-                    <RecordWords record={record} />
-                  </ChoiceCard>
-                ))}
-              </div>
-            </Fieldset>
-            <After records={records} kept={merge.kept} />
-            <Notice tone="warning" className={styles.forGood}>
-              {copy.forGood}
-            </Notice>
-            {/* Brought into view, as it is beneath what a phone's screen holds. */}
-            <Refused failed={merge.failed} errors={copy.errors} boxes={[]} />
-          </>
-        ),
-      })}
-    </div>
-  );
+  return whenLoaded(merge.records, {
+    loading: <PanelLoading />,
+    failed:
+      merge.records.state === "failed" && merge.records.notFound ? (
+        <Refusal said={copy.errors.not_found} />
+      ) : (
+        <PanelFailed
+          onRetry={merge.retry}
+          requestId={merge.records.state === "failed" ? merge.records.requestId : null}
+        />
+      ),
+    loaded: (records) => (
+      <>
+        <Fieldset legend={copy.keep}>
+          <div className={styles.records}>
+            {records.map((record) => (
+              <ChoiceCard
+                key={record.id}
+                name="keep"
+                look="round"
+                checked={merge.kept === record.id}
+                onChange={() => {
+                  // What is being sent stands until it is answered.
+                  if (!merge.busy) merge.keep(record.id);
+                }}
+              >
+                <RecordWords record={record} />
+              </ChoiceCard>
+            ))}
+          </div>
+        </Fieldset>
+        <After records={records} kept={merge.kept} />
+      </>
+    ),
+  });
 }

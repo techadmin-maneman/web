@@ -12,6 +12,8 @@ import { usageMeasuredSql } from "../analytics/usage-choice.ts";
 import { neverWrittenIn } from "../care/automatic-messages.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
 import { mergedIntoStatements, mergedPeopleStatements, type Pair } from "../clients/merged-people.ts";
+import { oneAddressStatements } from "../clients/merged-address.ts";
+import { onePieceWornStatement } from "../inventory/pieces.ts";
 import { passCreditsOn } from "../money/credits.ts";
 import { inviteStatements } from "./merge-invites.ts";
 
@@ -97,7 +99,7 @@ function ownWays(db: D1Database, pair: Pair): D1PreparedStatement[] {
 }
 
 /** What ends with the record let go: its sessions, its codes, its changes of number, and PostHog's word on it. */
-function endStatements(db: D1Database, { merged }: Pair, now: Date): D1PreparedStatement[] {
+export function endStatements(db: D1Database, { merged }: Pair, now: Date): D1PreparedStatement[] {
   const at = now.toISOString();
   return [
     revokeOthersStatement(db, { kind: "client", id: merged }, null, now),
@@ -145,9 +147,11 @@ function measuredStatements(db: D1Database, { kept }: Pair, at: string): D1Prepa
 }
 
 /** The rows that pass to the kept record: in a way of their own, as they are, or where it has none of the same. */
-export function moveStatements(db: D1Database, pair: Pair): D1PreparedStatement[] {
+export function moveStatements(db: D1Database, pair: Pair, at: string): D1PreparedStatement[] {
   const ofPair = (sql: string) => db.prepare(sql).bind(pair.merged, pair.kept);
   return [
+    // First, while whose visits are whose can still be told.
+    ...oneAddressStatements(db, pair, at),
     ...ownWays(db, pair),
     ...ONE_EACH.flatMap((table) => [
       ofPair(`DELETE FROM ${table} WHERE person_id = ?1 AND EXISTS (SELECT 1 FROM ${table} WHERE person_id = ?2)`),
@@ -172,7 +176,7 @@ export function mergeStatements(db: D1Database, pair: Pair, now: Date): D1Prepar
     ...mergedIntoStatements(db, pair),
     ...endStatements(db, pair, now),
     ...inviteStatements(db, pair),
-    ...moveStatements(db, pair),
+    ...moveStatements(db, pair, at),
     chatStatement(db, pair),
     ...measuredStatements(db, pair, at),
     ...mergedPeopleStatements(db, pair, at),
@@ -182,6 +186,7 @@ export function mergeStatements(db: D1Database, pair: Pair, now: Date): D1Prepar
 
 /** Their visits, pieces and milestones read together, once the rows have moved. */
 export const upkeepStatements = (db: D1Database, { kept, merged }: Pair, at: string): D1PreparedStatement[] => [
+  onePieceWornStatement(db, kept, at),
   ...visitUpkeep(db, { people: [kept] }, at),
   db.prepare("DELETE FROM last_visits WHERE person_id = ?1").bind(merged),
 ];

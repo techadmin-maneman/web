@@ -24223,6 +24223,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description visit_booked: both have visits to come, and in different cities, where one address must do */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "visit_booked";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -38118,6 +38136,8 @@ export interface components {
                 visits: number;
                 /** @description In paise, less what was refunded. */
                 paid: number;
+                /** @description Where their visits will go; null where neither has an address. */
+                address: components["schemas"]["ClientAddress"] | null;
             };
         };
         ClientMerge: {

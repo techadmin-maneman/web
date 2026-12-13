@@ -93,6 +93,8 @@ export const care = {
   /** A client's chat on their own page, where they have written to us or we to them. */
   clientChat: {
     none: "No messages yet.",
+    /** The switch between the chats of a client who writes from more than one number. */
+    numbers: "Their numbers",
   },
   carePerson: {
     label: "Care person",

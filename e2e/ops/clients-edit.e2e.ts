@@ -6,10 +6,11 @@ import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { clientEdit } from "../../apps/ops/src/content/client-edit.ts";
 import { FAILED } from "../../apps/ops/src/content/common.ts";
-import { DISMISS, LATEST, states } from "../../packages/ui/words.ts";
+import { CLOSE, DISMISS, LATEST, LIST_TOOLS, states } from "../../packages/ui/words.ts";
+import { addressLine } from "../../packages/web-kit/address.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
-import { clientTab, FIND, NAME, openClient, READ_RECORD, RECORD_PATH } from "./clients-fixtures.ts";
+import { clientTab, FIND, NAME, openClient, READ_RECORD, RECORD_PATH, VIEW, VIEW_PHOTOS } from "./clients-fixtures.ts";
 import { CLIENT, fails, json, RECORD, type Answers, type Call, type OpsReply } from "./fixtures.ts";
 import { MERGED, MERGED_INTO_OTHER, OTHER, OTHERS, TO_MERGE } from "./fixtures/merging.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
@@ -109,6 +110,38 @@ test.describe("a client's name", () => {
     await expect(heading(page)).toHaveText(CLIENT.name);
   });
 
+  test("stays open while it is being saved, however ops try to leave it", async ({ page }) => {
+    const { promise: sent, resolve: letGo } = Promise.withResolvers<undefined>();
+    await edit(page, {
+      [RENAME]: async (route) => {
+        await sent;
+        await json({ name: "Rohit Mehrotra" })(route);
+      },
+    });
+    await drawer(page).getByRole("textbox", { name: naming.label }).fill("Rohit Mehrotra");
+    await drawer(page).getByRole("button", { name: naming.save, exact: true }).click();
+    await expect(drawer(page).getByRole("button", { name: naming.saving })).toBeVisible();
+    await expect(drawer(page).getByRole("button", { name: CLOSE })).toHaveCount(0);
+    await expect(drawer(page).getByRole("button", { name: DISMISS.cancel, exact: true })).toBeDisabled();
+    await expect(drawer(page).getByRole("button", { name: new RegExp(`^${merging.open}`) })).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(drawer(page)).toBeVisible();
+    letGo(undefined);
+    await expect(page.getByText(naming.saved)).toBeVisible();
+    await expect(heading(page)).toHaveText("Rohit Mehrotra");
+  });
+
+  test("is kept as typed while another record is looked for", async ({ page }) => {
+    await edit(page, ANSWERS);
+    const box = drawer(page).getByRole("textbox", { name: naming.label });
+    await box.fill("Rohit Mehrotra");
+    await page.getByRole("button", { name: new RegExp(`^${merging.open}`) }).click();
+    await expect(drawer(page).getByRole("searchbox", { name: merging.find })).toBeFocused();
+    await drawer(page).getByRole("button", { name: DISMISS.back, exact: true }).click();
+    await expect(box).toHaveValue("Rohit Mehrotra");
+    await expect(drawer(page)).toBeFocused();
+  });
+
   test("is empty for someone who has given none, whose number heads their page", async ({ page }) => {
     await edit(page, { [READ_RECORD]: json({ ...RECORD, name: "" }) });
     await expect(heading(page)).toHaveText(phoneWords(CLIENT.mobile));
@@ -166,8 +199,14 @@ test.describe("a client's other record", () => {
     await expect(said).toContainText(opsCopy.clients.find.more);
     await page.route("**/api/clients/find", fails(503, "unavailable"));
     await box.fill("rohit ma");
-    await expect(drawer(page).getByRole("alert")).toContainText(FAILED);
+    await expect(drawer(page).getByRole("alert")).toContainText(states.failed);
     await expect(drawer(page).getByRole("list", { name: merging.found })).toHaveCount(0);
+    // The same words are asked again, with none of them typed again.
+    await page.route("**/api/clients/find", json(OTHERS));
+    await drawer(page).getByRole("button", { name: states.retry }).click();
+    await expect(drawer(page).getByRole("list", { name: merging.found }).getByRole("button")).toHaveCount(3);
+    await expect(said).toContainText(LIST_TOOLS.matching(3));
+    await expect(drawer(page).getByRole("alert")).toHaveCount(0);
   });
 
   test("is read beside theirs, with the client as they will be under whichever is kept", async ({ page }) => {
@@ -177,6 +216,7 @@ test.describe("a client's other record", () => {
     await expect(after(page, merging.rows.name)).toHaveText(CLIENT.name);
     await expect(after(page, merging.rows.signsIn)).toHaveText(phoneWords(CLIENT.mobile));
     await expect(after(page, merging.rows.second)).toHaveText(phoneWords(OTHER.mobile));
+    await expect(after(page, merging.rows.address)).toHaveText(addressLine(RECORD.address), { useInnerText: true });
     await expect(after(page, merging.rows.visits)).toHaveText("3");
     await expect(after(page, merging.rows.paid)).toHaveText("Rs. 55,900");
     await expect(after(page, merging.rows.messages)).toHaveText(merging.chats[2]);
@@ -194,6 +234,7 @@ test.describe("a client's other record", () => {
 
   test("goes back to the search with what was typed and found still there", async ({ page }) => {
     await both(page);
+    await expect(drawer(page)).toBeFocused();
     await drawer(page).getByRole("button", { name: DISMISS.back, exact: true }).click();
     await expect(drawer(page).getByRole("searchbox", { name: merging.find })).toHaveValue("rohit");
     await expect(drawer(page).getByRole("list", { name: merging.found }).getByRole("button")).toHaveCount(3);
@@ -246,6 +287,48 @@ test.describe("a client's other record", () => {
     await drawer(page).getByRole("button", { name: merging.send, exact: true }).click();
     await expect(drawer(page).getByRole("alert")).toContainText(merging.errors.unconfirmed);
     await expect(page.getByText(merging.done)).toHaveCount(0);
+  });
+
+  test("is refused where both have visits booked in different cities, which only one address could serve", async ({
+    page,
+  }) => {
+    // A phone with its browser's bars drawn, where the drawer is longer than the screen.
+    await page.setViewportSize({ width: 390, height: 664 });
+    await both(page, { [MERGE]: fails(409, "visit_booked") });
+    const send = drawer(page).getByRole("button", { name: merging.send, exact: true });
+    await send.click();
+    const said = drawer(page).getByRole("alert");
+    await expect(said).toContainText(merging.errors.visit_booked);
+    // Said where it is in view, above the button pressed.
+    await expect(said).toBeInViewport();
+    await expect(drawer(page).getByText(merging.forGood)).toBeInViewport();
+    await expect(send).toBeEnabled();
+    await expect(page.getByText(merging.done)).toHaveCount(0);
+  });
+
+  test("brings its own photographs, so those open are locked, to be opened with them", async ({ page }) => {
+    let views = 0;
+    await openClient(page, `/clients/${CLIENT.id}/photos`, {
+      ...ANSWERS,
+      [MERGE]: json({ id: CLIENT.id }),
+      [VIEW_PHOTOS]: (route) => {
+        views += 1;
+        return json(VIEW)(route);
+      },
+    });
+    await page.getByRole("button", { name: opsCopy.clients.photos.open }).click();
+    await expect(page.getByRole("img").first()).toBeVisible();
+    await pencil(page).click();
+    await page.getByRole("button", { name: new RegExp(`^${merging.open}`) }).click();
+    await drawer(page).getByRole("searchbox", { name: merging.find }).fill("rohit");
+    await drawer(page)
+      .getByRole("button", { name: new RegExp(`^${OTHER.name} `) })
+      .click();
+    await drawer(page).getByRole("button", { name: merging.send, exact: true }).click();
+    await expect(page.getByText(merging.done)).toBeVisible();
+    await expect(page.getByText(opsCopy.clients.photos.locked)).toBeVisible();
+    await expect(page.getByRole("img")).toHaveCount(0);
+    expect(views).toBe(1);
   });
 
   test("has the page read again where either record changed meanwhile, as it is picked or merged", async ({ page }) => {

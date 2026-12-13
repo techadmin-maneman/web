@@ -45,8 +45,16 @@
   margin-top: var(--sp-16);
 }
 
-.forGood {
-  margin-top: var(--sp-16);
+/* On a line of its own above the foot's buttons, which hold no form's inset. */
+.before {
+  --form-inset: 0;
+
+  flex: 1 0 100%;
+}
+
+/* An address runs over two lines or three, whole words at a time. */
+.address {
+  overflow-wrap: break-word;
 }
 
 /* Each number of theirs on a line of its own. */

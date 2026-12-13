@@ -189,6 +189,8 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "A client's dispute of a no-show's charge, one a charge, and ops' ruling on it, refunded or upheld, with their reason (ADR 0096).",
   no_show_refunds:
     "What a no-show's ruling gives back of the visit's payment, kept as owed with the ruling until it is refunded or left to ops (ADR 0096).",
+  second_numbers:
+    "The numbers a client writes and calls from beside the one they sign in with, from records merged into theirs (ADR 0397).",
   number_change_requests:
     "A client's change of mobile number: the codes proven on both numbers, and what ops decided (ADR 0042, ADR 0078).",
   ops_settings:

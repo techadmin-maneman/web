@@ -33,7 +33,7 @@ export function PageHeader({
   readonly title: ReactNode;
   /** The heading, which takes the keyboard as another page opens. */
   readonly titleRef?: Ref<HTMLHeadingElement>;
-  /** Words in a name's place, as small on a phone as a number there is. */
+  /** Words in a name's place, or a name with a long word, as small on a phone as a number there is. */
   readonly smallTitle?: boolean | undefined;
   /** Before the title, as a client's initials. */
   readonly mark?: ReactNode;

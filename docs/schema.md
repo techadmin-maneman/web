@@ -33,6 +33,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | A client's alerts in their app, and the browsers that take theirs and Care's | `client_app_alerts`, `client_push_subscriptions`, `staff_push_subscriptions`, `lead_alert_pushes` | An alert written since is gone from the inbox, and one read since is new again; a browser that allowed pushes since takes none | Nothing: the messages since stay in WhatsApp, and each app or console subscribes on opening |
 | A technician's alerts, the kinds they turned off, and the phones that take their pushes | `tech_alerts`, `tech_alert_kinds_off`, `push_subscriptions` | An alert written since is gone from the inbox, and one read since is new again; a kind turned off since is on, and a phone that allowed pushes since takes none | Nothing: the cron writes the day's alerts again as they fall due, a kind is turned off again in Alerts, and the phone subscribes again when the app next opens |
 | Number changes, deletion requests, grievances | `number_change_requests`, `people`, `deletion_requests`, `grievances` | A client's new number stops working; a request, or its answer, is lost | Deciding each again in the console |
+| Two records of one client merged | `second_numbers`, `people` | Two records merged since `<T>` are two again, each with what it held then | Merging them again from the client's page in the console |
 | Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `fit_approvals`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
@@ -201,7 +202,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [retarget_signals](#retarget_signals): Each try-on whose look reached the person's WhatsApp, recorded once for Meta and GA4 to retarget, never as a lead, and each platform's send (ADR 0362).
 - [role_levels](#role_levels): Each of the business's own roles' level in each area it reaches (ADR 0335).
 - [roles](#roles): The business's own roles, each named, and who made and last changed it; the built-in ones are the release's (ADR 0335).
-- [second_numbers](#second_numbers): 
+- [second_numbers](#second_numbers): The numbers a client writes and calls from beside the one they sign in with, from records merged into theirs (ADR 0397).
 - [serviceable_pincodes](#serviceable_pincodes): Every NCR pincode, its area and city, and whether and since when we serve it (ADR 0048, ADR 0061).
 - [services](#services): What clients may book: each kind of visit's services, their names, the line clients read under each, lengths and order, when each is retired, and its item in FSM's catalogue and in Books; the price book prices each by its kind and tier (ADR 0085, ADR 0110).
 - [sessions](#sessions): The client app's and the technician app's sessions: whose, from which device, and when each ends or was revoked (ADR 0029, ADR 0052).
@@ -1302,7 +1303,7 @@ Indexes:
 
 A client's request to be erased, waiting for ops, and what ops decided (ADR 0042, ADR 0078).
 
-Made by `0008_profile.sql`; changed by `0023_dpdp.sql`.
+Made by `0008_profile.sql`; changed by `0023_dpdp.sql`, `0275_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1317,6 +1318,7 @@ Made by `0008_profile.sql`; changed by `0023_dpdp.sql`.
 
 Indexes:
 
+- `deletion_requests_by_person`: on (`person_id`)
 - `deletion_requests_by_state`: on (`state`, `created_at`)
 
 ## demand_events
@@ -3419,7 +3421,7 @@ Indexes:
 
 ## second_numbers
 
-
+The numbers a client writes and calls from beside the one they sign in with, from records merged into theirs (ADR 0397).
 
 Made by `0275_two_records_one_client.sql`.
 
@@ -4796,7 +4798,7 @@ Made by `0002_lead_path.sql`; changed by `0054_policies_in_the_console.sql`.
 
 Each move or cancel a client made, and each cancel ops made, with its notice and what it cost (ADR 0046).
 
-Made by `0020_visit_changes.sql`; changed by `0037_cron_indexes.sql`, `0082_ops_cancel_and_close.sql`, `0084_cancel_refund_settled.sql`.
+Made by `0020_visit_changes.sql`; changed by `0037_cron_indexes.sql`, `0082_ops_cancel_and_close.sql`, `0084_cancel_refund_settled.sql`, `0275_two_records_one_client.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4822,6 +4824,7 @@ Indexes:
 
 - `visit_changes_by_appointment`: on (`appointment_id`, `created_at`)
 - `visit_changes_by_payment`: on (`payment_id`)
+- `visit_changes_by_person`: on (`person_id`)
 - `visit_changes_one_end`: unique on (`appointment_id`), where `kind IN ('replaced', 'cancelled')`
 - `visit_changes_refund_owed`: on (`created_at`), where `kind = 'cancelled' AND refund_settled_at IS NULL`
 

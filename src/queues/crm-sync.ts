@@ -380,7 +380,7 @@ export async function eraseInCrm(
     if (attempts >= MAX_SYNC_ATTEMPTS) {
       await deps.alertOnce({
         key: crmErasureKey(personId),
-        message: ALERT_WORDS.crm_erasure({ person: personId, attempts, reason: description }),
+        message: ALERT_WORDS.crm_erasure({ person: personId, why: whyGone(person), attempts, reason: description }),
       });
     }
     return { retrySoon: attempts === 1 };

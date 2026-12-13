@@ -23,7 +23,7 @@ import { clientsWaitedOn } from "../../http/task-board.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { countOf, CursorQuery, cursorOf, NextCursor } from "../../http/paging.ts";
-import { routeReach, withinRouteReach, type PersonRow } from "../../http/staff-access.ts";
+import { clientInReach, routeReach, withinRouteReach, type PersonRow } from "../../http/staff-access.ts";
 import { INDIAN_MOBILE_PATTERN, toE164 } from "../../lib/mobile.ts";
 import { unknownClient } from "../schemas/clients.ts";
 import { clientCities } from "../../domain/cities/cities.ts";
@@ -290,9 +290,11 @@ export function registerOpsClients(app: App): void {
     const search = searchOf(text);
     if (search === null) return refuse(c, "invalid_request", ["text"]);
     const [reached, days] = await Promise.all([routeReach(c), stageDays(c)]);
+    // Nothing is told of where a client outside the caller's cities lives.
+    const near = beside === undefined ? null : await clientInReach(c, beside);
     const { clients, more } = await findClients(c.env.DB, {
       ...search,
-      beside: beside ?? null,
+      beside: near?.id ?? null,
       reach: reachBinding(reached),
       days,
     });

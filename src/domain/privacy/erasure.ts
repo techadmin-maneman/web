@@ -33,6 +33,7 @@ import { CUSTOMER_CARE_KINDS, deletionWaitingKey } from "../../policy/alerts.ts"
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
+import { moveLateRowsTo } from "../merging/late-rows.ts";
 import { recordEvent } from "../try-on/tryon.ts";
 import { type CrmSyncMessage } from "../../config/pipeline.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
@@ -304,6 +305,8 @@ export async function eraseAndQueue(
   options: EraseOptions,
 ): Promise<ErasureSummary | null> {
   const { audit, now, log } = options;
+  // What reached a record merged into theirs since the last hourly pass is theirs, and goes with them.
+  await moveLateRowsTo(env.DB, personId, now, log);
   // Read before the batch, which lets go of the bookings they belong to.
   const linkIds = await openLinkIds(env.DB, personId, now);
   const summary = await erasePerson({

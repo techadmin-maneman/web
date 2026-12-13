@@ -38,6 +38,10 @@ BEGIN
   SELECT RAISE(ABORT, 'UNIQUE constraint failed: people.mobile_e164');
 END;
 
+-- A merge, and the hourly pass behind it, take what is theirs by whose it is: no index of these two led with the client.
+CREATE INDEX deletion_requests_by_person ON deletion_requests (person_id);
+CREATE INDEX visit_changes_by_person ON visit_changes (person_id);
+
 -- The customer in Books a payment was recorded under, which its invoice goes to even once its client is another record.
 ALTER TABLE payments ADD COLUMN books_customer_id TEXT;
 -- backfill: payments × 1 (no index holds the column), a few hundred in production.

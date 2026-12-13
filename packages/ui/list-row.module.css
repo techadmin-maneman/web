@@ -94,6 +94,10 @@
     cursor: pointer;
   }
 
+  .opens:disabled {
+    cursor: default;
+  }
+
   .opens:focus-visible {
     outline-offset: var(--focus-inset);
   }
@@ -216,7 +220,7 @@
   }
 
   @media (hover: hover) {
-    .opens:hover {
+    .opens:not(:disabled):hover {
       background: var(--ui-ground);
     }
   }

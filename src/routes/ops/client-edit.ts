@@ -2,9 +2,9 @@
 // record of theirs merged into this one, seen before it is done. Care managers and admins alone.
 
 import { z } from "@hono/zod-openapi";
+import { letMergedFilesGo } from "../../domain/merging/merged-files.ts";
 import { isMerged, mergeClients, recordsToMerge } from "../../domain/merging/merge.ts";
 import { renameClient } from "../../domain/clients/client-names.ts";
-import { revokeCard } from "../../domain/referrals/referral-cards.ts";
 import { actorOf } from "../../http/audit.ts";
 import { queueContactSync } from "../../http/contact-sync.ts";
 import type { App } from "../../http/context.ts";
@@ -12,7 +12,8 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json, PersonNameSchema } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach } from "../../http/staff-access.ts";
-import { clientId } from "../schemas/clients.ts";
+import { failureReason } from "../../log.ts";
+import { ClientAddressSchema, clientAddressOf, clientId } from "../schemas/clients.ts";
 
 const nameRoute = opsRoute({
   method: "post",
@@ -45,7 +46,12 @@ const MergeRecordSchema = z
     lead_since: z.union([z.iso.datetime(), z.null()]).openapi({ description: "Null for a client." }),
     messages: z.number().int().nonnegative(),
     after: z
-      .object(FIGURES)
+      .object({
+        ...FIGURES,
+        address: z
+          .union([ClientAddressSchema, z.null()])
+          .openapi({ description: "Where their visits will go; null where neither has an address." }),
+      })
       .strict()
       .openapi({ description: "The client once merged, where this record is the one kept." }),
   })
@@ -82,6 +88,7 @@ const mergeRoute = opsRoute({
       ...json(z.object({ id: z.uuid() }).strict()),
     },
     404: errorResponse("not_found: either is nobody within the caller's cities, erased or merged into another"),
+    409: errorResponse("visit_booked: both have visits to come, and in different cities, where one address must do"),
   },
 });
 
@@ -100,9 +107,9 @@ export function registerOpsClientEdit(app: App): void {
     const { id, other } = c.req.valid("param");
     if ((await clientInReach(c, id)) === null || (await clientInReach(c, other)) === null)
       return refuse(c, "not_found");
-    const records = await recordsToMerge(c.env.DB, [id, other]);
+    const records = await recordsToMerge(c.env.DB, [id, other], c.var.deps.now());
     if (records === null) return refuse(c, "not_found");
-    const figures = (held: (typeof records)[number]["after"]) => ({
+    const figures = (held: Omit<(typeof records)[number]["after"], "address">) => ({
       name: held.name,
       mobile: held.mobile,
       second_numbers: [...held.secondNumbers],
@@ -117,7 +124,10 @@ export function registerOpsClientEdit(app: App): void {
           client_since: record.clientSince,
           lead_since: record.leadSince,
           messages: record.messages,
-          after: figures(record.after),
+          after: {
+            ...figures(record.after),
+            address: record.after.address === null ? null : clientAddressOf(record.after.address),
+          },
         })),
       },
       200,
@@ -133,7 +143,13 @@ export function registerOpsClientEdit(app: App): void {
     const now = c.var.deps.now();
     const outcome = await mergeClients(db, { ...pair, actor: actorOf(c), requestId: c.var.requestId, now });
     if (outcome === "gone") return refuse(c, "not_found");
-    await revokeCard(db, c.env.REFERRAL_CARDS, pair.merged, now);
+    if (outcome === "visit_booked") return refuse(c, "visit_booked");
+    try {
+      await letMergedFilesGo(c.env, pair, now);
+    } catch (error) {
+      // The merge stands; the hourly pass deletes what is left (../../domain/merging/late-rows.ts).
+      c.var.log.error("merged_files_left", { merged: pair.merged, reason: failureReason(error) });
+    }
     await queueContactSync(c, pair.kept);
     return c.json({ id: pair.kept }, 200);
   });

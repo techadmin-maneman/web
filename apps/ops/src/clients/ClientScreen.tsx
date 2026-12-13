@@ -71,6 +71,9 @@ function sinceOf(record: ClientRecord): readonly string[] {
   return [clients.head.leadSince(fullDate(indiaDate(record.lead?.since ?? record.known_since)))];
 }
 
+/** Every number they write and call from, the one they sign in with first. */
+const numbersOf = (record: ClientRecord): readonly string[] => [record.mobile, ...record.second_numbers];
+
 /**
  * The head's badges and facts: where they stand, a replacement past its day; their numbers, city, since, package and
  * Care person, once read.
@@ -89,7 +92,7 @@ function headOf(record: ClientRecord, care: string | null): RecordHead {
     facts: [
       // The number, or that there is none, stands for a name they have not given, so it is not said twice.
       ...(markOf(record.name) === "" || record.name === mobile ? [] : [mobile]),
-      ...record.second_numbers.map(phoneWords),
+      ...record.second_numbers.map((number) => clients.head.second(phoneWords(number))),
       ...(record.address === null ? [] : [record.address.city]),
       ...sinceOf(record),
       ...(record.package === null ? [] : [record.package.name]),
@@ -119,7 +122,7 @@ function WhatsApp({ record }: { record: ClientRecord }) {
 /** The client's name, badges and facts as the page's head, with Edit, Call, WhatsApp and Book a visit at its right. */
 function Head({ record, booking, edit }: { record: ClientRecord; booking: Booking; edit: ReactNode }) {
   useRecordTitle(record.name);
-  const care = useCarePerson(record.id, record.mobile);
+  const care = useCarePerson({ clientId: record.id, numbers: numbersOf(record) });
   useRecordHead(useMemo(() => headOf(record, care), [record, care]));
   const mobile = phoneWords(record.mobile);
   return (
@@ -190,7 +193,7 @@ function Tab(props: TabProps) {
       />
     );
   if (tab === "messages")
-    return <ClientChat clientId={clientId} mobile={record.mobile} none={<WhatsApp record={record} />} />;
+    return <ClientChat clientId={clientId} numbers={numbersOf(record)} none={<WhatsApp record={record} />} />;
   if (tab === "referrals")
     return (
       <>
@@ -373,7 +376,10 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
     forgetClient(clientId);
     redirect(clientPath(standing, tab));
   }, [clientId, standing, tab]);
-  const { onMerged, said } = useMerged(clientId, tab, isRead, retry);
+  const { onMerged, said } = useMerged(clientId, tab, isRead, () => {
+    photos.lock();
+    retry();
+  });
 
   if (erasedId === clientId) return <Erased />;
   if (standing !== clientId) return <PanelLoading />;

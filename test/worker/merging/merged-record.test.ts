@@ -4,13 +4,26 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { latestProfile } from "../../../src/domain/clients/hair-profiles.ts";
 import { leadGroupOf } from "../../../src/domain/leads/lead-groups.ts";
 import { moveLateRows } from "../../../src/domain/merging/late-rows.ts";
+import { stopLink, withdraw } from "../../../src/domain/messages/stop-messages.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
-import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
+import { eraseAndQueue, erasePerson } from "../../../src/domain/privacy/erasure.ts";
+import { questionsToken } from "../../../src/domain/visits/questions-token.ts";
 import { HOUR_MS } from "../../../src/lib/durations.ts";
 import { createLogger } from "../../../src/log.ts";
-import { aChat, aChatMessage, aHairProfile, aLead, anAddress, aPayment, aPerson, aVisit } from "../fixtures/index.ts";
+import {
+  aChat,
+  aChatMessage,
+  aConsent,
+  aHairProfile,
+  aLead,
+  anAddress,
+  aPayment,
+  aPerson,
+  aVisit,
+} from "../fixtures/index.ts";
 import { AT, writeRow } from "../fixtures/rows.ts";
 import {
   appFor,
@@ -18,10 +31,12 @@ import {
   deliverRazorpay,
   fakeDependencies,
   fakeQueue,
+  LOCAL_SETTINGS,
   markDatabase,
   NOW,
   request,
 } from "../helpers.ts";
+import { insertJob } from "../tryon-fixtures.ts";
 import { FIRST, KEPT, merge, MERGED, rows, SECOND, twoRecords } from "./merged.ts";
 
 const later = (hours: number) => new Date(NOW.getTime() + hours * HOUR_MS);
@@ -85,8 +100,52 @@ describe("a record merged into one merged itself", () => {
   });
 });
 
+describe("a link sent to it", () => {
+  const post = (path: string, body: unknown) =>
+    request(appFor("local", fakeDependencies()), path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const KEYS = LOCAL_SETTINGS.tryon.linkSigningKey;
+  const stopped = () => rows("SELECT person_id FROM consents WHERE granted = 0");
+
+  beforeEach(async () => {
+    await aConsent(KEPT);
+    await aConsent(MERGED);
+  });
+
+  it("to stop our messages stops the client's", async () => {
+    const link = await stopLink("https://maneman.test", KEYS, { personId: MERGED, purpose: "whatsapp_visits" }, NOW);
+    await merge();
+    expect((await post("/api/stop", { token: new URL(link).hash.slice(1) })).status).toBe(200);
+    expect(await stopped()).toEqual([{ person_id: KEPT }]);
+  });
+
+  it("stops them too where it was merged as they tapped", async () => {
+    await merge();
+    const withdrawal = {
+      purposes: ["whatsapp_visits"],
+      source: "message_link",
+      ipHash: null,
+      requestId: null,
+    } as const;
+    expect(await withdraw(env.DB, { ...withdrawal, personId: MERGED, now: NOW })).toHaveLength(1);
+    expect(await stopped()).toEqual([{ person_id: KEPT }]);
+    expect(await withdraw(env.DB, { ...withdrawal, personId: MERGED, now: NOW })).toEqual([]);
+  });
+
+  it("to answer the questions before a visit fills in the client's profile", async () => {
+    const token = await questionsToken(KEYS, MERGED, NOW);
+    await merge();
+    const answers = { norwood_stage: "V", remedies: ["none"], skin_and_allergies: null };
+    expect((await post("/api/hair-questions", { token, ...answers })).status).toBe(204);
+    expect((await latestProfile(env.DB, KEPT))?.fit.norwood_stage).toBe("V");
+  });
+});
+
 describe("what reaches it late", () => {
-  const pass = (now: Date, db = env.DB) => moveLateRows(db, now, createLogger());
+  const pass = (now: Date, db = env.DB) => moveLateRows({ ...env, DB: db }, now, createLogger());
 
   it("follows to the client within the hour, their visits and channel worked out again, and once", async () => {
     await merge();
@@ -98,6 +157,17 @@ describe("what reaches it late", () => {
     expect(await rows("SELECT person_id FROM last_visits")).toEqual([{ person_id: KEPT }]);
     expect(await rows(`SELECT client_since IS NULL AS never FROM people WHERE id = '${KEPT}'`)).toEqual([{ never: 0 }]);
     expect(await pass(later(2))).toBe(0);
+  });
+
+  it("ends a session begun as it was merged, and deletes the files the merge could not", async () => {
+    await merge();
+    const session = { id: "s1", subject_kind: "client", subject_id: MERGED, created_at: AT };
+    await writeRow("sessions", { ...session, expires_at: later(24).toISOString(), last_seen_at: AT }, {});
+    await env.CLIENT_PHOTOS.put("tryons/t1/before.jpg", "jpeg");
+    await insertJob({ id: "t1", person_id: KEPT, state: "expired", copy_key: "tryons/t1/before.jpg" });
+    await pass(later(1));
+    expect(await rows("SELECT revoked_at IS NOT NULL AS ended FROM sessions")).toEqual([{ ended: 1 }]);
+    expect((await env.CLIENT_PHOTOS.list()).objects).toEqual([]);
   });
 
   it("is looked for a day, and not for a client erased since", async () => {
@@ -194,6 +264,28 @@ describe("the client erased", () => {
 
     // The number is somebody's again, as a new person's.
     expect((await aPerson({ mobile_e164: SECOND, name: "Kabir" })).id).toBeDefined();
+  });
+
+  it("takes with them what reached the record let go since the last pass", async () => {
+    await merge();
+    await aLead(MERGED);
+    await anAddress(MERGED);
+    const erased = await eraseAndQueue({ ...env, CRM_QUEUE: fakeQueue() }, KEPT, {
+      audit: {
+        surface: "ops",
+        actor: { kind: "staff", id: "asha@maneman.test" },
+        action: "person.erase",
+        requestId: "erase",
+      },
+      payments: fakeDependencies().payments,
+      alertOnce: fakeDependencies().alertOnce,
+      requestId: "erase",
+      now: later(1),
+      log: createLogger(),
+    });
+    expect(erased).not.toBeNull();
+    expect(await rows("SELECT id FROM addresses")).toEqual([]);
+    expect(await rows("SELECT person_id FROM leads")).toEqual([{ person_id: KEPT }]);
   });
 
   it("is not stood in the way of by a record that can be erased no second time", async () => {

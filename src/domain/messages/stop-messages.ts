@@ -12,7 +12,7 @@ import { isMessagePurpose, MESSAGE_PURPOSES, type ConsentSource, type MessagePur
 import { auditStatementIfWritten } from "../platform/audit.ts";
 import { recordConsent, type ConsentRule } from "../privacy/consents.ts";
 import { queueMessage } from "./queued-messages.ts";
-import { personOfNumber } from "../../lib/second-numbers.ts";
+import { personOfNumber, standingRecord } from "../../lib/second-numbers.ts";
 
 /** How long a stop link works: a reminder may be read, and acted on, long after it came. */
 const STOP_LINK_LIFETIME_MS = 365 * DAY_MS;
@@ -38,8 +38,12 @@ export async function stopLink(
   return `${origin}/stop#${token}`;
 }
 
-/** The subject of a stop link's token, or null when it is forged, expired or names no purpose we message under. */
+/**
+ * The subject of a stop link's token, or null when it is forged, expired or names no purpose we message under. One sent
+ * to a record merged since is the client's it was merged into.
+ */
 export async function readStopToken(
+  db: D1Database,
   signingKey: SigningSecret,
   token: string,
   now: Date,
@@ -48,7 +52,7 @@ export async function readStopToken(
   if (subject === null) return null;
   const [purpose, personId] = subject.split(" ");
   if (personId === undefined || !isMessagePurpose(purpose)) return null;
-  return { personId, purpose };
+  return { personId: (await standingRecord(db, personId)) ?? personId, purpose };
 }
 
 interface Withdrawal {
@@ -109,7 +113,13 @@ function writtenOf(writes: readonly Write[], results: readonly D1Result[]): stri
 /** Withdraws each purpose the person still gives. Returns the IDs of the rows written: none if nothing was given. */
 export async function withdraw(db: D1Database, withdrawal: Withdrawal): Promise<string[]> {
   const writes = withdrawal.purposes.map((purpose) => withdrawalStatements(db, withdrawal, purpose));
-  return writtenOf(writes, await db.batch(statementsOf(writes)));
+  const written = writtenOf(writes, await db.batch(statementsOf(writes)));
+  if (written.length > 0) return written;
+  // Merged since their record was read: what they gave is the kept record's by now.
+  const standing = await standingRecord(db, withdrawal.personId);
+  return standing === null || standing === withdrawal.personId
+    ? written
+    : withdraw(db, { ...withdrawal, personId: standing });
 }
 
 const stopOf = (said: { readonly personId: string; readonly requestId: string; readonly now: Date }): Withdrawal => ({

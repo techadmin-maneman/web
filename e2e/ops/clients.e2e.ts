@@ -239,6 +239,33 @@ test("heads the page with the client’s stage and the number to reach them on, 
 
 // Who invited a client was shown only under Payments, below the credits form; then in the head, which now carries
 // only the client's own facts.
+test("keeps a long name clear of the search on a phone, its words whole wherever they fit", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  const name = "Venkatanarasimha Rajuvaripeta Subramaniam Iyer";
+  await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: json({ ...RECORD, name }) });
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText(name);
+  /** How many lines its first word is drawn on, and how far right any of the name's reach. */
+  const drawn = () =>
+    title.evaluate((heading) => {
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      const right = Math.max(...[...range.getClientRects()].map((box) => box.right));
+      const words = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT).nextNode();
+      if (words === null) return { lines: 0, right };
+      range.setStart(words, 0);
+      range.setEnd(words, (words.textContent ?? "").indexOf(" "));
+      return { lines: range.getClientRects().length, right };
+    });
+  const search = async () =>
+    (await page.getByRole("button", { name: opsCopy.shell.search, exact: true }).boundingBox())?.x ?? 0;
+  expect((await drawn()).lines).toBe(1);
+  expect((await drawn()).right).toBeLessThan(await search());
+  // On the smallest it is longer than the line, so it breaks rather than run on.
+  await page.setViewportSize({ width: 360, height: 664 });
+  expect((await drawn()).right).toBeLessThan(await search());
+});
+
 test("says on How they found us who invited the client, a way to their page, and the invite’s code", async ({
   page,
 }) => {

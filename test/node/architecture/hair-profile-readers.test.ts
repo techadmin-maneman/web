@@ -46,6 +46,7 @@ describe("the hair profile's table", () => {
         "src/domain/booking/client-prices.ts",
         "src/domain/booking/packages-console.ts",
         "src/domain/clients/client-package.ts",
+        "src/domain/merging/joined-profile.ts",
         "src/domain/privacy/data-export.ts",
         "src/domain/privacy/erasure-statements.ts",
         "src/domain/field/job-card.ts",

@@ -10,6 +10,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { TextButton } from "@maneman/ui/TextLink";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { addressLine } from "@maneman/web-kit/address";
+import { areaWhole } from "@maneman/web-kit/kept-whole";
 import { longDate } from "@maneman/web-kit/dates";
 import { useRef, useState } from "react";
 import type { ClientRecord } from "../api.ts";
@@ -26,7 +27,7 @@ const copy = clients.visits;
 /** The address under the panel's title, which names it: its line unnamed but read out, then what goes with it. */
 function AddressRows({ address }: { address: SavedAddress }) {
   const rows = [
-    { key: copy.address, value: addressLine(address), unnamed: true },
+    { key: copy.address, value: areaWhole(addressLine(address)), unnamed: true },
     ...(address.landmark === null ? [] : [{ key: copy.landmark, value: address.landmark }]),
     ...(address.access_notes === null ? [] : [{ key: copy.access, value: address.access_notes }]),
     ...(address.given_to_ops === null

@@ -138,6 +138,8 @@ export const clients = {
     since: (date: string) => keptWhole(`Client since ${date}`),
     /** Someone who has booked nothing yet: "Lead since 14 Dec 2026". */
     leadSince: (date: string) => keptWhole(`Lead since ${date}`),
+    /** A number of theirs beside the one they sign in with. */
+    second: (number: string) => keptWhole(`Second number ${number}`),
     /** Their Care person, last among the head's facts. */
     care: (who: string) => keptWhole(`Care: ${who}`),
     replacementLate: "Replacement overdue",

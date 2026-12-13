@@ -78,27 +78,57 @@ test.describe("the client’s hair profile", () => {
     await expect(section(page).getByRole("button", { name: words.history.title })).toBeFocused();
   });
 
-  // Their answers to the questions before a visit (docs/decisions/0385-the-questions-before-a-visit.md).
-  test("says which change is the client's own answers, and what each took off or was first told", async ({ page }) => {
-    const told = { remedies: ["none" as const], transplant_year: null, skin_and_allergies: null };
+  // Their answers to the questions before a visit (docs/decisions/0385-the-questions-before-a-visit.md), which another
+  // record of theirs may have held (docs/decisions/0397-merging-two-clients.md).
+  test("says what the client told us themselves, and nothing they left out as taken off", async ({ page }) => {
+    const { latest, versions } = HAIR_PROFILE;
+    const BLANK = {
+      ...{ norwood_stage: null, base_width_in: null, base_length_in: null, colour: null, grey_percent: null },
+      ...{ density_percent: null, product: null, product_name: null, attachment: null },
+    };
+    const BY_CLIENT = { recorded_by: { kind: "client" as const }, visit: null };
+    /** What they answered on the other record, with nothing of ours. */
     const answered = {
-      ...HAIR_PROFILE.latest,
-      id: "44000000-0000-4000-8000-000000000003",
+      ...{ ...latest, ...BY_CLIENT, id: "44000000-0000-4000-8000-000000000003" },
       recorded_at: "2027-09-28T13:00:00.000Z",
-      history: told,
+      fit: { ...BLANK, norwood_stage: "V" as const },
+      history: { remedies: ["finasteride" as const], transplant_year: null, skin_and_allergies: null },
     };
-    const profile = {
+    /** The two put together as the records were, which says nothing new. */
+    const joined = {
+      ...{ ...latest, id: "44000000-0000-4000-8000-000000000004" },
+      recorded_at: "2027-09-29T06:00:00.000Z",
+    };
+    const told = {
       ...HAIR_PROFILE,
-      latest: answered,
-      versions: [{ ...answered, recorded_by: { kind: "client" as const }, visit: null }, ...HAIR_PROFILE.versions],
+      latest: joined,
+      versions: [{ ...joined, ...BY_CLIENT }, answered, ...versions],
     };
-    await openClient(page, `/clients/${CLIENT.id}/pieces`, { [READ_HAIR_PROFILE]: json(profile) });
-    const first = (await history(page)).getByRole("listitem").first();
+    await openClient(page, `/clients/${CLIENT.id}/pieces`, { [READ_HAIR_PROFILE]: json(told) });
+    const entries = (await history(page)).getByRole("listitem");
+    await expect(entries).toHaveCount(3);
+    const first = entries.first();
     await expect(first).toContainText(words.byClient);
     await expect(first).toContainText("28 Sep 2027, 6:30 pm", { useInnerText: true });
-    await expect(first.getByRole("term")).toHaveText([words.rows.remedies, words.rows.skin_and_allergies]);
-    await expect(first.getByRole("definition").last()).toContainText("Dry at the crown");
-    await expect(first.getByRole("definition").last()).toContainText(words.history.cleared);
+    await expect(first.getByRole("term")).toHaveText([words.rows.norwood_stage, words.rows.remedies]);
+    await expect(first).not.toContainText(words.history.cleared);
+    await expect(first).not.toContainText("→");
+  });
+
+  test("says what ops took off", async ({ page }) => {
+    const { latest, versions } = HAIR_PROFILE;
+    const cleared = {
+      ...{ ...latest, id: "44000000-0000-4000-8000-000000000005", recorded_at: "2027-09-28T13:00:00.000Z" },
+      history: { ...latest.history, skin_and_allergies: null },
+    };
+    const by = { recorded_by: { kind: "ops" as const, staff: "ops@maneman.in" }, visit: null };
+    await openClient(page, `/clients/${CLIENT.id}/pieces`, {
+      [READ_HAIR_PROFILE]: json({ ...HAIR_PROFILE, latest: cleared, versions: [{ ...cleared, ...by }, ...versions] }),
+    });
+    const first = (await history(page)).getByRole("listitem").first();
+    await expect(first.getByRole("term")).toHaveText([words.rows.skin_and_allergies]);
+    await expect(first.getByRole("definition")).toContainText("Dry at the crown");
+    await expect(first.getByRole("definition")).toContainText(words.history.cleared);
   });
 
   test("offers no history where nothing was ever recorded", async ({ page }) => {

@@ -33,7 +33,8 @@ export const OTHERS = {
   more: false,
 } satisfies OpsReply<"/api/clients/find", "post">;
 
-const TOGETHER = { visits: 3, paid: 5_590_000 };
+/** Whichever record is kept, their visits go to the client's address: the visit to come is there. */
+const TOGETHER = { visits: 3, paid: 5_590_000, address: RECORD.address };
 
 /** The two beside each other: the client they are, and the lead they were taken for. */
 export const TO_MERGE = {

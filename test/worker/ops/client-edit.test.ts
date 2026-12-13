@@ -5,8 +5,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
-import { aChat, aChatMessage, aLead, aPayment, aPerson, aRefund, aVisit } from "../fixtures/index.ts";
-import { writeRow } from "../fixtures/rows.ts";
+import { aChat, aChatMessage, aLead, anAddress, aPayment, aPerson, aRefund, aVisit } from "../fixtures/index.ts";
+import { AT, writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, holdRole, listStaff, opsAs, person, post } from "./staff-fixtures.ts";
 
@@ -90,6 +90,14 @@ describe("POST /api/clients/{id}/name", () => {
   });
 });
 
+async function twoCities(): Promise<void> {
+  for (const [pincode, city] of [
+    ["122018", "Gurgaon"],
+    ["110019", "Delhi"],
+  ] as const)
+    await writeRow("serviceable_pincodes", { pincode, area: city, city, served: 1 }, {});
+}
+
 /** Three visits and Rs 29,500 paid on the one; a lead and six messages on the other. */
 async function twoRecords(): Promise<void> {
   await aVisit({ person_id: ARJUN, window_start: "2026-09-04T05:00:00.000Z", status: "completed" });
@@ -116,6 +124,8 @@ async function twoRecords(): Promise<void> {
   );
 }
 
+const HOME = { line1: "House 4417, Tower C", locality: "Sector 65", city: "Gurgaon", pincode: "122018" };
+
 const CLIENT = {
   id: ARJUN,
   name: "Arjun Mehta",
@@ -126,7 +136,7 @@ const CLIENT = {
   client_since: "2026-09-03T04:30:00.000Z",
   lead_since: null,
   messages: 0,
-  after: { name: "Arjun Mehta", mobile: FIRST, second_numbers: [SECOND], visits: 3, paid: 2_950_000 },
+  after: { name: "Arjun Mehta", mobile: FIRST, second_numbers: [SECOND], visits: 3, paid: 2_950_000, address: null },
 };
 
 describe("GET /api/clients/{id}/merge/{other}", () => {
@@ -147,10 +157,31 @@ describe("GET /api/clients/{id}/merge/{other}", () => {
           client_since: null,
           lead_since: "2026-08-28T04:30:00.000Z",
           messages: 6,
-          after: { name: "Arjun M", mobile: SECOND, second_numbers: [FIRST], visits: 3, paid: 2_950_000 },
+          after: {
+            name: "Arjun M",
+            mobile: SECOND,
+            second_numbers: [FIRST],
+            visits: 3,
+            paid: 2_950_000,
+            address: null,
+          },
         },
       ],
     });
+  });
+
+  it("gives where their visits will go, the same whichever is kept where only one has a visit to come", async () => {
+    await anAddress(ARJUN);
+    await anAddress(ARJUNS_OTHER, { line1: "Flat 9", pincode: "122002" });
+    const lines = async () => {
+      const { records } = await (await preview()).json<{ records: { after: { address: { line1: string } } }[] }>();
+      return records.map((record) => record.after.address.line1);
+    };
+    expect(await lines()).toEqual([HOME.line1, "Flat 9"]);
+    await aVisit({ person_id: ARJUN });
+    expect(await lines()).toEqual([HOME.line1, HOME.line1]);
+    const { records } = await (await preview()).json<{ records: { after: object }[] }>();
+    expect(records[0]?.after).toMatchObject({ address: HOME });
   });
 
   it("gives the other's name and number where the one kept has none", async () => {
@@ -224,6 +255,46 @@ describe("POST /api/clients/{id}/merge", () => {
     expect(await audited("client.merge")).toHaveLength(1);
   });
 
+  it("refuses two with visits to come in different cities, writing nothing", async () => {
+    await twoCities();
+    await aVisit({ person_id: ARJUN });
+    await aVisit({ person_id: ARJUNS_OTHER, service_pincode: "110019" });
+    expect(await refusal(await merge())).toEqual({ status: 409, code: "visit_booked" });
+    expect(await rows("SELECT id FROM people WHERE merged_into IS NOT NULL")).toEqual([]);
+    expect(await audited("client.merge")).toEqual([]);
+  });
+
+  it("takes down the other's referral card, and stands where its file could not be deleted", async () => {
+    const card = {
+      code: "AM2222",
+      person_id: ARJUNS_OTHER,
+      card_state: "personal",
+      card_version: 1,
+      card_key: "cards/AM2222/v1.jpg",
+      created_at: AT,
+      updated_at: AT,
+    };
+    await writeRow("referral_codes", { ...card, code: "AM1111", person_id: ARJUN, card_state: "house" }, {});
+    await writeRow("referral_codes", card, {});
+    const logs = captureLogs();
+    const down = { delete: () => Promise.reject(new Error("R2 is down")) } as unknown as R2Bucket;
+    const answer = await request(
+      ops,
+      `/api/clients/${ARJUN}/merge`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
+        body: JSON.stringify({ other: ARJUNS_OTHER }),
+      },
+      { REFERRAL_CARDS: down },
+    );
+    expect(answer.status).toBe(200);
+    expect(logs.lines().filter((line) => line.event === "merged_files_left")).toHaveLength(1);
+    expect(await rows("SELECT card_state FROM referral_codes WHERE code = 'AM2222'")).toEqual([
+      { card_state: "house" },
+    ]);
+  });
+
   it("opens the client from the old record's link, as from their own", async () => {
     await merge();
     const client = await (await request(ops, `/api/clients/${ARJUNS_OTHER}`)).json<{ id: string }>();
@@ -265,18 +336,31 @@ describe("who may", () => {
     expect(await answersTo("admin@maneman.test")).toEqual([200, 200, 200]);
   });
 
-  it("keeps a city's manager to clients of their city, on either side of a merge", async () => {
+  /** A manager of Gurgaon's clients, the second record being one of Delhi's. */
+  async function cityManager(): Promise<void> {
     await listStaff("city@maneman.test", ["clients_care:manage:city:Gurgaon"]);
     await env.DB.prepare("UPDATE appointments SET service_pincode = '110019' WHERE person_id = ?1")
       .bind(ARJUNS_OTHER)
       .run();
-    for (const [pincode, city] of [
-      ["122018", "Gurgaon"],
-      ["110019", "Delhi"],
-    ] as const)
-      await writeRow("serviceable_pincodes", { pincode, area: city, city, served: 1 }, {});
+    await twoCities();
+  }
+
+  it("keeps a city's manager to clients of their city, on either side of a merge", async () => {
+    await cityManager();
     expect(await answersTo("city@maneman.test")).toEqual([200, 404, 404]);
     const other = opsAs(person("city@maneman.test"));
     expect((await post(other, `/api/clients/${ARJUNS_OTHER}/merge`, { other: ARJUN })).status).toBe(404);
+  });
+
+  it("tells them nothing of where a client of another city lives", async () => {
+    await cityManager();
+    // One home in no city of ours, so each record is where its visit was.
+    for (const id of [ARJUN, ARJUNS_OTHER]) await anAddress(id, { pincode: "133001" });
+    const find = async (beside: string) => {
+      const answer = await post(opsAs(person("city@maneman.test")), "/api/clients/find", { text: "arjun", beside });
+      return (await answer.json<{ clients: unknown[] }>()).clients;
+    };
+    expect(await find(ARJUNS_OTHER)).toMatchObject([{ id: ARJUN, same_address: false }]);
+    expect(await find(ARJUN)).toEqual([]);
   });
 });

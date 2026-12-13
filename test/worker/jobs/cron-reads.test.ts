@@ -78,6 +78,9 @@ const HISTORY = [
      fsm_erased_at, files_erased_at)
    SELECT 'p-' || i, '${AGO}', '+9170' || printf('%08d', i), 'Client ' || i, 1, 'c-' || i, ${IF_ERASED},
      ${IF_ERASED}, ${IF_ERASED}, ${IF_ERASED} FROM n`,
+  // A second number each, theirs since a merge long ago (docs/decisions/0397-merging-two-clients.md).
+  `INSERT INTO second_numbers (mobile_e164, person_id, added_at)
+   SELECT '+9180' || printf('%08d', i), 'p-' || i, '${AGO}' FROM n`,
   `INSERT INTO leads (id, person_id, created_at, source, city, loss_extent, sync_state, synced_at, request_id,
      fsm_request_id)
    SELECT 'l-' || i, 'p-' || i, '${AGO}', 'form', 'Gurgaon', 'crown', 'synced', '${AGO}', 'r', 'req-' || i FROM n`,

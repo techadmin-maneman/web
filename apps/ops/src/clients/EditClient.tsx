@@ -1,10 +1,11 @@
 // "Edit client", the pencil in the head of a client's page, for Care managers and admins: their name, and beneath it
 // the way to merge another record of theirs into one (./MergeClients.tsx). One drawer holds each step, so what was
-// searched for is there again on the way back (docs/decisions/0397-merging-two-clients.md).
+// typed is there again on the way back (docs/decisions/0397-merging-two-clients.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { focusIfLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
-import { CancelButton } from "@maneman/ui/CancelButton";
+import { BackButton, CancelButton } from "@maneman/ui/CancelButton";
 import { TextField } from "@maneman/ui/FieldRows";
 import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -17,14 +18,14 @@ import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { MOST_NAME_LENGTH } from "@maneman/web-kit/names";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { clientEdit as copy } from "../content/client-edit.ts";
 import { useAccess } from "../lib/access.ts";
 import { calledOf } from "../lib/called.ts";
 import { useClientsFound } from "../lib/clients-found.ts";
 import { clientsApi } from "./clients-api.ts";
 import styles from "./edit-client.module.css";
-import { FindOther, MergeActions, TwoRecords, useMerge, type Merged } from "./MergeClients.tsx";
+import { FindOther, MergeFoot, TwoRecords, useMerge, type Merged } from "./MergeClients.tsx";
 
 interface Client {
   readonly id: string;
@@ -33,11 +34,18 @@ interface Client {
   readonly mobile: string;
 }
 
-/** Their name, corrected here, in the CRM and in Books. */
-function NameForm(props: { client: Client; onSaved: (name: string) => void; onCancel: () => void }) {
-  const [name, setName] = useState(props.client.name);
+/** Their name, corrected here, in the CRM and in Books. The drawer holds what is typed, and whether it is being saved. */
+function NameForm(props: {
+  client: Client;
+  name: string;
+  onName: (name: string) => void;
+  saving: ReturnType<typeof useOneAtATime>;
+  onSaved: (name: string) => void;
+  onCancel: () => void;
+}) {
+  const { name } = props;
   const [failed, setFailed] = useState<Failure | null>(null);
-  const [busy, once] = useOneAtATime();
+  const [busy, once] = props.saving;
   const save = () =>
     once(async () => {
       setFailed(null);
@@ -64,7 +72,7 @@ function NameForm(props: { client: Client; onSaved: (name: string) => void; onCa
           error={boxError(copy.name.errors, failed, "name")}
           maxLength={MOST_NAME_LENGTH}
           value={name}
-          onChange={setName}
+          onChange={props.onName}
         />
       </div>
       <FormActions>
@@ -78,39 +86,66 @@ function NameForm(props: { client: Client; onSaved: (name: string) => void; onCa
 
 type Step = "name" | "find" | "merge";
 
+/** A step of the drawer. What was pressed for it has gone, so the drawer takes the keyboard, and its new title is read. */
+function StepBody({ children }: { children: ReactNode }) {
+  const here = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    focusIfLost(here.current?.closest("dialog") ?? null);
+  }, []);
+  return <div ref={here}>{children}</div>;
+}
+
+/** The first step: their name, and the way to their other record, held while the name is saved. */
+function NameStep({ onFind, ...form }: Parameters<typeof NameForm>[0] & { onFind: (() => void) | null }) {
+  return (
+    <StepBody>
+      <NameForm {...form} />
+      {onFind !== null && (
+        <ListRows className={styles.other}>
+          <ListRow title={copy.merge.open} meta={copy.merge.when} disabled={form.saving[0]} onClick={onFind} />
+        </ListRows>
+      )}
+    </StepBody>
+  );
+}
+
 function EditDrawer(props: {
   client: Client;
   onClose: () => void;
   onNamed: (name: string) => void;
   onMerged: (merged: Merged) => void;
 }) {
-  const { client } = props;
+  const { client, onClose } = props;
   const mayMerge = useAccess().mayCall("POST /api/clients/{id}/merge");
   const [step, setStep] = useState<Step>("name");
+  const [name, setName] = useState(client.name);
+  const saving = useOneAtATime();
   const [text, setText] = useState("");
   const found = useClientsFound(text, mayMerge, client.id);
   const merge = useMerge(client.id, props.onMerged);
+  const to = (next: Step) => () => {
+    setStep(next);
+  };
   if (step === "merge")
     return (
       <FormDrawer
         title={copy.merge.title}
         busy={merge.busy}
-        onClose={props.onClose}
-        foot={
-          <MergeActions
-            merge={merge}
-            onBack={() => {
-              setStep("find");
-            }}
-          />
-        }
+        onClose={onClose}
+        foot={<MergeFoot merge={merge} onBack={to("find")} />}
       >
-        <TwoRecords merge={merge} />
+        <StepBody>
+          <TwoRecords merge={merge} />
+        </StepBody>
       </FormDrawer>
     );
   if (step === "find")
     return (
-      <FormDrawer title={copy.merge.with(calledOf(client.name, client.mobile))} onClose={props.onClose}>
+      <FormDrawer
+        title={copy.merge.with(calledOf(client.name, client.mobile))}
+        onClose={onClose}
+        foot={<BackButton onClick={to("name")} />}
+      >
         <FindOther
           text={text}
           onText={setText}
@@ -123,19 +158,16 @@ function EditDrawer(props: {
       </FormDrawer>
     );
   return (
-    <FormDrawer title={copy.open} onClose={props.onClose}>
-      <NameForm client={client} onSaved={props.onNamed} onCancel={props.onClose} />
-      {mayMerge && (
-        <ListRows className={styles.other}>
-          <ListRow
-            title={copy.merge.open}
-            meta={copy.merge.when}
-            onClick={() => {
-              setStep("find");
-            }}
-          />
-        </ListRows>
-      )}
+    <FormDrawer title={copy.open} busy={saving[0]} onClose={onClose}>
+      <NameStep
+        client={client}
+        name={name}
+        onName={setName}
+        saving={saving}
+        onSaved={props.onNamed}
+        onCancel={onClose}
+        onFind={mayMerge ? to("find") : null}
+      />
     </FormDrawer>
   );
 }

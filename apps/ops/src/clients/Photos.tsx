@@ -57,13 +57,20 @@ type State =
 export function usePhotos(clientId: string) {
   const [state, setState] = useState<State>({ step: "locked" });
   const urls = useRef<string[]>([]);
-  useEffect(
-    () => () => {
-      for (const url of urls.current) URL.revokeObjectURL(url);
-      urls.current = [];
-    },
-    [],
-  );
+  // The opening that stands: what one before it was still fetching is let go.
+  const opening = useRef(0);
+  const letGo = useCallback(() => {
+    for (const url of urls.current) URL.revokeObjectURL(url);
+    urls.current = [];
+  }, []);
+  useEffect(() => letGo, [letGo]);
+
+  /** Closed as they were found, to be opened afresh: a record merged into theirs brings its own. */
+  const lock = useCallback(() => {
+    opening.current += 1;
+    letGo();
+    setState({ step: "locked" });
+  }, [letGo]);
 
   const fetchVisit = useCallback(
     async (visit: PhotoVisit): Promise<Visit> => ({
@@ -81,39 +88,33 @@ export function usePhotos(clientId: string) {
     [clientId],
   );
 
-  const open = useCallback(async () => {
-    setState({ step: "opening" });
+  const opened = useCallback(async (): Promise<State> => {
     const listing = await clientsApi.clientPhotos(clientId);
-    if (!listing.ok) {
-      setState({ step: "failed", code: listing.code });
-      return;
-    }
+    if (!listing.ok) return { step: "failed", code: listing.code };
     // With nothing to show there is nothing to open, and nothing is logged.
-    if (listing.body.visits.length === 0) {
-      setState({ step: "none" });
-      return;
-    }
+    if (listing.body.visits.length === 0) return { step: "none" };
     // Logged before a single image is asked for; a view that could not be logged shows nothing.
     const view = await clientsApi.openPhotos(clientId);
-    if (!view.ok) {
-      setState({ step: "failed", code: view.code });
-      return;
-    }
-    const first = listing.body.visits.slice(0, VISITS_AT_ONCE);
-    const shown = await Promise.all(first.map(fetchVisit));
-    setState({
-      step: "open",
-      view: view.body,
-      shown,
-      waiting: listing.body.visits.slice(VISITS_AT_ONCE),
-      fetching: false,
-    });
+    if (!view.ok) return { step: "failed", code: view.code };
+    const shown = await Promise.all(listing.body.visits.slice(0, VISITS_AT_ONCE).map(fetchVisit));
+    const waiting = listing.body.visits.slice(VISITS_AT_ONCE);
+    return { step: "open", view: view.body, shown, waiting, fetching: false };
   }, [clientId, fetchVisit]);
+
+  const open = useCallback(async () => {
+    opening.current += 1;
+    const mine = opening.current;
+    setState({ step: "opening" });
+    const next = await opened();
+    if (mine === opening.current) setState(next);
+  }, [opened]);
 
   const more = useCallback(async () => {
     if (state.step !== "open") return;
+    const mine = opening.current;
     setState({ ...state, fetching: true });
     const next = await Promise.all(state.waiting.slice(0, VISITS_AT_ONCE).map(fetchVisit));
+    if (mine !== opening.current) return;
     setState({
       ...state,
       shown: [...state.shown, ...next],
@@ -122,7 +123,7 @@ export function usePhotos(clientId: string) {
     });
   }, [state, fetchVisit]);
 
-  return { state, open, more } as const;
+  return { state, open, more, lock } as const;
 }
 
 function captionOf(visit: PhotoVisit): string {

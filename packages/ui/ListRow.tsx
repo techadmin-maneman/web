@@ -68,6 +68,7 @@ export function ListRow({
   chevron = false,
   download = false,
   wrap = false,
+  disabled = false,
 }: {
   /** Before the words, in a column of its own down the list: a time, or what the row is. */
   readonly lead?: ReactNode;
@@ -90,6 +91,8 @@ export function ListRow({
   readonly download?: boolean;
   /** What the row opens in place, as a drawer. */
   readonly onClick?: (() => void) | undefined;
+  /** With `onClick`: held while something beside it is on its way, as a save. */
+  readonly disabled?: boolean;
   /** Read out in place of its words, where a figure alone would not say what it counts; holds the title. */
   readonly label?: string | undefined;
   /** The row's own action or steps, apart from what pressing the row opens: beside it at a desk, beneath it on a phone. */
@@ -128,18 +131,7 @@ export function ListRow({
   const row = classes(styles.row, current && styles.current, rule !== undefined && styles[rule]);
   return (
     <li className={action === undefined ? undefined : styles.acting}>
-      <RowBody
-        id={id}
-        row={row}
-        to={to}
-        href={href}
-        download={download}
-        onClick={onClick}
-        label={label}
-        current={current}
-      >
-        {inside}
-      </RowBody>
+      <RowBody {...{ id, row, to, href, download, onClick, disabled, label, current }}>{inside}</RowBody>
       {action !== undefined && <span className={styles.action}>{action}</span>}
     </li>
   );
@@ -153,6 +145,7 @@ function RowBody({
   href,
   download,
   onClick,
+  disabled,
   label,
   current,
   children,
@@ -163,6 +156,7 @@ function RowBody({
   readonly href: string | undefined;
   readonly download: boolean;
   readonly onClick: (() => void) | undefined;
+  readonly disabled: boolean;
   readonly label: string | undefined;
   readonly current: boolean;
   readonly children: ReactNode;
@@ -194,6 +188,7 @@ function RowBody({
         className={classes(row, styles.opens)}
         aria-label={label}
         aria-current={now}
+        disabled={disabled}
         onClick={onClick}
       >
         {children}

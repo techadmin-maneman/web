@@ -37,12 +37,12 @@ export function inviteStatements(db: D1Database, { kept, merged }: Pair): D1Prep
          WHERE ${column} = (SELECT code FROM referral_codes WHERE person_id = ?1)`,
       ),
     ),
-    // Where both have a code, the one let go shows its card no more: the kept client's is shown for it.
+    // Where both have a code, the kept client's card is shown for the one let go, whose own ./merged-files.ts deletes.
     ofPair(
       `UPDATE referral_codes SET opens = opens + COALESCE((SELECT opens FROM referral_codes WHERE person_id = ?1), 0)
        WHERE person_id = ?2`,
     ),
-    db.prepare("UPDATE referral_codes SET opens = 0, card_state = 'house' WHERE person_id = ?1").bind(merged),
+    db.prepare("UPDATE referral_codes SET opens = 0 WHERE person_id = ?1").bind(merged),
     ofPair(
       `DELETE FROM referral_attributions WHERE referred_person_id IN (?1, ?2) AND ${UNSETTLED}
          AND code = (SELECT code FROM referral_codes WHERE person_id = ?2)`,
