@@ -23,6 +23,7 @@ board asked Customer Care to find out what we already knew.
 
 ## Consequences
 
+- A Google ad may run on YouTube, which is an answer of its own: such a lead reads as Google unless Care change it.
 - A channel put right, as by a friend's code that came before booking, puts the answer right with it.
 - Tests: `test/node/policy/heard-from.test.ts`, `test/dom/ops-attribution.test.ts` and
   `test/worker/attribution/chats-calls-links.test.ts`.

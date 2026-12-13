@@ -13,11 +13,16 @@ export function usageMeasuredSql(personColumn: string): string {
 
 /**
  * An SQL expression, 1 or 0: 1 for a lead who has booked nothing and whose last answer to the site's cookie bar was a
- * Decline, of whom PostHog is told nothing (ADR 0390).
+ * Decline, of whom PostHog is told nothing (ADR 0390). A Decline is told to us as it is tapped; an Accept, only with
+ * what they leave us next. A try-on's is read too, since the claim's touch is written after it and may fail.
  */
 export function cookiesDeclinedSql(personColumn: string): string {
-  return `(COALESCE((SELECT t.ad_consent FROM touches t WHERE t.person_id = ${personColumn} AND t.ad_consent IS NOT NULL
-      ORDER BY t.at DESC LIMIT 1), '') = 'denied'
+  return `(COALESCE((SELECT answer FROM (
+      SELECT t.ad_consent AS answer, t.at FROM touches t WHERE t.person_id = ${personColumn} AND t.ad_consent IS NOT NULL
+      UNION ALL
+      SELECT j.ad_consent, j.number_proved_at FROM tryon_jobs j
+        WHERE j.person_id = ${personColumn} AND j.ad_consent = 'denied'
+      ) ORDER BY at DESC LIMIT 1), '') = 'denied'
     AND NOT EXISTS (SELECT 1 FROM appointments b WHERE b.person_id = ${personColumn}))`;
 }
 

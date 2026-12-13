@@ -161,9 +161,9 @@ server gives that person their name and number, so the team can search for eithe
   `hero_film_watched` to PostHog alone. **The app's** are in `apps/app/src/lib/usage.ts`. **Milestones from our
   records** (`src/config/usage-events.ts`) go through `usage_events` every five minutes, as the conversions do. The
   facts of a client newly keyed go within five minutes too, and a nightly pass sends those that changed.
-- **Who is never measured:** a visitor who declined the cookie bar, on the site, from that moment (once they have booked,
-  the milestones of our own records still go, with their name and number); a client who turned off "Help improve the app" in the app (what PostHog
-  holds of them is deleted); a test record; an erased client.
+- **Who is never measured:** a visitor who declined the cookie bar, on the site, from that moment (once they have
+  booked, the milestones of our own records still go, with their name and number); a client who turned off "Help improve
+  the app" in the app (what PostHog holds of them is deleted); a test record; an erased client.
 - **Staging and local runs** send nothing to PostHog: their forwarder answers for it. A change is checked there by
   the browser tests, which decode what would have been sent, and in production by hand ([go-live](go-live.md),
   "PostHog").

@@ -1,7 +1,7 @@
 // The passes of each client's facts (src/domain/analytics/usage-facts.ts): PostHog is told each night of a keyed client
-// whose facts changed since it was last told, and within minutes of one newly keyed, and of no one else; never of a test record, an erased client, one who
-// stopped sharing or turned measurement off, or one it was told to forget (docs/posthog/DESIGN.md). NOW is Monday 21
-// September 2026, 12 noon in India. Nothing here is a real person or number.
+// whose facts changed since it was last told, and within minutes of one newly keyed, and of no one else; never of a
+// test record, an erased client, one who stopped sharing or turned measurement off, or one it was told to forget
+// (docs/posthog/DESIGN.md). NOW is Monday 21 September 2026, 12 noon in India. Nothing here is a real person or number.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -15,6 +15,7 @@ import type { UsageEventToSend, UsagePlatform, UsageSendOutcome } from "../../..
 import { createStubUsage } from "../../../src/providers/posthog/stub.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
 import { eraseByMobile, markDatabase, NOW } from "../helpers.ts";
+import { insertJob } from "../tryon-fixtures.ts";
 
 const SECRET = "the secret the keys are made with, long enough";
 const DAY = 24 * 60 * 60_000;
@@ -99,6 +100,18 @@ describe("the nightly facts pass", () => {
     expect(sent[1]?.[0]?.facts?.name).toBe("Ravi T +919810012345");
   });
 
+  it("names a lead whose number went to another client by their name alone, never our ID for them", async () => {
+    const { id } = await keyed("+919810012345");
+    await env.DB.prepare("UPDATE people SET name = 'Ravi Testname' WHERE id = ?1").bind(id).run();
+    const { sent, platform } = scripted();
+    await pass(platform);
+    await env.DB.prepare("UPDATE people SET mobile_e164 = 'released:' || id WHERE id = ?1").bind(id).run();
+
+    expect(await pass(platform)).toBe(1);
+    expect(sent[1]?.[0]?.facts?.name).toBe("Ravi Testname");
+    expect(JSON.stringify(sent)).not.toContain(id);
+  });
+
   it("tells it of a client newly keyed between nights, and leaves the rest to the night", async () => {
     const { id } = await keyed("+919810012345");
     const { sent, platform } = scripted();
@@ -111,7 +124,17 @@ describe("the nightly facts pass", () => {
     expect(await pass(platform)).toBe(1);
   });
 
-  it("tells it nothing of a lead who declined cookies, until they accept or book", async () => {
+  it("tries a client newly keyed again where PostHog did not take them, and leaves one keyed a day ago to the night", async () => {
+    await keyed("+919810012345");
+    const { sent, platform } = scripted({ kind: "failed", error: "503" });
+    expect(await newPass(platform)).toBe(0);
+    expect(await newPass(platform, new Date(NOW.getTime() + DAY + 1))).toBe(0);
+    expect(sent).toHaveLength(1);
+
+    expect(await newPass(platform, new Date(NOW.getTime() + DAY - 1))).toBe(1);
+  });
+
+  it("tells it nothing of a lead who declined cookies, until they leave their details again with an accept, or book", async () => {
     const { id } = await keyed("+919810012345");
     const answered = (at: Date, consent: string) =>
       env.DB.prepare(
@@ -134,6 +157,22 @@ describe("the nightly facts pass", () => {
     expect(await newPass(platform)).toBe(0);
     await aVisit({ person_id: id, type: "consultation" });
     expect(await newPass(platform)).toBe(1);
+  });
+
+  it("tells it nothing of a lead who declined cookies as they claimed a try-on, though the claim's touch was lost", async () => {
+    const { id } = await keyed("+919810012345");
+    const before = new Date(NOW.getTime() - DAY).toISOString();
+    await env.DB.prepare(
+      `INSERT INTO touches (id, at, via, person_id, channel, campaign_signal, ad_consent)
+       VALUES (?1, ?2, 'site', ?3, 'meta_ads', 1, 'granted')`,
+    )
+      .bind(crypto.randomUUID(), before, id)
+      .run();
+    await insertJob({ id: "job-1", person_id: id, number_proved_at: NOW.toISOString(), ad_consent: "denied" });
+    const { sent, platform } = scripted();
+
+    expect([await newPass(platform), await pass(platform)]).toEqual([0, 0]);
+    expect(sent).toEqual([]);
   });
 
   it("keeps nothing of what it was told once the client is erased, even where that lands mid-pass", async () => {

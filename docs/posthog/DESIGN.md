@@ -195,8 +195,8 @@ cookies and has not booked is left out.
 **Server milestones** go through an **outbox like `conversions`** (`migrations/0227_attribution.sql`): a row written
 beside the write that causes it (the places `conversionUpkeep` is spread, plus refunds, visit completion and issue
 raising), sent in batches by a cron job every 5 minutes through `vendorFetch` (new vendor `posthog`), retried on the
-conversions' waits, never holding up a booking or a webhook. Skipped for test records, erased clients and clients
-who asked us to stop sharing.
+conversions' waits, never holding up a booking or a webhook. Skipped for test records, erased clients, clients who
+asked us to stop sharing, and leads who declined cookies and have not booked (5.6).
 
 ### 5.5 Recordings
 
@@ -315,7 +315,8 @@ hour; the send gap's default; how the PostHog actions script authenticates.
 6. Autocapture on, with its text masked; named actions sent on purpose.
 7. App recordings mask all text; site recordings mask inputs and anything the visitor gave.
 8. A new on-unless-turned-off line in the app's Profile › Privacy.
-9. A Decline on the site stops PostHog in that browser, but that person's server milestones still go.
+9. A Decline on the site stops PostHog in that browser, but that person's server milestones still go once they have
+   booked (ADR 0390).
 10. Clients who asked us to stop sharing get no server events, though PostHog works for us rather than for ads.
 11. Care and Growth logins in PostHog see every city; the console keeps its city limits.
 12. Cohorts reach the console within the hour of PostHog's own recalculation.

@@ -7,6 +7,7 @@
 
 import { DAY_MS } from "../../lib/durations.ts";
 import { indiaDate } from "../../lib/india-time.ts";
+import { hasNumber } from "../../lib/mobile.ts";
 import { standingOn } from "../../policy/client-standing.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import type { Logger } from "../../log.ts";
@@ -18,10 +19,13 @@ import type { OpsInputs } from "../platform/ops-settings.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import { cookiesDeclinedSql, usageMeasuredSql } from "./usage-choice.ts";
 
+/** Their name and number, or the name alone once the number is gone: what it then holds is our ID for them. */
+const nameOf = ({ name, mobile_e164 }: FactsRow): string => (hasNumber(mobile_e164) ? `${name} ${mobile_e164}` : name);
+
 interface FactsRow {
   readonly id: string;
-  readonly name: string | null;
-  readonly mobile_e164: string | null;
+  readonly name: string;
+  readonly mobile_e164: string;
   readonly city: string | null;
   readonly stage: ClientStage;
   readonly channel: string;
@@ -59,7 +63,7 @@ export async function usageFacts(
     results.map((row) => [
       row.id,
       {
-        name: [row.name, row.mobile_e164].filter((each) => each !== null).join(" "),
+        name: nameOf(row),
         city: row.city,
         stage: row.stage,
         standing:

@@ -159,6 +159,7 @@ test("each step of a city page's hero reaches PostHog with nothing personal", as
   await answered(page);
   const traffic = usageTraffic(page);
   await mockApi(page);
+  await page.route(CODE_CHECK, (route) => route.fulfill({ json: { verified: true, person_key: PERSON_KEY } }));
   const tried = page.waitForRequest(isUsage, { timeout: STARTED_MS });
   // Islands further down wake only once scrolled to: the hero's is the one this needs.
   await page.goto("/areas/gurgaon");
@@ -176,6 +177,9 @@ test("each step of a city page's hero reaches PostHog with nothing personal", as
   await recordedThrough(page, traffic, booking.changeYou);
   await hero.getByLabel(numberCode.label).fill(NUMBER_CODE);
   await press(booking.confirmNumber);
+  // The code joins them to their key here too, so one who stops at the pincode is known (ADR 0390).
+  const identified = () => usageEvents(traffic).find(({ event }) => event === "$identify")?.properties.distinct_id;
+  await expect.poll(identified, { timeout: 15_000 }).toBe(PERSON_KEY);
   await hero.getByLabel(referral.pincode.title).fill(SERVED.pincode);
   await press(referral.pincode.check);
   await expect(hero.getByRole("button", { name: booking.start })).toBeVisible();
