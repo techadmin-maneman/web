@@ -562,6 +562,11 @@ export const clients = {
           declinedPaid: "Ends as a free consultation. Closing refunds their payment.",
         },
       },
+      /** What Close visit waits for, said beneath it. */
+      waits: {
+        choice: "Choose the hair patch, or Decided against it.",
+        times: "Set when it started and finished.",
+      },
       started: "Started",
       ended: "Finished",
       reason: "What happened",
@@ -579,7 +584,8 @@ export const clients = {
         no_check_in: "No check-in from the technician, so it can’t close as a no-show.",
         times: "Times must be on the visit day, in order, and not in the future.",
         reason: "Say what happened.",
-        choice: "Choose the hair patch, or Decided against it.",
+        choice: "This visit has changed. Choose again.",
+        settled: "The technician’s record has come in. Close it again.",
         not_found: "This visit no longer exists.",
         offline: OFFLINE,
         unconfirmed: UNCONFIRMED,

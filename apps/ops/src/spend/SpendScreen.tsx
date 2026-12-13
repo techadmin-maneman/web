@@ -191,7 +191,7 @@ function SpendForm({
 
 const latestFirst = (one: SpendEntry, other: SpendEntry) => dayOf(other).localeCompare(dayOf(one));
 
-function Spend(props: { onImported: (rows: number) => void }) {
+function Spend(props: { onImported: (rows: number, already: number) => void }) {
   const [loaded, retry] = useLoad(spendApi.list);
   const [list, setList] = useLatest(loaded);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -227,9 +227,9 @@ function Spend(props: { onImported: (rows: number) => void }) {
             <DrawerButton icon={ACTION_ICONS.upload} label={copy.importOne}>
               {(close) => (
                 <SpendImport
-                  onImported={(rows) => {
+                  onImported={(rows, already) => {
                     close();
-                    props.onImported(rows);
+                    props.onImported(rows, already);
                   }}
                   onCancel={close}
                 />
@@ -251,17 +251,17 @@ function Spend(props: { onImported: (rows: number) => void }) {
 
 export function SpendScreen() {
   // Held over the list, whatever its next read comes to: each import says how many rows it took.
-  const [imported, setImported] = useState<{ readonly count: number; readonly rows: number } | null>(null);
+  const [imported, setImported] = useState<{ readonly count: number; readonly said: string } | null>(null);
   return (
     <div className={form.screen}>
       <Panel titleId="spend" title={copy.title}>
         <Spend
-          onImported={(rows) => {
-            setImported((last) => ({ count: (last?.count ?? 0) + 1, rows }));
+          onImported={(rows, already) => {
+            setImported((last) => ({ count: (last?.count ?? 0) + 1, said: copy.import.done(rows, already) }));
           }}
         />
       </Panel>
-      {imported !== null && <Toast key={imported.count}>{copy.import.done(imported.rows)}</Toast>}
+      {imported !== null && <Toast key={imported.count}>{imported.said}</Toast>}
     </div>
   );
 }

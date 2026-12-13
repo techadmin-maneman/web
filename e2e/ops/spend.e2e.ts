@@ -200,7 +200,7 @@ test("says what taking several off came to though a report was brought in meanwh
 
   const form = await chooseReport(page);
   await form.getByRole("button", { name: copy.import.submit }).click();
-  await expect(page.getByRole("status").filter({ hasText: copy.import.done(2) })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: copy.import.done(2, 0) })).toBeVisible();
   letGo(undefined);
   await expect(page.getByRole("main")).toContainText(copy.removingSeveral.notDone(1));
   await expect(flyers).toBeChecked();
@@ -311,6 +311,23 @@ test("keeps an entry with no campaign or note as tall as the others on a laptop"
   const bare = { ...FLYERS, id: "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e50", campaign: null, note: null };
   await open(page, { "GET /api/spend": json({ ...LIST, entries: [FLYERS, bare] }) });
   await expectRowsAlike(page, page.getByRole("table"));
+});
+
+// A campaign read from Meta's own account pushed where it came from beneath the row's button, and the note off the page.
+test("keeps an ad account's long campaign names to the page", async ({ page }) => {
+  const read = { ...FLYERS, channel: "meta_ads" as const, note: null, source: "api" as const, entered_by: "system" };
+  const sentence = "Gurgaon | Leads | Hair patch consultation | Men 28-55 | Reels + Stories | Sep 2026 – Copy";
+  const oneWord = "GGN_Leads_HairPatchConsultation_Men28to55_ReelsStories_LookalikeSep2026_AdvantagePlus_v2";
+  const entries = [
+    { ...read, campaign: sentence },
+    { ...read, id: "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e50", campaign: oneWord },
+  ];
+  await open(page, { "GET /api/spend": json({ ...LIST, entries }) });
+  await expectTableFits(page, page.getByRole("table"));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const row = page.getByRole("row").filter({ hasText: "Hair patch consultation" });
+  await expect(row.getByRole("cell", { name: copy.from.api, exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(row.getByRole("cell", { name: "System", exact: true })).toBeInViewport({ ratio: 1 });
 });
 
 test("keeps the entries to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {

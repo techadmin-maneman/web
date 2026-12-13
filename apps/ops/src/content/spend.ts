@@ -54,8 +54,12 @@ export const spend = {
     /** What Import waits for, said beneath it. */
     missing: "Choose the report’s file.",
     importing: "Importing…",
-    /** "31 rows imported." */
-    done: (rows: number) => keptWhole(`${String(rows)} ${rows === 1 ? "row" : "rows"} imported.`),
+    /** "31 rows imported.", and "12 rows imported. 19 were already in from the ad account." */
+    done: (rows: number, already: number) => {
+      const imported = keptWhole(`${String(rows)} ${rows === 1 ? "row" : "rows"} imported.`);
+      if (already === 0) return imported;
+      return `${imported} ${keptWhole(`${String(already)} ${already === 1 ? "was" : "were"}`)} already in from the ad account.`;
+    },
     header: "No Day, Campaign and Cost columns found.",
     empty: "No spend in this file.",
     /** "Line 12: write the day as 2026-11-20." */
