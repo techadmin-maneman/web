@@ -28,21 +28,24 @@ const phoneName = (phone: Device) => copy.label(phone.label ?? copy.unlabelled, 
 /** "22 Sep 2027, 10:30 am". */
 const dateAndTime = (instant: string) => `${longDate(instant)}, ${indiaClock(instant)}`;
 
-/** Where a revoke is: not asked for, asked about, sending, done here, or refused by the API. */
+/** Where a revoke is: not asked for, asked about, sending, or refused by the API. */
 type Revoking =
   | { readonly step: "listed" }
   | { readonly step: "asking" }
   | { readonly step: "sending" }
-  | { readonly step: "revoked"; readonly at: string; readonly over: Device }
   | { readonly step: "failed"; readonly code: string };
 
-function PhoneState({ phone, revokedAt }: { phone: Device; revokedAt: string | null }) {
-  if (revokedAt !== null) return <p className={shared.revoked}>{copy.revoked(longDate(revokedAt))}</p>;
+/** What a change here makes of the technician, as the page shows them by then. */
+export type OnTechnician = (change: (was: Technician) => Technician) => void;
+
+function PhoneState({ phone }: { phone: Device }) {
+  if (phone.revoked_at !== null) return <p className={shared.revoked}>{copy.revoked(longDate(phone.revoked_at))}</p>;
   if (phone.signed_in) return <p className={shared.signedIn}>{copy.signedIn}</p>;
   return <p className={shared.revoked}>{copy.signedOut}</p>;
 }
 
-function Phone({ phone, technician }: { phone: Device; technician: Technician }) {
+function Phone(props: { phone: Device; technician: Technician; onTechnician: OnTechnician }) {
+  const { phone, technician } = props;
   const [revoking, setRevoking] = useState<Revoking>({ step: "listed" });
   const mayRevoke = useAccess().mayCall("POST /api/technicians/{id}/devices/{device}/revoke");
   const name = phoneName(phone);
@@ -50,14 +53,24 @@ function Phone({ phone, technician }: { phone: Device; technician: Technician })
   const revoke = async () => {
     setRevoking({ step: "sending" });
     const answer = await techniciansApi.revokeDevice(technician.id, phone.device_id);
-    if (answer.ok) setRevoking({ step: "revoked", at: answer.body.revoked_at, over: phone });
-    else setRevoking({ step: "failed", code: answer.code });
+    if (!answer.ok) {
+      setRevoking({ step: "failed", code: answer.code });
+      return;
+    }
+    const { revoked_at: at } = answer.body;
+    const revoked = (each: Device) =>
+      each.device_id === phone.device_id ? { ...each, signed_in: false, revoked_at: at } : each;
+    props.onTechnician((was) => ({
+      ...was,
+      devices: was.devices.map(revoked),
+      // It stops them signing in on any other too.
+      sign_in_stopped_at: was.sign_in_stopped_at ?? at,
+    }));
+    setRevoking({ step: "listed" });
   };
 
-  // The route's answer until the roster is read again: the phone may have been let back in by then.
-  const revokedAt = revoking.step === "revoked" && revoking.over === phone ? revoking.at : phone.revoked_at;
   const sending = revoking.step === "sending";
-  const gone = revokedAt !== null;
+  const gone = phone.revoked_at !== null;
   const asking = !gone && (revoking.step === "asking" || sending);
   const offered = mayRevoke && !gone && !asking;
 
@@ -67,7 +80,7 @@ function Phone({ phone, technician }: { phone: Device; technician: Technician })
         <span className={shared.phoneName}>{name}</span>
         <span className={shared.seen}>{copy.seen(dateAndTime(phone.last_seen_at))}</span>
       </div>
-      <PhoneState phone={phone} revokedAt={revokedAt} />
+      <PhoneState phone={phone} />
       {asking && (
         <div className={shared.asking}>
           <p className={shared.warning}>{copy.warning}</p>
@@ -169,19 +182,17 @@ function stoppedBy(technician: Technician): string | null {
   return technician.out_of_codes ? copy.outOfCodes : null;
 }
 
-export function Phones({ technician }: { technician: Technician }) {
+export function Phones({ technician, onTechnician }: { technician: Technician; onTechnician: OnTechnician }) {
   const why = stoppedBy(technician);
-  /** The technician as they were let in, stopped no more, until the roster is read again. */
-  const [allowed, setAllowed] = useState<Technician | null>(null);
   const [said, say] = useSaid();
   return (
     <>
-      {why !== null && allowed !== technician && (
+      {why !== null && (
         <SignInStopped
           technician={technician}
           why={why}
           onAllowed={() => {
-            setAllowed(technician);
+            onTechnician((was) => ({ ...was, sign_in_stopped_at: null, out_of_codes: false }));
             say(copy.allowed);
           }}
         />
@@ -192,7 +203,7 @@ export function Phones({ technician }: { technician: Technician }) {
       ) : (
         <ul className={shared.phoneList}>
           {technician.devices.map((phone) => (
-            <Phone key={phone.device_id} phone={phone} technician={technician} />
+            <Phone key={phone.device_id} phone={phone} technician={technician} onTechnician={onTechnician} />
           ))}
         </ul>
       )}

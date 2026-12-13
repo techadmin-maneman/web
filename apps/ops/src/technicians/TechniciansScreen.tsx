@@ -387,7 +387,7 @@ function useWork() {
 }
 
 function Roster() {
-  const [loaded, retry, answered] = useLoad(techniciansApi.technicians);
+  const [loaded, retry, , reread] = useLoad(techniciansApi.technicians);
   // The roster carries no period, so the figures are a read of their own; the
   // table is one table either way, and waits for both.
   const [work, retryWork, setFrom] = useWork();
@@ -415,10 +415,6 @@ function Roster() {
     city === null ? list : list.filter((each) => each.city === city);
   const roster = { ...whole, technicians: inCity(whole.technicians), switched_off: inCity(whole.switched_off) };
   const figures = new Map(work.value.technicians.map((each) => [each.technician_id, each]));
-  const readAgain = async () => {
-    const answer = await techniciansApi.technicians();
-    if (answer.ok) answered(answer.body);
-  };
 
   return (
     <>
@@ -454,7 +450,7 @@ function Roster() {
           <AddTechnician
             cities={roster.cities}
             onAdded={async (name, graded) => {
-              await readAgain();
+              await reread();
               setAdding(false);
               setAdded({ name, graded });
             }}

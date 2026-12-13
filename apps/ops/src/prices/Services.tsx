@@ -128,7 +128,7 @@ function Consultation(props: {
 }
 
 export function Services() {
-  const [loaded, retry, setShown] = useLoad(pricesApi.services);
+  const [loaded, retry, setShown, reread] = useLoad(pricesApi.services);
   const access = useAccess();
   const mayPrice = access.mayCall("POST /api/prices");
   const mayOpenRules = access.mayCall("GET /api/settings");
@@ -136,17 +136,13 @@ export function Services() {
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const current = loaded.value;
-  const refresh = async () => {
-    const answer = await pricesApi.services();
-    if (answer.ok) setShown(answer.body);
-  };
   const consultations = current.services.filter((service) => service.kind === "consultation");
 
   return (
     <Stack>
       {consultations.map((service) => (
         <Panel key={service.tier} titleId={`consultation-${service.tier}`} title={copy.consultation}>
-          <Consultation service={service} today={current.today} onChanged={setShown} refresh={refresh} />
+          <Consultation service={service} today={current.today} onChanged={setShown} refresh={reread} />
         </Panel>
       ))}
       <Panel titleId="late-fees" title={copy.lateFees}>
@@ -165,7 +161,7 @@ export function Services() {
                 prices={fee.prices}
                 today={current.today}
                 mayChange={mayPrice}
-                onSaved={refresh}
+                onSaved={reread}
                 unpriced={copy.unpriced}
               />
             </div>

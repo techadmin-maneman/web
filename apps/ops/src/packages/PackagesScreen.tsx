@@ -293,7 +293,7 @@ function useCosts() {
 }
 
 export function PackagesScreen() {
-  const [loaded, retry, setShown] = useLoad(loadPackages);
+  const [loaded, retry, setShown, reread] = useLoad(loadPackages);
   const [view, setView] = useState<View>("current");
   const [open, setOpen] = useState<string | null>(null);
   // The package a hair system is being added to, in a drawer of its own in the package's place.
@@ -312,10 +312,6 @@ export function PackagesScreen() {
   const mayAdd = access.mayCall("POST /api/packages");
   const current = loaded.state === "loaded" ? loaded.value : null;
   const costs = useCosts();
-  const refresh = async () => {
-    const answer = await loadPackages();
-    if (answer.ok) setShown(answer.body);
-  };
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
@@ -345,7 +341,7 @@ export function PackagesScreen() {
           chosen={opened}
           costs={costs}
           onChanged={setShown}
-          refresh={refresh}
+          refresh={reread}
           onClose={() => {
             show(null);
           }}
@@ -365,7 +361,7 @@ export function PackagesScreen() {
             setAddingTo(null);
             if (refused !== undefined) {
               setUnpriced(refused);
-              void refresh();
+              void reread();
             }
           }}
         />

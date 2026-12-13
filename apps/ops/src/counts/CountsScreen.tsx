@@ -14,7 +14,6 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useRowPanel, type RowOpener } from "@maneman/ui/useRowPanel";
-import { useState } from "react";
 import { counts as copy } from "../content/counts.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -105,25 +104,16 @@ const STATE_TONES: Readonly<Record<CountTasks["tasks"][number]["state"], BadgeTo
 };
 
 export function CountsScreen() {
-  const [loaded, retry, setCountTasks] = useLoad(loadTasks);
+  const [loaded, retry, setCountTasks, reread] = useLoad(loadTasks);
   const { open, setOpen, panelId, opener } = useRowPanel();
   const access = useAccess();
   const current = loaded.state === "loaded" ? loaded.value : null;
   const due = current?.tasks.filter((task) => task.state !== "done").length ?? 0;
   useHeaderSub(due === 0 ? undefined : copy.due(due));
-  // The list read again after a count changed: a failed read says so, with the way to read it again.
-  const [rereadFailed, setRereadFailed] = useState<{ requestId: string | null } | null>(null);
-  const reload = () => {
-    void loadTasks().then((answer) => {
-      setRereadFailed(answer.ok ? null : { requestId: answer.requestId });
-      if (answer.ok) setCountTasks(answer.body);
-    });
-  };
   return (
     <>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {rereadFailed !== null && <PanelFailed onRetry={reload} requestId={rereadFailed.requestId} />}
       {current !== null && (
         <div className={form.screen}>
           {access.mayCall("POST /api/count-tasks") && (
@@ -135,7 +125,7 @@ export function CountsScreen() {
                     onStarted={(id) => {
                       close();
                       setOpen(id);
-                      reload();
+                      void reread();
                     }}
                   />
                 )}
@@ -157,7 +147,7 @@ export function CountsScreen() {
               key={open}
               id={open}
               panelId={panelId}
-              onChanged={reload}
+              onChanged={() => void reread()}
               onClose={() => {
                 setOpen(null);
               }}
