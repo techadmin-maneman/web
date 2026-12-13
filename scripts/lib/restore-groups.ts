@@ -153,8 +153,10 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
   {
     what: "Two records of one client merged",
     tables: ["second_numbers", "people"],
-    leftAtT: "Two records merged since `<T>` are two again, each with what it held then",
-    putBackBy: "Merging them again from the client's page in the console",
+    leftAtT:
+      "A second number added since is nobody's, and one taken off since signs its client in again. Where two records were merged since `<T>`, `people` cannot be left: the file fails, and changes nothing",
+    putBackBy:
+      "The number from the client's page in the console. After a merge, carry `people` too, and put right what was damaged in it by hand",
   },
   {
     what: "Payments and refunds",

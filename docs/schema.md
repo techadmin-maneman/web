@@ -33,7 +33,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | A client's alerts in their app, and the browsers that take theirs and Care's | `client_app_alerts`, `client_push_subscriptions`, `staff_push_subscriptions`, `lead_alert_pushes` | An alert written since is gone from the inbox, and one read since is new again; a browser that allowed pushes since takes none | Nothing: the messages since stay in WhatsApp, and each app or console subscribes on opening |
 | A technician's alerts, the kinds they turned off, and the phones that take their pushes | `tech_alerts`, `tech_alert_kinds_off`, `push_subscriptions` | An alert written since is gone from the inbox, and one read since is new again; a kind turned off since is on, and a phone that allowed pushes since takes none | Nothing: the cron writes the day's alerts again as they fall due, a kind is turned off again in Alerts, and the phone subscribes again when the app next opens |
 | Number changes, deletion requests, grievances | `number_change_requests`, `people`, `deletion_requests`, `grievances` | A client's new number stops working; a request, or its answer, is lost | Deciding each again in the console |
-| Two records of one client merged | `second_numbers`, `people` | Two records merged since `<T>` are two again, each with what it held then | Merging them again from the client's page in the console |
+| Two records of one client merged | `second_numbers`, `people` | A second number added since is nobody's, and one taken off since signs its client in again. Where two records were merged since `<T>`, `people` cannot be left: the file fails, and changes nothing | The number from the client's page in the console. After a merge, carry `people` too, and put right what was damaged in it by hand |
 | Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `fit_approvals`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
@@ -2310,7 +2310,7 @@ Made by `0218_not_fitted_reasons.sql`.
 
 A client's change of mobile number: the codes proven on both numbers, and what ops decided (ADR 0042, ADR 0078).
 
-Made by `0008_profile.sql`; changed by `0041_vendor_correctness.sql`, `0102_number_change_session.sql`.
+Made by `0008_profile.sql`; changed by `0041_vendor_correctness.sql`, `0102_number_change_session.sql`, `0280_second_number_signed_in_with.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2326,9 +2326,11 @@ Made by `0008_profile.sql`; changed by `0041_vendor_correctness.sql`, `0102_numb
 | `reason` | TEXT | yes |  |  |  |
 | `replaced_mobile_e164` | TEXT | yes |  |  | The number a confirmed change replaced, so the referral fraud rule can compare every number a person has held (src/domain/referrals/referral-grants.ts). Null on changes confirmed before this migration, and on any not confirmed. |
 | `session_id` | TEXT | yes |  |  |  |
+| `was_second` | INTEGER | no | `0` |  | Migration number: 0280 Whether a change of number took a client to a second number of theirs (docs/decisions/0397-merging-two-clients.md), so what they said on it before the change is still read as theirs (the issue log), as it was while it was their second. |
 
 Indexes:
 
+- `number_change_requests_by_number`: on (`new_mobile_e164`, `decided_at`), where `state = 'confirmed'`
 - `number_change_requests_by_person`: on (`person_id`, `created_at`)
 - `number_change_requests_by_state`: on (`state`, `created_at`)
 
