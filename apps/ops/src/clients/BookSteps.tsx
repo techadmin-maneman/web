@@ -177,7 +177,8 @@ export function WhenAndWho({
   onPick: (next: Partial<Picked>) => void;
 }) {
   const { day, technicians, technician } = slot;
-  const dimmed = reading.slow && styles.finding;
+  // Sending, the days say so by their own look; the times have none for it, so they dim.
+  const timeLook = classes(styles.section, (reading.slow || busy) && styles.finding);
   // A fortnight's squares, a week to a row, are too narrow on a phone for a day's word: there they scroll, as the
   // app's do.
   const phone = useIsPhone();
@@ -186,7 +187,7 @@ export function WhenAndWho({
       <VisuallyHidden role="status">{reading.slow ? copy.loading : ""}</VisuallyHidden>
       <section className={styles.section} aria-labelledby="book-day">
         {/* The buttons that move the strip stay live through its read, so the one pressed keeps the focus. */}
-        <div inert={reading.finding} className={classes(styles.read, dimmed)}>
+        <div inert={reading.finding} className={classes(styles.read, reading.slow && styles.finding)}>
           <Step id="book-day" number={2} name={copy.day} />
           <DateStrip
             name="book-day"
@@ -201,7 +202,7 @@ export function WhenAndWho({
         </div>
         <StripButtons busy={busy} from={from} firstDay={offered.days[0]?.date} onFrom={onFrom} />
       </section>
-      <section inert={reading.finding || busy} className={classes(styles.section, dimmed)} aria-labelledby="book-time">
+      <section inert={reading.finding || busy} className={timeLook} aria-labelledby="book-time">
         <Step id="book-time" number={3} name={copy.time} />
         {day === undefined ? (
           <p className={styles.note}>{copy.noDays}</p>

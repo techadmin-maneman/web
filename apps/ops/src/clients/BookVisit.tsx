@@ -14,7 +14,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { focusIfLost } from "@maneman/ui/arrival";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { type BookingWindow, type VisitAvailability, type VisitBooked, type VisitToBook } from "../api.ts";
 import { useAvailability } from "./book-availability.ts";
 import shared from "./visit-dialog.module.css";
@@ -106,6 +106,8 @@ function Booked({ booked }: { booked: VisitBooked }) {
 function BookingRefusal({
   refused,
   answered,
+  busy,
+  pressedFrom,
   clientId,
   choice,
   clear,
@@ -113,6 +115,9 @@ function BookingRefusal({
   refused: string | null;
   /** The refusal a press of Book was answered with; null for one said as the kind is chosen. */
   answered: string | null;
+  busy: boolean;
+  /** Where the focus was as Book was pressed: Enter on a time presses it too. */
+  pressedFrom: RefObject<Element | null>;
   clientId: string;
   choice: Choice;
   clear: (failed: null) => void;
@@ -138,6 +143,13 @@ function BookingRefusal({
   useEffect(() => {
     if (answered !== null) line.current?.scrollIntoView({ block: "nearest" });
   }, [answered]);
+  // The choices are held while it is sent, so one Enter was pressed on lost the focus: it has it again, or the heading
+  // does where it has gone.
+  useEffect(() => {
+    if (answered === null || busy || document.activeElement !== document.body) return;
+    if (pressedFrom.current instanceof HTMLElement) pressedFrom.current.focus({ preventScroll: true });
+    focusIfLost(document.getElementById(TITLE_ID), { preventScroll: true });
+  }, [answered, busy, pressedFrom]);
   return (
     <>
       {refused !== null && (
@@ -300,6 +312,18 @@ interface BookingDrawerProps extends BookedFor {
   readonly onDismiss: () => void;
 }
 
+/** One booking sent at a time, and where the focus was as it was: on Book, or on what Enter was pressed on. */
+function useBooking() {
+  const [busy, once] = useOneAtATime();
+  const pressedFrom = useRef<Element | null>(null);
+  const book = (work: () => Promise<void>) =>
+    once(async () => {
+      pressedFrom.current = document.activeElement;
+      await work();
+    });
+  return [busy, book, pressedFrom] as const;
+}
+
 /**
  * The panel while it books: a name where they have none, the three steps, what it may make good, a code, and its foot.
  * It stays open as the booking is sent: left then, a visit would be booked with ops never told, and booked again.
@@ -307,7 +331,7 @@ interface BookingDrawerProps extends BookedFor {
 function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismiss }: BookingDrawerProps) {
   const { choice, setChoice, from, setFrom, picked, setPicked, code, setCode, covers, setCovers } = useAsked(prefill);
   const [failed, setFailed] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
+  const [busy, once, pressedFrom] = useBooking();
   const asked = useNameAsked(name, busy);
   const { loaded, retry, refuse, reading } = useAvailability(clientId, choice, picked.tier, from);
   const frame = { titleId: TITLE_ID, title: copy.title(calledOf(name, mobile)), close: busy ? null : CLOSE, onDismiss };
@@ -393,7 +417,7 @@ function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismi
       <WhenAndWho {...{ offered, slot, chosen, busy, reading, from }} onFrom={setFrom} onPick={choose} />
       <CoverChoice owed={offered.owed} value={cover} busy={busy} onChoose={setCovers} />
       {takesCode && <CodeOrAdd code={code} given={prefill.code !== undefined} busy={busy} onCode={setCode} />}
-      <BookingRefusal refused={refused} answered={failed} clientId={clientId} choice={choice} clear={setFailed} />
+      <BookingRefusal {...{ refused, busy, pressedFrom, clientId, choice }} answered={failed} clear={setFailed} />
     </Drawer>
   );
 }

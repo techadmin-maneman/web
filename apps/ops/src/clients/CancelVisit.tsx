@@ -13,6 +13,7 @@ import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Checkbox, Field, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
+import { focusIfLost } from "@maneman/ui/arrival";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useEffect, useState } from "react";
@@ -24,13 +25,13 @@ import { clientsApi } from "./clients-api.ts";
 
 const copy = clients.visits.cancel;
 
+/** The panel's heading, where the focus lands when what had it goes. */
+const TITLE_ID = "cancel-visit-title";
+
 type Terms =
   | { readonly state: "loading" }
   | { readonly state: "failed"; readonly code: string }
   | { readonly state: "loaded"; readonly value: CancelTerms };
-
-/** Whether the cancel is on its way, and how it is sent: the panel's, so it cannot be left meanwhile. */
-type Sending = ReturnType<typeof useOneAtATime>;
 
 /** How the visit was paid for. */
 function paidLine(terms: CancelTerms): string {
@@ -59,18 +60,20 @@ function lateTermsDiffer(terms: CancelTerms): boolean {
 
 function CancelForm({
   terms,
+  reason,
+  onReason,
   onCancelled,
   onTermsChanged,
-  sending: [busy, once],
 }: {
   terms: CancelTerms;
+  reason: string;
+  onReason: (reason: string) => void;
   onCancelled: (gives: string) => void;
   onTermsChanged: () => void;
-  sending: Sending;
 }) {
   const [onClientTerms, setOnClientTerms] = useState(false);
-  const [reason, setReason] = useState("");
   const [failed, setFailed] = useState<string | null>(null);
+  const [busy, once] = useOneAtATime();
   const offerLateTerms = lateTermsDiffer(terms);
   const chosen = onClientTerms ? terms.client_terms : terms.free;
   const gives = givesOf(chosen, terms);
@@ -114,7 +117,7 @@ function CancelForm({
             value={reason}
             disabled={busy}
             onChange={(event) => {
-              setReason(event.target.value);
+              onReason(event.target.value);
             }}
           />
         )}
@@ -168,10 +171,15 @@ function useTerms(visitId: string): readonly [Terms, () => void] {
   return [terms, readAgain] as const;
 }
 
-function Body(props: { visitId: string; onCancelled: (gives: string) => void; sending: Sending }) {
-  const { visitId, onCancelled, sending } = props;
+function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: string) => void }) {
   const [terms, readAgain] = useTerms(visitId);
   const [changed, setChanged] = useState(false);
+  // Kept here, as the form goes while changed terms are read again.
+  const [reason, setReason] = useState("");
+  // The button pressed goes as the terms are read again, so the focus lands on the panel's heading, not on nothing.
+  useEffect(() => {
+    if (changed && terms.state !== "loading") focusIfLost(document.getElementById(TITLE_ID));
+  }, [changed, terms.state]);
 
   if (terms.state === "loading") return <p className={styles.note}>{copy.loading}</p>;
   if (terms.state === "failed") {
@@ -194,8 +202,9 @@ function Body(props: { visitId: string; onCancelled: (gives: string) => void; se
       {changed && <Refusal className={styles.error} said={copy.termsChanged} />}
       <CancelForm
         terms={terms.value}
+        reason={reason}
+        onReason={setReason}
         onCancelled={onCancelled}
-        sending={sending}
         onTermsChanged={() => {
           setChanged(true);
           readAgain();
@@ -205,10 +214,7 @@ function Body(props: { visitId: string; onCancelled: (gives: string) => void; se
   );
 }
 
-/**
- * The panel ops cancel one client's visit in. Closing it says whether the visit was cancelled, so it stays open while
- * the cancel is on its way: neither the cross nor Escape closes it.
- */
+/** The panel ops cancel one client's visit in. Closing it says whether the visit was cancelled. */
 export function CancelVisit({
   visitId,
   name,
@@ -219,14 +225,13 @@ export function CancelVisit({
   onClose: (cancelled: boolean) => void;
 }) {
   const [cancelled, setCancelled] = useState<string | null>(null);
-  const sending = useOneAtATime();
   const close = () => {
     onClose(cancelled !== null);
   };
   return (
-    <Drawer titleId="cancel-visit-title" title={copy.title(name)} close={sending[0] ? null : CLOSE} onDismiss={close}>
+    <Drawer titleId={TITLE_ID} title={copy.title(name)} close={CLOSE} onDismiss={close}>
       {cancelled === null ? (
-        <Body visitId={visitId} onCancelled={setCancelled} sending={sending} />
+        <Body visitId={visitId} onCancelled={setCancelled} />
       ) : (
         <InlineMessage tone="saved">{copy.done(cancelled)}</InlineMessage>
       )}

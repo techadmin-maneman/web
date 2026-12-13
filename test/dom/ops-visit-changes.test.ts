@@ -266,12 +266,17 @@ describe("cancelling a client’s visit from the console", () => {
     fill("Reason", "Client phoned");
     answers.push(() => refusal(409, "terms_changed"));
     answers.push(() => Response.json(LATE_TERMS));
+    button("Confirm cancellation").focus();
     await press("Confirm cancellation");
     await settle();
 
     expect(sent.map((each) => each.body.confirm)).toEqual([false, true, false]);
     expect(text()).toContain("The free-change period has ended.");
     expect(text()).toContain("Apply late terms");
+    // The reason typed is kept, so confirming again asks for nothing twice.
+    expect(document.querySelector("textarea")?.value).toBe("Client phoned");
+    // The button pressed went as they were read, so the focus is the heading's, not on nothing.
+    expect(document.activeElement?.textContent).toBe("Cancel Rohit Malhotra’s visit");
   });
 });
 

@@ -2,7 +2,7 @@
 
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { CLIENT, fails, json } from "./fixtures.ts";
+import { CLIENT, empty, fails, json } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { HOLD, LINK_SENT, gate, openVisits, panel } from "./book-visit-fixtures.ts";
 
@@ -32,7 +32,7 @@ test("cannot be left by the cross or Escape while a booking is on its way", asyn
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(booking).toBeVisible();
-  // Chromium closes a dialog on a second Escape, which, opened again, has lost its place and the focus.
+  // Chromium would close a dialog on a second Escape, which, opened again, has lost its place and the focus.
   await expect(sending).toBeFocused();
   // The cross's room is kept, so the head stands still as it goes and comes back.
   expect(await heading.boundingBox()).toEqual(before);
@@ -102,6 +102,23 @@ async function clearOfFoot(line: Locator, foot: number): Promise<void> {
     .toBeLessThan(foot);
 }
 
+// The chosen day's pale words are for its dark ground, which it has not while nothing can be chosen.
+test("says the chosen day's free times in the other days' colour while a booking is sent", async ({ page }) => {
+  const released = gate();
+  await openVisits(page, {
+    "POST /api/visits": async (route) => {
+      await released.passed;
+      await fails(503, "unavailable")(route);
+    },
+  });
+  await pressBook(page);
+  await expect(panel(page).getByRole("button", { name: opsCopy.clients.visits.book.booking })).toBeVisible();
+  const free = (words: string) => panel(page).locator("label").getByText(words, { exact: true });
+  const other = await free("2 free").evaluate((note) => getComputedStyle(note).color);
+  await expect(free("3 free")).toHaveCSS("color", other);
+  released.open();
+});
+
 for (const [code, status] of [
   ["unavailable", 503],
   ["taken", 409],
@@ -113,9 +130,27 @@ for (const [code, status] of [
   });
 }
 
-test("brings the booking in the way into view beneath its refusal, once it is read", async ({ page }) => {
+test("gives the focus back to the time Enter was pressed on, once the booking is refused", async ({ page }) => {
+  await openVisits(page, { "POST /api/visits": fails(503, "unavailable") });
+  await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
+  const booking = panel(page);
+  const noon = booking.getByRole("radio", { name: "12 pm", exact: true });
+  await noon.check();
+  await noon.press("Enter");
+  await expect(booking.getByRole("alert")).toBeVisible();
+  await expect(noon).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(booking.getByRole("radio", { name: "12:30 pm", exact: true })).toBeChecked();
+});
+
+test("brings the booking in the way into view, and cannot be left while it is let go", async ({ page }) => {
+  const released = gate();
   await openVisits(page, {
     "POST /api/visits": fails(409, "already_booked"),
+    "POST /api/holds/{id}/let-go": async (route) => {
+      await released.passed;
+      await empty()(route);
+    },
     "GET /api/clients/{id}/held-bookings": json({
       visit: null,
       held: [
@@ -133,6 +168,20 @@ test("brings the booking in the way into view beneath its refusal, once it is re
     }),
   });
   const foot = await pressBook(page);
-  await clearOfFoot(panel(page).getByRole("button", { name: opsCopy.clients.visits.book.inTheWay.letGo }), foot);
+  const inTheWay = opsCopy.clients.visits.book.inTheWay;
+  const letGo = panel(page).getByRole("button", { name: inTheWay.letGo });
+  await clearOfFoot(letGo, foot);
   await expect(panel(page).getByRole("alert")).toBeInViewport();
+
+  await letGo.click();
+  await panel(page)
+    .getByRole("group", { name: inTheWay.letGoAsk })
+    .getByRole("button", { name: inTheWay.letGo, exact: true })
+    .click();
+  const cross = panel(page).getByRole("button", { name: opsCopy.CLOSE });
+  await expect(cross).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toBeVisible();
+  released.open();
+  await expect(cross).toBeVisible();
 });
