@@ -4,14 +4,17 @@
 // It also says whether the discount code sent with it stands (ADR 0108). Every booking proves its number with a
 // WhatsApp code first, so a number we know that had nothing booked is told why on the same screen (ADR 0285).
 // Booked, it is a navy screen of its own, its one filled button the gold "Open the app"; on the list, it stays in the
-// flow's frame on white (ADR 0265).
+// flow's frame on white (ADR 0265). What a booking asks before its visit is a line of its own on it, and the thanks for
+// it once sent (docs/decisions/0395-the-questions-once-booked.md).
 
 import { indiaClock, indiaTimeOf } from "@maneman/web-kit/dates";
 import { ButtonLink } from "@maneman/ui/Button";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { ICONS } from "@maneman/brand/icons";
 import { keptWhole, plainSpaces } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { TextLink } from "@maneman/ui/TextLink";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { WHATSAPP_NUMBER, whatsappChat } from "@maneman/web-kit/whatsapp";
 import { LegalLinks } from "../LegalLinks.tsx";
@@ -21,7 +24,8 @@ import { timeRange, UNBROKEN } from "@rules/lib/time-range.ts";
 import { referral } from "../../content/referral.ts";
 import { call } from "../../content/site.ts";
 import type { Consultation, NotBooked, ReferralReward } from "../../lib/api.ts";
-import { clientAppOrigin, signInLink } from "../../lib/app-link.ts";
+import { clientAppOrigin } from "../../lib/app-link.ts";
+import { openTheApp } from "../../lib/app-sign-in.ts";
 import { ENVIRONMENT } from "../../lib/build.ts";
 import { longDay } from "../../lib/dates.ts";
 import { fill } from "../../lib/text.ts";
@@ -29,6 +33,7 @@ import { Icon } from "@maneman/ui/Icon";
 import styles from "./done.module.css";
 import shared from "./Invite.module.css";
 import type { Answered, Booking, Listing } from "./outcomes.ts";
+import { QUESTIONS_LINE } from "./usePageFlow.ts";
 
 type HeadingRef = { current: HTMLHeadingElement | null };
 
@@ -53,18 +58,32 @@ interface Click {
   readonly ctrlKey: boolean;
   readonly shiftKey: boolean;
   readonly altKey: boolean;
-  preventDefault(): void;
 }
 
+const isPlain = (click: Click): boolean =>
+  click.button === 0 && !click.metaKey && !click.ctrlKey && !click.shiftKey && !click.altKey;
+
 /**
- * Opens the app's sign-in with the number filled in. The number is added only as the link is followed, so no
- * analytics tag that reads the page's links ever sees it. A click asking for a new tab opens the plain sign-in.
+ * Opens the app signed in, or its sign-in with the number filled in. The number is added only as the link is followed,
+ * so no analytics tag that reads the page's links ever sees it. A click asking for a new tab opens the plain sign-in.
  */
-function openApp(event: Click, appOrigin: string, mobile: string): void {
-  const plainClick = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-  if (!plainClick) return;
-  event.preventDefault();
-  window.location.assign(signInLink(appOrigin, mobile));
+function OpenApp(props: { app: string; mobile: string }) {
+  const [busy, once] = useOneAtATime();
+  return (
+    <ButtonLink
+      variant="goldOnNavy"
+      size="action"
+      href={props.app}
+      aria-busy={busy}
+      onClick={(event) => {
+        if (!isPlain(event)) return;
+        event.preventDefault();
+        void once(() => openTheApp(props.app, props.mobile));
+      }}
+    >
+      {referral.booked.app}
+    </ButtonLink>
+  );
 }
 
 /** What a code takes off the hair system's price, before GST: "Rs. 1,000 off", or "10% off, up to Rs. 2,000". */
@@ -177,18 +196,7 @@ function Known(props: { known: NotBooked; mobile: string; heading: HeadingRef })
               {referral.known.call}
             </ButtonLink>
           )}
-          {!toWhatsapp && app !== null && (
-            <ButtonLink
-              variant="goldOnNavy"
-              size="action"
-              href={app}
-              onClick={(event) => {
-                openApp(event, app, props.mobile);
-              }}
-            >
-              {referral.booked.app}
-            </ButtonLink>
-          )}
+          {!toWhatsapp && app !== null && <OpenApp app={app} mobile={props.mobile} />}
           <ButtonLink variant="outlineOnNavy" size="action" className={styles.backWide} href="/">
             {referral.booked.back}
           </ButtonLink>
@@ -221,7 +229,34 @@ function TheirNumberIn(props: { line: string; mobile: string }) {
 const oneVisitReady = (paysInApp: boolean): string =>
   paysInApp ? referral.booked.ready.oneVisitInApp : referral.booked.ready.oneVisit;
 
-export function Booked(props: { booking: Booking; reward: ReferralReward | null; heading: HeadingRef }) {
+/** What the booking asks before the visit: the line that opens it, or the thanks once it is answered. */
+export interface Asking {
+  readonly answered: boolean;
+  readonly onAsk: () => void;
+}
+
+function QuestionsLine({ answered, onAsk }: Asking) {
+  const words = referral.questions;
+  if (answered)
+    return (
+      <p id={QUESTIONS_LINE} tabIndex={-1} data-says-where="" class={styles.thanks}>
+        {words.thanks}
+      </p>
+    );
+  return (
+    <ListRows className={styles.asks}>
+      <ListRow id={QUESTIONS_LINE} title={words.row} meta={words.rowMeta} chevron onClick={onAsk} />
+    </ListRows>
+  );
+}
+
+export function Booked(props: {
+  booking: Booking;
+  reward: ReferralReward | null;
+  heading: HeadingRef;
+  /** Null where it asks nothing. */
+  asking: Asking | null;
+}) {
   const { result, mobile } = props.booking;
   if (result.state === "not_booked") return <Known known={result} mobile={mobile} heading={props.heading} />;
   const copy = headlineOf(result);
@@ -248,23 +283,13 @@ export function Booked(props: { booking: Booking; reward: ReferralReward | null;
           {code !== null && <p class={styles.line}>{code}</p>}
           {credits !== null && <p class={styles.line}>{credits}</p>}
           {result.invite === "expired" && <Expired reward={props.reward} />}
+          {props.asking !== null && <QuestionsLine {...props.asking} />}
           {booked && <AddToCalendar result={result} ready={ready} />}
           {app !== null && <p class={`${styles.line} ${styles.appHint}`}>{referral.booked.appHint}</p>}
           <LegalLinks alone={styles.legal} onInk />
         </div>
         <div class={styles.actions}>
-          {app !== null && (
-            <ButtonLink
-              variant="goldOnNavy"
-              size="action"
-              href={app}
-              onClick={(event) => {
-                openApp(event, app, mobile);
-              }}
-            >
-              {referral.booked.app}
-            </ButtonLink>
-          )}
+          {app !== null && <OpenApp app={app} mobile={mobile} />}
           <ButtonLink variant="outlineOnNavy" size="action" className={styles.backWide} href="/">
             {referral.booked.back}
           </ButtonLink>

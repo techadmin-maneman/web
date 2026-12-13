@@ -1,0 +1,36 @@
+/* The booking's questions (./Questions.tsx) in the flow's frame: the screen on a phone, a column of the confirmation's
+   own width on a laptop. */
+
+.inner {
+  width: 100%;
+  max-width: calc(var(--flow-done-max) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--sp-16) var(--gutter) var(--sp-24);
+}
+
+.title {
+  margin: var(--sp-16) 0 var(--sp-24);
+  font-size: var(--flow-title);
+  font-weight: var(--weight-semibold);
+  line-height: var(--lh-115);
+  letter-spacing: var(--tracking-heading);
+  color: var(--site-navy);
+}
+
+.questions {
+  margin-bottom: var(--sp-24);
+}
+
+.legal {
+  margin-top: var(--sp-16);
+}
+
+@media (min-width: 761px) {
+  .inner {
+    padding-block: var(--sp-48) var(--sp-56);
+  }
+
+  .questions {
+    margin-bottom: 0;
+  }
+}

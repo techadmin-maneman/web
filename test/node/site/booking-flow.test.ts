@@ -2,7 +2,7 @@
 // what Back and Forward and a reload show.
 
 import { describe, expect, it } from "vitest";
-import type { Booking, Listing } from "../../../site/src/islands/invite/outcomes.ts";
+import { questionsOf, type Answered, type Booking, type Listing } from "../../../site/src/islands/invite/outcomes.ts";
 import {
   BOOK_STEPS,
   bookStepAt,
@@ -25,12 +25,14 @@ const BOOKING: Booking = {
     credits: false,
     invite: "valid",
     one_visit: false,
+    questions: { token: "t", stage: true, remedies: true, skin: true },
     person_key: null,
   },
   mobile: "98100 00002",
   code: null,
   paysInApp: false,
 };
+const ANSWERS = { stage: "IV", remedies: ["minoxidil"], skin: "" } as const;
 const LISTING: Listing = { area: "Bandra", credits: false, invite: "valid", pincode: "400050", alerted: true };
 const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon" };
 const UNSERVED = { pincode: "400050", served: false, area: "Bandra", city: "Mumbai" };
@@ -89,6 +91,64 @@ describe("the booking pages' flow", () => {
   it("opens the form for a confirmation’s entry it no longer holds", () => {
     expect(holdsConfirmation(OPENED, "done")).toBe(false);
     expect(after({ type: "historyMoved", step: "done" })).toMatchObject({ view: "arrival", step: "form" });
+  });
+
+  // ADR 0395: the questions open over the confirmation, and Back returns to it.
+  it("opens the questions from the confirmation, and keeps what was filled in over Back and Forward", () => {
+    const asking = after(
+      { type: "booked", booking: BOOKING },
+      { type: "asked" },
+      { type: "answering", answers: ANSWERS },
+    );
+    expect(asking).toMatchObject({ view: "questions", answers: ANSWERS, answered: false });
+    const back = flow(asking, { type: "historyMoved", step: "done" });
+    expect(back).toMatchObject({ view: "booked", answers: ANSWERS, answered: false });
+    expect(flow(back, { type: "historyMoved", step: "questions" })).toMatchObject({
+      view: "questions",
+      answers: ANSWERS,
+    });
+    expect(flow(asking, { type: "questionsLeft" })).toMatchObject({ view: "booked", answers: ANSWERS });
+  });
+
+  it("thanks them once answered, and asks no more, Forward included", () => {
+    const sent = after({ type: "booked", booking: BOOKING }, { type: "asked" }, { type: "answered" });
+    expect(sent).toMatchObject({ view: "booked", answered: true });
+    expect(flow(sent, { type: "historyMoved", step: "questions" }).view).toBe("booked");
+  });
+
+  it("takes answers that land once they have gone back, where they are", () => {
+    const back = after(
+      { type: "booked", booking: BOOKING },
+      { type: "asked" },
+      { type: "historyMoved", step: "address" },
+      { type: "answered" },
+    );
+    expect(back).toMatchObject({ view: "arrival", step: "address", answered: true });
+    expect(flow(back, { type: "historyMoved", step: "done" })).toMatchObject({ view: "booked", answered: true });
+  });
+
+  it("asks afresh of another booking", () => {
+    const again = after(
+      { type: "booked", booking: BOOKING },
+      { type: "answering", answers: ANSWERS },
+      { type: "answered" },
+      { type: "booked", booking: BOOKING },
+    );
+    expect(again).toMatchObject({ answers: { stage: null, remedies: [], skin: "" }, answered: false });
+  });
+
+  it("opens no questions it does not hold: after a reload, or where the booking asks none", () => {
+    expect(after({ type: "historyMoved", step: "questions" })).toMatchObject({ view: "arrival", step: "form" });
+    const asksNone = { ...BOOKING, result: { ...BOOKING.result, questions: null } } as Booking;
+    const booked = after({ type: "booked", booking: asksNone });
+    expect(flow(booked, { type: "historyMoved", step: "questions" }).view).toBe("booked");
+    expect(questionsOf(asksNone.result)).toBeNull();
+  });
+
+  // Sent again under its key, a booking is answered as the build before answered it.
+  it("asks nothing where the answer says nothing of questions", () => {
+    const { questions: _, ...before } = BOOKING.result as Answered;
+    expect(questionsOf(before as Answered)).toBeNull();
   });
 
   it("resumes a reloaded step with the name and number the tab kept, and keeps its own where the tab has none", () => {

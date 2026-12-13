@@ -16,6 +16,7 @@
 
 import type { Invite, OpenWindows, ReferralConsultation, ReferralReward } from "../lib/api.ts";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
+import { HAIR_QUESTION_WORDS } from "@maneman/web-kit/hair-questions";
 import { rupees } from "@maneman/web-kit/money";
 import { fill } from "../lib/text.ts";
 import { capitalised, serviceArea, visitLength } from "./service.ts";
@@ -411,6 +412,11 @@ export const referral = {
     appHint: "See it in the app too: sign in with this number.",
     app: "Open the app",
     back: "Back to the site",
+  },
+  /** What a booking asks before its visit, in the client app's own words: the confirmation's line, their page, the thanks. */
+  questions: {
+    ...HAIR_QUESTION_WORDS,
+    thanks: "Thank you. Your technician will have your answers.",
   },
   /**
    * A number we know that the form booked nothing for, and why, which WhatsApp tells its owner too. A consultation

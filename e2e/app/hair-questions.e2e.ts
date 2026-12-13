@@ -52,11 +52,11 @@ test("Home asks, and the answers are sent once there is one to each", async ({ p
   await row(page).click();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.questions })).toBeVisible();
   await expect(send(page)).toBeDisabled();
-  await expect(page.getByText(appCopy.missing.questions(true, true))).toBeVisible();
+  await expect(page.getByText(appCopy.questions.waiting.both)).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
   await stage(page, /Stage\sIV/).check();
-  await expect(page.getByText(appCopy.missing.questions(false, true))).toBeVisible();
+  await expect(page.getByText(appCopy.questions.waiting.remedies)).toBeVisible();
   await remedy(page, copy.remedyNames.minoxidil).click();
   await remedy(page, copy.remedyNames.none).click();
   await expect(remedy(page, copy.remedyNames.minoxidil)).toHaveAttribute("aria-pressed", "false");
