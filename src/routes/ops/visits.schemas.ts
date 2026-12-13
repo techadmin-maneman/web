@@ -25,7 +25,7 @@ export const AvailabilityQuerySchema = z.object({
 export type AvailabilityQuery = z.infer<typeof AvailabilityQuerySchema>;
 
 /** A visit's price, as the client's app gives it; the console's own "Price" is a row of the price book. */
-export const PriceSchema = z
+const PriceSchema = z
   .object({
     amount_ex_gst: z.number().int().openapi({ description: "In paise, before GST." }),
     amount: z.number().int().openapi({ description: "In paise, GST included: what the client pays." }),
@@ -34,7 +34,7 @@ export const PriceSchema = z
   .strict()
   .openapi("VisitPrice");
 
-export const TechnicianSchema = z.object({ id: z.string(), name: z.string() }).strict().openapi("FreeTechnician");
+const TechnicianSchema = z.object({ id: z.string(), name: z.string() }).strict().openapi("FreeTechnician");
 
 /** A technician who can take a start, and the minutes of driving it adds to their day. */
 const StartTakerSchema = z
@@ -47,7 +47,7 @@ const ServiceOfferSchema = z
   .strict()
   .openapi("ServiceOffer");
 
-export const PaysSchema = z.enum(PAYS).openapi({
+const PaysSchema = z.enum(PAYS).openapi({
   description:
     "How the visit is paid for: nothing at booking (free, or a consultation and fit in one visit, paid by a link " +
     "once fitted), a service-visit credit, a payment link Razorpay texts the client, or, while online payment is " +

@@ -46,11 +46,13 @@ const threadOf = (conversation: Conversation): ChatThread => ({
 });
 
 function mark(body: string): Response {
-  if (marking === "did_more")
+  if (marking === "did_more") {
+    held = { ...held, not_a_client: null };
     return Response.json(
       { error: { code: "invalid_request", fields: ["not_a_client"], request_id: "r-1" } },
       { status: 400 },
     );
+  }
   const { not_a_client: marked } = JSON.parse(body) as { not_a_client: boolean };
   held = marked
     ? { ...held, not_a_client: true, state: "closed", care_person: null, waiting_since: null, reply_by: null }
@@ -167,13 +169,16 @@ describe("someone who wrote to us", () => {
     expect(facts().at(-1)).toBe(`${copy.carePerson.label}: asha@maneman.test`);
   });
 
-  it("stays a lead where they have booked since, and Care are told why", async () => {
+  it("stays a lead where they have booked since, the chat open to say so and the mark offered no more", async () => {
+    phone = true;
     marking = "did_more";
     await show();
     await open(NIKHIL);
+    button(notAClient.label)?.focus();
     await press();
-    expect(document.body.textContent).toContain(notAClient.errors.not_a_client);
-    expect(button(notAClient.label)?.getAttribute("aria-pressed")).toBe("false");
+    expect(chatOpen()?.textContent).toContain(notAClient.errors.not_a_client);
+    expect(button(notAClient.label)).toBeUndefined();
+    expect(document.activeElement).toBe(chatOpen()?.querySelector("h3"));
   });
 
   it("does not come back on screen where Care went back to the list before the answer", async () => {

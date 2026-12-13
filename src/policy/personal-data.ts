@@ -185,7 +185,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     erasure: { deletes: true, why: "Deleted, as when they turn measurement off: no group holds them." },
   },
   cohort_sends: {
-    leftOut: ["id", "cohort_id", "person_id"],
+    leftOut: ["id", "cohort_id", "lead_group", "person_id"],
     whyLeftOut: "Our keys; the export names each group instead.",
     erasure: { deletes: true, why: "Deleted, as their groups are; the messages keep their kind and date." },
   },
@@ -412,8 +412,10 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "fsm_request_id",
       "fsm_queued_at",
       "fsm_request_tried_at",
+      "pincode_served",
     ],
-    whyLeftOut: "Our keys, the touch each lead was made by, which is given, and how each lead reached the CRM.",
+    whyLeftOut:
+      "Our keys, the touch each lead was made by, which is given, how each lead reached the CRM, and whether we took new clients at the pincode then.",
     erasure: {
       blanks: [
         "loss_extent",
@@ -425,8 +427,9 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
         "fbclid",
         "referrer",
         "landing_path",
+        "pincode",
       ],
-      why: "How they reached us and how much hair they had lost go. The lead stays, as the record of a booking; the CRM's copy is erased.",
+      why: "How they reached us, their pincode and how much hair they had lost go. The lead stays, as the record of a booking; the CRM's copy is erased.",
     },
   },
   no_show_disputes: {

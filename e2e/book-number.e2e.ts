@@ -20,6 +20,8 @@ import {
   openForm,
   toAddress,
   leadCalls,
+  LEAD_PINCODE,
+  pincodesTold,
   servedCalls,
   AGREE_TERMS,
   leadsCounted,
@@ -228,6 +230,37 @@ test("the code waits through a changed name, which goes on with it and leaves no
   expect(JSON.parse(kept ?? "{}")).toMatchObject({ name: "Test Visitor Two", mobile: "9810000000" });
 });
 
+// Growth see where someone stopped (docs/decisions/0391-cohorts-before-a-booking.md): each pincode goes with the proof.
+test("each pincode given is kept with the lead, and the page waits on none of them", async ({ page }) => {
+  await mockApi(page);
+  const told = await pincodesTold(page);
+  await openAtPincode(page);
+  expect(told).toEqual([]);
+
+  await checkPincode(page, UNSERVED.pincode);
+  await expect(page.getByText("Step 2 · The list")).toBeVisible();
+  await page.goBack();
+  await checkPincode(page, SERVED.pincode);
+  await bookServed(page);
+
+  const proved = { mobile: "9810000000", number_code_id: NUMBER_CODE_ID };
+  expect(told).toEqual([
+    { ...proved, pincode: UNSERVED.pincode },
+    { ...proved, pincode: SERVED.pincode },
+  ]);
+});
+
+test("a pincode that could not be kept stops nothing, and says nothing", async ({ page }) => {
+  await mockApi(page);
+  await page.route(LEAD_PINCODE, (route) => route.abort());
+  await openAtPincode(page);
+  await checkPincode(page, SERVED.pincode);
+
+  await expect(page.getByRole("button", { name: siteCopy.booking.start })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
+  await bookServed(page);
+});
+
 // The code waits for its number alone, so Confirm checks the boxes as Continue does: one unticked stops it there.
 test("an agreement unticked while the code waits stops Confirm at the box", async ({ page }) => {
   await mockApi(page);
@@ -313,9 +346,10 @@ test("opens the pincode only with the right WhatsApp code", async ({ page }) => 
   await page.getByLabel(siteCopy.numberCode.label).fill(NUMBER_CODE);
   await page.getByRole("button", { name: siteCopy.booking.confirmNumber }).click();
   await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
+  const left = { mobile: "9810000000", measured: false };
   expect(verified).toEqual([
-    { code_id: NUMBER_CODE_ID, code: "111111" },
-    { code_id: NUMBER_CODE_ID, code: NUMBER_CODE },
+    { code_id: NUMBER_CODE_ID, code: "111111", ...left },
+    { code_id: NUMBER_CODE_ID, code: NUMBER_CODE, ...left },
   ]);
 });
 

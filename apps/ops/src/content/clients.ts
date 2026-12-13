@@ -135,6 +135,8 @@ export const clients = {
   /** The head's facts beneath the name, and a badge beside it once their replacement is past its day. */
   head: {
     since: (month: string) => keptWhole(`Client since ${month}`),
+    /** Someone who has booked nothing yet: "Lead since 14 Dec 2026". */
+    leadSince: (date: string) => keptWhole(`Lead since ${date}`),
     /** Their Care person, last among the head's facts. */
     care: (who: string) => keptWhole(`Care: ${who}`),
     replacementLate: "Replacement overdue",

@@ -112,6 +112,14 @@ describe("the nightly facts pass", () => {
     expect(JSON.stringify(sent)).not.toContain(id);
   });
 
+  it("names someone who has given us no name by their number alone", async () => {
+    const { id } = await keyed("+919810012345");
+    await env.DB.prepare("UPDATE people SET name = '' WHERE id = ?1").bind(id).run();
+    const { sent, platform } = scripted();
+    await pass(platform);
+    expect(sent[0]?.[0]?.facts?.name).toBe("+919810012345");
+  });
+
   it("tells it of a client newly keyed between nights, and leaves the rest to the night", async () => {
     const { id } = await keyed("+919810012345");
     const { sent, platform } = scripted();

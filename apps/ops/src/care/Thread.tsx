@@ -6,6 +6,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { clientPath } from "../route.ts";
 import { OpsLink } from "../frame/Shell.tsx";
+import { focusIfLost } from "@maneman/ui/arrival";
 import { Badge } from "@maneman/ui/Badge";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Toast } from "@maneman/ui/Toast";
@@ -16,7 +17,7 @@ import { useLiveLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, minutesBetween, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { careApi, type ChatThread, type Conversation } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
 import { clients } from "../content/clients.ts";
@@ -71,7 +72,9 @@ function StateLine({ conversation }: { conversation: Conversation }) {
     <p className={styles.state}>
       {waiting}
       {waiting !== null && due !== null && "\u00a0· "}
-      {due !== null && <span className={late ? styles.late : undefined}>{thread.replyBy(dueOf(due))}</span>}
+      {due !== null && (
+        <span className={late ? `${styles.due} ${styles.late}` : styles.due}>{thread.replyBy(dueOf(due))}</span>
+      )}
     </p>
   );
 }
@@ -79,6 +82,8 @@ function StateLine({ conversation }: { conversation: Conversation }) {
 /** The chat's head: the way back to the list on a phone, who it is with, where it stands, and what may be done with it. */
 function Head(props: {
   readonly conversation: Conversation;
+  /** The name's own ID, for the keyboard to go to. */
+  readonly nameId: string;
   readonly onBack: (() => void) | undefined;
   readonly actions: ReactNode;
 }) {
@@ -92,7 +97,7 @@ function Head(props: {
         </Button>
       )}
       <div className={styles.headWords}>
-        <h3 className={typeLook("title-4", styles.name)}>
+        <h3 className={typeLook("title-4", styles.name)} id={props.nameId}>
           {/* A client's name opens their page; a technician's, or a number nobody is known by, is words alone. */}
           {conversation.person !== null && conversation.technician === null ? (
             <OpsLink className={textLinkLook({ tight: true })} to={clientPath(conversation.person.id, "visits")}>
@@ -122,6 +127,17 @@ function Head(props: {
 }
 
 /**
+ * Once Not a client is offered no more, as they book, the keyboard goes from where its button was to the name beside it.
+ */
+function useNameOnceGone(nameId: string, isOffered: boolean): void {
+  const was = useRef(isOffered);
+  useEffect(() => {
+    if (was.current && !isOffered) focusIfLost(document.getElementById(nameId));
+    was.current = isOffered;
+  }, [nameId, isOffered]);
+}
+
+/**
  * The chat's head with what Care may do with it, each in its own room until the chat is read, so the words beside them
  * stay where they are as they come; beneath it, why Not a client was refused. One head from loading to read, so Back
  * keeps the keyboard.
@@ -132,12 +148,15 @@ function ActingHead(props: {
   readonly chat: ChatThread | null;
   readonly onBack: (() => void) | undefined;
   readonly mayAct: boolean;
+  readonly refused: Failure | null;
+  readonly onRefused: (failure: Failure | null) => void;
   readonly onThread: (thread: ChatThread, said: string) => void;
 }) {
-  const { chat, onThread } = props;
+  const { chat, refused, onThread } = props;
   const conversation = chat?.conversation ?? props.listed;
   const { id, not_a_client: marked } = conversation;
-  const [refused, setRefused] = useState<Failure | null>(null);
+  const nameId = useId();
+  useNameOnceGone(nameId, marked !== null);
   const room = <span className={styles.actionRoom} />;
   const actions = (
     <>
@@ -145,7 +164,7 @@ function ActingHead(props: {
         (chat === null ? (
           room
         ) : (
-          <NotAClient conversationId={id} marked={marked} onThread={onThread} onFailure={setRefused} />
+          <NotAClient conversationId={id} marked={marked} onThread={onThread} onRefused={props.onRefused} />
         ))}
       {chat === null ? (
         room
@@ -161,7 +180,7 @@ function ActingHead(props: {
   );
   return (
     <>
-      <Head conversation={conversation} onBack={props.onBack} actions={props.mayAct && actions} />
+      <Head conversation={conversation} nameId={nameId} onBack={props.onBack} actions={props.mayAct && actions} />
       {refused !== null && (
         <div className={styles.refused}>
           <Refused failed={refused} errors={copy.notAClient.errors} />
@@ -203,18 +222,34 @@ export function Thread({
     setChanged(null);
   }, [loaded]);
   const [said, say] = useSaid();
+  const [refused, setRefused] = useState<Failure | null>(null);
   const mayAct = useAccess().mayCall("POST /api/conversations/{id}/replies");
   const who = whoOf(conversation);
   const label = thread.title(who);
   const applied = (next: ChatThread, words: string) => {
     setChanged(next);
+    setRefused(null);
     say(words);
     // Read again at once, so a read begun before the change cannot put the chat back as it was.
     refresh();
     onChanged(next.conversation);
   };
   const chat = loaded.state === "loaded" ? (changed ?? loaded.value) : null;
-  const head = <ActingHead listed={conversation} chat={chat} onBack={onBack} mayAct={mayAct} onThread={applied} />;
+  const head = (
+    <ActingHead
+      listed={conversation}
+      chat={chat}
+      onBack={onBack}
+      mayAct={mayAct}
+      refused={refused}
+      onRefused={(failure) => {
+        setRefused(failure);
+        // Refused as they have booked since, say: read again, the chat shows how they stand now.
+        if (failure !== null) refresh();
+      }}
+      onThread={applied}
+    />
+  );
   if (loaded.state !== "loaded" || chat === null)
     return (
       <section className={styles.chat} aria-label={label}>

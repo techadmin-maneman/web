@@ -34,6 +34,8 @@ export const CONTAINER = {
   stageNames: "(width < 17rem)",
   /** Under it two figures to a row leave an amount in the lakhs too narrow for its tile: one to a row, then. */
   statPairs: "(width < 27rem)",
+  /** Under it two actions beside a chat's name leave its chip no room: less between them, then. */
+  chatHead: "(width < 21rem)",
   /** Under it a client's tabs stand closer together, to keep to one line beside the page's second column. */
   clientTabs: "(width < 44rem)",
   /** Under each, one more of a wide table's columns gives way, its value beneath another's (@maneman/ui/Table). */

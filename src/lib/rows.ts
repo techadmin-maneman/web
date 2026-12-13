@@ -306,7 +306,8 @@ export interface Rows {
   };
   readonly cohort_sends: {
     readonly id: string;
-    readonly cohort_id: number;
+    readonly cohort_id: number | null;
+    readonly lead_group: string | null;
     readonly person_id: string;
     readonly template: string;
     readonly created_at: string;
@@ -921,6 +922,10 @@ export interface Rows {
     readonly found_us: string | null;
     readonly touch_id: string | null;
     readonly source: string | null;
+    readonly number_proved_at: string | null;
+    readonly pincode: string | null;
+    readonly pincode_at: string | null;
+    readonly pincode_served: number | null;
   };
   readonly leave_requests: {
     readonly id: string;

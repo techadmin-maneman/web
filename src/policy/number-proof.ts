@@ -8,6 +8,9 @@ import { MINUTE_MS } from "../lib/durations.ts";
 /** How long an entered code keeps its number proved. */
 const PROVED_FOR_MS = 30 * MINUTE_MS;
 
+/** When a code entered since still proves its number `now`, as an ISO time. */
+export const provesSince = (now: Date): string => new Date(now.getTime() - PROVED_FOR_MS).toISOString();
+
 /** Whether a code entered at `verifiedAt` still proves its number. */
 export function stillProved(verifiedAt: Date, now: Date): boolean {
   return now.getTime() - verifiedAt.getTime() < PROVED_FOR_MS;

@@ -7,6 +7,7 @@ import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import type { AuditAction, AuditActor } from "../platform/audit.ts";
 import { z } from "zod";
 import { storedJson } from "../../lib/stored-json.ts";
+import { leadGroupNameSql } from "../../policy/lead-groups.ts";
 import { OPS_SETTINGS } from "../../policy/ops-settings.ts";
 import { VISIT_TYPE_NAMES, type VisitType } from "../../config/visit-types.ts";
 
@@ -125,6 +126,7 @@ const ACTIVITY_SQL = `
       WHEN 'grievance' THEN (SELECT p.name FROM grievances g JOIN people p ON p.id = g.person_id
                               WHERE g.id = a.subject_id AND p.erased_at IS NULL)
       WHEN 'cohort' THEN (SELECT name FROM usage_cohorts WHERE posthog_id = CAST(a.subject_id AS INTEGER))
+      WHEN 'lead_group' THEN ${leadGroupNameSql("a.subject_id")}
     END AS subject_label
   FROM audit_log a
   WHERE (?1 IS NULL OR a.actor_kind = ?1)

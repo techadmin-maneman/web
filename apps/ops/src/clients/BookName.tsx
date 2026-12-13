@@ -5,7 +5,7 @@ import { Field, TextInput } from "@maneman/ui/Field";
 import { isPersonName, MOST_NAME_LENGTH } from "@maneman/web-kit/names";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { hasName } from "@rules/lib/person-name.ts";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { copy } from "./book-slot.ts";
 import shared from "./visit-dialog.module.css";
 
@@ -21,13 +21,16 @@ interface NameAsked {
 
 export function useNameAsked(name: string, busy: boolean): NameAsked {
   const [typed, setTyped] = useState("");
-  const [wrong, setWrong] = useState(false);
+  /** How many times the name was refused since it was last typed. */
+  const [refused, setRefused] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const refuse = () => {
-    setWrong(true);
-    // Once the box, switched off while the booking was sent, takes the keyboard again.
-    requestAnimationFrame(() => input.current?.focus());
+    setRefused((times) => times + 1);
   };
+  // The keyboard goes to the box once refused, and not while it is switched off, as the booking is sent.
+  useEffect(() => {
+    if (refused > 0 && !busy) input.current?.focus();
+  }, [refused, busy]);
   if (hasName(name))
     return { typed: undefined, isReady: () => true, saidBeneath: (refusal) => refusal.code, box: null };
   return {
@@ -43,7 +46,7 @@ export function useNameAsked(name: string, busy: boolean): NameAsked {
       return null;
     },
     box: (
-      <Field className={shared.field} label={copy.name} error={wrong ? copy.errors.name : null}>
+      <Field className={shared.name} label={copy.name} error={refused > 0 ? copy.errors.name : null}>
         {(control) => (
           <TextInput
             {...control}
@@ -53,7 +56,7 @@ export function useNameAsked(name: string, busy: boolean): NameAsked {
             value={typed}
             disabled={busy}
             onChange={(event) => {
-              setWrong(false);
+              setRefused(0);
               setTyped(event.target.value);
             }}
           />

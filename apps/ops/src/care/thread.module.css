@@ -6,6 +6,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  container: chat / inline-size;
 }
 
 .head {
@@ -15,6 +16,13 @@
   gap: var(--sp-12);
   padding: var(--sp-16) var(--sp-20);
   border-bottom: var(--hairline) solid var(--ui-line);
+}
+
+/* The narrowest phone: two actions beside the name, and still room for why the chat comes first. */
+@container chat (width < 21rem) {
+  .head {
+    gap: var(--sp-8);
+  }
 }
 
 /* An action's own room until the chat is read, so the words beside it stay where they are as it comes. */
@@ -50,6 +58,11 @@
   margin: 0;
   font-size: var(--fs-13);
   color: var(--ui-text-muted);
+}
+
+/* When our reply is due, on one line where it fits. */
+.due {
+  display: inline-block;
 }
 
 .late {

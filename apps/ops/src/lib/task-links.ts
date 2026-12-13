@@ -69,7 +69,7 @@ export function technicianOf({ facts }: Task): string | null {
  * the number a chat came from.
  */
 export function subjectOf(group: Group, task: Task): string {
-  if (task.person !== null) return calledOf(task.person.name, task.person.mobile ?? "");
+  if (task.person !== null) return calledOf(task.person.name, task.person.mobile ?? null);
   const technician = technicianOf(task);
   if (technician !== null) return technician;
   if (group === "no_show_dispute") return tasks.disputeErased;

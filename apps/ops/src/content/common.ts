@@ -68,5 +68,8 @@ export function hoursAndMinutes(total: number): string {
 /** Razorpay not answering, wherever a payment, refund or link waits on it. */
 export const RAZORPAY_DOWN = "Razorpay isn’t responding. Try again in a minute.";
 
+/** Someone who has given us no name, and whose number is someone else's now. */
+export const NO_NAME_OR_NUMBER = "No name or number";
+
 /** Shown wherever a number would be, for a client erased since, whose number is gone. */
 export const ERASED_MOBILE = "Erased client";

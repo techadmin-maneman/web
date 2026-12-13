@@ -246,7 +246,7 @@ export const care = {
     marked: "Not a client. Chat closed.",
     aLeadAgain: "A lead again.",
     errors: {
-      not_a_client: changed("They’ve booked or left their number since."),
+      not_a_client: "They’ve booked or left their number since.",
       not_found: changed("Not found."),
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,

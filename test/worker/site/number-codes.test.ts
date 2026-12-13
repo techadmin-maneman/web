@@ -21,6 +21,7 @@ import {
   type TestDependencies,
 } from "../helpers.ts";
 import { aPerson } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 
 const MOBILE = "+919810000001";
 const MINUTE = 60_000;
@@ -169,10 +170,10 @@ describe("POST /api/number-code/verify", () => {
   // The code proved the number, so one who stops at the pincode is still known to PostHog (ADR 0390).
   describe("asked for the key of whoever holds the number", () => {
     /** What the right code answers, its number asked for with it as `mobile`. */
-    async function answeredWith(mobile: string, wrong = false) {
+    async function answeredWith(mobile: string, wrong = false, over: object = {}) {
       const { body } = await ask();
       const code = wrong ? (received() === "000000" ? "111111" : "000000") : received();
-      return (await post("/api/number-code/verify", { code_id: body.code_id, code, mobile })).json();
+      return (await post("/api/number-code/verify", { code_id: body.code_id, code, mobile, ...over })).json();
     }
     const keysKept = async () => (await env.DB.prepare("SELECT person_id FROM usage_keys").all()).results;
 
@@ -193,6 +194,42 @@ describe("POST /api/number-code/verify", () => {
       await aPerson({ mobile_e164: MOBILE, test_record: 1 });
       expect(await answeredWith("98100 00001")).toEqual({ verified: true, person_key: null });
       expect(await keysKept()).toEqual([]);
+    });
+
+    // The lead's mark says where someone stopped, whether or not they may be measured (ADR 0391).
+    it("marks the lead they left as proved, with no key for one who declined cookies", async () => {
+      const { id = "" } = await aPerson({ mobile_e164: MOBILE });
+      await writeRow(
+        "leads",
+        { id: "l1", person_id: id, created_at: NOW.toISOString(), source: "form", request_id: "r" },
+        {},
+      );
+      const provedAt = () => env.DB.prepare("SELECT number_proved_at FROM leads").first("number_proved_at");
+
+      await answeredWith("98100 00001", true);
+      await answeredWith("98100 00002");
+      expect(await provedAt()).toBeNull();
+      expect(await answeredWith("98100 00001", false, { measured: false })).toEqual({ verified: true });
+      expect(await provedAt()).toBe(NOW.toISOString());
+      expect(await keysKept()).toEqual([]);
+    });
+
+    it("still proves the number, and answers the key, where the lead cannot be marked", async () => {
+      const { id = "" } = await aPerson({ mobile_e164: MOBILE });
+      await writeRow(
+        "leads",
+        { id: "l1", person_id: id, created_at: NOW.toISOString(), source: "form", request_id: "r" },
+        {},
+      );
+      await env.DB.exec("CREATE TRIGGER no_marks BEFORE UPDATE ON leads BEGIN SELECT RAISE(ABORT, 'down'); END");
+      try {
+        expect(await answeredWith("98100 00001")).toMatchObject({
+          verified: true,
+          person_key: expect.any(String) as string,
+        });
+      } finally {
+        await env.DB.exec("DROP TRIGGER no_marks");
+      }
     });
 
     it("still proves the number where the key cannot be had", async () => {

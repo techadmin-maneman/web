@@ -1,12 +1,12 @@
 // What /book's first step does (./AboutYou.tsx, docs/decisions/0363-the-number-proved-and-the-area-first.md), and a
 // city page's hero, which runs it one field at a time (../home/HeroForm.tsx): Continue keeps the name and number as a
-// lead and sends the WhatsApp code, the code proves the number and opens the pincode, and Book tells the ads of the
-// lead for a pincode we serve.
+// lead and sends the WhatsApp code, the code proves the number and opens the pincode, each pincode given is kept with
+// the lead, and Book tells the ads of the lead for a pincode we serve.
 
 import { useEffect, useState } from "preact/hooks";
 import { AD_NOTICE, LANDING_LINE } from "@rules/config/notices.ts";
 import { phoneHash, track } from "../../lib/analytics.ts";
-import { leadServed, leaveLead, type PincodeAnswer } from "../../lib/api.ts";
+import { keepLeadPincode, leadServed, leaveLead, type PincodeAnswer } from "../../lib/api.ts";
 import { provedVisitor } from "../../lib/usage.ts";
 import { readAttribution } from "../../lib/visit.ts";
 import { useNumberCode } from "../useNumberCode.ts";
@@ -144,6 +144,19 @@ function useBook(
   return { sending, failure, setFailure, renewed, setRenewed, book };
 }
 
+/** What Continue keeps as the lead: the name and number, the agreement the step showed, and where they came from. */
+function leadOf(fields: PersonFields, inHero: boolean) {
+  const attribution = readAttribution();
+  return {
+    name: fields.name.trim(),
+    mobile: mobileToSend(fields),
+    consent: true as const,
+    terms: true as const,
+    ...(inHero ? { notice: LANDING_LINE.version } : { ad_notice: AD_NOTICE.version }),
+    ...(attribution === undefined ? {} : { attribution }),
+  };
+}
+
 export function useFirstStep(props: FirstStepProps) {
   const inHero = props.inHero === true;
   const start = inHero ? HERO_START : PERSON_START;
@@ -172,15 +185,7 @@ export function useFirstStep(props: FirstStepProps) {
       askCode(event);
       return;
     }
-    const attribution = readAttribution();
-    const request = {
-      name: fields.name.trim(),
-      mobile: digits,
-      consent: true as const,
-      terms: true as const,
-      ...(inHero ? { notice: LANDING_LINE.version } : { ad_notice: AD_NOTICE.version }),
-      ...(attribution === undefined ? {} : { attribution }),
-    };
+    const request = leadOf(fields, inHero);
     void form.submit(
       event,
       (token, keyFor) => leaveLead({ ...request, turnstile_token: token }, keyFor(request)),
@@ -213,6 +218,11 @@ export function useFirstStep(props: FirstStepProps) {
     askCode(event);
   });
 
+  /** Each pincode given, kept with the lead as its answer comes. */
+  function pincodeGiven(checked: PincodeAnswer) {
+    if (proof !== null) keepLeadPincode({ mobile: digits, number_code_id: proof, pincode: checked.pincode });
+  }
+
   return {
     form,
     numberCode,
@@ -226,8 +236,10 @@ export function useFirstStep(props: FirstStepProps) {
       else if (codeWaiting) void confirmCode(event);
       else keepAndAsk(event);
     },
+    pincodeGiven,
     /** A pincode we serve waits for Book; one we do not goes on to the list. */
     answered: (checked: PincodeAnswer) => {
+      pincodeGiven(checked);
       if (!checked.served) props.onKept(fields, checked);
     },
     /** Change beside the proved number: the form again, both boxes with it, and a new code for the number it sends. */

@@ -226,6 +226,10 @@ export type TemplateName = keyof typeof TEMPLATES;
 export const COHORT_TEMPLATES = ["cohort_consultation_v1", "cohort_app_v1"] as const satisfies readonly TemplateName[];
 export type CohortTemplate = (typeof COHORT_TEMPLATES)[number];
 
+/** Those of them for people who have not booked yet, who have no app to go back to. */
+export const LEAD_TEMPLATES = ["cohort_consultation_v1"] as const satisfies readonly CohortTemplate[];
+export type LeadTemplate = (typeof LEAD_TEMPLATES)[number];
+
 /** Each cohort template as the console and a client's data export name it. */
 export const COHORT_TEMPLATE_NAMES: Readonly<Record<CohortTemplate, string>> = {
   cohort_consultation_v1: "Book a free consultation",

@@ -576,6 +576,24 @@ describe("the Tasks board", () => {
     }
   });
 
+  it("does not ask a client who said it on the call that brought them, though their channel does not say it", async () => {
+    const answer = await post(care(), "/api/leads/call", {
+      name: "Vikram Rao",
+      mobile: "9811113333",
+      channel: "direct",
+    });
+    const { person_id: personId } = await answer.json<{ person_id: string }>();
+    await env.DB.prepare(
+      `INSERT INTO conversions (event_id, event, subject_id, person_id, occurred_at, attributed_channel,
+         last_touch_channel, meta_state, google_state, created_at)
+       VALUES ('e5', 'consult_done', 'a1', ?1, '2026-09-20T05:00:00.000Z', 'direct', 'direct', 'pending', 'pending',
+         '2026-09-20T05:00:00.000Z')`,
+    )
+      .bind(personId)
+      .run();
+    expect(await heardTasks()).toEqual([]);
+  });
+
   it("asks no further back than the days ops set tasks to lapse after", async () => {
     await env.DB.prepare(
       `INSERT INTO conversions (event_id, event, subject_id, person_id, occurred_at, attributed_channel,

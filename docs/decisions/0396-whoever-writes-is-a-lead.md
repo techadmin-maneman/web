@@ -28,7 +28,7 @@ their first message, by the name WhatsApp gives, and ruled that they begin as a 
    fill in fills a missing name only. A name they gave themselves is never replaced by a form, as before.
 5. **A booking needs a name.** Booking a visit in the console for someone with none asks for it.
 6. **"Not a client"** beside a chat is for a supplier or a wrong number: their lead and their Care person go, the chat closes,
-   and they are in no list or count of clients. Pressed again, it all comes back as it was. It can be pressed only while
+   and they are in no list or count of clients, nor in Growth's cohorts. Pressed again, it all comes back as it was. It can be pressed only while
    writing is all they have done, and lifts by itself once they book, hold a time, leave their number, try a look or
    call. Both are audited.
 7. **A client who moves to a number someone only wrote from** takes it, as from any record that never became a client. The

@@ -5,14 +5,24 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 export const cohorts = {
-  title: "Cohorts",
-  /** Beside the page's title: the cohorts shown. */
-  count: (count: number) => keptWhole(count === 1 ? "1 cohort" : `${quantity(count)} cohorts`),
+  /** The people who reached us and have not booked, each in the one cohort that says how far they got. */
+  leads: {
+    title: "Not booked yet",
+    /** Beside the page's title: the people in them. */
+    count: (count: number) => keptWhole(count === 1 ? "1 lead" : `${quantity(count)} leads`),
+    columns: { name: "Cohort", leads: "Leads", joined: "Joined today", newest: "Newest" },
+    find: "Find a lead",
+    none: "No one in it now.",
+    people: { name: "Lead", source: "Source", when: "When", reach: "Reach by" },
+    /** The call list's heads: a pincode stands for the city of someone in none of ours. */
+    calls: { name: "Lead", mobile: "Number", city: "Place" },
+    /** They have no visit or quote yet: a call may only be about what they asked us. */
+    rule: "Call only about their own enquiry. Never a sales pitch.",
+  },
+  /** The cohorts built in PostHog, beneath. */
+  title: "From PostHog",
   find: "Find a cohort",
   open: (name: string) => keptWhole(`Open ${name}`),
-  none: "No cohorts yet.",
-  /** Beneath it: how Growth bring one in. */
-  noneHow: "In PostHog, add [console] to a cohort’s description.",
   columns: {
     name: "Cohort",
     members: "Clients",
@@ -53,6 +63,8 @@ export const cohorts = {
   calls: {
     open: "Call list",
     rule: "Call only about their own visit, quote or problem. Never a sales pitch.",
+    /** Calling someone who has given us no name. */
+    call: (mobile: string) => keptWhole(`Call ${mobile}`),
     none: "No one to call.",
     columns: { name: "Client", mobile: "Number", city: "City" },
   },

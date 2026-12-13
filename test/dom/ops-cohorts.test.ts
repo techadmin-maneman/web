@@ -1,7 +1,8 @@
 // Growth · Cohorts in the console (apps/ops/src/cohorts/; ADR 0366): the cohorts marked for the console with their
 // clients, one opened to its members and how each is reached, a WhatsApp message to them and the list of those to call
 // (ADR 0367); and a client's use of the site and the app, on their page (apps/ops/src/clients/SiteUse.tsx) and beside
-// their chat (apps/ops/src/care/ClientPanel.tsx). Every name and number is made up.
+// their chat (apps/ops/src/care/ClientPanel.tsx). The people who have not booked yet, above them on the page, are in
+// ./ops-lead-groups.test.ts. Every name and number is made up.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -16,6 +17,7 @@ import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { answered } from "./render-hook.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { leadGroups } from "./lead-groups-fixtures.ts";
 
 const CLIENT = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -89,6 +91,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-06T10:00:00.000Z") });
   openDialogsAsJsdomCan();
   answers = {
+    "/api/lead-groups": leadGroups(),
     "/api/cohorts": COHORTS,
     "/api/cohorts/41": MEMBERS,
     "/api/cohorts/41/calls": CALLS,
@@ -144,6 +147,8 @@ async function show(element: ReturnType<typeof createElement>) {
   await answered();
 }
 
+/** The rows of the PostHog cohorts, beneath the people who have not booked yet. */
+const listed = () => [...page.querySelectorAll('[aria-labelledby="cohorts"] tbody tr')];
 const drawer = () => document.querySelector("dialog");
 const buttonIn = (where: ParentNode | null, words: string) =>
   [...(where?.querySelectorAll("button") ?? [])].find((button) => button.textContent.includes(words));
@@ -195,7 +200,7 @@ const namesIn = (where: ParentNode | null) =>
 describe("the Cohorts page", () => {
   it("lists each cohort with its clients, and opens one to its members and how each is reached", async () => {
     await show(createElement(CohortsScreen));
-    const rows = [...page.querySelectorAll("tbody tr")].map((each) => each.textContent);
+    const rows = listed().map((each) => each.textContent);
     expect(rows).toEqual([
       expect.stringContaining("Booked, never paid"),
       expect.stringContaining("Paid, never fitted"),
@@ -236,15 +241,8 @@ describe("the Cohorts page", () => {
 
   it("gives today's update by its time, and none for a cohort the sync has yet to read", async () => {
     await show(createElement(CohortsScreen));
-    const updated = [...page.querySelectorAll("tbody tr")].map((row) => row.lastElementChild?.textContent);
+    const updated = listed().map((row) => row.lastElementChild?.textContent);
     expect(updated).toEqual(["2:11 pm", expect.stringContaining("—")]);
-  });
-
-  it("says there is none yet, and how Growth bring one in", async () => {
-    answers["/api/cohorts"] = { cohorts: [] };
-    await show(createElement(CohortsScreen));
-    expect(page.textContent).toContain(copy.none);
-    expect(page.textContent).toContain(copy.noneHow);
   });
 });
 

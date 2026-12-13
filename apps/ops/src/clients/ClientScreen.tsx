@@ -15,7 +15,7 @@ import { Stack } from "@maneman/ui/Layout";
 import { Tabs, TAB, TAB_COUNT } from "@maneman/ui/Tabs";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
-import { indiaDate, shortMonth, todayInIndia } from "@maneman/web-kit/dates";
+import { fullDate, indiaDate, shortMonth, todayInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -53,12 +53,20 @@ interface Attached {
   readonly news: InviteNews;
 }
 
+/** Since when they have been a client, or a lead; nothing for someone marked not a client. */
+function sinceOf(record: ClientRecord): readonly string[] {
+  if (record.not_a_client) return [];
+  if (record.lead !== null) return [clients.head.leadSince(fullDate(indiaDate(record.lead.since)))];
+  return [clients.head.since(shortMonth(indiaDate(record.known_since).slice(0, 7)))];
+}
+
 /**
  * The head's badges and facts: where they stand, a replacement past its day; their number, city, since, package and
  * Care person, once read.
  */
 function headOf(record: ClientRecord, care: string | null): RecordHead {
   const due = record.history.replacement_due;
+  const mobile = phoneWords(record.mobile);
   const late = due !== null && due.on < todayInIndia(apiNow());
   return {
     badges: [
@@ -68,9 +76,10 @@ function headOf(record: ClientRecord, care: string | null): RecordHead {
       ...(late ? [{ words: clients.head.replacementLate, tone: "error" as const }] : []),
     ],
     facts: [
-      phoneWords(record.mobile),
+      // The number stands for a name they have not given, so it is not said twice.
+      ...(record.name === mobile ? [] : [mobile]),
       ...(record.address === null ? [] : [record.address.city]),
-      clients.head.since(shortMonth(indiaDate(record.known_since).slice(0, 7))),
+      ...sinceOf(record),
       ...(record.package === null ? [] : [record.package.name]),
       ...(care === null ? [] : [clients.head.care(care)]),
     ],

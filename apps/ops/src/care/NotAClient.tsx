@@ -14,16 +14,16 @@ export function NotAClient(props: {
   readonly conversationId: string;
   readonly marked: boolean;
   readonly onThread: (thread: ChatThread, said: string) => void;
-  readonly onFailure: (failure: Failure | null) => void;
+  readonly onRefused: (failure: Failure | null) => void;
 }) {
   const { marked } = props;
   const [busy, once] = useOneAtATime();
   const press = () =>
     once(async () => {
-      props.onFailure(null);
+      props.onRefused(null);
       const answer = await careApi.notAClient(props.conversationId, !marked);
       if (answer.ok) props.onThread(answer.body, marked ? copy.aLeadAgain : copy.marked);
-      else props.onFailure({ code: answer.code, fields: answer.fields });
+      else props.onRefused({ code: answer.code, fields: answer.fields });
     });
   return (
     <Button

@@ -91,7 +91,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [client_push_subscriptions](#client_push_subscriptions): The session that takes a client's pushes, one subscription a session, by the push service's address; a session signed out, revoked or ended takes none (ADR 0255).
 - [client_report_photos](#client_report_photos): Up to three photographs a client sends with a report, each an object in the client photos bucket (ADR 0259).
 - [client_reports](#client_reports): Each issue a client reports from the app, numbered as MM-ISS-0032, with its category, their words, the Care chat it went into, and when Care closed it or the client marked it sorted or reopened it (ADR 0259).
-- [cohort_sends](#cohort_sends): Growth's WhatsApp messages to a PostHog cohort's members: a row for each member a send queued one for, with its template, so no one gets one twice within the gap (ADR 0367).
+- [cohort_sends](#cohort_sends): Growth's WhatsApp messages to a cohort's members, a PostHog cohort's or one of people who have not booked yet: a row for each member a send queued one for, with its template, so no one gets one twice within the gap (ADRs 0367 and 0391).
 - [consents](#consents): What each person agreed to, under which notice's version, and where (ADR 0094). Rows are only ever added (ADR 0042, ADR 0049).
 - [consultation_requests](#consultation_requests): A consultation asked for while self-serve booking is off, for ops to fix the hour (ADR 0060).
 - [consumable_shortfalls](#consumable_shortfalls): A job that used less than its service expects, or nothing where a visit always uses something, with the technician's reason; one row a visit, open until ops close its task (ADR 0222).
@@ -851,14 +851,15 @@ Indexes:
 
 ## cohort_sends
 
-Growth's WhatsApp messages to a PostHog cohort's members: a row for each member a send queued one for, with its template, so no one gets one twice within the gap (ADR 0367).
+Growth's WhatsApp messages to a cohort's members, a PostHog cohort's or one of people who have not booked yet: a row for each member a send queued one for, with its template, so no one gets one twice within the gap (ADRs 0367 and 0391).
 
-Made by `0260_cohort_sends.sql`.
+Made by `0260_cohort_sends.sql`; changed by `0273_cohorts_before_a_booking.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `id` | TEXT | no |  | primary key |  |
-| `cohort_id` | INTEGER | no |  | → `usage_cohorts.posthog_id` |  |
+| `cohort_id` | INTEGER | yes |  | → `usage_cohorts.posthog_id` | The PostHog cohort it was sent to, or else the cohort of leads. |
+| `lead_group` | TEXT | yes |  |  | The cohort of leads it was sent to (LEAD_GROUPS, src/policy/lead-groups.ts). |
 | `person_id` | TEXT | no |  | → `people.id` |  |
 | `template` | TEXT | no |  |  | The cohort template sent (COHORT_TEMPLATES, src/config/message-templates.ts). |
 | `created_at` | TEXT | no |  |  |  |
@@ -2056,7 +2057,7 @@ Indexes:
 
 Each booking, waitlist sign-up and try-on claim as the CRM receives it, and whether it has reached the CRM and FSM (ADR 0011, ADR 0012).
 
-Made by `0002_lead_path.sql`; changed by `0015_fsm_leads.sql`, `0031_optional_loss_extent.sql`, `0037_cron_indexes.sql`, `0038_alerts.sql`, `0039_money_path.sql`, `0120_whatsapp_leads.sql`, `0127_found_us.sql`, `0227_attribution.sql`.
+Made by `0002_lead_path.sql`; changed by `0015_fsm_leads.sql`, `0031_optional_loss_extent.sql`, `0037_cron_indexes.sql`, `0038_alerts.sql`, `0039_money_path.sql`, `0120_whatsapp_leads.sql`, `0127_found_us.sql`, `0227_attribution.sql`, `0273_cohorts_before_a_booking.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2086,9 +2087,14 @@ Made by `0002_lead_path.sql`; changed by `0015_fsm_leads.sql`, `0031_optional_lo
 | `found_us` | TEXT | yes |  |  | How the client told Care they found us, for a lead Care saved from a chat (docs/decisions/0148-the-channel-rule.md): one of the channel codes in src/policy/channels.ts. NULL for a lead from the site, whose tags tell. |
 | `touch_id` | TEXT | yes |  | → `touches.id` | The touch a lead was made by; empty on a lead from before, which the cron gives one (src/domain/attribution/backfill.ts). |
 | `source` | TEXT | yes |  |  |  |
+| `number_proved_at` | TEXT | yes |  |  | When a WhatsApp code proved the number it was left with. |
+| `pincode` | TEXT | yes |  |  | The pincode they last gave with it, when, and whether we took new clients there then. |
+| `pincode_at` | TEXT | yes |  |  |  |
+| `pincode_served` | INTEGER | yes |  |  |  |
 
 Indexes:
 
+- `leads_by_created`: on (`created_at`)
 - `leads_by_fsm_request`: on (`fsm_request_id`), where `fsm_request_id IS NOT NULL`
 - `leads_by_person`: on (`person_id`)
 - `leads_by_sync_state`: on (`sync_state`, `created_at`)
@@ -2327,7 +2333,7 @@ Indexes:
 
 Each WhatsApp code sent to prove a number typed into the site, with the number and the code only as hashes (ADR 0081, ADR 0104).
 
-Made by `0074_number_codes.sql`.
+Made by `0074_number_codes.sql`; changed by `0273_cohorts_before_a_booking.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2343,6 +2349,7 @@ Made by `0074_number_codes.sql`.
 Indexes:
 
 - `number_codes_by_expiry`: on (`expires_at`)
+- `number_codes_proved`: on (`mobile_hash`, `verified_at`), where `verified_at IS NOT NULL`
 
 ## ops_settings
 

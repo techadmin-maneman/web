@@ -61,8 +61,8 @@ brings is put down to it this way:
 
 1. A tap on the ad opens a chat with us. Its first message reaches MSG91's webhook (`/api/hooks/msg91`) with Meta's
    referral: the click ID `ctwa_clid`, the ad `source_id` and its `source_url`.
-2. The message is a touch on the number at once, channel Meta ads, holding all three. It becomes the person's when
-   Care save the chat as a lead or the number books, and is then their first touch.
+2. The message is a touch at once, channel Meta ads, holding all three: the first of the lead the message makes, or
+   the next of whoever the number is.
 3. Their consultation booked, consultation done and first fit paid go to Meta as the chat's, under `ctwa_clid`, as
    above; a service paid, or anything more than a week old, goes the main way.
 
@@ -171,4 +171,6 @@ server gives that person their name and number, so the team can search for eithe
   description in PostHog holds `[console]` is brought into Growth › Cohorts every hour, with the clients we know in it;
   a client's page (How they found us) gives their cohorts and newest named actions, each with its recording, and
   Care's panel beside a chat their cohorts and newest action. From a cohort Growth sends a WhatsApp message and lists
-  who to call ([ADR 0367](decisions/0367-messaging-a-cohort.md)).
+  who to call ([ADR 0367](decisions/0367-messaging-a-cohort.md)). Above them stand the people who have not booked yet, by
+  how far they got, from our own records and so with those who declined cookies
+  ([ADR 0391](decisions/0391-cohorts-before-a-booking.md)).
