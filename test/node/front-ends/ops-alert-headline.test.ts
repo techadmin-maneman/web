@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { ALERT_WORDS } from "../../../src/config/alert-words.ts";
-import { headlineOf } from "../../../apps/ops/src/tasks/alert-headline.ts";
+import { alertDrawn, headlineOf } from "../../../apps/ops/src/tasks/alert-headline.ts";
 
 describe("an alert's headline", () => {
   it("is its first sentence, without UUIDs, vendor numbers or Razorpay IDs", () => {
@@ -62,6 +62,16 @@ describe("an alert's headline", () => {
       headlineOf("Correct invoice INV-000092 in Books to Rs. 2,200: it was raised at Rs. 2,000. Then send it."),
     ).toBe("Correct invoice INV-000092 in Books to Rs. 2,200: it was raised at Rs. 2,000.");
     expect(headlineOf("Messages failed (link_paid). Replay them.")).toBe("Messages failed.");
+  });
+
+  it("is drawn with no line ending in no or not, and its values whole", () => {
+    expect(alertDrawn("it is not invoiced: the visit now says no fit today")).toBe(
+      "it is not\u00a0invoiced: the visit now says no\u00a0fit today",
+    );
+    expect(alertDrawn("Nothing was sent: note no. 3. Not paid")).toBe("Nothing was sent: note no. 3. Not\u00a0paid");
+    expect(alertDrawn("Asked 3 times for Rs. 45,000, for the visit on Mon 21 Sep 2026")).toBe(
+      "Asked 3\u00a0times for Rs.\u00a045,000, for the visit on Mon\u00a021\u00a0Sep\u00a02026",
+    );
   });
 
   it("goes on to the end of a vendor's own words in brackets, however many sentences they are", () => {

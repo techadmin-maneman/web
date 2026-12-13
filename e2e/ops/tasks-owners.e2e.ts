@@ -3,6 +3,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, empty, fails, json, TASKS, TASKS_READ_ON, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
 import { CLOSABLE, detail, NO_ALERTS, open, list, row, rows } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { ALERT_WORDS } from "../../src/config/alert-words.ts";
 
 // The counts were cut at 200 tasks across every group, and said nothing of it.
 test("counts the board whole when it lists only its longest waits, and says when it could not count", async ({
@@ -372,6 +373,55 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
   await expect(page.getByText(opsCopy.tasks.openWithAlerts(listed, overdue, 1), { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: opsCopy.needsAHand.title })).toBeFocused();
   expect(sentAgain).toEqual(["/api/alerts/97000000-0000-4000-8000-000000000001/send-again"]);
+});
+
+// "It is not / invoiced" reads as invoiced to an eye that has the second line first.
+test("ends no line of an alert on no or not, at a phone's width or a laptop's", async ({ page }) => {
+  const visit = "b1f78e74-4c55-4fac-b8b1-eff9ebbb6af6";
+  const alerts = [
+    ALERT_WORDS.invoice_undecided({ visit }),
+    ALERT_WORDS.fit_undone({ visit }),
+    ALERT_WORDS.payout_fee_unread({ payout: "setl_TnFaWt08eJm3cD", amount: 450_000, why: "no report" }),
+    ALERT_WORDS.payment_link_failed({ visit, times: 3, reason: "Razorpay did not answer" }),
+  ].map((message, index) => ({
+    id: `97000000-0000-4000-8000-00000000001${String(index)}`,
+    kind: "fit_undone",
+    message,
+    link: null,
+    about: null,
+    count: 1,
+    told_at: "2027-09-20T06:00:00.000Z",
+    last_seen_at: "2027-09-20T06:00:00.000Z",
+    send_again: false,
+  }));
+  await open(page, TASKS, { count: alerts.length, alerts });
+  await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(alerts.length) }).click();
+  const list = page.getByRole("region", { name: opsCopy.needsAHand.title });
+  await expect(list.getByRole("listitem")).toHaveCount(alerts.length);
+  for (const details of await list.getByText(opsCopy.needsAHand.details, { exact: true }).all()) await details.click();
+
+  for (const width of [360, 390, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const parted = await list.evaluate((region) => {
+      const found: string[] = [];
+      const texts = document.createTreeWalker(region, NodeFilter.SHOW_TEXT);
+      const topAt = (node: Node, at: number) => {
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + 1);
+        return Math.round(range.getBoundingClientRect().top);
+      };
+      while (texts.nextNode()) {
+        const node = texts.currentNode;
+        const words = node.textContent ?? "";
+        for (const { index, 0: said } of words.matchAll(/\b(?:no|not)\s\S+/gi)) {
+          if (topAt(node, index) !== topAt(node, index + said.search(/\s/) + 1)) found.push(said);
+        }
+      }
+      return found;
+    });
+    expect(parted, `at ${String(width)} px`).toEqual([]);
+  }
 });
 
 test("meets WCAG 2.2 AA with a list, and with none", async ({ page }) => {
