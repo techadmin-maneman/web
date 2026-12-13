@@ -6,6 +6,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  container: chat / inline-size;
 }
 
 .head {
@@ -17,10 +18,23 @@
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
-/* Close's own room until the chat is read, so the words beside it stay where they are as it comes. */
-.closeRoom {
+/* The narrowest phone: two actions beside the name, and still room for why the chat comes first. */
+@container chat (width < 21rem) {
+  .head {
+    gap: var(--sp-8);
+  }
+}
+
+/* An action's own room until the chat is read, so the words beside it stay where they are as it comes. */
+.actionRoom {
   flex: 0 0 var(--small-height);
   height: var(--small-height);
+}
+
+/* Why Not a client was refused, beneath the head whose button it was. */
+.refused {
+  padding: 0 var(--sp-20) var(--sp-12);
+  border-bottom: var(--hairline) solid var(--ui-line);
 }
 
 .headWords {
@@ -46,8 +60,35 @@
   color: var(--ui-text-muted);
 }
 
+/* When our reply is due, on one line where it fits. */
+.due {
+  display: inline-block;
+}
+
 .late {
   color: var(--status-error);
+}
+
+/* A phone's head: how long they have waited and when our reply is due on a line of their own beneath the row. */
+@container chat (width < 30rem) {
+  .head {
+    flex-wrap: wrap;
+    row-gap: var(--sp-4);
+  }
+
+  .headWords {
+    display: contents;
+  }
+
+  .name {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .state {
+    flex-basis: 100%;
+    order: 1;
+  }
 }
 
 /* The chat's box, which scrolls and takes the keyboard's focus. */

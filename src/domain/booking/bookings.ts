@@ -111,30 +111,41 @@ async function tryStartBooking({
 /**
  * Confirms a hold that costs nothing, or that a credit pays for while the client still has one to spend apart from it.
  * A credit hold confirmed already stays so, however often its booking is replayed. False when the hold no longer
- * qualifies: a discount code changed its price, or another booking took the client's last credit.
+ * qualifies: a discount code changed its price, or another booking took the client's last credit. `alongside` is
+ * written in the same batch, confirmed or not.
  */
-async function confirmFree(db: D1Database, hold: HoldRow, now: Date): Promise<boolean> {
-  const confirmed = await db
+async function confirmFree(
+  db: D1Database,
+  hold: HoldRow,
+  now: Date,
+  alongside: readonly D1PreparedStatement[] = [],
+): Promise<boolean> {
+  const confirm = db
     .prepare(
       `UPDATE slot_holds SET confirmed_at = COALESCE(confirmed_at, ?2), queued_at = ?2, updated_at = ?2
        WHERE id = ?3 AND (amount = 0 OR pay_at_visit = 1
          OR (use_credit = 1 AND (confirmed_at IS NOT NULL OR ${SPENDABLE_CREDITS} > 0)))
        RETURNING id`,
     )
-    .bind(hold.person_id, now.toISOString(), hold.id)
-    .first();
-  return confirmed !== null;
+    .bind(hold.person_id, now.toISOString(), hold.id);
+  const [confirmed] = await db.batch([confirm, ...alongside]);
+  return (confirmed?.results.length ?? 0) > 0;
 }
 
 /**
  * Confirms a hold ops book that nothing is paid for at booking: free, paid by a credit the client still has to
  * spend, or paid by UPI at the visit. False when it no longer qualifies, as when another booking took the client's
- * last credit meanwhile.
+ * last credit meanwhile. `alongside`, such as the name typed for the client, goes in its batch, confirmed or not.
  */
-export async function confirmUnpaid(db: D1Database, holdId: string, now: Date): Promise<boolean> {
+export async function confirmUnpaid(
+  db: D1Database,
+  holdId: string,
+  now: Date,
+  alongside: readonly D1PreparedStatement[] = [],
+): Promise<boolean> {
   const hold = await bookingHoldRow(db, holdId);
   if (hold?.state !== "held") return false;
-  return confirmFree(db, hold, now);
+  return confirmFree(db, hold, now, alongside);
 }
 
 /**

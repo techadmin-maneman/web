@@ -1,11 +1,20 @@
 // A WhatsApp chat as a touch (docs/decisions/0288-attribution-and-conversions.md). A message that ends with a site
 // visitor's reference ("(code M7K2Q9XP)") ties the chat to that visitor's touches; one that opens a chat from a
 // click-to-WhatsApp ad carries the ad's click ID, ad and post. Either is a touch on the chat's number at once: the
-// person's where we know the number, else kept by the number until Care save or link the chat, or the number books.
-// Nobody is made from a message alone (docs/decisions/0138-strangers-in-the-inbox.md).
+// person's where we know the number, else kept by the number until its writer is made a lead, moments later
+// (../care/leads-from-chats.ts), or the number books.
 
 import { refIn } from "../../config/ref-tokens.ts";
-import { claimChat, claimVisitor, NOTHING_CARRIED, NO_CODES, recordTouch, resolveCodes } from "./touches.ts";
+import { withAttribution } from "./attribution.ts";
+import {
+  claimVisitor,
+  NOTHING_CARRIED,
+  NO_CODES,
+  numberClaimStatements,
+  recordTouch,
+  resolveCodes,
+  touchStatement,
+} from "./touches.ts";
 import { visitorOfRef } from "./visitors.ts";
 
 /** What a click-to-WhatsApp ad's first message says of the ad. */
@@ -60,27 +69,48 @@ export async function touchFromChat(
   });
 }
 
+/** The touch that brought a chat's writer: the first of the chat's own, theirs already or still by its number. */
+const CHATS_OWN = `SELECT id FROM touches
+  WHERE (person_id = ?1 AND via = 'whatsapp') OR (person_id IS NULL AND mobile_e164 = ?2) ORDER BY at, rowid LIMIT 1`;
+
 /**
- * The touch a lead Care saved from a chat is made by: the chat's own touches, and any visitor they named, made the
- * person's; and a touch for the lead itself, its channel WhatsApp where nothing else told.
+ * Runs `writes`, which make a chat's writer a lead, with the lead's touch: the ad's or the site visitor's that the chat
+ * carried, the person's from now on with that visitor's own; else one of its own, its channel WhatsApp, from when they
+ * first wrote.
  */
-export async function touchForChatLead(
+export async function writeWithChatTouch(
   db: D1Database,
-  lead: { readonly leadId: string; readonly personId: string; readonly mobileE164: string; readonly now: Date },
+  writes: readonly D1PreparedStatement[],
+  lead: { readonly leadId: string; readonly personId: string; readonly mobileE164: string; readonly wroteAt: Date },
+  now: Date,
 ): Promise<void> {
-  await claimChat(db, lead.mobileE164, lead.personId, lead.now);
-  const touch = await recordTouch(db, {
-    at: lead.now,
-    via: "whatsapp",
-    visitorId: null,
-    personId: lead.personId,
-    mobileE164: null,
-    carried: NOTHING_CARRIED,
-    resolved: await resolveCodes(db, NO_CODES),
-    declared: null,
-    adConsent: null,
-    userAgent: null,
-    clientIp: null,
-  });
-  await db.prepare("UPDATE leads SET touch_id = ?2 WHERE id = ?1").bind(lead.leadId, touch.id).run();
+  const own = await db.prepare(CHATS_OWN).bind(lead.personId, lead.mobileE164).first<string>("id");
+  const made =
+    own !== null
+      ? null
+      : touchStatement(db, {
+          at: lead.wroteAt,
+          via: "whatsapp",
+          visitorId: null,
+          personId: lead.personId,
+          mobileE164: null,
+          carried: NOTHING_CARRIED,
+          resolved: await resolveCodes(db, NO_CODES),
+          declared: null,
+          adConsent: null,
+          userAgent: null,
+          clientIp: null,
+        });
+  const touchId = own ?? made?.recorded.id ?? null;
+  await withAttribution(
+    db,
+    lead.personId,
+    [
+      ...writes,
+      ...(made === null ? [] : [made.statement]),
+      ...numberClaimStatements(db, lead.personId),
+      db.prepare("UPDATE leads SET touch_id = ?2 WHERE id = ?1").bind(lead.leadId, touchId),
+    ],
+    now,
+  );
 }

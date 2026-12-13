@@ -1014,7 +1014,7 @@ Indexes:
 
 The Care inbox: one thread for each number that writes to our WhatsApp number, and for each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388).
 
-Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care_numbers_indexes.sql`, `0179_chat_archives.sql`, `0264_whatsapp_menu.sql`, `0271_every_message_in_the_chat.sql`.
+Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care_numbers_indexes.sql`, `0179_chat_archives.sql`, `0264_whatsapp_menu.sql`, `0271_every_message_in_the_chat.sql`, `0274_leads_from_whatsapp.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1048,6 +1048,7 @@ Indexes:
 - `conversations_by_opened`: on (`opened_at`)
 - `conversations_by_person`: on (`person_id`), where `person_id IS NOT NULL`
 - `conversations_by_state`: on (`state`, `last_message_at`)
+- `conversations_of_nobody`: on (`last_message_at`), where `person_id IS NULL`
 - `conversations_to_archive`: on (`last_message_at`), where `state = 'closed' AND person_id IS NOT NULL AND (archived_through IS NULL OR archived_through <> last_message_at)`
 
 ## conversions
@@ -2626,7 +2627,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2657,6 +2658,9 @@ Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sq
 | `crm_contact_erasure_attempts` | INTEGER | no | `0` |  |  |
 | `package` | TEXT | yes |  |  | The package a client is on: the one they last booked a first fit or a replacement of, or ops chose. Null for one who has booked neither, whose consultation's recommendation, in their hair profile, stands in. |
 | `pincode` | TEXT | yes |  |  | The pincode they told ops on the call; null where none was asked. |
+| `name_unproved` | INTEGER | no | `0` |  | 1 while the name is WhatsApp's, or one typed in a form with the number not proved, or none: a name they give with their number proved takes its place. |
+| `not_client_at` | TEXT | yes |  |  | When Care marked them "Not a client", and who did; null for everyone else. |
+| `not_client_by` | TEXT | yes |  |  |  |
 
 Indexes:
 
@@ -3079,7 +3083,7 @@ Indexes:
 
 Each payout Razorpay made to the bank, its fee, and its transfer and fee in Books (ADR 0261).
 
-Made by `0216_razorpay_settlements.sql`; changed by `0274_payout_fees.sql`.
+Made by `0216_razorpay_settlements.sql`; changed by `0276_payout_fees.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3650,7 +3654,7 @@ Indexes:
 
 Spend to win clients, by the day, for a city or national, by channel: typed on the console's Spend page, taken from an ad account's CSV, or a society activation's costs; one taken off kept, with who and when (ADR 0150, ADR 0288).
 
-Made by `0129_spend_entries.sql`; changed by `0227_attribution.sql`, `0276_spend_from_ad_accounts.sql`.
+Made by `0129_spend_entries.sql`; changed by `0227_attribution.sql`, `0278_spend_from_ad_accounts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4562,7 +4566,7 @@ Indexes:
 
 One try-on render: the photograph, the look, the provider's job and the result (ADR 0014, ADR 0015).
 
-Made by `0003_tryon.sql`; changed by `0037_cron_indexes.sql`, `0045_kept_try_ons.sql`, `0074_number_codes.sql`, `0171_tryon_on_youcam.sql`, `0221_refused_messages.sql`, `0253_tryon_look_shared.sql`, `0254_tryon_ad_consent.sql`, `0268_a_look_asked_for_in_whatsapp.sql`.
+Made by `0003_tryon.sql`; changed by `0037_cron_indexes.sql`, `0045_kept_try_ons.sql`, `0074_number_codes.sql`, `0171_tryon_on_youcam.sql`, `0221_refused_messages.sql`, `0253_tryon_look_shared.sql`, `0254_tryon_ad_consent.sql`, `0268_a_look_asked_for_in_whatsapp.sql`, `0274_leads_from_whatsapp.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4616,6 +4620,7 @@ Made by `0003_tryon.sql`; changed by `0037_cron_indexes.sql`, `0045_kept_try_ons
 
 Indexes:
 
+- `tryon_jobs_by_lead`: on (`lead_id`), where `lead_id IS NOT NULL`
 - `tryon_jobs_by_person`: on (`person_id`), where `person_id IS NOT NULL`
 - `tryon_jobs_by_render`: on (`render_key`), where `state = 'ready' AND result_key IS NOT NULL`
 - `tryon_jobs_by_session`: on (`session_id`)

@@ -1,0 +1,113 @@
+// The Razorpay payment link a booking ops made waits on (docs/decisions/0300-payment-links-on-whatsapp.md): made under
+// the hold's own reference and kept on it, then, once the client has paid it, recorded as the hold's payment.
+
+import { shortDate } from "@maneman/web-kit/dates";
+import { onAllowlist, type MessagingSettings } from "../../config/settings.ts";
+import { failureReason, type Logger } from "../../log.ts";
+import type { MadeLink, PaymentsProvider } from "../../providers/payments/index.ts";
+import type { RazorpayPayment } from "../../providers/payments/razorpay.ts";
+import type { NameForBooking } from "../clients/client-names.ts";
+import { queuePayLink, visitPaidFor } from "../money/pay-links.ts";
+import { recordPayment, referenceHold } from "../money/payments.ts";
+import type { LinkHold } from "./booked-hold.ts";
+import type { Hold } from "./hold-slot.ts";
+import type { Sale, VisitAsked } from "./visit-booking.ts";
+
+/** What the client reads on Razorpay's page: "Mane Man Natural · Fri 25 Sep, morning", as Checkout writes it. */
+const linkDescription = (sale: Sale, asked: VisitAsked) =>
+  `${sale.service.name} · ${shortDate(asked.date)}, ${asked.window}`;
+
+/** The link Razorpay made under the hold, if a try whose answer never came made one; null where none or unknown. */
+async function linkMadeBefore(payments: PaymentsProvider, reference: string): Promise<MadeLink | null> {
+  try {
+    return await payments.findPaymentLink(reference);
+  } catch {
+    return null;
+  }
+}
+
+/** The hold's link's reference, "MM-7KQ3-9F2D", which its payment then takes: given it now, or kept from a try before. */
+async function holdReference(db: D1Database, holdId: string, now: Date): Promise<string> {
+  const [, kept] = await db.batch<{ reference: string | null }>([
+    referenceHold(db, holdId, now),
+    db.prepare("SELECT reference FROM slot_holds WHERE id = ?1").bind(holdId),
+  ]);
+  return kept?.results[0]?.reference ?? holdId;
+}
+
+/**
+ * Asks Razorpay for the hold's payment link, closing as the hold does, and keeps it on the hold. Razorpay texts it to
+ * a client whose number is on the allowlist, which in production is every client; the answer says whether it did, so
+ * ops are never told a link went that did not. A name typed for the client is theirs once the link is made. Null when
+ * Razorpay made none that can be found, and the hold is then the caller's to let go.
+ */
+export async function sendHoldLink(
+  db: D1Database,
+  deps: { readonly payments: PaymentsProvider; readonly log: Logger; readonly messagingSettings: MessagingSettings },
+  held: {
+    readonly hold: Hold;
+    readonly asked: VisitAsked;
+    readonly sale: Sale;
+    readonly closesAt: Date;
+    readonly typedName: NameForBooking | null;
+  },
+  now: Date,
+): Promise<(MadeLink & { readonly texted: boolean }) | null> {
+  const { hold, asked, sale, closesAt, typedName } = held;
+  const client = await db
+    .prepare("SELECT name, mobile_e164 FROM people WHERE id = ?1")
+    .bind(asked.personId)
+    .first<{ name: string; mobile_e164: string }>();
+  const reference = await holdReference(db, hold.id, now);
+  const contact = client?.mobile_e164 ?? "";
+  const notify = onAllowlist(deps.messagingSettings, contact);
+  let made: MadeLink | null;
+  try {
+    made = await deps.payments.createPaymentLink({
+      amount: sale.price.amount,
+      reference,
+      description: linkDescription(sale, asked),
+      customer: { name: typedName?.name ?? client?.name ?? "", contact },
+      notes: { hold_id: hold.id, person_id: asked.personId },
+      closesAt,
+      notify,
+    });
+  } catch (error) {
+    deps.log.warn("hold_link_failed", { hold_id: hold.id, reason: failureReason(error) });
+    made = await linkMadeBefore(deps.payments, reference);
+  }
+  if (made === null) return null;
+  if (!notify) deps.log.info("payment_link_not_texted", { hold_id: hold.id });
+  // Beside Razorpay's SMS, the link on WhatsApp.
+  await db.batch([
+    db
+      .prepare("UPDATE slot_holds SET payment_link_id = ?2, payment_link_url = ?3, updated_at = ?4 WHERE id = ?1")
+      .bind(hold.id, made.id, made.shortUrl, now.toISOString()),
+    ...(typedName?.keptWith(hold.id) ?? []),
+  ]);
+  const link = { url: made.shortUrl, amount: sale.price.amount, what: visitPaidFor(asked), openUntil: closesAt };
+  await queuePayLink(db, { ...link, personId: asked.personId, subject: { kind: "hold", id: hold.id } }, now, deps.log);
+  return { ...made, texted: notify };
+}
+
+/**
+ * A hold's link paid: the order Razorpay made for the link becomes the hold's, then the payment is recorded as made
+ * for it, which confirms the hold from Razorpay's own time, as a payment at Checkout does (src/domain/money/payments.ts).
+ * Whether it came in time, and so is booked or refunded, is the booking's to decide.
+ */
+export async function recordHoldLinkPaid(
+  db: D1Database,
+  paid: { readonly hold: LinkHold; readonly payment: RazorpayPayment; readonly orderId: string },
+  hashSalt: string,
+  now: Date,
+): Promise<void> {
+  const { hold, payment, orderId } = paid;
+  await db
+    .prepare(
+      "UPDATE slot_holds SET razorpay_order_id = ?2, updated_at = ?3 WHERE id = ?1 AND razorpay_order_id IS NULL",
+    )
+    .bind(hold.id, orderId, now.toISOString())
+    .run();
+  const notes = { hold_id: hold.id, person_id: hold.personId };
+  await recordPayment({ db, payment: { ...payment, order_id: orderId, notes }, status: "captured", hashSalt, now });
+}

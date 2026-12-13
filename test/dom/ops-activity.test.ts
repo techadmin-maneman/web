@@ -21,7 +21,7 @@ let root: Root;
 let reads: string[];
 let finds: string[];
 /** What a search for a client answers: those found, a refusal, or nothing yet. */
-let found: "clients" | "none" | "refused" | "hangs";
+let found: "clients" | "nameless" | "none" | "refused" | "hangs";
 
 const settle = (ms = 10) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
 
@@ -76,7 +76,11 @@ const FOUND = {
   stage: "active",
   next_visit: null,
   under_way: false,
+  not_a_client: false,
 };
+/** One who has only written to us, and given no name. */
+const NAMELESS = { ...FOUND, name: "" };
+const CLIENTS = { clients: [FOUND], nameless: [NAMELESS], none: [] };
 
 function answered(url: string, init: RequestInit): Promise<Response> {
   const address = new URL(url, "https://ops.maneman.test");
@@ -88,7 +92,7 @@ function answered(url: string, init: RequestInit): Promise<Response> {
   if (address.pathname === "/api/clients/find" && found !== "refused") {
     finds.push(typeof init.body === "string" ? init.body : "");
     if (found === "hangs") return new Promise(() => undefined);
-    return Promise.resolve(Response.json({ clients: found === "clients" ? [FOUND] : [], more: false }));
+    return Promise.resolve(Response.json({ clients: CLIENTS[found], more: false }));
   }
   return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
 }
@@ -188,6 +192,18 @@ describe("the Activity page", () => {
     await settle(300);
     expect(reads).toHaveLength(2);
     expect(control("input", copy.findClient).value).toBe("");
+  });
+
+  it("calls a client picked by their number where they have given no name", async () => {
+    await open(createElement(ActivityScreen));
+    found = "nameless";
+    await set("input", copy.findClient, "98100");
+    await settle(300);
+    const options = [...page.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(options.map((each) => each.textContent)).toEqual(["+91 98100 00001"]);
+    await press(options.at(0));
+    expect(window.location.href).not.toContain("98100");
+    expect(button(copy.remove("+91 98100 00001"))).toBeDefined();
   });
 
   it("tells a search still out from one that found nobody, and from one that failed", async () => {

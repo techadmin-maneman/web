@@ -4,6 +4,7 @@
 // Finding one by name or number is src/routes/ops/clients.ts.
 
 import { stageSql, type ClientStage, type StageDays } from "./client-stage.ts";
+import { notAClientSql } from "./not-a-client.ts";
 import { clientCityOf, withinReach } from "./places.ts";
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 
@@ -59,6 +60,9 @@ interface ClientListing {
   readonly days: StageDays;
 }
 
+/** Everyone but the erased, and those who wrote to us and are marked not a client. */
+const IS_LISTED = `client.erased_at IS NULL AND NOT ${notAClientSql("client")}`;
+
 /** A page of the list, with each one's package and what they have paid, worked out for that page alone. */
 const LISTED = `
   SELECT page.*,
@@ -72,7 +76,7 @@ const LISTED = `
       ${NEXT_VISIT_COLUMNS("client")},
       ${clientCityOf("client")} AS city
     FROM people client
-    WHERE client.erased_at IS NULL AND ${withinReach("client", "client", "?1")}
+    WHERE ${IS_LISTED} AND ${withinReach("client", "client", "?1")}
       AND (?6 IS NULL OR client.id IN (SELECT value FROM json_each(?6)))
   ) listed
   WHERE (?2 IS NULL OR listed.city = ?2)
@@ -98,7 +102,7 @@ const COUNTED = `
       client.id IN (SELECT value FROM json_each(?5)) AS waited,
       ${clientCityOf("client")} AS city
     FROM people client
-    WHERE client.erased_at IS NULL AND ${withinReach("client", "client", "?1")}
+    WHERE ${IS_LISTED} AND ${withinReach("client", "client", "?1")}
   ) counted
   WHERE ?2 IS NULL OR counted.city = ?2`;
 

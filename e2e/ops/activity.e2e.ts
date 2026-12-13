@@ -206,7 +206,7 @@ test("narrows to a member of staff by name, and to a client found by name", asyn
     ...STAFF,
     [READ]: narrowed,
     "POST /api/clients/find": json({
-      clients: [{ ...found, stage: "active", next_visit: null, under_way: false }],
+      clients: [{ ...found, stage: "active", next_visit: null, under_way: false, not_a_client: false }],
       more: false,
     }),
   });
@@ -231,7 +231,7 @@ test("narrows to a member of staff by name, and to a client found by name", asyn
 test("gives each client found their whole name, whatever the box's width", async ({ page }) => {
   const found = (id: string, name: string) => ({
     ...{ id: `0d1e2f30-0000-4000-8000-00000000000${id}`, name, mobile: `+91981000000${id}` },
-    ...{ stage: "active" as const, next_visit: null, under_way: false },
+    ...{ stage: "active" as const, next_visit: null, under_way: false, not_a_client: false },
   });
   const clients = [
     found("1", "Neha Krishnamurthy"),

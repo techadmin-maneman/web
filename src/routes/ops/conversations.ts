@@ -25,6 +25,7 @@ import { coverOn } from "../../domain/care/cover.ts";
 import { failWornPiece } from "../../domain/inventory/piece-failures.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { addNote, CLOSE_REASONS, closeConversation, replyTo } from "../../domain/care/replies.ts";
+import { markNotAClient } from "../../domain/care/mark-not-a-client.ts";
 import { routeReach } from "../../http/staff-access.ts";
 import { narrowedTo } from "../../policy/access.ts";
 import { PRIORITY_REASONS } from "../../policy/message-alerts.ts";
@@ -42,6 +43,11 @@ const ConversationSchema = z
     }),
     care_name: z.union([z.string(), z.null()]).openapi({
       description: "The first name clients know the Care person by, once a manager has set it; null until then.",
+    }),
+    not_a_client: z.union([z.boolean(), z.null()]).openapi({
+      description:
+        "Whether Care marked them not a client; null where they may not be: they have done more than write, or we have " +
+        "no record of them.",
     }),
     technician: z.union([z.object({ id: z.string(), name: z.string() }).strict(), z.null()]).openapi({
       description: "One of our technicians, by their number on record; Operations answer them.",
@@ -272,6 +278,27 @@ const closeRoute = opsRoute({
   },
 });
 
+const notAClientRoute = opsRoute({
+  method: "post",
+  path: "/api/conversations/{id}/not-a-client",
+  summary:
+    "Mark whoever wrote not a client, which takes them off the leads and closes the thread; or take the mark back",
+  request: {
+    params: Id,
+    body: {
+      required: true,
+      ...json(z.object({ not_a_client: z.boolean() }).strict().openapi("NotAClient")),
+    },
+  },
+  responses: {
+    200: answered,
+    400: errorResponse(
+      "invalid_request: they have done more than write to us: booked, left their number or held a time",
+    ),
+    404: errorResponse("not_found: no such thread, or nobody on record wrote it"),
+  },
+});
+
 /** Today, the Care hours ops set, and who covers whom. */
 async function inboxContext(c: Context<AppEnv>): Promise<InboxContext> {
   const today = indiaDate(c.var.deps.now());
@@ -329,6 +356,16 @@ function registerAnswers(app: App): void {
 
 export function registerOpsConversations(app: App): void {
   registerAnswers(app);
+  app.openapi(notAClientRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    const marked = c.req.valid("json").not_a_client;
+    const done = await markNotAClient(c.env.DB, { ...changeOf(c, id), marked });
+    if (done === "did_more") return refuse(c, "invalid_request", ["not_a_client"]);
+    if (done === "not_found") return refuse(c, "not_found");
+    const thread = await conversationThread(c.env.DB, c.env.BACKUPS, id, await inboxContext(c));
+    return thread === null ? refuse(c, "not_found") : c.json(thread, 200);
+  });
+
   app.openapi(listRoute, async (c) => {
     const me = staffMemberOf(c)?.id ?? "";
     const { view, search, cursor, city } = c.req.valid("query");

@@ -75,6 +75,7 @@ export function BookAVisit({ onBooked }: { onBooked: () => void }) {
         <BookVisit
           clientId={record.id}
           name={record.name}
+          mobile={record.mobile}
           prefill={{ choice: firstChoiceOf(record), replacing: record.history.replacement_due?.piece_code }}
           onClose={(booked) => {
             close(booked !== null);

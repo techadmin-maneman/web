@@ -48,6 +48,11 @@
     color: var(--ui-text);
   }
 
+  /* A number is read out whole, so it stands on one line, small enough on a phone to fit the narrowest one's. */
+  .number {
+    white-space: nowrap;
+  }
+
   /* A phone's title a step smaller, its first line level with the search and the account at its right, and with a
      record's initials or a way back at its left. */
   @media (max-width: 600px) {
@@ -55,6 +60,11 @@
       min-height: var(--tap);
       padding-top: calc((var(--tap) - 1lh) / 2);
       font-size: var(--fs-28);
+    }
+
+    .title.number,
+    .title.small {
+      font-size: var(--fs-20);
     }
 
     /* Beneath a line of its own, it starts under that line, which is level with them. */

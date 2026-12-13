@@ -2,6 +2,8 @@
 // they came with. Of an erased client, only what is kept: when they were erased, their visits and their money.
 
 import { indiaDate } from "../../lib/india-time.ts";
+import { LEAD_SOURCES, leadSince } from "../../domain/clients/lead-since.ts";
+import { isNotAClient } from "../../domain/clients/not-a-client.ts";
 import { packageOfRecord } from "../../domain/clients/client-package.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -205,6 +207,12 @@ const ClientRecordSchema = z
       description: "How far along they are: a lead, consulted, fitted, or active while within their service cadence.",
     }),
     known_since: z.iso.datetime().openapi({ description: "When the person's record was first written." }),
+    lead: z.union([z.object({ since: z.iso.datetime(), source: z.enum(LEAD_SOURCES) }).strict(), z.null()]).openapi({
+      description: "When they became a lead, and by what; null once they have booked, and for one marked not a client.",
+    }),
+    not_a_client: z
+      .boolean()
+      .openapi({ description: "Whether they only wrote to us, and Care marked them no client." }),
     address: z.union([ClientAddressSchema, z.null()]).openapi({ description: "The address visits go to now." }),
     credits: z
       .union([
@@ -359,7 +367,13 @@ export function registerOpsClientRecord(app: App): void {
     const sheet = jobSheet(db);
     const next = opsInputs(c).then((inputs) => nextVisitFacts(db, id, now, inputs.nextVisitDays));
     const onPackage = packageOfRecord(db, id, indiaDate(now));
-    const extras = Promise.all([creditOrigins(db, id, now), hairSystemInWear(db, id), issueLogOf(db, id)]);
+    const extras = Promise.all([
+      creditOrigins(db, id, now),
+      hairSystemInWear(db, id),
+      issueLogOf(db, id),
+      leadSince(db, id),
+      isNotAClient(db, id),
+    ]);
     const [address, credits, visits, stage, payments, links, invoices, history, invite, refunded] = await Promise.all([
       currentAddress(db, id),
       creditBalance(db, id, now),
@@ -373,7 +387,7 @@ export function registerOpsClientRecord(app: App): void {
       autoRefundsOf(db, id),
     ]);
 
-    const [from, hairSystem, issues] = await extras;
+    const [from, hairSystem, issues, lead, marked] = await extras;
     return c.json(
       {
         id: person.id,
@@ -381,6 +395,8 @@ export function registerOpsClientRecord(app: App): void {
         mobile: person.mobile_e164,
         stage,
         known_since: person.created_at,
+        lead,
+        not_a_client: marked,
         address: address === null ? null : clientAddressOf(address),
         credits: credits.visits > 0 ? { visits: credits.visits, earliest_expiry: credits.earliestExpiry, from } : null,
         visits,

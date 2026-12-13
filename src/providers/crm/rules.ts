@@ -7,7 +7,7 @@ import type { CrmLead, LeadStatus } from "./index.ts";
 
 export const DELIVERY_ONLY: LeadStatus = "Try-on — delivery only";
 
-/** Someone who only wrote to us, whom Care saved from the chat: answered there, never chased (ADR 0138). */
+/** Someone who only wrote to us: answered in the chat, never chased (ADR 0396). */
 export const ANSWER_IN_CHAT: LeadStatus = "WhatsApp — answer in chat";
 
 /** Someone who called us, whom ops took as a lead on the call: answered there, never chased (ADR 0288). */

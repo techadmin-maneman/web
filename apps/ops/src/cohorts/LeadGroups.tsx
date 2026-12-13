@@ -22,11 +22,12 @@ import { cohorts } from "../content/cohorts.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
+import { calledOf } from "../lib/called.ts";
 import { clientPath } from "../route.ts";
 import type { CohortCallList } from "./CohortCalls.tsx";
 import { CohortDrawer } from "./CohortDrawer.tsx";
 import type { CohortMessage } from "./CohortSend.tsx";
-import { calledOf, foundBy, whenOf } from "./cells.ts";
+import { foundBy, whenOf } from "./cells.ts";
 import { leadGroupsApi, type Lead, type LeadGroup, type LeadGroupList } from "./cohorts-api.ts";
 import styles from "./cohorts.module.css";
 

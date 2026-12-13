@@ -1,5 +1,5 @@
--- Migration number: 0274
--- When a payout's fee was read from Razorpay's report of the payments in it (docs/decisions/0397-the-fee-read-from-the-
+-- Migration number: 0276
+-- When a payout's fee was read from Razorpay's report of the payments in it (docs/decisions/0402-the-fee-read-from-the-
 -- payouts-payments.md). Razorpay's own record of a payout says its fee was nothing. The Worker already deployed writes
 -- none, so each payout it keeps is read again, as are those kept before.
 -- backfill: none here: the hourly catch-up reads each payout still waiting, a handful in either environment.

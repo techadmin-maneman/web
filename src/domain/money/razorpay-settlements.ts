@@ -2,7 +2,7 @@
 // its fee, paid out to the bank. Each processed one is kept as Razorpay's webhook tells of it, or as the hourly
 // catch-up finds it among the last week's, so the Books pass can record its transfer and its fee (migration 0216).
 // Razorpay takes its fee from each payment and names none on the payout itself, so the fee is read from its report of
-// the payments in the payout (docs/decisions/0397-the-fee-read-from-the-payouts-payments.md).
+// the payments in the payout (docs/decisions/0402-the-fee-read-from-the-payouts-payments.md).
 
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";

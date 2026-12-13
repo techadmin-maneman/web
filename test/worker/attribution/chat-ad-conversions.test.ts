@@ -1,6 +1,5 @@
 // A client a click-to-WhatsApp ad brought, end to end (ADR 0288, ADR 0345): the chat's first message, as MSG91 posts
-// it with Meta's referral, kept as a touch with the ad's click ID; Care saving the chat as a lead, which makes that
-// touch the person's first; a consultation booked for them; and the cron telling Meta of the booking as the chat's,
+// it with Meta's referral, which makes the writer a lead, with the ad's click ID kept as their first touch; a consultation booked for them; and the cron telling Meta of the booking as the chat's,
 // to the dataset linked to our WhatsApp account, under the ad's click ID. Every name and number here is made up.
 
 import { env } from "cloudflare:workers";
@@ -24,9 +23,7 @@ import {
   NOW,
   request,
 } from "../helpers.ts";
-import { listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
-const CARE = "care@maneman.test";
 const TOKEN = "an-msg91-webhook-token-of-thirty-two-chars";
 const MSG91: NonNullable<Settings["messaging"]["msg91"]> = {
   authKey: "msg91-key",
@@ -86,7 +83,6 @@ const rows = async (sql: string) => (await env.DB.prepare(sql).all()).results;
 
 beforeEach(async () => {
   await markDatabase();
-  await listStaff(CARE, ["customer_care:manage:national"]);
 });
 
 describe("a chat a click-to-WhatsApp ad began", () => {
@@ -102,13 +98,15 @@ describe("a chat a click-to-WhatsApp ad began", () => {
       { MESSAGE_QUEUE: fakeQueue() },
     );
     expect(hook.status).toBe(204);
+    const writer = await env.DB.prepare("SELECT id FROM people").first<{ id: string }>();
+    const personId = writer?.id ?? "";
     expect(
       await rows("SELECT via, mobile_e164, person_id, channel, ctwa_clid, ad_source_id, ad_source_url FROM touches"),
     ).toEqual([
       {
         via: "whatsapp",
-        mobile_e164: "+919811112222",
-        person_id: null,
+        mobile_e164: null,
+        person_id: personId,
         channel: "meta_ads",
         ctwa_clid: CTWA_CLID,
         ad_source_id: "120262136366100371",
@@ -116,19 +114,7 @@ describe("a chat a click-to-WhatsApp ad began", () => {
       },
     ]);
 
-    // Care save the chat as a lead: the chat's touch is the person's first, and their channel Meta's ads.
-    const chat = await env.DB.prepare("SELECT id FROM conversations").first<{ id: string }>();
-    const saved = await request(
-      opsAs(person(CARE)),
-      `/api/conversations/${chat?.id ?? ""}/save`,
-      {
-        method: "POST",
-        headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
-        body: JSON.stringify({ name: "Meera Iyer" }),
-      },
-      { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() },
-    );
-    const { person_id: personId } = await saved.json<{ person_id: string }>();
+    // Their message made them a lead: the chat's touch is their first, and their channel Meta's ads.
     expect(
       await rows(
         `SELECT pa.attributed_channel, t.ctwa_clid FROM leads l JOIN person_attribution pa ON pa.person_id = l.person_id

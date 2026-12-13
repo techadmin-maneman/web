@@ -39,7 +39,7 @@ export async function sendToCohort(
   const { cohortMessageDays: gapDays, leadGroupDays } = inputs;
   const plan = await cohortSendPlan(db, { to, template, reach: reachBinding(reached), gapDays, leadGroupDays, now });
   if (plan === null) return "not_found";
-  // MSG91 skips a template WhatsApp has not approved, yet the send would hold its members back for the gap.
+  // MSG91 skips a template WhatsApp has not approved, so the send would be said to go to people it never reaches.
   if (c.var.config.settings.messaging.msg91 !== null && AWAITING_APPROVAL.has(template)) return "template_awaiting";
   const counts = { members: plan.members, to_call: plan.toCall.length, had_it: plan.hadIt };
   if (!confirm) return { ...counts, sending: plan.sending.length, sent: false };

@@ -6,7 +6,7 @@ import type { MessagingSettings } from "../../config/settings.ts";
 import { isMessageHeldBack } from "../../policy/staging-test-records.ts";
 import type { MessagingProvider, SendResult } from "../../providers/messaging/index.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
-import { hasNumber } from "../../lib/mobile.ts";
+import { hasNumber } from "../../lib/has-number.ts";
 import type { ProblemCategory } from "../../policy/problems.ts";
 import { FROM_APP } from "./chat-opened.ts";
 import { openReportsOf } from "./issue-log.ts";

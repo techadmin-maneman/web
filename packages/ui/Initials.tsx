@@ -1,12 +1,13 @@
 // A person's initials in a square, before their name where a page is theirs, or small before it in a list: "RM" for
-// Rohit Malhotra. It says
-// nothing the name beside it does not, so a screen reader passes over it.
+// Rohit Malhotra; "#" where a number stands in a name's place. It says nothing the name beside it does not, so a screen
+// reader passes over it.
 
 import { classes } from "./classes.ts";
 import styles from "./initials.module.css";
 
-/** The first letters of the first two words of a name, or the first two letters of a name of one word. */
+/** The first letters of the first two words of a name, or the first two letters of a name of one word; "#" for none. */
 export function initialsOf(name: string): string {
+  if (!/\p{L}/u.test(name)) return "#";
   const [first = "", second = ""] = name.trim().split(/\s+/);
   return (second === "" ? first.slice(0, 2) : `${first.slice(0, 1)}${second.slice(0, 1)}`).toUpperCase();
 }

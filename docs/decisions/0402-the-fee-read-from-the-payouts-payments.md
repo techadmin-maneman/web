@@ -1,4 +1,4 @@
-# 0397. Razorpay's fee, read from the payments in its payout
+# 0402. Razorpay's fee, read from the payments in its payout
 
 - Status: accepted, on the owner's yes of 13 December 2026
 - Date: 2026-12-13
@@ -21,7 +21,7 @@ never claimed. The figures are in its report of the payments in each day's payou
    the amount paid to the bank. A report Razorpay is still writing is read again the next hour.
 3. **Ops are told** once a payout's report has failed three times (`payout_fee:<payout>`), and the alert closes itself
    once it is read.
-4. **`razorpay_settlements.fee_read_at`** (migration 0274) marks a payout as read, one whose fee is truly nothing
+4. **`razorpay_settlements.fee_read_at`** (migration 0276) marks a payout as read, one whose fee is truly nothing
    included. Payouts kept before it are read by the same catch-up, so none is corrected by hand.
 
 ## Consequences

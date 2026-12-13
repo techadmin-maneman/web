@@ -65,12 +65,19 @@ describe("POST /api/clients/find", () => {
           name: "Vikram Sethi",
           mobile: "+919810000002",
           stage: "lead",
+          not_a_client: false,
           next_visit: null,
           under_way: false,
         },
       ],
       more: false,
     });
+  });
+
+  it("says who is marked not a client", async () => {
+    await env.DB.prepare("UPDATE people SET not_client_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), OTHER).run();
+    const { clients } = await (await find("vikram")).json<{ clients: unknown[] }>();
+    expect(clients).toMatchObject([{ id: OTHER, not_a_client: true }]);
   });
 
   // Two clients of one name could be told apart only by their number.

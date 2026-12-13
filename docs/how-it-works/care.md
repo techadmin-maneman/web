@@ -4,7 +4,7 @@ How a client's word reaches us and is answered. One central Care team answers ev
 
 ## The inbox
 
-Every number that writes to our WhatsApp number, and every client we have written to, has one thread, matched to its client where we know the number (`src/domain/care/inbox.ts`). It holds every message in full, the automatic ones too, a login code only as having gone (`src/domain/care/chat-thread.ts`). A client who writes again reopens their thread. A photo, a voice note or another file they send shows as a line saying it came, with its caption, and not the file itself (ADR 0381). A number we do not know is a stranger until Care link it to the client writing from another phone, or save them by the name they gave (`src/domain/care/strangers.ts`). A client's word from the app that something is wrong with their hair system or a visit lands in the same thread (`src/domain/care/app-reports.ts`).
+Every number that writes to our WhatsApp number, and every client we have written to, has one thread, matched to its client where we know the number (`src/domain/care/inbox.ts`). It holds every message in full, the automatic ones too, a login code only as having gone (`src/domain/care/chat-thread.ts`). A client who writes again reopens their thread. A photo, a voice note or another file they send shows as a line saying it came, with its caption, and not the file itself (ADR 0381). Someone new is a lead from their first message, under the name WhatsApp gives, or their number where it gives none (`src/domain/care/leads-from-chats.ts`); Care press Not a client for a supplier or a wrong number, which takes them off the leads and closes the chat, until it is pressed again or they do more than write (`src/domain/care/mark-not-a-client.ts`). A client's word from the app that something is wrong with their hair system or a visit lands in the same thread (`src/domain/care/app-reports.ts`).
 
 Care answer in their own words, from our number, and every reply is kept in the thread whether it went or not; a note only staff see; a thread closed when it is done (`src/domain/care/replies.ts`). Saved answers fill in the client's name and next visit (`src/domain/care/quick-replies.ts`). A Care reply goes to whoever wrote; only one to a test record off the allowlist is kept unsent. The after-hours answer, being automatic, goes only where every automatic message may (`src/policy/staging-test-records.ts`).
 
@@ -31,6 +31,7 @@ What ops still have to do is read from the queues themselves, never kept as a ta
 ## Decisions still worth reading
 
 - [0129, the Care inbox](../decisions/0129-the-care-inbox.md) and [0130, replies](../decisions/0130-replies-from-the-care-inbox.md).
+- [0396, whoever writes is a lead](../decisions/0396-whoever-writes-is-a-lead.md).
 - [0132, the reply clock](../decisions/0132-the-reply-clock.md) and [0135, city matters](../decisions/0135-city-matters.md).
 - [0143, remedies](../decisions/0143-remedies.md).
 - [0375, the WhatsApp menu](../decisions/0375-the-whatsapp-menu.md).

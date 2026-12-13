@@ -8,13 +8,9 @@
 // only while the client has none still to come. A discount code ops enter comes off the price before GST, as the
 // client's own would at the pay step; on a one visit it waits for the payment link, as the site's does.
 
-import { shortDate } from "@maneman/web-kit/dates";
 import { HOLD_SECONDS, type BookingWindow } from "../../config/scheduling.ts";
-import { onAllowlist, type MessagingSettings } from "../../config/settings.ts";
 import type { VisitType } from "../../config/visit-types.ts";
-import { queuePayLink, visitPaidFor } from "../money/pay-links.ts";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
-import { failureReason, type Logger } from "../../log.ts";
 import { amountOff, discounted } from "../../policy/discount-codes.ts";
 import { LATE_FEES, type SoldTerms } from "../../policy/moving-a-visit.ts";
 import { lastBookableDay } from "../../policy/next-visit.ts";
@@ -22,8 +18,6 @@ import { ONE_VISIT_TERMS, ONE_VISIT_WINDOWS } from "../../policy/one-visit.ts";
 import { linkOpenUntil, type PaymentLinks } from "../../policy/pay-by-link.ts";
 import { takesCredit } from "../../policy/referral-reward.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
-import type { MadeLink, PaymentsProvider } from "../../providers/payments/index.ts";
-import type { RazorpayPayment } from "../../providers/payments/razorpay.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { spendableCredits } from "../money/credits.ts";
 import { checkForOneVisit, codeOnHold } from "../money/discount-code-holds.ts";
@@ -31,7 +25,6 @@ import { checkDiscountCode, useStatement } from "../money/discount-code-uses.ts"
 import { termsOf } from "../money/discount-codes.ts";
 import { typedOnWaitingRequest } from "../money/requested-codes.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
-import { recordPayment, referenceHold } from "../money/payments.ts";
 import { lateFeeOn, type Price } from "../money/price-book.ts";
 import { currentAddress } from "../clients/profile.ts";
 import { heldOnLink } from "./hold-stages.ts";
@@ -45,7 +38,6 @@ import { REMAKE_TERMS, remakeBookedStatement, remakesOwed, type Remake } from ".
 import { packageWanted } from "../clients/client-package.ts";
 import { pricedFor } from "./client-prices.ts";
 import { asOneVisit } from "./site-visit.ts";
-import type { LinkHold } from "./booked-hold.ts";
 import { cityOfPerson } from "../cities/cities.ts";
 import type { DriveCheck } from "./drive-check.ts";
 
@@ -419,95 +411,4 @@ function remakeClosing(db: D1Database, sale: Sale, by: BookedBy, now: Date): D1P
 export async function codeStillApplies(db: D1Database, asked: VisitAsked, holdId: string): Promise<boolean> {
   if (asked.code === undefined) return true;
   return (await codeOnHold(db, holdId)) !== null;
-}
-
-/** What the client reads on Razorpay's page: "Mane Man Natural · Fri 25 Sep, morning", as Checkout writes it. */
-const linkDescription = (sale: Sale, asked: VisitAsked) =>
-  `${sale.service.name} · ${shortDate(asked.date)}, ${asked.window}`;
-
-/** The link Razorpay made under the hold, if a try whose answer never came made one; null where none or unknown. */
-async function linkMadeBefore(payments: PaymentsProvider, reference: string): Promise<MadeLink | null> {
-  try {
-    return await payments.findPaymentLink(reference);
-  } catch {
-    return null;
-  }
-}
-
-/** The hold's link's reference, "MM-7KQ3-9F2D", which its payment then takes: given it now, or kept from a try before. */
-async function holdReference(db: D1Database, holdId: string, now: Date): Promise<string> {
-  const [, kept] = await db.batch<{ reference: string | null }>([
-    referenceHold(db, holdId, now),
-    db.prepare("SELECT reference FROM slot_holds WHERE id = ?1").bind(holdId),
-  ]);
-  return kept?.results[0]?.reference ?? holdId;
-}
-
-/**
- * Asks Razorpay for the hold's payment link, closing as the hold does, and keeps it on the hold. Razorpay texts it to
- * a client whose number is on the allowlist, which in production is every client; the answer says whether it did, so
- * ops are never told a link went that did not. Null when Razorpay made none that can be found, and the hold is then
- * the caller's to let go.
- */
-export async function sendHoldLink(
-  db: D1Database,
-  deps: { readonly payments: PaymentsProvider; readonly log: Logger; readonly messagingSettings: MessagingSettings },
-  held: { readonly hold: Hold; readonly asked: VisitAsked; readonly sale: Sale; readonly closesAt: Date },
-  now: Date,
-): Promise<(MadeLink & { readonly texted: boolean }) | null> {
-  const { hold, asked, sale, closesAt } = held;
-  const client = await db
-    .prepare("SELECT name, mobile_e164 FROM people WHERE id = ?1")
-    .bind(asked.personId)
-    .first<{ name: string; mobile_e164: string }>();
-  const reference = await holdReference(db, hold.id, now);
-  const contact = client?.mobile_e164 ?? "";
-  const notify = onAllowlist(deps.messagingSettings, contact);
-  let made: MadeLink | null;
-  try {
-    made = await deps.payments.createPaymentLink({
-      amount: sale.price.amount,
-      reference,
-      description: linkDescription(sale, asked),
-      customer: { name: client?.name ?? "", contact },
-      notes: { hold_id: hold.id, person_id: asked.personId },
-      closesAt,
-      notify,
-    });
-  } catch (error) {
-    deps.log.warn("hold_link_failed", { hold_id: hold.id, reason: failureReason(error) });
-    made = await linkMadeBefore(deps.payments, reference);
-  }
-  if (made === null) return null;
-  if (!notify) deps.log.info("payment_link_not_texted", { hold_id: hold.id });
-  // Beside Razorpay's SMS, the link on WhatsApp (docs/decisions/0300-payment-links-on-whatsapp.md).
-  await db
-    .prepare("UPDATE slot_holds SET payment_link_id = ?2, payment_link_url = ?3, updated_at = ?4 WHERE id = ?1")
-    .bind(hold.id, made.id, made.shortUrl, now.toISOString())
-    .run();
-  const link = { url: made.shortUrl, amount: sale.price.amount, what: visitPaidFor(asked), openUntil: closesAt };
-  await queuePayLink(db, { ...link, personId: asked.personId, subject: { kind: "hold", id: hold.id } }, now, deps.log);
-  return { ...made, texted: notify };
-}
-
-/**
- * A hold's link paid: the order Razorpay made for the link becomes the hold's, then the payment is recorded as made
- * for it, which confirms the hold from Razorpay's own time, as a payment at Checkout does (src/domain/money/payments.ts).
- * Whether it came in time, and so is booked or refunded, is the booking's to decide.
- */
-export async function recordHoldLinkPaid(
-  db: D1Database,
-  paid: { readonly hold: LinkHold; readonly payment: RazorpayPayment; readonly orderId: string },
-  hashSalt: string,
-  now: Date,
-): Promise<void> {
-  const { hold, payment, orderId } = paid;
-  await db
-    .prepare(
-      "UPDATE slot_holds SET razorpay_order_id = ?2, updated_at = ?3 WHERE id = ?1 AND razorpay_order_id IS NULL",
-    )
-    .bind(hold.id, orderId, now.toISOString())
-    .run();
-  const notes = { hold_id: hold.id, person_id: hold.personId };
-  await recordPayment({ db, payment: { ...payment, order_id: orderId, notes }, status: "captured", hashSalt, now });
 }

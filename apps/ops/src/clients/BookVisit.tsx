@@ -27,6 +27,8 @@ import { clientsApi } from "./clients-api.ts";
 import { WhatIsBooked, WhenAndWho } from "./BookSteps.tsx";
 import { copy, type Choice, kindOf, type Picked, slotOf } from "./book-slot.ts";
 import { CLOSE } from "../content.ts";
+import { calledOf } from "../lib/called.ts";
+import { useNameAsked } from "./BookName.tsx";
 
 /** What a task starts the form with; the client's page starts it with a choice alone. */
 export interface Prefill {
@@ -165,6 +167,7 @@ function Unreadable({ onRetry }: { onRetry: () => void }) {
  */
 function visitOf(chosen: {
   clientId: string;
+  name: string | undefined;
   choice: Choice;
   tier: string;
   date: string;
@@ -177,6 +180,7 @@ function visitOf(chosen: {
   const takesCode = kindOf(chosen.choice) !== "consultation" && chosen.covers === "";
   return {
     client: chosen.clientId,
+    ...(chosen.name === undefined ? {} : { name: chosen.name }),
     kind: kindOf(chosen.choice),
     tier: chosen.tier,
     date: chosen.date,
@@ -267,25 +271,29 @@ function CodeOrAdd(props: { code: string; given: boolean; busy: boolean; onCode:
   );
 }
 
-/** The panel while it books: the three steps, what it may make good, a code, and its foot. */
-function BookingDrawer({
-  clientId,
-  name,
-  prefill,
-  onBooked,
-  onDismiss,
-}: {
-  clientId: string;
-  name: string;
-  prefill: Prefill;
-  onBooked: (booked: VisitBooked) => void;
-  onDismiss: () => void;
-}) {
+/** Whom a visit is booked for: their number stands for the name where they have given none. */
+interface BookedFor {
+  readonly clientId: string;
+  readonly name: string;
+  /** Left out where they are sure to have a name. */
+  readonly mobile?: string | undefined;
+  readonly prefill: Prefill;
+}
+
+interface BookingDrawerProps extends BookedFor {
+  /** The visit booked, and the name typed for someone who had none. */
+  readonly onBooked: (booked: VisitBooked, typed: string | undefined) => void;
+  readonly onDismiss: () => void;
+}
+
+/** The panel while it books: a name where they have none, the three steps, what it may make good, a code, and its foot. */
+function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismiss }: BookingDrawerProps) {
   const { choice, setChoice, from, setFrom, picked, setPicked, code, setCode, covers, setCovers } = useAsked(prefill);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  const asked = useNameAsked(name, busy);
   const { loaded, retry, refuse, reading } = useAvailability(clientId, choice, picked.tier, from);
-  const frame = { titleId: TITLE_ID, title: copy.title(name), close: CLOSE, onDismiss };
+  const frame = { titleId: TITLE_ID, title: copy.title(calledOf(name, mobile)), close: CLOSE, onDismiss };
 
   const choose = (next: Partial<Picked>) => {
     setFailed(null);
@@ -309,10 +317,12 @@ function BookingDrawer({
   const book = () =>
     once(async () => {
       if (day === undefined || start === undefined || window === undefined || chosen === null) return;
+      if (!asked.isReady()) return;
       setFailed(null);
       const answer = await clientsApi.bookVisit(
         visitOf({
           clientId,
+          name: asked.typed,
           choice,
           tier: offered.service.tier,
           date: day.date,
@@ -323,13 +333,13 @@ function BookingDrawer({
           covers: cover,
         }),
       );
-      if (answer.ok) onBooked(answer.body);
+      if (answer.ok) onBooked(answer.body, asked.typed);
       // A start refused as taken is not offered again here, and the days are read afresh for what is free now.
       else if (answer.code === "taken") {
         refuse(start.starts_at);
         setPicked((was) => ({ ...was, start: undefined, window: undefined, technician: "" }));
       }
-      setFailed(answer.ok ? null : answer.code);
+      setFailed(answer.ok ? null : asked.saidBeneath(answer));
     });
 
   return (
@@ -349,6 +359,7 @@ function BookingDrawer({
         />
       }
     >
+      {asked.box}
       <WhatIsBooked
         choice={choice}
         offered={offered}
@@ -375,24 +386,19 @@ function BookingDrawer({
  * page can read the client's record again.
  */
 export function BookVisit({
-  clientId,
-  name,
-  prefill,
   onClose,
-}: {
-  clientId: string;
-  name: string;
-  prefill: Prefill;
-  onClose: (booked: VisitBooked | null) => void;
-}) {
+  ...whose
+}: BookedFor & { readonly onClose: (booked: VisitBooked | null) => void }) {
   const [booked, setBooked] = useState<VisitBooked | null>(null);
+  const [typed, setTyped] = useState<string | undefined>(undefined);
   if (booked === null)
     return (
       <BookingDrawer
-        clientId={clientId}
-        name={name}
-        prefill={prefill}
-        onBooked={setBooked}
+        {...whose}
+        onBooked={(next, named) => {
+          setBooked(next);
+          setTyped(named);
+        }}
         onDismiss={() => {
           onClose(null);
         }}
@@ -401,7 +407,7 @@ export function BookVisit({
   return (
     <Drawer
       titleId="book-visit-title"
-      title={copy.title(name)}
+      title={copy.title(typed ?? whose.name)}
       close={CLOSE}
       onDismiss={() => {
         onClose(booked);

@@ -96,7 +96,7 @@ describe("the cohort someone is in", () => {
     ],
     ["joined a waitlist", { source: "waitlist" }, "outside"],
     ["tried a look", { source: "tryon" }, "look"],
-    ["wrote to Care, who saved them", { source: "whatsapp" }, "wrote"],
+    ["wrote to us", { source: "whatsapp" }, "wrote"],
     ["was met or called", { source: "phone" }, "met"],
   ])("someone who %s", async (_what, row, group) => {
     expect(await cohortsOf(await reached(row))).toEqual([group]);
@@ -105,6 +105,8 @@ describe("the cohort someone is in", () => {
   it("is the furthest they got, whichever lead came last", async () => {
     const id = await reached({ city: "Gurgaon", created_at: ago(20) });
     await aLead(id, { source: "tryon", created_at: ago(1) });
+    expect(await cohortsOf(id)).toEqual(["times"]);
+    await aLead(id, { pincode: "400050", pincode_at: ago(1), pincode_served: 0, created_at: ago(1) });
     expect(await cohortsOf(id)).toEqual(["times"]);
   });
 
@@ -161,6 +163,15 @@ describe("who is in none", () => {
     );
     expect(await cohortsOf(id)).toEqual([]);
     await env.DB.prepare("UPDATE person_attribution SET lost_reason = NULL, lost_at = NULL").run();
+    expect(await cohortsOf(id)).toEqual(["code"]);
+  });
+
+  it("someone Care marked not a client, until they leave their number themselves", async () => {
+    const { id = "" } = await aPerson({ name: "", not_client_at: ago(1), not_client_by: "care@maneman.in" });
+    await wrote(id, ago(1));
+    expect(await cohortsOf(id)).toEqual([]);
+    expect((await listed()).map((group) => group.leads)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    await aLead(id);
     expect(await cohortsOf(id)).toEqual(["code"]);
   });
 

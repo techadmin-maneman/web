@@ -1,6 +1,6 @@
 # 0261. Razorpay's money in Books, from payment to the bank
 
-- Status: accepted. Amended by [0397](0397-the-fee-read-from-the-payouts-payments.md): the fee is read from the payments
+- Status: accepted. Amended by [0402](0402-the-fee-read-from-the-payouts-payments.md): the fee is read from the payments
   in the payout, as the settlement names none
 - Date: 2026-11-17
 - Topic: Money and Books

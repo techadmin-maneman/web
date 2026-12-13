@@ -143,6 +143,7 @@ export async function leaveNameAndNumber(
     knownId,
     mobile: checked.mobile,
     name: request.name,
+    proved: false,
     testRecord: testRecordAtCreation(form.environment, request.name),
     purpose: "whatsapp_visits",
     notice: request.notice ?? CONSULTATION_NOTICES.site_booking,

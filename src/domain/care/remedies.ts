@@ -7,6 +7,7 @@
 
 import { DAY_MS } from "../../lib/durations.ts";
 import { instantsOf, type Days } from "../../lib/india-time.ts";
+import { hasName } from "../../lib/person-name.ts";
 import { withinLimit, type RemedyLimit, type RemedyReason } from "../../policy/remedies.ts";
 import { grantCredits } from "../money/credits.ts";
 import { auditStatement, type AuditAction, type AuditActor } from "../platform/audit.ts";
@@ -19,7 +20,8 @@ interface Change {
 
 export interface Remedy {
   readonly id: string;
-  readonly person: { readonly id: string; readonly name: string };
+  /** Their number is there only where they have given no name, to name them by. */
+  readonly person: { readonly id: string; readonly name: string; readonly mobile?: string };
   readonly visits: number;
   readonly reason: RemedyReason;
   readonly note: string | null;
@@ -136,7 +138,7 @@ export async function listRemedies(db: D1Database, now: Date, days: Days): Promi
   const { since, until } = instantsOf(days);
   const { results } = await db
     .prepare(
-      `SELECT r.id, r.person_id, p.name, r.visits, r.reason, r.note, r.given_by, r.given_at, r.state
+      `SELECT r.id, r.person_id, p.name, p.mobile_e164 AS mobile, r.visits, r.reason, r.note, r.given_by, r.given_at, r.state
        FROM remedies r JOIN people p ON p.id = r.person_id
        WHERE p.erased_at IS NULL AND ((?1 = 0 AND r.state = 'awaiting') OR (r.given_at >= ?2 AND r.given_at < ?3))
        ORDER BY r.state = 'awaiting' DESC, r.given_at DESC LIMIT ?4`,
@@ -147,8 +149,11 @@ export async function listRemedies(db: D1Database, now: Date, days: Days): Promi
       until ?? "9999",
       REMEDIES_SHOWN + 1,
     )
-    .all<Omit<Remedy, "person"> & { person_id: string; name: string }>();
-  return results.map(({ person_id: id, name, ...rest }) => ({ ...rest, person: { id, name } }));
+    .all<Omit<Remedy, "person"> & { person_id: string; name: string; mobile: string }>();
+  return results.map(({ person_id: id, name, mobile, ...rest }) => ({
+    ...rest,
+    person: hasName(name) ? { id, name } : { id, name, mobile },
+  }));
 }
 
 /**

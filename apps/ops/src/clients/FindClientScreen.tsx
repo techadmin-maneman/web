@@ -11,11 +11,13 @@ import { Initials } from "@maneman/ui/Initials";
 import { tileLook } from "@maneman/ui/Tile";
 import { errorText } from "@maneman/web-kit/refusal";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { hasName } from "@rules/lib/person-name.ts";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { api, type ClientsFound } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
 import { keepSearch, keptSearch, recentClients, type KeptSearch } from "../lib/client-search.ts";
+import { calledOf, markOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -46,8 +48,9 @@ function findingOf(kept: KeptSearch | null): Finding {
   return kept === null || found === null ? { step: "idle" } : { step: "found", text: kept.text, found };
 }
 
-/** "Fitted · Next visit Sat 20 Sep, 10:30 am". */
+/** "Fitted · Next visit Sat 20 Sep, 10:30 am"; "Not a client" alone for one marked so. */
 function standing(client: ClientsFound["clients"][number]): string {
+  if (client.not_a_client) return clients.notAClient;
   const next = client.next_visit;
   const when = next === null ? copy.noVisit : copy.nextVisit(`${shortDate(indiaDate(next))}, ${indiaClock(next)}`);
   const visit = client.under_way ? copy.underWay : when;
@@ -69,17 +72,40 @@ function Found({ text, found }: { text: string; found: ClientsFound }) {
           <li className={styles.foundRow} key={client.id}>
             <span className={styles.foundWho}>
               <OpsLink className={styles.foundName} to={clientPath(client.id, "visits")}>
-                {client.name}
+                {calledOf(client.name, client.mobile)}
               </OpsLink>
               <span className={styles.foundStanding}>{standing(client)}</span>
             </span>
-            <span className={styles.foundMobile}>{phoneWords(client.mobile)}</span>
+            {hasName(client.name) && <span className={styles.foundMobile}>{phoneWords(client.mobile)}</span>}
           </li>
         ))}
       </ul>
       {found.more && <p className={styles.foundMore}>{copy.more}</p>}
     </section>
   );
+}
+
+type Opened = ReturnType<typeof recentClients>[number];
+
+/** A name broken between its words alone; a number, where they have given no name, on one line. */
+function RecentName({ name }: { name: string }) {
+  if (!/\p{L}/u.test(name)) return <span className={styles.recentNumber}>{name}</span>;
+  return (
+    <span className={styles.recentName}>
+      {name.split(/\s+/).map((word, index) => (
+        <Fragment key={index}>
+          {index > 0 && " "}
+          <span className={styles.recentWord}>{word}</span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+/** Where they stood when opened, or that they are no client to be. */
+function Standing({ client: { stage, notAClient } }: { client: Opened }) {
+  if (notAClient === true) return <Badge>{clients.notAClient}</Badge>;
+  return stage === undefined ? null : <Badge tone={STAGE_TONES[stage]}>{clients.stages[stage]}</Badge>;
 }
 
 /** The clients opened this session, a card each with where they stood, in a row that scrolls sideways on a phone. */
@@ -95,19 +121,10 @@ function Recent() {
         {recent.map((client) => (
           <li key={client.id}>
             <OpsLink className={tileLook(styles.recentCard)} to={clientPath(client.id, "visits")}>
-              <Initials name={client.name} small />
+              <Initials name={markOf(client.name)} small />
               <span className={styles.recentWho}>
-                <span className={styles.recentName}>
-                  {client.name.split(/\s+/).map((word, index) => (
-                    <Fragment key={index}>
-                      {index > 0 && " "}
-                      <span className={styles.recentWord}>{word}</span>
-                    </Fragment>
-                  ))}
-                </span>
-                {client.stage !== undefined && (
-                  <Badge tone={STAGE_TONES[client.stage]}>{clients.stages[client.stage]}</Badge>
-                )}
+                <RecentName name={client.name} />
+                <Standing client={client} />
               </span>
             </OpsLink>
           </li>

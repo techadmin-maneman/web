@@ -61,8 +61,8 @@ brings is put down to it this way:
 
 1. A tap on the ad opens a chat with us. Its first message reaches MSG91's webhook (`/api/hooks/msg91`) with Meta's
    referral: the click ID `ctwa_clid`, the ad `source_id` and its `source_url`.
-2. The message is a touch on the number at once, channel Meta ads, holding all three. It becomes the person's when
-   Care save the chat as a lead or the number books, and is then their first touch.
+2. The message is a touch at once, channel Meta ads, holding all three: the first of the lead the message makes, or
+   the next of whoever the number is.
 3. Their consultation booked, consultation done and first fit paid go to Meta as the chat's, under `ctwa_clid`, as
    above; a service paid, or anything more than a week old, goes the main way.
 

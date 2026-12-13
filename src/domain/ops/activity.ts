@@ -111,10 +111,10 @@ const theirs = CLIENTS_OWN.map(
     `(a.subject_kind = '${kind}' AND a.subject_id IN (SELECT r.id FROM ${rows} WHERE ${person} = ?4))`,
 ).join("\n         OR ");
 
-/** A client's record by the client's name, unless they were erased. */
+/** A client's record by the client's name, unless they gave none or were erased. */
 const clientsName = CLIENTS_OWN.map(
   ({ kind, rows, person }) =>
-    `WHEN '${kind}' THEN (SELECT p.name FROM ${rows} JOIN people p ON p.id = ${person}
+    `WHEN '${kind}' THEN (SELECT NULLIF(p.name, '') FROM ${rows} JOIN people p ON p.id = ${person}
                               WHERE r.id = a.subject_id AND p.erased_at IS NULL)`,
 ).join("\n      ");
 
@@ -159,13 +159,13 @@ const ACTIVITY_SQL = `
     (SELECT r.detail FROM audit_log r INDEXED BY audit_log_by_request
       WHERE r.request_id = a.request_id AND r.action = 'call.refused') AS refused,
     CASE a.actor_kind
-      WHEN 'client' THEN (SELECT name FROM people WHERE id = a.actor AND erased_at IS NULL)
+      WHEN 'client' THEN (SELECT NULLIF(name, '') FROM people WHERE id = a.actor AND erased_at IS NULL)
       WHEN 'technician' THEN (SELECT name FROM technicians WHERE id = a.actor)
       WHEN 'service' THEN (SELECT label FROM staff_service_tokens WHERE client_id = a.actor)
     END AS actor_name,
     CASE a.subject_kind
-      WHEN 'person' THEN (SELECT name FROM people WHERE id = a.subject_id AND erased_at IS NULL)
-      WHEN 'client' THEN (SELECT name FROM people WHERE id = a.subject_id AND erased_at IS NULL)
+      WHEN 'person' THEN (SELECT NULLIF(name, '') FROM people WHERE id = a.subject_id AND erased_at IS NULL)
+      WHEN 'client' THEN (SELECT NULLIF(name, '') FROM people WHERE id = a.subject_id AND erased_at IS NULL)
       WHEN 'consumable' THEN COALESCE((SELECT name FROM consumables WHERE code = a.subject_id), ${KEPT_NAME})
       WHEN 'tool' THEN (SELECT code FROM stock_units WHERE id = a.subject_id)
       WHEN 'kit_template' THEN COALESCE((SELECT name FROM kit_templates WHERE id = a.subject_id), ${KEPT_NAME})

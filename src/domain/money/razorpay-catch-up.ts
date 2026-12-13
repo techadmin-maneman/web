@@ -28,7 +28,7 @@ import { recordPayment } from "./payments.ts";
 import { catchUpSettlements, readSettlementFees } from "./razorpay-settlements.ts";
 import { ASKS } from "./refunds.ts";
 import { graceEnds } from "../booking/hold-stages.ts";
-import { recordHoldLinkPaid } from "../booking/visit-booking.ts";
+import { recordHoldLinkPaid } from "../booking/hold-link.ts";
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 

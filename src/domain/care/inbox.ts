@@ -3,6 +3,7 @@
 // us come first, priority ones at the top (docs/decisions/0388-every-message-in-the-chat.md). One thread is
 // ./chat-thread.ts.
 
+import { notAClientSql, onlyWroteSql } from "../clients/not-a-client.ts";
 import { idWithinReach } from "../clients/places.ts";
 import { replyBy, type CareHours } from "../../policy/care-hours.ts";
 import { priorityOn, type PriorityReason } from "../../policy/message-alerts.ts";
@@ -87,6 +88,8 @@ export interface ConversationRow {
   readonly care_name: string | null;
   /** Who covers the Care person today, while they are off (src/domain/care/cover.ts); null while they are on. */
   readonly covered_by: string | null;
+  /** Whether Care marked them not a client (../clients/not-a-client.ts); null for anyone who has done more than write. */
+  readonly not_a_client: boolean | null;
   /** One of our technicians, by their number on record; Operations answer them. Null for anyone else. */
   readonly technician: { readonly id: string; readonly name: string } | null;
   readonly last_message_at: string;
@@ -113,6 +116,8 @@ export interface ChatRow extends PriorityRow {
   readonly state: ConversationRow["state"];
   readonly care_person: string | null;
   readonly care_name: string | null;
+  readonly only_wrote: number | null;
+  readonly marked: number | null;
   readonly technician_id: string | null;
   readonly technician_name: string | null;
   readonly last_message_at: string;
@@ -131,7 +136,8 @@ export interface InboxContext {
 
 /** Who a chat `c` is with, and where it stands. */
 export const CHAT_COLUMNS = `c.id, c.person_id, p.name, c.mobile_e164, c.state, o.email AS care_person,
-  (SELECT n.name FROM care_names n WHERE n.email = o.email) AS care_name, t.id AS technician_id,
+  (SELECT n.name FROM care_names n WHERE n.email = o.email) AS care_name,
+  ${onlyWroteSql("p")} AS only_wrote, ${notAClientSql("p")} AS marked, t.id AS technician_id,
   t.name AS technician_name, c.last_message_at, ${neverWrittenIn("c")} AS never_wrote,
   iif(${waitsOnUs("c")}, c.last_inbound_at, NULL) AS waiting_since`;
 export const CHATS = `conversations c LEFT JOIN people p ON p.id = c.person_id
@@ -164,6 +170,7 @@ export function rowOf(row: ChatRow, { today, hours, cover }: InboxContext): Conv
     care_person: row.care_person,
     care_name: row.care_name,
     covered_by: row.care_person === null ? null : (cover.get(row.care_person) ?? null),
+    not_a_client: row.person_id !== null && row.only_wrote === 1 ? row.marked === 1 : null,
     technician: row.technician_id === null ? null : { id: row.technician_id, name: row.technician_name ?? "" },
     last_message_at: row.last_message_at,
     priority: since === null || row.technician_id !== null ? null : priorityOn(today, priorityFacts(row)),
@@ -184,7 +191,7 @@ export interface InboxAsked {
   readonly before?: string | undefined;
   /**
    * The cities whose clients' threads alone are listed: the caller's reach, narrowed to a city asked for; every
-   * thread when left out. A stranger's thread, in no city, only then.
+   * thread when left out. A thread with someone in no city, only then.
    */
   readonly cities?: readonly string[] | undefined;
 }

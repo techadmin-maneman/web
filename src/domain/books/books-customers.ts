@@ -4,6 +4,7 @@
 
 import { placeOfSupply, type GstRegistration } from "../../config/gst.ts";
 import type { BooksProvider, NewBooksCustomer } from "../../providers/books/index.ts";
+import { hasName } from "../../lib/person-name.ts";
 import { cityStates } from "../cities/cities.ts";
 import { currentAddress, streetOf, type SavedAddress } from "../clients/profile.ts";
 
@@ -43,7 +44,8 @@ async function customerFrom(
   const city = saved?.city ?? person.last_city;
   return {
     personId,
-    name: person.name,
+    // Books takes no customer without a name.
+    name: hasName(person.name) ? person.name : person.mobile_e164,
     mobile: person.mobile_e164,
     email: person.email,
     stateCode: placeOfSupply(city === null ? null : (states.get(city)?.code ?? null), gst),

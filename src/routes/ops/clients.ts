@@ -21,6 +21,7 @@ import {
   type ListedClient,
 } from "../../domain/clients/client-list.ts";
 import { CLIENT_STAGES, stageSql, type ClientStage } from "../../domain/clients/client-stage.ts";
+import { notAClientSql } from "../../domain/clients/not-a-client.ts";
 import { reachBinding, withinReach } from "../../domain/clients/places.ts";
 import type { App } from "../../http/context.ts";
 import { stageDays } from "../../http/ops-inputs.ts";
@@ -105,6 +106,7 @@ const findRoute = opsRoute({
                   name: z.string(),
                   mobile: z.string(),
                   stage: Stage,
+                  not_a_client: z.boolean().openapi({ description: "Whether Care marked them not a client." }),
                   next_visit: z.union([z.iso.datetime(), z.null()]).openapi({
                     description: "When the client's next visit not yet closed starts; null for none.",
                   }),
@@ -275,7 +277,7 @@ export function registerOpsClients(app: App): void {
     const [reached, days] = await Promise.all([routeReach(c), stageDays(c)]);
     const { results } = await c.env.DB.prepare(
       `SELECT client.id, client.name, client.mobile_e164, ${stageSql("client", "?4", "?5")} AS stage,
-         ${NEXT_VISIT_COLUMNS("client")}
+         ${notAClientSql("client")} AS not_a_client, ${NEXT_VISIT_COLUMNS("client")}
        FROM people client
        WHERE client.erased_at IS NULL AND client.${column} LIKE ?1 ESCAPE '\\'
          AND ${withinReach("client", "client", "?3")}
@@ -287,6 +289,7 @@ export function registerOpsClients(app: App): void {
         name: string;
         mobile_e164: string;
         stage: ClientStage;
+        not_a_client: number;
         next_visit: string | null;
         under_way: number;
       }>();
@@ -298,6 +301,7 @@ export function registerOpsClients(app: App): void {
           name: row.name,
           mobile: row.mobile_e164,
           stage: row.stage,
+          not_a_client: row.not_a_client === 1,
           next_visit: row.next_visit,
           under_way: row.under_way === 1,
         })),

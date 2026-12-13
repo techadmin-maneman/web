@@ -42,6 +42,7 @@ export async function saveBookingLead(db: D1Database, lead: BookingLead): Promis
       id: lead.newPersonId,
       mobile: lead.mobileE164,
       name: lead.name,
+      nameProved: false,
       testRecord: lead.testRecord,
       contactable: "becomes",
       at,

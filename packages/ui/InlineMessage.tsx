@@ -9,9 +9,23 @@ const ROLES = { error: "alert", saved: "status", note: undefined } as const;
 
 type Tone = "error" | "saved" | "note";
 
-/** The look alone, for a page that draws its own element, as the site's islands do. */
-export const messageLook = (look: { tone: Tone; ground?: "paper" | "ink"; className?: string | undefined }) =>
-  classes(styles.message, styles[look.tone], look.ground === "ink" ? styles.onInk : undefined, look.className);
+/**
+ * The look alone, for a page that draws its own element, as the site's islands do; `ofRow` where it stands in place of
+ * a row's own line, at that line's size, so the row keeps its height.
+ */
+export const messageLook = (look: {
+  tone: Tone;
+  ground?: "paper" | "ink";
+  ofRow?: boolean;
+  className?: string | undefined;
+}) =>
+  classes(
+    styles.message,
+    styles[look.tone],
+    look.ground === "ink" ? styles.onInk : undefined,
+    look.ofRow === true ? styles.ofRow : undefined,
+    look.className,
+  );
 
 export function InlineMessage({
   tone,

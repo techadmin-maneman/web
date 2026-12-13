@@ -8,6 +8,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CohortsScreen } from "../../apps/ops/src/cohorts/CohortsScreen.tsx";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
+import { NO_NAME_OR_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { DISMISS, review, states } from "../../packages/ui/words.ts";
 import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
@@ -177,9 +178,9 @@ describe("the people who have not booked yet", () => {
     expect(cellsOf(drawer())).toEqual([
       ["Ravi KumarGurgaon", "Meta Ads", "10:46 am", reach.whatsapp],
       ["+91 98100 00002400050", "WhatsApp", "3 Dec", reach.call],
-      [copy.unknown, "Direct", "3 Dec", reach.none],
+      [NO_NAME_OR_NUMBER, "Direct", "3 Dec", reach.none],
     ]);
-    expect(namesIn(drawer())).toEqual(["Ravi Kumar", "+91 98100 00002", copy.unknown]);
+    expect(namesIn(drawer())).toEqual(["Ravi Kumar", "+91 98100 00002", NO_NAME_OR_NUMBER]);
   });
 
   it("finds someone by their name or their number", async () => {

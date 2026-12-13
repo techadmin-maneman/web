@@ -7,7 +7,7 @@
 
 import { DAY_MS } from "../../lib/durations.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import { hasNumber } from "../../lib/mobile.ts";
+import { hasNumber } from "../../lib/has-number.ts";
 import { hasName } from "../../lib/person-name.ts";
 import { standingOn } from "../../policy/client-standing.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";

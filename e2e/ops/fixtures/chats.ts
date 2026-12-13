@@ -19,10 +19,24 @@ export const ARJUN: Conversation = {
   last_message_at: "2026-09-21T05:12:00.000Z",
   priority: null,
   never_wrote: false,
+  not_a_client: null,
   last_line: "Can I move tomorrow’s visit to the evening?",
   last_message: null,
   waiting_since: "2026-09-21T05:12:00.000Z",
   reply_by: "2026-09-21T06:12:00.000Z",
+};
+
+/** Someone new who wrote to us, a lead from then on, with no name WhatsApp gave. */
+export const LEAD: Conversation = {
+  ...ARJUN,
+  id: "8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d8f",
+  person: { id: "11111111-1111-4111-8111-111111111112", name: "" },
+  mobile: "+919810000002",
+  last_message_at: "2026-12-14T05:32:00.000Z",
+  not_a_client: false,
+  last_line: "Where are you?",
+  waiting_since: "2026-12-14T05:32:00.000Z",
+  reply_by: "2026-12-14T06:32:00.000Z",
 };
 
 /** A view's chats, all of them, with what its chips count. */

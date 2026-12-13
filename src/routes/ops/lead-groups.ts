@@ -15,7 +15,7 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { routeReach } from "../../http/staff-access.ts";
 import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
-import { hasNumber } from "../../lib/mobile.ts";
+import { hasNumber } from "../../lib/has-number.ts";
 import { CHANNEL_CODES } from "../../policy/channels.ts";
 import { LEAD_GROUP_IDS, MESSAGED_LEAD_GROUPS } from "../../policy/lead-groups.ts";
 import { CohortCallsSchema, CohortSendSchema, ReachSchema, unsentCohort } from "../schemas/cohorts.ts";
