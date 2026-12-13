@@ -272,9 +272,13 @@ describe("crm-sync: erasing a person", () => {
     expect((await erasure(personId))?.crm_erased_at).not.toBeNull();
   });
 
-  it("is done at once where the CRM has no record and every lead of theirs was answered for", async () => {
+  it.each([
+    ["every lead of theirs was answered for", "source = 'form', sync_state = 'synced'"],
+    ["they only used the try-on", "source = 'tryon', sync_state = 'pending'"],
+  ])("is done at once where the CRM has no record and %s, whoever else's lead waits", async (_case, lead) => {
     const leadId = await phaseOneLead();
-    await env.DB.prepare("UPDATE leads SET sync_state = 'synced' WHERE id = ?").bind(leadId).run();
+    await phaseOneLead("+919810000002", "Delhi");
+    await env.DB.prepare(`UPDATE leads SET ${lead} WHERE id = ?`).bind(leadId).run();
     const personId = (await eraseByMobile("+919810000001", NOW))?.personId ?? "";
 
     await eraseInCrm(env.DB, fakeDependencies({ crm: recordingCrm() }), log, personId);
