@@ -224,10 +224,15 @@ export function InTheWay({
 }) {
   const load = useCallback(() => clientsApi.heldBookings(clientId, kind, oneVisit), [clientId, kind, oneVisit]);
   const [loaded] = useLoad(load);
+  // It is read once the refusal is said, and stands beneath it, where the panel's foot would cover it.
+  const about = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    about.current?.scrollIntoView({ block: "nearest" });
+  }, [loaded.state]);
   if (loaded.state !== "loaded") return null;
   const { visit, held } = loaded.value;
   return (
-    <div className={styles.inTheWay}>
+    <div ref={about} className={styles.inTheWay}>
       {visit !== null && <p>{copy.visit(named(visit.kind), whenOf(visit.date, visit.starts_at))}</p>}
       {held.map((each) => (
         <HeldRow key={each.hold_id} held={each} onLetGo={onLetGo} />

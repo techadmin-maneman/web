@@ -44,6 +44,8 @@ a.subject {
 .sub {
   font-size: var(--fs-14);
   color: var(--ui-text-muted);
+  /* A vendor's error code can be wider than a phone's column. */
+  overflow-wrap: anywhere;
 }
 
 /* A card's one action and its Details, on a line. */

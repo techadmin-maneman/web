@@ -94,6 +94,45 @@ describe("a hair system's stock code", () => {
     expect(named).toBe(`Mane Man Platinum · ${hairSystem}`);
   });
 
+  // D1 refuses a LIKE pattern over 50 bytes, and a name in Hindi takes three a letter.
+  it("takes it however long the name its package had", async () => {
+    const { hairSystem } = await aPackage({ code: "gold", name: "मेन मैन गोल्ड प्रीमियम", firstFit: 1_000_000 });
+    const renamed = await request(job.ops, "/api/packages/gold", {
+      method: "PATCH",
+      headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Mane Man Platinum" }),
+    });
+    expect(renamed.status).toBe(200);
+    const named = await env.DB.prepare("SELECT name FROM consumables WHERE code = ?1")
+      .bind(hairSystem)
+      .first<string>("name");
+    expect(named).toBe(`Mane Man Platinum · ${hairSystem}`);
+  });
+
+  it("keeps its name as another package is renamed, or where it has one of its own, as what is no hair system does", async () => {
+    const { hairSystem } = await aPackage({ code: "gold", name: "Mane Man Gold", firstFit: 1_000_000 });
+    const theirs = await added();
+    expect((await job.opsPost("/api/consumables", { name: "Tape", unit: "strip", sku_cost: 1200 })).status).toBe(200);
+    const names = async () =>
+      (await env.DB.prepare("SELECT code, name FROM consumables ORDER BY code").all<{ code: string; name: string }>())
+        .results;
+    const name = env.DB.prepare("UPDATE consumables SET name = ?1 WHERE code = ?2");
+    await env.DB.batch([
+      name.bind("Mane Man Golden · display piece", hairSystem),
+      env.DB.prepare("UPDATE consumables SET name = 'Mane Man Gold · tape' WHERE name = 'Tape'"),
+    ]);
+    const before = await names();
+    expect(before.map((each) => each.code)).toContain(theirs);
+
+    const renamed = await request(job.ops, "/api/packages/gold", {
+      method: "PATCH",
+      headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Mane Man Platinum" }),
+    });
+    expect(renamed.status).toBe(200);
+    expect(await names()).toEqual(before);
+  });
+
   it("is never offered to the consumables step, nor set as a service's expected use", async () => {
     const code = await added();
     const card = await (await job.get(`/api/tech/jobs/${JOB}`)).json<{ consumables: { code: string }[] }>();

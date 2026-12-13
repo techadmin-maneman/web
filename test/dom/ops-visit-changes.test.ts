@@ -9,7 +9,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CancelVisit } from "../../apps/ops/src/clients/CancelVisit.tsx";
 import { CloseVisit } from "../../apps/ops/src/clients/CloseVisit.tsx";
-import { answered } from "./render-hook.ts";
+import { answered, twoFrames } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
@@ -146,6 +146,13 @@ async function press(name: string) {
   await settle();
 }
 
+/** Escape, as the browser tells a dialog of it. */
+function escape() {
+  act(() => {
+    page.querySelector("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
+  });
+}
+
 const cancelPanel = () =>
   createElement(CancelVisit, {
     visitId: VISIT,
@@ -178,6 +185,26 @@ describe("cancelling a client’s visit from the console", () => {
     });
     expect(plain(text())).toContain("Cancelled. Rs. 2,000 refunded to their UPI.");
     await press(CLOSE);
+    expect(closedWith).toEqual([true]);
+  });
+
+  it("cannot be left by the cross or Escape while the cancel is on its way", async () => {
+    answers.push(() => Response.json(LATE_TERMS));
+    await show(cancelPanel());
+    fill("Reason", "Client phoned: their father is unwell");
+    answers.push(() => Response.json({ ...LATE_TERMS, cancelled: true }));
+    const confirm = button("Confirm cancellation");
+    act(() => {
+      confirm.click();
+    });
+
+    expect(() => button(CLOSE)).toThrow("No button");
+    escape();
+    expect(closedWith).toEqual([]);
+
+    await settle();
+    expect(plain(text())).toContain("Cancelled.");
+    escape();
     expect(closedWith).toEqual([true]);
   });
 
@@ -239,12 +266,18 @@ describe("cancelling a client’s visit from the console", () => {
     fill("Reason", "Client phoned");
     answers.push(() => refusal(409, "terms_changed"));
     answers.push(() => Response.json(LATE_TERMS));
+    button("Confirm cancellation").focus();
     await press("Confirm cancellation");
     await settle();
 
     expect(sent.map((each) => each.body.confirm)).toEqual([false, true, false]);
     expect(text()).toContain("The free-change period has ended.");
     expect(text()).toContain("Apply late terms");
+    // The reason typed is kept, so confirming again asks for nothing twice.
+    expect(document.querySelector("textarea")?.value).toBe("Client phoned");
+    // The button pressed went as they were read, so the panel has the focus, and is read by its name.
+    await twoFrames();
+    expect(document.activeElement?.tagName).toBe("DIALOG");
   });
 });
 
@@ -453,11 +486,6 @@ describe("closing a visit by hand from the console", () => {
       expect(field(label).matches(":disabled"), label).toBe(true);
     }
     expect(() => button("Close panel")).toThrow("No button");
-    const escape = () => {
-      act(() => {
-        page.querySelector("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
-      });
-    };
     escape();
     expect(closedWith).toEqual([]);
     act(() => {

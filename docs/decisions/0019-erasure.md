@@ -46,7 +46,7 @@ Staging also sits behind Cloudflare Access, so a call there needs the service-to
 | `events`            | A `person_erased` event with counts only.                                                                                                                                                                                                                                                                        |
 | Zoho                | The record is updated with workflows off: `Last_Name` "Erased", `Mobile` and `Email` empty, `Contact_Consent` false. A note "Personal data erased" is added. The record is found by the stored ID, or by `D1_Person_ID`.                                                                                         |
 
-The Zoho update goes through the crm-sync queue, because Zoho may be down. It is retried like a lead sync: once after 30 seconds, then by the sweeper every five minutes until 10 attempts, then an alert asks for it by hand. Migration 0004 adds `crm_erased_at`, `crm_erasure_attempts` and `crm_erasure_error` to `people` to track it.
+The Zoho update goes through the crm-sync queue, because Zoho may be down. It is retried like a lead sync: once after 30 seconds, then by the sweeper, every hour, until 10 attempts, then an alert asks for it by hand. Migration 0004 adds `crm_erased_at`, `crm_erasure_attempts` and `crm_erasure_error` to `people` to track it.
 
 ### The number is replaced, not kept
 

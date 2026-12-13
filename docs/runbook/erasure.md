@@ -23,7 +23,7 @@ The console has two doors, and both run the same erasure, written to `audit_log`
    FROM people WHERE id = '<person_id>';
    ```
 
-   `crm_erased_at` can be empty for an hour or so with nothing wrong: where a lead of theirs never got the CRM's answer, the hourly sweep looks again for the record. If it stays empty after that, `crm_erasure_error` says why. The sweeper tries 10 times, then alerts, and the alert waits under Tasks' Needs a hand. Once Zoho is back, **Send again** there. To finish it by hand instead, find the record in Zoho by `D1_Person_ID`, blank those fields, then **Mark done** (Customer Care Manage): that records the person as erased in the CRM. If Books will not erase the customer, or the CRM the Contact, after 10 tries, ops are alerted once with what to do by hand.
+   `crm_erased_at` can be empty for an hour or so with nothing wrong: where a lead of theirs never got the CRM's answer, the hourly sweep looks again for the record. If it stays empty after that, `crm_erasure_error` says why. The sweeper tries 10 times, then alerts, and the alert waits under Tasks' Alerts. Once Zoho is back, **Send again** there. To finish it by hand instead, find the record in Zoho by `D1_Person_ID`, blank those fields, then **Mark done** (Customer Care Manage): that records the person as erased in the CRM. If Books will not erase the customer, or the CRM the Contact, after 10 tries, ops are alerted once with what to do by hand.
 
 4. **Delete the chat**, before step 2, with the number in the Mane Man WhatsApp account, if there is one, and, until the bridge is retired, from its own store, which keeps every message it carried. In Supabase's SQL editor, with the number's digits and country code and no `+` (`919810000001`):
 

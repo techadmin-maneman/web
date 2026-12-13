@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
 import { roles as rolesCopy } from "../../apps/ops/src/content/roles.ts";
@@ -134,10 +134,12 @@ test("reads the roles again after an add, the list and the record saying so wher
   // The roles' read is down from the add until Try again, so every read after the add fails, the console's own too.
   let phase: "before" | "down" | "back" = "before";
   const books = { before: ROLES, back: withAdded };
+  const list = changedBy(BOOK, added);
   await open(page, {
+    "GET /api/staff": list.read,
     "POST /api/staff": (route) => {
       phase = "down";
-      return json(added)(route);
+      return list.write(route);
     },
     "GET /api/roles": (route) => (phase === "down" ? fails(503, "unavailable")(route) : json(books[phase])(route)),
   });
@@ -197,8 +199,8 @@ test("says why a change was refused", async ({ page }) => {
 });
 
 test("starts enforcing only once asked, for someone who may switch it", async ({ page }) => {
-  const enforced = { ...BOOK, enforced: { on: true, set_by: "owner@maneman.in", set_at: AT } };
-  await open(page, { "POST /api/staff/enforcement": json(enforced) });
+  const enforcing = changedBy(BOOK, { ...BOOK, enforced: { on: true, set_by: "owner@maneman.in", set_at: AT } });
+  await open(page, { "GET /api/staff": enforcing.read, "POST /api/staff/enforcement": enforcing.write });
   await page.getByRole("button", { name: copy.enforcement.starting.label() }).click();
   await expect(page.getByText(copy.enforcement.starting.warning())).toBeVisible();
   const request = posted(page, "/api/staff/enforcement");
@@ -212,6 +214,27 @@ test("starts enforcing only once asked, for someone who may switch it", async ({
   await expect(off).toBeDisabled();
   await page.getByRole("textbox", { name: deleting.typeToConfirm(copy.enforcement.typed) }).fill("off");
   await expect(off).toBeEnabled();
+});
+
+test("shows how enforcing stands once read again, where a change was answered as an earlier one had been", async ({
+  page,
+}) => {
+  const enforced = { on: true, set_by: "owner@maneman.in", set_at: AT };
+  let read = 0;
+  await open(page, {
+    "GET /api/staff": (route) => {
+      read += 1;
+      return json(BOOK)(route);
+    },
+    "POST /api/staff/enforcement": json({ ...BOOK, enforced }),
+  });
+  const panel = page.getByRole("region", { name: copy.enforcement.title });
+  await panel.getByRole("button", { name: copy.enforcement.starting.label() }).click();
+  const before = read;
+  await panel.getByRole("button", { name: copy.enforcement.starting.confirm, exact: true }).click();
+  await expect.poll(() => read).toBeGreaterThan(before);
+  await expect(panel.getByText(copy.enforcement.off, { exact: true })).toBeVisible();
+  await expect(panel.getByText(copy.enforcement.on, { exact: true })).toBeHidden();
 });
 
 test("offers the switch and the service tokens to nobody who does not run access", async ({ page }) => {
@@ -238,7 +261,12 @@ const signedInAs = (email: string) =>
 
 test("removes a person from staff, once asked", async ({ page }) => {
   const left = { ...BOOK, people: BOOK.people.filter((each) => each.email !== "noida.lead@maneman.in") };
-  await open(page, { "GET /api/whoami": signedInAs("owner@maneman.in"), "POST /api/staff/delete": json(left) });
+  const removing = changedBy(BOOK, left);
+  await open(page, {
+    "GET /api/whoami": signedInAs("owner@maneman.in"),
+    "GET /api/staff": removing.read,
+    "POST /api/staff/delete": removing.write,
+  });
   const record = await recordOf(page, "noida.lead@maneman.in");
   await record.getByRole("button", { name: copy.removing.label("noida.lead@maneman.in") }).click();
   await expect(record.getByText(copy.removing.warning("noida.lead@maneman.in"))).toBeVisible();

@@ -61,3 +61,11 @@ export async function answered(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
+
+/** Two frames, with what they change drawn: a drawer gives the focus back on one, which no turn of a timer waits for. */
+export async function twoFrames(): Promise<void> {
+  await act(async () => {
+    await new Promise((drawn) => requestAnimationFrame(drawn));
+    await new Promise((drawn) => requestAnimationFrame(drawn));
+  });
+}

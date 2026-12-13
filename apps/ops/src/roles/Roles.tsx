@@ -208,14 +208,12 @@ function RolesPanel(props: { readonly book: RolesBook; readonly onChanged: (book
 }
 
 export function Roles() {
-  const [loaded, retry] = useLoad(rolesApi.roles);
-  /** The page as the last change left it, so it follows a change without reading it again. */
-  const [changed, setChanged] = useState<RolesBook | null>(null);
+  const [loaded, retry, changed] = useLoad(rolesApi.roles);
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   return (
     <div className={form.screen}>
-      <RolesPanel book={changed ?? loaded.value} onChanged={setChanged} />
+      <RolesPanel book={loaded.value} onChanged={changed} />
     </div>
   );
 }

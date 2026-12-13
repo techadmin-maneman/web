@@ -81,7 +81,7 @@ The lasting answers are a number of Mane Man's own (open point 38) and SMS (open
 
 ## Replaying a failed message
 
-One message: **Send again** on its alert, under Tasks' Needs a hand. Many, after an outage:
+One message: **Send again** on its alert, under Tasks' Alerts. Many, after an outage:
 
 ```sql
 UPDATE outbound_messages

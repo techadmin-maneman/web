@@ -30,6 +30,7 @@ export const DOM_PROJECT = {
     name: "dom",
     environment: "jsdom",
     include: ["test/dom/**/*.test.ts"],
+    setupFiles: ["test/dom/quick-timers.ts"],
   },
 };
 

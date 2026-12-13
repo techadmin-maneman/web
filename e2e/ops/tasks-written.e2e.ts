@@ -111,7 +111,7 @@ test("writes a task for a department about a client found by name, due when chos
   ]);
 });
 
-test("lets no client be chosen while the task is being added", async ({ page }) => {
+test("lets no client be chosen, nor the panel be left, while the task is being added", async ({ page }) => {
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -133,6 +133,9 @@ test("lets no client be chosen while the task is being added", async ({ page }) 
   await panel.getByRole("button", { name: copy.add }).click();
   await expect(choose).toBeDisabled();
   await expect(panel.getByRole("button", { name: copy.find })).toBeDisabled();
+  await expect(panel.getByRole("button", { name: opsCopy.CLOSE })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeVisible();
   release();
   await expect(panel).toHaveCount(0);
 });
@@ -145,6 +148,18 @@ test("says under its box why a task was refused, and keeps the panel open", asyn
   await panel.getByRole("button", { name: copy.add }).click();
   await expect(panel.getByText(copy.errors.due).first()).toBeVisible();
   await expect(panel).toBeVisible();
+});
+
+// The box is held while the task is sent, and the browser takes the focus from one it was pressed in.
+test("gives the focus back to the box Enter was pressed in, once the task is refused", async ({ page }) => {
+  await open(page, TASKS, undefined, { "POST /api/tasks": fails(400, "invalid_request", ["due"]) });
+  await page.getByRole("button", { name: copy.open }).click();
+  const panel = page.getByRole("dialog", { name: copy.title });
+  const what = panel.getByLabel(copy.what, { exact: true });
+  await what.fill("Check the kit count");
+  await what.press("Enter");
+  await expect(panel.getByText(copy.errors.due).first()).toBeVisible();
+  await expect(what).toBeFocused();
 });
 
 test("marks a task written by hand done from its row, which leaves the board", async ({ page }) => {

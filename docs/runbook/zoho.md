@@ -36,7 +36,7 @@ Symptoms: every sync fails with `invalid_code` or `INVALID_TOKEN`.
 1. Make a new refresh token (Zoho, step 5 of "Provisioning an environment").
 2. `W secret put ZOHO_REFRESH_TOKEN --env <env>` (`ZOHO_BOOKS_REFRESH_TOKEN` for Books).
 3. Drop the cached access token: `DELETE FROM zoho_access_tokens WHERE client = 'crm';` (`'books'` for Books).
-4. The sweeper delivers the waiting leads within five minutes. Replay any that already gave up.
+4. The sweeper (`requeue_leads`) sends the waiting leads again within fifteen minutes. Replay any that already gave up.
 
 ## Zoho refused a new token ("Access Denied")
 
@@ -44,7 +44,7 @@ Symptoms: calls fail with `Zoho 400 Access Denied: could not refresh the access 
 
 ## Replaying failed leads
 
-One lead: **Send again** on its alert, under Tasks' Needs a hand. Many, after an outage:
+One lead: **Send again** on its alert, under Tasks' Alerts. Many, after an outage:
 
 ```sql
 UPDATE leads SET sync_attempts = 0 WHERE sync_state = 'failed';
