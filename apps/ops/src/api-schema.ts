@@ -8582,7 +8582,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The Care inbox's threads of a view, the latest first, a page at a time */
+        /** The Care inbox's threads of a view: those waiting on us, then the latest first, a page at a time */
         get: {
             parameters: {
                 query?: {
@@ -8662,7 +8662,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One thread: the chat and our automatic messages to the client, in order */
+        /** One thread: the chat and every automatic message of ours to the client, in order */
         get: {
             parameters: {
                 query?: never;
@@ -12452,36 +12452,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/leads/waiting": {
+    "/api/message-alerts": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** The leads past their alert time, the longest waiting first, and whether the caller is on Care shift */
+        /** The messages waiting on us: the priority ones the caller is told of, and how many wait */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description One city to narrow to, within those the caller's roles reach; every city they reach when left out. */
+                    city?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description The leads */
+                /** @description The messages */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            /** @description Whether the caller is on Care shift, whom the banner is for. */
-                            on_shift: boolean;
-                            leads: components["schemas"]["WaitingLead"][];
-                            /** @description The key a phone subscribes to pushes with; null where pushes are not set up. */
-                            push_key: string | null;
-                        };
+                        "application/json": components["schemas"]["MessageAlerts"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
                     };
                 };
                 /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
@@ -12512,7 +12527,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/leads/alerts-phone": {
+    "/api/message-alerts/phone": {
         parameters: {
             query?: never;
             header?: never;
@@ -12521,7 +12536,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** This phone takes the caller's unanswered-lead pushes, by its push service's address */
+        /** This phone rings for the messages waiting on us, by its push service's address and its own keys */
         post: {
             parameters: {
                 query?: never;
@@ -12531,9 +12546,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        endpoint: string;
-                    };
+                    "application/json": components["schemas"]["AlertsPhone"];
                 };
             };
             responses: {
@@ -12544,7 +12557,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description invalid_request: endpoint is not a push service's address */
+                /** @description invalid_request: endpoint is not a push service's address, or the keys are not a phone's */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -34218,9 +34231,14 @@ export interface components {
             covered_by: string | null;
             /** Format: date-time */
             last_message_at: string;
-            /** @description They pressed Talk to us on the WhatsApp menu, and wait on a person still. */
-            asked_for_person: boolean;
+            /** @description Why it comes first among those waiting on us: they asked for a person, reported a problem, or have a visit today or tomorrow; null where it does not. */
+            priority: ("asked_for_person" | "problem" | "visit_today" | "visit_tomorrow") | null;
+            /** @description Whether we have only ever written to them: no reply of ours reaches them until they write. */
+            never_wrote: boolean;
+            /** @description The last thing said or pressed in the chat; where nobody has, our latest automatic message. Null in a thread read by itself, and for one kept before its words were. */
             last_line: string | null;
+            /** @description Where last_line is null in the list, the kind of our latest automatic message. */
+            last_message: string | null;
             /** @description When the client last wrote, unanswered since; null when nothing waits on us. */
             waiting_since: string | null;
             /** @description When our reply is due, by the Care hours ops set (care_times); null when nothing waits on us. */
@@ -34252,6 +34270,8 @@ export interface components {
              * @enum {string}
              */
             button: "english" | "hindi" | "book" | "look" | "talk" | "language" | "questions";
+            /** @description The button's words, as they read on the client's phone; null once erased. */
+            text: string | null;
         } | {
             /** @enum {string} */
             kind: "auto";
@@ -34259,6 +34279,10 @@ export interface components {
             at: string;
             /** @description The automatic message's kind, as outbound_messages names it, or the thread's own name for one. */
             message: string;
+            /** @description Its words as they went, never a login code; null for one not gone yet, one sent before its words were kept, and once erased. */
+            text: string | null;
+            /** @description The words on its buttons. */
+            buttons: string[];
             state: string;
             delivered_at: string | null;
             read_at: string | null;
@@ -34276,7 +34300,7 @@ export interface components {
             failure_reason?: string;
         };
         Conversations: {
-            /** @description At most 50, the latest first. */
+            /** @description On the first page, every one waiting on us, priority ones first and the longest waiting first in each; then at most 50, the latest first. */
             conversations: components["schemas"]["Conversation"][];
             /** @description Asked as `cursor`, the next page; null on the last. */
             next_cursor: string | null;
@@ -34317,6 +34341,8 @@ export interface components {
             open_chats: number;
             /** @description Who covers them today; null while they are on, or the whole team is off. */
             covered_by: string | null;
+            /** @description How many of their devices ring for a message waiting on us; 0 for one off the team. */
+            alert_devices: number;
         };
         CarePerson: {
             care_person: string;
@@ -34935,24 +34961,41 @@ export interface components {
                 within_target: number | null;
             }[];
         };
-        WaitingLead: {
-            /** @description The chat waiting on Care's first reply. */
+        MessageAlerts: {
+            /** @description Whether messages ring the caller's phones: they are on the Care team, or an admin. */
+            rings: boolean;
+            /** @description The priority chats the caller is told of now, the longest waiting first: while on shift, or with no phone of anyone on shift to ring, at once; else after 15 minutes with no reply. */
+            priority: components["schemas"]["PriorityMessage"][];
+            /** @description How many chats wait on us in the cities the caller's roles reach. */
+            waiting: number;
+            /** @description Whether one of those is a priority, or past its reply time. */
+            urgent: boolean;
+            /** @description The key a phone subscribes to pushes with; null where pushes are not set up. */
+            push_key: string | null;
+        };
+        PriorityMessage: {
             conversation_id: string;
             /** @description Null for a number we don't know. */
-            person_id: string | null;
             name: string | null;
             /** @description The number the chat came from. */
             mobile: string;
             /**
-             * Format: date-time
-             * @description Their first message since the chat last opened.
+             * @description Why it comes first.
+             * @enum {string}
              */
-            since: string;
+            reason: "asked_for_person" | "problem" | "visit_today" | "visit_tomorrow";
             /**
              * Format: date-time
-             * @description When it had waited the alert minutes in Care hours.
+             * @description The client's last message, unanswered since.
              */
-            alert_at: string;
+            since: string;
+        };
+        AlertsPhone: {
+            endpoint: string;
+            /** @description The phone's own key, in base64url, as its browser gives it. */
+            p256dh: string;
+            /** @description Its secret beside that key, the same way. */
+            auth: string;
         };
         ReferralChannels: {
             channels: {

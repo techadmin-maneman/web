@@ -1,4 +1,4 @@
-/* What ./Thread.tsx and ./ChatClient.tsx place; what they share is in ./care.module.css. */
+/* What ./Thread.tsx, ./ThreadItems.tsx and ./ChatClient.tsx place; what they share is in ./care.module.css. */
 
 /* A chat: its head, what was said running between, and the reply box at its foot. */
 .chat {
@@ -17,6 +17,12 @@
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
+/* Close's own room until the chat is read, so the words beside it stay where they are as it comes. */
+.closeRoom {
+  flex: 0 0 var(--small-height);
+  height: var(--small-height);
+}
+
 .headWords {
   display: flex;
   flex: 1;
@@ -25,7 +31,12 @@
   min-width: 0;
 }
 
+/* The name, and why the chat comes first beside it, beneath it where the line is too short for both. */
 .name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-8);
   margin: 0;
 }
 
@@ -72,17 +83,15 @@
   list-style: none;
 }
 
-/* A row of our automatic messages, folded into one line, and its way open. */
-.autoRun {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+/* A day's name over what was said on it. */
+.day {
   align-self: center;
-  justify-content: center;
-  column-gap: var(--sp-4);
   font-size: var(--fs-13);
   color: var(--ui-text-muted);
-  text-align: center;
+}
+
+.day:not(:first-child) {
+  margin-top: var(--sp-8);
 }
 
 /* Who the chat is with, at the inbox's right; beneath the chat short of a desk's width. One gap between its parts,
@@ -145,16 +154,20 @@
   color: var(--ui-text-soft);
 }
 
-.auto {
-  align-self: center;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
-  text-align: center;
+/* One of our automatic messages: tinted, so it is told from what one of us wrote; its buttons beneath a hairline. */
+.automatic {
+  background: var(--ui-tint);
 }
 
-/* Where both do not fit one line, what it was goes whole beneath when. */
-.autoWords {
-  display: inline-block;
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-16);
+  margin-top: var(--sp-8);
+  padding-top: var(--sp-8);
+  border-top: var(--hairline) solid var(--ui-line);
+  font-size: var(--fs-13);
+  font-weight: var(--weight-medium);
 }
 
 .when {
@@ -174,4 +187,19 @@
 
 .ours :is(.when, .failed) {
   text-align: right;
+}
+
+/* In the reply box's place, for a client who has never written: why there is none, and the way to call them. */
+.never {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  padding: var(--sp-16) var(--sp-20);
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+.never p {
+  margin: 0;
+  text-wrap: balance;
 }

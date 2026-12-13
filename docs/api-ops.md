@@ -11640,7 +11640,7 @@ Request body:
 
 ### GET /api/conversations
 
-The Care inbox's threads of a view, the latest first, a page at a time
+The Care inbox's threads of a view: those waiting on us, then the latest first, a page at a time
 
 **200**: The threads
 
@@ -11725,7 +11725,7 @@ The Care inbox's threads of a view, the latest first, a page at a time
 
 ### GET /api/conversations/{id}
 
-One thread: the chat and our automatic messages to the client, in order
+One thread: the chat and every automatic message of ours to the client, in order
 
 **200**: The thread
 
@@ -16745,44 +16745,51 @@ Whether the same-day promise holds: reply times, same-day closes, the backlog, r
 }
 ```
 
-### GET /api/leads/waiting
+### GET /api/message-alerts
 
-The leads past their alert time, the longest waiting first, and whether the caller is on Care shift
+The messages waiting on us: the priority ones the caller is told of, and how many wait
 
-**200**: The leads
+**200**: The messages
 
 ```json
 {
-  "type": "object",
-  "properties": {
-    "on_shift": {
-      "type": "boolean",
-      "description": "Whether the caller is on Care shift, whom the banner is for."
+  "$ref": "#/components/schemas/MessageAlerts"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
     },
-    "leads": {
-      "type": "array",
-      "items": {
-        "$ref": "#/components/schemas/WaitingLead"
-      }
-    },
-    "push_key": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
         }
+      },
+      "required": [
+        "error"
       ],
-      "description": "The key a phone subscribes to pushes with; null where pushes are not set up."
+      "additionalProperties": {}
     }
-  },
-  "required": [
-    "on_shift",
-    "leads",
-    "push_key"
-  ],
-  "additionalProperties": false
+  ]
 }
 ```
 
@@ -16823,31 +16830,21 @@ The leads past their alert time, the longest waiting first, and whether the call
 }
 ```
 
-### POST /api/leads/alerts-phone
+### POST /api/message-alerts/phone
 
-This phone takes the caller's unanswered-lead pushes, by its push service's address
+This phone rings for the messages waiting on us, by its push service's address and its own keys
 
 Request body:
 
 ```json
 {
-  "type": "object",
-  "properties": {
-    "endpoint": {
-      "type": "string",
-      "maxLength": 2048
-    }
-  },
-  "required": [
-    "endpoint"
-  ],
-  "additionalProperties": false
+  "$ref": "#/components/schemas/AlertsPhone"
 }
 ```
 
 **204**: Kept
 
-**400**: invalid_request: endpoint is not a push service's address
+**400**: invalid_request: endpoint is not a push service's address, or the keys are not a phone's
 
 ```json
 {
@@ -53888,9 +53885,26 @@ Request body:
       "type": "string",
       "format": "date-time"
     },
-    "asked_for_person": {
+    "priority": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "asked_for_person",
+            "problem",
+            "visit_today",
+            "visit_tomorrow"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Why it comes first among those waiting on us: they asked for a person, reported a problem, or have a visit today or tomorrow; null where it does not."
+    },
+    "never_wrote": {
       "type": "boolean",
-      "description": "They pressed Talk to us on the WhatsApp menu, and wait on a person still."
+      "description": "Whether we have only ever written to them: no reply of ours reaches them until they write."
     },
     "last_line": {
       "anyOf": [
@@ -53900,7 +53914,19 @@ Request body:
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "The last thing said or pressed in the chat; where nobody has, our latest automatic message. Null in a thread read by itself, and for one kept before its words were."
+    },
+    "last_message": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where last_line is null in the list, the kind of our latest automatic message."
     },
     "waiting_since": {
       "anyOf": [
@@ -53937,8 +53963,10 @@ Request body:
     "technician",
     "covered_by",
     "last_message_at",
-    "asked_for_person",
+    "priority",
+    "never_wrote",
     "last_line",
+    "last_message",
     "waiting_since",
     "reply_by"
   ],
@@ -54082,12 +54110,24 @@ Request body:
             "questions"
           ],
           "description": "The button they pressed: one of the WhatsApp menu's, or Answer here."
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The button's words, as they read on the client's phone; null once erased."
         }
       },
       "required": [
         "kind",
         "at",
-        "button"
+        "button",
+        "text"
       ],
       "additionalProperties": false
     },
@@ -54107,6 +54147,24 @@ Request body:
         "message": {
           "type": "string",
           "description": "The automatic message's kind, as outbound_messages names it, or the thread's own name for one."
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its words as they went, never a login code; null for one not gone yet, one sent before its words were kept, and once erased."
+        },
+        "buttons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The words on its buttons."
         },
         "state": {
           "type": "string"
@@ -54138,6 +54196,8 @@ Request body:
         "kind",
         "at",
         "message",
+        "text",
+        "buttons",
         "state",
         "delivered_at",
         "read_at"
@@ -54231,7 +54291,7 @@ Request body:
       "items": {
         "$ref": "#/components/schemas/Conversation"
       },
-      "description": "At most 50, the latest first."
+      "description": "On the first page, every one waiting on us, priority ones first and the longest waiting first in each; then at most 50, the latest first."
     },
     "next_cursor": {
       "anyOf": [
@@ -54399,6 +54459,10 @@ Request body:
         }
       ],
       "description": "Who covers them today; null while they are on, or the whole team is off."
+    },
+    "alert_devices": {
+      "type": "integer",
+      "description": "How many of their devices ring for a message waiting on us; 0 for one off the team."
     }
   },
   "required": [
@@ -54412,7 +54476,8 @@ Request body:
     "on_shift_since",
     "day_off",
     "open_chats",
-    "covered_by"
+    "covered_by",
+    "alert_devices"
   ],
   "additionalProperties": false
 }
@@ -57492,17 +57557,64 @@ Request body:
 }
 ```
 
-### WaitingLead
+### MessageAlerts
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "rings": {
+      "type": "boolean",
+      "description": "Whether messages ring the caller's phones: they are on the Care team, or an admin."
+    },
+    "priority": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/PriorityMessage"
+      },
+      "description": "The priority chats the caller is told of now, the longest waiting first: while on shift, or with no phone of anyone on shift to ring, at once; else after 15 minutes with no reply."
+    },
+    "waiting": {
+      "type": "integer",
+      "description": "How many chats wait on us in the cities the caller's roles reach."
+    },
+    "urgent": {
+      "type": "boolean",
+      "description": "Whether one of those is a priority, or past its reply time."
+    },
+    "push_key": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The key a phone subscribes to pushes with; null where pushes are not set up."
+    }
+  },
+  "required": [
+    "rings",
+    "priority",
+    "waiting",
+    "urgent",
+    "push_key"
+  ],
+  "additionalProperties": false
+}
+```
+
+### PriorityMessage
 
 ```json
 {
   "type": "object",
   "properties": {
     "conversation_id": {
-      "type": "string",
-      "description": "The chat waiting on Care's first reply."
+      "type": "string"
     },
-    "person_id": {
+    "name": {
       "anyOf": [
         {
           "type": "string"
@@ -57513,38 +57625,62 @@ Request body:
       ],
       "description": "Null for a number we don't know."
     },
-    "name": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
     "mobile": {
       "type": "string",
       "description": "The number the chat came from."
     },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "asked_for_person",
+        "problem",
+        "visit_today",
+        "visit_tomorrow"
+      ],
+      "description": "Why it comes first."
+    },
     "since": {
       "type": "string",
       "format": "date-time",
-      "description": "Their first message since the chat last opened."
-    },
-    "alert_at": {
-      "type": "string",
-      "format": "date-time",
-      "description": "When it had waited the alert minutes in Care hours."
+      "description": "The client's last message, unanswered since."
     }
   },
   "required": [
     "conversation_id",
-    "person_id",
     "name",
     "mobile",
-    "since",
-    "alert_at"
+    "reason",
+    "since"
+  ],
+  "additionalProperties": false
+}
+```
+
+### AlertsPhone
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "endpoint": {
+      "type": "string",
+      "maxLength": 2048
+    },
+    "p256dh": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "The phone's own key, in base64url, as its browser gives it."
+    },
+    "auth": {
+      "type": "string",
+      "maxLength": 50,
+      "description": "Its secret beside that key, the same way."
+    }
+  },
+  "required": [
+    "endpoint",
+    "p256dh",
+    "auth"
   ],
   "additionalProperties": false
 }

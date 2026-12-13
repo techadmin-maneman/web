@@ -52,7 +52,8 @@ import { isMessageStale, VISIT_MESSAGE_KINDS, type VisitMessageKind } from "../d
 import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message-text.ts";
 import { composeTechnicianUpdate } from "../domain/messages/technician-updates.ts";
 import { resultContent } from "./result-message.ts";
-import { sendContent } from "./send-content.ts";
+import { sendContent, type Said } from "./send-content.ts";
+import { messageInChat } from "../domain/care/automatic-messages.ts";
 import { composeMoveProposed } from "../domain/messages/move-proposal-text.ts";
 import { messageFailedKey } from "../policy/alerts.ts";
 import type { ButtonsMessage } from "../providers/messaging/index.ts";
@@ -312,21 +313,46 @@ async function stopLinkOf(config: StaticConfig, row: MessageRow, now: Date): Pro
   return stopLink(origin, config.settings.tryon.linkSigningKey, { personId: row.person_id, purpose }, now);
 }
 
-/** The message as sent. PostHog hears of a cohort's as it leaves: one stopped on its way was never had (ADR 0367). */
+/**
+ * The message as sent, with its words, in its client's chat. PostHog hears of a cohort's as it leaves: one stopped on
+ * its way was never had (ADR 0367).
+ */
 async function markSent(
   db: D1Database,
   row: MessageRow,
-  sent: { readonly messageId: string; readonly providerMessageId: string | null; readonly at: Date },
+  sent: {
+    readonly messageId: string;
+    readonly providerMessageId: string | null;
+    readonly said: Said | null;
+    readonly at: Date;
+  },
 ): Promise<void> {
   const at = sent.at.toISOString();
+  const { said } = sent;
+  // None of it where its reader, or the friend it names to whoever invited them, was erased as it went.
+  const unlessErased = (words: string) =>
+    `(SELECT ${words} FROM people p WHERE p.id = outbound_messages.person_id AND p.erased_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM referral_attributions r JOIN people f ON f.id = r.referred_person_id
+          WHERE r.id = outbound_messages.subject_id AND f.erased_at IS NOT NULL))`;
   const marked = db
     .prepare(
       `UPDATE outbound_messages SET state = 'sent', provider_message_id = ?2, sent_at = ?3, last_error = NULL,
-         sending_at = NULL
+         sending_at = NULL,
+         text = ${unlessErased("?4")}, buttons = ${unlessErased("?5")}
        WHERE id = ?1`,
     )
-    .bind(sent.messageId, sent.providerMessageId, at);
-  await db.batch(row.kind === "cohort_message" ? [marked, cohortMessageUsageEvent(db, row.subject_id, at)] : [marked]);
+    .bind(
+      sent.messageId,
+      sent.providerMessageId,
+      at,
+      said?.text ?? null,
+      said === null || said.buttons.length === 0 ? null : JSON.stringify(said.buttons),
+    );
+  await db.batch([
+    marked,
+    messageInChat(db, row.person_id, at),
+    ...(row.kind === "cohort_message" ? [cohortMessageUsageEvent(db, row.subject_id, at)] : []),
+  ]);
 }
 
 export async function sendMessage({
@@ -376,7 +402,7 @@ export async function sendMessage({
   if (claim === null) return {};
 
   const wording = await messageWording(db, content.template, stopLink !== undefined);
-  const result = await sendContent(deps, row.mobile_e164, {
+  const { result, said } = await sendContent(deps, row.mobile_e164, {
     ...(messaging.msg91 === null ? content : await inTheirLanguage(db, row.person_id, content)),
     stopLink,
     ...(sendsToApp(content.template) ? { appLink: CLIENT_ORIGIN[config.environment] } : {}),
@@ -384,7 +410,7 @@ export async function sendMessage({
   });
 
   if (result.ok) {
-    await markSent(db, row, { messageId, providerMessageId: result.providerMessageId, at: deps.now() });
+    await markSent(db, row, { messageId, providerMessageId: result.providerMessageId, said, at: deps.now() });
     log.info("message_sent", { attempts: claim.attempts });
     if (row.kind === "consultation_confirmation") {
       const chat = { db, messaging: deps.messaging, environment: config.environment, log, now: deps.now() };

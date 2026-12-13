@@ -50,6 +50,7 @@ export function ListRows({
 }
 
 export function ListRow({
+  id,
   lead,
   icon,
   mark,
@@ -99,6 +100,8 @@ export function ListRow({
   readonly chevron?: boolean;
   /** Its title run on to as many lines as it takes, never cut short: a sentence, its links' rings drawn whole. */
   readonly wrap?: boolean;
+  /** Where it opens its thing in place: how the page finds it again, to put focus back as that thing closes. */
+  readonly id?: string | undefined;
 }) {
   const inside = (
     <>
@@ -125,7 +128,16 @@ export function ListRow({
   const row = classes(styles.row, current && styles.current, rule !== undefined && styles[rule]);
   return (
     <li className={action === undefined ? undefined : styles.acting}>
-      <RowBody row={row} to={to} href={href} download={download} onClick={onClick} label={label} current={current}>
+      <RowBody
+        id={id}
+        row={row}
+        to={to}
+        href={href}
+        download={download}
+        onClick={onClick}
+        label={label}
+        current={current}
+      >
         {inside}
       </RowBody>
       {action !== undefined && <span className={styles.action}>{action}</span>}
@@ -135,6 +147,7 @@ export function ListRow({
 
 /** The row itself: the page it opens, the drawer it opens in place, or words alone. */
 function RowBody({
+  id,
   row,
   to,
   href,
@@ -144,6 +157,7 @@ function RowBody({
   current,
   children,
 }: {
+  readonly id: string | undefined;
   readonly row: string;
   readonly to: string | undefined;
   readonly href: string | undefined;
@@ -176,6 +190,7 @@ function RowBody({
     return (
       <button
         type="button"
+        id={id}
         className={classes(row, styles.opens)}
         aria-label={label}
         aria-current={now}

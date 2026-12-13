@@ -129,7 +129,7 @@ export function themeColor(): Plugin {
 
 /**
  * The manifest and the icons, and the service worker's list of files to keep. The console keeps none
- * (docs/decisions/0323-the-unanswered-lead-alert.md): its worker only shows a push, so `precache: false` writes no list.
+ * (docs/decisions/0388-every-message-in-the-chat.md): its worker only shows a push, so `precache: false` writes no list.
  */
 export function pwa(app: PwaApp, { precache = true }: { readonly precache?: boolean } = {}): Plugin {
   return {

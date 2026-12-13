@@ -19,7 +19,6 @@
 
 import { CRM_ORG_HAS_CARE_FIELDS } from "../config/crm.ts";
 import { sweepPositionsStatement } from "../domain/field/safety.ts";
-import { forgetOldLeadPushes } from "../domain/leads/lead-alerts.ts";
 import { releaseDeadHolds } from "../domain/booking/hold-slot.ts";
 import { DOWNLOAD_QUEUE_RETRIES, RENDER_GIVE_UP_MS } from "../config/pipeline.ts";
 import { PHOTO_RETENTION_MS } from "../config/tryon.ts";
@@ -315,8 +314,6 @@ export async function deleteExpiredRecords(context: SweepContext): Promise<void>
     db.prepare("DELETE FROM tryon_sessions WHERE expires_at < ?1").bind(now.toISOString()),
     db.prepare("DELETE FROM otp_challenges WHERE expires_at < ?1").bind(before(CHALLENGE_RETENTION_MS)),
     db.prepare("DELETE FROM number_codes WHERE expires_at < ?1").bind(before(CHALLENGE_RETENTION_MS)),
-    // The leads pushed to Care's phones, kept a week (docs/decisions/0323-the-unanswered-lead-alert.md).
-    forgetOldLeadPushes(db, now),
     // A technician's phone keeps pointing at the last session it logged in with,
     // so it lets go of that session before the session is deleted.
     db

@@ -303,7 +303,7 @@ export const OPS_SETTINGS = [
     // stays for the release before this one.
     name: "care_times",
     title: "Customer Care hours",
-    note: "When Care are on, how soon they reply, when an after-hours message is answered by, and when Care hear of a new lead.",
+    note: "When Care are on, how soon they reply, when an after-hours message is answered by, and how often a priority message rings again.",
     unit: MINUTE_OF_DAY,
     min: 0,
     max: 1439,

@@ -35,6 +35,16 @@ export const care = {
   /** The list beside the open chat, and the open chat's place before one is chosen. */
   chats: "Chats",
   choose: "Choose a chat to read it here.",
+  /** The list in two parts, "Priority 3" over "Others 2": the count left off while more are still to be shown. */
+  parts: { priority: "Priority", others: "Others" },
+  part: (title: string, count: number) => keptWhole(`${title} ${String(count)}`),
+  /** Beside the name: why a chat comes first (docs/decisions/0388-every-message-in-the-chat.md). */
+  why: {
+    asked_for_person: "Asked for a person",
+    problem: "Problem",
+    visit_today: "Visit today",
+    visit_tomorrow: "Visit tomorrow",
+  },
   /** Said as the list reads itself again and finds a chat it had not shown. */
   newChat: (who: string) => keptWhole(`New chat from ${who}`),
   thread: {
@@ -43,20 +53,15 @@ export const care = {
     client: "Client",
     note: "Note",
     erased: "Erased",
-    /** "Visit reminder · delivered · read" */
-    auto: (kind: string, seen: readonly string[]) => [kind, ...seen].join(" · "),
-    /** A button they pressed, or the word they typed for the WhatsApp menu's language buttons. */
-    presses: {
-      english: "Pressed English",
-      hindi: "Pressed Hindi",
-      book: "Pressed Book consultation",
-      look: "Pressed See your new look",
-      talk: "Pressed Talk to us",
-      language: "Asked for the language buttons",
-      questions: "Pressed Answer here",
-    },
+    /** Beneath one of our automatic messages: "Automatic · Visit reminder · 9:12 am · delivered · read". */
+    automatic: "Automatic",
+    /** Beneath a button they pressed: "Nikhil · button · 11:02 am". */
+    button: "button",
+    today: "Today",
+    /** In the reply box's place: WhatsApp takes our words only within a day of theirs. */
+    notWritten: "They haven’t written yet. Call them instead.",
     delivered: "delivered",
-    notDelivered: "not delivered",
+    notDelivered: "not\u00a0delivered",
     read: "read",
     queued: "waiting to send",
     close: "Close",
@@ -65,17 +70,9 @@ export const care = {
     refused: (code: string | null) =>
       keptWhole(`Not delivered · WhatsApp refused it${code === null ? "" : ` (${code})`}`),
     technicianPage: "Technician’s page",
-    /** The after-hours answer, kept in the chat under our number. */
-    autoReply: "Automatic reply",
     /** Beneath the name in the chat's head: how long it has waited on us, and when our reply is due. */
     waiting: (waited: string) => keptWhole(`Waiting on us\u00a0· ${waited}`),
     replyBy: (when: string) => keptWhole(`reply by ${when}`),
-    /** Before it, where they pressed Talk to us. */
-    askedForPerson: "Asked for a person",
-    /** Our automatic messages in a row, folded into one line until asked for. */
-    autos: (count: number) => keptWhole(`${String(count)} automatic ${count === 1 ? "message" : "messages"}`),
-    showAutos: "Show them",
-    hideAutos: "Hide them",
   },
   compose: {
     label: "Reply",
@@ -289,6 +286,7 @@ export const care = {
       daysOff: "Days off",
       leave: "Leave",
       today: "Today",
+      alerts: "Alerts",
     },
     noName: "Not set",
     /** A row's name, read as what pressing it does. */
@@ -312,12 +310,10 @@ export const care = {
     you: { on: (since: string) => keptWhole(`On shift since ${since}.`), off: "Off shift." },
     goOn: "Go on shift",
     goOff: "Go off shift",
-    /** A new lead's alert on the device the console is open on, while on shift (ADR 0323). */
+    /** The devices that ring for each member. */
     alerts: {
-      turnOn: "Turn on lead alerts here",
-      on: "Lead alerts are on here.",
-      blocked: "This browser blocks the console’s alerts. Allow them in its settings.",
-      failed: "Lead alerts couldn’t be turned on. Try again.",
+      devices: (count: number) => keptWhole(count === 1 ? "On 1 device" : `On ${String(count)} devices`),
+      off: "Off",
     },
     addLeave: "Add leave",
     addLeaveLabel: (email: string) => keptWhole(`Add leave for ${email}`),

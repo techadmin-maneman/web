@@ -36,8 +36,8 @@ export const DECIDED_IN: Partial<Record<Group, { readonly page: SectionPath; rea
 export interface Waiting {
   readonly count: number;
   readonly overdue: boolean;
-  /** What is counted: tasks, or for Stock the places low on something. */
-  readonly of: "tasks" | "low_places";
+  /** What is counted: tasks; for Messages the chats waiting on us; for Stock the places low on something. */
+  readonly of: "tasks" | "chats" | "low_places";
 }
 
 /** A group lists its longest waits first, so an overdue task in it is always among those listed. */

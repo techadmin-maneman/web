@@ -24,6 +24,8 @@ const ArchivedMessage = z.object({
   failure: z.string().nullable(),
   // A file written before the WhatsApp menu has none.
   menu: z.string().nullable().default(null),
+  // Nor, before a chat kept them, its buttons.
+  buttons: z.string().nullable().default(null),
 });
 type ArchivedMessage = z.infer<typeof ArchivedMessage>;
 
@@ -79,7 +81,8 @@ export async function archiveQuietThreads(
 async function archiveThread(db: D1Database, bucket: R2Bucket, thread: QuietThread): Promise<boolean> {
   const { results: rows } = await db
     .prepare(
-      `SELECT id, direction, author, text, provider_message_id, sent_at, created_at, delivery, failure, menu
+      `SELECT id, direction, author, text, provider_message_id, sent_at, created_at, delivery, failure, menu,
+         buttons
        FROM chat_messages WHERE conversation_id = ?1 ORDER BY sent_at`,
     )
     .bind(thread.id)
@@ -107,7 +110,7 @@ async function archiveThread(db: D1Database, bucket: R2Bucket, thread: QuietThre
       bucket,
       key,
       thread.id,
-      messages.map((message) => ({ ...message, text: null, menu: null })),
+      messages.map((message) => ({ ...message, text: null, menu: null, buttons: null })),
     );
   }
   return marked?.meta.changes === 1;

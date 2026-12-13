@@ -8,6 +8,7 @@
 // (src/domain/whatsapp/questions-in-chat.ts). Each provider's hook reads its own payloads into
 // these (src/routes/hooks/), so receipts, replies and STOP work the same whichever sends.
 
+import { hasNumberSql } from "../../lib/mobile.ts";
 import type { Logger } from "../../log.ts";
 import { refusalError } from "../../policy/message-refusals.ts";
 import { isStopReply } from "../../policy/consents.ts";
@@ -160,7 +161,7 @@ async function recordRefusal(
     await db
       .prepare(
         `UPDATE conversations SET state = 'open', closed_at = NULL, closed_by = NULL, updated_at = ?3
-         WHERE id = ?1 AND state IN ('waiting', 'closed')
+         WHERE id = ?1 AND state IN ('waiting', 'closed') AND ${hasNumberSql("mobile_e164")}
            AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = ?1 AND m.direction = 'out'
              AND m.author <> ?4 AND m.sent_at > ?2 AND COALESCE(m.delivery, 'sent') = 'sent')`,
       )
