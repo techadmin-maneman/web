@@ -1,9 +1,9 @@
 # The review, checked on GitHub's side: a pull request's head commit must carry a `claude-review` status of success,
 # which /review posts once all three reviewers pass (.claude/rules/review-before-push.md). It waits up to `wait-minutes`
 # for the status, since a push can reach GitHub a moment before its review's status does. ci.yml puts every job behind
-# it, so no runner is spent on an unreviewed commit. A status posted later starts no run of its own: the failed run is
-# run again by hand. A run with no pull request, as a staging deploy's, passes at once: skipped, it would take every job
-# behind it along.
+# it, so an unreviewed commit has none of the checks run on it. A status posted later starts no run of its own: the
+# failed run is run again by hand. A run with no pull request, as a staging deploy's, passes at once: skipped, it would
+# take every job behind it along.
 name: review-gate
 on:
   workflow_call:

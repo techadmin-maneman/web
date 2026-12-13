@@ -7,6 +7,7 @@ import { jobOf, needsOf, runStep, stepOf, workflow, WORKFLOW_FILES, type Job } f
 
 const CI = workflow("ci.yml");
 const signatures = stepOf(jobOf(CI, "static"), "Registry signatures");
+const FILTER = "Anything a build, a Worker or a browser can see, and any migration";
 /** npm failing its first `fails` calls; sleep only recorded. */
 const fakes = (fails: number) => ({
   npm: `n=$(wc -l < "$(dirname "$0")/../npm.calls"); [ "$n" -gt ${String(fails)} ]`,
@@ -37,7 +38,7 @@ describe("the registry signatures step", () => {
   it("runs when a pull request changes a package.json, the lockfile or the audit, and only then", () => {
     expect(signatures.if).toBe("needs.changes.outputs.dependencies == 'true'");
     expect(jobOf(CI, "changes").outputs?.dependencies).toBe("${{ steps.filter.outputs.dependencies }}");
-    const filter = stepOf(jobOf(CI, "changes"), "Anything a build, a Worker or a browser can see, and any migration");
+    const filter = stepOf(jobOf(CI, "changes"), FILTER);
     expect(filter.id).toBe("filter");
     const changed = (files: string[]) =>
       runStep(filter, { git: `printf '%s\\n' ${files.map((file) => `'${file}'`).join(" ")}` }, { BASE: "origin/main" })
@@ -173,6 +174,29 @@ describe("a workflow that calls another", () => {
 
   it.each(calls)("holds in $file's $key job every permission $called asks for", ({ called, held }) => {
     expect(beyond(called, held)).toEqual([]);
+  });
+});
+
+// A part left out of the matrix, or a count that is not its length, would leave some of the deployed code's tests unrun.
+describe("the deployed code's tests on a branch's migrations", () => {
+  const PART = "The base branch's Worker tests, on this branch's migrations";
+
+  it("run in as many parts as the matrix has, each part by its own number", () => {
+    const job = jobOf(CI, "old-code-on-new-schema");
+    const parts = job.strategy?.matrix?.shard as number[];
+    expect(parts).toEqual(parts.map((_, place) => place + 1));
+    const step = stepOf(job, PART);
+    expect(step.env?.SHARD).toBe(`\${{ matrix.shard }}/${String(parts.length)}`);
+    const ran = runStep(step, { node: "true" }, { BASE: "origin/main", SHARD: "2/4" });
+    expect(ran.calls.node).toEqual(["scripts/ci/old-code-on-new-schema.ts --base origin/main --shard 2/4"]);
+  });
+
+  // vitest cuts the list of files by place, so a part that read a later main than another could leave a file to neither.
+  it("all test the same commit of the base branch, read once", () => {
+    expect(stepOf(jobOf(CI, "old-code-on-new-schema"), PART).env?.BASE).toBe("${{ needs.changes.outputs.base }}");
+    const filter = stepOf(jobOf(CI, "changes"), FILTER);
+    const git = `case "$*" in "rev-parse origin/main") echo 0a1b2c ;; esac`;
+    expect(runStep(filter, { git }, { BASE: "origin/main" }).outputs.base).toBe("0a1b2c");
   });
 });
 

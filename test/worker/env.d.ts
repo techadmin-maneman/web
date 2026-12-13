@@ -5,6 +5,8 @@ declare global {
     interface Env {
       /** Injected by vitest.config.ts; tests only. */
       TEST_MIGRATIONS: D1Migration[];
+      /** The migrated database as statements (test/node/database/worker-schema.ts); tests only. */
+      TEST_SCHEMA: { sql: string; params: (string | number | null)[] }[];
     }
   }
 }
