@@ -5,7 +5,7 @@
 import { classes } from "@maneman/ui/classes";
 import { apiNow } from "@maneman/web-kit/clock";
 import { fullDate, indiaClock, indiaDate, shortDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { care as copy } from "../content/care.ts";
 import { messageKindName } from "../lib/message-kind.ts";
@@ -16,9 +16,6 @@ const { thread } = copy;
 
 type Auto = Extract<ThreadItem, { kind: "auto" }>;
 type Said = Extract<ThreadItem, { kind: "in" | "out" | "note" }>;
-
-/** Beneath a message: who or what it was from, when, and how far it got; a dot never begins a line. */
-const beneath = (parts: readonly (string | null)[]): string => parts.filter((part) => part !== null).join("\u00a0· ");
 
 const timeOf = (item: ThreadItem): string => keptWhole(indiaClock(item.at));
 
@@ -45,15 +42,20 @@ function Automatic({ item }: { readonly item: Auto }) {
         </span>
       )}
       <span className={styles.when}>
-        {beneath([
+        {dotted(
           thread.automatic,
           messageKindName(item.message),
           timeOf(item),
           item.state === "queued" ? thread.queued : null,
-          // Taken by the provider, then refused by WhatsApp (docs/decisions/0276-a-message-whatsapp-refuses.md).
-          item.state === "failed" ? thread.notDelivered : null,
           ...reached(item),
-        ])}
+        )}
+        {/* Taken by the provider, then refused by WhatsApp (docs/decisions/0276-a-message-whatsapp-refuses.md). */}
+        {item.state === "failed" && (
+          <>
+            {"\u00a0· "}
+            <span className={styles.failed}>{thread.notDelivered}</span>
+          </>
+        )}
       </span>
     </li>
   );
@@ -66,7 +68,7 @@ function Message({ item, them }: { readonly item: Said; readonly them: string })
     <li className={item.kind === "in" ? styles.theirs : styles.ours}>
       <span className={classes(styles.bubble, styles.text)}>{item.text ?? thread.erased}</span>
       <span className={styles.when}>
-        {beneath([item.kind === "in" ? them : from, timeOf(item), ...(item.kind === "out" ? reached(item) : [])])}
+        {dotted(item.kind === "in" ? them : from, timeOf(item), ...(item.kind === "out" ? reached(item) : []))}
       </span>
       {item.kind === "out" && item.delivery === "failed" && (
         <span className={styles.failed}>
@@ -83,13 +85,13 @@ function Item({ item, them }: { readonly item: ThreadItem; readonly them: string
     return (
       <li className={styles.theirs}>
         <span className={classes(styles.bubble, styles.text)}>{item.text ?? thread.erased}</span>
-        <span className={styles.when}>{beneath([them, thread.button, timeOf(item)])}</span>
+        <span className={styles.when}>{dotted(them, thread.button, timeOf(item))}</span>
       </li>
     );
   if (item.kind === "note")
     return (
       <li className={styles.note}>
-        <span className={styles.when}>{beneath([thread.note, item.author, timeOf(item)])}</span>
+        <span className={styles.when}>{dotted(thread.note, item.author, timeOf(item))}</span>
         <span className={styles.text}>{item.text === null ? thread.erased : keptWhole(item.text)}</span>
       </li>
     );

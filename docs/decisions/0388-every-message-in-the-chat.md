@@ -49,9 +49,9 @@ out every client already fitted. The owner asked for every message in the chat, 
   again.
 - An erasure blanks an automatic message's words and buttons with the rest, and those of a message that names the client
   to whoever invited them, and closes their chats. A client's export carries the words.
-- A client who moves to a number takes the chat there where nobody wrote in it, or where a record that gave the number up
-  wrote all of it in the last 90 days: a number rests that long before anyone new has it, so the words are theirs. Any
-  other is closed, keeps its words under whoever wrote them, and lets the number go.
+- A client who moves to a number takes the chat there where nobody wrote in it, where it was never linked to a record, or
+  where a record that gave the number up wrote all of it in the last 90 days: a number rests that long before anyone new
+  has it, so the words are theirs. Any other is closed, keeps its words under whoever wrote them, and lets the number go.
 - The rings take half of a cron run's outside calls at most, so the jobs after them keep theirs, and each
   person's newest phone rings before anyone's second. A chat left over rings the next minute, those that have never rung
   first.

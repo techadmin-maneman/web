@@ -6,6 +6,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { approvedTemplate } from "../../../src/config/approved-templates.ts";
+import { chatsFollowNumber } from "../../../src/domain/care/automatic-messages.ts";
 import { fileInbound } from "../../../src/domain/care/inbox.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import type { App } from "../../../src/http/context.ts";
@@ -281,6 +282,13 @@ describe("a change of number", () => {
     ]);
     expect((await listed())[0]?.waiting_since).toBe(days(2).toISOString());
     expect((await opened((await listed())[0]?.id ?? "")).map((item) => item.kind)).toEqual(["in", "auto"]);
+  });
+
+  it("leaves their chat where it is, confirmed twice", async () => {
+    await sendResult("m1");
+    await confirmed();
+    await env.DB.batch(chatsFollowNumber(env.DB, { personId: "p1", newMobileE164: NEW_NUMBER }, NOW));
+    expect(await listed()).toMatchObject([{ mobile: NEW_NUMBER, person: { id: "p1" }, never_wrote: true }]);
   });
 
   it("keeps the chat there that Care have linked to them, alone", async () => {

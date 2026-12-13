@@ -79,7 +79,9 @@ function AlertsOff() {
   if (device.state === "on") return device.asked ? <Toast>{copy.alerts.on}</Toast> : null;
   if (device.state === "blocked") return device.asked ? <Banner title={copy.alerts.blocked} /> : null;
   const turnOn = async () => {
-    if ((await device.turnOn()) === "on") document.getElementById("content")?.focus();
+    const came = await device.turnOn();
+    // Either takes the button away, so the keyboard goes on from the page.
+    if (came === "on" || came === "blocked") document.getElementById("content")?.focus();
   };
   return (
     <Banner

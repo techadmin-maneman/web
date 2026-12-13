@@ -61,7 +61,7 @@ export const care = {
     /** In the reply box's place: WhatsApp takes our words only within a day of theirs. */
     notWritten: "They haven’t written yet. Call them instead.",
     delivered: "delivered",
-    notDelivered: "not delivered",
+    notDelivered: "not\u00a0delivered",
     read: "read",
     queued: "waiting to send",
     close: "Close",

@@ -193,6 +193,8 @@ describe("a chat", () => {
       "Talk to usArjun · button · 10:05 am",
       "Login code sentAutomatic · Login code · 10:30 am · waiting to send",
     ]);
+    // "delivered" never alone on a line, where it would say the opposite.
+    expect(chatOpen()?.textContent).toContain("not\u00a0delivered");
   });
 
   it("says why it comes first beside the name, how long it has waited, and when our reply is due today", async () => {

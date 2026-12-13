@@ -16,6 +16,8 @@ import { indiaClock } from "../../packages/web-kit/dates.ts";
 
 const NOW = new Date("2026-09-21T05:40:00.000Z");
 const DESK = { width: 1440, height: 900 };
+/** Short of a laptop's width: the chats, then the chat, one beneath another. */
+const TABLET = { width: 768, height: 1024 };
 const PHONE = { width: 390, height: 844 };
 
 const chatWith = (n: number, name: string, over: Partial<Conversation> = {}): Conversation => ({
@@ -90,7 +92,7 @@ async function inView(page: Page, what: Locator) {
   expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual(foot);
 }
 
-for (const size of [DESK, PHONE])
+for (const size of [DESK, TABLET, PHONE])
   test(`puts the priority chats first, and opens at the newest message, at ${String(size.width)}`, async ({ page }) => {
     await openMessages(page, size);
     await expect(

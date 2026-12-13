@@ -77,7 +77,8 @@ export const chatsFollowNumber = (
   db
     .prepare(
       `UPDATE conversations AS c SET mobile_e164 = iif(
-         EXISTS (SELECT 1 FROM conversations taken WHERE taken.mobile_e164 = ?2), ${goneNumberSql("released", "c.id")}, ?2)
+         EXISTS (SELECT 1 FROM conversations taken WHERE taken.mobile_e164 = ?2 AND taken.id <> c.id),
+         ${goneNumberSql("released", "c.id")}, ?2)
        WHERE c.mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?1) AND c.person_id = ?1 AND ${neverWrittenIn("c")}`,
     )
     .bind(change.personId, change.newMobileE164),

@@ -41,6 +41,15 @@ const STRANGER: Waiting = {
 
 let ops: Console;
 const draw = () => ops.draw(createElement(MessageBanner));
+
+/** The page beneath the banner, which takes the focus when the banner's button goes. */
+function pageBeneath(): HTMLElement {
+  const content = document.createElement("main");
+  content.id = "content";
+  content.tabIndex = -1;
+  ops.page.after(content);
+  return content;
+}
 const link = () => ops.page.querySelector("a");
 
 /** A time as the banner keeps it, whole on one line. */
@@ -96,10 +105,7 @@ describe("this device's alerts", () => {
 
   it("are said to be off, and turned on from the tap, the line gone and focus on the page", async () => {
     const registered = browser("default", "granted");
-    const content = document.createElement("main");
-    content.id = "content";
-    content.tabIndex = -1;
-    document.body.append(content);
+    const content = pageBeneath();
     await draw();
     expect(permissions()).toContain(copy.alerts.off);
     await press(ops.page, copy.alerts.turnOn);
@@ -111,13 +117,28 @@ describe("this device's alerts", () => {
     content.remove();
   });
 
-  it("say so where the browser refuses them, and give nothing to the API", async () => {
+  it("say so where the browser refuses them, focus on the page, and give nothing to the API", async () => {
     browser("default", "denied");
+    const content = pageBeneath();
     await draw();
+    buttonOf(ops.page, copy.alerts.turnOn)?.focus();
     await press(ops.page, copy.alerts.turnOn);
     expect(permissions()).toBe(copy.alerts.blocked);
     expect(buttonOf(ops.page, copy.alerts.turnOn)).toBeUndefined();
+    expect(document.activeElement).toBe(content);
     expect(ops.given).toEqual([]);
+    content.remove();
+  });
+
+  it("can be asked for again where the browser's question was closed unanswered, focus staying on the button", async () => {
+    browser("default", "default");
+    const content = pageBeneath();
+    await draw();
+    buttonOf(ops.page, copy.alerts.turnOn)?.focus();
+    await press(ops.page, copy.alerts.turnOn);
+    expect(permissions()).toContain(copy.alerts.off);
+    expect(document.activeElement).toBe(buttonOf(ops.page, copy.alerts.turnOn));
+    content.remove();
   });
 
   it("can be tried again where the API did not take them", async () => {

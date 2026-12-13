@@ -186,13 +186,13 @@
     grid-row: auto;
   }
 
+  /* No shorter than leaves room to read it in, the page then scrolling. */
   .pane {
-    height: auto;
+    min-height: 28rem;
   }
 }
 
-/* On a phone the chat open stands in the list's place, its reply box in view above the tab bar; no shorter than leaves
-   room to read it in, the page then scrolling. */
+/* On a phone the chat open stands in the list's place, its reply box in view above the tab bar. */
 @media (max-width: 600px) {
   .inbox[data-open] .list {
     display: none;
@@ -200,7 +200,6 @@
 
   .inbox[data-open] .pane {
     height: calc(100cqh - 7rem);
-    min-height: 28rem;
     border-top: 0;
   }
 }
