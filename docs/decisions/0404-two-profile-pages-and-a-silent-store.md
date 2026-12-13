@@ -23,13 +23,19 @@ answered.
    asks several times does not wait for each in full. Nothing is asked twice across a wipe.
 3. **A store that stays silent is one with nothing kept.** The API's card is shown, and a line above every screen, the
    sign-in too, says that the phone has stopped saving, with Reload, which mends it. What was sent or kept before stays.
-4. **A sign-out is not held up by it.** A wipe the browser never answers is tried once more and reported to us, as one it
+   No screen then says work is synced, uploaded or saved: the sync mark goes, Pending uploads says it could not be
+   opened, and signing out says what the line says, since what it would lose is not known. A day's jobs wait a second at
+   most to be kept before they are shown, and the app opens without waiting to keep who is signed in.
+4. **Whose the work on the phone is comes first.** Work set aside for a switched-off technician is dropped as somebody
+   else signs in; where the store would not answer then, nothing waiting is shown, sent or added to until it has been.
+5. **A sign-out is not held up by it.** A wipe the browser never answers is tried once more and reported to us, as one it
    refuses is.
-5. **A step's head comes from the card in hand,** not from a second read of the store, so the client's name, the steps and
+6. **A step's head comes from the card in hand,** not from a second read of the store, so the client's name, the steps and
    Safety are there with the step.
 
 ## Consequences
 
 - A store that answers again by itself after a step opened without it loses at most what was half filled in on that step
   before: the step starts again from the card. Nothing sent, and no photograph, is touched.
-- Tests: `test/node/front-ends/tech-store.test.ts`, `e2e/tech/store-silent.e2e.ts`, `e2e/tech/steps-hair-profile.e2e.ts`.
+- Tests: `test/node/front-ends/tech-store.test.ts`, `test/node/front-ends/tech-set-aside.test.ts`,
+  `test/dom/tech-outbox-hook.test.ts`, `e2e/tech/store-silent.e2e.ts`, `e2e/tech/steps-hair-profile.e2e.ts`.

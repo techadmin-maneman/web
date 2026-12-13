@@ -2,7 +2,18 @@
 // on from the API's card, the app says nothing is being saved, and loading it again mends it.
 
 import type { Page } from "@playwright/test";
-import { broken, profile, signIn, steps, unsaved, visit } from "../../apps/tech/src/content.ts";
+import {
+  broken,
+  capture,
+  me,
+  profile,
+  queue,
+  signIn,
+  steps,
+  today,
+  unsaved,
+  visit,
+} from "../../apps/tech/src/content.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { JOB_ID, ROHITS_PROFILE } from "./fixtures.ts";
@@ -53,6 +64,41 @@ test("opens the next step all the same, its head whole, and says the phone is no
   await stepAction(page).click();
   await stepAction(page).click();
   await expect.poll(() => writesTo(fake, "profile").length).toBe(1);
+});
+
+/** Another of the app's screens, opened without loading the app again. */
+async function openWithin(page: Page, path: string): Promise<void> {
+  await page.evaluate((to) => {
+    window.history.pushState(null, "", to);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, path);
+}
+
+test("opens Today on the day's jobs, and no screen says all is synced, uploaded or saved", async ({ page }) => {
+  const fake = await onThePlan(page);
+  await page.evaluate(silence);
+  await openWithin(page, "/");
+  await expect(page.getByRole("heading", { level: 1, name: today.jobs(3) })).toBeVisible();
+  const said = page.getByRole("alert").filter({ hasText: unsaved.line });
+  await expect(said).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(today.sync.synced, { exact: true })).toHaveCount(0);
+
+  await openWithin(page, "/waiting");
+  await expect(page.getByText(broken.message, { exact: true })).toBeVisible();
+  await expect(page.getByText(queue.nothing, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(queue.noneWaiting, { exact: true })).toHaveCount(0);
+
+  await openWithin(page, "/me");
+  await expect(page.getByRole("link", { name: me.pending })).toHaveText(me.pending);
+  await page.getByRole("button", { name: me.signOut }).click();
+  const leaving = page.getByRole("dialog", { name: me.sheet.title });
+  await expect(leaving).toContainText(unsaved.line);
+  await leaving.getByRole("button", { name: me.sheet.cancel }).click();
+
+  startedThrough(fake);
+  await openWithin(page, `/jobs/${JOB_ID}/before-photos`);
+  await expect(page.getByRole("button", { name: capture.take })).toBeVisible();
+  await expect(page.getByText(capture.saved, { exact: true })).toHaveCount(0);
 });
 
 test("says so above the sign-in, where it cannot tell who they are without signal", async ({ page }) => {

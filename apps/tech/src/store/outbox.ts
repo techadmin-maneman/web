@@ -40,6 +40,7 @@ import {
   type JobAccount,
   type Queued,
 } from "./replay.ts";
+import { settled } from "./settled.ts";
 import { uuidv7 } from "./uuidv7.ts";
 import { sendFinishAsks } from "./finish-asks.ts";
 import { classify, classifyUpload, type Verdict } from "./verdict.ts";
@@ -74,7 +75,13 @@ function changed(): void {
   for (const listener of listeners) listener();
 }
 
-export function events(): Promise<Queued[]> {
+/** Has the outbox read again, where it would not be before. */
+export function readAgain(): void {
+  changed();
+}
+
+export async function events(): Promise<Queued[]> {
+  await settled();
   return all("outbox");
 }
 
@@ -102,6 +109,7 @@ export async function queue<K extends EventKind>(
   body: EventBody<K>,
   startsAt: string | null = null,
 ): Promise<Queued> {
+  await settled();
   const waiting = stepIn(jobId, kind, "waiting");
   const already = await firstIn("outbox", STEP_INDEX, waiting);
   if (already !== null) return already;
@@ -187,6 +195,7 @@ export async function keepFrame({
     kept_at: Date.now(),
     ...(small === undefined ? {} : { small }),
   };
+  await settled();
   await put("frames", kept);
   changed();
   return id;
@@ -202,6 +211,7 @@ export async function keepDoorFrame(jobId: string, frame: Blob): Promise<void> {
     frame,
     kept_at: Date.now(),
   };
+  await settled();
   await put("frames", kept);
   changed();
 }
@@ -211,7 +221,8 @@ export async function dropFrame(id: string): Promise<void> {
   changed();
 }
 
-export function frames(): Promise<Frame[]> {
+export async function frames(): Promise<Frame[]> {
+  await settled();
   return all("frames");
 }
 

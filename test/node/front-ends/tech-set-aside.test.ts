@@ -2,15 +2,17 @@
 // sent, for seven days and for them alone, and nothing of a client's beyond that work.
 
 import "fake-indexeddb/auto";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CheckIn, Job, JobSummary, Me } from "../../../apps/tech/src/api.ts";
 import { wipe } from "../../../apps/tech/src/store/db.ts";
 import { deviceId, keepMe, keptMe } from "../../../apps/tech/src/store/device.ts";
 import { keepArrival, keepDay, keepJob, keptArrival, keptDay, keptJob } from "../../../apps/tech/src/store/jobs.ts";
 import { events, frames, keepFrame, queue } from "../../../apps/tech/src/store/outbox.ts";
 import { leaveSignedOut, settleSetAside } from "../../../apps/tech/src/store/set-aside.ts";
+import { settleFirst } from "../../../apps/tech/src/store/settled.ts";
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await wipe();
 });
 
@@ -150,6 +152,51 @@ describe("signing in again", () => {
     await settleSetAside(IMRAN, SWITCHED_OFF_AT + 8 * DAY_MS);
 
     expect(await unsent()).toEqual({ steps: 0, photographs: 0 });
+  });
+
+  it("shows, sends and adds to none of it where the store would not say whose it is, and drops it once it does", async () => {
+    await aDaysWork();
+    await leaveSignedOut("technician_inactive", SWITCHED_OFF_AT);
+    const refused = vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(() => {
+      throw new DOMException("the store is gone", "UnknownError");
+    });
+    const settle = () => settleSetAside(SAMEER, SWITCHED_OFF_AT + DAY_MS);
+
+    await expect(settleFirst(settle)).rejects.toThrow("the store is gone");
+    await expect(events()).rejects.toThrow("the store is gone");
+    await expect(frames()).rejects.toThrow("the store is gone");
+    await expect(queue("start", JOB, null)).rejects.toThrow("the store is gone");
+
+    // The first write since is Sameer's own, and it is what stays.
+    refused.mockRestore();
+    const own = await queue("start", "b0000000-0000-4000-8000-000000000001", null);
+    expect((await events()).map((event) => event.seq)).toEqual([own.seq]);
+    expect(await frames()).toEqual([]);
+  });
+
+  it("settles it once, and for whoever signed in last", async () => {
+    const answers: { fail: () => void }[] = [];
+    const slow = vi.fn(
+      () =>
+        new Promise<void>((_, reject) => {
+          answers.push({
+            fail: () => {
+              reject(new Error("the store is gone"));
+            },
+          });
+        }),
+    );
+    const quick = vi.fn(() => Promise.resolve());
+
+    const first = settleFirst(slow);
+    await settleFirst(quick);
+    answers[0]?.fail();
+    await expect(first).rejects.toThrow("the store is gone");
+    await events();
+    await frames();
+
+    expect(slow).toHaveBeenCalledOnce();
+    expect(quick).toHaveBeenCalledOnce();
   });
 
   it("changes nothing on a phone with nothing set aside", async () => {

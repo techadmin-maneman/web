@@ -22,6 +22,7 @@ import { Loading } from "../frame/States.tsx";
 import { ANGLES, anglesRefused, anglesTaken, type TakenAngle } from "../lib/sets.ts";
 import { buzz } from "../lib/haptics.ts";
 import { dayMonth } from "../lib/when.ts";
+import { useOutbox } from "../lib/useOutbox.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { go } from "../route.ts";
 import { useStep } from "../steps/index.ts";
@@ -282,6 +283,7 @@ function Controls(props: {
   onTake: () => void;
   onDone: () => void;
 }) {
+  const { lost } = useOutbox();
   return (
     <div className={styles.controls}>
       <Button
@@ -300,7 +302,7 @@ function Controls(props: {
       ) : (
         <Shutter label={copy.take} disabled={!props.canTake} onTake={props.onTake} />
       )}
-      <span className={styles.saved}>{copy.saved}</span>
+      <span className={styles.saved}>{!lost && copy.saved}</span>
     </div>
   );
 }

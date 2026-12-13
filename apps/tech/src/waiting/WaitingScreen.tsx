@@ -15,7 +15,8 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { CardFrame } from "../frame/CardFrame.tsx";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { queue as copy, reference, whatStopped } from "../content.ts";
+import { broken, queue as copy, reference, whatStopped } from "../content.ts";
+import { Failed } from "../frame/States.tsx";
 import { jobLabel } from "../lib/kind.ts";
 import { useHeldJobs } from "../lib/useDay.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
@@ -23,7 +24,16 @@ import { apiDate, clock, stamp } from "../lib/when.ts";
 import { lastSynced } from "../store/last-sync.ts";
 import { go, STEP_PATHS, stepPath, type InJobStep } from "../route.ts";
 import { useSession } from "../session.ts";
-import { account, forget, replay, sendAgain, STUCK, type EventKind, type JobAccount } from "../store/outbox.ts";
+import {
+  account,
+  forget,
+  readAgain,
+  replay,
+  sendAgain,
+  STUCK,
+  type EventKind,
+  type JobAccount,
+} from "../store/outbox.ts";
 import { Progress } from "./Progress.tsx";
 import { IN_A_SET, isSetWrite, photoSets, sentOf, type PhotoSet } from "../lib/sets.ts";
 import styles from "./waiting.module.css";
@@ -166,15 +176,22 @@ function WaitingJob(props: {
   );
 }
 
-/** Nothing waiting: that everything is uploaded, and when the phone's work last reached us. */
-function AllSent() {
+/** Nothing waiting: that everything is uploaded, and when the phone's work last reached us, where the phone can say. */
+function AllSent({ lost }: { readonly lost: boolean }) {
   const last = lastSynced();
+  if (lost) return <Failed message={broken.message} retry={copy.retry} onRetry={readAgain} />;
   return (
     <>
       <p className={styles.nothing}>{copy.nothing}</p>
       {last !== null && <p className={styles.lastSync}>{copy.lastSync(stamp(new Date(last).toISOString()))}</p>}
     </>
   );
+}
+
+/** How many jobs still have work on the phone; nothing where it could not be read and none was known. */
+function subOf(jobs: number, lost: boolean): string | undefined {
+  if (jobs > 0) return copy.jobsWaiting(jobs);
+  return lost ? undefined : copy.noneWaiting;
 }
 
 export function WaitingScreen() {
@@ -213,13 +230,9 @@ export function WaitingScreen() {
     waiting.events.filter((event) => event.job_id === id && event.state === "waiting" && !isSetWrite(event)).length;
 
   return (
-    <CardFrame
-      title={copy.title}
-      sub={jobs.length === 0 ? copy.noneWaiting : copy.jobsWaiting(jobs.length)}
-      foot={null}
-    >
+    <CardFrame title={copy.title} sub={subOf(jobs.length, waiting.lost)} foot={null}>
       {jobs.length === 0 ? (
-        <AllSent />
+        <AllSent lost={waiting.lost} />
       ) : (
         <>
           {/* Unsent work at risk is Today's card alone, as the prototype has it. */}

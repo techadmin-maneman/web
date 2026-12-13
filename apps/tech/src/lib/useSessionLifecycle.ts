@@ -11,6 +11,7 @@ import { enrolled, enrolledAt, keepMe, keptMe, startFromKeptClock } from "../sto
 import { replay } from "../store/outbox.ts";
 import { askToKeep, type Keeping } from "../store/persist.ts";
 import { leaveSignedOut, settleSetAside } from "../store/set-aside.ts";
+import { settleFirst } from "../store/settled.ts";
 
 type SessionState =
   | { readonly kind: "checking" }
@@ -70,10 +71,12 @@ export function useSessionLifecycle(): Lifecycle {
     const answer = await api.me();
     if (answer.ok) {
       // Work kept while they were switched off goes on only if it is theirs.
-      await settleSetAside(answer.body.id).catch(() => undefined);
-      // Kept so the next basement opens signed in; a phone with no room to keep it opens all the same.
-      await keepMe(answer.body).catch(() => undefined);
-      await enrolled().catch(() => undefined);
+      await settleFirst(() => settleSetAside(answer.body.id)).catch(() => undefined);
+      // Kept so the next basement opens signed in; the app opens without waiting for it.
+      void keepMe(answer.body)
+        .catch(() => undefined)
+        .then(() => enrolled())
+        .catch(() => undefined);
       void askToKeep().then(setKeeping, () => undefined);
       setState({ kind: "in", me: answer.body, offline: false });
       void replay();

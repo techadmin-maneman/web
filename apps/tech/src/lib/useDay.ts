@@ -10,7 +10,7 @@
 
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { useCallback, useMemo } from "react";
-import { api, unreachable, type Job, type JobSummary } from "../api.ts";
+import { api, unreachable, type Job, type JobSummary, type VisitToFix } from "../api.ts";
 import {
   forgetOld,
   keepDay,
@@ -53,12 +53,34 @@ async function forgetStale(): Promise<void> {
 // In both loads, keeping is for the next basement: a phone with no room to keep
 // an answer (App says so) still shows it now, so a failed keep is let pass.
 
+/**
+ * How long a day's answer waits to be kept before it is shown: kept first, since Today reads what was kept beside it,
+ * and no longer than this, since the phone's store can stop.
+ */
+const KEEP_WAIT_MS = 1_000;
+
+const waitOver = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, KEEP_WAIT_MS);
+  });
+
+async function keepAnswer(
+  date: string,
+  day: {
+    readonly jobs: readonly JobSummary[];
+    readonly settled: boolean;
+    readonly sent_back: readonly VisitToFix[];
+  },
+): Promise<void> {
+  await keepDay(date, day.jobs, day.settled).catch(() => undefined);
+  await keepToFix(day.sent_back).catch(() => undefined);
+  await forgetStale().catch(() => undefined);
+}
+
 export async function loadDay(date: string): Promise<KeptLoad<readonly JobSummary[]>> {
   const answer = await api.jobs(date);
   if (answer.ok) {
-    await keepDay(date, answer.body.jobs, answer.body.settled).catch(() => undefined);
-    await keepToFix(answer.body.sent_back).catch(() => undefined);
-    await forgetStale().catch(() => undefined);
+    await Promise.race([keepAnswer(date, answer.body), waitOver()]);
     return { state: "loaded", value: answer.body.jobs, fromPhone: false, settled: answer.body.settled };
   }
   if (!unreachable(answer)) return failed(answer.requestId);

@@ -1,5 +1,5 @@
 // Whether the phone's work has reached us, at the head of a screen in the new look: synced, how much is still to
-// upload, or offline with how much is saved on the phone.
+// upload, or offline with how much is saved on the phone. It says nothing where the phone cannot be read.
 
 import { GLYPHS } from "@maneman/brand/icons";
 import { Icon } from "@maneman/ui/Icon";
@@ -38,8 +38,10 @@ export function useSyncWords(jobId?: string): string {
 /** `wraps`: beside the bell, the words wrap rather than push the bell off a narrow screen. */
 export function SyncLabel({ wraps = false }: { readonly wraps?: boolean }) {
   const { offline } = useSession();
+  const { lost } = useOutbox();
   const { stopped } = useUnsent();
   const words = useSyncWords();
+  if (lost) return null;
   return (
     <p className={classes(styles.sync, wraps && styles.wraps, stopped > 0 && styles.stopped)} role="status">
       <Icon d={offline ? GLYPHS.cloudOff : GLYPHS.cloud} size="sm" />
