@@ -707,6 +707,11 @@
     border: 0;
   }
 
+  /* A long name runs on beneath itself, so the figure beside it is seen whole. */
+  .table[data-cards] tfoot th {
+    white-space: normal;
+  }
+
   .table[data-cards] tfoot td:empty {
     display: none;
   }

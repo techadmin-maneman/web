@@ -159,6 +159,22 @@ test("keeps the returned pieces and the suppliers' scores to the page on a narro
   }
 });
 
+test("draws the claims' total whole on a narrow phone, its long name on two lines", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const rupees = { ...CLAIM, id: "cl-2", number: 2, currency: "INR", unit_price: 1_234_567 };
+  const rejected = { ...CLAIM, id: "cl-3", number: 3, state: "rejected" as const };
+  await open(page, { "GET /api/supplier-claims": json({ ...CLAIMS, claims: [CLAIM, rupees, rejected] }) });
+  const claims = page.getByRole("region", { name: copy.claims.title }).getByRole("table");
+  await expect(claims.locator("tfoot")).toContainText(copy.claims.totalOn);
+  const past = await claims.evaluate((table) => {
+    const room = (table.parentElement ?? table).getBoundingClientRect().right;
+    return (
+      Math.max(...[...table.querySelectorAll("tfoot td")].map((cell) => cell.getBoundingClientRect().right)) - room
+    );
+  });
+  expect(past).toBeLessThanOrEqual(0);
+});
+
 test("settles a sent claim as the credit the supplier gave", async ({ page }) => {
   const sentClaim = { ...CLAIM, state: "sent" as const };
   const credited = {

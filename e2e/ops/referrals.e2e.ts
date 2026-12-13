@@ -4,7 +4,7 @@
 // fixture's holds are read against, so "3 days held" reads the same on every run.
 
 import type { Page } from "@playwright/test";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { DISMISS, tables } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, HELD, json, REFERRERS, TASKS_READ_ON, type Call } from "./fixtures.ts";
@@ -159,6 +159,10 @@ test("reads the referrers a page at a time", async ({ page }) => {
     },
   });
   await page.goto("/referrals");
+  await expect(page.getByRole("row").filter({ hasText: "Karan Bose" })).toBeVisible();
+  // A total of the pages so far would leave the rest out.
+  const total = page.getByRole("row", { name: tables.total });
+  await expect(total).toHaveCount(0);
 
   const asked = page.waitForRequest((request) => request.url().includes("/api/referrers?cursor=NA"));
   await page.getByRole("button", { name: opsCopy.referrals.table.more }).click();
@@ -166,6 +170,7 @@ test("reads the referrers a page at a time", async ({ page }) => {
   await expect(page.getByRole("row").filter({ hasText: "Nikhil Arora" })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Karan Bose" })).toBeVisible();
   await expect(page.getByRole("button", { name: opsCopy.referrals.table.more })).toBeHidden();
+  await expect(total).toBeVisible();
 });
 
 test("says nothing is held when the queue is empty", async ({ page }) => {
