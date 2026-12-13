@@ -40,8 +40,8 @@ before it beside it, which crowded out the value that counts.
    with the client's own: its changes of number, its sessions and codes. `src/domain/merging/merge-records.ts` lists every
    table, moved or not.
 6. **What reaches it late follows within the hour:** a request that had read whose it was a moment before the merge may write
-   to it after. An hourly job moves that, for a day. An erasure moves it first, so it is weighed and erased with the rest,
-   and erases nobody where it cannot.
+   to it after. An hourly job looks for that for a day, and moves one record's a run. An erasure moves it first, so it is
+   weighed and erased with the rest, and erases nobody where it cannot.
 7. **Invoices already issued do not change.** Where both had a customer in Books, the one let go keeps its invoices there, and
    a payment recorded under it is invoiced to it (`payments.books_customer_id`). Where only one had a customer, or a lead in
    the CRM, it is the client's. A second CRM lead is blanked, and noted there as merged.

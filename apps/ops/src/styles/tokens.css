@@ -242,6 +242,7 @@
   --pick-on-text: var(--white);
   --pick-edge: var(--console-control);
   --choice-edge: var(--console-control);
+  --choice-off: var(--ui-box-off);
   --time-name-colour: var(--ink-500);
   /* Corners: the redesign's 6 px, on a button and a box alike. */
   --ui-radius-button: calc(var(--sp-4) + var(--sp-2));

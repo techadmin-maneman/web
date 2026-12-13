@@ -161,26 +161,41 @@ function reportIssue(
 /** A change of number stays with the record that made it. */
 const RECORDS = recordsOfSql("?1");
 
+/** The record's last change of number before the message `m` went, as a subquery of one column of it. */
+const lastChange = (column: "new_mobile_e164" | "decided_at"): string =>
+  `(SELECT n.${column} FROM number_change_requests n
+      WHERE n.person_id = pe.id AND n.state = 'confirmed' AND n.decided_at <= m.sent_at
+      ORDER BY n.decided_at DESC LIMIT 1)`;
+
 /**
  * That a record of the client's held the chat's number when the message `m` went: the one its last change before then
  * took it to, or before any change, the one it started on. Before and after, the number was or may be another's. A
- * record merged into theirs held its own until then, and from then on the number is a second one of theirs, or no longer.
+ * record merged into theirs held its own until then, and from then on the number is a second one of theirs, or no
+ * longer; one that gave its number up to another client held it until their change.
  */
 const HELD_THEN = `EXISTS (SELECT 1 FROM people pe WHERE pe.id IN ${RECORDS}
-    AND (pe.merged_into IS NULL OR m.sent_at <= pe.erased_at) AND c.mobile_e164 = COALESCE(
-    (SELECT n.new_mobile_e164 FROM number_change_requests n
-      WHERE n.person_id = pe.id AND n.state = 'confirmed' AND n.decided_at <= m.sent_at
-      ORDER BY n.decided_at DESC LIMIT 1),
+    AND (pe.merged_into IS NULL OR m.sent_at <= pe.erased_at)
+    AND NOT EXISTS (SELECT 1 FROM number_change_requests o
+      WHERE o.state = 'confirmed' AND o.new_mobile_e164 = c.mobile_e164 AND o.person_id NOT IN ${RECORDS}
+        AND o.decided_at <= m.sent_at AND o.decided_at > COALESCE(${lastChange("decided_at")}, pe.created_at))
+    AND c.mobile_e164 = COALESCE(
+    ${lastChange("new_mobile_e164")},
     -- The number a first change replaced, where one was; a change that kept none reads nothing before it.
     CASE WHEN EXISTS (SELECT 1 FROM number_change_requests n WHERE n.person_id = pe.id AND n.state = 'confirmed')
          THEN (SELECT n.replaced_mobile_e164 FROM number_change_requests n
                 WHERE n.person_id = pe.id AND n.state = 'confirmed' ORDER BY n.decided_at LIMIT 1)
          ELSE pe.mobile_e164 END))`;
 
-/** That it is a second number of theirs, which no change had yet to bring them when the message went. */
-const SECOND_THEN = `(EXISTS (SELECT 1 FROM second_numbers s WHERE s.mobile_e164 = c.mobile_e164 AND s.person_id = ?1)
-    AND NOT EXISTS (SELECT 1 FROM number_change_requests n WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed'
-      AND n.new_mobile_e164 = c.mobile_e164 AND n.decided_at > m.sent_at))`;
+/** That a change of theirs to the chat's number came after the message `m`: to a second number of theirs, or to a new one. */
+const changedToAfter = (wasSecond: 0 | 1): string =>
+  `EXISTS (SELECT 1 FROM number_change_requests n WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed'
+      AND n.new_mobile_e164 = c.mobile_e164 AND n.decided_at > m.sent_at AND n.was_second = ${String(wasSecond)})`;
+
+/**
+ * That it was theirs beside the one they signed in with: a second number, or one that was until they signed in with it,
+ * which no change had yet to bring them when the message went.
+ */
+const SECOND_THEN = `((c.mobile_e164 IN ${numbersOfSql("?1")} OR ${changedToAfter(1)}) AND NOT ${changedToAfter(0)})`;
 
 /**
  * That the chat was on a second number of theirs since taken off them. A client who has changed number may have left

@@ -168,6 +168,33 @@ export function moveStatements(db: D1Database, pair: Pair, at: string): D1Prepar
   ];
 }
 
+/** What else the hourly pass would move or end, as the column naming the person, and which rows. */
+const ALSO_LATE = [
+  ["credit_ledger", "person_id"],
+  ["made_to_order_asks", "person_id"],
+  ["person_attribution", "person_id"],
+  ["last_visits", "person_id"],
+  ["usage_cohort_members", "person_id"],
+  ["referral_attributions", "referred_person_id"],
+  ["channel_attributions", "referred_person_id"],
+  ["sessions", "subject_id", "subject_kind = 'client' AND revoked_at IS NULL"],
+  ["otp_challenges", "person_id", "voided_at IS NULL"],
+  ["number_change_requests", "person_id", "state IN ('verifying', 'awaiting_ops')"],
+  ["usage_keys", "person_id", "facts_sent IS NOT NULL"],
+] as const;
+
+/** In SQL, whether anything has reached the merged record `record` since: what ./late-rows.ts looks for first. */
+export const reachedSinceSql = (record: string): string =>
+  `(${[
+    ...[...MOVED, ...ONE_EACH, ...Object.keys(ONE_OF_EACH)].map((table) => [table, "person_id"] as const),
+    ...ALSO_LATE,
+  ]
+    .map(
+      ([table, person, where]) =>
+        `EXISTS (SELECT 1 FROM ${table} WHERE ${person} = ${record}${where === undefined ? "" : ` AND ${where}`})`,
+    )
+    .join(" OR ")})`;
+
 /** The statements that make the two records one, for the caller's batch. They fail whole where either no longer stands. */
 export function mergeStatements(db: D1Database, pair: Pair, now: Date): D1PreparedStatement[] {
   const at = now.toISOString();

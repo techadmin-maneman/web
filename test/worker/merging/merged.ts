@@ -1,8 +1,12 @@
-// Two records of one client, made up, and the one merged into the other as Care do it (src/domain/merging/merge.ts).
+// Two records of one client, made up, and the one merged into the other as Care do it (src/domain/merging/merge.ts);
+// and a change of number, asked for and confirmed as ops do it (src/routes/ops/profile.ts).
 
 import { env } from "cloudflare:workers";
+import { chatsFollowNumber } from "../../../src/domain/care/automatic-messages.ts";
+import { decideNumberChange } from "../../../src/domain/clients/number-change.ts";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { aPerson } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { NOW } from "../helpers.ts";
 
 /** The record kept, and the number it signs in with. */
@@ -24,6 +28,30 @@ export const merge = (kept = KEPT, merged = MERGED, now = NOW) =>
     merged,
     actor: { kind: "staff", id: "asha@maneman.test" },
     requestId: "merge",
+    now,
+  });
+
+/** A change to the number `to` that the person asked for, waiting for ops. */
+export const askToChange = (id: string, personId: string, to: string, at = NOW) =>
+  writeRow(
+    "number_change_requests",
+    { id, person_id: personId, new_mobile_e164: to, state: "awaiting_ops", created_at: at.toISOString() },
+    {},
+  );
+
+export const confirmChange = (id: string, now = NOW) =>
+  decideNumberChange(env.DB, {
+    id,
+    decision: "confirm",
+    staff: "asha@maneman.test",
+    reason: null,
+    audit: {
+      surface: "ops",
+      actor: { kind: "staff", id: "asha@maneman.test" },
+      action: "number_change.decide",
+      requestId: null,
+    },
+    alongside: (change) => chatsFollowNumber(env.DB, change, now),
     now,
   });
 

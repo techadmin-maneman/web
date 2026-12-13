@@ -211,7 +211,7 @@ describe("what reaches it late", () => {
     expect(await pass(later(2))).toBe(0);
   });
 
-  it("is moved for the others where one fails, which is said", async () => {
+  it("is moved for the others, an hour each, where one fails, which is said", async () => {
     const { id: kept = "" } = await aPerson({ name: "Kabir" });
     const { id: merged = "" } = await aPerson({ name: "Kabir S" });
     await merge();
@@ -219,8 +219,15 @@ describe("what reaches it late", () => {
     await aLead(MERGED);
     await aLead(merged);
     const logs = captureLogs();
-    expect(await pass(later(2), failingOnce())).toBe(1);
+    expect(await pass(later(2), failingOnce())).toBe(0);
     expect(logs.lines().filter((line) => line.event === "late_rows_failed")).toHaveLength(1);
+    // One record's an hour, whichever the last pass failed on.
+    expect(await pass(later(3))).toBe(1);
+    expect(await pass(later(4))).toBe(1);
+    expect(await rows(`SELECT person_id FROM leads ORDER BY person_id = '${KEPT}'`)).toEqual([
+      { person_id: kept },
+      { person_id: KEPT },
+    ]);
   });
 });
 

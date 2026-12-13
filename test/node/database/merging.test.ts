@@ -4,7 +4,7 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
-import { STAYS } from "../../../src/domain/merging/merge-records.ts";
+import { reachedSinceSql, STAYS } from "../../../src/domain/merging/merge-records.ts";
 import { asD1, migratedDatabase } from "../d1-over-sqlite.ts";
 
 const KEPT = "11111111-1111-4111-8111-111111111111";
@@ -145,6 +145,9 @@ function filled(people: readonly string[], without: (typeof INVITES)[number]): D
   return db;
 }
 
+/** What the hourly pass leaves: the CRM is owed the kept record's changes by whoever writes them. */
+const LEFT_TO_OTHERS = ["crm_contact_updates"];
+
 const heldBy = (db: DatabaseSync, [table, column]: readonly [string, string], person: string): number =>
   (db.prepare(`SELECT COUNT(*) AS held FROM "${table}" WHERE ${column} = ?1`).get(person) as { held: number }).held;
 
@@ -194,6 +197,29 @@ describe("merging two records", () => {
   // Two rows of one key fail the merge whole, so a key the schema adds is settled in merge-records.ts, then added above.
   it("has settled every key a client has but one of", () => {
     expect(keysOfOneClient(migratedDatabase()).sort()).toEqual(SETTLED);
+  });
+
+  // A table the merge moves and the pass does not look in would keep what reached it late.
+  it("is looked at again for a row of any kind it moves or ends, and for none when it is done", async () => {
+    const mergedWith = async (people: readonly string[]) => {
+      const db = filled(people, "channel_attributions");
+      await mergeClients(asD1(db), MERGING);
+      return { db, reached: () => db.prepare(`SELECT ${reachedSinceSql("?1")} AS since`).get(MERGED)?.since === 1 };
+    };
+    expect((await mergedWith([MERGED])).reached()).toBe(false);
+
+    const { db, reached } = await mergedWith([]);
+    db.exec("PRAGMA ignore_check_constraints = ON; PRAGMA foreign_keys = OFF;");
+    const stays = [...Object.keys(STAYS), "referral_codes", ...LEFT_TO_OTHERS];
+    const unseen = tablesOfPeople(db).filter(([table, column]) => {
+      if (stays.includes(table)) return false;
+      db.exec("SAVEPOINT one");
+      fill(db, table, column, MERGED);
+      const seen = reached();
+      db.exec("ROLLBACK TO one; RELEASE one");
+      return !seen;
+    });
+    expect(unseen).toEqual([]);
   });
 
   it("goes through where each record has a row of everything", async () => {
