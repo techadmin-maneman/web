@@ -65,7 +65,7 @@ describe("a person who is not contactable (a try-on only, or someone who only wr
     expect(shouldRunWorkflows(lead)).toBe(false);
   });
 
-  it("saved by Care from a chat, is to be answered there: never assigned, never chased", () => {
+  it("who only wrote to us, is to be answered in the chat: never assigned, never chased", () => {
     const lead = crmLead({ source: "whatsapp", contactable: false, proposedVisitDate: null });
     expect(statusForNewRecord(lead)).toBe(ANSWER_IN_CHAT);
     expect(statusForUpdate(lead)).toBeNull();

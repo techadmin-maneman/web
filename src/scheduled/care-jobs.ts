@@ -5,6 +5,7 @@
 
 import { leadsFromChats } from "../domain/care/leads-from-chats.ts";
 import { ringForMessages } from "../domain/care/message-alerts.ts";
+import { stopBeforeKnown } from "../domain/messages/stop-messages.ts";
 import type { CronContext, CronJob } from "./cron.ts";
 
 async function messageAlertsJob({ env, deps, inputs, budget, log }: CronContext): Promise<void> {
@@ -15,7 +16,8 @@ async function messageAlertsJob({ env, deps, inputs, budget, log }: CronContext)
 
 async function chatLeadsJob({ env, deps, config, log }: CronContext): Promise<void> {
   const { environment } = config;
-  const made = await leadsFromChats(env.DB, { environment, requestId: "chat-leads", now: deps.now() });
+  const making = { environment, requestId: "chat-leads", now: deps.now(), log, stopBeforeKnown };
+  const made = await leadsFromChats(env.DB, making);
   if (made > 0) log.info("chat_leads_made", { made });
 }
 

@@ -69,6 +69,28 @@
   color: var(--status-error);
 }
 
+/* A phone's head: how long they have waited and when our reply is due on a line of their own beneath the row. */
+@container chat (width < 30rem) {
+  .head {
+    flex-wrap: wrap;
+    row-gap: var(--sp-4);
+  }
+
+  .headWords {
+    display: contents;
+  }
+
+  .name {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .state {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
 /* The chat's box, which scrolls and takes the keyboard's focus. */
 .scroll {
   flex: 1;

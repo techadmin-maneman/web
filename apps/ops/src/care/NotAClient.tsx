@@ -6,6 +6,7 @@ import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { care } from "../content/care.ts";
+import { markRecent } from "../lib/client-search.ts";
 import { careApi, type ChatThread } from "./care-api.ts";
 
 const copy = care.notAClient;
@@ -22,8 +23,13 @@ export function NotAClient(props: {
     once(async () => {
       props.onRefused(null);
       const answer = await careApi.notAClient(props.conversationId, !marked);
-      if (answer.ok) props.onThread(answer.body, marked ? copy.aLeadAgain : copy.marked);
-      else props.onRefused({ code: answer.code, fields: answer.fields });
+      if (!answer.ok) {
+        props.onRefused({ code: answer.code, fields: answer.fields });
+        return;
+      }
+      const { person, not_a_client: isNow } = answer.body.conversation;
+      if (person !== null) markRecent(person.id, isNow === true);
+      props.onThread(answer.body, marked ? copy.aLeadAgain : copy.marked);
     });
   return (
     <Button

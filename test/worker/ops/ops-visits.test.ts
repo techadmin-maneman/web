@@ -3,9 +3,10 @@
 // credit pays for, and a consultation and fit in one visit are booked at once. NOW is Monday 21 September 2026,
 // 12 noon in India, so the first bookable day is Tuesday the 22nd. Every name, number and price is made up.
 
-import { aGenericFirstFit, aPackage } from "../fixtures/index.ts";
+import { aGenericFirstFit, aHold, aPackage } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { nameForBooking } from "../../../src/domain/clients/client-names.ts";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { type PaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
@@ -215,10 +216,15 @@ describe("POST /api/visits: what is booked at once", () => {
   });
 });
 
-describe("POST /api/visits: what is refused", () => {
+describe("POST /api/visits: the name a booking needs", () => {
+  const nameless = () => env.DB.prepare("UPDATE people SET name = '', name_unproved = 1").run();
+  const nameOf = () => env.DB.prepare("SELECT name, name_unproved FROM people").first();
+  const named = async () =>
+    (await env.DB.prepare("SELECT subject_id FROM audit_log WHERE action = 'client.named'").all()).results;
+
   it("refuses to book someone who has given no name until one is typed for them, which is then theirs", async () => {
     await rohit();
-    await env.DB.prepare("UPDATE people SET name = '', name_from_whatsapp = 1").run();
+    await nameless();
     const asked = { client: ROHIT, kind: "consultation", date: WEDNESDAY, window: "morning" };
     const refused = await book(asked);
     expect(refused.status).toBe(400);
@@ -227,10 +233,49 @@ describe("POST /api/visits: what is refused", () => {
     expect((await book({ ...asked, name: "98100 00001" })).status).toBe(400);
 
     expect((await book({ ...asked, name: " Rohit Malhotra " })).status).toBe(201);
-    const nameOf = () => env.DB.prepare("SELECT name, name_from_whatsapp FROM people").first();
-    expect(await nameOf()).toEqual({ name: "Rohit Malhotra", name_from_whatsapp: 0 });
-    const named = await env.DB.prepare("SELECT subject_id FROM audit_log WHERE action = 'client.named'").all();
-    expect(named.results).toEqual([{ subject_id: ROHIT }]);
+    expect(await nameOf()).toEqual({ name: "Rohit Malhotra", name_unproved: 0 });
+    expect(await named()).toEqual([{ subject_id: ROHIT }]);
+  });
+
+  it("keeps nothing of a name typed for a booking that is refused, so the next one typed is theirs", async () => {
+    await rohit("fitted");
+    await nameless();
+    const asked = { client: ROHIT, kind: "service", date: WEDNESDAY, window: "morning" };
+    const noLink: PaymentsProvider = {
+      ...payments,
+      createPaymentLink: () => Promise.reject(new Error("Razorpay is away")),
+      findPaymentLink: () => Promise.resolve(null),
+    };
+    expect((await book({ ...asked, name: "Rohti Malhtora" }, { payments: noLink })).status).toBe(503);
+    await visit(null, "first_fit", "scheduled", "2026-09-23T03:30:00.000Z", IMRAN);
+    await visit(null, "first_fit", "scheduled", "2026-09-23T03:30:00.000Z", SANDEEP);
+    expect((await book({ ...asked, name: "Rohti Malhtora" })).status).toBe(409);
+    expect(await nameOf()).toEqual({ name: "", name_unproved: 1 });
+    expect(await named()).toEqual([]);
+
+    expect((await book({ ...asked, window: "evening", name: "Rohit Malhotra" })).status).toBe(201);
+    expect(await nameOf()).toEqual({ name: "Rohit Malhotra", name_unproved: 0 });
+    expect(await named()).toEqual([{ subject_id: ROHIT }]);
+    expect(payments.made.links.map(({ customer }) => customer.name)).toEqual(["Rohit Malhotra"]);
+  });
+
+  it("keeps a name only with a booking that stands: its slot confirmed, or its payment link made", async () => {
+    await rohit();
+    for (const stands of ["confirmed_at = created_at", "payment_link_id = 'plink_1'"]) {
+      await nameless();
+      const hold = crypto.randomUUID();
+      await aHold({ id: hold, person_id: ROHIT, technician_id: IMRAN });
+      const typed = { actor: { kind: "staff", id: "care@maneman.test" }, requestId: "r-1", now: NOW } as const;
+      const name = await nameForBooking(env.DB, { ...typed, personId: ROHIT, name: "Rohit Malhotra" });
+      if (name === null || name === "missing") throw new Error("nobody's name was asked for");
+      await env.DB.batch(name.keptWith(hold));
+      expect(await nameOf()).toEqual({ name: "", name_unproved: 1 });
+
+      await env.DB.prepare(`UPDATE slot_holds SET ${stands} WHERE id = ?1`).bind(hold).run();
+      await env.DB.batch(name.keptWith(hold));
+      expect(await nameOf()).toEqual({ name: "Rohit Malhotra", name_unproved: 0 });
+      await env.DB.prepare("DELETE FROM slot_holds").run();
+    }
   });
 
   it("never renames someone who has a name", async () => {
@@ -241,7 +286,9 @@ describe("POST /api/visits: what is refused", () => {
       0,
     );
   });
+});
 
+describe("POST /api/visits: what is refused", () => {
   it("refuses a second first fit while one is still to come", async () => {
     await rohit("consulted");
     await visit(ROHIT, "first_fit", "scheduled", "2026-09-28T03:30:00.000Z", IMRAN);

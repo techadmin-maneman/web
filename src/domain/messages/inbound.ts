@@ -18,7 +18,7 @@ import { fileInbound } from "../care/inbox.ts";
 import { leadFromMessage } from "../care/leads-from-chats.ts";
 import { menuTurn, sendMenu, type MenuTurn } from "../whatsapp/menu.ts";
 import { answerHerePressed, sendQuestions, type QuestionsContext } from "../whatsapp/questions-in-chat.ts";
-import { stopByReply } from "./stop-messages.ts";
+import { stopBeforeKnown, stopByReply } from "./stop-messages.ts";
 import { touchFromChat, type AdReferral } from "../attribution/chat-touch.ts";
 import { lookSharedStatement } from "../attribution/retarget-signals.ts";
 
@@ -80,7 +80,8 @@ async function chatTouch(context: InboundContext, event: Extract<Inbound, { kind
 async function writerKept(context: InboundContext, event: Extract<Inbound, { kind: "message" }>): Promise<void> {
   const { db, environment, requestId, now } = context;
   try {
-    await leadFromMessage(db, { mobileE164: event.mobileE164, name: event.name ?? null, environment, requestId, now });
+    const { mobileE164, name = null } = event;
+    await leadFromMessage(db, { mobileE164, name, environment, requestId, now, stopBeforeKnown });
   } catch (error) {
     context.log?.warn("lead_from_message_failed", { reason: error instanceof Error ? error.name : "unknown" });
   }

@@ -91,6 +91,19 @@ describe("a remedy", () => {
     expect(listed.remedies.find((remedy) => remedy.id === asked.id)?.state).toBe("declined");
   });
 
+  it("is listed by the client's name, or their number where they have given none", async () => {
+    await give(1);
+    const whom = async () => {
+      const listed = await (
+        await request(opsAs(person(CARE)), "/api/remedies")
+      ).json<{ remedies: { person: object }[] }>();
+      return listed.remedies.map((remedy) => remedy.person);
+    };
+    expect(await whom()).toEqual([{ id: ARJUN, name: "Arjun Mehta" }]);
+    await env.DB.prepare("UPDATE people SET name = ''").run();
+    expect(await whom()).toEqual([{ id: ARJUN, name: "", mobile: "+919810000001" }]);
+  });
+
   it("past the limit is given at once by one who may approve it, recorded as their decision and so audited", async () => {
     await give(1);
     const given = await (

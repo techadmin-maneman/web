@@ -281,12 +281,12 @@ describe("POST /api/tryon/claim, before the look is made", () => {
 
   it("gives the name typed to someone whose name was WhatsApp's, or none", async () => {
     await insertPerson("p-wrote", "+919810000001", "KB");
-    await env.DB.prepare("UPDATE people SET name_from_whatsapp = 1").run();
+    await env.DB.prepare("UPDATE people SET name_unproved = 1").run();
     const browser = visitor();
     await browser.claim(await browser.uploaded(), "98100 00001", {}, { name: "Karan Bhatia" });
-    expect(await env.DB.prepare("SELECT name, name_from_whatsapp FROM people").first()).toEqual({
+    expect(await env.DB.prepare("SELECT name, name_unproved FROM people").first()).toEqual({
       name: "Karan Bhatia",
-      name_from_whatsapp: 0,
+      name_unproved: 0,
     });
   });
 

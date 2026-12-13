@@ -2,22 +2,41 @@
 // tick, since when they are a lead and what made them one, and the name a booking asks for. Every name and number is
 // made up.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
 import { LINK_SENT, openVisits } from "./book-visit-fixtures.ts";
+import { FIND, FOUND } from "./clients-fixtures.ts";
 import { ARJUN, chats, LEAD, threadOf, wrote, type Conversation } from "./fixtures/chats.ts";
-import { CLIENT, RECORD } from "./fixtures/clients.ts";
+import { CLIENT, NEW_RECORD, RECORD } from "./fixtures/clients.ts";
+import { TASKS } from "./fixtures/queues.ts";
 import { signedInLocally } from "./fixtures/whoami.ts";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
+import { NO_NAME_OR_NUMBER } from "../../apps/ops/src/content/common.ts";
+import { shell } from "../../apps/ops/src/content/shell.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 
 const NOW = new Date("2026-12-14T06:10:00.000Z");
 const NUMBER = phoneWords(LEAD.mobile);
 const { notAClient, panel, thread } = copy;
 const { book } = clients.visits;
+
+/** Whether the text is drawn whole on one line. */
+const isOnOneLine = (text: Locator) =>
+  text.evaluate((node) => {
+    const line = Number.parseFloat(getComputedStyle(node).lineHeight);
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range.getBoundingClientRect().height < line * 1.5 && node.scrollWidth <= node.clientWidth;
+  });
+
+/** Where a part ends, at its right. */
+const endOf = async (part: Locator) => {
+  const box = await part.boundingBox();
+  return (box?.x ?? 0) + (box?.width ?? 0);
+};
 
 /** The chats, the lead's first, with what marking them answers: done, or refused as they have booked since. */
 async function openTheirChat(page: Page, size: { width: number; height: number }, marking: "done" | "refused") {
@@ -56,6 +75,13 @@ async function openTheirChat(page: Page, size: { width: number; height: number }
         visits: { ...RECORD.visits, upcoming: [], past: [] },
       } satisfies OpsReply<"/api/clients/{id}">)(route),
     "GET /api/quick-replies": json({ replies: [] }),
+    "GET /api/conversations/{id}/report-photos": json({ photos: [] }),
+    "GET /api/care-team": json({ team: [], me: "asha@maneman.test" }),
+    "GET /api/clients/{id}/usage": json({ measured: false, cohorts: [], actions: [], person_url: null }),
+    // Answered too, though nothing here reads them: the API's own answers carry the day's real time (apps' clock.ts).
+    "GET /api/message-alerts": json({ rings: true, priority: [], waiting: 0, urgent: false, push_key: null }),
+    "GET /api/tasks": json({ ...TASKS, overdue: 0, groups: [] }),
+    "GET /api/sos": json({ open: [] }),
   });
   await page.goto("/messages");
   await page.getByRole("button", { name: new RegExp(`^${NUMBER.replace("+", "\\+")}`) }).click();
@@ -63,7 +89,7 @@ async function openTheirChat(page: Page, size: { width: number; height: number }
 
 for (const [width, height] of [
   [1440, 900],
-  [390, 844],
+  [360, 740],
 ] as const)
   test(`marks whoever wrote not a client beside the tick, and takes it back, at ${String(width)}`, async ({ page }) => {
     await openTheirChat(page, { width, height }, "done");
@@ -75,7 +101,8 @@ for (const [width, height] of [
     const tick = chat.getByRole("button", { name: copy.compose.closeChat, exact: true });
     const [left, right] = [await mark.boundingBox(), await tick.boundingBox()];
     expect(right?.y).toBe(left?.y);
-    expect((right?.x ?? 0) - (left?.x ?? 0) - (left?.width ?? 0)).toBe(12);
+    expect((right?.x ?? 0) - (left?.x ?? 0) - (left?.width ?? 0)).toBe(width === 360 ? 8 : 12);
+    expect(await isOnOneLine(chat.getByText(copy.views.open))).toBe(true);
     expect(await axeViolations(page)).toEqual([]);
 
     await mark.click();
@@ -101,16 +128,59 @@ test("says in the chat why a mark was refused, and offers it no more", async ({ 
   expect(await axeViolations(page)).toEqual([]);
 });
 
+for (const [width, height] of [
+  [1440, 900],
+  [360, 740],
+] as const)
+  test(`draws a number whole, and says who is no client to be, finding a client at ${String(width)}`, async ({
+    page,
+  }) => {
+    const marked = { ...NEW_RECORD, name: "", not_a_client: true };
+    await page.setViewportSize({ width, height });
+    await answer(page, {
+      [`GET /api/clients/${CLIENT.id}`]: json(marked),
+      [FIND]: json({ clients: [{ ...FOUND, name: "", not_a_client: true, next_visit: null }], more: false }),
+    });
+    await page.goto(`/clients/${CLIENT.id}/visits`);
+    const number = phoneWords(CLIENT.mobile);
+    const title = page.getByRole("heading", { level: 1, name: number });
+    expect(await isOnOneLine(title)).toBe(true);
+    if (width === 360) {
+      const beside = await page.getByRole("button", { name: shell.search, exact: true }).boundingBox();
+      expect(await endOf(title)).toBeLessThan(beside?.x ?? 0);
+    }
+
+    await page.goto("/clients");
+    const card = page.getByRole("region", { name: clients.find.recent }).getByRole("link");
+    await expect(card).toContainText(clients.notAClient);
+    const name = card.getByText(number);
+    expect(await isOnOneLine(name)).toBe(true);
+    expect(await endOf(name)).toBeLessThan(await endOf(card));
+
+    await page.getByLabel(clients.find.label).fill("98100");
+    const found = page.getByRole("region", { name: clients.find.found });
+    await expect(found.getByRole("listitem")).toHaveText([`${number}${clients.notAClient}`]);
+  });
+
+test("offers no call or chat on a number that is someone else's now", async ({ page }) => {
+  const released = { ...NEW_RECORD, name: "", mobile: `released:${CLIENT.id}` };
+  await answer(page, { [`GET /api/clients/${CLIENT.id}`]: json(released) });
+  await page.goto(`/clients/${CLIENT.id}/visits`);
+  await expect(page.getByRole("heading", { level: 1, name: NO_NAME_OR_NUMBER })).toBeVisible();
+  await expect(page.getByRole("button", { name: book.open }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /^(Call|WhatsApp)/ })).toHaveCount(0);
+});
+
 test("asks the name of someone who has given none before booking them, and books them under it", async ({ page }) => {
   const asked: unknown[] = [];
   await openVisits(page, {
-    [`GET /api/clients/${CLIENT.id}`]: json({ ...RECORD, name: "" }),
+    [`GET /api/clients/${CLIENT.id}`]: json({ ...NEW_RECORD, name: "" }),
     "POST /api/visits": (route) => {
       asked.push(route.request().postDataJSON());
       return json(LINK_SENT, 201)(route);
     },
   });
-  await page.getByRole("button", { name: book.open }).click();
+  await page.getByRole("button", { name: book.open }).first().click();
   const booking = page.getByRole("dialog", { name: book.title(phoneWords(CLIENT.mobile)) });
   const name = booking.getByLabel(book.name, { exact: true });
   await booking.getByRole("radio", { name: "12 pm", exact: true }).check();
@@ -118,6 +188,7 @@ test("asks the name of someone who has given none before booking them, and books
   await send.click();
   await expect(booking.getByText(book.errors.name)).toBeVisible();
   await expect(name).toBeFocused();
+  await expect(name).toBeInViewport({ ratio: 1 });
   expect(await axeViolations(page, (axe) => axe.include("dialog"))).toEqual([]);
   expect(asked).toEqual([]);
 

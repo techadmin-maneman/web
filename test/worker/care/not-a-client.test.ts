@@ -4,6 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { markNotAClient } from "../../../src/domain/care/mark-not-a-client.ts";
 import { MINUTE_MS } from "../../../src/lib/durations.ts";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
 import { aHold, aTechnician, aVisit } from "../fixtures/index.ts";
@@ -46,6 +47,33 @@ const formLead = () =>
     }),
     queues(),
   );
+
+/** The database, with `act` done between what the mark reads and the batch it then writes. */
+const actingBetween = (act: () => Promise<unknown>) => {
+  let done = false;
+  return new Proxy(env.DB, {
+    get(db, key) {
+      if (key === "batch")
+        return async (statements: D1PreparedStatement[]) => {
+          if (!done) {
+            done = true;
+            await act();
+          }
+          return db.batch(statements);
+        };
+      const value: unknown = Reflect.get(db, key);
+      return typeof value === "function" ? (value.bind(db) as unknown) : value;
+    },
+  });
+};
+const marking = (conversationId: string, marked: boolean) => ({
+  conversationId,
+  marked,
+  actor: { kind: "staff", id: CARE } as const,
+  requestId: "mark",
+  now: NOW,
+});
+const chatAudit = () => rows("SELECT action FROM audit_log WHERE action LIKE 'chat.%' ORDER BY rowid");
 
 beforeEach(async () => {
   captureLogs();
@@ -167,6 +195,41 @@ describe("Not a client", () => {
     expect(await rows("SELECT source FROM leads")).toEqual([{ source: "form" }]);
   });
 
+  it("is refused whole where they leave their number as it is pressed", async () => {
+    const { id } = await chatOf();
+    const answer = await markNotAClient(actingBetween(formLead), marking(id, true));
+    expect(answer).toBe("did_more");
+    expect(await chatOf()).toMatchObject({ state: "open", not_a_client: null, care_person: CARE });
+    expect(await rows("SELECT source FROM leads ORDER BY source")).toEqual([
+      { source: "form" },
+      { source: "whatsapp" },
+    ]);
+    expect(await chatAudit()).toEqual([]);
+  });
+
+  it("pressed by two at once is marked, and taken back, once", async () => {
+    const { id } = await chatOf();
+    expect(
+      await markNotAClient(
+        actingBetween(() => mark(true, id)),
+        marking(id, true),
+      ),
+    ).toBe("done");
+    expect(await chatAudit()).toEqual([{ action: "chat.not_a_client" }]);
+
+    const touches = await rows("SELECT id FROM touches");
+    expect(
+      await markNotAClient(
+        actingBetween(() => mark(false, id)),
+        marking(id, false),
+      ),
+    ).toBe("done");
+    expect(await chatAudit()).toEqual([{ action: "chat.not_a_client" }, { action: "chat.a_lead_again" }]);
+    expect(await rows("SELECT source FROM leads")).toEqual([{ source: "whatsapp" }]);
+    expect(await rows("SELECT id FROM touches")).toEqual(touches);
+    expect(await chatOf()).toMatchObject({ state: "open", not_a_client: false, care_person: CARE });
+  });
+
   it("is refused for someone who has booked, or holds a time", async () => {
     const writer = await writerOf();
     const technician = await aTechnician();
@@ -190,6 +253,11 @@ describe("Not a client", () => {
       id: string;
     }>();
     expect((await mark(true, stopped?.id)).status).toBe(404);
+  });
+
+  it("is not offered in a chat whose number is someone else's now", async () => {
+    await env.DB.prepare("UPDATE conversations SET mobile_e164 = 'released:' || person_id").run();
+    expect(await chatOf()).toMatchObject({ not_a_client: null });
   });
 
   it("lifts when they call, which makes them a lead by phone, new to us", async () => {

@@ -11,6 +11,10 @@ import { forgetKept } from "../../packages/ui/useLoad.ts";
 import type { ChatThread, Conversation } from "../../apps/ops/src/care/care-api.ts";
 import { MessagesScreen } from "../../apps/ops/src/care/MessagesScreen.tsx";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
+import { NO_NAME_OR_NUMBER, NO_NUMBER } from "../../apps/ops/src/content/common.ts";
+import { calledOf } from "../../apps/ops/src/lib/called.ts";
+import { forgetClients, recentClients, rememberClient } from "../../apps/ops/src/lib/client-search.ts";
+import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { ARJUN, STRANGER } from "./ops-messages-fixtures.ts";
 import { answered } from "./render-hook.ts";
@@ -34,9 +38,30 @@ let list: Conversation[];
 let held: Conversation;
 let posted: { path: string; body: unknown }[];
 let phone: boolean;
+/** Whether they have left their number on the site since, which their record then says. */
+let didMore: boolean;
 /** What marking answers: done, refused as they have done more, or held until `release`. */
 let marking: "done" | "did_more" | "waits";
 let release: () => void;
+
+/** One of the Care team, as someone a client may be moved to. */
+const memberOf = (name: string) => ({
+  email: `${name}@maneman.test`,
+  on_team: true,
+  name: null,
+  clients: 1,
+  weekly_off: [],
+  leave: [],
+  off_today: false,
+  covered_by: null,
+  on_shift_since: null,
+  day_off: false,
+  open_chats: 1,
+  alert_devices: 1,
+});
+
+/** Until a change in the console has been heard by every part that shows it (packages/ui/useLoad.ts). */
+const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 300)));
 
 const threadOf = (conversation: Conversation): ChatThread => ({
   conversation,
@@ -48,6 +73,7 @@ const threadOf = (conversation: Conversation): ChatThread => ({
 function mark(body: string): Response {
   if (marking === "did_more") {
     held = { ...held, not_a_client: null };
+    didMore = true;
     return Response.json(
       { error: { code: "invalid_request", fields: ["not_a_client"], request_id: "r-1" } },
       { status: 400 },
@@ -57,7 +83,7 @@ function mark(body: string): Response {
   held = marked
     ? { ...held, not_a_client: true, state: "closed", care_person: null, waiting_since: null, reply_by: null }
     : { ...held, not_a_client: false, state: "open", care_person: "asha@maneman.test" };
-  if (marked) list = list.filter((each) => each.id !== held.id);
+  list = [...(marked ? [] : [held]), ...list.filter((each) => each.id !== held.id)];
   return Response.json(threadOf(held));
 }
 
@@ -80,15 +106,26 @@ function answer(url: string, init?: RequestInit): Promise<Response> {
   const chat = [held, ARJUN, STRANGER].find((each) => path === `/api/conversations/${each.id}`);
   if (chat !== undefined) return Promise.resolve(Response.json(threadOf(chat)));
   if (path === `/api/clients/${NIKHIL.person?.id ?? ""}`) {
-    const lead = held.not_a_client === true ? null : { since: "2026-12-14T05:30:00.000Z", source: "whatsapp" };
+    const source = didMore ? "form" : "whatsapp";
+    const lead = held.not_a_client === true ? null : { since: "2026-12-14T05:30:00.000Z", source };
     return Promise.resolve(
-      Response.json({ ...RECORD, id: NIKHIL.person?.id, stage: "lead", lead, not_a_client: held.not_a_client }),
+      Response.json({
+        ...RECORD,
+        id: NIKHIL.person?.id,
+        stage: "lead",
+        lead,
+        not_a_client: held.not_a_client === true,
+      }),
     );
   }
+  if (path === "/api/care-team")
+    return Promise.resolve(Response.json({ team: [memberOf("asha"), memberOf("meera")], me: "asha@maneman.test" }));
   return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
 }
 
 beforeEach(() => {
+  sessionStorage.clear();
+  didMore = false;
   held = NIKHIL;
   list = [held, ARJUN];
   posted = [];
@@ -131,6 +168,8 @@ const button = (words: string) =>
   [...(chatOpen()?.querySelectorAll("button") ?? [])].find((each) => each.textContent === words);
 const press = () => acted(() => button(notAClient.label)?.click());
 const plain = (element: Element | null | undefined): string => element?.textContent.replaceAll("\u00a0", " ") ?? "";
+/** The team the client may be moved to, beside the chat. */
+const moves = () => page.querySelectorAll(`aside option[value="meera@maneman.test"]`);
 /** The panel beside the chat, a fact a line. */
 const facts = () =>
   [...page.querySelectorAll(`dl[aria-label="${panel.title}"] dt`)].map(
@@ -161,10 +200,16 @@ describe("someone who wrote to us", () => {
     // Out of the chats waiting on us, its Care person gone with the lead.
     expect(document.getElementById(`chat-${NIKHIL.id}`)).toBeNull();
     expect(facts().at(-1)).toBe(`${copy.carePerson.label}: ${copy.carePerson.none}`);
+    // Nor anyone to move them to.
+    expect(moves()).toHaveLength(0);
 
     await press();
     expect(posted.at(-1)).toEqual({ path, body: { not_a_client: false } });
     expect(document.body.textContent).toContain(notAClient.aLeadAgain);
+    // Back among the chats waiting on us by our own hand, so it is no news.
+    expect(document.getElementById(`chat-${NIKHIL.id}`)).not.toBeNull();
+    expect(plain(document.body)).not.toContain(copy.newChat("Nikhil Rao"));
+    expect(moves()).not.toHaveLength(0);
     expect(plain(chatOpen()?.querySelector("h3"))).toBe("Nikhil Rao");
     expect(facts().at(-1)).toBe(`${copy.carePerson.label}: asha@maneman.test`);
   });
@@ -172,13 +217,49 @@ describe("someone who wrote to us", () => {
   it("stays a lead where they have booked since, the chat open to say so and the mark offered no more", async () => {
     phone = true;
     marking = "did_more";
+    // A change an earlier test made is heard by now, so what is read again below is read for the refusal.
+    await settled();
     await show();
     await open(NIKHIL);
     button(notAClient.label)?.focus();
     await press();
     expect(chatOpen()?.textContent).toContain(notAClient.errors.not_a_client);
+    // The chat, the list and the facts beside it are read again, and say what they have done since.
+    await settled();
+    await acted(() => undefined);
     expect(button(notAClient.label)).toBeUndefined();
     expect(document.activeElement).toBe(chatOpen()?.querySelector("h3"));
+    expect(facts()[1]).toBe(`${panel.source}: ${panel.sources.form}`);
+  });
+
+  it("is no news in the list once taken back, for Care who went back to it meanwhile", async () => {
+    phone = true;
+    await show();
+    await open(NIKHIL);
+    await press();
+    marking = "waits";
+    await press();
+    await acted(() => button(copy.chats)?.click());
+    await acted(() => {
+      release();
+    });
+    expect(document.getElementById(`chat-${NIKHIL.id}`)).not.toBeNull();
+    expect(plain(document.body)).not.toContain(copy.newChat("Nikhil Rao"));
+  });
+
+  it("is said to be no client among those opened this session, until the mark is taken back", async () => {
+    const id = NIKHIL.person?.id ?? "";
+    rememberClient({ id, name: "Nikhil Rao", stage: "lead", notAClient: false });
+    await show();
+    await open(NIKHIL);
+    await press();
+    expect(recentClients()).toEqual([{ id, name: "Nikhil Rao", stage: "lead", notAClient: true }]);
+    await press();
+    expect(recentClients()).toEqual([{ id, name: "Nikhil Rao", stage: "lead", notAClient: false }]);
+    // One never opened this session is not put among them.
+    forgetClients();
+    await press();
+    expect(recentClients()).toEqual([]);
   });
 
   it("does not come back on screen where Care went back to the list before the answer", async () => {
@@ -207,6 +288,13 @@ describe("someone who wrote to us", () => {
     expect(chatOpen()?.getAttribute("aria-label")).toBe(thread.title(NUMBER));
     expect(plain(chatOpen()?.querySelector("h3 a"))).toBe(NUMBER);
   });
+});
+
+it("names someone whose number is someone else's now in words, never by the mark in its place", () => {
+  const released = `released:${NIKHIL.person?.id ?? ""}`;
+  expect(phoneWords(released)).toBe(NO_NUMBER);
+  expect(calledOf("", released)).toBe(NO_NAME_OR_NUMBER);
+  expect(calledOf("Nikhil Rao", released)).toBe("Nikhil Rao");
 });
 
 it("offers no mark on a client, nor on a number nobody is known by, which says it has no record", async () => {

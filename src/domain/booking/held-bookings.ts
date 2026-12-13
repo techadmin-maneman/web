@@ -1,7 +1,7 @@
-// A booking ops made that waits on its payment link (pay by link, src/domain/booking/visit-booking.ts sendHoldLink):
-// the client pays the link and it is booked, or it lapses and its time goes back. Razorpay texts the link only to a
-// number messaging may text, so ops can see whether it went, send it again or copy it; the client sees it in their
-// app; and ops can let one go that stands in the way of booking another of its kind (visit-booking.ts alreadyToCome).
+// A booking ops made that waits on its payment link (pay by link, ./hold-link.ts): the client pays the link and it is
+// booked, or it lapses and its time goes back. Razorpay texts the link only to a number messaging may text, so ops can
+// see whether it went, send it again or copy it; the client sees it in their app; and ops can let one go that stands in
+// the way of booking another of its kind (visit-booking.ts alreadyToCome).
 
 import { onAllowlist, type MessagingSettings } from "../../config/settings.ts";
 import type { VisitType } from "../../config/visit-types.ts";

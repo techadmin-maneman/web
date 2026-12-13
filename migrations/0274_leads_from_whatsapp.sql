@@ -2,9 +2,9 @@
 -- Whoever writes to our number is a lead (docs/decisions/0396-whoever-writes-is-a-lead.md): where their name came from,
 -- and whether Care said they are not one. New columns: the Worker already deployed reads and writes none of them.
 
--- 1 while the name is the one they gave themselves on WhatsApp, or none: a name they type with their number proved
--- takes its place.
-ALTER TABLE people ADD COLUMN name_from_whatsapp INTEGER NOT NULL DEFAULT 0 CHECK (name_from_whatsapp IN (0, 1));
+-- 1 while the name is WhatsApp's, or one typed in a form with the number not proved, or none: a name they give with
+-- their number proved takes its place.
+ALTER TABLE people ADD COLUMN name_unproved INTEGER NOT NULL DEFAULT 0 CHECK (name_unproved IN (0, 1));
 
 -- When Care marked them "Not a client", and who did; null for everyone else.
 ALTER TABLE people ADD COLUMN not_client_at TEXT;

@@ -32,11 +32,11 @@ import {
   paysByCredit,
   paysFor,
   saleFor,
-  sendHoldLink,
   type Sale,
   type VisitAsked,
 } from "../../domain/booking/visit-booking.ts";
-import { isNamed } from "../../domain/clients/client-names.ts";
+import { sendHoldLink } from "../../domain/booking/hold-link.ts";
+import { nameForBooking } from "../../domain/clients/client-names.ts";
 import { isWithin, techniciansWithin } from "../../domain/clients/places.ts";
 import { spendableCredits } from "../../domain/money/credits.ts";
 import { auditStatement } from "../../domain/platform/audit.ts";
@@ -360,8 +360,8 @@ export function registerOpsVisits(app: App): void {
     if (sale.pays === "link" && closesAt === null) return refuse(c, "not_bookable");
 
     const by = { actor: actorOf(c), requestId: c.var.requestId };
-    if (!(await isNamed(db, { personId: asked.personId, name, ...by, now })))
-      return refuse(c, "invalid_request", ["name"]);
+    const typedName = await nameForBooking(db, { personId: asked.personId, name, ...by, now });
+    if (typedName === "missing") return refuse(c, "invalid_request", ["name"]);
     const graceSeconds = inputs.paymentHold.grace * 60;
     const hold = await holdForSale({
       db,
@@ -379,7 +379,7 @@ export function registerOpsVisits(app: App): void {
 
     if (closesAt !== null) {
       const deps = { ...c.var.deps, log: c.var.log, messagingSettings: c.var.config.settings.messaging };
-      const made = await sendHoldLink(db, deps, { hold, asked, sale, closesAt }, now);
+      const made = await sendHoldLink(db, deps, { hold, asked, sale, closesAt, typedName }, now);
       if (made === null) {
         await letGo(c, hold.id, "link_not_made");
         return refuse(c, "unavailable");
@@ -389,7 +389,7 @@ export function registerOpsVisits(app: App): void {
       return c.json(bookingBody({ hold, sale, outcome: "awaiting_payment", visitId: null, link, draft }), 201);
     }
 
-    if (!(await confirmUnpaid(db, hold.id, now))) {
+    if (!(await confirmUnpaid(db, hold.id, now, typedName?.keptWith(hold.id)))) {
       await letGo(c, hold.id, "credit_spent");
       return refuse(c, "terms_changed");
     }

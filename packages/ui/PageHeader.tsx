@@ -10,6 +10,9 @@ import styles from "./page-header.module.css";
 import { typeLook } from "./type.ts";
 import { WholeWords } from "./WholeWords.tsx";
 
+/** A title with no letter in it: a client's number, where they have given no name. */
+const isNumber = (title: ReactNode): boolean => typeof title === "string" && !/\p{L}/u.test(title);
+
 /** The page's title, as its head shows it, for a panel beneath to know it is titled the same (./Panel.tsx). */
 export const PageTitle = createContext<ReactNode>(null);
 
@@ -55,7 +58,11 @@ export function PageHeader({
           {mark}
           <div className={styles.heading}>
             {over !== undefined && over !== null && <span className={styles.over}>{over}</span>}
-            <h1 className={typeLook("title-1", styles.title)} ref={titleRef} tabIndex={-1}>
+            <h1
+              className={typeLook("title-1", classes(styles.title, isNumber(title) && styles.number))}
+              ref={titleRef}
+              tabIndex={-1}
+            >
               {typeof title === "string" ? <WholeWords text={title} /> : title}
             </h1>
             {beside !== undefined && beside !== null && <span className={styles.beside}>{beside}</span>}

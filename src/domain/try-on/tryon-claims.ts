@@ -121,11 +121,12 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
 
   try {
     await db.batch([
-      // A returning person keeps their ID, whether they are contactable, and their name unless it is WhatsApp's.
+      // A returning person keeps their ID, whether they are contactable, and a name given with the number proved.
       personByMobile(db, {
         id: crypto.randomUUID(),
         mobile: mobileE164,
         name: claim.name,
+        nameProved: true,
         testRecord: claim.testRecord,
         contactable: "as_before",
         at,

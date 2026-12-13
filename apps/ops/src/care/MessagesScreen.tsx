@@ -100,20 +100,26 @@ function Search({ search, onSearch }: { search: string; onSearch: (search: strin
 
 /**
  * Says a chat the list had not shown before has come in, once the list has been read at least once; not a client we
- * have only written to, whose chat is there for our own messages.
+ * have only written to, whose chat is there for our own messages, nor one `changed` here, which that may put back.
  */
-function useNewChats(conversations: readonly Conversation[] | null): string | null {
+function useNewChats(conversations: readonly Conversation[] | null, openId: string | null) {
   const seen = useRef<ReadonlySet<string> | null>(null);
+  const putBack = useRef(new Set<string>());
   const [said, setSaid] = useState<string | null>(null);
   useEffect(() => {
     if (conversations === null) return;
     const written = conversations.filter((each) => !each.never_wrote);
     const before = seen.current;
     seen.current = new Set(written.map((each) => each.id));
-    const arrived = before === null ? undefined : written.find((each) => !before.has(each.id));
+    const isNews = ({ id }: Conversation) => before?.has(id) === false && id !== openId && !putBack.current.has(id);
+    const arrived = written.find(isNews);
     if (arrived !== undefined) setSaid(copy.newChat(whoOf(arrived)));
-  }, [conversations]);
-  return said;
+    for (const { id } of written) putBack.current.delete(id);
+  }, [conversations, openId]);
+  const changed = useCallback(({ id, state }: Conversation) => {
+    if (state === "open") putBack.current.add(id);
+  }, []);
+  return { said, changed };
 }
 
 interface Older {
@@ -144,6 +150,18 @@ function useOlder(view: ConversationView, search: string) {
   return { older, loadingOlder, showOlder };
 }
 
+/** Beneath the list while the view has older chats: how many it shows, and the next page of them. */
+function More({ shown, loading, onMore }: { shown: number; loading: boolean; onMore: () => void }) {
+  return (
+    <div className={styles.more}>
+      <Note>{copy.latest(shown)}</Note>
+      <Button icon={ACTION_ICONS.chevronDown} variant="outline" size="small" busy={loading} onClick={onMore}>
+        {loading ? copy.loadingMore : copy.more}
+      </Button>
+    </div>
+  );
+}
+
 /** Tells the page the chips' counts each time the list is read, so it keeps them while another view is read. */
 function useCounted(counts: ConversationCounts | null, onCounts: (counts: ConversationCounts) => void) {
   useEffect(() => {
@@ -168,7 +186,7 @@ function Conversations(props: {
   useLinkedChat(openChat, pane, loaded.state === "loaded");
   useFirstChat(loaded.state === "loaded" ? loaded.value.conversations : null, { opened, open: openChat });
   useCounted(loaded.state === "loaded" ? loaded.value.counts : null, onCounts);
-  const arrived = useNewChats(loaded.state === "loaded" ? loaded.value.conversations : null);
+  const news = useNewChats(loaded.state === "loaded" ? loaded.value.conversations : null, opened?.id ?? null);
   if (loaded.state !== "loaded")
     return (
       <div className={styles.inbox}>
@@ -200,18 +218,7 @@ function Conversations(props: {
           />
         )}
         {next !== null && (
-          <div className={styles.more}>
-            <Note>{copy.latest(conversations.length)}</Note>
-            <Button
-              icon={ACTION_ICONS.chevronDown}
-              variant="outline"
-              size="small"
-              busy={loadingOlder}
-              onClick={() => void showOlder(next)}
-            >
-              {loadingOlder ? copy.loadingMore : copy.more}
-            </Button>
-          </div>
+          <More shown={conversations.length} loading={loadingOlder} onMore={() => void showOlder(next)} />
         )}
       </div>
       {/* The chat names itself; the box only holds it. */}
@@ -219,11 +226,19 @@ function Conversations(props: {
         {open === null ? (
           <Note>{copy.choose}</Note>
         ) : (
-          <Thread key={open.id} conversation={open} onChanged={changed} onBack={filling ? close : undefined} />
+          <Thread
+            key={open.id}
+            conversation={open}
+            onChanged={(chat) => {
+              news.changed(chat);
+              changed(chat);
+            }}
+            onBack={filling ? close : undefined}
+          />
         )}
       </div>
       {open !== null && <ChatClient key={open.id} conversation={open} />}
-      {arrived !== null && <Toast key={arrived}>{arrived}</Toast>}
+      {news.said !== null && <Toast key={news.said}>{news.said}</Toast>}
     </div>
   );
 }

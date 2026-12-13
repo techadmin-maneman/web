@@ -44246,6 +44246,10 @@ Request body:
             ],
             "description": "How far along they are: a lead, consulted, fitted, or active while within their service cadence and its grace."
           },
+          "not_a_client": {
+            "type": "boolean",
+            "description": "Whether Care marked them not a client."
+          },
           "next_visit": {
             "anyOf": [
               {
@@ -44268,6 +44272,7 @@ Request body:
           "name",
           "mobile",
           "stage",
+          "not_a_client",
           "next_visit",
           "under_way"
         ],
@@ -57750,13 +57755,13 @@ Request body:
           "type": "string"
         },
         "mobile": {
-          "type": "string"
+          "type": "string",
+          "description": "Only for a client who has given no name, to name them by."
         }
       },
       "required": [
         "id",
-        "name",
-        "mobile"
+        "name"
       ],
       "additionalProperties": false
     },
@@ -58060,7 +58065,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Null for a number we don't know."
+      "description": "Null for a number we don't know; empty for someone who has given no name."
     },
     "mobile": {
       "type": "string",

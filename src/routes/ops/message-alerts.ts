@@ -19,7 +19,9 @@ import { isPushEndpoint } from "../../providers/web-push.ts";
 const PrioritySchema = z
   .object({
     conversation_id: z.string(),
-    name: z.union([z.string(), z.null()]).openapi({ description: "Null for a number we don't know." }),
+    name: z
+      .union([z.string(), z.null()])
+      .openapi({ description: "Null for a number we don't know; empty for someone who has given no name." }),
     mobile: z.string().openapi({ description: "The number the chat came from." }),
     reason: z.enum(PRIORITY_REASONS).openapi({ description: "Why it comes first." }),
     since: z.iso.datetime().openapi({ description: "The client's last message, unanswered since." }),

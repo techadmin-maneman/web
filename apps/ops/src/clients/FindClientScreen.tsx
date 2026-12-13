@@ -48,8 +48,9 @@ function findingOf(kept: KeptSearch | null): Finding {
   return kept === null || found === null ? { step: "idle" } : { step: "found", text: kept.text, found };
 }
 
-/** "Fitted · Next visit Sat 20 Sep, 10:30 am". */
+/** "Fitted · Next visit Sat 20 Sep, 10:30 am"; "Not a client" alone for one marked so. */
 function standing(client: ClientsFound["clients"][number]): string {
+  if (client.not_a_client) return clients.notAClient;
   const next = client.next_visit;
   const when = next === null ? copy.noVisit : copy.nextVisit(`${shortDate(indiaDate(next))}, ${indiaClock(next)}`);
   const visit = client.under_way ? copy.underWay : when;
@@ -84,6 +85,29 @@ function Found({ text, found }: { text: string; found: ClientsFound }) {
   );
 }
 
+type Opened = ReturnType<typeof recentClients>[number];
+
+/** A name broken between its words alone; a number, where they have given no name, on one line. */
+function RecentName({ name }: { name: string }) {
+  if (!/\p{L}/u.test(name)) return <span className={styles.recentNumber}>{name}</span>;
+  return (
+    <span className={styles.recentName}>
+      {name.split(/\s+/).map((word, index) => (
+        <Fragment key={index}>
+          {index > 0 && " "}
+          <span className={styles.recentWord}>{word}</span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+/** Where they stood when opened, or that they are no client to be. */
+function Standing({ client: { stage, notAClient } }: { client: Opened }) {
+  if (notAClient === true) return <Badge>{clients.notAClient}</Badge>;
+  return stage === undefined ? null : <Badge tone={STAGE_TONES[stage]}>{clients.stages[stage]}</Badge>;
+}
+
 /** The clients opened this session, a card each with where they stood, in a row that scrolls sideways on a phone. */
 function Recent() {
   const [recent] = useState(recentClients);
@@ -99,17 +123,8 @@ function Recent() {
             <OpsLink className={tileLook(styles.recentCard)} to={clientPath(client.id, "visits")}>
               <Initials name={client.name} small />
               <span className={styles.recentWho}>
-                <span className={styles.recentName}>
-                  {client.name.split(/\s+/).map((word, index) => (
-                    <Fragment key={index}>
-                      {index > 0 && " "}
-                      <span className={styles.recentWord}>{word}</span>
-                    </Fragment>
-                  ))}
-                </span>
-                {client.stage !== undefined && (
-                  <Badge tone={STAGE_TONES[client.stage]}>{clients.stages[client.stage]}</Badge>
-                )}
+                <RecentName name={client.name} />
+                <Standing client={client} />
               </span>
             </OpsLink>
           </li>

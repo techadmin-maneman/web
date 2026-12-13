@@ -183,7 +183,7 @@ type Remedy = Success<paths["/api/remedies"]["get"]>["remedies"][number];
 const [client, visits, why, given, status, note] = copy.columns;
 
 /** Whom a remedy is for: their name, or their number where they have given none. */
-const whom = ({ person }: Remedy): string => calledOf(person.name, person.mobile);
+const whom = ({ person }: Remedy): string => calledOf(person.name, person.mobile ?? null);
 
 /** Each column sorts; why and where it stands narrow the list. */
 const COLUMNS: readonly Column<Remedy>[] = [

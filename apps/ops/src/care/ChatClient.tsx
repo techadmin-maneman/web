@@ -49,7 +49,10 @@ function TechnicianSide({ id }: { id: string }) {
   );
 }
 
-/** A client: their facts with their Care person among them, what Care do for them, moving them on, then their use. */
+/**
+ * A client: their facts with their Care person among them, what Care do for them, moving them on, then their use. One
+ * marked not a client has no Care person to move them to.
+ */
 function ClientSide({ conversation, mayAct }: { conversation: Conversation; mayAct: boolean }) {
   const personId = conversation.person?.id ?? "";
   const { care_person: email, care_name: name } = conversation;
@@ -69,13 +72,15 @@ function ClientSide({ conversation, mayAct }: { conversation: Conversation; mayA
         {mayAct && <CityMatter conversationId={conversation.id} />}
       </div>
       <ReportPhotos conversationId={conversation.id} />
-      <CareMove
-        personId={personId}
-        now={carePerson}
-        onMoved={(to) => {
-          setMoved({ from: email, to });
-        }}
-      />
+      {conversation.not_a_client !== true && (
+        <CareMove
+          personId={personId}
+          now={carePerson}
+          onMoved={(to) => {
+            setMoved({ from: email, to });
+          }}
+        />
+      )}
       {/* Last: it waits on PostHog, so nothing above it moves when it lands. */}
       <ClientUse personId={personId} />
     </>

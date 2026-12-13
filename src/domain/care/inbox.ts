@@ -3,6 +3,7 @@
 // us come first, priority ones at the top (docs/decisions/0388-every-message-in-the-chat.md). One thread is
 // ./chat-thread.ts.
 
+import { hasNumber } from "../../lib/has-number.ts";
 import { notAClientSql, onlyWroteSql } from "../clients/not-a-client.ts";
 import { idWithinReach } from "../clients/places.ts";
 import { replyBy, type CareHours } from "../../policy/care-hours.ts";
@@ -170,7 +171,8 @@ export function rowOf(row: ChatRow, { today, hours, cover }: InboxContext): Conv
     care_person: row.care_person,
     care_name: row.care_name,
     covered_by: row.care_person === null ? null : (cover.get(row.care_person) ?? null),
-    not_a_client: row.person_id !== null && row.only_wrote === 1 ? row.marked === 1 : null,
+    not_a_client:
+      row.person_id !== null && row.only_wrote === 1 && hasNumber(row.mobile_e164) ? row.marked === 1 : null,
     technician: row.technician_id === null ? null : { id: row.technician_id, name: row.technician_name ?? "" },
     last_message_at: row.last_message_at,
     priority: since === null || row.technician_id !== null ? null : priorityOn(today, priorityFacts(row)),

@@ -13,7 +13,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { Note } from "@maneman/ui/Note";
 import { typeLook } from "@maneman/ui/type";
-import { useLiveLoad } from "@maneman/ui/useLoad";
+import { dataChanged, useLiveLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, minutesBetween, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -26,6 +26,7 @@ import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Refused } from "@maneman/ui/Refusal";
 import type { Failure } from "@maneman/web-kit/refusal";
+import { hasNumber } from "@rules/lib/has-number.ts";
 import { hasName } from "@rules/lib/person-name.ts";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { CloseChat, Composer } from "./Composer.tsx";
@@ -244,8 +245,8 @@ export function Thread({
       refused={refused}
       onRefused={(failure) => {
         setRefused(failure);
-        // Refused as they have booked since, say: read again, the chat shows how they stand now.
-        if (failure !== null) refresh();
+        // Refused as they have booked since, say: the chat, the list and the column beside are read again as they stand.
+        if (failure !== null) dataChanged();
       }}
       onThread={applied}
     />
@@ -269,7 +270,7 @@ export function Thread({
         <ThreadItems items={items} them={themOf(conversation)} label={label} />
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      {mayAct && asItStands.never_wrote && <CallInstead conversation={asItStands} />}
+      {mayAct && asItStands.never_wrote && hasNumber(asItStands.mobile) && <CallInstead conversation={asItStands} />}
       {mayAct && !asItStands.never_wrote && (
         <Composer
           conversationId={conversation.id}

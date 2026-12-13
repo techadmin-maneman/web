@@ -27,9 +27,12 @@ export function useNameAsked(name: string, busy: boolean): NameAsked {
   const refuse = () => {
     setRefused((times) => times + 1);
   };
-  // The keyboard goes to the box once refused, and not while it is switched off, as the booking is sent.
+  // The keyboard goes to the box once refused, and not while it is switched off, as the booking is sent. Safari brings
+  // a box it focuses barely into view, so the box and the words beneath it are scrolled to as well.
   useEffect(() => {
-    if (refused > 0 && !busy) input.current?.focus();
+    if (refused === 0 || busy) return;
+    input.current?.focus();
+    input.current?.scrollIntoView({ block: "nearest" });
   }, [refused, busy]);
   if (hasName(name))
     return { typed: undefined, isReady: () => true, saidBeneath: (refusal) => refusal.code, box: null };

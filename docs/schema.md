@@ -2658,7 +2658,7 @@ Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sq
 | `crm_contact_erasure_attempts` | INTEGER | no | `0` |  |  |
 | `package` | TEXT | yes |  |  | The package a client is on: the one they last booked a first fit or a replacement of, or ops chose. Null for one who has booked neither, whose consultation's recommendation, in their hair profile, stands in. |
 | `pincode` | TEXT | yes |  |  | The pincode they told ops on the call; null where none was asked. |
-| `name_from_whatsapp` | INTEGER | no | `0` |  | 1 while the name is the one they gave themselves on WhatsApp, or none: a name they type with their number proved takes its place. |
+| `name_unproved` | INTEGER | no | `0` |  | 1 while the name is WhatsApp's, or one typed in a form with the number not proved, or none: a name they give with their number proved takes its place. |
 | `not_client_at` | TEXT | yes |  |  | When Care marked them "Not a client", and who did; null for everyone else. |
 | `not_client_by` | TEXT | yes |  |  |  |
 

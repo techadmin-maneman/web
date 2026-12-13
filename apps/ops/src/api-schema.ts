@@ -32208,6 +32208,8 @@ export interface components {
                  * @enum {string}
                  */
                 stage: "lead" | "consulted" | "fitted" | "active";
+                /** @description Whether Care marked them not a client. */
+                not_a_client: boolean;
                 /** @description When the client's next visit not yet closed starts; null for none. */
                 next_visit: string | null;
                 /** @description Whether a visit of theirs has begun and is not yet closed. */
@@ -35180,7 +35182,8 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 name: string;
-                mobile: string;
+                /** @description Only for a client who has given no name, to name them by. */
+                mobile?: string;
             };
             visits: number;
             /** @enum {string} */
@@ -35243,7 +35246,7 @@ export interface components {
         };
         PriorityMessage: {
             conversation_id: string;
-            /** @description Null for a number we don't know. */
+            /** @description Null for a number we don't know; empty for someone who has given no name. */
             name: string | null;
             /** @description The number the chat came from. */
             mobile: string;

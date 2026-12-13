@@ -18,6 +18,7 @@ import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { fullDate, indiaDate, shortMonth, todayInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
+import { hasNumber } from "@rules/lib/has-number.ts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, isErased, type ClientInvite, type ClientRecord } from "../api.ts";
 import { ClientChat, useCarePerson } from "../care/index.ts";
@@ -86,8 +87,9 @@ function headOf(record: ClientRecord, care: string | null): RecordHead {
   };
 }
 
-/** A chat with the client in WhatsApp, in a new tab. */
+/** A chat with the client in WhatsApp, in a new tab; nothing where their number is someone else's now. */
 function WhatsApp({ record }: { record: ClientRecord }) {
+  if (!hasNumber(record.mobile)) return null;
   return (
     <ButtonLink
       variant="outline"
@@ -111,15 +113,17 @@ function Head({ record, booking }: { record: ClientRecord; booking: Booking }) {
   const mobile = phoneWords(record.mobile);
   return (
     <PageActions>
-      <ButtonLink
-        variant="outline"
-        size="small"
-        href={`tel:${record.mobile}`}
-        aria-label={clients.callLabel(record.name, mobile)}
-        icon={ACTION_ICONS.phone}
-      >
-        {clients.head.call}
-      </ButtonLink>
+      {hasNumber(record.mobile) && (
+        <ButtonLink
+          variant="outline"
+          size="small"
+          href={`tel:${record.mobile}`}
+          aria-label={clients.callLabel(record.name, mobile)}
+          icon={ACTION_ICONS.phone}
+        >
+          {clients.head.call}
+        </ButtonLink>
+      )}
       <WhatsApp record={record} />
       {booking.mayBook && (
         <Button
@@ -305,10 +309,11 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
   const opened = loaded.state === "loaded" && !isErased(loaded.value) ? loaded.value : null;
   const openedName = opened === null ? null : calledOf(opened.name, opened.mobile);
   const openedStage = opened?.stage ?? null;
+  const notAClient = opened?.not_a_client ?? false;
   useEffect(() => {
     if (openedName !== null && openedStage !== null)
-      rememberClient({ id: clientId, name: openedName, stage: openedStage });
-  }, [clientId, openedName, openedStage]);
+      rememberClient({ id: clientId, name: openedName, stage: openedStage, notAClient });
+  }, [clientId, openedName, openedStage, notAClient]);
 
   if (erasedId === clientId) return <Erased />;
   return whenLoaded(loaded, {

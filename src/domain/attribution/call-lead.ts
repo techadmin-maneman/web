@@ -2,7 +2,7 @@
 // the channel the call came from, which ops must pick, since a call carries nothing else, until a tracking number per
 // channel says it instead. A new number is a person and a phone lead, answered on the call and never chased, as a
 // WhatsApp lead is (docs/decisions/0396-whoever-writes-is-a-lead.md); a number one of our people has is a touch of
-// theirs, their first touch left as it was; one who had only written to us takes the name and the pincode. Someone
+// theirs, their first touch left as it was; one whose number was never proved takes the name and the pincode. Someone
 // marked not a client who then calls is a phone lead too. Both are audited.
 
 import type { DeclaredChannel } from "../../policy/channels.ts";
@@ -67,8 +67,8 @@ const leadStatements = (
 };
 
 /**
- * What the call says of someone we know: the name and the pincode of one who had none but WhatsApp's name; and a lead,
- * for one marked not a client.
+ * What the call says of someone we know: the name and the pincode of one whose number was never proved; and a lead, for
+ * one marked not a client.
  */
 async function knownCaller(
   db: D1Database,
@@ -122,6 +122,7 @@ export async function leadFromCall(
       id: personId,
       mobile: call.mobileE164,
       name: call.name,
+      nameProved: true,
       testRecord: call.testRecord,
       contactable: "as_before",
       at,

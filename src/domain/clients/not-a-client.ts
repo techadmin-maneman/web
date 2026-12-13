@@ -12,6 +12,9 @@ export const onlyWroteSql = (alias: string): string => `(${alias}.client_since I
 export const notAClientSql = (alias: string): string =>
   `(${alias}.not_client_at IS NOT NULL AND ${onlyWroteSql(alias)})`;
 
+/** That the person `alias` names may be marked so, in SQL: all they did was write, and nobody has marked them. */
+export const markableSql = (alias: string): string => `(${alias}.not_client_at IS NULL AND ${onlyWroteSql(alias)})`;
+
 /** Whether the person is marked not a client. */
 export async function isNotAClient(db: D1Database, personId: string): Promise<boolean> {
   const row = await db
@@ -23,7 +26,7 @@ export async function isNotAClient(db: D1Database, personId: string): Promise<bo
 
 /**
  * The mark on someone who only wrote, with the lead and the Care person they were given gone, for a caller's batch;
- * nothing for anyone who has done more.
+ * nothing for anyone who has done more, or is marked.
  */
 export function notAClientStatements(
   db: D1Database,
@@ -32,7 +35,7 @@ export function notAClientStatements(
   const isMarked = `EXISTS (SELECT 1 FROM people p WHERE p.id = ?1 AND ${notAClientSql("p")})`;
   return [
     db
-      .prepare(`UPDATE people SET not_client_at = ?2, not_client_by = ?3 WHERE id = ?1 AND ${onlyWroteSql("people")}`)
+      .prepare(`UPDATE people SET not_client_at = ?2, not_client_by = ?3 WHERE id = ?1 AND ${markableSql("people")}`)
       .bind(marked.personId, marked.at, marked.by),
     db.prepare(`DELETE FROM leads WHERE person_id = ?1 AND source = 'whatsapp' AND ${isMarked}`).bind(marked.personId),
     db.prepare(`DELETE FROM care_owners WHERE person_id = ?1 AND ${isMarked}`).bind(marked.personId),

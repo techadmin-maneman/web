@@ -22,8 +22,8 @@ export async function personWithMobile(db: D1Database, mobile: string): Promise<
 /**
  * The person with this number, new or known, the consent they gave, on the page they gave it, and their agreement to
  * the terms and the privacy policy, which every form that books asks for. Its record names three places alone, so one
- * given inside WhatsApp is kept as the site's, whose words it is. A person we know keeps their name, unless it
- * is WhatsApp's or they have none (nameTyped, ../clients/people.ts).
+ * given inside WhatsApp is kept as the site's, whose words it is. A person we know keeps a name given with the
+ * number proved (nameTyped, ../clients/people.ts).
  */
 export function formPerson(
   db: D1Database,
@@ -50,10 +50,10 @@ export function formPerson(
       ? [
           db
             .prepare(
-              `INSERT INTO people (id, created_at, mobile_e164, name, contactable, test_record)
-               VALUES (?1, ?2, ?3, ?4, 1, ?5)`,
+              `INSERT INTO people (id, created_at, mobile_e164, name, name_unproved, contactable, test_record)
+               VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6)`,
             )
-            .bind(id, at, input.mobile, input.name, input.testRecord ? 1 : 0),
+            .bind(id, at, input.mobile, input.name, input.proved ? 0 : 1, input.testRecord ? 1 : 0),
         ]
       : [
           db.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(id),

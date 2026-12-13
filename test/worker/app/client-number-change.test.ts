@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { fileInbound } from "../../../src/domain/care/inbox.ts";
 import { leadsFromChats } from "../../../src/domain/care/leads-from-chats.ts";
+import { stopBeforeKnown } from "../../../src/domain/messages/stop-messages.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
+import { createLogger } from "../../../src/log.ts";
 import {
   appFor,
   fakeDependencies,
@@ -325,7 +327,8 @@ describe("a number change", () => {
     await verify(body.request_id, "old", codeTo(OLD));
     await verify(body.request_id, "new", codeTo(NEW));
     await fileInbound(env.DB, { mobileE164: NEW, text: "Hi, it's me", providerMessageId: "wa-1", at: NOW });
-    await leadsFromChats(env.DB, { environment: "local", requestId: "r", now: NOW });
+    const making = { environment: "local", requestId: "r", now: NOW, log: createLogger(), stopBeforeKnown } as const;
+    await leadsFromChats(env.DB, making);
     const writer = await env.DB.prepare("SELECT id FROM people WHERE mobile_e164 = ?1").bind(NEW).first<string>("id");
 
     const res = await send(ops, "POST", `/api/number-changes/${body.request_id}/decision`, {

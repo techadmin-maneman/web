@@ -48,13 +48,13 @@ export interface Writer {
   readonly name: string;
   readonly created_at: string;
   readonly contactable: number;
-  readonly name_from_whatsapp: number;
+  readonly name_unproved: number;
   readonly not_client_at: string | null;
 }
 
 export const writerOf = (mobile = WRITER) =>
   env.DB.prepare(
-    `SELECT id, name, created_at, contactable, name_from_whatsapp, not_client_at FROM people WHERE mobile_e164 = ?1`,
+    `SELECT id, name, created_at, contactable, name_unproved, not_client_at FROM people WHERE mobile_e164 = ?1`,
   )
     .bind(mobile)
     .first<Writer>();

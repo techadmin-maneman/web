@@ -1,9 +1,10 @@
 // Whoever writes to our number is a lead (docs/decisions/0396-whoever-writes-is-a-lead.md): at their first message, a
 // person by its number, under the name they gave themselves on WhatsApp, with a WhatsApp lead, the touch that brought
-// them and a Care person. A STOP alone makes none, nor does a technician. Care say who is no client to be
-// (./mark-not-a-client.ts).
+// them and a Care person. A STOP alone makes none, nor does a technician; one they sent before is their no to our
+// messages. Care say who is no client to be (./mark-not-a-client.ts).
 
 import type { EnvironmentName } from "../../config/environments.ts";
+import type { Logger } from "../../log.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import { isStopReply } from "../../policy/consents.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
@@ -12,10 +13,11 @@ import { writeWithChatTouch } from "../attribution/chat-touch.ts";
 import { nameTyped, personByMobile } from "../clients/people.ts";
 import { carePersonStatement } from "./care-people.ts";
 
-/** Someone who wrote to us and is in no record of ours, and when they first did. */
+/** Someone who wrote to us and is in no record of ours, when they first did, and when they sent a STOP, if they did. */
 interface Writer {
   readonly mobileE164: string;
   readonly wroteAt: Date;
+  readonly stoppedAt: Date | null;
 }
 
 /** How many people one run of the cron makes: each is a batch of a dozen statements. */
@@ -43,26 +45,42 @@ async function writers(db: D1Database, mobileE164?: string): Promise<Writer[]> {
           .prepare(`${WHAT_THEY_WROTE} WHERE c.id IN (${OF_NOBODY} AND n.mobile_e164 = ?1) ${IN_ORDER}`)
           .bind(mobileE164);
   const { results } = await read.all<{ mobile: string; text: string; at: string }>();
-  const first = new Map<string, Writer>();
-  for (const { mobile, text, at } of results) {
-    if (!first.has(mobile) && !isStopReply(text)) first.set(mobile, { mobileE164: mobile, wroteAt: new Date(at) });
-  }
-  return [...first.values()];
+  const chats = Map.groupBy(results, ({ mobile }) => mobile);
+  return [...chats].flatMap(([mobile, messages]) => {
+    const wrote = messages.find(({ text }) => !isStopReply(text));
+    if (wrote === undefined) return [];
+    const stop = messages.find(({ text }) => isStopReply(text));
+    return [
+      { mobileE164: mobile, wroteAt: new Date(wrote.at), stoppedAt: stop === undefined ? null : new Date(stop.at) },
+    ];
+  });
 }
 
 interface Making {
   readonly environment: EnvironmentName;
   readonly requestId: string;
   readonly now: Date;
+  /** What keeps a STOP they sent before as their no (../messages/stop-messages.ts). */
+  readonly stopBeforeKnown: (
+    db: D1Database,
+    stop: { readonly personId: string; readonly requestId: string; readonly sentAt: Date },
+  ) => D1PreparedStatement[];
 }
 
-/** The lead and its event, for a caller's batch: dated when they first wrote. */
+/**
+ * The lead and its event, for a caller's batch: dated when they first wrote. Where `whose` is given, SQL over a person,
+ * it is for someone it holds of, and the batch fails for anyone else.
+ */
 export const whatsappLeadStatements = (
   db: D1Database,
   lead: { readonly id: string; readonly personId: string; readonly wroteAt: Date; readonly requestId: string },
+  whose: (alias: string) => string = () => "TRUE",
 ): D1PreparedStatement[] => [
   db
-    .prepare("INSERT INTO leads (id, person_id, created_at, source, request_id) VALUES (?1, ?2, ?3, 'whatsapp', ?4)")
+    .prepare(
+      `INSERT INTO leads (id, person_id, created_at, source, request_id)
+       VALUES (?1, (SELECT p.id FROM people p WHERE p.id = ?2 AND ${whose("p")}), ?3, 'whatsapp', ?4)`,
+    )
     .bind(lead.id, lead.personId, lead.wroteAt.toISOString(), lead.requestId),
   db
     .prepare(
@@ -72,19 +90,21 @@ export const whatsappLeadStatements = (
 ];
 
 /** Makes a writer a person with their lead, in one batch, which gives them their chat too (migration 0163's trigger). */
-async function makeLead(db: D1Database, { mobileE164, wroteAt }: Writer, name: string, making: Making): Promise<void> {
+async function makeLead(db: D1Database, writer: Writer, name: string, making: Making): Promise<void> {
+  const { mobileE164, wroteAt, stoppedAt } = writer;
   const lead = { id: crypto.randomUUID(), personId: crypto.randomUUID(), wroteAt, requestId: making.requestId };
   const statements = [
     personByMobile(db, {
       id: lead.personId,
       mobile: mobileE164,
       name,
-      nameFromWhatsapp: true,
+      nameProved: false,
       testRecord: testRecordAtCreation(making.environment, name),
       contactable: "as_before",
       at: wroteAt.toISOString(),
     }),
     ...whatsappLeadStatements(db, lead),
+    ...(stoppedAt === null ? [] : making.stopBeforeKnown(db, { ...lead, sentAt: stoppedAt })),
     carePersonStatement(db, lead.personId, making.now),
   ];
   await writeWithChatTouch(
@@ -111,10 +131,18 @@ export async function leadFromMessage(
 
 /**
  * Makes leads of those who wrote and are none yet: before this rule, or whose first message's lead failed. Their name
- * comes with their next message. How many it made.
+ * comes with their next message. One that fails, as where their own message makes them a lead meanwhile, waits for the
+ * next run and holds up nobody. How many it made.
  */
-export async function leadsFromChats(db: D1Database, making: Making): Promise<number> {
-  const found = (await writers(db)).slice(0, MADE_PER_RUN);
-  for (const writer of found) await makeLead(db, writer, "", making);
-  return found.length;
+export async function leadsFromChats(db: D1Database, making: Making & { readonly log: Logger }): Promise<number> {
+  let made = 0;
+  for (const writer of (await writers(db)).slice(0, MADE_PER_RUN)) {
+    try {
+      await makeLead(db, writer, "", making);
+      made += 1;
+    } catch (error) {
+      making.log.warn("chat_lead_not_made", { error });
+    }
+  }
+  return made;
 }

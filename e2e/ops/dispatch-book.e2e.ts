@@ -23,6 +23,7 @@ const FOUND = {
       stage: "active",
       next_visit: null,
       under_way: false,
+      not_a_client: false,
     },
   ],
   more: false,

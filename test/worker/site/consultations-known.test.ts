@@ -6,6 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fileInbound } from "../../../src/domain/care/inbox.ts";
 import { leadFromMessage } from "../../../src/domain/care/leads-from-chats.ts";
+import { stopBeforeKnown } from "../../../src/domain/messages/stop-messages.ts";
 import { fakeQueue, leaseRefused, markDatabase, NOW, request, withProof } from "../helpers.ts";
 import {
   ADDRESS,
@@ -102,13 +103,14 @@ describe("an invite the browser remembered", () => {
   it("counts for someone who had only written to us, who takes the name they book under", async () => {
     const mobileE164 = `+91${VISITOR.mobile}`;
     await fileInbound(env.DB, { mobileE164, text: "Hello", providerMessageId: "wa-1", at: NOW });
-    await leadFromMessage(env.DB, { mobileE164, name: "KB", environment: "local", requestId: "r", now: NOW });
+    const making = { environment: "local", requestId: "r", now: NOW, stopBeforeKnown } as const;
+    await leadFromMessage(env.DB, { ...making, mobileE164, name: "KB" });
 
     expect(await (await book("RM4K7P")).json()).toMatchObject({ state: "booked", credits: true, invite: "valid" });
-    const friend = env.DB.prepare("SELECT name, name_from_whatsapp, contactable FROM people WHERE mobile_e164 = ?1");
+    const friend = env.DB.prepare("SELECT name, name_unproved, contactable FROM people WHERE mobile_e164 = ?1");
     expect(await friend.bind(mobileE164).first()).toEqual({
       name: VISITOR.name,
-      name_from_whatsapp: 0,
+      name_unproved: 0,
       contactable: 1,
     });
   });

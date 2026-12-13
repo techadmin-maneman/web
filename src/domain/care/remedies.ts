@@ -6,6 +6,7 @@
 // limit says so.
 
 import { DAY_MS } from "../../lib/durations.ts";
+import { hasName } from "../../lib/person-name.ts";
 import { withinLimit, type RemedyLimit, type RemedyReason } from "../../policy/remedies.ts";
 import { grantCredits } from "../money/credits.ts";
 import { auditStatement, type AuditAction, type AuditActor } from "../platform/audit.ts";
@@ -18,7 +19,8 @@ interface Change {
 
 export interface Remedy {
   readonly id: string;
-  readonly person: { readonly id: string; readonly name: string; readonly mobile: string };
+  /** Their number is there only where they have given no name, to name them by. */
+  readonly person: { readonly id: string; readonly name: string; readonly mobile?: string };
   readonly visits: number;
   readonly reason: RemedyReason;
   readonly note: string | null;
@@ -134,7 +136,10 @@ export async function listRemedies(db: D1Database, now: Date): Promise<Remedy[]>
     )
     .bind(new Date(now.getTime() - 30 * DAY_MS).toISOString())
     .all<Omit<Remedy, "person"> & { person_id: string; name: string; mobile: string }>();
-  return results.map(({ person_id: id, name, mobile, ...rest }) => ({ ...rest, person: { id, name, mobile } }));
+  return results.map(({ person_id: id, name, mobile, ...rest }) => ({
+    ...rest,
+    person: hasName(name) ? { id, name } : { id, name, mobile },
+  }));
 }
 
 /**
