@@ -1,12 +1,14 @@
 // The console's acquisition figures (docs/decisions/0288-attribution-and-conversions.md), from our own rows alone, never
 // a platform's: for a week or a month, by channel, the spend; the clients whose first lead came then; the consultations
-// booked and done, and the first fits paid, then; and the first fits' revenue, before GST and less what was refunded.
+// booked and done, and the first fits paid, then; and the first fits' revenue and every payment's, before GST and less
+// what was refunded (docs/decisions/0393-fit-revenue-and-total-revenue.md).
 // A channel is the client's (their first touch's, or a code's that came before booking) or their last touch's when
 // each thing happened. Beside them: each cohort fitted in the period, by what they paid within 30, 90 and 180 days of
 // their first fit; and, of the clients whose consultation was done then, what they told ops against the channel the
 // rule gives. Records marked as tests are left out.
 
 import { CHANNELS, type ChannelCode } from "../../policy/channels.ts";
+import { netOf } from "../money/net-revenue.ts";
 import { CREDITS_USED } from "./spend.ts";
 
 export type ChannelBy = "first" | "last";
@@ -19,6 +21,8 @@ interface Figures {
   readonly first_fits: number;
   /** Paise, before GST, less refunds. */
   readonly first_fit_revenue: number;
+  /** Every payment clients made then, a first fit's among them: paise, before GST, less refunds. */
+  readonly revenue: number;
 }
 
 export interface Acquisition {
@@ -39,10 +43,19 @@ export interface Acquisition {
   readonly tryons: number;
 }
 
-const NONE: Figures = { spend: 0, leads: 0, consults_booked: 0, consults_done: 0, first_fits: 0, first_fit_revenue: 0 };
+/** The figures of a channel with nothing in the range. */
+export const NO_FIGURES: Figures = {
+  spend: 0,
+  leads: 0,
+  consults_booked: 0,
+  consults_done: 0,
+  first_fits: 0,
+  first_fit_revenue: 0,
+  revenue: 0,
+};
 
-/** What a payment brought in: before GST, less what was refunded of it. */
-export const NET = "COALESCE(y.amount_ex_gst, y.amount) * (y.amount - y.refunded_amount) / y.amount";
+/** What a payment `y` brought in. */
+export const NET = netOf("y");
 
 const known = (code: string | null): ChannelCode => {
   const found = CHANNELS.find((each) => each.code === code);
@@ -90,6 +103,27 @@ async function milestonesIn(db: D1Database, range: Range, by: ChannelBy) {
     )
     .bind(range.from, range.to)
     .all<{ channel: string; event: string; n: number; revenue: number }>();
+  return results;
+}
+
+/**
+ * What every payment in the range brought in, by channel: the one recorded when it was paid, as a first fit's is
+ * counted, or for a payment no milestone records, a late fee, the client's as it stands.
+ */
+async function revenueIn(db: D1Database, range: Range, by: ChannelBy) {
+  const channel = by === "first" ? "attributed_channel" : "last_touch_channel";
+  const { results } = await db
+    .prepare(
+      `SELECT COALESCE(
+           (SELECT c.${channel} FROM conversions c WHERE c.subject_id = y.id AND c.event IN ('first_fit_paid', 'service_paid')),
+           (SELECT a.${channel} FROM person_attribution a WHERE a.person_id = y.person_id)) AS channel,
+         SUM(${NET}) AS revenue
+       FROM payments y JOIN people p ON p.id = y.person_id
+       WHERE p.test_record = 0 AND y.amount > 0 AND y.captured_at >= ?1 AND y.captured_at < ?2
+       GROUP BY 1`,
+    )
+    .bind(range.from, range.to)
+    .all<{ channel: string | null; revenue: number }>();
   return results;
 }
 
@@ -183,9 +217,10 @@ export async function acquisition(
   range: Range,
   options: { readonly by: ChannelBy; readonly channel: ChannelCode | null; readonly now: Date },
 ): Promise<Acquisition> {
-  const [leads, milestones, spend, cohorts, heard, tryons] = await Promise.all([
+  const [leads, milestones, revenue, spend, cohorts, heard, tryons] = await Promise.all([
     leadsIn(db, range, options.by),
     milestonesIn(db, range, options.by),
+    revenueIn(db, range, options.by),
     spendIn(db, range),
     cohortsIn(db, range, options.by),
     heardIn(db, range),
@@ -194,26 +229,27 @@ export async function acquisition(
   const byChannel = new Map<ChannelCode, Figures>();
   const add = (code: string | null, change: Partial<Record<keyof Figures, number>>) => {
     const channel = known(code);
-    const was = byChannel.get(channel) ?? NONE;
+    const was = byChannel.get(channel) ?? NO_FIGURES;
     const next = { ...was };
     for (const [key, value] of Object.entries(change) as [keyof Figures, number][]) next[key] = was[key] + value;
     byChannel.set(channel, next);
   };
   for (const row of spend) add(row.channel, { spend: row.spend });
   for (const row of leads) add(row.channel, { leads: row.n });
+  for (const row of revenue) add(row.channel, { revenue: row.revenue });
   for (const row of milestones) {
     const field = EVENT_FIELD[row.event as keyof typeof EVENT_FIELD];
     add(row.channel, { [field]: row.n, ...(row.event === "first_fit_paid" ? { first_fit_revenue: row.revenue } : {}) });
   }
   const shown = (code: ChannelCode) => options.channel === null || options.channel === code;
-  const rows = CHANNELS.map((each) => ({ channel: each.code, ...(byChannel.get(each.code) ?? NONE) })).filter(
+  const rows = CHANNELS.map((each) => ({ channel: each.code, ...(byChannel.get(each.code) ?? NO_FIGURES) })).filter(
     (row) => shown(row.channel) && Object.values(row).some((value) => typeof value === "number" && value !== 0),
   );
   const totals = rows.reduce<Figures>((sum, row) => {
     const next = { ...sum };
-    for (const key of Object.keys(NONE) as (keyof Figures)[]) next[key] = sum[key] + row[key];
+    for (const key of Object.keys(NO_FIGURES) as (keyof Figures)[]) next[key] = sum[key] + row[key];
     return next;
-  }, NONE);
+  }, NO_FIGURES);
   const cohortsBy = new Map<ChannelCode, { clients: number; d30: number; d90: number; d180: number }>();
   let latest = 0;
   for (const row of cohorts) {

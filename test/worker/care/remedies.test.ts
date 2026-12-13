@@ -1,10 +1,11 @@
 // Remedies (src/domain/care/remedies.ts, src/routes/ops/remedies.ts; docs/decisions/0143-remedies.md): free service
 // visits Care give, at once within the limit ops set and a grant in the ledger; above it, awaiting a Customer Care
-// manager on Tasks, who approves or declines. Every name and address here is made up.
+// manager on Tasks, who approves or declines; and the list, of the last 30 days or of the days asked. Every name and address here is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
+import { REMEDIES_SHOWN } from "../../../src/domain/care/remedies.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
@@ -121,5 +122,58 @@ describe("a remedy", () => {
     expect((await post(opsAs(person(CARE)), `/api/remedies/${asked.id}/approve`)).status).toBe(403);
     await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), ARJUN).run();
     expect((await give(1)).status).toBe(404);
+  });
+});
+
+describe("the list of remedies", () => {
+  const given = (id: string, at: string, state = "given") =>
+    env.DB.prepare(
+      `INSERT INTO remedies (id, person_id, visits, reason, note, given_by, given_at, state)
+       VALUES (?1, ?2, 1, 'fit_problem', 'Edge lifting.', ?3, ?4, ?5)`,
+    )
+      .bind(id, ARJUN, CARE, at, state)
+      .run();
+
+  const read = async (query = "") =>
+    (await request(opsAs(person(CARE)), `/api/remedies${query}`)).json<{ remedies: { id: string }[]; more: boolean }>();
+  const ids = async (query?: string) => (await read(query)).remedies.map((remedy) => remedy.id);
+
+  it("holds every one awaiting and the last 30 days, or only the days asked", async () => {
+    await given("long-ago", "2026-07-01T06:00:00.000Z");
+    await given("long-awaited", "2026-07-02T06:00:00.000Z", "awaiting");
+    await given("lately", "2026-09-10T06:00:00.000Z");
+
+    expect(await ids()).toEqual(["long-awaited", "lately"]);
+    expect(await ids("?from=2026-07-01&to=2026-07-01")).toEqual(["long-ago"]);
+    expect(await ids("?to=2026-07-31")).toEqual(["long-awaited", "long-ago"]);
+    expect(await ids("?from=2026-08-01")).toEqual(["lately"]);
+    expect(await ids("?from=2026-12-01")).toEqual([]);
+  });
+
+  it("counts India's days, the first and the last included", async () => {
+    // Midnight in India is 18:30 the evening before in UTC.
+    await given("before", "2026-07-09T18:29:59.999Z");
+    await given("first", "2026-07-09T18:30:00.000Z");
+    await given("last", "2026-07-10T18:29:59.999Z");
+    await given("after", "2026-07-10T18:30:00.000Z");
+    expect(await ids("?from=2026-07-10&to=2026-07-10")).toEqual(["last", "first"]);
+    expect((await request(opsAs(person(CARE)), "/api/remedies?from=10-07-2026")).status).toBe(400);
+  });
+
+  it("says when older ones matched than it lists", async () => {
+    await env.DB.prepare(
+      `WITH RECURSIVE each(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM each WHERE n < ?1)
+       INSERT INTO remedies (id, person_id, visits, reason, note, given_by, given_at, state)
+       SELECT 'many-' || n, ?2, 1, 'fit_problem', 'Edge lifting.', ?3, '2026-09-10T06:00:00.000Z', 'given' FROM each`,
+    )
+      .bind(REMEDIES_SHOWN, ARJUN, CARE)
+      .run();
+    expect(await read()).toMatchObject({ more: false });
+
+    await given("one-more", "2026-09-09T06:00:00.000Z");
+    const cut = await read();
+    expect(cut.more).toBe(true);
+    expect(cut.remedies).toHaveLength(REMEDIES_SHOWN);
+    expect(cut.remedies.map((remedy) => remedy.id)).not.toContain("one-more");
   });
 });

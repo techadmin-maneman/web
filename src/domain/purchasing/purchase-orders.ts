@@ -91,8 +91,8 @@ type LineRow = {
   hair_system: number;
 };
 
-/** How many closed and cancelled orders the page keeps beneath the open ones. */
-const SETTLED_SHOWN = 100;
+/** How many orders the page lists, the open first: past these it says the list is not whole, and adds nothing up. */
+export const ORDERS_SHOWN = 500;
 
 // The approver as a printed order names them: a service token by its label on the Staff list, a person by their email.
 const ORDER_COLUMNS = `id, number, supplier_id, currency, state, expected_on, note, drafted_by, drafted_at, approved_by,
@@ -157,16 +157,18 @@ async function withLines(db: D1Database, rows: readonly OrderRow[]): Promise<Pur
   });
 }
 
-/** Every open order, and the latest settled ones, newest first. */
-export async function purchaseOrders(db: D1Database): Promise<PurchaseOrder[]> {
+/** Every open order, then the latest settled, newest first; `more` where settled ones are left out. */
+export async function purchaseOrders(
+  db: D1Database,
+): Promise<{ readonly orders: readonly PurchaseOrder[]; readonly more: boolean }> {
   const { results } = await db
     .prepare(
       `SELECT ${ORDER_COLUMNS}
        FROM purchase_orders ORDER BY state IN ('received', 'closed', 'cancelled'), drafted_at DESC, rowid DESC LIMIT ?1`,
     )
-    .bind(SETTLED_SHOWN)
+    .bind(ORDERS_SHOWN + 1)
     .all<OrderRow>();
-  return withLines(db, results);
+  return { orders: await withLines(db, results.slice(0, ORDERS_SHOWN)), more: results.length > ORDERS_SHOWN };
 }
 
 /** One order with its lines; null for none. */

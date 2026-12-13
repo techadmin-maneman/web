@@ -61,7 +61,10 @@ const CodeSchema = z
       description: "What it has taken off those bookings, in paise before GST, as far as their prices are known.",
     }),
     clients: z.number().int().openapi({ description: "The clients those bookings are for." }),
-    paid: z.number().int().openapi({ description: "What was paid for those bookings, in paise, less refunds." }),
+    paid: z
+      .number()
+      .int()
+      .openapi({ description: "What those bookings brought in, in paise before GST, less refunds." }),
     last_used: z
       .union([z.iso.datetime(), z.null()])
       .openapi({ description: "When it was last entered on a booking that stands; null if never." }),
@@ -79,7 +82,7 @@ const TotalsSchema = z
     uses: z.number().int(),
     clients: z.number().int(),
     given: z.number().int().openapi({ description: "Paise before GST." }),
-    paid: z.number().int().openapi({ description: "Paise, less refunds." }),
+    paid: z.number().int().openapi({ description: "Paise before GST, less refunds." }),
   })
   .strict()
   .openapi("DiscountCodeTotals");

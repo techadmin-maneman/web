@@ -41,7 +41,7 @@ export interface AuditEntry {
   readonly action: AuditAction;
   readonly subject?: { readonly kind: string; readonly id: string };
   readonly requestId: string | null;
-  /** IDs, counts and codes only. Never a name, a mobile number or an image reference. */
+  /** IDs, counts and codes, and what a deleted record was called. Never a person's name, a mobile number or an image. */
   readonly detail?: Readonly<Record<string, string | number | boolean | null>>;
 }
 

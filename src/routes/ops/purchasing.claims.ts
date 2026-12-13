@@ -14,6 +14,7 @@ import {
   CLAIM_STATES,
   decideClaim,
   sendClaim,
+  SETTLED_SHOWN,
   supplierClaims,
   withdrawClaim,
   type ClaimAnswer,
@@ -72,7 +73,17 @@ const ReturnedPieceSchema = z.object({
 
 const CLAIMS = {
   description: "The claims on suppliers, and the returned pieces to settle",
-  ...json(z.object({ claims: z.array(ClaimSchema), returns: z.array(ReturnedPieceSchema) }).openapi("SupplierClaims")),
+  ...json(
+    z
+      .object({
+        claims: z.array(ClaimSchema),
+        more: z.boolean().openapi({
+          description: `Every open claim and the latest ${String(SETTLED_SHOWN)} settled are listed; others are left out.`,
+        }),
+        returns: z.array(ReturnedPieceSchema),
+      })
+      .openapi("SupplierClaims"),
+  ),
 };
 const ACCESS = errorResponse("access_required");
 
@@ -184,7 +195,7 @@ const writeOffRoute = opsRoute({
 });
 
 async function claimsAnswer(c: Context<AppEnv>) {
-  const [claims, returns] = await Promise.all([supplierClaims(c.env.DB), returnedPieces(c.env.DB)]);
+  const [{ claims, more }, returns] = await Promise.all([supplierClaims(c.env.DB), returnedPieces(c.env.DB)]);
   return {
     claims: claims.map((claim) => ({
       id: claim.id,
@@ -208,6 +219,7 @@ async function claimsAnswer(c: Context<AppEnv>) {
       photo_id: claim.photoId,
       failed_points: claim.failedPoints === null ? null : [...claim.failedPoints],
     })),
+    more,
     returns: returns.map((piece) => ({
       id: piece.id,
       piece_code: piece.pieceCode,

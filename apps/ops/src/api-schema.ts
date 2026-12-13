@@ -12137,10 +12137,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The remedies awaiting a manager, and those given or declined in the last 30 days */
+        /** The remedies awaiting a manager with the last 30 days' given and declined, or those given on the days asked */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description India's date, the first included. */
+                    from?: string;
+                    /** @description India's date, the last included. */
+                    to?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -12155,7 +12160,27 @@ export interface paths {
                     content: {
                         "application/json": {
                             remedies: components["schemas"]["Remedy"][];
+                            /** @description More than 500 match: these are the first 500. */
+                            more: boolean;
                         };
+                    };
+                };
+                /** @description invalid_request: a day that is not one */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
                     };
                 };
                 /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
@@ -13379,6 +13404,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activity/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The members of staff in the audit log, by e-mail: those who have left among them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Their e-mail addresses, in order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            staff: string[];
+                        };
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activity": {
         parameters: {
             query?: never;
@@ -13390,9 +13471,14 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    actor_kind?: "staff" | "service" | "client" | "technician" | "system";
+                    /** @description automatic: what nobody did, a job of ours or another system's token. */
+                    actor_kind?: "staff" | "service" | "client" | "technician" | "system" | "automatic";
                     actor?: string;
                     action?: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.save" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "client.heard_from" | "client.sharing_stop" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "payment.refund" | "payment.upi_record" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back";
+                    /** @description The part of the business it is about. */
+                    area?: "campaigns" | "cities" | "clients" | "discount_codes" | "messages" | "money" | "prices" | "referrals" | "settings" | "staff" | "stock" | "tasks" | "technicians" | "visits";
+                    /** @description What was done. refused: what the API refused, which none of the others holds. */
+                    kind?: "added" | "cancelled" | "changed" | "deleted" | "refused";
                     /** @description A client's ID: what they did, and what was done to their record, visits, holds and requests. */
                     person?: string;
                     visit?: string;
@@ -13424,7 +13510,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description invalid_request: a cursor this list did not give */
+                /** @description invalid_request: a cursor this list did not give, or a day that is not one */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -13747,7 +13833,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The figures of the referrers in the caller's cities, the busiest first, 50 at a time */
+        /** The figures of the referrers in the caller's cities, the busiest first, 200 at a time */
         get: {
             parameters: {
                 query?: {
@@ -16037,17 +16123,22 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The no-shows in the caller's cities ruled on today in India, the latest first, each with its ruling */
+        /** The no-shows in the caller's cities ruled on today in India, or on the days asked, the latest first */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description India's date, the first included. */
+                    from?: string;
+                    /** @description India's date, the last included. */
+                    to?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description The day's rulings */
+                /** @description The rulings, each with what it did */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -16055,9 +16146,27 @@ export interface paths {
                     content: {
                         "application/json": {
                             cases: components["schemas"]["NoShowDecided"][];
-                            /** @description More than 200 match: these are the first 200. */
+                            /** @description More than 500 match: these are the first 500. */
                             more: boolean;
                         };
+                    };
+                };
+                /** @description invalid_request: a day that is not one */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
                     };
                 };
                 /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
@@ -25611,7 +25720,68 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The movements between two days, newest first, within the caller's cities */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description India's date, the first included. */
+                    from?: string;
+                    /** @description India's date, the last included. */
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The movements of those days */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockMovements"];
+                    };
+                };
+                /** @description invalid_request: a day that is not one */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
         put?: never;
         /** Movements from a file, written in order: a delivery, transfer, count or write-off each */
         post: {
@@ -30750,7 +30920,11 @@ export interface paths {
                     /** @description Any part of a client's name or a code. */
                     search?: string;
                     code?: string;
-                    /** @description The month in India the use was made in, as 2026-11. */
+                    /** @description India's date, the first included. */
+                    from?: string;
+                    /** @description India's date, the last included. */
+                    to?: string;
+                    /** @description A whole month in India, as 2026-11, for a page of the build before from and to; they go first. */
                     month?: string;
                     /** @description The last page's next_cursor. */
                     cursor?: string;
@@ -30770,7 +30944,7 @@ export interface paths {
                         "application/json": components["schemas"]["DiscountCodeUses"];
                     };
                 };
-                /** @description invalid_request: a cursor no page gave */
+                /** @description invalid_request: a cursor no page gave, or a day that is not one */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -34487,6 +34661,8 @@ export interface components {
                 first_fits: number;
                 /** @description Paise, before GST, less refunds. */
                 first_fit_revenue: number;
+                /** @description Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. */
+                revenue: number;
                 steps: {
                     /** @description Clients whose first fit was done in the period. */
                     fitted: number;
@@ -34518,6 +34694,8 @@ export interface components {
                 first_fits: number;
                 /** @description Paise, before GST, less refunds. */
                 first_fit_revenue: number;
+                /** @description Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. */
+                revenue: number;
                 steps: {
                     /** @description Clients whose first fit was done in the period. */
                     fitted: number;
@@ -37708,6 +37886,40 @@ export interface components {
             /** @description A hair system's pieces that arrived, by their labels; those not named went missing. */
             units?: string[];
         };
+        StockMovements: {
+            /** @description Newest first. */
+            movements: {
+                /** Format: date-time */
+                at: string;
+                consumable_code: string;
+                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                place_id: string;
+                /** @description Into the place, positive; out of it, negative. */
+                quantity: number;
+                /** @enum {string} */
+                reason: "received" | "transferred" | "used" | "counted" | "written_off";
+                /** @description Who: ops' Access identity, a service token by its label on the Staff list, or the technician's ID for a job's use. */
+                by: string;
+                note: string | null;
+            }[];
+            /** @description Whether older ones of the days asked are left out. */
+            more: boolean;
+            /** @description The places these movements name that Stock's own places and other_places may not hold. */
+            other_places: {
+                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                id: string;
+                /** @enum {string} */
+                kind: "warehouse" | "hub" | "stockroom" | "kit";
+                /** @description A kit's is its technician's name. */
+                name: string;
+                /** @description The place it hangs from; null for the warehouse. */
+                parent_id: string | null;
+                zone: string | null;
+                city: string | null;
+                /** @description Open; a kit is open while its technician is. */
+                active: boolean;
+            }[];
+        };
         StockMovementsRecorded: {
             consumables: {
                 code: string;
@@ -38328,6 +38540,8 @@ export interface components {
                     }[];
                 }[];
             }[];
+            /** @description More than 500 orders: the open first, then the latest settled, the rest left out. */
+            more: boolean;
             /** @description Every supplier, retired ones too, so an order names its supplier; only active ones are drafted to. */
             suppliers: {
                 id: string;
@@ -38444,6 +38658,8 @@ export interface components {
                 /** @description What its pieces failed of the checks on arrival, by name as each read when it was drafted, for a hair system's failed check; null otherwise. */
                 failed_points: string[] | null;
             }[];
+            /** @description Every open claim and the latest 500 settled are listed; others are left out. */
+            more: boolean;
             returns: {
                 id: string;
                 piece_code: string;
@@ -38635,7 +38851,7 @@ export interface components {
             given: number;
             /** @description The clients those bookings are for. */
             clients: number;
-            /** @description What was paid for those bookings, in paise, less refunds. */
+            /** @description What those bookings brought in, in paise before GST, less refunds. */
             paid: number;
             /** @description When it was last entered on a booking that stands; null if never. */
             last_used: string | null;
@@ -38651,7 +38867,7 @@ export interface components {
             clients: number;
             /** @description Paise before GST. */
             given: number;
-            /** @description Paise, less refunds. */
+            /** @description Paise before GST, less refunds. */
             paid: number;
         };
         DiscountCodesMade: {

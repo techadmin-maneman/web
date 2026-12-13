@@ -172,7 +172,8 @@ export async function deleteGrade(
   db: D1Database,
   change: Change & { readonly id: string },
 ): Promise<"not_found" | "in_use" | "deleted"> {
-  if (!(await gradeExists(db, change.id))) return "not_found";
+  const name = await db.prepare("SELECT name FROM pay_grades WHERE id = ?1").bind(change.id).first<string>("name");
+  if (name === null) return "not_found";
   const used = await db
     .prepare(
       `SELECT EXISTS (SELECT 1 FROM technician_grades WHERE grade_id = ?1)
@@ -192,6 +193,7 @@ export async function deleteGrade(
         action: "pay_grade.delete",
         subject: { kind: "pay_grade", id: change.id },
         requestId: change.requestId,
+        detail: { name },
       },
       change.now,
     ),

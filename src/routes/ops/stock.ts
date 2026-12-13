@@ -22,6 +22,7 @@ import { CONSUMABLE_BOUNDS } from "../../config/consumables.ts";
 import { count, receiveStock, tellOfLowStock, writeOff, type Moved } from "../../domain/inventory/stock.ts";
 import { hairSystemSpecs } from "../../domain/inventory/hair-systems.ts";
 import { inTransit, sendStock } from "../../domain/inventory/stock-transit.ts";
+import type { Movements } from "../../domain/inventory/stock-movements.ts";
 import { stockView } from "../../domain/inventory/stock-view.ts";
 import {
   isPlaceWithin,
@@ -177,10 +178,10 @@ const writeOffRoute = opsRoute({
 });
 
 /** The places the caller's supply-chain reach takes in at a level; null for every place. */
-const supplyPlaces = (c: Context<AppEnv>, level: "view" | "act") =>
+export const supplyPlaces = (c: Context<AppEnv>, level: "view" | "act") =>
   reachOf(c, { level, area: "supply_chain" }).then((reach) => placesWithin(c.env.DB, reach));
 
-const placeJson = (place: StockPlace) => ({
+export const placeJson = (place: StockPlace) => ({
   id: place.id,
   kind: place.kind,
   name: place.name,
@@ -188,6 +189,16 @@ const placeJson = (place: StockPlace) => ({
   zone: place.zone,
   city: place.city,
   active: place.active,
+});
+
+export const movementJson = (movement: Movements["movements"][number]) => ({
+  at: movement.at,
+  consumable_code: movement.code,
+  place_id: movement.place,
+  quantity: movement.quantity,
+  reason: movement.reason,
+  by: movement.by,
+  note: movement.note,
 });
 
 /** GET's answer, which every write here and on the places answers too. */
@@ -231,15 +242,7 @@ export async function stockAnswer(c: Context<AppEnv>) {
         quantity: lot.quantity,
       })),
     })),
-    movements: view.movements.map((movement) => ({
-      at: movement.at,
-      consumable_code: movement.code,
-      place_id: movement.place,
-      quantity: movement.quantity,
-      reason: movement.reason,
-      by: movement.by,
-      note: movement.note,
-    })),
+    movements: view.movements.map(movementJson),
     today,
     expiry_warning_days: (await opsInputs(c)).stockWatch.expiry_warning_days,
     max_quantity: CONSUMABLE_BOUNDS.maxQuantity,

@@ -5,17 +5,18 @@
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { App } from "../../http/context.ts";
-import { casesDecidedSince } from "../../domain/no-shows/no-show-rulings.ts";
+import { casesDecided } from "../../domain/no-shows/no-show-rulings.ts";
 import { chargePreview } from "../../domain/no-shows/no-shows.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { capped, More } from "../../http/paging.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { routeReach, withinRouteReach } from "../../http/staff-access.ts";
-import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
+import { indiaDate } from "../../lib/india-time.ts";
+import { DaysQuery } from "../schemas/days.ts";
 
-/** As many as one day's rulings could run to. */
-const LIMIT = 200;
+/** More than one day's rulings could run to; a longer period says where it stops. */
+const LIMIT = 500;
 
 const ChargePreviewSchema = z
   .object({
@@ -66,12 +67,14 @@ const DecidedCaseSchema = z
 const decidedRoute = opsRoute({
   method: "get",
   path: "/api/no-shows/decided",
-  summary: "The no-shows in the caller's cities ruled on today in India, the latest first, each with its ruling",
+  summary: "The no-shows in the caller's cities ruled on today in India, or on the days asked, the latest first",
+  request: { query: z.object(DaysQuery) },
   responses: {
     200: {
-      description: "The day's rulings",
+      description: "The rulings, each with what it did",
       ...json(z.object({ cases: z.array(DecidedCaseSchema), more: More(LIMIT) }).strict()),
     },
+    400: errorResponse("invalid_request: a day that is not one"),
   },
 });
 
@@ -85,8 +88,10 @@ export function registerOpsNoShowRulings(app: App): void {
   });
 
   app.openapi(decidedRoute, async (c) => {
-    const startOfToday = indiaInstant(indiaDate(c.var.deps.now()), "00:00");
-    const read = await casesDecidedSince(c.env.DB, startOfToday, LIMIT + 1, await routeReach(c));
+    const asked = c.req.valid("query");
+    const today = { from: indiaDate(c.var.deps.now()) };
+    const days = asked.from === undefined && asked.to === undefined ? today : asked;
+    const read = await casesDecided(c.env.DB, days, LIMIT + 1, await routeReach(c));
     const { rows: cases, more } = capped(read, LIMIT);
     return c.json({ cases, more }, 200);
   });

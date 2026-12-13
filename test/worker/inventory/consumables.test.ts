@@ -258,7 +258,7 @@ describe("deleting a consumable", () => {
     expect(consumables).toEqual([]);
     expect(services.find((each) => each.visit_type === "service")?.expected).toEqual([]);
     expect((await auditFor("consumable.delete")).results).toEqual([
-      expect.objectContaining({ subject_id: "tape_strips", detail: null }),
+      expect.objectContaining({ subject_id: "tape_strips", detail: JSON.stringify({ name: "Tape strips" }) }),
     ]);
   });
 

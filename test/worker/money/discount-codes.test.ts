@@ -163,15 +163,15 @@ describe("Settings · Discount codes", () => {
     expect(await again.json()).toMatchObject({ error: { code: "code_off" } });
   });
 
-  it("says what each code has come to, and every code together: clients, what was paid, and when last used", async () => {
+  it("says what each code has come to, and every code together: clients, revenue before GST, and when last used", async () => {
     await clientWithVisit();
     await make();
     await make({ code: "UNUSED" });
     await enterOnVisit(env.DB, { visitId: VISIT, text: "TENPC", by: OPS }, NOW);
     await env.DB.prepare(
-      `INSERT INTO payments (id, person_id, appointment_id, razorpay_payment_id, amount, currency, status,
-         refunded_amount, captured_at, created_at, updated_at)
-       VALUES ('pay-1', ?1, ?2, 'pay_1', 212400, 'INR', 'partially_refunded', 12400, ?3, ?3, ?3)`,
+      `INSERT INTO payments (id, person_id, appointment_id, razorpay_payment_id, amount, amount_ex_gst, currency,
+         status, refunded_amount, captured_at, created_at, updated_at)
+       VALUES ('pay-1', ?1, ?2, 'pay_1', 212400, 180000, 'INR', 'partially_refunded', 106200, ?3, ?3, ?3)`,
     )
       .bind(PERSON, VISIT, NOW.toISOString())
       .run();
@@ -186,7 +186,8 @@ describe("Settings · Discount codes", () => {
       uses: 1,
       clients: 1,
       given: 20_000,
-      paid: 200_000,
+      // Half of it went back, and GST is not revenue.
+      paid: 90_000,
       last_used: NOW.toISOString(),
       deletable: false,
     });
@@ -196,7 +197,7 @@ describe("Settings · Discount codes", () => {
       last_used: null,
       deletable: true,
     });
-    expect(answer.totals).toEqual({ codes: 2, live: 2, uses: 1, clients: 1, given: 20_000, paid: 200_000 });
+    expect(answer.totals).toEqual({ codes: 2, live: 2, uses: 1, clients: 1, given: 20_000, paid: 90_000 });
   });
 
   it("deletes a code no booking has taken, and refuses one a booking has, even once taken off it", async () => {

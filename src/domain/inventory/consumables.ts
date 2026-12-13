@@ -333,7 +333,8 @@ export async function deleteConsumable(
   code: string,
   written: Written,
 ): Promise<"deleted" | "in_use" | null> {
-  if ((await consumableCoded(db, code)) === null) return null;
+  const was = await consumableCoded(db, code);
+  if (was === null) return null;
   const unmoved = (statement: string) => db.prepare(`${statement} AND NOT ${MOVED}`).bind(code);
   const audit = {
     surface: "ops" as const,
@@ -341,6 +342,7 @@ export async function deleteConsumable(
     action: "consumable.delete" as const,
     subject: { kind: "consumable", id: code },
     requestId: written.requestId,
+    detail: { name: was.name },
   };
   try {
     await db.batch([

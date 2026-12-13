@@ -66,7 +66,7 @@ const LISTED = `
      WHERE p.id = page.id) AS package_name,
     (SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.person_id = page.id AND p.status != 'failed')
       - (SELECT COALESCE(SUM(r.amount), 0) FROM refunds r JOIN payments p ON p.id = r.payment_id
-         WHERE p.person_id = page.id) AS paid
+         WHERE p.person_id = page.id AND r.status != 'failed') AS paid
   FROM (SELECT * FROM (
     SELECT client.id, client.name, client.mobile_e164, client.created_at, ${stageSql("client", "?7", "?8")} AS stage,
       ${NEXT_VISIT_COLUMNS("client")},

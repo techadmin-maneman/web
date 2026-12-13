@@ -186,7 +186,7 @@ const receiptJson = (receipt: Awaited<ReturnType<typeof receiptsOf>>[number]) =>
 });
 
 export async function ordersAnswer(c: Context<AppEnv>) {
-  const [orders, suppliers, consumables, inputs, letterhead] = await Promise.all([
+  const [{ orders, more }, suppliers, consumables, inputs, letterhead] = await Promise.all([
     purchaseOrders(c.env.DB),
     allSuppliers(c.env.DB),
     c.env.DB.prepare(
@@ -236,6 +236,7 @@ export async function ordersAnswer(c: Context<AppEnv>) {
       custom_order: order.customOrder === null ? null : customOrderJson(order.customOrder),
       receipts: receipts.filter((receipt) => receipt.poId === order.id).map(receiptJson),
     })),
+    more,
     suppliers: suppliers.map(supplierJson),
     consumables: consumables.results,
     second_approval_above_rupees: above,

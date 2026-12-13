@@ -61,6 +61,18 @@ export function indiaInstant(date: string, time: string): Date {
   return new Date(Date.parse(`${date}T${time}:00Z`) - IST_OFFSET_MS);
 }
 
+/** Some days in India, the first and the last counted; an end left out is open. */
+export interface Days {
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
+}
+
+/** The instants those days run between, as rows keep their time: the last is the midnight after; null for an open end. */
+export const instantsOf = ({ from, to }: Days) => ({
+  since: from === undefined ? null : indiaInstant(from, "00:00").toISOString(),
+  until: to === undefined ? null : indiaInstant(addDays(to, 1), "00:00").toISOString(),
+});
+
 /** The India clock time at `instant`, as "HH:MM". */
 export function indiaTime(instant: Date): string {
   return new Date(instant.getTime() + IST_OFFSET_MS).toISOString().slice(11, 16);

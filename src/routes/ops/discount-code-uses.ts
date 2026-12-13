@@ -1,6 +1,6 @@
 // Discount codes' Every use (docs/decisions/0338-every-use.md): every use of every code, newest first, found by a
-// client's name or a code, one code, or a month, a page at a time; each kept to its client's city within the reader's
-// reach.
+// client's name or a code, one code, or the days it was made on, a page at a time; each kept to its client's
+// city within the reader's reach.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -8,8 +8,9 @@ import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { routeReach } from "../../http/staff-access.ts";
+import { DaysQuery } from "../schemas/days.ts";
 import { reachBinding } from "../../domain/clients/places.ts";
-import { codeUses } from "../../domain/money/discount-uses-list.ts";
+import { codeUses, monthDays } from "../../domain/money/discount-uses-list.ts";
 
 const UseSchema = z
   .object({
@@ -39,11 +40,14 @@ const usesRoute = opsRoute({
     query: z.object({
       search: z.string().max(80).optional().openapi({ description: "Any part of a client's name or a code." }),
       code: z.string().max(40).optional(),
+      ...DaysQuery,
       month: z
         .string()
         .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
         .optional()
-        .openapi({ description: "The month in India the use was made in, as 2026-11." }),
+        .openapi({
+          description: "A whole month in India, as 2026-11, for a page of the build before from and to; they go first.",
+        }),
       cursor: z.string().max(120).optional().openapi({ description: "The last page's next_cursor." }),
     }),
   },
@@ -57,19 +61,21 @@ const usesRoute = opsRoute({
           .openapi("DiscountCodeUses"),
       ),
     },
-    400: errorResponse("invalid_request: a cursor no page gave"),
+    400: errorResponse("invalid_request: a cursor no page gave, or a day that is not one"),
   },
 });
 
 export function registerOpsDiscountCodeUses(app: App): void {
   app.openapi(usesRoute, async (c) => {
-    const { search = "", code, month, cursor } = c.req.valid("query");
+    const { search = "", code, from, to, month, cursor } = c.req.valid("query");
     if (cursor !== undefined && !CURSOR.test(cursor)) return refuse(c, "invalid_request", ["cursor"]);
     const [at = "", id = ""] = cursor?.split("|") ?? [];
+    const days = month === undefined ? {} : monthDays(month);
     const page = await codeUses(c.env.DB, {
       search,
       code: code ?? null,
-      month: month ?? null,
+      from: from ?? days.from,
+      to: to ?? days.to,
       reach: reachBinding(await routeReach(c)),
       before: cursor === undefined ? null : { at, id },
       now: c.var.deps.now(),
