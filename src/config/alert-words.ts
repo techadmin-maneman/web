@@ -127,6 +127,9 @@ export const ALERT_WORDS = {
   razorpay_catch_up_refused: (a: { readonly about: string; readonly reason: string }) =>
     `Look up ${a.about} in Razorpay's dashboard: Razorpay refused our question about it (${a.reason}), so the ` +
     `hourly catch-up passes it by until it is put right.`,
+  payout_fee_unread: (a: { readonly payout: string; readonly amount: number }) =>
+    `Record Razorpay's fee on payout ${a.payout} of ${rupees(a.amount)} in Books by hand if this stays open: ` +
+    `Razorpay's report of the payments in it has not added up to what it paid. It is read again every hour.`,
   razorpay_payment_unheard: (a: {
     readonly next: string;
     readonly payment: string;

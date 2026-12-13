@@ -120,6 +120,7 @@ const FINANCE_KINDS = [
   "fit_paid_off_order",
   "fit_refund",
   "razorpay_event_failing",
+  "payout_fee",
 ];
 
 const OPERATIONS_KINDS = [

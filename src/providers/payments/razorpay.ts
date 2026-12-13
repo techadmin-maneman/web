@@ -70,13 +70,12 @@ export type RazorpayPaymentLink = z.infer<typeof RazorpayPaymentLinkSchema>;
 
 /**
  * Razorpay's payout of what it holds for us to the bank (docs/decisions/0261-razorpay-money-in-books.md): what it paid
- * out, its fee with the GST in it, in paise, and the bank's reference. Only a processed one has reached the bank.
+ * out, in paise, and the bank's reference. Only a processed one has reached the bank. The fees it names are left
+ * unread: they say nothing was taken from a payout whose payments each bore one (SettledLine).
  */
 export const RazorpaySettlementSchema = z.object({
   id: z.string(),
   amount: z.number().int(),
-  fees: z.number().int(),
-  tax: z.number().int(),
   utr: z.string().nullish(),
   status: z.string(),
   /** Unix seconds. */
@@ -85,6 +84,27 @@ export const RazorpaySettlementSchema = z.object({
 export type RazorpaySettlement = z.infer<typeof RazorpaySettlementSchema>;
 
 const Settlements = z.object({ items: z.array(RazorpaySettlementSchema) });
+
+const paise = z
+  .number()
+  .int()
+  .nullish()
+  .transform((amount) => amount ?? 0);
+
+/**
+ * A line of Razorpay's report of what its payouts were made of: a payment, a refund or an adjustment, what it added to
+ * its payout or took from it, and Razorpay's fee on it with the GST in that fee, already taken out. In paise.
+ */
+const SettledLineSchema = z.object({
+  settlement_id: z.string().nullish(),
+  credit: paise,
+  debit: paise,
+  fee: paise,
+  tax: paise,
+});
+export type SettledLine = z.infer<typeof SettledLineSchema>;
+
+const SettledLines = z.object({ items: z.array(SettledLineSchema) });
 
 /** The fields of Razorpay's refund entity that the mirror reads. */
 export const RazorpayRefundSchema = z.object({
@@ -203,6 +223,12 @@ export function createRazorpay(
     settlements: async (from, to) =>
       (await call("settlements", `/settlements?from=${String(from)}&to=${String(to)}&count=100`, null, Settlements))
         .items,
+    // A thousand lines, the most Razorpay gives at once. A busier day's would not add up to its payouts, and is told.
+    settledLines: async (day) => {
+      const [year, month, date] = day.split("-").map(Number);
+      const path = `/settlements/recon/combined?year=${String(year)}&month=${String(month)}&day=${String(date)}&count=1000`;
+      return (await call("settled_lines", path, null, SettledLines)).items;
+    },
     orderPayments: async (orderId) => {
       const path = `/orders/${encodeURIComponent(orderId)}/payments`;
       return (await call("order_payments", path, null, OrderPayments)).items;

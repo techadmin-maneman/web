@@ -61,4 +61,13 @@ A payment partly refunded in Razorpay's dashboard, whose hold is then given back
 
 A cancel (the client's or ops') whose refund was never asked for, or never recorded (D1 lost, or the Worker stopped, once the visit was cancelled), is no alert: the cron's `cancel_refunds` job asks for it again at its first quarter-hourly run from ten minutes on, under the cancel's receipt. A no-show ruling's refund is kept the same way, as owed in `no_show_refunds` with the ruling, and the same job asks again for any still unsettled (`no_show_refunds_settled` in the log). If Razorpay refuses that, the alert is the "may have been made" one, since the first ask may have refunded it: refund by hand only if the payment shows no refund of that amount.
 
+## A payout's fee is not read
+
+Symptoms: the alert "Record Razorpay's fee on payout _id_ … in Books by hand if this stays open" (key `payout_fee:<payout>`), or `razorpay_fee_unread` in Workers Logs, which gives the reason.
+
+Razorpay takes its fee from each payment and names none on the payout, so each hour we read its report of the payments in the payout and keep the fee only where they come to the amount paid out (ADR 0397). Three failed readings raise the alert, and it closes itself once the fee is read. The payout itself is in Books either way.
+
+- **The reason names a status** (`401`, `5xx`): Razorpay refused the key or is down. Check its status page, and that the live key still works.
+- **"Its … line(s) come to … of …":** open the payout in Razorpay's dashboard under Settlements and read the fee and GST of the payments in it. If it still does not add up after a day, record the fee in Books as an expense paid through Razorpay Clearing, with the payout's ID (`setl_…`) as its reference: a later reading finds that expense and records no second one.
+
 ---

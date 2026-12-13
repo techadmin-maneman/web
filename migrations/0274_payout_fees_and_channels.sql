@@ -1,0 +1,10 @@
+-- Migration number: 0274
+-- When a payout's fee was read from Razorpay's report of the payments in it (docs/decisions/0397-the-fee-read-from-the-
+-- payouts-payments.md). Razorpay's own record of a payout says its fee was nothing. The Worker already deployed writes
+-- none, so each payout it keeps is read again, as are those kept before.
+-- backfill: none here: the hourly catch-up reads each payout still waiting, a handful in either environment.
+
+ALTER TABLE razorpay_settlements ADD COLUMN fee_read_at TEXT;
+
+-- The payouts whose fee is still to be read, which the hourly catch-up asks for.
+CREATE INDEX razorpay_settlements_fee_unread ON razorpay_settlements (settled_at) WHERE fee_read_at IS NULL;

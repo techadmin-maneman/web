@@ -3079,7 +3079,7 @@ Indexes:
 
 Each payout Razorpay made to the bank, its fee, and its transfer and fee in Books (ADR 0261).
 
-Made by `0216_razorpay_settlements.sql`.
+Made by `0216_razorpay_settlements.sql`; changed by `0274_payout_fees_and_channels.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3093,9 +3093,11 @@ Made by `0216_razorpay_settlements.sql`.
 | `books_transfer_id` | TEXT | yes |  |  |  |
 | `books_fee_id` | TEXT | yes |  |  |  |
 | `books_checked_at` | TEXT | yes |  |  | When the Books pass last claimed it, so two passes record it once. |
+| `fee_read_at` | TEXT | yes |  |  |  |
 
 Indexes:
 
+- `razorpay_settlements_fee_unread`: on (`settled_at`), where `fee_read_at IS NULL`
 - `razorpay_settlements_to_record`: on (`settled_at`), where `books_transfer_id IS NULL OR (books_fee_id IS NULL AND fees > 0)`
 
 ## recall_pieces

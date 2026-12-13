@@ -1434,6 +1434,7 @@ export interface Rows {
     readonly books_transfer_id: string | null;
     readonly books_fee_id: string | null;
     readonly books_checked_at: string | null;
+    readonly fee_read_at: string | null;
   };
   readonly recall_pieces: {
     readonly recall_id: string;
