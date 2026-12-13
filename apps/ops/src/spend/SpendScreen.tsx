@@ -230,7 +230,6 @@ function Spend(props: { onImported: (rows: number) => void }) {
                   onImported={(rows) => {
                     close();
                     props.onImported(rows);
-                    retry();
                   }}
                   onCancel={close}
                 />
@@ -251,7 +250,7 @@ function Spend(props: { onImported: (rows: number) => void }) {
 }
 
 export function SpendScreen() {
-  // Held here, since the list reloads after an import: each import says how many rows it took.
+  // Held over the list, whatever its next read comes to: each import says how many rows it took.
   const [imported, setImported] = useState<{ readonly count: number; readonly rows: number } | null>(null);
   return (
     <div className={form.screen}>

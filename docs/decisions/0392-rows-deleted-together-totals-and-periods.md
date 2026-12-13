@@ -25,14 +25,15 @@ and for a payment's reference in a column of its own. Today/New pictures of each
      entry in Activity and its own refusal. One refused stays ticked, with why. Where the API is out of reach the run
      stops there, and what was done and what was not is said above the page, which may not be able to read itself again;
      the row whose answer never came is counted as neither.
-   - A change made elsewhere on the page while a run is under way is kept: the run takes away only its own rows, and no
-     page reads itself again until the run is over.
+   - A change made elsewhere on the page while a run is under way is kept: the run takes away only its own rows. What a
+     write, a page's timer or a return to its tab would have read again waits until the run is over, a page that reads
+     itself after a row's own change aside.
    - At a desk. A phone deletes from the record, save Pincodes, whose boxes a phone had. There a choice outlasts a
      search, so pincodes can be found and ticked a few at a time; Delete reaches only the ticked ones on screen.
 2. **A total row** (`TableTotal`), over every row that matches the search and the choices, not the page's alone.
    - On Payments, a client's payments, discount codes, spend, funnel, technician pay, partner commission, partners and
-     referrals, cities, usage, purchase orders, claims, expiring stock, tools and campaign links. A client's payment
-     links have none, as drawn: those paid are already in the payments over them.
+     referrals, cities, usage, purchase orders, claims, expiring stock, tools, campaign links and the Care team's
+     clients. A client's payment links have none, as drawn: those paid are already in the payments over them.
    - It stands where its column's values do: beneath its neighbour once the column has (`Column.under`), and under a
      phone's list of rows (`ListTotal`).
    - Only where a column adds up. A percentage, an average or a rate has none, nor has a count of people who may be in
@@ -52,7 +53,8 @@ and for a payment's reference in a column of its own. Today/New pictures of each
    narrows: under 1104 px, so as soon as it has less than a 1440 px desk gives it, then 864, 800 and 640. Its head
    goes, and the bar's Sort list sorts by it. Under 1104 px a column's kind no longer sets its least width, so a table
    keeps to a laptop's page. Where there is no value to stand beneath, a dash does, so every row keeps one height.
-5. **A payment's reference has its own column**, on a client's payments and payment links and on Payments.
+5. **A payment's reference has its own column**, on a client's payments and payment links, on Payments and on partner
+   commission.
 
 ## Consequences
 

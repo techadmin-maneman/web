@@ -180,6 +180,32 @@ test("keeps an entry added while others are being taken off", async ({ page }) =
   await expect(entries(page).filter({ hasText: "Added meanwhile" })).toBeVisible();
 });
 
+// The list was read again from loading after an import, and the run over its entries lost what it came to.
+test("says what taking several off came to though a report was brought in meanwhile", async ({ page }) => {
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  await open(page, {
+    "GET /api/spend": json(SEVERAL),
+    "POST /api/spend/import": json({ added: 2 }),
+    "POST /api/spend/{id}/remove": async (route: Route) => {
+      await held;
+      return fails(403, "not_permitted")(route);
+    },
+  });
+  const flyers = entries(page).filter({ hasText: "Salon flyers" }).getByRole("checkbox");
+  await flyers.check();
+  const chosen = page.getByRole("group", { name: tables.chosen(1) });
+  await chosen.getByRole("button", { name: tables.onChosen(copy.remove, 1) }).click();
+  await chosen.getByRole("button", { name: copy.remove, exact: true }).click();
+  await expect(page.getByRole("button", { name: copy.removingSeveral.sending })).toBeVisible();
+
+  const form = await chooseReport(page);
+  await form.getByRole("button", { name: copy.import.submit }).click();
+  await expect(page.getByRole("status").filter({ hasText: copy.import.done(2) })).toBeVisible();
+  letGo(undefined);
+  await expect(page.getByRole("main")).toContainText(copy.removingSeveral.notDone(1));
+  await expect(flyers).toBeChecked();
+});
+
 test("takes an entry off the figures", async ({ page }) => {
   await open(page, { "POST /api/spend/{id}/remove": json({ ok: true }) });
   await page.getByRole("button", { name: copy.removeLabel(fullDate("2026-08-14"), "Gurgaon", "Rs. 25,000") }).click();

@@ -42,8 +42,9 @@ let settling: ReturnType<typeof setTimeout> | null = null;
 let held = 0;
 
 /**
- * Holds what writes would have read again until let go, as while several rows are deleted one by one: a read begun
- * part way would come back after the last with rows gone since. Whoever holds lets go as the page it is on closes.
+ * Holds what writes, a page's timer or a return to its tab would have read again until let go, as while several rows
+ * are deleted one by one: a read begun part way would come back after the last with rows gone since. Whoever holds lets
+ * go as the page it is on closes.
  */
 export function holdReads(): () => void {
   let holding = true;
@@ -62,6 +63,10 @@ export function holdReads(): () => void {
  */
 export function dataChanged(): void {
   forgetKept();
+  readOnceSettled();
+}
+
+function readOnceSettled(): void {
   settling ??= setTimeout(tellOnceSettled, SETTLE_MS);
 }
 
@@ -147,9 +152,9 @@ const NOT_ANSWERED = { state: "failed", notFound: false, requestId: null } as co
 
 /**
  * A page's data that keeps itself current: fetched when the page opens, again every `everyMs` while the page is in
- * view and as soon as it comes back into view, and on `refresh`. Only the first read, and "Try again", show loading
- * or a failure; a read again keeps what is shown, so a list being worked through never blanks. `load` keeps its
- * identity from one render to the next, as useLoad's does, and `key` is as useLoad's.
+ * view and as soon as it comes back into view, either waiting while reads are held, and on `refresh`. Only the first
+ * read, and "Try again", show loading or a failure; a read again keeps what is shown, so a list being worked through
+ * never blanks. `load` keeps its identity from one render to the next, as useLoad's does, and `key` is as useLoad's.
  */
 export function useLiveLoad<T>(load: () => Promise<Answered<T>>, everyMs: number, key?: string): LiveLoad<T> {
   const [loaded, setLoaded] = useState<Loaded<T>>(() => {
@@ -183,7 +188,9 @@ export function useLiveLoad<T>(load: () => Promise<Answered<T>>, everyMs: number
   }, [changed, read]);
   useEffect(() => {
     const quietly = () => {
-      if (document.visibilityState === "visible") void read(true);
+      if (document.visibilityState !== "visible") return;
+      if (held > 0) readOnceSettled();
+      else void read(true);
     };
     const timer = window.setInterval(quietly, everyMs);
     document.addEventListener("visibilitychange", quietly);

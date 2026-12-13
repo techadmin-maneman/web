@@ -198,10 +198,10 @@ function outcome<Row>(
 }
 
 /**
- * One run at a time, what the page shows read again only after it. The rows done are let go (`drop`); those refused,
- * and those the action does not reach, stay chosen. Where a row had changed or gone meanwhile, or the API went out of
- * reach with some done, the page is read again, and the frame says the run's words above it: the list, read again after
- * the first, may not come either. `busy` is the button of the action running.
+ * One run at a time, the reads its writes would start held until it is over. The rows done are let go (`drop`); those
+ * refused, and those the action does not reach, stay chosen. Where a row had changed or gone meanwhile, or the API went
+ * out of reach with some done, the page is read again, and the frame says the run's words above it: the list, read
+ * again after the first, may not come either. `busy` is the button of the action running.
  */
 export function useChosenRun<Row>(keyOf: (row: Row) => string, drop: (keys: readonly string[]) => void) {
   const [busy, once] = useOneAtATime();

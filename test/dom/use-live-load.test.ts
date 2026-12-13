@@ -95,6 +95,44 @@ describe("useLiveLoad", () => {
   });
 });
 
+describe("useLiveLoad while a run of writes holds reads", () => {
+  const open = async () => {
+    answers = [
+      { ok: true, body: "three codes" },
+      { ok: true, body: "one code" },
+    ];
+    act(() => {
+      root.render(createElement(Probe));
+    });
+    await settle();
+  };
+
+  it("puts the timer's read off until the run is over, then reads once", async () => {
+    await open();
+    const letGo = holdReads();
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(reads).toBe(1);
+    letGo();
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(reads).toBe(2);
+    expect(page.textContent).toBe("one code");
+  });
+
+  it("puts off the read of a tab come back to, and still reads where the run changed nothing", async () => {
+    await open();
+    const letGo = holdReads();
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(reads).toBe(1);
+    letGo();
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(reads).toBe(2);
+    expect(page.textContent).toBe("one code");
+  });
+});
+
 describe("useLiveLoad with a key", () => {
   // A view changed in place, as Messages' are, shows that view's own last rows while it reads, never the view before's.
   it("shows a view gone back to its own last rows, never the view before's", async () => {
