@@ -38,6 +38,7 @@
    the pay line wrapped beside the button and the button on a line of its own. */
 .said:not(:empty),
 .refused,
+.inTheWay,
 .asking {
   scroll-margin-bottom: calc(var(--sp-64) * 2 + var(--sp-32));
 }

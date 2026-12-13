@@ -1,9 +1,10 @@
 // The booking panel while its booking is on its way: it stays open, as it stands, until the API has answered.
 
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { CLIENT, fails, json } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
-import { LINK_SENT, gate, openVisits, panel } from "./book-visit-fixtures.ts";
+import { HOLD, LINK_SENT, gate, openVisits, panel } from "./book-visit-fixtures.ts";
 
 // Left then, the visit would be booked with nobody told, and booked again.
 test("cannot be left by the cross or Escape while a booking is on its way", async ({ page }) => {
@@ -59,8 +60,12 @@ test("keeps the time being booked, and its button's words follow the booking", a
   const book = booking.getByRole("button", { name: /^Book Thu/ });
   const tip = page.locator("[popover]:popover-open");
   await book.focus();
-  await book.hover();
-  await expect(tip).toHaveText(/^Book Thu/);
+  // A scroll still settling takes the words away, so the pointer comes to the button again.
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await book.hover();
+    await expect(tip).toHaveText(/^Book Thu/, { timeout: 1000 });
+  }).toPass();
 
   await page.keyboard.press("Enter");
   await reached.passed;
@@ -74,28 +79,60 @@ test("keeps the time being booked, and its button's words follow the booking", a
   await expect(booking.getByRole("radio", { name: "4 pm", exact: true })).toBeChecked();
 });
 
+/** Presses Book on a phone, by the pointer alone, as a locator's own press would scroll the panel; where Book stands. */
+async function pressBook(page: Page): Promise<number> {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
+  const booking = panel(page);
+  await booking.getByRole("radio", { name: "12 pm", exact: true }).check();
+  const book = await booking.getByRole("button", { name: /^Book Thu/ }).boundingBox();
+  if (book === null) throw new Error("Book is not drawn");
+  await page.mouse.click(book.x + book.width / 2, book.y + book.height / 2);
+  return book.y;
+}
+
+/** Holds that a line is drawn, whole, above the panel's foot. */
+async function clearOfFoot(line: Locator, foot: number): Promise<void> {
+  await expect(line).toBeVisible();
+  await expect
+    .poll(async () => {
+      const box = await line.boundingBox();
+      return box === null ? Infinity : box.y + box.height;
+    })
+    .toBeLessThan(foot);
+}
+
 for (const [code, status] of [
   ["unavailable", 503],
   ["taken", 409],
 ] as const) {
   test(`brings why a booking was refused into view, clear of the foot: ${code}`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
     await openVisits(page, { "POST /api/visits": fails(status, code) });
-    await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
-    const booking = panel(page);
-    await booking.getByRole("radio", { name: "12 pm", exact: true }).check();
-    const bar = await booking.getByRole("button", { name: /^Book Thu/ }).boundingBox();
-    if (bar === null) throw new Error("Book is not drawn");
-    // By the pointer alone: a locator's own press would scroll the panel first.
-    await page.mouse.click(bar.x + bar.width / 2, bar.y + bar.height / 2);
-
-    const refusal = booking.getByRole("alert");
-    await expect(refusal).toBeVisible();
-    await expect
-      .poll(async () => {
-        const line = await refusal.boundingBox();
-        return line === null ? Infinity : line.y + line.height;
-      })
-      .toBeLessThan(bar.y);
+    const foot = await pressBook(page);
+    await clearOfFoot(panel(page).getByRole("alert"), foot);
   });
 }
+
+test("brings the booking in the way into view beneath its refusal, once it is read", async ({ page }) => {
+  await openVisits(page, {
+    "POST /api/visits": fails(409, "already_booked"),
+    "GET /api/clients/{id}/held-bookings": json({
+      visit: null,
+      held: [
+        {
+          hold_id: HOLD,
+          type: "service",
+          date: "2027-09-22",
+          starts_at: "2027-09-22T06:30:00.000Z",
+          amount: 200000,
+          url: "https://rzp.io/i/stub4417",
+          open_until: "2027-09-22T02:00:00.000Z",
+          paid: false,
+        },
+      ],
+    }),
+  });
+  const foot = await pressBook(page);
+  await clearOfFoot(panel(page).getByRole("button", { name: opsCopy.clients.visits.book.inTheWay.letGo }), foot);
+  await expect(panel(page).getByRole("alert")).toBeInViewport();
+});
