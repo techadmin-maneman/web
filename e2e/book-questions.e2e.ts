@@ -151,6 +151,13 @@ test("a short phone keeps the ways on in sight beneath the questions’ line", a
   await visit(page, "/book?state=booked");
   await expect(row(page)).toBeInViewport({ ratio: 1 });
   for (const way of waysOn(page)) await expect(way).toBeInViewport({ ratio: 1 });
+
+  // Shorter still, as a small iPhone with Safari's bars showing, the line is what stays in sight.
+  await page.setViewportSize({ width: 375, height: 553 });
+  await expect(row(page)).toBeInViewport({ ratio: 1 });
+  const line = await row(page).boundingBox();
+  const foot = await waysOn(page)[0]?.boundingBox();
+  expect(foot?.y ?? 0).toBeGreaterThan((line?.y ?? 0) + (line?.height ?? 0));
 });
 
 test.describe("while the cookie bar asks", () => {
