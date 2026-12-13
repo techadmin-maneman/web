@@ -225,7 +225,7 @@
 /* Shorter on a phone, so more of the chat is read over it. */
 @media (max-width: 600px) {
   .composeBox textarea {
-    height: 3.5rem;
+    height: var(--ops-reply-phone);
   }
 }
 

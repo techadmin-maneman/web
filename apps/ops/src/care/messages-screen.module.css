@@ -140,7 +140,7 @@
   /* With the navigation folded, Messages' pages stand as tabs above the box (../frame/group-tabs.module.css), and it
      leaves their row in view as well, so the reply box stays above the window's foot. */
   :global(body:has(#console-nav[data-folded="true"])) .inbox {
-    --local-room-above: 7rem;
+    --local-room-above: var(--ops-chats-above);
   }
 
   .list {
@@ -188,7 +188,7 @@
 
   /* No shorter than leaves room to read it in, the page then scrolling. */
   .pane {
-    min-height: 28rem;
+    min-height: var(--ops-chat-min-h);
   }
 }
 
@@ -199,7 +199,7 @@
   }
 
   .inbox[data-open] .pane {
-    height: calc(100cqh - 7rem);
+    height: calc(100cqh - var(--ops-chats-above));
     border-top: 0;
   }
 }
