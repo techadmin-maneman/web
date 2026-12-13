@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { deviceRecord, remove } from "../store/db.ts";
+import { settled } from "../store/settled.ts";
 import type { DeviceRecord } from "../store/records.ts";
 
 type DraftKey = "profile_draft" | "checklist_draft" | "options_draft";
@@ -28,9 +29,11 @@ export function useDraft<K extends DraftKey>(
     const settle = (draft: Kept | null) => {
       if (current) setKept({ read: true, draft: draft?.job_id === jobId ? (draft as Draft<K>) : null });
     };
-    deviceRecord<DraftKey>(key).then(settle, () => {
-      settle(null);
-    });
+    settled()
+      .then(() => deviceRecord<DraftKey>(key))
+      .then(settle, () => {
+        settle(null);
+      });
     return () => {
       current = false;
     };

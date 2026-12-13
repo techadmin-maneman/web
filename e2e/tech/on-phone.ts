@@ -293,3 +293,11 @@ export async function keepPhotographsThatWillNotGoUp(
   ]);
   return () => page.unroute(uploads);
 }
+
+/** Run in the page: from here until the page is loaded again, every ask of the store goes unanswered. */
+export function silence(): void {
+  const unanswered = () => new EventTarget() as unknown as IDBRequest<IDBValidKey>;
+  const asks = { get: unanswered, getAll: unanswered, getKey: unanswered };
+  Object.assign(IDBObjectStore.prototype, asks, { put: unanswered, add: unanswered, delete: unanswered });
+  Object.assign(IDBIndex.prototype, asks);
+}

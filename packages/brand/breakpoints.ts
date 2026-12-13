@@ -22,7 +22,7 @@ export const MEDIA = {
 } as const;
 
 /**
- * The widths a part changes at by the room its own box has, as its container (`@container <name> <condition>`), written
+ * The sizes a part changes at by the room its own box has, as its container (`@container <name> <condition>`), written
  * as they are, as the media conditions are, and held to this list by the same test.
  */
 export const CONTAINER = {
@@ -40,6 +40,8 @@ export const CONTAINER = {
   chatHead: "(width < 21rem)",
   /** Under it the line saying how long a chat has waited has no room beside those actions: beneath them, then. */
   chatWaiting: "(width < 30rem)",
+  /** Under it the door camera's frame no longer clears its prompt: in the middle of the room above it, then. */
+  doorView: "(height < 21rem)",
   /** Under it a client's tabs stand closer together, to keep to one line beside the page's second column. */
   clientTabs: "(width < 44rem)",
   /** From it four figures stand in one row, each with room for a long amount. */

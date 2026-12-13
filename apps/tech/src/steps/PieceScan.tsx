@@ -16,6 +16,7 @@ import type { Job } from "../api.ts";
 import { job as jobCopy, profile as profileCopy, steps } from "../content.ts";
 import { sayKnown } from "../lang/index.ts";
 import { paidFor, profileNamesAnother } from "../lib/paid-for.ts";
+import { useOutbox } from "../lib/useOutbox.ts";
 import { dayMonth } from "../lib/when.ts";
 import { asLabel, isLabel } from "./label.ts";
 import type { Looked } from "./PieceFields.tsx";
@@ -108,10 +109,12 @@ export function Expected(props: {
 
 /** What the label's check found, beneath the scanner: nothing, another client's piece, or no answer. */
 function LookedNote({ looked }: { looked: Looked }) {
+  const { lost } = useOutbox();
+  const offline = lost ? copy.offlineUnsaved : copy.offline;
   if (looked.state === "unknown" || looked.state === "offline") {
     return (
       <p className={styles.note} role="status">
-        {looked.state === "unknown" ? copy.unknown : copy.offline}
+        {looked.state === "unknown" ? copy.unknown : offline}
       </p>
     );
   }

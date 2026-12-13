@@ -15,12 +15,15 @@
 
 .overlay[open] {
   display: flex;
+  flex-direction: column;
 }
 
+/* No taller than what a line above it leaves, so the shutter stays in view. */
 .screen {
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-height: 0;
   background: var(--camera-900);
   color: var(--white-000);
 }
@@ -52,6 +55,7 @@
 }
 
 .view {
+  container-type: size;
   position: relative;
   display: flex;
   flex: 1;
@@ -70,13 +74,22 @@
   object-fit: cover;
 }
 
-/* Where the door goes: a dashed outline, two thirds of the view's width. */
+/* Where the door goes: a dashed outline, as wide as the design has it, or as the view's height leaves room for above the
+   prompt on a short phone or under a line of the app's. */
 .guide {
   position: relative;
-  width: 60%;
+  width: min(60cqw, 42cqh);
   aspect-ratio: 2 / 3;
   border: var(--rule-strong) dashed var(--white-000);
   border-radius: var(--ui-radius-box);
+}
+
+/* Too short a view for the prompt to clear it: the frame takes the middle of the room above. */
+@container (height < 21rem) {
+  .guide {
+    width: min(60cqw, 42cqh, (100cqh - var(--sp-72)) * 2 / 3);
+    margin-bottom: var(--sp-64);
+  }
 }
 
 .prompt {
