@@ -290,6 +290,7 @@ describe("what each service is expected to use", () => {
     expect(services.map(({ visit_type, tier }) => `${visit_type}/${tier}`)).toEqual([
       "first_fit/standard",
       "service/standard",
+      "service/own_patch",
       "replacement/standard",
     ]);
   });
@@ -369,6 +370,7 @@ describe("what each service is expected to use", () => {
       "First fit",
       "Premium first fit",
       "Service visit",
+      "Service, your own patch",
       "Replacement",
     ]);
   });

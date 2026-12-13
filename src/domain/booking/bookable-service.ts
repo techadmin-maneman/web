@@ -33,10 +33,12 @@ export async function bookableService(
     readonly personId?: string;
   },
 ): Promise<PricedService | null> {
-  const { kind, tier } = wanted;
+  const { kind, tier, personId } = wanted;
   if (kind === "replacement") return bookableReplacement(db, wanted);
-  const onSale = await offeredServices(db, wanted.on, [kind], wanted.city ?? null);
-  const fitted = kind !== "service" || wanted.personId === undefined || (await isFitted(db, wanted.personId));
+  const [onSale, fitted] = await Promise.all([
+    offeredServices(db, wanted.on, [kind], wanted.city ?? null),
+    kind !== "service" || personId === undefined ? true : isFitted(db, personId),
+  ]);
   const offered = servicesFor(onSale, fitted);
   if (tier !== undefined) return offered.find((service) => service.tier === tier) ?? null;
   if (!hasStandardService(kind)) return null;
