@@ -5108,7 +5108,7 @@
             "additionalProperties": false
           }
         ],
-        "description": "Required to close as done a visit whose close asks what was fitted (GET on this path)."
+        "description": "Required to close as done a visit whose close asks what was fitted (GET close-asks)."
       },
       "LetIn": {
         "type": "object",
@@ -33559,7 +33559,7 @@
         }
       }
     },
-    "/api/visits/{id}/close": {
+    "/api/visits/{id}/close-asks": {
       "get": {
         "summary": "What closing this visit by hand must say: what was fitted, where the technician's phone never sent it",
         "parameters": [
@@ -33702,7 +33702,9 @@
             }
           }
         }
-      },
+      }
+    },
+    "/api/visits/{id}/close": {
       "post": {
         "summary": "Close a visit by hand, as done, partly done or a no-show, for work whose technician's phone was lost",
         "parameters": [

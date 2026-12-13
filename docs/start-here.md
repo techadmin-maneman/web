@@ -289,13 +289,14 @@ this map, or when the map names something that no longer exists.
   invites' free visits), `client-months` (where each client stood each month), `stock` (the stock ledger, and each week's position),
   `credits` (free visits given, used and owed), `pieces` (each hair system fitted, and the areas), `targets`, `access` (who may read what, from the Staff list),
   `client-key` (a client as the copy knows them)
-- **Database work** (`src/domain/money/`): `spend` (spend by the day, typed on the Spend page), `spend-import` (an ad
-  account's CSV), `standard-costs` (what each hair system costs us)
+- **Database work** (`src/domain/money/`): `spend` (spend by the day, typed on the Spend page), `ad-spend` (what our
+  ads cost, read from Google and Meta each hour), `spend-import` (an ad account's CSV), `standard-costs` (what each hair system costs us)
 - **Rules** (`src/policy/`): `channels` (how a lead found us, and a campaign's city), `client-standing` (active,
   lapsed or lost)
 - **Routes** (`src/routes/`): `ops/spend`, `ops/funnel`
 - **Screens:** `apps/ops/src/spend/`
-- **Vendor** (`src/providers/`): `warehouse/` (Supabase's Postgres, or the stub)
+- **Vendor** (`src/providers/`): `warehouse/` (Supabase's Postgres, or the stub), `ad-spend/` (Google Ads' API and
+  Meta's Marketing API, read only)
 - **Jobs:** `src/scheduled/analytics.ts`
 - **Schema:** `warehouse/migrations/`, applied by `scripts/ops/warehouse-migrate.ts`
 - **Tests:** `test/worker/jobs/analytics-nightly.test.ts`, `test/node/api/warehouse-postgres.test.ts`
@@ -316,9 +317,10 @@ docs/tracking.md).
   retention lets go), `heard-from-task` (the Tasks board's How they heard of us), `audiences` (clients whose first fit
   was paid, on Google's and Meta's lists of our clients)
 - **Database work** (`src/domain/growth/`): `campaign-links` (society activations and offer links, their costs, and the
-  discount they carry), `campaign-link-delete` (a link deleted while it has converted no one)
+  discount they carry), `campaign-link-delete` (a link deleted while it has converted no one), `campaign-cities` (the
+  city a campaign's cost and clients count in)
 - **Rules** (`src/policy/`): `channels`, `heard-from` (what a client may say, and what their channel says for
-  them), `campaign-links` (the tags and the links)
+  them), `campaign-links` (the tags and the links), `robots` (whose visits count as nobody's)
 - **Data** (`src/config/`): `ref-tokens`, `visitor-cookie`, `conversions`, `conversion-settings`
 - **Vendor** (`src/providers/`): `conversions/` (Meta's Conversions API, Google's Data Manager API, or the stub)
 - **Routes** (`src/routes/`): `public/visits` (a landing, and a campaign link's landing), `public/lead`,

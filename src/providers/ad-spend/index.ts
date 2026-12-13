@@ -32,9 +32,6 @@ export interface AdAccounts {
   readonly meta: AdAccount | null;
 }
 
-/** Calls an account's read may take: a sign-in and a page for Google, two pages for Meta. */
-export const CALLS_PER_ACCOUNT = 2;
-
 export function createAdAccounts(
   provider: string,
   settings: AdSpendSettings,

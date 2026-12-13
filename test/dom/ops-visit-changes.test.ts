@@ -283,6 +283,13 @@ describe("closing a visit by hand from the console", () => {
     expect(closedWith).toEqual([true]);
   });
 
+  it("asks when the work began and ended in boxes with a clock each, whatever the browser draws", async () => {
+    await show(closePanel());
+    const times = [...document.querySelectorAll<HTMLInputElement>('input[type="time"]')];
+    expect(times.map((box) => box.labels?.[0]?.textContent)).toEqual(["Started", "Finished"]);
+    for (const box of times) expect(box.nextElementSibling?.tagName.toLowerCase()).toBe("svg");
+  });
+
   it("closes a visit as partly done, whose follow-up waits on Tasks", async () => {
     await show(closePanel());
     tick("Partly done");

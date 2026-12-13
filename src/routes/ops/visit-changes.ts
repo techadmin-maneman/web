@@ -131,7 +131,7 @@ const CloseAsksSchema = z
 
 const closeAsksRoute = opsRoute({
   method: "get",
-  path: "/api/visits/{id}/close",
+  path: "/api/visits/{id}/close-asks",
   summary: "What closing this visit by hand must say: what was fitted, where the technician's phone never sent it",
   request: { params: visitParams },
   responses: {
@@ -155,7 +155,7 @@ const HandCloseSchema = z
       description: "Why it is closed by hand, and, for a visit partly done, why: kept with the visit.",
     }),
     choice: ClientChoiceSchema.optional().openapi({
-      description: "Required to close as done a visit whose close asks what was fitted (GET on this path).",
+      description: "Required to close as done a visit whose close asks what was fitted (GET close-asks).",
     }),
   })
   .strict()

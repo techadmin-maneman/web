@@ -2132,7 +2132,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/visits/{id}/close": {
+    "/api/visits/{id}/close-asks": {
         parameters: {
             query?: never;
             header?: never;
@@ -2217,6 +2217,22 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/visits/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put?: never;
         /** Close a visit by hand, as done, partly done or a no-show, for work whose technician's phone was lost */
         post: {
@@ -33617,7 +33633,7 @@ export interface components {
             reason: string;
             choice?: components["schemas"]["ClientChoice"];
         };
-        /** @description Required to close as done a visit whose close asks what was fitted (GET on this path). */
+        /** @description Required to close as done a visit whose close asks what was fitted (GET close-asks). */
         ClientChoice: {
             product: string;
         } | {

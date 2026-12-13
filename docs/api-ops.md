@@ -2820,7 +2820,7 @@ Request body:
 }
 ```
 
-### GET /api/visits/{id}/close
+### GET /api/visits/{id}/close-asks
 
 What closing this visit by hand must say: what was fitted, where the technician's phone never sent it
 
@@ -49433,7 +49433,7 @@ Request body:
       "additionalProperties": false
     }
   ],
-  "description": "Required to close as done a visit whose close asks what was fitted (GET on this path)."
+  "description": "Required to close as done a visit whose close asks what was fitted (GET close-asks)."
 }
 ```
 

@@ -428,7 +428,7 @@ describe("POST /api/visits/:id/close", () => {
         .bind(VISIT)
         .first();
     const asks = async () => {
-      const answer = await request(opsApp({}).app, `/api/visits/${VISIT}/close`, {}, {});
+      const answer = await request(opsApp({}).app, `/api/visits/${VISIT}/close-asks`, {}, {});
       return (await answer.json<{ fit: unknown }>()).fit;
     };
     const asked = (state: string, tier: string) =>

@@ -3,10 +3,10 @@
 // header, so no URL a proxy logs holds it.
 
 import { z } from "zod";
-import type { AdSpendSettings } from "../../config/ad-spend.ts";
+import { CALLS_PER_ACCOUNT, type AdSpendSettings } from "../../config/ad-spend.ts";
 import { GRAPH_VERSION, refusalOf } from "../conversions/meta.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
-import { CALLS_PER_ACCOUNT, type AdAccount, type DaysCost } from "./index.ts";
+import type { AdAccount, DaysCost } from "./index.ts";
 
 const TIMEOUT_MS = 15_000;
 /** The most rows Meta gives a page here: 30 days of 16 campaigns. */

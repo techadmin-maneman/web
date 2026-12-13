@@ -7,6 +7,9 @@ import type { GoogleSettings } from "./conversions.ts";
 import type { Reader } from "./env-reader.ts";
 import type { ProvidersRead } from "./settings-sections.ts";
 
+/** Calls an account's read may take: a sign-in and a page for Google, two pages for Meta. */
+export const CALLS_PER_ACCOUNT = 2;
+
 export interface AdSpendSettings {
   readonly google: Pick<GoogleSettings, "customerId" | "loginCustomerId" | "serviceAccount"> | null;
   readonly meta: { readonly accountId: string; readonly token: string } | null;
