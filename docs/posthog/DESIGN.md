@@ -223,8 +223,9 @@ who asked us to stop sharing.
   stops PostHog for that client in the app, stops their server events, **deletes what PostHog already holds of them**
   (the erasure job below, as India's data protection law expects on withdrawal), and the API hands them no key
   anywhere, the site included, until they turn it back on. The copy goes to the owner.
-- **Server milestones** for a person who declined cookies on the site still go: they are our own records, sent under
-  a pseudonymous key, not cookies.
+- **Server milestones** for a person who declined cookies on the site still go once they have booked: they are our own
+  records, not cookies. Before that PostHog is told nothing of them
+  ([ADR 0390](../decisions/0390-a-clients-name-and-number-in-posthog.md)).
 - **Erasure:** erasing a client deletes their PostHog person, events and recordings through the API (an outbox job,
   so an unreachable PostHog never blocks the erasure).
 - **Privacy policy:** name PostHog among the providers, say visits are recorded with what is typed hidden, and say

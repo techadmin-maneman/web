@@ -3,7 +3,8 @@
 - Status: accepted, on the owner's ruling of 13 December 2026
 - Date: 2026-12-13
 - Topic: Platform
-- Amends [0365](0365-posthog.md) on what PostHog is told of a client, and when the site hands out their key
+- Amends [0365](0365-posthog.md) on what PostHog is told of a client, when the site hands out their key, and a lead who
+  declined cookies
 
 ## Context
 
