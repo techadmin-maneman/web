@@ -196,6 +196,7 @@ describe("scheduled handler", () => {
       "visits_not_begun",
       "fits_unpaid",
       "hr_pending",
+      "usage_new_facts",
       "books_sync",
     ]);
   });
