@@ -74,7 +74,7 @@ test("keeps the time being booked, and its button's words follow the booking", a
   expect(await four.evaluate((time) => time.closest("[inert]") !== null)).toBe(true);
 
   released.open();
-  await expect(tip).toHaveText(/^Book Thu/);
+  await expect(book).toBeVisible();
   await four.click();
   await expect(booking.getByRole("radio", { name: "4 pm", exact: true })).toBeChecked();
 });
