@@ -136,6 +136,26 @@ test("sets why a client is not going ahead on a closed consultation, from the jo
   await expect.poll(() => sent).toEqual({ lost_reason: "price" });
 });
 
+// The last row of most clients' visits is their consultation, once taller than every row above it.
+test("keeps a consultation's row as tall as the others, the client's yes beside its status", async ({ page }) => {
+  const [done] = RECORD.visits.past;
+  if (done === undefined) throw new Error("the record has no visit done");
+  const plain = { ...done, outcome: "done" as const, client_note: null, discount_code: null };
+  const consultation = { ...plain, id: "33000000-0000-4000-8000-0000000000c1", date: "2027-08-03", going_ahead: true };
+  const record = {
+    ...RECORD,
+    visits: { ...RECORD.visits, past: [plain, { ...consultation, type: "consultation" as const, service: null }] },
+  } satisfies OpsReply<"/api/clients/{id}">;
+  await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json(record) });
+  const yes = visitRow(page, "3 Aug 2027");
+  await expect(yes).toContainText(opsCopy.clients.visits.lostReason.goingAhead);
+  const tall = async (date: string) => (await visitRow(page, date).boundingBox())?.height;
+  for (const width of [1440, 1366, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => tall("3 Aug 2027"), `at ${String(width)} px`).toBe(await tall("22 Aug 2027"));
+  }
+});
+
 test("lists what the client has paid, and what for", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/payments`);
   const payment = page.getByRole("region", { name: opsCopy.clients.payments.title }).getByRole("row").nth(1);

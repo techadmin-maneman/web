@@ -339,12 +339,7 @@
   color: var(--ui-text-muted);
 }
 
-/* What a visit is keeps its line; a long word on how it was closed takes the rest. */
-.visitWhat {
-  min-width: var(--ops-column-state);
-}
-
-/* A visit's status and, where there is room beside it, that it is paid ahead. */
+/* A visit's status and, where there is room beside it, that it is paid ahead or the client going ahead. */
 .visitState {
   display: flex;
   flex-wrap: wrap;
@@ -354,6 +349,12 @@
 
 .visitState > * {
   margin-top: 0;
+}
+
+/* How it was closed runs on beneath, within the width the rows' other words leave, so it takes none of theirs. */
+.visitState ~ .closedLine {
+  width: 0;
+  min-width: 100%;
 }
 
 .closedLine {

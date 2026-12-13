@@ -40,7 +40,7 @@ import { AutoRefunds } from "./AutoRefunds.tsx";
 import type { Booking } from "./BookOne.tsx";
 import { CancelVisit } from "./CancelVisit.tsx";
 import { CloseVisit } from "./CloseVisit.tsx";
-import { LostReason, LostReasonButton, LostReasonLine } from "./LostReason.tsx";
+import { isGoingAhead, LostReason, LostReasonButton, LostReasonLine } from "./LostReason.tsx";
 import { CodeLines, codeOf, EnterCode, EnterCodeButton, type CodesSince } from "./VisitCode.tsx";
 import { isFittedStage } from "./client-states.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -229,10 +229,11 @@ function VisitRow(props: RowProps) {
         <div className={styles.visitState}>
           <StateBadge visit={visit} />
           {paidAhead(visit) && <CellDetail>{copy.prepaid}</CellDetail>}
+          {isGoingAhead(visit) && <CellDetail>{copy.lostReason.goingAhead}</CellDetail>}
         </div>
         <ClosedWithoutFollowUp visit={visit} />
         <NotFittedLine visit={visit} />
-        <LostReasonLine visit={visit} />
+        {!isGoingAhead(visit) && <LostReasonLine visit={visit} />}
       </td>
       <td className={ACTIONS}>
         <RowActions>
@@ -381,9 +382,9 @@ function useVisitPanel(name: string, lost: ClientRecord["lost_reasons"] | null, 
   return { rows: { codes, onCode, lost, onOpen }, panel: opened === null ? null : panelOf(opened) };
 }
 
-/** By what each holds (docs/decisions/0368-console-columns-by-what-they-hold.md): the visit and its status, free words,
- * share what is left. */
-const WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", undefined, "short", "amount", undefined];
+/** By what each holds (docs/decisions/0368-console-columns-by-what-they-hold.md): the visit, its technician and its
+ * status, free words, share what is left. */
+const WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", undefined, undefined, "amount", undefined];
 const GIVES_WAY: readonly (GivesWay | undefined)[] = [undefined, undefined, WHO_GIVES_WAY, TIME_GIVES_WAY];
 
 const COLUMNS: readonly Column<Listed>[] = copy.columns.map((label, at) => ({
@@ -391,7 +392,6 @@ const COLUMNS: readonly Column<Listed>[] = copy.columns.map((label, at) => ({
   width: WIDTHS[at],
   givesWay: GIVES_WAY[at],
   ...(at === 0 ? { day: ({ visit }: Listed) => visit.date } : {}),
-  ...(at === 1 ? { className: styles.visitWhat } : {}),
 }));
 
 /** Every visit in one table, or a phone's list: those past their day and not closed, which ops close by hand; those to come; then done. */

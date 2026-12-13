@@ -50,7 +50,8 @@
     gap: var(--sp-8);
   }
 
+  /* In line with the bar above it and the rows beneath. */
   .refused {
-    margin: var(--sp-12) var(--sp-16);
+    margin: var(--sp-12) var(--row-inset);
   }
 }
