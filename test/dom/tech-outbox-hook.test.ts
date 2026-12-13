@@ -6,7 +6,8 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useOutboxSubscription } from "../../apps/tech/src/lib/useOutbox.ts";
 import { useReplayTriggers } from "../../apps/tech/src/lib/useReplayTriggers.ts";
-import { get, isStoreSilent, wipe } from "../../apps/tech/src/store/db.ts";
+import { get, wipe } from "../../apps/tech/src/store/db.ts";
+import { isStoreSilent } from "../../apps/tech/src/store/failing.ts";
 import { keepFrame, queue, replay } from "../../apps/tech/src/store/outbox.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { renderHook, settled } from "./render-hook.ts";
@@ -136,6 +137,41 @@ describe("the phone’s store answering again after it had stopped", () => {
     await act(() => get("device", "me"));
     await readsDone();
     expect(sent).toEqual([expect.stringMatching(/\/tech\/jobs\/a\/start$/)]);
+    hook.unmount();
+  });
+
+  it("sends once where the phone reads but keeps nothing, and goes on saying it has stopped saving", async () => {
+    await queue("start", "a", null);
+    const sent: string[] = [];
+    const measured = { checked_in_at: null, wait_ends_at: null, distance_m: null };
+    const progress = { ...measured, started_at: "2030-09-02T04:00:00.000Z", outcome: null, steps_done: [] };
+    const landed = { event_id: "e", replayed: false, write_state: "written", fsm_write_state: "written", progress };
+    const taken = (url: string) => {
+      sent.push(url);
+      return Promise.resolve(Response.json(landed, { status: 202 }));
+    };
+    vi.stubGlobal("fetch", contractChecked("tech", taken));
+    for (const act of ["put", "delete"] as const) {
+      vi.spyOn(IDBObjectStore.prototype, act).mockImplementation(() => {
+        throw new DOMException("the store is gone", "UnknownError");
+      });
+    }
+    const hook = renderHook(() => {
+      useReplayTriggers(true, () => Promise.resolve());
+      return useOutboxSubscription();
+    });
+    await act(() => expect(replay()).rejects.toThrow("gone"));
+    await readsDone();
+    await readsDone();
+    expect(sent).toHaveLength(1);
+    expect(isStoreSilent()).toBe(true);
+    expect(hook.current()).toMatchObject({ lost: true, events: [expect.objectContaining({ kind: "start" })] });
+
+    vi.restoreAllMocks();
+    await act(() => replay());
+    await readsDone();
+    expect(isStoreSilent()).toBe(false);
+    expect(hook.current()).toMatchObject({ lost: false, events: [] });
     hook.unmount();
   });
 });

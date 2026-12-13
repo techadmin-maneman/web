@@ -11,11 +11,13 @@ import { keepArrival, keepDay, keepJob, keptArrival, keptDay, keptJob } from "..
 import type { DeviceRecord } from "../../../apps/tech/src/store/records.ts";
 import { events, frames, keepDoorFrame, keepFrame, queue } from "../../../apps/tech/src/store/outbox.ts";
 import { leaveSignedOut, settleSetAside } from "../../../apps/tech/src/store/set-aside.ts";
-import { settleFirst } from "../../../apps/tech/src/store/settled.ts";
+import * as jobs from "../../../apps/tech/src/store/jobs.ts";
+import { noOnes, settleFirst } from "../../../apps/tech/src/store/settled.ts";
 
 afterEach(async () => {
   vi.restoreAllMocks();
   await wipe();
+  await settleFirst(() => Promise.resolve());
 });
 
 type ProfileDraft = Extract<DeviceRecord, { readonly key: "profile_draft" }>;
@@ -181,6 +183,37 @@ describe("signing in again", () => {
     expect(await frames()).toEqual([]);
   });
 
+  it("reads nothing the phone keeps of the jobs until it is settled whose they are", async () => {
+    await aDaysWork();
+    const gone = () => Promise.reject(new Error("the store is gone"));
+    await expect(settleFirst(gone)).rejects.toThrow("the store is gone");
+    const readers = Object.entries(jobs).filter(([name]) => name.startsWith("kept"));
+    expect(readers.length).toBeGreaterThan(9);
+    for (const [name, read] of readers) {
+      await expect((read as (of: string) => Promise<unknown>)(DAY), name).rejects.toThrow("the store is gone");
+    }
+  });
+
+  it("leaves what was set aside to whoever signs in next, where its owner’s sign-in was never settled", async () => {
+    await aDaysWork();
+    await leaveSignedOut("technician_inactive", SWITCHED_OFF_AT);
+    const gone = vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(() => {
+      throw new DOMException("the store is gone", "UnknownError");
+    });
+    const theirs = () => settleSetAside(IMRAN, SWITCHED_OFF_AT + DAY_MS);
+    await expect(settleFirst(theirs)).rejects.toThrow("the store is gone");
+
+    // They sign out, and the phone will not be wiped.
+    noOnes();
+    gone.mockRestore();
+    await expect(events()).rejects.toThrow("nobody is signed in");
+    await expect(queue("start", JOB, null)).rejects.toThrow("nobody is signed in");
+    expect(await deviceRecord("set_aside")).toMatchObject({ technician_id: IMRAN });
+
+    await settleFirst(() => settleSetAside(SAMEER, SWITCHED_OFF_AT + DAY_MS));
+    expect(await unsent()).toEqual({ steps: 0, photographs: 0 });
+  });
+
   it("settles it once, and for whoever signed in last", async () => {
     const answers: { fail: () => void }[] = [];
     const slow = vi.fn(
@@ -232,4 +265,29 @@ describe("signing in again", () => {
     }
     expect(await deviceId()).toBe(phone);
   });
+
+  it.each(["outbox", "cards", "finish_asks", "profile_draft", "me"])(
+    "drops the rest at the next ask where the store stopped at %s",
+    async (stopsAt) => {
+      await aDaysWork();
+      await keepFinishAsk(JOB, "ops_call");
+      await put("device", { key: "profile_draft", job_id: JOB, page: "ask", fit: {}, history: {} } as ProfileDraft);
+      const stopping = (of: "clear" | "delete") => {
+        const real = Reflect.get(IDBObjectStore.prototype, of) as (key: unknown) => IDBRequest<undefined>;
+        return vi.spyOn(IDBObjectStore.prototype, of).mockImplementation(function (this: IDBObjectStore, key) {
+          if (this.name === stopsAt || key === stopsAt) throw new DOMException("the store is gone", "UnknownError");
+          return real.call(this, key);
+        });
+      };
+      const stopped = [stopping("clear"), stopping("delete")];
+      await expect(settleSetAside(SAMEER, SWITCHED_OFF_AT)).rejects.toThrow("the store is gone");
+
+      for (const each of stopped) each.mockRestore();
+      await settleSetAside(SAMEER, SWITCHED_OFF_AT);
+      expect(await unsent()).toEqual({ steps: 0, photographs: 0 });
+      for (const key of ["me", "finish_asks", "profile_draft"] as const)
+        expect(await deviceRecord(key), key).toBeNull();
+      expect(await keptJob(JOB)).toBeNull();
+    },
+  );
 });

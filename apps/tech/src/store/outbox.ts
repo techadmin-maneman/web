@@ -17,7 +17,7 @@ import {
   type JobState,
   type Phase,
 } from "../api.ts";
-import { addUnless, all, firstIn, get, put, remove, sameHands, STEP_INDEX } from "./db.ts";
+import { addUnless, firstIn, get, put, remove, sameHands, STEP_INDEX, update } from "./db.ts";
 import {
   forgetMarks,
   forgetStartAtCheckIn,
@@ -40,7 +40,7 @@ import {
   type JobAccount,
   type Queued,
 } from "./replay.ts";
-import { settled } from "./settled.ts";
+import { allOfTheirs, isNoOnes, settled } from "./settled.ts";
 import { uuidv7 } from "./uuidv7.ts";
 import { sendFinishAsks } from "./finish-asks.ts";
 import { classify, classifyUpload, type Verdict } from "./verdict.ts";
@@ -75,14 +75,16 @@ function changed(): void {
   for (const listener of listeners) listener();
 }
 
-export async function events(): Promise<Queued[]> {
-  await settled();
-  return all("outbox");
-}
+export const events = (): Promise<Queued[]> => allOfTheirs("outbox");
 
 /** The plain account of what has not yet reached us, one line per job. */
 export async function held(): Promise<JobAccount[]> {
   return account(await events());
+}
+
+/** What was asked before the phone was cleared for someone else is not kept after it. */
+function stillFor(theirs: () => boolean): void {
+  if (!theirs()) throw new Error("the phone was cleared before this could be kept");
 }
 
 /** One of a job's steps in a state, by the outbox's index. */
@@ -104,6 +106,7 @@ export async function queue<K extends EventKind>(
   body: EventBody<K>,
   startsAt: string | null = null,
 ): Promise<Queued> {
+  const theirs = sameHands();
   await settled();
   const waiting = stepIn(jobId, kind, "waiting");
   const already = await firstIn("outbox", STEP_INDEX, waiting);
@@ -116,7 +119,7 @@ export async function queue<K extends EventKind>(
     path: pathFor(kind, jobId),
     body,
     queued_at: Date.now(),
-    starts_at: await startSentWith(kind, jobId, startsAt),
+    starts_at: await startSentWith({ kind, jobId, startsAt, theirs }),
     state: "waiting" as const,
     note: null,
     fields: [],
@@ -125,6 +128,7 @@ export async function queue<K extends EventKind>(
     attempts: 0,
     next_at: null,
   };
+  stillFor(theirs);
   const kept = await addUnless("outbox", STEP_INDEX, waiting, event);
   if (kept.added) {
     changed();
@@ -138,8 +142,19 @@ export async function queue<K extends EventKind>(
  * The start a step is sent with. A check-in keeps the card's; every later step of the job carries that same start,
  * so a move ops make once the technician has arrived is refused rather than taken in by a card read again since.
  */
-async function startSentWith(kind: EventKind, jobId: string, startsAt: string | null): Promise<string | null> {
+async function startSentWith({
+  kind,
+  jobId,
+  startsAt,
+  theirs,
+}: {
+  kind: EventKind;
+  jobId: string;
+  startsAt: string | null;
+  theirs: () => boolean;
+}): Promise<string | null> {
   if (kind === "check_in") {
+    stillFor(theirs);
     if (startsAt !== null) await keepStartAtCheckIn(jobId, startsAt);
     return startsAt;
   }
@@ -152,9 +167,11 @@ async function startSentWith(kind: EventKind, jobId: string, startsAt: string | 
  * under a new event ID, since the API recorded nothing of the refused one.
  */
 export async function correct(seq: number, body: EventBody<EventKind>): Promise<void> {
-  const refused = await get("outbox", seq);
-  if (refused === null) return;
-  await put("outbox", { ...refused, id: uuidv7(), body, state: "waiting", note: null, fields: [], request_id: null });
+  await update("outbox", seq, (refused) =>
+    refused === null
+      ? null
+      : { ...refused, id: uuidv7(), body, state: "waiting", note: null, fields: [], request_id: null },
+  );
   changed();
 }
 
@@ -180,6 +197,7 @@ export async function keepFrame({
   frame: Blob;
   small?: Blob;
 }): Promise<string> {
+  const theirs = sameHands();
   const id = `${jobId}:${phase}:${angle}`;
   const kept: Frame = {
     id,
@@ -191,6 +209,7 @@ export async function keepFrame({
     ...(small === undefined ? {} : { small }),
   };
   await settled();
+  stillFor(theirs);
   await put("frames", kept);
   changed();
   return id;
@@ -198,6 +217,7 @@ export async function keepFrame({
 
 /** The photograph of the door a no-show will go with, one a job: a second replaces the first. */
 export async function keepDoorFrame(jobId: string, frame: Blob): Promise<void> {
+  const theirs = sameHands();
   const kept: DoorFrame = {
     id: `${jobId}:door`,
     job_id: jobId,
@@ -207,6 +227,7 @@ export async function keepDoorFrame(jobId: string, frame: Blob): Promise<void> {
     kept_at: Date.now(),
   };
   await settled();
+  stillFor(theirs);
   await put("frames", kept);
   changed();
 }
@@ -216,15 +237,12 @@ export async function dropFrame(id: string): Promise<void> {
   changed();
 }
 
-export async function frames(): Promise<Frame[]> {
-  await settled();
-  return all("frames");
-}
+export const frames = (): Promise<Frame[]> => allOfTheirs("frames");
 
 /** Every job with a write or a photograph that has not reached us: the phone keeps its card until they have. */
-export async function unsentJobs(): Promise<Set<string>> {
-  const unsent = (await events()).filter((event) => event.state !== "early");
-  return new Set([...unsent, ...(await frames())].map((each) => each.job_id));
+export async function unsentJobs(read = allOfTheirs): Promise<Set<string>> {
+  const unsent = (await read("outbox")).filter((event) => event.state !== "early");
+  return new Set([...unsent, ...(await read("frames"))].map((each) => each.job_id));
 }
 
 /** After the technician has read what changed: the job's stopped events go, and its queue can run again. */
@@ -255,9 +273,9 @@ async function markAs({
   moved?: Moved | null;
   requestId?: string | null;
 }): Promise<void> {
-  const current = await get("outbox", event.seq);
-  if (current === null) return;
-  await put("outbox", { ...current, state, note, fields, moved, request_id: requestId });
+  await update("outbox", event.seq, (current) =>
+    current === null ? null : { ...current, state, note, fields, moved, request_id: requestId },
+  );
 }
 
 /** A job ops moved to another time is read again, so the phone holds the start it moved to and can say so. */
@@ -318,24 +336,16 @@ async function waitOrStick(event: Queued, answer: Refusal["answer"]): Promise<vo
     await giveUp(event, { kind: "refused", note: STUCK, fields: [], answer });
     return;
   }
-  const current = await get("outbox", event.seq);
-  if (current === null) return;
-  await put("outbox", { ...current, attempts, next_at: now + waitBeforeTry(attempts, Math.random()) });
+  const next = now + waitBeforeTry(attempts, Math.random());
+  await update("outbox", event.seq, (current) => (current === null ? null : { ...current, attempts, next_at: next }));
 }
 
 /** A stuck job's write sent again at once, its tries counted afresh. */
 export async function sendAgain(jobId: string): Promise<void> {
   for (const event of await events()) {
     if (event.job_id !== jobId || event.note !== STUCK) continue;
-    await put("outbox", {
-      ...event,
-      state: "waiting",
-      note: null,
-      fields: [],
-      request_id: null,
-      attempts: 0,
-      next_at: null,
-    });
+    const afresh = { state: "waiting", note: null, fields: [], request_id: null, attempts: 0, next_at: null } as const;
+    await update("outbox", event.seq, (current) => (current === null ? null : { ...current, ...afresh }));
   }
   changed();
   await replay();
@@ -352,13 +362,16 @@ const NO_SIGNAL_WAIT_MS = 30_000;
 
 /**
  * The next round, while the app is in front: for when the earliest write waiting out a failure may go again, or soon
- * where the last round stopped for want of signal.
+ * where the last round stopped for want of signal. After a round the phone's own store stopped it is never sooner than
+ * that, since what was sent may still be here to send.
  */
-async function wakeForNextTry(stopped: Stopped): Promise<void> {
+async function wakeForNextTry(stopped: Stopped | "by-the-phone"): Promise<void> {
   if (wake !== null) clearTimeout(wake);
   wake = null;
-  const at = stopped === "offline" ? Date.now() + NO_SIGNAL_WAIT_MS : nextTryAt(await events());
-  if (at === null) return;
+  const soon = Date.now() + NO_SIGNAL_WAIT_MS;
+  const due = stopped === "offline" ? soon : nextTryAt(await events());
+  if (due === null) return;
+  const at = stopped === "by-the-phone" ? Math.max(due, soon) : due;
   wake = setTimeout(
     () => {
       wake = null;
@@ -374,7 +387,7 @@ async function wakeForNextTry(stopped: Stopped): Promise<void> {
  * the other jobs go on.
  */
 export function replay(): Promise<Replayed> {
-  let stopped: Stopped = null;
+  let stopped: Stopped | "by-the-phone" = "by-the-phone";
   running ??= run()
     .then((round) => {
       stopped = round.stopped;
@@ -495,6 +508,7 @@ async function send(event: Queued): Promise<Verdict | null> {
 
 async function run(): Promise<Replayed> {
   const round = { sent: 0, superseded: 0, refused: 0 };
+  if (isNoOnes()) return { ...round, stopped: "signed-out" };
   /** The jobs with a photograph that would not go up: they wait for the next round. */
   const notUp = new Set<string>();
   for (;;) {

@@ -5,9 +5,10 @@ import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "../../apps/tech/src/api.ts";
 import { useSessionLifecycle } from "../../apps/tech/src/lib/useSessionLifecycle.ts";
-import { wipe } from "../../apps/tech/src/store/db.ts";
+import { clearing, wipe } from "../../apps/tech/src/store/db.ts";
 import { keepMe, keptMe } from "../../apps/tech/src/store/device.ts";
 import { events, queue } from "../../apps/tech/src/store/outbox.ts";
+import { settleFirst } from "../../apps/tech/src/store/settled.ts";
 import { ME } from "../../e2e/tech/fixtures.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered, renderHook } from "./render-hook.ts";
@@ -17,7 +18,9 @@ const SAMEER: Me = { ...ME, id: "88000000-0000-4000-8000-000000000002", name: "S
 
 afterEach(async () => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   await wipe();
+  await settleFirst(() => Promise.resolve());
 });
 
 /** The API: who is signed in, once `first` is done; null for no signal. Answers the writes it was sent. */
@@ -60,6 +63,21 @@ describe("the phone, once someone signs in", () => {
     await turns();
     expect(hook.current().state).toMatchObject({ kind: "in", me: { id: IMRAN.id }, offline: true });
     expect(await events()).toHaveLength(1);
+    hook.unmount();
+  });
+
+  it("does not open with no signal where the session ended while it was settled whose the phone is", async () => {
+    await keepMe(IMRAN);
+    apiSays(null);
+    const real = Reflect.get(IDBObjectStore.prototype, "get") as (key: unknown) => IDBRequest<unknown>;
+    const ended = vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(function (this: IDBObjectStore, key) {
+      if (key === "set_aside") clearing();
+      return real.call(this, key);
+    });
+    const hook = renderHook(() => useSessionLifecycle());
+    await turns();
+    expect(ended).toHaveBeenCalledWith("set_aside");
+    expect(hook.current().state.kind).not.toBe("in");
     hook.unmount();
   });
 

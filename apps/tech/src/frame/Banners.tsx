@@ -11,7 +11,8 @@ import { broken, changed as copy, storage, today as todayCopy, unsaved, whatStop
 import { jobLabel } from "../lib/kind.ts";
 import { useHeldJobs } from "../lib/useDay.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
-import { isStorageFull, isStoreSilent, onStorageFull, onStoreSilent } from "../store/db.ts";
+import { isStorageFull, onStorageFull } from "../store/db.ts";
+import { isStoreSilent, onStoreSilent } from "../store/failing.ts";
 import type { HeldJob } from "../store/jobs.ts";
 import { account, type JobAccount } from "../store/outbox.ts";
 import styles from "./banner.module.css";

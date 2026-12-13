@@ -76,11 +76,13 @@ export function paymentOf(job: Job, queued: readonly Queued[]): string | null {
 
 /** What the close sends, before it goes: whose visit, how it is paid, and the photographs and where they stand. */
 export function Summary({ job }: { job: Job }) {
-  const { events, frames } = useOutbox();
+  const { events, frames, lost } = useOutbox();
   const waiting = frames.filter((frame) => frame.job_id === job.id).length;
   const sets = job.progress.steps_done.filter((step) => step === "before_photos" || step === "after_photos").length;
-  const photos =
-    waiting > 0 ? copy.outcome.uploading(sets * IN_A_SET + waiting) : copy.outcome.photosSent(sets * IN_A_SET);
+  const taken = sets * IN_A_SET + waiting;
+  // How many alone once the phone has stopped saving: none can then be said to be on its way.
+  const going = lost ? String(taken) : copy.outcome.uploading(taken);
+  const photos = waiting > 0 ? going : copy.outcome.photosSent(taken);
   const rows = [
     [copy.outcome.client, job.client?.name ?? null],
     [copy.outcome.payment, paymentOf(job, events)],

@@ -26,12 +26,13 @@ export function useUnsent(jobId?: string): { readonly unsent: number; readonly s
   return { unsent: actions + photoSets(waiting.frames.filter(counted), events).length, stopped };
 }
 
-/** The label's words: of every job's work, or the one named's. */
+/** The label's words: of every job's work, or the one named's; never that any is saved once the phone stopped saving. */
 export function useSyncWords(jobId?: string): string {
   const { offline } = useSession();
+  const { lost } = useOutbox();
   const { unsent, stopped } = useUnsent(jobId);
   if (stopped > 0) return copy.sync.stopped(stopped);
-  if (offline) return copy.sync.offline(unsent);
+  if (offline && !lost) return copy.sync.offline(unsent);
   return unsent > 0 ? copy.sync.sending(unsent) : copy.sync.synced;
 }
 

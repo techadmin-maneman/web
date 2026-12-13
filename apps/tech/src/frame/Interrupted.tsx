@@ -39,20 +39,24 @@ interface Whose {
 const timeToday = (at: string | null | undefined): string | null =>
   at === null || at === undefined || todayInIndia(new Date(at)) !== todayInIndia() ? null : clock(at);
 
-/** The dialog's words: whom a job went to, or that it was closed or cancelled; and that what was recorded is kept. */
-function wordsOf(event: Queued, whose: Whose): { title: string; body: string } {
+/**
+ * The dialog's words: whom a job went to, or that it was closed or cancelled; and that what was recorded is kept, but
+ * not once the phone has stopped saving (`lost`).
+ */
+function wordsOf(event: Queued, whose: Whose, lost: boolean): { title: string; body: string } {
   const { name, job } = whose;
+  const bodyOf = (what: string) => (lost ? what : `${what} ${copy.kept}`);
   const to = event.moved?.technician ?? null;
   if (to !== null) {
     const title = name === null ? copy.moved(job, to) : copy.movedOf(name, to);
-    return { title, body: `${copy.reassignedAt(timeToday(event.moved?.at))} ${copy.kept}` };
+    return { title, body: bodyOf(copy.reassignedAt(timeToday(event.moved?.at))) };
   }
   if (event.note === "already_closed") {
-    return { title: name === null ? copy.closed(job) : copy.closedOf(name), body: `${copy.closedBody} ${copy.kept}` };
+    return { title: name === null ? copy.closed(job) : copy.closedOf(name), body: bodyOf(copy.closedBody) };
   }
   return {
     title: name === null ? copy.cancelled(job) : copy.cancelledOf(name),
-    body: `${copy.cancelledAt(null)} ${copy.kept}`,
+    body: bodyOf(copy.cancelledAt(null)),
   };
 }
 
@@ -87,11 +91,12 @@ function shownOf(
   event: Queued | undefined,
   alerted: Alert | undefined,
   held: ReturnType<typeof useHeldJobs>,
+  lost: boolean,
 ): { jobId: string; words: { title: string; body: string } } | null {
   if (event !== undefined) {
     const kept = held.get(event.job_id);
     const whose = { name: kept?.client ?? null, job: jobLabel(kept, event.starts_at) };
-    return { jobId: event.job_id, words: wordsOf(event, whose) };
+    return { jobId: event.job_id, words: wordsOf(event, whose, lost) };
   }
   const jobId = alerted?.job_id ?? null;
   if (alerted === undefined || jobId === null) return null;
@@ -107,7 +112,7 @@ export function Interrupted() {
   const [, setSaid] = useState(0);
   const event = waiting.events.find((one) => interruption(one) && !said.has(one.job_id));
   const alerted = event === undefined ? alertedOf(alerts, todayInIndia()) : undefined;
-  const shown = shownOf(event, alerted, held);
+  const shown = shownOf(event, alerted, held, waiting.lost);
   if (shown === null) return null;
 
   const { jobId, words } = shown;

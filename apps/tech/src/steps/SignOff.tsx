@@ -16,6 +16,7 @@ import { signOff as copy, visit } from "../content.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
 import { useSyncWords } from "../frame/SyncLabel.tsx";
+import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { stamp } from "../lib/when.ts";
 import { go, stepPath } from "../route.ts";
 import { queue, replay, type Queued } from "../store/outbox.ts";
@@ -38,7 +39,7 @@ async function queueAndSend(...args: Parameters<typeof queue>): Promise<void> {
 function DeclineSheet({ job, onDone, onClose }: { job: Job; onDone: () => void; onClose: () => void }) {
   const titleId = useId();
   const [why, setWhy] = useState("");
-  const [busy, once] = useOneAtATime();
+  const [busy, keep] = useSheetKeeps(onClose);
   return (
     <Sheet labelledBy={titleId} rises={false} onClose={onClose}>
       <SheetClose onClose={onClose}>{copy.decline.close}</SheetClose>
@@ -53,7 +54,7 @@ function DeclineSheet({ job, onDone, onClose }: { job: Job; onDone: () => void; 
           busy={busy}
           disabled={why.trim() === ""}
           onClick={() =>
-            void once(async () => {
+            void keep(async () => {
               await queueAndSend("sign_off_declined", job.id, { reason: why.trim() }, job.starts_at);
               onDone();
             })

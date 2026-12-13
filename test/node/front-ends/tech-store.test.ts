@@ -6,12 +6,11 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  all,
   DATABASE,
   firstIn,
   get,
-  isStoreSilent,
   onStorageFull,
-  onStoreSilent,
   open,
   put,
   RECORD_VERSION,
@@ -20,6 +19,7 @@ import {
   wipe,
 } from "../../../apps/tech/src/store/db.ts";
 import { connectionTo, StoreSilent } from "../../../apps/tech/src/store/connection.ts";
+import { isStoreSilent, onReadAgain, onStoreSilent } from "../../../apps/tech/src/store/failing.ts";
 import type { Frame } from "../../../apps/tech/src/store/records.ts";
 import { firstRelease } from "./tech-first-release.ts";
 
@@ -159,11 +159,13 @@ describe("a phone with no room left", () => {
 const unanswered = () => new EventTarget() as unknown as IDBOpenDBRequest;
 const unkept = () => new EventTarget() as unknown as IDBRequest<IDBValidKey>;
 
-/** Time gone by, with the turns the store itself needs to answer between. */
+/** The turns the store itself needs to answer. */
+async function turns(): Promise<void> {
+  for (let at = 0; at < 20; at += 1) await new Promise((resolve) => setImmediate(resolve));
+}
+
+/** Time gone by, with the store's own turns between. */
 async function after(ms: number): Promise<void> {
-  const turns = async () => {
-    for (let at = 0; at < 20; at += 1) await new Promise((resolve) => setImmediate(resolve));
-  };
   await turns();
   await vi.advanceTimersByTimeAsync(ms);
   await turns();
@@ -295,15 +297,93 @@ describe("a phone whose store stops answering", () => {
   });
 });
 
+describe("a phone whose store refuses some of what it is asked", () => {
+  const refusing = (how: "put" | "getAll", only: (store: string) => boolean) => {
+    const real = Reflect.get(IDBObjectStore.prototype, how) as (...given: unknown[]) => IDBRequest;
+    return vi.spyOn(IDBObjectStore.prototype, how).mockImplementation(function (
+      this: IDBObjectStore,
+      ...given: unknown[]
+    ) {
+      if (only(this.name)) throw new DOMException("the store is gone", "UnknownError");
+      return real.apply(this, given) as IDBRequest<IDBValidKey> & IDBRequest<unknown[]>;
+    });
+  };
+
+  it("is said to have stopped saving until a write to the same store lands, whatever else it answers", async () => {
+    const heard: boolean[] = [];
+    const stop = onStoreSilent(() => heard.push(isStoreSilent()));
+    const refused = refusing("put", (store) => store === "device");
+    await expect(put("device", PHONE)).rejects.toMatchObject({ name: "UnknownError" });
+    expect(await get("device", "device")).toBeNull();
+    await put("frames", FRAME);
+    expect(await all("frames")).toHaveLength(1);
+    expect(heard).toEqual([true]);
+
+    refused.mockRestore();
+    expect(await get("device", "device")).toBeNull();
+    expect(heard).toEqual([true]);
+    await put("device", PHONE);
+    expect(heard).toEqual([true, false]);
+    stop();
+  });
+
+  it("has a read it refused asked again once it answers another, and says when every one is", async () => {
+    const read = vi.fn();
+    const stop = onReadAgain(read);
+    const refused = refusing("getAll", (store) => store === "frames" || store === "cards");
+    await expect(all("frames")).rejects.toMatchObject({ name: "UnknownError" });
+    await expect(all("cards")).rejects.toMatchObject({ name: "UnknownError" });
+    // One that goes on failing starts nothing by itself.
+    await all("days");
+    await turns();
+    const asked = refused.mock.calls.length;
+    await turns();
+    expect(refused.mock.calls.length).toBe(asked);
+    expect(read).not.toHaveBeenCalled();
+
+    refused.mockRestore();
+    await all("days");
+    await turns();
+    expect(isStoreSilent()).toBe(false);
+    expect(read).toHaveBeenCalledOnce();
+    stop();
+  });
+
+  it("loses no write to the refusals of others", async () => {
+    refusing("getAll", () => true);
+    const refused = [1, 2, 3, 4].map(() => expect(all("frames")).rejects.toMatchObject({ name: "UnknownError" }));
+    const kept = put("device", PHONE);
+    refused.push(...[1, 2, 3, 4].map(() => expect(all("cards")).rejects.toMatchObject({ name: "UnknownError" })));
+    await kept;
+    await Promise.all(refused);
+    expect(await get("device", "device")).toMatchObject(PHONE);
+  });
+
+  it("is asked again in the order it was asked, so an older write never lands over the newer it refused", async () => {
+    await open();
+    const real = Reflect.get(IDBObjectStore.prototype, "put") as (value: unknown) => IDBRequest<IDBValidKey>;
+    let newer = 0;
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (this: IDBObjectStore, value: unknown) {
+      if ((value as { id: string }).id === "newer" && (newer += 1) === 1)
+        throw new DOMException("gone", "UnknownError");
+      return real.call(this, value);
+    });
+    await Promise.all([put("device", { ...PHONE, id: "older" }), put("device", { ...PHONE, id: "newer" })]);
+    expect(newer).toBe(2);
+    expect(await get("device", "device")).toMatchObject({ id: "newer" });
+  });
+});
+
 describe("one connection to the store", () => {
   const ended = { abort: vi.fn() };
 
   it("counts an ask’s time from when those before it were answered, as behind a photograph being written", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const close = vi.fn();
-    const connection = connectionTo({ close } as unknown as IDBDatabase);
+    const givenUp = vi.fn();
+    const connection = connectionTo({ close } as unknown as IDBDatabase, givenUp);
     const asked = (work: Promise<string>, patience: number) =>
-      connection.answered(work, patience, ended as unknown as IDBTransaction);
+      connection.answered(() => ({ work, transaction: ended as unknown as IDBTransaction }), patience);
     const { promise: photograph, resolve: written } = Promise.withResolvers<string>();
     const first = asked(photograph, 5_000);
     const second = expect(asked(new Promise(() => undefined), 3_000)).rejects.toThrow(StoreSilent);
@@ -315,6 +395,7 @@ describe("one connection to the store", () => {
     await after(100);
     await second;
     expect(close).toHaveBeenCalledOnce();
+    expect(givenUp).toHaveBeenCalledOnce();
     // What was never answered cannot land later.
     expect(ended.abort).toHaveBeenCalledOnce();
   });

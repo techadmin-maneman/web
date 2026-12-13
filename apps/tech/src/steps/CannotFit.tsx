@@ -7,11 +7,11 @@ import { Button } from "@maneman/ui/Button";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { TextButton } from "@maneman/ui/TextLink";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useId, useState } from "react";
 import type { Job } from "../api.ts";
 import { steps } from "../content.ts";
 import { sayKnown } from "../lang/index.ts";
+import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import styles from "./cannot-fit.module.css";
 
 const copy = steps.piece.cannotFit;
@@ -23,7 +23,7 @@ function CannotFitSheet(props: {
 }) {
   const titleId = useId();
   const [reason, setReason] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
+  const [busy, keep] = useSheetKeeps(props.onCancel);
   const asks = props.reasons.length > 0;
   return (
     <Sheet labelledBy={titleId} rises={false} onClose={props.onCancel}>
@@ -60,7 +60,7 @@ function CannotFitSheet(props: {
           size="action"
           disabled={asks && reason === null}
           busy={busy}
-          onClick={() => void once(() => props.onClose(reason))}
+          onClick={() => void keep(() => props.onClose(reason))}
         >
           {copy.close}
         </Button>

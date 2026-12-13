@@ -2,7 +2,7 @@
 // changes, once for every screen, so a send or a supersede shows without a reload.
 
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { isStoreSilent, onStoreSilent } from "../store/db.ts";
+import { isStoreSilent, onReadAgain, onStoreSilent } from "../store/failing.ts";
 import { events, frames, onChange, type Frame, type Queued } from "../store/outbox.ts";
 
 interface Waiting {
@@ -11,7 +11,10 @@ interface Waiting {
   readonly frames: readonly Frame[];
   /** False until the outbox has been read, or would not be: until then, nothing in it is known. */
   readonly read: boolean;
-  /** The outbox would not be read: what is here is its last account, and no screen says all is synced or uploaded. */
+  /**
+   * The phone has stopped reading or keeping something: what is here is its last account, and no screen says all is
+   * synced, uploaded or saved.
+   */
   readonly lost: boolean;
 }
 
@@ -51,7 +54,7 @@ export function useOutboxSubscription(): Waiting {
           },
           () => {
             // A store that would not be read this time keeps the last account, and no screen waits on it; the next
-            // change reads again, or the store's first answer since.
+            // change reads again, or the store once it answers.
             if (current) setWaiting((last) => ({ ...last, read: true, lost: true }));
           },
         )
@@ -62,8 +65,8 @@ export function useOutboxSubscription(): Waiting {
     read();
     const stops = [
       onChange(read),
-      onStoreSilent(() => {
-        if (!isStoreSilent() && reading === 0) read();
+      onReadAgain(() => {
+        if (reading === 0) read();
       }),
     ];
     return () => {

@@ -529,6 +529,72 @@
    "added": "2026-12-13",
    "ref": "test/dom/tech-session.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M141",
+   "class": "async",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a store that goes on answering reads while it refuses writes: a state of failure kept for all asks together is ended by the first read, and what could not be removed from a queue is sent again without end",
+   "source": "feat/technician-profile, round 2, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-outbox-replay.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M142",
+   "class": "async",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a screen that stands on what it last read keeps it when the read is asked again and fails, with no signal as well as with one",
+   "source": "feat/technician-profile, round 2, found with the fix",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-day-hook.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M143",
+   "class": "data",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a removal in several steps takes the mark that says whose it is last, so one that stops part-way is finished at the next ask",
+   "source": "feat/technician-profile, round 2, code-reviewer should-fix",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-set-aside.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M144",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sheet open over the line that says why its tap failed: the sheet closes, or says it itself",
+   "source": "feat/technician-profile, round 2, ui-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M145",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a line drawn over a camera or a full-height screen on a short phone: the action and what is framed stay in view at 360 x 640",
+   "source": "feat/technician-profile, round 2, ui-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "visual"
   }
  ]
 }

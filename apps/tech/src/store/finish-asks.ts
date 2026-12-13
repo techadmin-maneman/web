@@ -3,25 +3,32 @@
 // the visit's close, which the suggestion needs to land on.
 
 import { api, unreachable, type FinishAsk } from "../api.ts";
-import { get, put } from "./db.ts";
+import { update } from "./db.ts";
+import type { DeviceRecord } from "./records.ts";
 import type { Queued } from "./replay.ts";
+import { oneOfTheirs } from "./settled.ts";
 
-async function held(): Promise<Readonly<Record<string, FinishAsk>>> {
-  const kept = await get("device", "finish_asks");
-  return kept?.key === "finish_asks" ? kept.asks : {};
-}
+type Asks = Readonly<Record<string, FinishAsk>>;
+
+const asksIn = (kept: DeviceRecord | null): Asks => (kept?.key === "finish_asks" ? kept.asks : {});
+
+const held = async (): Promise<Asks> => asksIn(await oneOfTheirs("device", "finish_asks"));
 
 /** Keeps a suggestion that could not go yet, in the place of any kept for the visit before. */
 export async function keepFinishAsk(jobId: string, ask: FinishAsk): Promise<void> {
-  await put("device", { key: "finish_asks", asks: { ...(await held()), [jobId]: ask } });
+  await update("device", "finish_asks", (kept) => ({
+    key: "finish_asks",
+    asks: { ...asksIn(kept), [jobId]: ask },
+  }));
 }
 
 /** Lets go of the visit's kept suggestion: one sent since, or only `sent`, where another was kept meanwhile. */
 export async function dropFinishAsk(jobId: string, sent?: FinishAsk): Promise<void> {
-  const kept = await held();
-  if (kept[jobId] === undefined || (sent !== undefined && kept[jobId] !== sent)) return;
-  const left = Object.fromEntries(Object.entries(kept).filter(([visit]) => visit !== jobId));
-  await put("device", { key: "finish_asks", asks: left });
+  await update("device", "finish_asks", (kept) => {
+    const asks = asksIn(kept);
+    if (asks[jobId] === undefined || (sent !== undefined && asks[jobId] !== sent)) return null;
+    return { key: "finish_asks", asks: Object.fromEntries(Object.entries(asks).filter(([visit]) => visit !== jobId)) };
+  });
 }
 
 /**

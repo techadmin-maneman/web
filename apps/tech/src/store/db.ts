@@ -14,7 +14,8 @@
 //
 // What each holds is ./records.ts, and how the database reaches each version ./upgrades.ts.
 
-import { connectionTo, within, type Connection } from "./connection.ts";
+import { connectionTo, GivenUp, isNoRoom, StoreSilent, within, type Asked, type Connection } from "./connection.ts";
+import { answered, failed, forgetFailures } from "./failing.ts";
 import type { DeviceRecord, Records } from "./records.ts";
 import { RECORD_VERSION, STEP_INDEX, UPGRADES } from "./upgrades.ts";
 
@@ -26,8 +27,6 @@ const STORES = ["device", "days", "cards", "arrivals", "closures", "starts", "ou
 type StoreName = (typeof STORES)[number] & keyof Records;
 
 const VERSION = UPGRADES.length;
-
-const isNoRoom = (error: unknown) => error instanceof DOMException && error.name === "QuotaExceededError";
 
 /** A write the phone had no room for. The screens say so plainly, rather than that the camera failed. */
 export class StorageFull extends Error {
@@ -52,25 +51,8 @@ let opening: Promise<Connection> | null = null;
 /** Whether the phone's store has opened since the app was: whatever an older build kept has been moved by then. */
 let opened = false;
 
-/** Whether the phone's store has stopped: it would not open, or failed a fresh connection too, and has not answered since. */
-let silent = false;
-const silentListeners = new Set<() => void>();
-
-export const isStoreSilent = (): boolean => silent;
-
-/** The screens say so while it is (apps/tech/src/frame/Banners.tsx). */
-export function onStoreSilent(listener: () => void): () => void {
-  silentListeners.add(listener);
-  return () => {
-    silentListeners.delete(listener);
-  };
-}
-
-function nowSilent(is: boolean): void {
-  if (silent === is) return;
-  silent = is;
-  for (const listener of silentListeners) listener();
-}
+/** Whether the phone did not answer the last time it was asked: the next ask has less time, and one try. */
+let quiet = false;
 
 function settle<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -127,14 +109,16 @@ function connect(): Promise<IDBDatabase> {
 export function open(): Promise<Connection> {
   if (opening !== null) return opening;
   const connecting = connect();
-  opening = within(connecting, silent || opened ? NEXT_WAIT_MS : OPEN_WAIT_MS).then(
+  const letGo = () => {
+    if (opening === mine) opening = null;
+  };
+  const mine: Promise<Connection> = within(connecting, quiet || opened ? NEXT_WAIT_MS : OPEN_WAIT_MS).then(
     (db) => {
       opened = true;
-      return connectionTo(db);
+      return connectionTo(db, letGo);
     },
     (error: unknown) => {
-      opening = null;
-      nowSilent(true);
+      letGo();
       // One that opens after all is nobody's.
       connecting.then(
         (late) => {
@@ -145,7 +129,8 @@ export function open(): Promise<Connection> {
       throw error;
     },
   );
-  return opening;
+  opening = mine;
+  return mine;
 }
 
 /** How many times the phone has been cleared for whoever has it next. */
@@ -163,31 +148,40 @@ export function clearing(): void {
 }
 
 /**
- * One transaction on a store, with what is asked of it. Where the connection does not answer, or fails it, the ask goes
- * once more on a fresh one, after every ask begun before it: each leaves the store the same asked twice.
+ * One transaction on a store, with what is asked of it. Where the connection does not answer, or refuses it, the ask
+ * goes once more on a fresh one, after every ask begun before it: each leaves the store the same asked twice. Ended by
+ * another's refusal, it is asked again as if for the first time.
  */
 async function ask<T>(
   name: StoreName,
   mode: "readonly" | "readwrite",
   act: (target: IDBObjectStore, transaction: IDBTransaction) => Promise<T>,
 ): Promise<T> {
+  const kind = `${name} ${mode}`;
   const patience = name === "frames" && mode === "readwrite" ? PHOTOGRAPH_WAIT_MS : ASK_WAIT_MS;
   const theirs = sameHands();
-  for (let again = !silent; ; again = false) {
-    const asked = open();
-    const connection = await asked;
-    try {
+  const stopped = (error: unknown): never => {
+    quiet = error instanceof StoreSilent;
+    failed(kind, mode === "readonly" ? () => ask(name, mode, act) : null);
+    throw error;
+  };
+  let again = !quiet;
+  for (;;) {
+    const connection = await open().catch(stopped);
+    const begin = (): Asked<T> => {
       const transaction = connection.db.transaction(name, mode);
-      const work = act(transaction.objectStore(name), transaction);
-      const answer = await connection.answered(work, again ? patience : NEXT_WAIT_MS, transaction);
-      nowSilent(false);
+      return { transaction, work: act(transaction.objectStore(name), transaction) };
+    };
+    try {
+      const answer = await connection.answered(begin, again ? patience : NEXT_WAIT_MS);
+      quiet = false;
+      answered(kind);
       return answer;
     } catch (error) {
-      if (isNoRoom(error)) throw error;
-      if (opening === asked) opening = null;
-      connection.giveUp();
-      if (!again) nowSilent(true);
-      if (!again || !theirs()) throw error;
+      if (isNoRoom(error) || !theirs()) throw error;
+      if (error instanceof GivenUp) continue;
+      if (!again) stopped(error);
+      again = false;
     }
   }
 }
@@ -304,6 +298,40 @@ export async function addUnless(
   );
 }
 
+/**
+ * What a store holds under a key, changed by what it was, in one transaction: nothing else writes it in between, and a
+ * phone cleared meanwhile is given nothing back. `to` answers null to leave it as it is.
+ */
+export async function update<S extends StoreName>(
+  name: S,
+  key: IDBValidKey,
+  to: (was: Records[S] | null) => Records[S] | null,
+): Promise<void> {
+  await write(
+    name,
+    (target) =>
+      new Promise<void>((resolve, reject) => {
+        const failedOn = (request: IDBRequest) => () => {
+          reject(request.error ?? new Error("IndexedDB refused the request"));
+        };
+        const found = target.get(key) as IDBRequest<Records[S] | undefined>;
+        found.onerror = failedOn(found);
+        found.onsuccess = () => {
+          const next = to(found.result ?? null);
+          if (next === null) {
+            resolve();
+            return;
+          }
+          const kept = target.put(stamped(next));
+          kept.onerror = failedOn(kept);
+          kept.onsuccess = () => {
+            resolve();
+          };
+        };
+      }),
+  );
+}
+
 export async function remove(name: StoreName, key: IDBValidKey): Promise<void> {
   await write(name, (target) => settle(target.delete(key)));
 }
@@ -350,11 +378,16 @@ export async function wipe(patience: number = WIPE_WAIT_MS): Promise<boolean> {
       }, patience);
     };
   });
-  const deleted = await within(deleting, silent ? NEXT_WAIT_MS : OPEN_WAIT_MS).catch(() => {
-    nowSilent(true);
+  const deleted = await within(deleting, quiet ? NEXT_WAIT_MS : OPEN_WAIT_MS).catch(() => {
+    quiet = true;
+    failed("device readwrite", null);
     return false;
   });
-  // Whatever the phone was full of has just gone.
-  if (deleted) for (const name of STORES) roomIn(name, true);
+  if (deleted) {
+    quiet = false;
+    forgetFailures();
+    // Whatever the phone was full of has just gone.
+    for (const name of STORES) roomIn(name, true);
+  }
   return deleted;
 }

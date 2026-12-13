@@ -196,7 +196,9 @@ export function TodayScreen() {
         <FailedSets queued={waiting.events} names={names} />
         <ToFix day={day} queued={waiting.events} names={names} />
         <LeftOpen date={date} queued={waiting.events} names={names} />
-        {atRisk && unsentOnPhone && <ProblemCard title={atRiskCopy.title}>{atRiskCopy.body}</ProblemCard>}
+        {atRisk && unsentOnPhone && !waiting.lost && (
+          <ProblemCard title={atRiskCopy.title}>{atRiskCopy.body}</ProblemCard>
+        )}
       </div>
 
       {day.state === "loading" && <Loading onPaper />}

@@ -38,11 +38,15 @@ function correctable(stopped: JobAccount["stopped"]): InJobStep | null {
   return isInJobStep(stopped.kind) ? stopped.kind : null;
 }
 
-/** What stopped a job, the Ref to quote, and what can be done: send it again, put it right, or let it go. */
+/**
+ * What stopped a job, the Ref to quote, and what can be done: send it again, put it right, or let it go. Nothing can
+ * while the phone has stopped saving.
+ */
 function Stopped(props: {
   readonly jobId: string;
   readonly stopped: NonNullable<JobAccount["stopped"]>;
   readonly startsAt: string | null;
+  readonly lost: boolean;
   readonly onForget: () => void;
 }) {
   const { jobId, stopped } = props;
@@ -53,60 +57,67 @@ function Stopped(props: {
       {stopped.requestId !== null && (
         <ErrorRef requestId={stopped.requestId} words={reference} className={styles.reference} />
       )}
-      <div className={styles.buttons}>
-        {stopped.note === STUCK && (
-          <Button variant="primary" size="small" className={styles.button} onClick={() => void sendAgain(jobId)}>
-            {copy.retry}
+      {!props.lost && (
+        <div className={styles.buttons}>
+          {stopped.note === STUCK && (
+            <Button variant="primary" size="small" className={styles.button} onClick={() => void sendAgain(jobId)}>
+              {copy.retry}
+            </Button>
+          )}
+          {toCorrect !== null && (
+            <Button
+              variant="outline"
+              size="small"
+              className={styles.button}
+              onClick={() => {
+                go(stepPath(jobId, toCorrect));
+              }}
+            >
+              {PHOTO_STEPS.has(toCorrect) ? copy.retake : copy.correct}
+            </Button>
+          )}
+          <Button variant="outline" size="small" className={styles.button} onClick={props.onForget}>
+            {copy.forget.open}
           </Button>
-        )}
-        {toCorrect !== null && (
-          <Button
-            variant="outline"
-            size="small"
-            className={styles.button}
-            onClick={() => {
-              go(stepPath(jobId, toCorrect));
-            }}
-          >
-            {PHOTO_STEPS.has(toCorrect) ? copy.retake : copy.correct}
-          </Button>
-        )}
-        <Button variant="outline" size="small" className={styles.button} onClick={props.onForget}>
-          {copy.forget.open}
-        </Button>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
 
-/** Where a job's work stands: stopped, waiting for signal, or on its way. */
-function stateOf(stopped: boolean, offline: boolean): string {
-  if (stopped) return copy.states.failed;
-  return offline ? copy.states.waiting : copy.states.uploading;
+/** Where a job's work stands; null while the phone has stopped saving, since nothing can then be said to move. */
+type State = "failed" | "waiting" | "uploading" | null;
+
+function stateOf(stopped: boolean, offline: boolean, lost: boolean): State {
+  if (stopped) return "failed";
+  if (lost) return null;
+  return offline ? "waiting" : "uploading";
 }
 
 /** A row's head: whose and what, and where it stands at its end, in the error's colour once stopped. */
-function RowTop({ title, state, failed }: { title: string; state: string; failed: boolean }) {
+function RowTop({ title, state }: { title: string; state: State }) {
   return (
     <div className={styles.rowTop}>
       <span className={styles.who}>{title}</span>
-      <span className={failed ? styles.stateStopped : styles.state}>{state}</span>
+      {state !== null && (
+        <span className={state === "failed" ? styles.stateStopped : styles.state}>{copy.states[state]}</span>
+      )}
     </div>
   );
 }
 
-/** A photo set's row: whose and which, how many, and how far sent, its line gone once it has stopped. */
-function SetRow(props: { name: string; set: PhotoSet; state: string; failed: boolean }) {
-  const { set } = props;
+/** A photo set's row: whose and which, how many, and how far sent, its line only while it waits or goes. */
+function SetRow(props: { name: string; set: PhotoSet; state: State }) {
+  const { set, state } = props;
   const title = copy.setOf(props.name, copy.phasesAfter[set.phase]);
   return (
     <div className={styles.row}>
-      <RowTop title={title} state={props.state} failed={props.failed} />
+      <RowTop title={title} state={state} />
       <p className={styles.count}>
         {set.queued ? copy.photos(IN_A_SET) : copy.taken(set.held, IN_A_SET)}
-        {props.failed && ` · ${copy.sentOf(sentOf(set), IN_A_SET)}`}
+        {state === "failed" && ` · ${copy.sentOf(sentOf(set), IN_A_SET)}`}
       </p>
-      {!props.failed && <Progress done={sentOf(set)} total={IN_A_SET} label={title} />}
+      {(state === "waiting" || state === "uploading") && <Progress done={sentOf(set)} total={IN_A_SET} label={title} />}
     </div>
   );
 }
@@ -122,32 +133,37 @@ function WaitingJob(props: {
   since: number | null;
   startsAt: string | null;
   offline: boolean;
+  lost: boolean;
   onForget: () => void;
 }) {
-  const { line, offline } = props;
+  const { line, actions } = props;
   const [trying, once] = useOneAtATime();
   const stopped = line?.stopped ?? null;
-  const failed = stopped !== null;
-  const state = stateOf(failed, offline);
-  const { actions } = props;
+  const state = stateOf(stopped !== null, props.offline, props.lost);
   return (
     <li className={styles.job}>
       {props.sets.map((set) => (
-        <SetRow key={set.phase} name={props.name} set={set} state={state} failed={failed} />
+        <SetRow key={set.phase} name={props.name} set={set} state={state} />
       ))}
       {/* The writes beside the sets, which the prototype does not draw, in a row of the job's own. */}
       {(actions > 0 || props.sets.length === 0) && (
         <div className={styles.row}>
-          <RowTop title={props.name} state={state} failed={failed} />
+          <RowTop title={props.name} state={state} />
           {actions > 0 && <p className={styles.count}>{copy.events(actions)}</p>}
         </div>
       )}
       {/* How long it has been on the phone, which is how much an eviction would take. */}
       {props.since !== null && <p className={styles.count}>{copy.since(clock(new Date(props.since).toISOString()))}</p>}
       {stopped !== null && (
-        <Stopped jobId={props.id} stopped={stopped} startsAt={props.startsAt} onForget={props.onForget} />
+        <Stopped
+          jobId={props.id}
+          stopped={stopped}
+          startsAt={props.startsAt}
+          lost={props.lost}
+          onForget={props.onForget}
+        />
       )}
-      {stopped === null && !offline && (
+      {state === "uploading" && (
         <Button
           variant="outline"
           size="small"
@@ -241,6 +257,7 @@ export function WaitingScreen() {
                 since={since(id)}
                 startsAt={kept.get(id)?.starts_at ?? null}
                 offline={offline}
+                lost={waiting.lost}
                 onForget={() => {
                   setForgetting(id);
                 }}

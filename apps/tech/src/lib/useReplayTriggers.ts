@@ -1,8 +1,9 @@
 // The moments the phone sends what it holds without being asked: signal coming back, the app coming to the front, and
-// its own store answering again after it had stopped.
+// its own store read again after it had stopped. A store that only keeps nothing starts none: what was sent would go
+// again, since the phone cannot let go of it.
 
 import { useEffect, useRef } from "react";
-import { isStoreSilent, onStoreSilent } from "../store/db.ts";
+import { onReadAgain } from "../store/failing.ts";
 import { replay } from "../store/outbox.ts";
 
 export function useReplayTriggers(online: boolean, check: () => Promise<void>): void {
@@ -38,8 +39,8 @@ export function useReplayTriggers(online: boolean, check: () => Promise<void>): 
 
   useEffect(
     () =>
-      onStoreSilent(() => {
-        if (!isStoreSilent()) void replay();
+      onReadAgain(() => {
+        void replay();
       }),
     [],
   );

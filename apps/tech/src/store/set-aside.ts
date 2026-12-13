@@ -4,7 +4,7 @@
 
 import { reportClientError } from "@maneman/web-kit/client-errors";
 import { DEVICE_REVOKED, TECHNICIAN_INACTIVE } from "../api.ts";
-import { clear, clearing, deviceRecord, put, remove, wipe } from "./db.ts";
+import { all, clear, clearing, deviceRecord, put, remove, sameHands, wipe } from "./db.ts";
 import { keptMe } from "./device.ts";
 import { dropCards, dropJobs } from "./jobs.ts";
 import { unsentJobs } from "./outbox.ts";
@@ -43,7 +43,8 @@ async function keepsWork(code: string | null, now: number): Promise<boolean> {
 
   const technicianId = (await keptMe())?.id;
   if (technicianId === undefined) return false;
-  if ((await unsentJobs()).size === 0) return false;
+  // Read as it is: by now nobody is signed in (./settled.ts).
+  if ((await unsentJobs(all)).size === 0) return false;
   await put("device", { key: "set_aside", technician_id: technicianId, at: now });
   return true;
 }
@@ -54,23 +55,28 @@ async function dropAllButWork(): Promise<void> {
   await remove("device", "me");
 }
 
-/** What a technician leaves half done, under the device store's keys, and who they are. */
-const HALF_DONE = ["me", "finish_asks", "profile_draft", "checklist_draft", "options_draft"] as const;
+/** What a technician leaves half done, under the device store's keys. */
+const HALF_DONE = ["finish_asks", "profile_draft", "checklist_draft", "options_draft"] as const;
 
+/** All another technician left. Who they were goes last, so one stopped part-way still finds it another's next time. */
 async function dropWork(): Promise<void> {
   await clear("outbox");
   await clear("frames");
   await dropJobs();
   for (const key of HALF_DONE) await remove("device", key);
+  await remove("device", "me");
 }
 
 /**
  * On a sign-in: what the phone holds goes on if it is theirs, and work set aside within its seven days; it is dropped
- * otherwise. Another technician's is here where ops switched them off, or where the phone would not be wiped.
+ * otherwise. Another technician's is here where ops switched them off, or where the phone would not be wiped. A
+ * session that ends meanwhile settles it instead.
  */
 export async function settleSetAside(technicianId: string, now: number = Date.now()): Promise<void> {
+  const theirs = sameHands();
   const aside = await setAside();
   const left = aside?.technician_id ?? (await keptMe())?.id ?? technicianId;
+  if (!theirs()) throw new Error("the session ended before whose the work is was settled");
   if (left !== technicianId || (aside !== null && !stillKept(aside, now))) await dropWork();
   if (aside !== null) await remove("device", "set_aside");
 }

@@ -5,11 +5,12 @@ import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Job, JobSummary, Me } from "../../../apps/tech/src/api.ts";
 import { keepCards, loadDay, loadJob } from "../../../apps/tech/src/lib/useDay.ts";
-import { all, wipe } from "../../../apps/tech/src/store/db.ts";
+import { all, clearing, wipe } from "../../../apps/tech/src/store/db.ts";
 import { deviceId, enrolled, keepMe } from "../../../apps/tech/src/store/device.ts";
 import { keepJob, keptDay, keptJob, keptToFix } from "../../../apps/tech/src/store/jobs.ts";
 import { frames, keepDoorFrame, keepFrame, queue, replay } from "../../../apps/tech/src/store/outbox.ts";
-import { leaveSignedOut } from "../../../apps/tech/src/store/set-aside.ts";
+import { leaveSignedOut, settleSetAside } from "../../../apps/tech/src/store/set-aside.ts";
+import { settleFirst } from "../../../apps/tech/src/store/settled.ts";
 import { accepted, TAKE } from "./tech-outbox-replay-fixtures.ts";
 
 afterEach(async () => {
@@ -17,6 +18,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   await wipe();
+  await settleFirst(() => Promise.resolve());
 });
 
 const JOB = "a0000000-0000-4000-8000-000000000001";
@@ -95,6 +97,49 @@ async function after(ms: number): Promise<void> {
   await vi.advanceTimersByTimeAsync(ms);
   await turns();
 }
+
+describe("a phone cleared while a tap was being kept", () => {
+  const checkIn = () =>
+    queue("check_in", JOB, { lat: 28, lng: 77, accuracy_m: 5, at: "2030-09-02T04:00:00.000Z" }, "t");
+  it.each([
+    ["a check-in", checkIn],
+    ["a step", () => queue("start", JOB, null)],
+    ["a photograph", () => keepFrame({ jobId: JOB, angle: "front", phase: "before", frame: new Blob(["front"]) })],
+    ["the photograph of a door", () => keepDoorFrame(JOB, new Blob(["door"]))],
+  ])("keeps none of it: %s", async (_, tap) => {
+    // Whose the work is, still being settled as they sign out.
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    const settling = settleFirst(() => promise);
+    const kept = expect(tap()).rejects.toThrow("cleared before this could be kept");
+    await wipe();
+    resolve(undefined);
+    await settling;
+    await kept;
+    for (const name of ["outbox", "frames", "starts"] as const) expect(await all(name), name).toEqual([]);
+  });
+
+  it("keeps no step the store was still being read for", async () => {
+    const real = Reflect.get(IDBIndex.prototype, "get") as (query: unknown) => IDBRequest<unknown>;
+    const wiped: Promise<boolean>[] = [];
+    vi.spyOn(IDBIndex.prototype, "get").mockImplementationOnce(function (this: IDBIndex, query) {
+      wiped.push(wipe());
+      return real.call(this, query);
+    });
+    await expect(queue("start", JOB, null)).rejects.toThrow("cleared before this could be kept");
+    await Promise.all(wiped);
+    expect(await all("outbox")).toEqual([]);
+  });
+
+  it("does not settle whose the work is for a session that has ended", async () => {
+    await keepMe({ id: "imran" } as Me);
+    await queue("start", JOB, null);
+    await leaveSignedOut("technician_inactive");
+    const settling = settleSetAside("imran");
+    clearing();
+    await expect(settling).rejects.toThrow("the session ended");
+    expect((await all("device")).map((record) => record.key)).toContain("set_aside");
+  });
+});
 
 describe("a phone cleared while its own store was silent", () => {
   it("is not asked again to keep a client’s card once ops switch the technician off", async () => {

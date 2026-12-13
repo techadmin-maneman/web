@@ -7,12 +7,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, DEVICE_REVOKED, onSessionEnded, TECHNICIAN_INACTIVE, type Me } from "../api.ts";
 import { go } from "../route.ts";
 import type { Out, SignOut } from "../session.ts";
-import { sameHands, StorageFull } from "../store/db.ts";
+import { clearing, sameHands, StorageFull } from "../store/db.ts";
 import { enrolled, enrolledAt, keepMe, keptMe, startFromKeptClock } from "../store/device.ts";
 import { replay } from "../store/outbox.ts";
 import { askToKeep, type Keeping } from "../store/persist.ts";
 import { leaveSignedOut, settleSetAside } from "../store/set-aside.ts";
-import { settleFirst } from "../store/settled.ts";
+import { noOnes, settleFirst } from "../store/settled.ts";
 
 type SessionState =
   | { readonly kind: "checking" }
@@ -63,6 +63,9 @@ export function useSessionLifecycle(): Lifecycle {
   const ending = useRef<Promise<void> | null>(null);
   const end = useCallback((code: string | null): Promise<void> => {
     ending.current ??= (async () => {
+      // What was begun for them is theirs no more, and what they left is nobody's until somebody signs in.
+      clearing();
+      noOnes();
       setState((was) => ({ kind: was.kind === "in" ? "leaving" : "checking" }));
       // Read before the wipe, since the wipe takes the answer with it.
       const had = (await enrolledAt().catch(() => null)) !== null;
@@ -85,9 +88,10 @@ export function useSessionLifecycle(): Lifecycle {
   const check = useCallback(async () => {
     const still = sameHands();
     const answer = await api.me();
+    // Signed out while it was asked.
+    if (!still()) return;
     if (answer.ok) {
       await settleFirst(() => makeTheirs(answer.body, still)).catch(() => undefined);
-      // Signed out while it was asked.
       if (!still()) return;
       void enrolled().catch(() => undefined);
       void askToKeep().then(setKeeping, () => undefined);
@@ -100,16 +104,19 @@ export function useSessionLifecycle(): Lifecycle {
     // No signal, or the API is having a bad minute: the phone works from what it holds.
     await startFromKeptClock().catch(() => undefined);
     const kept = await keptMe().catch(() => null);
+    if (!still()) return;
     if (kept === null) {
       setState({ kind: "out", why: "fresh" });
       return;
     }
     await settleFirst(() => settleSetAside(kept.id)).catch(() => undefined);
+    if (!still()) return;
     void askToKeep().then(setKeeping, () => undefined);
     setState({ kind: "in", me: kept, offline: true });
   }, []);
 
   useEffect(() => {
+    noOnes();
     void check();
   }, [check]);
 
