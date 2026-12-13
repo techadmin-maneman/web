@@ -99,14 +99,15 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
   const [loaded, retry, setWaiting] = useLoad(tasksApi.alerts);
   const waiting = valueOfLoad(loaded);
   const heading = useRef<HTMLHeadingElement>(null);
-  const count = waiting?.count ?? 0;
+  const count = waiting?.count ?? null;
   useEffect(() => {
-    onCount(count);
+    // Unread, they are not none: the tab, and the way to try again in it, stay.
+    if (count !== null) onCount(count);
   }, [count, onCount]);
 
   // The task list below says it is loading; one spinner is enough.
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  if (waiting === null || count === 0) return null;
+  if (waiting === null || waiting.count === 0) return null;
 
   const { alerts } = waiting;
   const onClosed = (id: string) => {
@@ -120,7 +121,7 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
   };
   const groups = Map.groupBy(alerts, (alert) => alertTitle(alert.kind));
   return (
-    <Panel titleId="needs-a-hand" title={copy.title} count={count} headingRef={heading}>
+    <Panel titleId="needs-a-hand" title={copy.title} count={waiting.count} headingRef={heading}>
       {[...groups].map(([title, kind]) => (
         <section key={title} className={styles.group} aria-label={title}>
           <h3 className={styles.groupTitle}>{copy.group(title, kind.length)}</h3>
@@ -139,7 +140,7 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
           </ul>
         </section>
       ))}
-      {count > alerts.length && <p className={shared.shown}>{copy.shown(alerts.length, count)}</p>}
+      {waiting.count > alerts.length && <p className={shared.shown}>{copy.shown(alerts.length, waiting.count)}</p>}
     </Panel>
   );
 }

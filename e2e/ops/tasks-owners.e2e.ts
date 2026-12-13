@@ -409,26 +409,33 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
   expect(sentAgain).toEqual(["/api/alerts/97000000-0000-4000-8000-000000000001/send-again"]);
 });
 
+/** One alert waiting, the `nth` of its kind. */
+const oneAlert = (nth: number): OpsReply<"/api/alerts"> => ({
+  count: 1,
+  alerts: [
+    {
+      id: `97000000-0000-4000-8000-00000000000${String(nth)}`,
+      kind: "low_stock",
+      message: "Stock is low in the central store: 2 of base tape.",
+      link: "/stock",
+      about: null,
+      count: 1,
+      told_at: "2027-09-21T06:00:00.000Z",
+      last_seen_at: "2027-09-21T09:00:00.000Z",
+      send_again: false,
+    },
+  ],
+});
+
 // The page kept Alerts as the one open once none was left, so one raised later took the tasks off the screen.
 test("opens the tasks once the last alert is done, and leaves them open when another is raised", async ({ page }) => {
-  const alert = (nth: number) => ({
-    id: `97000000-0000-4000-8000-00000000000${String(nth)}`,
-    kind: "low_stock",
-    message: "Stock is low in the central store: 2 of base tape.",
-    link: "/stock",
-    about: null,
-    count: 1,
-    told_at: "2027-09-21T06:00:00.000Z",
-    last_seen_at: "2027-09-21T09:00:00.000Z",
-    send_again: false,
-  });
-  const waiting = keeping({ count: 1, alerts: [alert(1)] });
+  const waiting = keeping(oneAlert(1));
   const board = keptBoard(TASKS);
   await open(page, TASKS, undefined, {
     "GET /api/alerts": waiting.read,
-    "POST /api/alerts/{id}/resolve": waiting.to({ count: 0, alerts: [] }, empty()),
+    "POST /api/alerts/{id}/resolve": waiting.to(NO_ALERTS, empty()),
     "GET /api/tasks": board.read,
-    "PUT /api/tasks/{group}/{id}/owner": (route) => waiting.to({ count: 1, alerts: [alert(2)] }, board.owned)(route),
+    "PUT /api/tasks/{group}/{id}/owner": (route) => waiting.to(oneAlert(2), board.owned)(route),
   });
   await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(1) }).click();
   await expect(list(page)).toBeHidden();
@@ -441,6 +448,31 @@ test("opens the tasks once the last alert is done, and leaves them open when ano
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(1) })).toBeVisible();
   await expect(list(page)).toBeVisible();
+});
+
+// Read as none, they took their tab with them, and whoever was working through them to the tasks.
+test("keeps Alerts where they could not be read again, saying so there, with a way to try", async ({ page }) => {
+  const board = keptBoard(TASKS);
+  let down = false;
+  await open(page, TASKS, undefined, {
+    "GET /api/alerts": (route) => (down ? fails(503, "unavailable") : json(oneAlert(1)))(route),
+    "GET /api/tasks": board.read,
+    "PUT /api/tasks/{group}/{id}/owner": (route) => {
+      down = true;
+      return board.owned(route);
+    },
+  });
+  const deepak = await detail(page, "Deepak Rao");
+  await deepak.getByRole("button", { name: "Take · Deepak Rao" }).click();
+  await expect(deepak).toContainText(new RegExp(`${opsCopy.tasks.columns.owner}\\s*Ops`));
+  const failed = page.waitForResponse((reply) => reply.url().includes("/api/alerts") && reply.status() === 503);
+  await page.keyboard.press("Escape");
+  await failed;
+  await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(1) }).click();
+  await expect(page.getByRole("alert").filter({ hasText: opsCopy.states.failed })).toBeVisible();
+  down = false;
+  await page.getByRole("button", { name: opsCopy.states.retry }).click();
+  await expect(page.getByRole("button", { name: `${opsCopy.needsAHand.done} · Stock low` })).toBeVisible();
 });
 
 // "It is not / invoiced" reads as invoiced to an eye that has the second line first.

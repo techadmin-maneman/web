@@ -129,12 +129,19 @@ function MoreRows({ found, all, onToggle }: { found: number; all: boolean; onTog
   );
 }
 
-/** How many are open and how many of those overdue, beside the page's title; told to the page for its Tasks tab. */
-function useOpenCount(counts: { open: number; overdue: number }, alerts: number, onOpen: (count: number) => void) {
-  const { open, overdue } = counts;
-  useHeaderSub(tasks.openWithAlerts(open, overdue, alerts));
+/**
+ * How many are open and how many of those overdue, beside the page's title; told to the page for its Tasks tab. Neither
+ * says none of a board not read.
+ */
+function useOpenCount(
+  counts: { open: number; overdue: number } | null,
+  alerts: number,
+  onOpen: (count: number) => void,
+) {
+  const open = counts?.open ?? null;
+  useHeaderSub(counts === null ? undefined : tasks.openWithAlerts(counts.open, counts.overdue, alerts));
   useEffect(() => {
-    onOpen(open);
+    if (open !== null) onOpen(open);
   }, [open, onOpen]);
 }
 
@@ -192,8 +199,8 @@ function TaskQueue({ heading, alerts, onOpen, filter, onFilter }: QueueProps) {
   const now = new Date(apiNow());
   const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as : null;
   const rows = rowsOf(board);
-  const whole = viewCounts(board?.groups ?? [], { filter: NO_FILTER, me, now });
-  useOpenCount({ open: whole.all, overdue: whole.overdue }, alerts, onOpen);
+  const whole = board === null ? null : viewCounts(board.groups, { filter: NO_FILTER, me, now });
+  useOpenCount(whole === null ? null : { open: whole.all, overdue: whole.overdue }, alerts, onOpen);
   const found = narrowed(rows, filter, me, now);
   const listed = all ? found : found.slice(0, SHOWN_FIRST);
   const selection = useRowSelection(listed.map(keyOf));
