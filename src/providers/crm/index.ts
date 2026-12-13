@@ -60,9 +60,11 @@ export interface CrmSyncResult {
   readonly created: boolean;
 }
 
-/** A person's details as they are now, after a change of number or address, or an invite ops attached. */
+/** A person's details as they are now, after a change of name, number or address, or an invite ops attached. */
 export interface CrmContact {
   readonly personId: string;
+  /** Null for someone with no name yet, whose record keeps the number it is named by. */
+  readonly name: string | null;
   readonly mobileE164: string;
   /** The city of their current address; null where they have given none. */
   readonly city: string | null;
@@ -88,8 +90,8 @@ export interface CrmProvider {
    */
   eraseContact(contactId: string): Promise<{ found: boolean }>;
   /**
-   * Writes a person's number, their address's city and the invite they came
-   * through onto their record, with workflows off: nothing chases a client for
+   * Writes a person's name and number, their address's city and the invite they
+   * came through onto their record, with workflows off: nothing chases a client for
    * a change of number. An invite ops have just attached is noted as well. The
    * record's ID, or null when the CRM never had them.
    */

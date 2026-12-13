@@ -111,9 +111,10 @@ describe("Zoho: access tokens", () => {
   });
 });
 
-describe("Zoho: a person's changed number, address or invite", () => {
+describe("Zoho: a person's changed name, number, address or invite", () => {
   const CONTACT = {
     personId: "person-1",
+    name: "Arjun Mehta",
     mobileE164: "+919810000003",
     city: "Gurgaon",
     inviteCode: null,
@@ -121,14 +122,17 @@ describe("Zoho: a person's changed number, address or invite", () => {
     lastContact: null,
   };
 
-  it("writes the number and city onto the known record, with workflows off, and adds no note", async () => {
+  it("writes the name, number and city onto the known record, with workflows off, and adds no note", async () => {
     const { crm, calls } = zoho({ [TOKEN_URL]: () => tokenIssued(), [LEADS_URL]: () => updated("zoho-9") });
     expect(await crm.updateContact(CONTACT, "zoho-9")).toEqual({ crmLeadId: "zoho-9" });
     expect(calls.map((call) => `${call.method} ${new URL(call.url).pathname}`)).toEqual([
       "POST /oauth/v2/token",
       "PUT /crm/v8/Leads/zoho-9",
     ]);
-    expect(bodyOf(calls[1])).toEqual({ data: [{ Mobile: "+919810000003", City: "Gurgaon" }], trigger: [] });
+    expect(bodyOf(calls[1])).toEqual({
+      data: [{ Last_Name: "Arjun Mehta", Mobile: "+919810000003", City: "Gurgaon" }],
+      trigger: [],
+    });
   });
 
   it("writes nothing for a person the CRM never had", async () => {
@@ -162,24 +166,39 @@ describe("Zoho: a person's changed number, address or invite", () => {
   it("writes the invite's code once the org has the referral fields, and nothing of it before", () => {
     const invited = { ...CONTACT, inviteCode: "VSAB23" };
     expect(contactRecordFor(invited, { referral: true })).toEqual({
+      Last_Name: "Arjun Mehta",
       Mobile: "+919810000003",
       City: "Gurgaon",
       Referral_Code: "VSAB23",
     });
-    expect(contactRecordFor(invited, { referral: false })).toEqual({ Mobile: "+919810000003", City: "Gurgaon" });
-    expect(contactRecordFor({ ...CONTACT, city: null }, { referral: true })).toEqual({ Mobile: "+919810000003" });
+    expect(contactRecordFor(invited, { referral: false })).toEqual({
+      Last_Name: "Arjun Mehta",
+      Mobile: "+919810000003",
+      City: "Gurgaon",
+    });
+  });
+
+  it("leaves out the city of someone who gave none, and the name of someone with none, who is named by their number", () => {
+    expect(contactRecordFor({ ...CONTACT, name: null, city: null }, { referral: true })).toEqual({
+      Mobile: "+919810000003",
+    });
   });
 
   // A client's last closed chat (ADR 0137), in the fields the org gains with scripts/ops/setup-crm.ts.
   it("writes the last chat's date and what it was about once the org has the fields, and nothing of it before", () => {
     const talked = { ...CONTACT, lastContact: { date: "2026-10-12", reason: "Fit problem" } };
     expect(contactRecordFor(talked, { referral: true, contact: true })).toEqual({
+      Last_Name: "Arjun Mehta",
       Mobile: "+919810000003",
       City: "Gurgaon",
       Last_Contact_Date: "2026-10-12",
       Last_Contact_Reason: "Fit problem",
     });
-    expect(contactRecordFor(talked, { referral: true })).toEqual({ Mobile: "+919810000003", City: "Gurgaon" });
+    expect(contactRecordFor(talked, { referral: true })).toEqual({
+      Last_Name: "Arjun Mehta",
+      Mobile: "+919810000003",
+      City: "Gurgaon",
+    });
   });
 });
 

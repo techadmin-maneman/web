@@ -26,7 +26,7 @@ import type { BooksInvoice, BooksProvider, NewBooksInvoice } from "../../provide
 import { FAILURES_BEFORE_ALERT, PER_PASS, RECHECK_AFTER_MS, tellFailure as tellPassFailure } from "./vendor-pass.ts";
 import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
 import { supplyFor } from "../cities/gst-registrations.ts";
-import { customerFor } from "./books-customers.ts";
+import { customerFor, paidCustomerOf } from "./books-customers.ts";
 import { codeOnVisit, priceAfterCode } from "../money/discount-code-uses.ts";
 import type { Price } from "../money/price-book.ts";
 import { visitPriceOf } from "../booking/client-prices.ts";
@@ -214,7 +214,8 @@ async function raiseInvoice(pass: Pass, visit: Visit): Promise<BooksInvoice | nu
     pass.log.warn("invoice_item_missing", { appointment_id: visit.id, type: visit.type, tier: visit.tier });
     return null;
   }
-  const customerId = await customerFor(db, deps.books, visit.person_id, options.gst);
+  const customerId =
+    (await paidCustomerOf(db, visit.id)) ?? (await customerFor(db, deps.books, visit.person_id, options.gst));
   if (customerId === null) return null;
 
   const code = await codeOff(db, visit.id, price);

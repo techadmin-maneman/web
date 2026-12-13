@@ -7,6 +7,7 @@ import { PROBLEM_PHOTOS_MAX, reportReference } from "../../policy/problems.ts";
 import { deleteCounted, putCounted } from "../platform/storage-meter.ts";
 import { giveCarePerson } from "./care-people.ts";
 import { chatOpened } from "./chat-opened.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 /** Where a client's report photographs are kept, which erasure deletes with them. */
 export const reportPhotosOf = (personId: string): string => `reports/${personId}/`;
@@ -77,8 +78,7 @@ export async function photosOfChat(db: D1Database, conversationId: string): Prom
     .prepare(
       `SELECT p.report_id, r.number, p.n, p.created_at FROM client_reports r
          JOIN client_report_photos p ON p.report_id = r.id
-        WHERE r.person_id IN (SELECT pe.id FROM people pe JOIN conversations c ON c.mobile_e164 = pe.mobile_e164
-                                 WHERE c.id = ?1)
+        WHERE r.person_id = (SELECT ${personOfNumberSql("c.mobile_e164")} FROM conversations c WHERE c.id = ?1)
         ORDER BY r.number, p.n`,
     )
     .bind(conversationId)
@@ -99,8 +99,7 @@ export async function reportPhotoOf(
   const row = await db
     .prepare(
       `SELECT p.object_key, r.person_id FROM client_report_photos p JOIN client_reports r ON r.id = p.report_id
-        WHERE p.report_id = ?1 AND p.n = ?2 AND r.person_id IN (SELECT pe.id FROM people pe JOIN conversations c ON c.mobile_e164 = pe.mobile_e164
-                                 WHERE c.id = ?3)`,
+        WHERE p.report_id = ?1 AND p.n = ?2 AND r.person_id = (SELECT ${personOfNumberSql("c.mobile_e164")} FROM conversations c WHERE c.id = ?3)`,
     )
     .bind(asked.reportId, asked.n, asked.conversationId)
     .first<{ object_key: string; person_id: string }>();

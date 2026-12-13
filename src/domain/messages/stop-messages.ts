@@ -12,6 +12,7 @@ import { isMessagePurpose, MESSAGE_PURPOSES, type ConsentSource, type MessagePur
 import { auditStatementIfWritten } from "../platform/audit.ts";
 import { recordConsent, type ConsentRule } from "../privacy/consents.ts";
 import { queueMessage } from "./queued-messages.ts";
+import { personOfNumber } from "../../lib/second-numbers.ts";
 
 /** How long a stop link works: a reminder may be read, and acted on, long after it came. */
 const STOP_LINK_LIFETIME_MS = 365 * DAY_MS;
@@ -142,13 +143,10 @@ export async function stopByReply(
   db: D1Database,
   input: { mobileE164: string; requestId: string; now: Date },
 ): Promise<string | null> {
-  const person = await db
-    .prepare("SELECT id FROM people WHERE mobile_e164 = ?1 AND erased_at IS NULL")
-    .bind(input.mobileE164)
-    .first<{ id: string }>();
-  if (person === null) return null;
+  const personId = await personOfNumber(db, input.mobileE164);
+  if (personId === null) return null;
 
-  const stop = stopOf({ personId: person.id, requestId: input.requestId, now: input.now });
+  const stop = stopOf({ personId, requestId: input.requestId, now: input.now });
   // One batch, as the inbox files a message once: each no to a purpose not answered reads the withdrawals before it,
   // so a purpose just withdrawn is not written twice.
   const withdrawals = stop.purposes.map((purpose) => withdrawalStatements(db, stop, purpose));
@@ -163,7 +161,7 @@ export async function stopByReply(
   const at = input.now.toISOString();
   await queueMessage(db, {
     id: messageId,
-    personId: person.id,
+    personId,
     kind: "messages_stopped",
     subject: { kind: "consent", id: firstWithdrawal },
     at,

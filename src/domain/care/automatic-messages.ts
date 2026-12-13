@@ -5,6 +5,7 @@ import { DAY_MS } from "../../lib/durations.ts";
 import { goneNumberSql } from "../../lib/mobile.ts";
 import type { ButtonsMessage } from "../../providers/messaging/index.ts";
 import { AUTO_REPLY } from "./after-hours.ts";
+import { personOfNumber } from "../../lib/second-numbers.ts";
 
 /** What a chat names a login code by, and all it says of one. */
 export const LOGIN_CODE = "login_code";
@@ -16,15 +17,20 @@ export const neverWrittenIn = (c: string): string =>
      AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = ${c}.id AND m.direction = 'in'))`;
 
 /**
- * The chat on the client's number, where a message of ours went at `at`. One they have never written in moves up the
- * list with each; one they have stays where their words left it.
+ * The chat on the client's number, or on the second one of theirs given, where a message of ours went at `at`. One they
+ * have never written in moves up the list with each; one they have stays where their words left it.
  */
-export const messageInChat = (db: D1Database, personId: string, at: string): D1PreparedStatement =>
+export const messageInChat = (
+  db: D1Database,
+  personId: string,
+  at: string,
+  number: string | null = null,
+): D1PreparedStatement =>
   db
     .prepare(
       `INSERT INTO conversations (id, person_id, mobile_e164, state, opened_at, last_message_at, archived_through,
          created_at, updated_at)
-       SELECT ?1, p.id, p.mobile_e164, 'closed', ?3, ?3, ?3, ?3, ?3 FROM people p WHERE p.id = ?2 AND p.erased_at IS NULL
+       SELECT ?1, p.id, COALESCE(?4, p.mobile_e164), 'closed', ?3, ?3, ?3, ?3, ?3 FROM people p WHERE p.id = ?2 AND p.erased_at IS NULL
        ON CONFLICT (mobile_e164) DO UPDATE SET
          person_id = COALESCE(conversations.person_id, excluded.person_id),
          last_message_at = iif(conversations.last_inbound_at IS NULL,
@@ -36,7 +42,7 @@ export const messageInChat = (db: D1Database, personId: string, at: string): D1P
          updated_at = excluded.updated_at
        WHERE conversations.last_inbound_at IS NULL OR conversations.person_id IS NULL`,
     )
-    .bind(crypto.randomUUID(), personId, at);
+    .bind(crypto.randomUUID(), personId, at, number);
 
 /** How many days a number given up rests before anyone new has it, by TRAI's rule. */
 const NUMBER_RESTS_DAYS = 90;
@@ -90,13 +96,10 @@ export async function keepLoginCode(
   sent: { readonly mobileE164: string; readonly providerMessageId: string | null; readonly at: Date },
 ): Promise<void> {
   const at = sent.at.toISOString();
-  const person = await db
-    .prepare("SELECT id FROM people WHERE mobile_e164 = ?1 AND erased_at IS NULL")
-    .bind(sent.mobileE164)
-    .first<{ id: string }>();
-  if (person === null) return;
+  const personId = await personOfNumber(db, sent.mobileE164);
+  if (personId === null) return;
   await db.batch([
-    messageInChat(db, person.id, at),
+    messageInChat(db, personId, at, sent.mobileE164),
     db
       .prepare(
         `INSERT INTO chat_messages (id, conversation_id, direction, author, text, provider_message_id, sent_at,

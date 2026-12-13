@@ -33,6 +33,7 @@ import { routeReach, withinRouteReach, type PersonRow } from "../../http/staff-a
 import { INDIAN_MOBILE_PATTERN, toE164 } from "../../lib/mobile.ts";
 import { unknownClient } from "../schemas/clients.ts";
 import { clientCities } from "../../domain/cities/cities.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 const UnderWay = z.boolean().openapi({ description: "Whether a visit of theirs has begun and is not yet closed." });
 const Stage = z.enum(CLIENT_STAGES).openapi({
@@ -262,7 +263,7 @@ export function registerOpsClients(app: App): void {
     const mobile = toE164(c.req.valid("json").mobile);
     if (mobile === null) return refuse(c, "invalid_request", ["mobile"]);
     const person = await c.env.DB.prepare(
-      "SELECT id, name, mobile_e164, created_at FROM people WHERE mobile_e164 = ?1 AND erased_at IS NULL",
+      `SELECT id, name, mobile_e164, created_at FROM people WHERE id = ${personOfNumberSql("?1")}`,
     )
       .bind(mobile)
       .first<PersonRow>();

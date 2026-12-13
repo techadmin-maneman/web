@@ -1,4 +1,4 @@
-// A client's number, city, invite and last chat written onto their CRM lead (src/queues/crm-sync.ts). What the lead is
+// A client's name, number, city, invite and last chat written onto their CRM lead (src/queues/crm-sync.ts). What the lead is
 // owed is kept in D1 until it has it (src/domain/clients/contact-updates.ts), so the sweeper sends again what the queue
 // leaves.
 
@@ -13,11 +13,13 @@ import type { Logger } from "../log.ts";
 import { isRefusal } from "../providers/provider-error.ts";
 import { backoffSeconds, DONE, type Settle } from "./consumer.ts";
 import { crmHeld, describe, heldBy } from "./crm-held.ts";
+import { hasName } from "../lib/person-name.ts";
 
 /** Deliveries of a contact update the queue tries before leaving it to the sweeper, which sends what is still owed. */
 export const MAX_CONTACT_UPDATE_ATTEMPTS = 3;
 
 interface PersonRow {
+  readonly name: string;
   readonly mobile_e164: string;
   readonly zoho_lead_id: string | null;
   readonly city: string | null;
@@ -35,7 +37,7 @@ function lastContactOf(row: PersonRow): { date: string; reason: string | null } 
 }
 
 /**
- * Writes a person's number, the city of their address, the invite they came
+ * Writes a person's name and number, the city of their address, the invite they came
  * through and their last closed chat onto their CRM record, read afresh from D1,
  * with a note when ops have just attached the invite. Nothing is written for an erased person or one the
  * CRM never had. What is owed stays owed until the lead has it (src/domain/clients/contact-updates.ts): a failure is
@@ -49,7 +51,7 @@ export async function updateContact(
 ): Promise<Settle> {
   const person = await db
     .prepare(
-      `SELECT p.mobile_e164, p.zoho_lead_id,
+      `SELECT p.name, p.mobile_e164, p.zoho_lead_id,
          (SELECT city FROM addresses a WHERE a.person_id = p.id AND a.replaced_at IS NULL
           ORDER BY a.created_at DESC LIMIT 1) AS city,
          (SELECT r.code FROM referral_attributions r WHERE r.referred_person_id = p.id) AS invite_code,
@@ -75,6 +77,7 @@ export async function updateContact(
     const { crmLeadId } = await deps.crm.updateContact(
       {
         personId,
+        name: hasName(person.name) ? person.name : null,
         mobileE164: person.mobile_e164,
         city: person.city,
         inviteCode: person.invite_code,

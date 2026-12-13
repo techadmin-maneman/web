@@ -39,6 +39,7 @@ import { paidNotBooked } from "../booking/hold-stages.ts";
 import { personalDataStatements } from "./erasure-statements.ts";
 import { deleteErasedFiles, type ErasureEnv } from "./erasure-files.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
+import { personOfNumber } from "../../lib/second-numbers.ts";
 
 export interface ErasureSummary {
   readonly personId: string;
@@ -86,13 +87,8 @@ export interface EraseOptions {
 }
 
 /** The person, not yet erased, who has this number. */
-export async function personWithMobile(db: D1Database, mobileE164: string): Promise<string | null> {
-  const person = await db
-    .prepare("SELECT id FROM people WHERE mobile_e164 = ?1 AND erased_at IS NULL")
-    .bind(mobileE164)
-    .first<{ id: string }>();
-  return person?.id ?? null;
-}
+export const personWithMobile = (db: D1Database, mobileE164: string): Promise<string | null> =>
+  personOfNumber(db, mobileE164);
 
 /** Whether there is a person by this ID not yet erased. */
 export async function stillToErase(db: D1Database, personId: string): Promise<boolean> {

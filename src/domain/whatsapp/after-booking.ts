@@ -9,6 +9,7 @@ import type { Logger } from "../../log.ts";
 import { wroteSince } from "../care/chat-opened.ts";
 import { askForBuilding } from "./address-in-chat.ts";
 import { askOnceBooked, type AskContext } from "./questions-in-chat.ts";
+import { numbersOfSql } from "../../lib/second-numbers.ts";
 
 /** The chat a visit was booked in. */
 export interface BookedChat {
@@ -23,13 +24,14 @@ export interface BookedContext extends AskContext {
   readonly log: Logger;
 }
 
-/** The chat the visit was booked in; null where it was booked elsewhere, or they last wrote more than a day ago. */
+/** The chat the visit was booked in, the one they last wrote in; null where it was booked elsewhere, or they last wrote more than a day ago. */
 const chatBookedIn = ({ db, now }: BookedContext, visitId: string): Promise<BookedChat | null> =>
   db
     .prepare(
-      `SELECT c.id, COALESCE(c.language, 'en') AS language, p.id AS person_id, p.mobile_e164
-       FROM slot_holds h JOIN people p ON p.id = h.person_id JOIN conversations c ON c.mobile_e164 = p.mobile_e164
-       WHERE h.appointment_id = ?1 AND h.booked_from = 'whatsapp' AND ${wroteSince("c", "?2")}`,
+      `SELECT c.id, COALESCE(c.language, 'en') AS language, p.id AS person_id, c.mobile_e164
+       FROM slot_holds h JOIN people p ON p.id = h.person_id JOIN conversations c ON c.mobile_e164 IN ${numbersOfSql("p.id")}
+       WHERE h.appointment_id = ?1 AND h.booked_from = 'whatsapp' AND ${wroteSince("c", "?2")}
+       ORDER BY c.last_inbound_at DESC LIMIT 1`,
     )
     .bind(visitId, new Date(now.getTime() - DAY_MS).toISOString())
     .first<BookedChat>();

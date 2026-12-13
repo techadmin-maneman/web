@@ -241,7 +241,7 @@ const INVITE_ATTACHED_NOTE = {
 } as const;
 
 /**
- * The Zoho Leads fields a change of number, address or invite, or a chat closed, writes: the invite's and the last
+ * The Zoho Leads fields a change of name, number, address or invite, or a chat closed, writes: the invite's and the last
  * contact's only where the org has them.
  */
 export function contactRecordFor(
@@ -249,6 +249,7 @@ export function contactRecordFor(
   fields: OrgFields = { referral: CRM_ORG_HAS_REFERRAL_FIELDS, contact: CRM_ORG_HAS_CARE_FIELDS },
 ): Record<string, unknown> {
   const record: Record<string, unknown> = { Mobile: contact.mobileE164 };
+  if (contact.name !== null) record.Last_Name = contact.name;
   if (contact.city !== null) record.City = contact.city;
   if (fields.referral && contact.inviteCode !== null) record.Referral_Code = contact.inviteCode;
   if (fields.contact === true && contact.lastContact !== null) {

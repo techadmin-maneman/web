@@ -13,6 +13,7 @@ import { DAY_MS } from "../../lib/durations.ts";
 import { failedUniqueOn } from "../../lib/d1-errors.ts";
 import { revokeOthersStatement } from "../sign-in/sessions.ts";
 import { goneNumberSql } from "../../lib/mobile.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 type NumberChangeState = "verifying" | "awaiting_ops" | "confirmed" | "rejected" | "withdrawn";
 type WhichNumber = "old" | "new";
@@ -254,9 +255,9 @@ export async function changesAwaitingOps(
     .prepare(
       `SELECT r.id, r.person_id, r.new_mobile_e164, r.state, r.old_verified_at, r.new_verified_at, r.created_at, r.session_id,
          p.mobile_e164 AS old_mobile_e164, o.id AS holder_id, o.name AS holder_name,
-         ${NEVER_A_CLIENT("o")} AS holder_never_a_client
+         (${NEVER_A_CLIENT("o")} AND o.mobile_e164 = r.new_mobile_e164) AS holder_never_a_client
        FROM number_change_requests r JOIN people p ON p.id = r.person_id
-       LEFT JOIN people o ON o.mobile_e164 = r.new_mobile_e164 AND o.id != r.person_id
+       LEFT JOIN people o ON o.id = ${personOfNumberSql("r.new_mobile_e164")} AND o.id != r.person_id
        WHERE r.state = 'awaiting_ops' AND p.erased_at IS NULL AND ${withinReach("number_change", "r", "?1")}
        ORDER BY r.created_at`,
     )
@@ -287,6 +288,8 @@ type Decision = "confirm" | "reject";
  * old number is signed in no longer. Only a change waiting for ops can be
  * decided. The caller sends a confirmed number on to the client's Books
  * customer and the CRM lead.
+ *
+ * A second number of another client's (docs/decisions/0397-merging-two-clients.md) is in use as their own is.
  *
  * A record that holds the new number but never became a client, with a try-on or a waitlist entry and nothing
  * booked, gives the number up, since the client has proved it is now theirs. That record keeps what it holds, has no
@@ -326,7 +329,10 @@ export async function decideNumberChange(
   }
 
   const holder = await db
-    .prepare(`SELECT id, ${NEVER_A_CLIENT("people")} AS never_a_client FROM people WHERE mobile_e164 = ?1 AND id != ?2`)
+    .prepare(
+      `SELECT id, (${NEVER_A_CLIENT("people")} AND mobile_e164 = ?1) AS never_a_client FROM people
+       WHERE id = ${personOfNumberSql("?1")} AND id != ?2`,
+    )
     .bind(change.newMobileE164, change.personId)
     .first<{ id: string; never_a_client: number }>();
   if (holder !== null && holder.never_a_client !== 1) return "number_in_use";
@@ -344,7 +350,14 @@ export async function decideNumberChange(
         )
         .bind(change.id, change.personId),
       ...options.alongside(change),
-      db.prepare("UPDATE people SET mobile_e164 = ?2 WHERE id = ?1").bind(change.personId, change.newMobileE164),
+      // None where they were erased or merged meanwhile: their number is gone, and the one asked for is not written back.
+      db
+        .prepare("UPDATE people SET mobile_e164 = ?2 WHERE id = ?1 AND erased_at IS NULL")
+        .bind(change.personId, change.newMobileE164),
+      // A second number of theirs they now sign in with is second no more.
+      db
+        .prepare("DELETE FROM second_numbers WHERE mobile_e164 = ?2 AND person_id = ?1")
+        .bind(change.personId, change.newMobileE164),
       revokeOthersStatement(db, client, change.sessionId, options.now),
       decision,
     ]);
