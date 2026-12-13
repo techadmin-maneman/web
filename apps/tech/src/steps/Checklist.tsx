@@ -22,7 +22,7 @@ import { TaskGuide } from "./TaskGuide.tsx";
 import type { Queued } from "../store/outbox.ts";
 import { useDraft, type Draft } from "./drafts.ts";
 import { CannotService, dropPatchPhoto } from "./CannotService.tsx";
-import { ownPatchOf, waitsToAccept } from "./own-patch-standing.ts";
+import { mayCloseUnserviced, waitsToAccept } from "./own-patch-standing.ts";
 import { OwnPatchAsk } from "./OwnPatchAsk.tsx";
 import { checklistSent } from "./sent-before.ts";
 import { StepFrame } from "./StepFrame.tsx";
@@ -46,6 +46,7 @@ function Tasks({
   declined,
   refused,
   draft,
+  mayClose,
   onFinish,
   onClose,
   onBack,
@@ -55,8 +56,9 @@ function Tasks({
   declined: boolean;
   refused: Queued | null;
   draft: Draft<"checklist_draft"> | null;
+  /** Whether the visit may still close from its first task, as "Can't be serviced". */
+  mayClose: boolean;
   onFinish: (body: EventBody<"checklist">) => Promise<void>;
-  /** Closes the visit from its first task, as "Can't be serviced". */
   onClose: (outcome: EventBody<"outcome">) => Promise<void>;
   onBack: () => void;
 }) {
@@ -101,13 +103,13 @@ function Tasks({
           return;
         }
         remove("device", "checklist_draft").catch(() => undefined);
-        if (ownPatchOf(job) !== null) await dropPatchPhoto(job.id);
+        if (mayClose) await dropPatchPhoto(job.id);
         await onFinish({ done: items.map((each) => each.id) });
       }}
     >
       {item !== undefined && (
         <Task job={job} item={item} at={at} total={items.length}>
-          {at === 0 && ownPatchOf(job) !== null && <CannotService job={job} onClose={onClose} />}
+          {at === 0 && mayClose && <CannotService job={job} onClose={onClose} />}
         </Task>
       )}
     </StepFrame>
@@ -164,6 +166,7 @@ export function Checklist({ id }: { id: string }) {
       declined={fitsNothingToday(job, queued)}
       refused={refused}
       draft={kept.draft}
+      mayClose={mayCloseUnserviced(job, queued)}
       onFinish={finish}
       onClose={closeWith}
       onBack={back}

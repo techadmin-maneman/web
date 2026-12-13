@@ -7,7 +7,11 @@ import { screensOf } from "../../../../../apps/tech/src/visit/engine.ts";
 import { done, nextStep, signedOff, stepsOf } from "../../../../../apps/tech/src/lib/progress.ts";
 import { declinedWhy, heldOf, standingOf } from "../../../../../apps/tech/src/steps/sign-off-standing.ts";
 import { fitPaidFor, fitStandingOf } from "../../../../../apps/tech/src/steps/fit-approval-standing.ts";
-import { ownPatchOf, waitsToAccept } from "../../../../../apps/tech/src/steps/own-patch-standing.ts";
+import {
+  mayCloseUnserviced,
+  ownPatchOf,
+  waitsToAccept,
+} from "../../../../../apps/tech/src/steps/own-patch-standing.ts";
 import type { Queued } from "../../../../../apps/tech/src/store/outbox.ts";
 import type { Job } from "../../../../../apps/tech/src/api.ts";
 import { cardStepsFor, stepBefore } from "../../../../../src/policy/in-job-steps.ts";
@@ -189,6 +193,29 @@ describe("a patch we did not supply, whose client accepts a line first (ADR 0406
     const kept = jobOf("service");
     expect("own_patch" in kept).toBe(false);
     expect([waitsToAccept(kept), ownPatchOf(kept)]).toEqual([false, null]);
+  });
+
+  it("may close as one that can't be serviced only while its tasks, and what follows them, are not done", () => {
+    const through = (...steps: string[]) =>
+      ({
+        ...card("2026-12-14T04:00:00.000Z"),
+        id: "job-1",
+        progress: { steps_done: steps, checked_in_at: null, started_at: null },
+        sent_back: [],
+      }) as unknown as Job;
+    const accepted = through("before_photos");
+    const held = (kind: string, state = "waiting") => ({ job_id: accepted.id, kind, body: {}, state }) as Queued;
+    expect(mayCloseUnserviced(accepted, [])).toBe(true);
+    expect(mayCloseUnserviced(through("before_photos", "checklist"), [])).toBe(false);
+    expect(mayCloseUnserviced(accepted, [held("checklist")])).toBe(false);
+    // Tasks the API refused were not done, unless the phone went on past them.
+    expect(mayCloseUnserviced(accepted, [held("checklist", "refused")])).toBe(true);
+    expect(mayCloseUnserviced(accepted, [held("checklist", "refused"), held("after_photos")])).toBe(false);
+    const sentBack = { ...accepted, sent_back: [{ kind: "checklist", reason: "Tick the scalp check.", sent_at: "" }] };
+    expect(mayCloseUnserviced(sentBack as unknown as Job, [])).toBe(false);
+    // Its own close, on its way, takes nothing from under the sheet that sends it.
+    expect(mayCloseUnserviced(accepted, [held("outcome")])).toBe(true);
+    expect(mayCloseUnserviced({ ...accepted, own_patch: null }, [])).toBe(false);
   });
 });
 

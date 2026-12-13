@@ -122,6 +122,16 @@ describe("a patch that can't be serviced", () => {
     expect((await back.all()).results).toEqual([{ visits: 1 }]);
   });
 
+  it("is no way to close a visit whose tasks are done, so nothing is given back for one serviced", async () => {
+    const { job, payments } = await atTheChecklist(true);
+    expect((await job.post(path("checklist"), { done: [] }, "event-checklist-01")).status).toBe(202);
+    await photographed();
+    const refused = await job.post(path("outcome"), CLOSE, "event-outcome-01");
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: { fields: ["cannot_service"] } });
+    expect(payments.made.refunds).toEqual([]);
+  });
+
   it("is no way to close another visit, nor a reason by itself", async () => {
     const { job } = await atTheChecklist(true);
     await photographed();

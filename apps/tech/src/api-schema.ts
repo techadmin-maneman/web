@@ -7100,7 +7100,7 @@ export interface components {
              */
             cannot_fit?: true;
             /**
-             * @description Can't be serviced: a service of a patch we did not supply, too worn to work on, closed from its checklist with a photograph of the patch, its after photograph `hair` (ADR 0406). Its reason is `cannot_service`, it follows the step before the checklist, and what the client paid is given back.
+             * @description Can't be serviced: a service of a patch we did not supply, too worn to work on, closed from its checklist, its tasks not done, with a photograph of the patch, its after photograph `hair` (ADR 0406). Its reason is `cannot_service`, it follows the step before the checklist, and what the client paid is given back.
              * @enum {boolean}
              */
             cannot_service?: true;

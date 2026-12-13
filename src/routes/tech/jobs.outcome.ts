@@ -7,6 +7,7 @@ import { offeredProducts } from "../../domain/booking/services.ts";
 import { OutcomeRequestSchema } from "../../domain/field/job-event-bodies.ts";
 import { jobSheet, knownCodes } from "../../domain/field/job-sheet-settings.ts";
 import { type WorkableJob } from "../../domain/field/workable-job.ts";
+import { kindsLanded } from "../../domain/field/job-events.ts";
 import { anglesHeld } from "../../domain/field/tech-photos.ts";
 import { decisionAtVisit } from "../../domain/visits/one-visit.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -107,9 +108,15 @@ async function cannotFitBody(
     : { invalid: ["not_fitted_reason"] };
 }
 
-/** "Can't be serviced": a service of their own patch closed from its checklist, once its photograph has reached us. */
+/**
+ * "Can't be serviced": a service of their own patch closed at its checklist, before its tasks are done, once its
+ * photograph has reached us.
+ */
 async function cannotServiceBody(c: Ctx, job: WorkableJob, reason: string): Promise<StepBody> {
-  if (reason !== CANNOT_SERVICE || !isOwnPatch(job.type, job.tier)) return { invalid: ["cannot_service"] };
+  const serviced = async () => (await kindsLanded(c.env.DB, job.id)).has("checklist");
+  if (reason !== CANNOT_SERVICE || !isOwnPatch(job.type, job.tier) || (await serviced())) {
+    return { invalid: ["cannot_service"] };
+  }
   const photographed = (await anglesHeld(c.env.DB, job.id, "after")).includes("hair");
   return photographed ? { outcome: "partial", reason: CANNOT_SERVICE, cannot_service: true } : { invalid: ["photo"] };
 }

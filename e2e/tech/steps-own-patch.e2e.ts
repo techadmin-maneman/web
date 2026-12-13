@@ -18,7 +18,8 @@ import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { JOB_ID } from "./fixtures.ts";
-import { ago, startedThrough, stepAction, throughTheTasks, writesTo } from "./steps-fixtures.ts";
+import { heldOnPhone } from "./on-phone.ts";
+import { ago, shots, startedThrough, stepAction, throughTheTasks, writesTo } from "./steps-fixtures.ts";
 
 const copy = steps.cannotService;
 const NOT_ASKED: Fake["ownPatch"] = { accepted_at: null, asked_at: null, asks: 0 };
@@ -146,6 +147,39 @@ test.describe("a patch that can’t be serviced", () => {
     await page.goto(`/jobs/${JOB_ID}/after-photos`);
     await expect(page.getByText(capture.taking(1, "front"), { exact: true })).toBeVisible();
     expect(fake.photos).toEqual([]);
+  });
+
+  test("is not offered again on tasks opened once they are done", async ({ page }) => {
+    const fake = await onTheService(page, ACCEPTED);
+    await expect(page.getByRole("button", { name: copy.action })).toBeVisible();
+    startedThrough(fake, "checklist");
+    await page.goto(`/jobs/${JOB_ID}/checklist`);
+    await expect(tasks(page)).toHaveText(visit.task(1, 3));
+    await expect(page.getByRole("button", { name: copy.action })).toHaveCount(0);
+  });
+
+  test("keeps the after photographs on the phone where the tasks are gone through again after them", async ({
+    page,
+    context,
+  }) => {
+    const fake = await onTheService(page, ACCEPTED);
+    startedThrough(fake, "checklist", "consumables");
+    await page.goto(`/jobs/${JOB_ID}/after-photos`);
+    const shutter = page.getByRole("button", { name: capture.take });
+    await expect(shutter).toBeEnabled();
+    fake.online = false;
+    await context.setOffline(true);
+    for (let angle = 1; angle <= 5; angle += 1) {
+      await shutter.click();
+      await expect(page.getByText(shots(angle), { exact: true })).toBeVisible();
+    }
+    await page.getByRole("button", { name: capture.finish }).click();
+    await page.getByRole("button", { name: queue.back }).click();
+    await page.getByRole("link", { name: new RegExp(visit.screens.service) }).click();
+    await throughTheTasks(page);
+    await stepAction(page).click();
+    await expect(tasks(page)).toHaveCount(0);
+    expect((await heldOnPhone(page)).frames).toBe(5);
   });
 
   test("asks for the photograph again where the API would not take it, and closes once it has", async ({ page }) => {
