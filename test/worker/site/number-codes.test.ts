@@ -194,6 +194,16 @@ describe("POST /api/number-code/verify", () => {
       expect(await answeredWith("98100 00001")).toEqual({ verified: true, person_key: null });
       expect(await keysKept()).toEqual([]);
     });
+
+    it("still proves the number where the key cannot be had", async () => {
+      await aPerson({ mobile_e164: MOBILE });
+      await env.DB.exec("CREATE TRIGGER no_keys BEFORE INSERT ON usage_keys BEGIN SELECT RAISE(ABORT, 'down'); END");
+      try {
+        expect(await answeredWith("98100 00001")).toEqual({ verified: true });
+      } finally {
+        await env.DB.exec("DROP TRIGGER no_keys");
+      }
+    });
   });
 
   it("works for ten minutes", async () => {

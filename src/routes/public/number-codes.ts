@@ -178,7 +178,12 @@ const verify: RouteHandler<typeof verifyRoute, AppEnv> = async (c) => {
     return c.json({ verified: false as const, attempts_left: checked.attemptsLeft }, 200);
   }
   log.info("number_proved", { code_id: id });
-  const key = mobile === undefined ? {} : await provedPersonKey(c, id, mobile);
+  if (mobile === undefined) return c.json({ verified: true as const }, 200);
+  // The code is spent: were the key's failure answered for it, the right code would be refused when typed again.
+  const key = await provedPersonKey(c, id, mobile).catch((error: unknown) => {
+    log.warn("person_key_unread", { code_id: id, error });
+    return {};
+  });
   return c.json({ verified: true as const, ...key }, 200);
 };
 
