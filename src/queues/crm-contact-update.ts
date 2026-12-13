@@ -50,15 +50,20 @@ export async function eraseAgain(
     await deps.crm.erasePerson(personId, crmLeadId);
     log.info("crm_erased_after_sync", { person_id: personId });
   } catch (error) {
-    await db
-      .prepare("UPDATE people SET crm_erased_at = NULL, crm_erasure_error = ?2 WHERE id = ?1")
-      .bind(personId, describe(error))
-      .run();
+    await oweErasure(db, personId, describe(error));
     log.error("crm_erasure_failed", { person_id: personId, error });
   }
 }
 
-const erasedSince = async (db: D1Database, personId: string): Promise<boolean> =>
+/** Leaves an erased person's CRM record for the sweeper to blank, though it was blanked before. */
+export async function oweErasure(db: D1Database, personId: string, reason: string): Promise<void> {
+  await db
+    .prepare("UPDATE people SET crm_erased_at = NULL, crm_erasure_attempts = 0, crm_erasure_error = ?2 WHERE id = ?1")
+    .bind(personId, reason)
+    .run();
+}
+
+export const erasedSince = async (db: D1Database, personId: string): Promise<boolean> =>
   (await db.prepare("SELECT erased_at FROM people WHERE id = ?1").bind(personId).first("erased_at")) !== null;
 
 /**

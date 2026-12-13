@@ -14,7 +14,7 @@ import {
 } from "../helpers.ts";
 import { fakeBatch } from "../batches.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
-import { MAX_SYNC_ATTEMPTS, QUICK_RETRY_DELAY_SECONDS } from "../../../src/config/pipeline.ts";
+import { CRM_SEARCH_SETTLES_MS, MAX_SYNC_ATTEMPTS, QUICK_RETRY_DELAY_SECONDS } from "../../../src/config/pipeline.ts";
 import { log, recordingCrm, leadRow, openAlertKeys } from "./crm-sync-fixtures.ts";
 
 let logs: ReturnType<typeof captureLogs>;
@@ -232,6 +232,54 @@ describe("crm-sync: erasing a person", () => {
     const person = await env.DB.prepare("SELECT crm_erased_at, crm_erasure_error FROM people").first();
     expect(person).toEqual({ crm_erased_at: null, crm_erasure_error: "Zoho 503 down" });
     expect((await leadRow(leadId))?.sync_state).toBe("synced");
+  });
+
+  it("owes the erasure again when the lead's answer is lost as the person is erased", async () => {
+    const leadId = await phaseOneLead();
+    const { id: personId } = (await env.DB.prepare("SELECT id FROM people").first<{ id: string }>()) ?? { id: "" };
+    const crm: CrmProvider = {
+      ...recordingCrm(),
+      syncLead: async () => {
+        await eraseByMobile("+919810000001", NOW);
+        await env.DB.prepare("UPDATE people SET crm_erased_at = ?, crm_erasure_attempts = ?")
+          .bind(NOW.toISOString(), MAX_SYNC_ATTEMPTS)
+          .run();
+        throw new Error("Zoho timed out");
+      },
+    };
+
+    expect(await syncLead(env.DB, fakeDependencies({ crm }), log, leadId)).toEqual({ retrySoon: false });
+
+    expect(await erasure(personId)).toEqual({
+      crm_erased_at: null,
+      crm_erasure_attempts: 0,
+      crm_erasure_error: "Zoho timed out",
+    });
+  });
+
+  // Zoho's search shows a new record up to two minutes after it is made.
+  it("looks again for the record of a lead never answered for, until the CRM's search would show it", async () => {
+    const leadId = await phaseOneLead();
+    await syncLead(env.DB, fakeDependencies({ crm: stubCrmThatFails("Zoho timed out") }), log, leadId);
+    const personId = (await eraseByMobile("+919810000001", NOW))?.personId ?? "";
+    const at = (afterMs: number) =>
+      fakeDependencies({ crm: recordingCrm(), now: () => new Date(NOW.getTime() + afterMs) });
+
+    expect(await eraseInCrm(env.DB, at(CRM_SEARCH_SETTLES_MS - 1), log, personId)).toEqual({ retrySoon: false });
+    expect(await erasure(personId)).toMatchObject({ crm_erased_at: null, crm_erasure_attempts: 0 });
+
+    await eraseInCrm(env.DB, at(CRM_SEARCH_SETTLES_MS), log, personId);
+    expect((await erasure(personId))?.crm_erased_at).not.toBeNull();
+  });
+
+  it("is done at once where the CRM has no record and every lead of theirs was answered for", async () => {
+    const leadId = await phaseOneLead();
+    await env.DB.prepare("UPDATE leads SET sync_state = 'synced' WHERE id = ?").bind(leadId).run();
+    const personId = (await eraseByMobile("+919810000001", NOW))?.personId ?? "";
+
+    await eraseInCrm(env.DB, fakeDependencies({ crm: recordingCrm() }), log, personId);
+
+    expect((await erasure(personId))?.crm_erased_at).toBe(NOW.toISOString());
   });
 });
 

@@ -71,6 +71,8 @@ A render already submitted is still billed. Its result is never fetched.
 
 A lead sync can also be in flight. It read the person before the erasure, and its write to Zoho can land after the erasure's blanking, putting the details back. Queues can run two consumer invocations at once (docs/decisions/0012), so the order is not guaranteed. The staging proof caught one such sync landing 0.2 s before an erasure. So when a sync marks its lead `synced`, it also reads `erased_at`. If the person was erased meanwhile, it blanks the record again after its own write. If that fails, it clears `crm_erased_at`, and the sweeper retries the erasure.
 
+Added 13 December 2026: the sync's answer can be lost too, by a timeout, after Zoho has kept the record. Where the person was erased meanwhile, the failed sync clears `crm_erased_at`, and the sweeper erases again. Nor does an erasure that finds no record prove there is none: Zoho's search can take two minutes to show a new one ([0012](0012-zoho-sync.md)). So while a lead of theirs was never answered for, an erasure that finds nothing is not marked done until ten minutes after the person was erased (`CRM_SEARCH_SETTLES_MS`). The sweeper looks again until then, without counting a try.
+
 ## What erasure does not reach
 
 - **Zoho's history.** Zoho keeps a record's past field values in its timeline, and deleted records in its recycle bin, so blanking the fields may not remove the old values everywhere. If the owner or legal wants them gone, the record is deleted in Zoho by hand and purged from the recycle bin. The runbook says how. **Open for legal.**
