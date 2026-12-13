@@ -309,7 +309,6 @@ export const activity = {
     person: "Client",
     visit: "Visit",
     remove: (filter: string) => keptWhole(`Remove filter: ${filter}`),
-    clear: "Clear",
   },
   /** What kind of person made an entry, as its details say it. */
   actors: {

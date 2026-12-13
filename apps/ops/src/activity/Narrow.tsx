@@ -2,12 +2,11 @@
 // chosen, on Activity's bar and above a client's own entries; Clear takes them all off. A client is found by name and
 // picked (FindClient), and shown beside them, as what only a link narrows to is, as a filter to take off.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import type { Choice } from "@maneman/ui/Field";
 import { SelectField } from "@maneman/ui/FieldRows";
 import { SearchMenu } from "@maneman/ui/SearchMenu";
 import { PeriodRange } from "@maneman/ui/TableTools";
-import { TextButton } from "@maneman/ui/TextLink";
+import { ClearButton } from "@maneman/ui/Toolbar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FAILED } from "../content/common.ts";
 import { shell } from "../content.ts";
@@ -78,8 +77,8 @@ export function Narrow({
     const before = shown.current;
     if (before === filters) return;
     shown.current = filters;
-    // Clear, or a chip's cross, goes with what it took off: the keyboard goes to the first list, not to the page's top.
-    // A choice made by a finger may leave nothing focused too, and moves nothing.
+    // A chip's cross goes with what it took off, as Clear does under a finger: the focus goes to the first list, not to
+    // the page's top. A choice made by a finger may leave nothing focused too, and moves nothing.
     const takenOff = Object.keys(askedOf(filters)).length < Object.keys(askedOf(before)).length;
     if (takenOff && document.activeElement === document.body) first.current?.querySelector("select")?.focus();
   }, [filters]);
@@ -116,16 +115,11 @@ export function Narrow({
       />
       {children}
       {narrows(filters) && (
-        <TextButton
-          tone="muted"
-          compact
-          icon={ACTION_ICONS.x}
-          onClick={() => {
+        <ClearButton
+          onClear={() => {
             onApply({ reads: filters.reads });
           }}
-        >
-          {copy.clear}
-        </TextButton>
+        />
       )}
     </>
   );

@@ -64,7 +64,7 @@
     gap: var(--sp-12);
     width: 100%;
     min-height: var(--small-height);
-    padding: 0 var(--sp-12);
+    padding: var(--sp-4) var(--sp-12);
     border: 0;
     background: none;
     color: inherit;
@@ -78,12 +78,11 @@
     background: var(--ui-shade);
   }
 
+  /* A name too long for its line takes a second: cut short, two who share its start would read alike. */
   .label {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .detail {
@@ -94,18 +93,15 @@
   }
 
   /* Under a box that shares a phone's line, narrower than a desk's, the figure stands beneath the name, which takes the
-     whole line, and a second where it is long. */
+     whole line. */
   @container search-panel (width < 17rem) {
     .option {
       flex-wrap: wrap;
       gap: 0;
-      padding-block: var(--sp-4);
     }
 
     .label {
       flex-basis: 100%;
-      overflow-wrap: anywhere;
-      white-space: normal;
     }
   }
 

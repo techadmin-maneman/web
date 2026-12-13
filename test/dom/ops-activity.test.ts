@@ -165,14 +165,14 @@ describe("the Activity page", () => {
     expect(control("select", copy.who).value).toBe("automatic");
   });
 
-  it("clears every filter at once, the pages opened kept shown, and sends the keyboard to the first list", async () => {
+  it("clears every filter at once, the pages opened kept shown, and sends the keyboard to the bar's first box", async () => {
     await open(createElement(ActivityScreen), "/activity?person=p-1&area=money");
     await press(control("input", copy.reads));
     expect(asked()).toEqual(["area=money", "person=p-1", "reads=include"]);
-    await press(button(copy.clear));
+    await press(button(tables.clear));
     expect(asked()).toEqual(["reads=include"]);
-    expect(document.activeElement).toBe(control("select", copy.who));
-    expect(button(copy.clear)).toBeUndefined();
+    expect(document.activeElement).toBe(page.querySelector('[role="combobox"]'));
+    expect(button(tables.clear)).toBeUndefined();
   });
 
   it("narrows to a client picked by name, whose name never reaches the address", async () => {
@@ -227,7 +227,7 @@ describe("a client's own activity, on their History tab", () => {
   it("goes back to their whole record on Clear, and offers no client to search for", async () => {
     await open(createElement(RecordActivity, { person: "p-1" }), CLIENTS_PAGE);
     await set("select", copy.area, "money");
-    await press(button(copy.clear));
+    await press(button(tables.clear));
     expect(asked()).toEqual(["person=p-1"]);
     expect(page.textContent).toContain(activity.recordEmpty);
     expect(page.querySelector('[role="combobox"]')).toBeNull();

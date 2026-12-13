@@ -12,6 +12,7 @@ import { clients, shell, states } from "../../apps/ops/src/content.ts";
 import { activity } from "../../apps/ops/src/content/activity.ts";
 import { CONSOLE_CALLS, DONE } from "../../apps/ops/src/content/activity-sentences.ts";
 import { staffName } from "../../apps/ops/src/lib/who.ts";
+import { tables } from "../../packages/ui/words.ts";
 
 const NOW = new Date("2026-11-24T06:30:00.000Z");
 
@@ -193,7 +194,7 @@ test("applies each choice as it is made, into the address, with the bar and the 
   await page.reload();
   await expect(page.getByText(activity.empty)).toBeVisible();
   await expect(done.locator("option:checked")).toHaveText(activity.filters.done.deleted);
-  await bar.getByRole("button", { name: activity.filters.clear }).click();
+  await bar.getByRole("button", { name: tables.clear }).click();
   await expect(page).toHaveURL(/\/activity$/);
   await expect(first.getByRole("listitem")).toHaveCount(2);
 });
@@ -227,7 +228,7 @@ test("narrows to a member of staff by name, and to a client found by name", asyn
 });
 
 // Beside the numbers, two who share a first name were cut to it on a phone: "Neha K…" and "Neha K…".
-test("gives each client found their whole name on a phone, the number beneath", async ({ page }) => {
+test("gives each client found their whole name, whatever the box's width", async ({ page }) => {
   const found = (id: string, name: string) => ({
     ...{ id: `0d1e2f30-0000-4000-8000-00000000000${id}`, name, mobile: `+91981000000${id}` },
     ...{ stage: "active" as const, next_visit: null, under_way: false },
@@ -242,7 +243,7 @@ test("gives each client found their whole name on a phone, the number beneath", 
   const finder = page
     .getByRole("search", { name: activity.filters.label })
     .getByRole("combobox", { name: activity.filters.findClient });
-  for (const width of [390, 360]) {
+  for (const width of [1440, 1280, 1024, 768, 600, 445, 430, 418, 390, 360]) {
     await page.setViewportSize({ width, height: 844 });
     await finder.fill("neha");
     const options = page.getByRole("listbox", { name: activity.filters.findClient }).getByRole("option");
@@ -269,7 +270,7 @@ test("narrows a client's own record on their History tab", async ({ page }) => {
   await expect(card.getByRole("listitem")).toHaveCount(1);
   await card.getByLabel(activity.filters.area).selectOption({ label: activity.filters.areas.stock });
   await expect(card.getByText(activity.empty)).toBeVisible();
-  await card.getByRole("button", { name: activity.filters.clear }).click();
+  await card.getByRole("button", { name: tables.clear }).click();
   await expect(card.getByRole("listitem")).toHaveCount(ENTRIES.length);
   expect(new URL(page.url()).search).toBe("");
 });
