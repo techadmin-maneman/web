@@ -32,4 +32,5 @@ for the evening to bring one message, not two.
 ## Consequences
 
 - An answer given after the booking is on the technician's card however early, and the evening asks nothing.
-- The reminder with the questions waits for WhatsApp's approval in both languages.
+- WhatsApp approved the reminder with the questions in both languages on 13 December 2026. The questions' own message is
+  kept for the day it might withdraw that.

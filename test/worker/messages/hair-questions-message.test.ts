@@ -1,10 +1,11 @@
 // The questions before a visit, the evening before it (src/domain/visits/hair-questions.ts;
-// docs/decisions/0385-the-questions-before-a-visit.md): in the visit's reminder, and, until WhatsApp approves its words, in
-// a message of their own after it, once; before which visits, and only where something is left to ask. NOW is Monday
+// docs/decisions/0385-the-questions-before-a-visit.md): in the visit's reminder, and, while WhatsApp has not approved its words,
+// in a message of their own after it, once; before which visits, and only where something is left to ask. NOW is Monday
 // 21 September 2026, 12 noon in India; the reminders go from 6 pm.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AWAITING_APPROVAL } from "../../../src/config/approved-templates.ts";
 import { HINDI_TEXTS } from "../../../src/config/hindi-templates.ts";
 import { renderMessage } from "../../../src/config/message-templates.ts";
 import { recordFromClient } from "../../../src/domain/clients/hair-profiles.ts";
@@ -20,7 +21,7 @@ const VISIT = "22222222-2222-4222-8222-222222222221";
 const EVENING = new Date("2026-09-21T12:30:00Z");
 const LATER = new Date("2026-09-21T12:45:00Z");
 const TUESDAY = "2026-09-22T05:00:00.000Z";
-/** The reminder that asks them not yet approved, and once every template is. */
+/** WhatsApp's approval of the reminder that asks them withdrawn, and every template approved. */
 const AWAITING = new Set(["visit_reminder_questions_v1"] as const);
 const APPROVED = new Set<never>();
 
@@ -160,12 +161,13 @@ describe("the reminder that asks them", () => {
     expect(await askedInReminder(env.DB, visit, APPROVED)).toBe(asks);
   });
 
-  it("waits for WhatsApp's approval, the reminder going as it was until then", async () => {
+  it("goes without them while WhatsApp has not approved it", async () => {
     await aBooking();
     expect(await askedInReminder(env.DB, CONSULTATION, AWAITING)).toBe(false);
-    expect(await composeVisitMessage(env.DB, "visit_reminder", VISIT, PERSON)).toMatchObject({
-      template: "visit_reminder_v1",
-    });
+    const awaiting = vi.spyOn(AWAITING_APPROVAL, "has").mockReturnValue(true);
+    const composed = await composeVisitMessage(env.DB, "visit_reminder", VISIT, PERSON);
+    awaiting.mockRestore();
+    expect(composed).toMatchObject({ template: "visit_reminder_v1" });
   });
 
   it("is not for a client who has answered, even not sure of their stage", async () => {
@@ -177,6 +179,7 @@ describe("the reminder that asks them", () => {
     await aBooking();
     const composed = await composeVisitMessage(env.DB, "visit_reminder", VISIT, PERSON);
     if ("skip" in composed) throw new Error(composed.skip);
+    expect(composed.template).toBe("visit_reminder_questions_v1");
     expect(renderMessage("visit_reminder_questions_v1", composed.params)).toBe(
       "Hi Rohit, see you tomorrow.\nYour consultation is Tue 22 Sep, 10:30–11 am, with Imran. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
     );

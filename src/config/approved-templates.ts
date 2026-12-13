@@ -94,10 +94,7 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
  * here, the evening's reminder goes without the questions (docs/decisions/0395-the-questions-once-booked.md), and a
  * cohort's are refused (docs/decisions/0367-messaging-a-cohort.md). A template leaves the list once WhatsApp approves it.
  */
-export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>([
-  // Leaves once approved in both languages: from then on it goes in place of the reminder and of the questions after it.
-  "visit_reminder_questions_v1",
-]);
+export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>();
 
 /** The templates that ask the client to do more with us, which WhatsApp prices and polices as marketing. */
 const MARKETING: ReadonlySet<TemplateName> = new Set([

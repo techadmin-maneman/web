@@ -112,14 +112,14 @@ describe("the templates submitted to WhatsApp", () => {
     expect(AWAITING_APPROVAL.has("hair_questions_v1")).toBe(false);
   });
 
-  it("submit the reminder that asks them with the reply first, as WhatsApp groups them, and wait for its approval", () => {
+  it("submit the reminder that asks them with the reply first, as WhatsApp groups them, and send it in both languages now it is approved", () => {
     expect(approvedTemplate("visit_reminder_questions_v1")).toMatchObject({
       category: "utility",
       body: "Hi {{1}}, see you tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
       buttons: [{ kind: "reply", label: "Answer here" }, { kind: "app" }, { kind: "stop" }],
     });
-    expect(AWAITING_APPROVAL.has("visit_reminder_questions_v1")).toBe(true);
-    expect(HINDI_APPROVED.has("visit_reminder_questions_v1")).toBe(false);
+    expect(AWAITING_APPROVAL.has("visit_reminder_questions_v1")).toBe(false);
+    expect(HINDI_APPROVED.has("visit_reminder_questions_v1")).toBe(true);
   });
 
   it("submit the cohort templates as marketing, each with a button to stop it, and send each once WhatsApp approved it", () => {
