@@ -6,6 +6,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, DISCOUNT_CODES, fails, json, type OpsReply } from "./fixtures.ts";
 import { between } from "./period.ts";
+import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { tables } from "../../packages/ui/words.ts";
 import { states } from "../../apps/ops/src/content.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
@@ -62,6 +63,25 @@ test("shows every use of every code, each client opening their page, older ones 
   await panel.getByRole("button", { name: copy.uses.older }).click();
   await expect(panel.getByRole("link", { name: "Kabir Sethi" })).toBeVisible();
   await expect(panel.getByRole("button", { name: copy.uses.older })).toHaveCount(0);
+});
+
+test("keeps the uses to the page at a laptop's widths, whoever applied the code", async ({ page }) => {
+  const [first, second] = USES.uses;
+  const long = {
+    ...second,
+    id: "use-3",
+    client: "Venkata Subramaniam Iyer",
+    given_by_id: "operations.manager@maneman.in",
+  };
+  await answer(page, {
+    "GET /api/discount-codes": json(DISCOUNT_CODES),
+    "GET /api/discount-code-uses": json({ uses: [first, second, long], next_cursor: null }),
+  });
+  await page.goto("/settings/discount-codes");
+  await page.getByRole("radio", { name: copy.shown.uses }).check();
+  const table = page.getByRole("region", { name: copy.uses.title }).getByRole("table");
+  await expectRowsAlike(page, table);
+  await expectTableFits(page, table, { to: 700 });
 });
 
 test("asks for one code's uses, or some days', and keeps asking for them page to page", async ({ page }) => {

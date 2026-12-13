@@ -12,7 +12,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { classes } from "@maneman/ui/classes";
-import { columnWidth, type ColumnWidth, Table } from "@maneman/ui/Table";
+import { CellDetail, columnWidth, type ColumnWidth, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { PeriodRange } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toolbar } from "@maneman/ui/Toolbar";
@@ -39,6 +39,9 @@ const copy = settings.discountCodes.uses;
 const cols = copy.columns;
 /** The first four columns by what each holds: the day with its weekday, the code, the client and the visit. */
 const USE_WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", "short", undefined, "short"];
+/** As the table narrows, the visit stands beneath its client, then who applied the code beneath the code. */
+const VISIT = "first";
+const BY = "second";
 
 type Use = DiscountCodeUses["uses"][number];
 
@@ -55,37 +58,56 @@ function appliedBy(use: Use): string {
   return whoWords(use.given_by_id);
 }
 
+function UseRow({ use }: { use: Use }) {
+  const visit = visitOf(use) ?? copy.notBooked;
+  return (
+    <tr>
+      <td>{dateOf(use)}</td>
+      <td>
+        {use.code}
+        <CellDetail once={BY}>{appliedBy(use)}</CellDetail>
+      </td>
+      <th scope="row">
+        <OpsLink to={clientPath(use.person_id, "visits")}>{use.client ?? <NoValue />}</OpsLink>
+        <CellDetail once={VISIT}>{visit}</CellDetail>
+      </th>
+      <td className={givesWay(VISIT)}>{visit}</td>
+      <td className={styles.figure}>{discountOf(use) ?? copy.notPriced}</td>
+      <td className={givesWay(BY)}>{appliedBy(use)}</td>
+    </tr>
+  );
+}
+
 function UsesTable({ uses }: { uses: readonly Use[] }) {
   return (
-    <Table>
-      <thead>
-        <tr>
-          {[cols.date, cols.code, cols.client, cols.visit].map((head, at) => (
-            <th key={head} scope="col" className={columnWidth(USE_WIDTHS[at])}>
-              {head}
+    <TableScroll labelledBy="discount-uses">
+      <Table>
+        <thead>
+          <tr>
+            {[cols.date, cols.code, cols.client, cols.visit].map((head, at) => (
+              <th
+                key={head}
+                scope="col"
+                className={classes(columnWidth(USE_WIDTHS[at]), head === cols.visit && givesWay(VISIT))}
+              >
+                {head}
+              </th>
+            ))}
+            <th scope="col" className={classes(styles.figure, columnWidth("amount"))}>
+              {cols.discount}
             </th>
-          ))}
-          <th scope="col" className={classes(styles.figure, columnWidth("amount"))}>
-            {cols.discount}
-          </th>
-          <th scope="col">{cols.by}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {uses.map((use) => (
-          <tr key={use.id}>
-            <td>{dateOf(use)}</td>
-            <td>{use.code}</td>
-            <th scope="row">
-              <OpsLink to={clientPath(use.person_id, "visits")}>{use.client ?? <NoValue />}</OpsLink>
+            <th scope="col" className={givesWay(BY)}>
+              {cols.by}
             </th>
-            <td>{visitOf(use) ?? copy.notBooked}</td>
-            <td className={styles.figure}>{discountOf(use) ?? copy.notPriced}</td>
-            <td>{appliedBy(use)}</td>
           </tr>
-        ))}
-      </tbody>
-    </Table>
+        </thead>
+        <tbody>
+          {uses.map((use) => (
+            <UseRow key={use.id} use={use} />
+          ))}
+        </tbody>
+      </Table>
+    </TableScroll>
   );
 }
 
