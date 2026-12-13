@@ -109,15 +109,27 @@ stays on.
 | `society`    | `offline`     | A society activation: written by its link, never by hand                                                                                                             |
 
 `utm_campaign` starts with its city, or with `national`: `gurgaon-search-hair-systems`, `national-brand-search`. Spend
-is split by city by that first word ([ADR 0148](decisions/0148-the-channel-rule.md)).
+is split by city by that first word ([ADR 0148](decisions/0148-the-channel-rule.md)), or by the city its campaign link
+was made for where the name starts with neither ([ADR 0399](decisions/0399-one-tap-on-an-ad-one-landing.md)).
+
+One tap on an ad is one landing. The browser inside Instagram and Facebook writes the ad's tags onto the pages opened
+after it: those are not read again, nor seen by GA4 or PostHog.
 
 ## Channels
 
 A touch's channel is the first of these that it carries: a friend's or a partner's code, a society's code, a Google
-click ID, a click-to-WhatsApp ad, the campaign tags, Meta's click ID alone (organic social), the page before (a search
-engine, a social site, another site), the channel a call was put under, a chat or a call with nothing else, and Direct.
-A client's channel is their first touch's, unless a code reached us before their first consultation was booked. What
+click ID, a click-to-WhatsApp ad, the campaign tags, Meta's click ID alone (organic social), the page or app before (a
+search engine, a social site, another site), the channel a call was put under, a chat or a call with nothing else, and Direct.
+A client's channel is their first touch's, unless a code reached us before their first consultation was booked. Their
+last touch moves only for a campaign's landing, which Meta's click ID alone is not. What
 the client tells ops at the consultation is kept beside it, never in place of it.
+
+## Ad spend
+
+Google's and Meta's cost by day and campaign is read from their ad accounts each hour, the last 30 days and today so far
+([ADR 0400](decisions/0400-ad-spend-from-the-ad-accounts.md)). On Growth › Spend these entries say **Ad account**. A day
+and campaign read there is left out of a CSV imported after. One taken off stays off. Any other ad's spend, ChatGPT's and
+Reddit's, is typed there.
 
 ## Making a society activation's link
 

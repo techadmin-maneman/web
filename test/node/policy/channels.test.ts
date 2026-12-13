@@ -72,6 +72,17 @@ describe("a touch's channel", () => {
     expect(touchChannel({ ...NONE, referrer: "not a link" })).toBe("direct");
   });
 
+  it("reads an Android app as its site, and a site's phone address as the site", () => {
+    const app = (name: string) => touchChannel({ ...NONE, referrer: `android-app://${name}/` });
+    expect(app("com.google.android.googlequicksearchbox")).toBe("organic_search");
+    expect(app("com.instagram.barcelona")).toBe("organic_social");
+    expect(app("com.google.android.gm")).toBe("referral_site");
+    expect(touchChannel({ ...NONE, referrer: "https://www.threads.com/" })).toBe("organic_social");
+    expect(touchChannel({ ...NONE, referrer: "https://www.reddit.com/r/hairloss" })).toBe("organic_social");
+    expect(touchChannel({ ...NONE, referrer: "https://mobile.facebook.com/" })).toBe("organic_social");
+    expect(touchChannel({ ...NONE, referrer: "https://search.google.com/" })).toBe("organic_search");
+  });
+
   it("is what a call was put under, where the call carried nothing else", () => {
     expect(touchChannel({ ...NONE, via: "call", declared: "meta_ads" })).toBe("meta_ads");
     expect(touchChannel({ ...NONE, via: "call", declared: "meta_ads", code: "friend" })).toBe("referral");
@@ -91,6 +102,7 @@ describe("whether a touch moves the last touch", () => {
     expect(carriesCampaign({ ...NONE, utmCampaign: null, code: "society" })).toBe(true);
     expect(carriesCampaign({ ...NONE, utmCampaign: null, via: "call", declared: "google_ads" })).toBe(true);
     expect(carriesCampaign({ ...NONE, utmCampaign: null })).toBe(false);
+    expect(carriesCampaign({ ...NONE, utmCampaign: null, fbclid: "x" })).toBe(false);
     expect(carriesCampaign({ ...NONE, utmCampaign: null, referrer: "https://www.google.com/" })).toBe(false);
   });
 });

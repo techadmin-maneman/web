@@ -81,13 +81,14 @@ describe("a page's landing", () => {
   it("records nothing more for a plain visit later, and a touch for a campaign's, the same reference each time", async () => {
     const first = await (await visit({ landing_path: "/" })).json<{ ref: string }>();
     const plain = await (await visit({ landing_path: "/book", referrer: "https://www.google.com/" })).json();
-    const tagged = await (await visit({ landing_path: "/", fbclid: "IwAR_test" })).json();
+    // Meta's click ID alone comes on any link tapped in its apps, so it is no campaign's (ADR 0399).
+    const shared = await (await visit({ landing_path: "/book", fbclid: "IwAR_shared" })).json();
+    const tagged = await (await visit({ landing_path: "/", utm_source: "meta", utm_medium: "paid_social" })).json();
 
-    expect(plain).toEqual(first);
-    expect(tagged).toEqual(first);
+    expect([plain, shared, tagged]).toEqual([first, first, first]);
     expect(await rows("SELECT channel FROM touches ORDER BY rowid")).toEqual([
       { channel: "direct" },
-      { channel: "organic_social" },
+      { channel: "meta_ads" },
     ]);
   });
 
@@ -397,6 +398,32 @@ describe("our codes", () => {
       },
     ]);
     expect((await request(site(), "/api/links/s/no-such-society")).status).toBe(404);
+  });
+
+  it("bring their link's tags to a touch that kept the code and lost them, and leave any it did keep", async () => {
+    const made = await addCampaignLink(env.DB, {
+      actor: { kind: "staff", id: "growth@maneman.in" },
+      requestId: "r",
+      now: new Date("2026-09-21T06:30:00Z"),
+      link: {
+        kind: "offer",
+        name: "Launch",
+        utmSource: "meta",
+        utmMedium: "cpc",
+        utmCampaign: "launch-campaign",
+        city: null,
+        discountCodeId: null,
+        landing: "home",
+      },
+    });
+    if (typeof made === "string") throw new Error(made);
+    await visit({ landing_path: "/", offer: made.code });
+    await visit({ landing_path: "/", offer: made.code, utm_source: "newsletter", utm_medium: "email" });
+
+    expect(await rows("SELECT channel, utm_source, utm_campaign, link_id FROM touches ORDER BY rowid")).toEqual([
+      { channel: "meta_ads", utm_source: "meta", utm_campaign: "launch-campaign", link_id: made.id },
+      { channel: "direct", utm_source: "newsletter", utm_campaign: null, link_id: made.id },
+    ]);
   });
 
   it("read a friend's invite in ?ref as a referral, over the ad that brought them", async () => {

@@ -67,6 +67,24 @@ describe("attribution", () => {
     expect(attributionFrom(url, "https://maneman.in/try", "")).toEqual({ landing_path: "/" });
   });
 
+  // ADR 0399: Instagram's and Facebook's browser writes the ad's own tags onto every page opened after the landing.
+  it("reads no tag on a page opened from another of ours, but any code of ours it carries", () => {
+    const url = new URL("https://maneman.in/book?utm_source=meta&utm_medium=paid&utm_term=1202&gclid=g1&ref=ASHA42");
+    expect(attributionFrom(url, "https://maneman.in/areas/gurgaon", "")).toEqual({
+      landing_path: "/book",
+      ref: "ASHA42",
+    });
+  });
+
+  it("reads a plus in a tag as the space it stands for, and a macro the platform left unfilled as nothing", () => {
+    const tags = "utm_source=meta&utm_content=static%2Bv1&utm_term={keyword}&utm_campaign={{campaign.name}}";
+    expect(attributionFrom(new URL(`https://maneman.in/?${tags}`), "", "")).toEqual({
+      landing_path: "/",
+      utm_source: "meta",
+      utm_content: "static v1",
+    });
+  });
+
   it("takes a society's code from a try-on link's s, as the society's own link gives it", () => {
     const url = new URL("https://maneman.in/try?s=K7M2QP&utm_source=society&utm_medium=offline&utm_campaign=K7M2QP");
     expect(attributionFrom(url, "", "")).toMatchObject({ soc: "K7M2QP", utm_source: "society", landing_path: "/try" });
@@ -83,6 +101,10 @@ describe("attribution", () => {
     expect(carriesCampaign({ landing_path: "/", referrer: "https://www.google.com/" })).toBe(false);
     expect(carriesCampaign({ landing_path: "/", wbraid: "w1" })).toBe(true);
     expect(carriesCampaign({ landing_path: "/book", soc: "K7M2QP" })).toBe(true);
+  });
+
+  it("says Meta's click ID alone is no campaign's, as Meta adds it to any link tapped in its apps", () => {
+    expect(carriesCampaign({ landing_path: "/book", fbclid: "IwAR2x" })).toBe(false);
   });
 });
 

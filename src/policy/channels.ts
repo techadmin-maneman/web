@@ -80,7 +80,33 @@ export type TouchCode = "friend" | "partner" | "society";
 export type TouchVia = "site" | "whatsapp" | "call";
 
 const SEARCH = ["google", "bing", "duckduckgo", "yahoo", "ecosia"];
-const SOCIAL = ["facebook", "instagram", "fb", "ig", "meta", "youtube", "linkedin", "twitter", "x", "t.co", "whatsapp"];
+const SOCIAL = [
+  "facebook",
+  "instagram",
+  "threads",
+  "fb",
+  "ig",
+  "meta",
+  "youtube",
+  "linkedin",
+  "reddit",
+  "twitter",
+  "x",
+  "t.co",
+  "whatsapp",
+];
+/** The Android apps that name themselves as the page before, "android-app://<app>", by the site each one is. */
+const APP_SITES: Readonly<Record<string, string>> = {
+  "com.google.android.googlequicksearchbox": "google",
+  "com.google.android.youtube": "youtube",
+  "com.facebook.katana": "facebook",
+  "com.instagram.android": "instagram",
+  "com.instagram.barcelona": "threads",
+  "com.linkedin.android": "linkedin",
+  "com.reddit.frontpage": "reddit",
+  "com.twitter.android": "twitter",
+  "com.whatsapp": "whatsapp",
+};
 const META = ["facebook", "instagram", "fb", "ig", "meta"];
 const PAID = ["cpc", "ppc", "paid", "paid_social", "paidsocial", "paid-social", "display", "cpm"];
 /** Hosts that are not another site sending the visitor: our own, and the payment page a client comes back from. */
@@ -88,10 +114,13 @@ const NOT_A_REFERRER = ["maneman.in", "razorpay.com"];
 
 const lower = (text: string | null) => (text ?? "").trim().toLowerCase();
 
-/** The site a referrer is, by its host: "www.google.co.in" is google.co.in. */
+/** The site a referrer is, by its host: "www.google.co.in" is google.co.in, and an Android app is its site. */
 function siteOf(referrer: string | null): string {
+  if (referrer === null) return "";
+  const app = /^android-app:\/\/([^/]+)/.exec(referrer)?.[1];
+  if (app !== undefined) return APP_SITES[app] ?? app;
   try {
-    return referrer === null ? "" : new URL(referrer).hostname.replace(/^(www|m|l|lm)\./, "");
+    return new URL(referrer).hostname.replace(/^(www|m|mobile|l|lm|out|in|search)\./, "");
   } catch {
     return "";
   }
@@ -143,14 +172,16 @@ export function touchChannel(touch: Touch): ChannelCode {
   return "direct";
 }
 
-/** Whether a touch carried anything a campaign put there: the last touch moves only for one that did. */
+/**
+ * Whether a touch carried anything a campaign put there: the last touch moves only for one that did. Meta's click ID
+ * alone is not that, as Meta adds it to any link tapped in its apps, one opened from WhatsApp included.
+ */
 export function carriesCampaign(touch: Touch): boolean {
   return [
     touch.code,
     touch.gclid,
     touch.gbraid,
     touch.wbraid,
-    touch.fbclid,
     touch.ctwaClid,
     touch.utmSource,
     touch.utmMedium,
@@ -169,6 +200,9 @@ export function clientChannel(firstTouch: ChannelCode, codesBeforeBooking: Reado
   }
   return firstTouch;
 }
+
+/** Whether a campaign's name starts with "national", so it has no city whatever its link says. */
+export const isNational = (campaign: string): boolean => /^national(_|$)/.test(slugOf(campaign, 200));
 
 /** A campaign's city by the naming rule: the city its name starts with, or null for "national" or any other. */
 export function campaignCity(campaign: string, cities: readonly string[]): string | null {

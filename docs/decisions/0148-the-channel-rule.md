@@ -1,6 +1,7 @@
 # 0148. The channel rule
 
-- Status: accepted
+- Status: accepted. Amended by [0288](0288-attribution-and-conversions.md), and by
+  [0399](0399-one-tap-on-an-ad-one-landing.md) on a campaign's city
 - Date: 2026-10-12
 - Topic: Platform
 
