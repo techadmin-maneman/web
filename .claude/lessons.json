@@ -1025,6 +1025,51 @@
    "source": "fix/pages-follow-their-reads, own checks",
    "added": "2026-12-13",
    "why": "a fake that forgets its write passes while the read after it is 250 ms away; only a build that reads again at once shows it, and that is one build, not a rule"
+  },
+  {
+   "id": "M177",
+   "class": "data",
+   "triggers": [
+    "ui",
+    "write",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a change made on a page is made to the value last read (useLatest), never laid over it as a map or a list of IDs, nor taken off a count read: the read after it already has the change, so it is counted twice, and a colleague's later one is hidden",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/tasks-owners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M178",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "async",
+    "list"
+   ],
+   "check": "automated",
+   "text": "an effect that trims state works from the state as it stands (set's updater), never writes back the value its render drew: what was ticked or cleared between the draw and the effect is undone",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-row-selection.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M179",
+   "class": "concurrency",
+   "triggers": [
+    "api",
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a read shared while it is out, outside packages/web-kit/api.ts: one begun before a write must not answer the read asked for after it; join it only while the client shares the same call",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "test/dom/ops-task-read.test.ts",
+   "automate": "test"
   }
  ]
 }
