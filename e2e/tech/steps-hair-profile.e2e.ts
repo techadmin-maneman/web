@@ -34,6 +34,29 @@ test.describe("the client’s hair profile", () => {
   const headed = (page: Page, level: number, name: string) =>
     expect(page.getByRole("heading", { level, name, exact: true })).toBeVisible();
 
+  /** The draft on the phone, rewritten as an earlier build could have left it. */
+  async function keepDraftAs(page: Page, changed: object): Promise<void> {
+    await page.evaluate(async (change) => {
+      const db = await new Promise<IDBDatabase>((resolve) => {
+        const request = indexedDB.open("mm-tech");
+        request.onsuccess = () => {
+          resolve(request.result);
+        };
+      });
+      await new Promise<void>((resolve) => {
+        const write = db.transaction("device", "readwrite");
+        const kept = write.objectStore("device").get("profile_draft") as IDBRequest<object>;
+        kept.onsuccess = () => {
+          write.objectStore("device").put({ ...kept.result, ...change });
+        };
+        write.oncomplete = () => {
+          resolve();
+        };
+      });
+      db.close();
+    }, changed);
+  }
+
   /** From the first page, its stage chosen, to the second. */
   async function toTheMatch(page: Page): Promise<void> {
     await next(page).click();
@@ -94,13 +117,16 @@ test.describe("the client’s hair profile", () => {
     });
   });
 
-  test("opens the second page at its top, the first one read to its end on a short phone", async ({ page }) => {
+  test("opens the second page at its top and on its name, the first read to its end on a short phone", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await atTheProfile(page, ROHITS_PROFILE);
     await skinOf(page).scrollIntoViewIfNeeded();
     await expect(page.getByRole("heading", { level: 2, name: techCopy.profile.checkHead })).not.toBeInViewport();
     await toTheMatch(page);
     await expect(page.getByText(techCopy.profile.sections.base, { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("heading", { level: 1, name: techCopy.profile.match.title })).toBeFocused();
   });
 
   test("keeps what was typed when the app closes part-way, and lets it go once sent", async ({ page }) => {
@@ -137,30 +163,24 @@ test.describe("the client’s hair profile", () => {
     await stageOf(page, "IV").click();
     await skinOf(page).fill("Dry at the crown");
     await expect.poll(() => deviceRecordOnPhone(page, "profile_draft")).toContain("Dry at the crown");
-    await page.evaluate(async () => {
-      const db = await new Promise<IDBDatabase>((resolve) => {
-        const request = indexedDB.open("mm-tech");
-        request.onsuccess = () => {
-          resolve(request.result);
-        };
-      });
-      await new Promise<void>((resolve) => {
-        const write = db.transaction("device", "readwrite");
-        const kept = write.objectStore("device").get("profile_draft") as IDBRequest<object>;
-        kept.onsuccess = () => {
-          write.objectStore("device").put({ ...kept.result, page: "history" });
-        };
-        write.oncomplete = () => {
-          resolve();
-        };
-      });
-      db.close();
-    });
+    await keepDraftAs(page, { page: "history" });
     await page.reload();
     await headed(page, 1, techCopy.steps.titles.profile);
     await expect(stageOf(page, "IV")).toBeChecked();
     await expect(skinOf(page)).toHaveValue("Dry at the crown");
     await toTheMatch(page);
+  });
+
+  test("opens a draft left on the second page on the first, where the first is not answered", async ({ page }) => {
+    await atTheProfile(page);
+    await stageOf(page, "IV").click();
+    await expect.poll(() => deviceRecordOnPhone(page, "profile_draft")).not.toBeNull();
+    await keepDraftAs(page, { page: "match", history: { remedies: ["transplant"], year: "1890", skin: "" } });
+    await page.reload();
+    await headed(page, 1, techCopy.steps.titles.profile);
+    const named = techCopy.profile.checkFigure(techCopy.profile.history.year);
+    await expect(page.getByText(named, { exact: true })).toBeVisible();
+    await expect(next(page)).toBeDisabled();
   });
 
   test("keeps Next dim until the Norwood stage is chosen", async ({ page }) => {

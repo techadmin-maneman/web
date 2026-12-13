@@ -7,7 +7,7 @@ import type { CheckIn, Job, JobSummary, Me } from "../../../apps/tech/src/api.ts
 import { wipe } from "../../../apps/tech/src/store/db.ts";
 import { deviceId, keepMe, keptMe } from "../../../apps/tech/src/store/device.ts";
 import { keepArrival, keepDay, keepJob, keptArrival, keptDay, keptJob } from "../../../apps/tech/src/store/jobs.ts";
-import { events, frames, keepFrame, queue } from "../../../apps/tech/src/store/outbox.ts";
+import { events, frames, keepDoorFrame, keepFrame, queue } from "../../../apps/tech/src/store/outbox.ts";
 import { leaveSignedOut, settleSetAside } from "../../../apps/tech/src/store/set-aside.ts";
 import { settleFirst } from "../../../apps/tech/src/store/settled.ts";
 
@@ -166,6 +166,9 @@ describe("signing in again", () => {
     await expect(events()).rejects.toThrow("the store is gone");
     await expect(frames()).rejects.toThrow("the store is gone");
     await expect(queue("start", JOB, null)).rejects.toThrow("the store is gone");
+    const frame = new Blob(["frame"]);
+    await expect(keepFrame({ jobId: JOB, angle: "top", phase: "before", frame })).rejects.toThrow("the store is gone");
+    await expect(keepDoorFrame(JOB, frame)).rejects.toThrow("the store is gone");
 
     // The first write since is Sameer's own, and it is what stays.
     refused.mockRestore();
