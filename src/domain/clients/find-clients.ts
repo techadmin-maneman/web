@@ -24,13 +24,12 @@ export interface FoundClient {
   readonly sameAddress: boolean;
 }
 
-/** What the column is to hold, ?1, with LIKE's own wildcards taken as themselves. */
-const TYPED = "LIKE ?1 ESCAPE '\\'";
-const containing = (text: string): string => `%${text.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+/** That the column holds what was typed, ?1, in either case. Not LIKE: D1 refuses one over 50 bytes, a Hindi name's. */
+const holdsTyped = (column: string): string => `instr(lower(${column}), lower(?1)) > 0`;
 
 /** The second number of the client's that holds what was typed; null for none. */
 const SECOND_TYPED = `(SELECT MIN(second.mobile_e164) FROM second_numbers second
-  WHERE second.person_id = client.id AND second.mobile_e164 ${TYPED})`;
+  WHERE second.person_id = client.id AND ${holdsTyped("second.mobile_e164")})`;
 
 /** Whether the client lives where the client ?6 does: one pincode, building and flat. */
 const SAME_ADDRESS = `EXISTS (SELECT 1 FROM addresses home JOIN addresses other
@@ -40,12 +39,12 @@ const SAME_ADDRESS = `EXISTS (SELECT 1 FROM addresses home JOIN addresses other
     AND other.person_id = ?6 AND other.replaced_at IS NULL)`;
 
 const found = (by: "number" | "name"): string => {
-  const second = by === "number" ? `iif(client.mobile_e164 ${TYPED}, NULL, ${SECOND_TYPED})` : "NULL";
+  const second = by === "number" ? `iif(${holdsTyped("client.mobile_e164")}, NULL, ${SECOND_TYPED})` : "NULL";
   const matches =
     by === "number"
-      ? `(client.mobile_e164 ${TYPED} OR EXISTS (SELECT 1 FROM second_numbers second
-           WHERE second.person_id = client.id AND second.mobile_e164 ${TYPED}))`
-      : `client.name ${TYPED}`;
+      ? `(${holdsTyped("client.mobile_e164")} OR EXISTS (SELECT 1 FROM second_numbers second
+           WHERE second.person_id = client.id AND ${holdsTyped("second.mobile_e164")}))`
+      : holdsTyped("client.name");
   return `SELECT client.id, client.name, client.mobile_e164, ${second} AS second_number,
       ${stageSql("client", "?4", "?5")} AS stage, ${notAClientSql("client")} AS not_a_client,
       ${NEXT_VISIT_COLUMNS("client")}, ${clientCityOf("client")} AS city, ${SAME_ADDRESS} AS same_address
@@ -83,7 +82,7 @@ export async function findClients(
   const { by, text, beside, reach, days } = search;
   const { results } = await db
     .prepare(found(by))
-    .bind(containing(text), CLIENTS_FOUND + 1, reach, days.grace, days.today, beside)
+    .bind(text, CLIENTS_FOUND + 1, reach, days.grace, days.today, beside)
     .all<Row>();
   const clients = results.slice(0, CLIENTS_FOUND).map((row) => ({
     id: row.id,

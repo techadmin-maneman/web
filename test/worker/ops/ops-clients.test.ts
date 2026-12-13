@@ -107,6 +107,13 @@ describe("POST /api/clients/find", () => {
     expect(await found("0091 98200 00003")).toEqual(["Rohini Sethi"]);
   });
 
+  // D1 refuses a LIKE pattern over 50 bytes, and a letter of Hindi is three.
+  it("finds a client by a long name in Hindi", async () => {
+    const name = "सत्यनारायण मल्होत्रा";
+    await person("11111111-1111-4111-8111-111111111114", name, "+919820000004");
+    expect(await found(name)).toEqual([name]);
+  });
+
   it("treats a percent sign or an underscore as itself, not as a wildcard", async () => {
     expect(await found("%%")).toEqual([]);
     expect(await found("R_hit")).toEqual([]);
