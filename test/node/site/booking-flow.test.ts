@@ -127,6 +127,22 @@ describe("the booking pages' flow", () => {
     expect(flow(back, { type: "historyMoved", step: "done" })).toMatchObject({ view: "booked", answered: true });
   });
 
+  it("says they did not send, on the confirmation and on the questions, until they are sent again", () => {
+    const failed = after(
+      { type: "booked", booking: BOOKING },
+      { type: "asked" },
+      { type: "answering", answers: ANSWERS },
+      { type: "sending" },
+      { type: "historyMoved", step: "done" },
+      { type: "notSent" },
+    );
+    expect(failed).toMatchObject({ view: "booked", answers: ANSWERS, answered: false, failed: true });
+    const again = flow(failed, { type: "historyMoved", step: "questions" });
+    expect(again).toMatchObject({ view: "questions", answers: ANSWERS, failed: true });
+    expect(flow(again, { type: "sending" }).failed).toBe(false);
+    expect(flow(failed, { type: "booked", booking: BOOKING }).failed).toBe(false);
+  });
+
   it("asks afresh of another booking", () => {
     const again = after(
       { type: "booked", booking: BOOKING },

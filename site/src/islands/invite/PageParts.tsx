@@ -64,12 +64,15 @@ export function confirmation(page: PageFlow, name: string | null, reward: Referr
         heading={heading}
         onAnswers={page.questions.fillIn}
         onBack={page.questions.leave}
-        onSent={page.questions.sent}
+        onSend={page.questions.send}
+        sending={page.questions.sending}
+        failed={state.failed}
       />
     );
   }
   if (state.view === "booked" && state.booked !== null) {
-    const asking = asked === null ? null : { answered: state.answered, onAsk: page.questions.ask };
+    const asking =
+      asked === null ? null : { answered: state.answered, failed: state.failed, onAsk: page.questions.ask };
     return <Booked booking={state.booked} reward={reward} heading={heading} asking={asking} />;
   }
   if (state.view === "listed" && state.listed !== null) {

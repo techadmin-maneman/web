@@ -139,25 +139,50 @@ test("a booking stays to ask its questions, marks what Send waits for, and thank
   ]);
 });
 
+/** Whether the whole of `shown` is on the screen with nothing drawn over it. */
+const uncovered = (shown: Locator) =>
+  shown.evaluate((element) => {
+    const { left, top, bottom, width } = element.getBoundingClientRect();
+    if (top < 0 || bottom > innerHeight) return false;
+    return [top + 2, bottom - 2].every((y) => {
+      const seen = document.elementFromPoint(left + width / 2, y);
+      return seen !== null && element.contains(seen);
+    });
+  });
+
 /** Open the app, and the way back to the site, as a phone draws it. */
 const waysOn = (page: Page) => [
   page.getByRole("link", { name: referral.booked.app }),
   page.locator("main").getByRole("link", { name: referral.booked.back }).filter({ visible: true }),
 ];
 
-test("a short phone keeps the ways on in sight beneath the questions’ line", async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 0) > 760, "a laptop’s stand in the panel");
-  await page.setViewportSize({ width: 360, height: 640 });
-  await visit(page, "/book?state=booked");
-  await expect(row(page)).toBeInViewport({ ratio: 1 });
-  for (const way of waysOn(page)) await expect(way).toBeInViewport({ ratio: 1 });
-
-  // Shorter still, as a small iPhone with Safari's bars showing, the line is what stays in sight.
+test("a short phone opens the confirmation at its top, and comes back from the questions to its thanks", async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) > 760, "a laptop shows the panel whole");
   await page.setViewportSize({ width: 375, height: 553 });
-  await expect(row(page)).toBeInViewport({ ratio: 1 });
-  const line = await row(page).boundingBox();
-  const foot = await waysOn(page)[0]?.boundingBox();
-  expect(foot?.y ?? 0).toBeGreaterThan((line?.y ?? 0) + (line?.height ?? 0));
+  await asking(page);
+  await answersTaken(page);
+  await bookHere(page);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  expect(await page.evaluate(() => globalThis.scrollY)).toBe(0);
+
+  // The text at 130% besides, where the page is at its tallest.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty("zoom", "1.3");
+  });
+  await row(page).click();
+  await expect(heading(page)).toBeFocused();
+  await page.goBack();
+  await expect(row(page)).toBeFocused();
+  await expect.poll(() => uncovered(row(page))).toBe(true);
+  await row(page).click();
+  await stage(page, /Stage\sIV/).check();
+  await remedy(page, copy.remedyNames.none).click();
+  await send(page).click();
+  await expect(thanks(page)).toBeFocused();
+  await expect.poll(() => uncovered(thanks(page))).toBe(true);
 });
 
 test.describe("while the cookie bar asks", () => {
@@ -265,15 +290,59 @@ test("Back keeps what was filled in, and answers that land after it are thanked 
   await send(page).click();
   await expect(page.getByRole("button", { name: copy.sending })).toBeVisible();
   await page.goBack();
-  await expect(booked(page)).toBeVisible();
+  await expect(row(page)).toBeFocused();
   release(undefined);
-  await expect(thanks(page)).toBeVisible();
+  await expect(thanks(page)).toBeFocused();
   expect(sent).toHaveLength(1);
 
   // Answered, they are not asked again, whichever way the page is come back to.
   await page.goForward();
   await expect(thanks(page)).toBeVisible();
   await expect(heading(page)).toHaveCount(0);
+});
+
+test("opened again while they send, the questions wait for that send, and say where it failed", async ({ page }) => {
+  await asking(page);
+  const sent = await answersTaken(page, [
+    { status: 500, body: { error: { code: "internal_error", request_id: "r" } } },
+    { status: 204, body: null },
+  ]);
+  let release: () => void = () => undefined;
+  await page.route("**/api/hair-questions", async (route) => {
+    const { promise: held, resolve } = Promise.withResolvers<undefined>();
+    release = () => {
+      resolve(undefined);
+    };
+    await held;
+    return route.fallback();
+  });
+  await openQuestions(page);
+  await stage(page, /Stage\sIV/).check();
+  await remedy(page, copy.remedyNames.none).click();
+  await send(page).click();
+  await page.goBack();
+  await row(page).click();
+  const sending = page.getByRole("button", { name: copy.sending });
+  await expect(sending).toHaveAttribute("aria-disabled", "true");
+  await sending.click({ force: true });
+  // Nothing is changed beneath a send: what was sent is what is shown.
+  await stage(page, /Stage\sVI\b/).click({ force: true });
+  await skin(page).focus();
+  await expect(skin(page)).not.toBeFocused();
+  await page.goBack();
+  release();
+  await expect(page.getByText(copy.failed)).toBeVisible();
+  await expect(row(page)).toBeFocused();
+  expect(sent).toHaveLength(1);
+
+  await row(page).click();
+  await expect(page.getByText(copy.failed)).toBeVisible();
+  await expect(stage(page, /Stage\sIV/)).toBeChecked();
+  await send(page).click();
+  await expect(page.getByText(copy.failed)).toHaveCount(0);
+  release();
+  await expect(thanks(page)).toBeFocused();
+  expect(sent).toHaveLength(2);
 });
 
 test("a reload starts the booking again, asking nothing", async ({ page }) => {
@@ -288,7 +357,20 @@ test("a token that has run out goes on to the app, which asks them there", async
   await asking(page, { token: TOKEN, stage: false, remedies: true, skin: false });
   await answersTaken(page, [{ status: 404, body: { error: { code: "not_found", request_id: "r" } } }]);
   await openQuestions(page);
+  const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
+  await page.route("**/api/hair-questions", async (route) => {
+    await held;
+    return route.fallback();
+  });
   await remedy(page, copy.remedyNames.none).click();
+  await send(page).click();
+  // Gone back to the confirmation meanwhile, the page is not taken from under them.
+  await page.goBack();
+  await expect(row(page)).toBeFocused();
+  release(undefined);
+  await expect(page.getByText(copy.failed)).toBeVisible();
+  await expect(booked(page)).toBeVisible();
+  await row(page).click();
   await send(page).click();
   await expect(page).toHaveURL(/^http:\/\/app\.localhost:\d+\/questions$/);
 });
@@ -320,14 +402,13 @@ for (const [how, hangs] of [
   });
 }
 
-test("an invite’s booking asks the same", async ({ page }) => {
+/** Booked through an invite, as the API answers it: `invite` says whether it still stood for this friend. */
+async function bookedThroughInvite(page: Page, invite: "valid" | "expired"): Promise<void> {
   await asking(page);
-  const sent = await answersTaken(page);
   await page.route(`**/api/r/${CODE}`, (route) => route.fulfill({ json: INVITE }));
   const { discount_code: _none, ...answer } = BOOKED;
-  await page.route(`**/api/r/${CODE}/consultation`, (route) =>
-    route.fulfill({ status: 201, json: { ...answer, invite: "valid", credits: true, questions: EVERYTHING } }),
-  );
+  const body = { ...answer, invite, credits: invite === "valid", questions: EVERYTHING };
+  await page.route(`**/api/r/${CODE}/consultation`, (route) => route.fulfill({ status: 201, json: body }));
   await visit(page, `/r/${CODE}`);
   await checkPincode(page, SERVED.pincode);
   await timesShown(page);
@@ -336,6 +417,20 @@ test("an invite’s booking asks the same", async ({ page }) => {
   await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("9810000000");
   await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
   await bookWithCode(page);
+}
+
+test("an invite that had expired says so, and its booking asks the same", async ({ page }) => {
+  const handedOver = await signsIn(page);
+  await bookedThroughInvite(page, "expired");
+  await expect(page.getByRole("heading", { name: referral.expired.title })).toBeVisible();
+  await expect(row(page)).toBeVisible();
+  expect(handedOver, "the page went on into the app before it asked").toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("an invite’s booking asks the same", async ({ page }) => {
+  const sent = await answersTaken(page);
+  await bookedThroughInvite(page, "valid");
   await row(page).click();
   await expect(heading(page)).toBeFocused();
   await stage(page, /Stage\sVII/).check();

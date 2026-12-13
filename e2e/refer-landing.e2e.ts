@@ -632,7 +632,7 @@ test("an invite that has expired for this friend says so once the booking is mad
     arrives_by: null,
     area: SERVED.area,
     credits: false,
-    questions: null,
+    questions: { token: "token", stage: true, remedies: true, skin: true },
     person_key: PERSON_KEY,
   };
   await mockApi(page, { consultation: { status: 201, body: { ...expired, invite: "expired", one_visit: false } } });

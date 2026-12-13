@@ -1,6 +1,6 @@
 // The questions before a visit (docs/decisions/0385-the-questions-before-a-visit.md): Home's line, their page, and the
 // answers sent. What is asked of whom, and what is kept, are test/worker/app/hair-questions.test.ts's; Home is answered
-// here as it stands the evening before.
+// here with the questions a booking has left to ask.
 
 import type { Page } from "@playwright/test";
 import { expect, expectNothingPersonalSent, recordedOnward, test } from "../support.ts";

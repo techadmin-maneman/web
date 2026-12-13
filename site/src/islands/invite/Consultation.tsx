@@ -255,7 +255,7 @@ function AddressPart(
  * consultation and fit in one visit instead, in the morning or the
  * afternoon, paid for once the client is fitted (ADR 0105), and, on the site's own page, with a discount code that
  * comes off the hair system's price when they pay. Either is booked only once the WhatsApp code sent to the number
- * has been entered, which then signs the client into the app (docs/decisions/0285-every-site-booking-is-a-sign-in.md).
+ * has been entered, which the app is then opened signed in by (docs/decisions/0285-every-site-booking-is-a-sign-in.md).
  * Nothing is booked without a start: until the times load, the button waits for them, and says why where they cannot
  * be had (docs/decisions/0370-the-site-books-only-a-start-time.md).
  */

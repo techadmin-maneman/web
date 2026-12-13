@@ -1,17 +1,13 @@
 // The questions a booking asks before its visit (docs/decisions/0395-the-questions-once-booked.md), opened from its
 // confirmation (./Done.tsx) in the flow's frame: the client app's own, sent with the token the booking's answer
-// carried. Send is always there to press, as each of /book's steps keeps its button, and marks what it waits for. A token
-// too old to take them is a page left open for a day, so the app asks them instead.
+// carried (./useBookedQuestions.ts). Send is always there to press, as each of /book's steps keeps its button, and marks
+// what it waits for.
 
 import { HairQuestions } from "@maneman/ui/HairQuestions";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { hiddenOnPhoneLook } from "@maneman/ui/VisuallyHidden";
-import { answersSent, unanswered, type HairAnswers } from "@maneman/web-kit/hair-questions";
+import { unanswered, type HairAnswers } from "@maneman/web-kit/hair-questions";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { referral } from "../../content/referral.ts";
-import { answerHairQuestions } from "../../lib/api.ts";
-import { clientAppOrigin } from "../../lib/app-link.ts";
-import { ENVIRONMENT } from "../../lib/build.ts";
 import { LegalLinks } from "../LegalLinks.tsx";
 import { focusInSight } from "../useInvalidFocus.ts";
 import { Send } from "./fields.tsx";
@@ -37,31 +33,28 @@ export function Questions(props: {
   heading: { current: HTMLHeadingElement | null };
   onAnswers: (answers: HairAnswers) => void;
   onBack: () => void;
-  onSent: () => void;
+  onSend: () => void;
+  sending: boolean;
+  /** They did not send, last they were tried. */
+  failed: boolean;
 }) {
-  const { asked, answers } = props;
+  const { asked, answers, sending } = props;
   const form = useRef<HTMLFormElement>(null);
-  const [failure, setFailure] = useState<string | null>(null);
   /** How often Send was pressed with a question unanswered: from the first, each still unanswered is marked. */
   const [early, setEarly] = useState(0);
-  const [sending, once] = useOneAtATime();
   useFirstMissed(form, early);
   const left = unanswered(asked, answers);
+  const incomplete = left.stage || left.remedies;
 
-  const send = () =>
-    once(async () => {
-      const sent = await answerHairQuestions({ token: asked.token, ...answersSent(answers) });
-      const app = clientAppOrigin(ENVIRONMENT);
-      if (sent.ok) props.onSent();
-      else if (sent.code === "not_found" && app !== null) window.location.assign(`${app}/questions`);
-      else setFailure(copy.failed);
-    });
-
-  const press = (event: Event) => {
+  const press = (event: SubmitEvent) => {
     event.preventDefault();
-    setFailure(null);
-    if (left.stage || left.remedies) setEarly((presses) => presses + 1);
-    else void send();
+    if (incomplete) {
+      setEarly((presses) => presses + 1);
+      return;
+    }
+    // Sent with Enter from a question, which is out of reach until they have sent.
+    event.submitter?.focus({ preventScroll: true });
+    props.onSend();
   };
 
   return (
@@ -73,18 +66,27 @@ export function Questions(props: {
           {copy.title}
         </h1>
         <form ref={form} noValidate onSubmit={press}>
-          <HairQuestions
-            className={styles.questions}
-            asked={asked}
-            answers={answers}
-            words={copy}
-            missed={{
-              stage: early > 0 && left.stage ? copy.missed.stage : null,
-              remedies: early > 0 && left.remedies ? copy.missed.remedies : null,
-            }}
-            onAnswers={props.onAnswers}
+          {/* What is sent is what is shown: nothing changes until it has sent. */}
+          <div inert={sending}>
+            <HairQuestions
+              className={styles.questions}
+              asked={asked}
+              answers={answers}
+              words={copy}
+              missed={{
+                stage: early > 0 && left.stage ? copy.missed.stage : null,
+                remedies: early > 0 && left.remedies ? copy.missed.remedies : null,
+              }}
+              onAnswers={props.onAnswers}
+            />
+          </div>
+          <Send
+            failure={props.failed && !incomplete ? copy.failed : null}
+            marked={0}
+            sending={sending}
+            label={copy.send}
+            sendingLabel={copy.sending}
           />
-          <Send failure={failure} marked={0} sending={sending} label={copy.send} sendingLabel={copy.sending} />
         </form>
         <LegalLinks alone={styles.legal} />
       </div>

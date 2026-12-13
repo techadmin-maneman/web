@@ -39,6 +39,8 @@ export interface Flow {
   readonly answers: HairAnswers;
   /** They were sent, so the confirmation thanks them and asks no more. */
   readonly answered: boolean;
+  /** They did not send, last they were tried: the confirmation and the questions both say so until they are sent again. */
+  readonly failed: boolean;
   readonly listed: Listing | null;
 }
 
@@ -50,7 +52,9 @@ export type FlowEvent =
   /** The booking's questions were opened, filled in, sent, or left for later. */
   | { readonly type: "asked" }
   | { readonly type: "answering"; readonly answers: HairAnswers }
+  | { readonly type: "sending" }
   | { readonly type: "answered" }
+  | { readonly type: "notSent" }
   | { readonly type: "questionsLeft" }
   | { readonly type: "listed"; readonly listing: Listing }
   /** Back or Forward landed on a step. */
@@ -67,6 +71,7 @@ export const OPENED: Flow = {
   booked: null,
   answers: NO_ANSWERS,
   answered: false,
+  failed: false,
   listed: null,
 };
 
@@ -97,11 +102,23 @@ export function flow(state: Flow, event: FlowEvent): Flow {
     case "planChosen":
       return { ...state, plan: event.plan };
     case "booked":
-      return { ...state, view: "booked", booked: event.booking, listed: null, answers: NO_ANSWERS, answered: false };
+      return {
+        ...state,
+        view: "booked",
+        booked: event.booking,
+        listed: null,
+        answers: NO_ANSWERS,
+        answered: false,
+        failed: false,
+      };
     case "asked":
       return { ...state, view: "questions" };
     case "answering":
       return { ...state, answers: event.answers };
+    case "sending":
+      return { ...state, failed: false };
+    case "notSent":
+      return { ...state, failed: true };
     case "answered":
       return { ...state, answered: true, view: state.view === "questions" ? "booked" : state.view };
     case "questionsLeft":

@@ -9,10 +9,11 @@ import { goOnSignedIn } from "../../lib/app-sign-in.ts";
 import { questionsOf, type Booking, type Listing } from "./outcomes.ts";
 import { currentStep, keepForReload, pushStep } from "./history.ts";
 import { PREVIEW_PERSON, usePreview } from "./preview.ts";
-import { questionMoves, type GoingBack } from "./question-moves.ts";
+import { useBookedQuestions, type GoingBack } from "./useBookedQuestions.ts";
 import type { Step } from "./step.ts";
 import { usePincode } from "./usePincode.ts";
 import type { PersonFields } from "./useTurnstileForm.ts";
+import { focusInSight } from "../useInvalidFocus.ts";
 import { useStepHistory } from "./useStepHistory.ts";
 
 /** The confirmation's line of its questions, and of their answers once sent, where the focus goes back to from them. */
@@ -22,16 +23,27 @@ export const QUESTIONS_LINE = "booked-questions";
 const BACK_TO_START: Partial<Record<Step, number>> = { form: 1, address: 2 };
 
 /** A confirmation, or its questions, opened at its top with the focus on its heading; back from them, on their line. */
-function useFocusOn(view: Flow["view"], heading: { readonly current: HTMLHeadingElement | null }): void {
+function useFocusOn(
+  { view, answered }: Pick<Flow, "view" | "answered">,
+  heading: { readonly current: HTMLHeadingElement | null },
+): void {
   const shown = useRef(view);
   useEffect(() => {
     const before = shown.current;
     shown.current = view;
     if (view === "arrival") return;
-    globalThis.scrollTo(0, 0);
-    if (before === "questions") document.getElementById(QUESTIONS_LINE)?.focus();
-    else heading.current?.focus();
+    // At once: the site's smooth scroll would be cut short by the focus.
+    globalThis.scrollTo({ top: 0, behavior: "instant" });
+    const line = before === "questions" ? document.getElementById(QUESTIONS_LINE) : null;
+    if (line === null) heading.current?.focus({ preventScroll: true });
+    else focusInSight(line);
   }, [view, heading]);
+
+  // Answers that land once the visitor has gone back put their thanks in the line's place, and the focus was on it.
+  useEffect(() => {
+    if (!answered || document.activeElement !== document.body) return;
+    document.getElementById(QUESTIONS_LINE)?.focus({ preventScroll: true });
+  }, [answered]);
 }
 
 /** `invited` is an invite's page, which asks for everything in one form; /book asks a step at a time. */
@@ -73,9 +85,10 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
     },
   });
 
-  useFocusOn(state.view, heading);
+  useFocusOn(state, heading);
 
   const { answer } = pincode;
+  const questions = useBookedQuestions(state, dispatch, answer, goingBack);
   return {
     state,
     pincode,
@@ -119,7 +132,7 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
       if (answer !== null) pushStep("done", answer);
     },
     /** What the booking asks, opened from its confirmation and left for it. */
-    questions: questionMoves(dispatch, answer, goingBack),
+    questions,
     listed: (listing: Listing) => {
       dispatch({ type: "listed", listing });
       keepForReload(null);

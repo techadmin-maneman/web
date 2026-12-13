@@ -232,21 +232,31 @@ const oneVisitReady = (paysInApp: boolean): string =>
 /** What the booking asks before the visit: the line that opens it, or the thanks once it is answered. */
 export interface Asking {
   readonly answered: boolean;
+  /** The answers did not send, and the visitor may have come back here before that was known. */
+  readonly failed: boolean;
   readonly onAsk: () => void;
 }
 
-function QuestionsLine({ answered, onAsk }: Asking) {
+function QuestionsLine({ answered, failed, onAsk }: Asking) {
   const words = referral.questions;
-  if (answered)
-    return (
-      <p id={QUESTIONS_LINE} tabIndex={-1} data-says-where="" class={styles.thanks}>
-        {words.thanks}
-      </p>
-    );
   return (
-    <ListRows className={styles.asks}>
-      <ListRow id={QUESTIONS_LINE} title={words.row} meta={words.rowMeta} chevron onClick={onAsk} />
-    </ListRows>
+    <div aria-live="polite">
+      {answered ? (
+        <p id={QUESTIONS_LINE} tabIndex={-1} data-says-where="" class={styles.thanks}>
+          {words.thanks}
+        </p>
+      ) : (
+        <ListRows className={styles.asks}>
+          <ListRow
+            id={QUESTIONS_LINE}
+            title={words.row}
+            meta={failed ? words.failed : words.rowMeta}
+            chevron
+            onClick={onAsk}
+          />
+        </ListRows>
+      )}
+    </div>
   );
 }
 

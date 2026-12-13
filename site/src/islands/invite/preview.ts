@@ -50,7 +50,7 @@ function sampleBooking(state: keyof typeof QUESTIONS_AT): Booking {
     credits: state !== "expired",
     invite: state === "expired" ? "expired" : "valid",
     one_visit: false,
-    questions: state === "requested" || state === "expired" ? null : SAMPLE.questions,
+    questions: state === "requested" ? null : SAMPLE.questions,
     person_key: null,
   };
   return { result, mobile: SAMPLE.mobile, code: null, paysInApp: false };
