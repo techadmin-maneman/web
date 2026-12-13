@@ -99,7 +99,7 @@ const fileRoute = opsRoute({
     },
   },
   responses: {
-    200: { description: "The stock as it now stands, and how many rows landed", ...json(RecordedSchema) },
+    201: { description: "The stock as it now stands, and how many rows landed", ...json(RecordedSchema) },
     400: errorResponse(
       "invalid_request: fields names movements.N.consumable_code for a hair system, which moves by its labels, or " +
         "movements.N.to for a transfer to the place it leaves; nothing is written",
@@ -209,6 +209,6 @@ export function registerOpsStockMovements(app: App): void {
       c.var.log.error("low_stock_check_failed", { error });
     }
     const recorded = stopped?.index ?? movements.length;
-    return c.json({ ...(await stockAnswer(c)), recorded, refused: stopped }, 200);
+    return c.json({ ...(await stockAnswer(c)), recorded, refused: stopped }, 201);
   });
 }

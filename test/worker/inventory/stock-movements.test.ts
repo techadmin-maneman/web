@@ -54,7 +54,7 @@ describe("movements from a file", () => {
       { kind: "write_off", consumable_code: "tape_strips", place_id: IMRAN, quantity: 2, note: "Torn in the bag" },
     ]);
 
-    expect(answer.status).toBe(200);
+    expect(answer.status).toBe(201);
     const body = await answer.json<Recorded>();
     expect(body).toMatchObject({ recorded: 4, refused: null });
     // The answer is the stock as it now stands, as every write's is.
@@ -71,7 +71,7 @@ describe("movements from a file", () => {
       { kind: "delivery", consumable_code: "tape_strips", quantity: 5 },
     ]);
 
-    expect(answer.status).toBe(200);
+    expect(answer.status).toBe(201);
     expect(await answer.json<Recorded>()).toMatchObject({
       recorded: 1,
       refused: { index: 1, fields: ["quantity.held"] },
@@ -105,7 +105,7 @@ describe("movements from a file", () => {
     const row = { kind: "count", consumable_code: "tape_strips", counted: 4 };
 
     const theirs = await post(head, "/api/stock/movements", { movements: [{ ...row, place_id: IMRAN }] });
-    expect(theirs.status).toBe(200);
+    expect(theirs.status).toBe(201);
     // The stock answer names where they may record, so the console's file keeps to it.
     expect((await theirs.json<Stock>()).recordable_places).toEqual([IMRAN]);
     // A count to another figure, so a row of Imran's written beside Sameer's would show.
@@ -147,7 +147,7 @@ describe("movements from a file", () => {
         { kind: "delivery", consumable_code: "tape_strips", quantity: 5, note: "boom" },
         { kind: "delivery", consumable_code: "tape_strips", quantity: 1 },
       ]);
-      expect(answer.status).toBe(200);
+      expect(answer.status).toBe(201);
       expect(await answer.json<Recorded>()).toMatchObject({ recorded: 1, refused: { index: 1, fields: [] } });
       expect(await held("central")).toBe(10);
     } finally {
@@ -193,7 +193,7 @@ describe("movements from a file", () => {
   it("takes at most fifty rows a request", async () => {
     const row = { kind: "delivery", consumable_code: "tape_strips", quantity: 1 };
     expect((await send(Array.from({ length: 51 }, () => row))).status).toBe(400);
-    expect((await send(Array.from({ length: 50 }, () => row))).status).toBe(200);
+    expect((await send(Array.from({ length: 50 }, () => row))).status).toBe(201);
     expect(await held("central")).toBe(50);
   });
 });

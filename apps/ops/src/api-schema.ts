@@ -25813,7 +25813,7 @@ export interface paths {
             };
             responses: {
                 /** @description The stock as it now stands, and how many rows landed */
-                200: {
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };

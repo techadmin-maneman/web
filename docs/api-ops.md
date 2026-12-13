@@ -35139,7 +35139,7 @@ Request body:
 }
 ```
 
-**200**: The stock as it now stands, and how many rows landed
+**201**: The stock as it now stands, and how many rows landed
 
 ```json
 {

@@ -71717,7 +71717,7 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "The stock as it now stands, and how many rows landed",
             "content": {
               "application/json": {
