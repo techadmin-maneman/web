@@ -29,12 +29,12 @@ import styles from "./funnel.module.css";
 
 type Figures = Acquisition["totals"];
 
-/** As the channels' table narrows: what each cost goes beneath its count, then every payment's revenue beneath the first
- * fits' and the return beneath the spend, then the consultations booked beneath those done. */
+/** As the channels' table narrows: what each cost goes beneath its count, the return beneath the spend and the
+ * consultations booked beneath those done; then every payment's revenue beneath the first fits'. */
 const COST = "early";
+const RETURN = "early";
 const ALL_REVENUE = "first";
-const RETURN = "first";
-const BOOKED = "second";
+const BOOKED = "early";
 
 /** The channels' columns by what each holds, the channel's own given no width, and which give way. */
 const CHANNEL_COLUMNS: readonly { readonly width?: ColumnWidth; readonly givesWay?: GivesWay }[] = [

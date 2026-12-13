@@ -96,7 +96,7 @@ export function Decided() {
       <Narrowing view={view} label={decided.narrow} />
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {view.matching > 0 && <DecidedRows cases={view.shown} dated={asked} />}
+      {view.total > 0 && <DecidedRows cases={view.shown} dated={asked} />}
       {read !== null && <TableEnd view={view} empty={decided.empty} />}
       {read?.more === true && (
         <InlineMessage tone="note" className={styles.first}>

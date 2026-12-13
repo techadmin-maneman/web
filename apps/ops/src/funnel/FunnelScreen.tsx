@@ -77,10 +77,8 @@ const TEN_LAKH_PAISE = 100_000_000;
 function Returns({ figures }: { figures: Acquisition }) {
   const { spend, first_fits: fits, first_fit_revenue: fitRevenue, revenue } = figures.totals;
   const words = copy.figures;
-  // Two to a row, as the redesign draws them, until an amount runs to seven figures, which takes a row of its own.
-  const crores = Math.max(spend, fitRevenue, revenue) >= TEN_LAKH_PAISE;
   return (
-    <StatTiles layout={crores ? "stacked" : "pairs"}>
+    <StatTiles layout="pairs">
       <StatTile
         label={words.spend}
         value={rupees(spend)}
@@ -95,6 +93,21 @@ function Returns({ figures }: { figures: Acquisition }) {
       <StatTile label={words.revenue} value={rupees(revenue)} note={words.revenueOf} />
     </StatTiles>
   );
+}
+
+/**
+ * The steps beside what the period spent and what its first fits brought back, as the redesign draws them, until an
+ * amount runs to seven figures: then the figures have the page's width, beneath the steps.
+ */
+function Summary({ figures }: { figures: Acquisition }) {
+  const { spend, first_fit_revenue: fitRevenue, revenue } = figures.totals;
+  const parts = (
+    <>
+      <Steps figures={figures} />
+      <Returns figures={figures} />
+    </>
+  );
+  return Math.max(spend, fitRevenue, revenue) >= TEN_LAKH_PAISE ? parts : <Split look="wide">{parts}</Split>;
 }
 
 function Dashboards() {
@@ -223,11 +236,7 @@ export function FunnelScreen() {
         <>
           <DownloadCsv figures={loaded.value} />
           <Counted figures={loaded.value} />
-          {/* The steps beside what the period spent and what its first fits brought back, as the redesign draws them. */}
-          <Split look="wide">
-            <Steps figures={loaded.value} />
-            <Returns figures={loaded.value} />
-          </Split>
+          <Summary figures={loaded.value} />
           <ChannelFigures figures={loaded.value} />
           <ToFitted figures={loaded.value} />
           <Cohorts figures={loaded.value} />

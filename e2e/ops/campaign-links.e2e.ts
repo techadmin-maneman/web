@@ -9,7 +9,7 @@ import { answer, empty, fails, json, type Answers, type OpsReply } from "./fixtu
 import { campaignLinks as copy } from "../../apps/ops/src/content/campaign-links.ts";
 import { deleting } from "../../packages/ui/words.ts";
 import { expectDaysNarrow } from "./period.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 
 const GREEN_VALLEY = {
   id: "33333333-3333-4333-8333-333333333333",
@@ -117,6 +117,37 @@ test("keeps the links to the page on a narrow screen, what has no column beneath
   const row = page.getByRole("row").filter({ hasText: "Green Valley Towers" });
   await expect(row.getByText("SOC20").filter({ visible: true })).toHaveCount(1);
   await expect(row.getByText("GV2345").filter({ visible: true })).toHaveCount(1);
+});
+
+test("keeps the links' rows as tall as each other, an address on one line and a missing discount a dash", async ({
+  page,
+}) => {
+  const reel = { ...MISTAKE, id: GREEN_VALLEY.id, short_link: "https://maneman.in/o/reel-before-and-after" };
+  await open(
+    page,
+    { width: 1440, height: 900 },
+    { "GET /api/campaign-links": json({ ...LINKS, links: [reel, { ...GREEN_VALLEY, id: MISTAKE.id }] }) },
+  );
+  await expectRowsAlike(page, page.getByRole("table"), { to: 1024 });
+});
+
+test("wraps a society's long name and address, and keeps the links to the page", async ({ page }) => {
+  const long = {
+    ...GREEN_VALLEY,
+    name: "Green Valley Towers, phase two, South City",
+    short_link: "https://maneman.in/s/green-valley-towers-phase-two-south-city-x",
+  };
+  await open(
+    page,
+    { width: 1440, height: 900 },
+    { "GET /api/campaign-links": json({ ...LINKS, links: [long, MISTAKE] }) },
+  );
+  await expectTableFits(page, page.getByRole("table"), { to: 1024 });
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    const past = await page.getByRole("main").evaluate((main) => main.scrollWidth - main.clientWidth);
+    expect(past, `at ${String(width)} px`).toBe(0);
+  }
 });
 
 for (const size of [

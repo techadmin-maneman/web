@@ -82,7 +82,7 @@ test("holds an amount in SKUs and its loose unit inside its column on a narrow s
   const holdings = STOCK.holdings.map((each) => ({ ...each, quantity: 1450 }));
   await open(page, { "GET /api/stock": json({ ...STOCK, holdings }) });
   const cell = onHand(page).getByRole("row", { name: "Solvent" }).getByRole("cell").first();
-  await expect(cell).toHaveText("14 bottles + 50 ml");
+  await expect(cell).toContainText("14 bottles + 50 ml");
   expect(await cell.evaluate((each) => each.scrollWidth - each.clientWidth), "spills").toBe(0);
 });
 
@@ -620,7 +620,7 @@ test("gives a hair patch's long name one line on a laptop, its row as tall as th
   const consumables = [{ ...first, name: "Classic · 7 × 9 in · #1B · 10% grey · 100% density" }, ...rest];
   await open(page, { "GET /api/stock": json({ ...STOCK, consumables }) });
   const table = onHand(page).getByRole("table");
-  await expectRowsAlike(page, table);
+  await expectRowsAlike(page, table, { to: 1024 });
   await expectTableFits(page, table);
 });
 

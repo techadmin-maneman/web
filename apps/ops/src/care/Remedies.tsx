@@ -231,11 +231,9 @@ function RemediesTable(props: { view: TableView<Remedy>; mayDecide: boolean; ret
             <tr key={remedy.id}>
               <RowHead>
                 {remedy.person.name}
-                {remedy.note !== null && (
-                  <CellDetail once={NOTE} name={note}>
-                    <span className={styles.freeWords}>{remedy.note}</span>
-                  </CellDetail>
-                )}
+                <CellDetail once={NOTE} name={note}>
+                  {remedy.note === null ? <NoValue /> : <span className={styles.freeWords}>{remedy.note}</span>}
+                </CellDetail>
               </RowHead>
               <td className={classes(FIGURE, givesWay(VISITS_AND_DAY))}>{remedy.visits}</td>
               <td>
@@ -293,7 +291,7 @@ export function RemediesPanel() {
       <Narrowing view={view} label={copy.narrow} search={copy.find} />
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {view.matching > 0 && <RemediesTable view={view} mayDecide={mayDecide} retry={retry} />}
+      {view.total > 0 && <RemediesTable view={view} mayDecide={mayDecide} retry={retry} />}
       {read !== null && <TableEnd view={view} empty={copy.none} />}
       {read?.more === true && <Note>{firstShown(read.remedies.length)}</Note>}
     </>

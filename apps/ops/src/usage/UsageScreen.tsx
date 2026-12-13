@@ -9,7 +9,7 @@ import { useHeaderSub } from "../frame/PageHead.tsx";
 import { FIGURE, Table } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
-import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
+import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -168,6 +168,7 @@ function TechnicianTable({ usage, onOpen }: { usage: Usage; onOpen: (id: string)
           <TableTotal view={view} />
         </Table>
       )}
+      {phone && <ListTotal view={view} />}
       <TableEnd view={view} />
     </>
   );
@@ -266,6 +267,7 @@ function PlaceTable({ usage }: { usage: Usage }) {
           <TableTotal view={view} />
         </Table>
       )}
+      {phone && <ListTotal view={view} />}
       <TableEnd view={view} />
     </>
   );

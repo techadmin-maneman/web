@@ -11,11 +11,24 @@
   }
 }
 
+/* No grade, so not paid: in the warning's colour. */
+.noGrade {
+  color: var(--status-warning);
+}
+
 /* Why an amount falls short, then the amount, on one line at a desk and in a phone's card alike. */
 .amount {
   display: inline-flex;
   gap: var(--sp-8);
   align-items: center;
+}
+
+/* On a small laptop with no room for both, one over the other. */
+@container table (width < 50rem) {
+  .amount {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 }
 
 /* On a phone the month's choice takes a line of its own beneath the panel's title, which stays on one. */

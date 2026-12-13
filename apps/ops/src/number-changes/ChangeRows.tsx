@@ -34,12 +34,12 @@ const copy = numberChanges.queue;
  * day to answer by. */
 const WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "amount", "amount", "amount", undefined, "amount"];
 
-/** As the table narrows: when it was asked beneath the client, the number it leaves beneath the new one, and the days
+/** As the table narrows: when it was asked beneath the client, the new number beneath the one it leaves, and the days
  * left beneath its check. */
 const ASKED = "first";
-const FROM = "second";
+const TO = "second";
 const ANSWER_BY = "third";
-const GIVE_WAY: readonly (GivesWay | undefined)[] = [undefined, FROM, undefined, ASKED, undefined, ANSWER_BY];
+const GIVE_WAY: readonly (GivesWay | undefined)[] = [undefined, undefined, TO, ASKED, undefined, ANSWER_BY];
 /** A row's kind in its id, as a task's link names it: "change-…". */
 export const ROW = "change";
 /** A row's check cell, which says why its Approve is off. */
@@ -149,13 +149,13 @@ function ChangeRows({ changes, now, mayDecide, busy, refused, onOpen, onConfirm 
                   {shortDate(indiaDate(change.requested_at))}
                 </CellDetail>
               </RowHead>
-              <td className={classes(styles.number, givesWay(FROM))}>{phoneWords(change.old_mobile)}</td>
               <td className={styles.number}>
-                {phoneWords(change.new_mobile)}
-                <CellDetail once={FROM} name={copy.columns[1]}>
-                  <span className={styles.number}>{phoneWords(change.old_mobile)}</span>
+                {phoneWords(change.old_mobile)}
+                <CellDetail once={TO} name={copy.columns[2]}>
+                  <span className={styles.number}>{phoneWords(change.new_mobile)}</span>
                 </CellDetail>
               </td>
+              <td className={classes(styles.number, givesWay(TO))}>{phoneWords(change.new_mobile)}</td>
               <td className={givesWay(ASKED)}>{shortDate(indiaDate(change.requested_at))}</td>
               <td>
                 <span id={rowId(HELD, change.id)}>{checkOf(change)}</span>
@@ -188,7 +188,7 @@ export function Changes(props: RowsProps) {
   return (
     <>
       <Narrowing view={view} label={copy.narrow} />
-      {view.matching > 0 && <ChangeRows {...props} changes={view.shown} />}
+      <ChangeRows {...props} changes={view.shown} />
       <TableEnd view={view} />
     </>
   );

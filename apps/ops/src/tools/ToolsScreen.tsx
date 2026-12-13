@@ -10,7 +10,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
-import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
+import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -131,6 +131,7 @@ function ToolTable({ id, rows, onOpen }: { id: string; rows: readonly Tool[]; on
           </Table>
         </TableScroll>
       )}
+      {phone && <ListTotal view={view} />}
       <TableEnd view={view} />
     </>
   );

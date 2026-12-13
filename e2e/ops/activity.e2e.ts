@@ -130,6 +130,14 @@ test("says so when the log cannot be read, and reads it on Try again", async ({ 
   await answer(page, { ...STAFF, [READ]: json({ entries: ENTRIES, next_cursor: null }) });
   await page.getByRole("button", { name: states.retry }).click();
   await expect(page.getByRole("region", { name: activity.today }).getByRole("listitem")).toHaveCount(2);
+
+  // The days beside the title go with the entries they were of.
+  const days = page.getByRole("main").getByText(activity.untilToday("23 Nov"), { exact: true });
+  await expect(days).toBeVisible();
+  await answer(page, { ...STAFF, [READ]: fails(503, "unavailable") });
+  await page.getByLabel(activity.filters.area).selectOption({ index: 1 });
+  await expect(page.getByRole("alert")).toContainText(states.failed);
+  await expect(days).toHaveCount(0);
 });
 
 /** The first page, then on Show older the page after it, or a refusal where `older` is a failure. */

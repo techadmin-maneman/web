@@ -6,17 +6,18 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
+import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { CellDetail, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
-import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
+import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { useLoad } from "@maneman/ui/useLoad";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
-import { areaWhole } from "@maneman/web-kit/kept-whole";
+import { areaWhole, dotted } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { useState } from "react";
 import { type Partner, type Partners as PartnerList } from "../api.ts";
@@ -37,25 +38,36 @@ const SITE = new URL(BOOKING_URL[import.meta.env.MM_ENV]);
 
 const heads = copy.columns;
 
-/** As the table narrows: the commission beneath the partner, and what opened its link beneath the link. */
+/** As the table narrows: the commission beneath the partner, and what opened its link beneath the link; then the link
+ * less our own site's name, and those fitted beneath those booked. */
 const COMMISSION = "early";
 const OPENS = "early";
+const HOST = "first";
+const FITTED = "first";
 
 function PartnerRow({ partner, onOpen }: { partner: Partner; onOpen: () => void }) {
+  const paused = partner.paused_at === null ? null : copy.paused;
   return (
     <tr>
       <th scope="row" className={styles.name}>
         <TextButton compact aria-label={copy.open(partner.name)} onClick={onOpen}>
           {areaWhole(partner.name)}
         </TextButton>
-        {partner.paused_at !== null && <span className={styles.paused}> · {copy.paused}</span>}
+        {paused !== null && (
+          <span className={givesWay(COMMISSION)}>
+            <CellDetail>{paused}</CellDetail>
+          </span>
+        )}
         <CellDetail once={COMMISSION} name={heads.commission}>
-          {rupees(partner.commission)}
+          {dotted(rupees(partner.commission), paused)}
         </CellDetail>
       </th>
       <td>
         <TextLink href={`${SITE.origin}/r/${partner.code}`} newTab>
-          {copy.link(SITE.host, partner.code)}
+          <span>
+            <span className={givesWay(HOST)}>{SITE.host}</span>
+            {copy.link("", partner.code)}
+          </span>
         </TextLink>
         <CellDetail once={OPENS} name={heads.opens}>
           {partner.opens}
@@ -64,11 +76,16 @@ function PartnerRow({ partner, onOpen }: { partner: Partner; onOpen: () => void 
       <td className={classes(styles.figure, givesWay(OPENS))}>{partner.opens}</td>
       <td>
         {copy.friendGets(partner.friend_visits, partner.valid_days)}
-        {partner.discount_code !== null && <span className={styles.code}>{partner.discount_code}</span>}
+        <CellDetail name={heads.discount}>{partner.discount_code ?? <NoValue />}</CellDetail>
       </td>
       <td className={classes(styles.figure, givesWay(COMMISSION))}>{rupees(partner.commission)}</td>
-      <td className={styles.figure}>{partner.referred}</td>
-      <td className={styles.figure}>{partner.fitted}</td>
+      <td className={styles.figure}>
+        {partner.referred}
+        <CellDetail once={FITTED} name={heads.fitted}>
+          {partner.fitted}
+        </CellDetail>
+      </td>
+      <td className={classes(styles.figure, givesWay(FITTED))}>{partner.fitted}</td>
       <td className={styles.figure}>{rupees(partner.earned)}</td>
       <td className={styles.figure}>{rupees(partner.owed)}</td>
     </tr>
@@ -101,7 +118,7 @@ const COLUMNS: readonly Column<Partner>[] = [
   { label: heads.friend, sort: (row) => row.friend_visits, width: "short" },
   { label: heads.commission, sort: (row) => row.commission, figure: true, width: "short", givesWay: COMMISSION },
   countOf(heads.referred, (row) => row.referred),
-  countOf(heads.fitted, (row) => row.fitted),
+  { ...countOf(heads.fitted, (row) => row.fitted), givesWay: FITTED },
   moneyOf(heads.earned, (row) => row.earned),
   moneyOf(heads.owed, (row) => row.owed),
 ];
@@ -136,6 +153,7 @@ function PartnerTable({ list, onOpen }: { list: PartnerList; onOpen: (id: string
             },
           })}
         />
+        <ListTotal view={view} />
         <TableEnd view={view} />
       </>
     );

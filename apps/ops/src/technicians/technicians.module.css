@@ -19,6 +19,13 @@
   color: var(--status-warning);
 }
 
+/* On two lines in a narrow column, its row is no taller than the others. */
+@container table (width >= 54rem) {
+  .city.noCity {
+    padding-block: var(--sp-4);
+  }
+}
+
 /* A technician who runs over the length their visits were planned for, in the oxblood the board letters it in. */
 .over {
   color: var(--status-warning);

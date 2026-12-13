@@ -205,7 +205,7 @@ export function GrievancesScreen() {
       ) : (
         <>
           <Narrowing view={view} label={copy.narrow} />
-          {view.matching > 0 && <ConcernRows items={view.shown} now={now} onOpen={setOpen} />}
+          <ConcernRows items={view.shown} now={now} onOpen={setOpen} />
           <TableEnd view={view} />
         </>
       )}

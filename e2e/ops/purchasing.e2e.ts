@@ -2,7 +2,7 @@
 // opened to approve, mark sent, cancel with why, or print; and a new order drafted from a supplier's list.
 
 import type { Page } from "@playwright/test";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { DISMISS, firstShown } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, TASKS, TASKS_READ_ON, type Answers, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
@@ -137,6 +137,25 @@ test("narrows the orders to the days they were drafted on, and keeps them to the
 });
 
 // A custom order's purchase order was drafted with no word of whose it was, and a task could not open it.
+test("adds up the orders in each currency less those cancelled, and gives no total of a list cut short", async ({
+  page,
+}) => {
+  const dollars = { ...ORDER, id: "po-2", number: 8, currency: "USD", total: 1_250_000 };
+  const cancelled = { ...ORDER, id: "po-3", number: 9, state: "cancelled" as const, cancel_reason: "Not needed" };
+  const book = { ...BOOK, orders: [ORDER, dollars, cancelled] };
+  await open(page, { "GET /api/purchase-orders": json(book) });
+  const orders = page.getByRole("region", { name: copy.orders, exact: true });
+  const total = orders.locator("tfoot");
+  await expect(total).toContainText(copy.totalOn);
+  await expect(total).toContainText(/Rs\.\s2,548\.80 \+ USD\s12,500/);
+
+  await answer(page, { "GET /api/purchase-orders": json({ ...book, more: true }) });
+  await page.reload();
+  await expect(orders.getByText(firstShown(3), { exact: true })).toBeVisible();
+  await expect(orders.getByRole("row").filter({ hasText: copy.number(9) })).toBeVisible();
+  await expect(total).toHaveCount(0);
+});
+
 test("names the client a custom order's purchase order is for, and opens it from its task", async ({ page }) => {
   const PO = "7b000000-0000-4000-8000-000000000002";
   const toSend = {

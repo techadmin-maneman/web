@@ -6,6 +6,7 @@ import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
 import { HELD, REFERRERS, TASKS_READ_ON } from "./fixtures.ts";
+import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { partners as copy } from "../../apps/ops/src/content/partners.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 
@@ -53,6 +54,47 @@ async function recordOf(page: Page) {
   return page.getByRole("dialog", { name: NAME });
 }
 
+/** Beside the salon: one paused, with a code and a long name; one nothing has come through. */
+const SEVERAL = {
+  ...PARTNERS,
+  channels: PARTNERS.channels.flatMap((salon) => [
+    salon,
+    {
+      ...salon,
+      id: "7b0c8e3a-4d5f-4a6b-8c7d-2e3f4a5b6c7e",
+      name: "Truefitt Grooming, Saket",
+      code: "TGV4M8RD",
+      paused_at: "2026-09-02T05:00:00.000Z",
+      discount_code: "SAKET10",
+      earned: 11_500_000,
+      owed: 2_300_000,
+    },
+    {
+      ...salon,
+      id: "7b0c8e3a-4d5f-4a6b-8c7d-2e3f4a5b6c7f",
+      name: "The Barber Room",
+      code: "TBR2K6FJ",
+      ...{ opens: 0, referred: 0, fitted: 0, earned: 0, owed: 0 },
+    },
+  ]),
+} satisfies OpsReply<"/api/referral-channels">;
+
+test("keeps the partners to the page, every row as tall, and says which is paused", async ({ page }) => {
+  await open(page, { "GET /api/referral-channels": json(SEVERAL) });
+  const table = page.getByRole("table");
+  const paused = table.getByRole("row").filter({ hasText: "Truefitt" });
+  await expect(paused.getByText(copy.paused, { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await expectRowsAlike(page, table, { to: 1024 });
+  await expectTableFits(page, table, { to: 1024 });
+  const words = `${copy.columns.commission}: Rs. 1,500 · ${copy.paused}`;
+  await expect(paused.getByText(words).filter({ visible: true })).toHaveCount(1);
+  await expect(table.locator("tfoot")).toContainText("Rs. 24,500");
+
+  // A phone's rows leave most of it out, so the total stands beneath them with each column's name.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("tfoot")).toContainText("Rs. 24,500");
+});
+
 /** The terms as they stand, with the one changed. */
 const TERMS = { name: NAME, friend_visits: 2, valid_days: 180, commission: 150000, discount_code: null };
 
@@ -61,8 +103,9 @@ test("lists each partner with its link, what its friend gets, its commission and
 }) => {
   await open(page);
   // As read: how often the link was opened has a line beneath it for a narrower window.
+  const friend = new RegExp(`^2\\svisits · 180\\sdays\\s+${copy.columns.discount}: —`);
   await expect(row(page).getByRole("cell")).toHaveText(
-    ["127.0.0.1:4321/r/LSK7P2QX", "41", "2 visits · 180 days", "Rs. 1,500", "6", "2", "Rs. 3,000", "Rs. 1,500"],
+    ["127.0.0.1:4321/r/LSK7P2QX", "41", friend, "Rs. 1,500", "6", "2", "Rs. 3,000", "Rs. 1,500"],
     { useInnerText: true },
   );
 });

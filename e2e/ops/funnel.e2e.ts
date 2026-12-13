@@ -90,6 +90,45 @@ test("sets the period's spend, its return and both revenues beside the steps", a
   await expect(tile(words.revenue, rupees(revenue)).filter({ hasText: words.revenueOf })).toBeVisible();
 });
 
+// Beside the bars, a figure past ten lakh ran out of its tile; beneath them each has the room.
+for (const [size, times] of [
+  ["thousands", 1],
+  ["lakhs", 100],
+] as const) {
+  test(`keeps each figure in its tile and the channels to the page, the amounts in ${size}`, async ({ page }) => {
+    const up = <Figures extends object>(figures: Figures): Figures =>
+      Object.fromEntries(
+        Object.entries(figures).map(([name, value]) => [
+          name,
+          /spend|revenue/.test(name) && typeof value === "number" ? value * times : value,
+        ]),
+      ) as Figures;
+    const large = { ...FIGURES, rows: FIGURES.rows.map(up), totals: up(FIGURES.totals) };
+    await answer(page, { "GET /api/growth/acquisition": json(large) });
+    await page.goto("/funnel");
+    const table = page.getByRole("region", { name: copy.channels.title, exact: true }).getByRole("table");
+    await expectTableFits(page, table, { to: 1024 });
+    const revenue = page.getByText(rupees(large.totals.revenue), { exact: true }).first();
+    for (const width of [1920, 1440, 1366, 1280, 1180, 1024, 390, 360]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(revenue).toBeVisible();
+      const past = await revenue.evaluate((figure) => {
+        const tiles = [...(figure.parentElement?.parentElement?.children ?? [])];
+        const edge = (tile: Element) =>
+          tile.getBoundingClientRect().right - parseFloat(getComputedStyle(tile).paddingRight);
+        return tiles.flatMap((tile) =>
+          [...tile.children].filter((each) => {
+            const words = document.createRange();
+            words.selectNodeContents(each);
+            return words.getBoundingClientRect().right > edge(tile) + 1;
+          }),
+        ).length;
+      });
+      expect(past, `figures past their tile at ${String(width)} px`).toBe(0);
+    }
+  });
+}
+
 // A wide figure beside a narrow one: the bars compare only where they start and end together.
 test("starts and ends every bar at the same place, however long its figure", async ({ page }) => {
   await answer(page, { "GET /api/growth/acquisition": json({ ...FIGURES, tryons: 1_234_567 }) });

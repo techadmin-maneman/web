@@ -171,6 +171,7 @@ const PAID = "second";
 function StatementRows({ statement, ...row }: { statement: PartnerStatement } & RowProps) {
   const { payout } = statement;
   const paid = payout === null ? null : copy.paid(rupees(payout.amount), shortDate(payout.paid_on));
+  const reference = payout === null ? <NoValue /> : <span className={styles.reference}>{payout.reference}</span>;
   return (
     <>
       <tr>
@@ -179,35 +180,25 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
           <CellDetail once={FITS} name={columns.fitted}>
             {statement.fitted}
           </CellDetail>
-          {payout !== null && (
-            <>
-              <CellDetail once={PAID} name={columns.paid}>
-                {paid}
-              </CellDetail>
-              <CellDetail once={PAID}>
-                <span className={styles.reference}>{payout.reference}</span>
-              </CellDetail>
-            </>
-          )}
+          <CellDetail once={PAID} name={columns.paid}>
+            {paid ?? <NoValue />}
+          </CellDetail>
+          <CellDetail once={PAID} name={columns.reference}>
+            {reference}
+          </CellDetail>
         </th>
         <td className={classes(styles.figure, givesWay(FITS))}>{statement.fitted}</td>
         <td className={styles.figure}>
           {amountOf(statement.earned)}
-          {statement.taken_back_amount > 0 && (
-            <CellDetail once={TAKEN_BACK} name={columns.takenBack.replace(" ", "\u00a0")}>
-              {keptWhole(rupees(statement.taken_back_amount))}
-            </CellDetail>
-          )}
+          <CellDetail once={TAKEN_BACK} name={columns.takenBack.replace(" ", "\u00a0")}>
+            {statement.taken_back_amount === 0 ? <NoValue /> : keptWhole(rupees(statement.taken_back_amount))}
+          </CellDetail>
         </td>
         <td className={classes(styles.figure, givesWay(TAKEN_BACK))}>{amountOf(statement.taken_back_amount)}</td>
         <td className={styles.figure}>{amountOf(statement.due)}</td>
         <td className={classes(styles.figure, givesWay(PAID))}>
           {paid ?? <NoValue />}
-          {payout !== null && (
-            <CellDetail once={REFERENCE}>
-              <span className={styles.reference}>{payout.reference}</span>
-            </CellDetail>
-          )}
+          <CellDetail once={REFERENCE}>{reference}</CellDetail>
         </td>
         <td className={givesWay(REFERENCE)}>{payout?.reference ?? <NoValue />}</td>
         <td className={styles.figure}>{amountOf(statement.owed)}</td>
@@ -257,6 +248,7 @@ const COLUMNS: readonly Column<PartnerStatement>[] = [
     figure: true,
     width: "amount",
     givesWay: PAID,
+    under: columns.partner,
   },
   { label: columns.reference, sort: (row) => row.payout?.reference ?? "", width: "short", givesWay: REFERENCE },
   {

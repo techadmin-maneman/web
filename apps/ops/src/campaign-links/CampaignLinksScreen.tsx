@@ -45,18 +45,31 @@ const madeOn = (link: CampaignLink) => dayOf(link.created_at);
 
 const stateOf = (link: CampaignLink) => (link.retired_at === null ? "live" : "retired");
 
-/** Its address less "https://", so it stands on one line; the record has it whole, to copy. */
-const addressOf = (link: CampaignLink) => link.short_link.replace(/^https?:\/\//, "");
+/** The longest address past our site's name that a small laptop's table draws on one line; a longer one wraps. */
+const ONE_LINE = 26;
+
+/** Its address less "https://", and as the table narrows less our own site's name, so it stands on one line; the record
+ * has it whole, to copy. */
+function Address({ link }: { link: CampaignLink }) {
+  const { host, pathname } = new URL(link.short_link);
+  return (
+    <span className={pathname.length > ONE_LINE ? undefined : styles.address}>
+      <span className={givesWay(HOST)}>{host}</span>
+      {pathname}
+    </span>
+  );
+}
 
 const STATE_TONES = { live: "done", retired: "neutral" } as const;
 
-/** As the table narrows: its kind goes beneath the link's name and its discount beneath its address, then its code there
- * too and the day it was made beneath where it stands, then its people beneath its visits. */
+/** As the table narrows: its kind goes beneath the link's name, its discount beneath its address, its people beneath its
+ * visits and the day it was made beneath where it stands; then its code beneath its address too, which loses its host. */
 const KIND = "early";
 const DISCOUNT = "early";
+const PEOPLE = "early";
+const MADE = "early";
 const CODE = "first";
-const MADE = "first";
-const PEOPLE = "second";
+const HOST = "first";
 
 /** The table's columns; People has no total, since one person may have come through two links. */
 const COLUMNS: readonly Column<CampaignLink>[] = [
@@ -91,7 +104,7 @@ const COLUMNS: readonly Column<CampaignLink>[] = [
     label: copy.columns.made,
     sort: (link) => link.created_at,
     day: (link) => indiaDate(link.created_at),
-    width: "short",
+    width: "count",
     givesWay: MADE,
   },
 ];
@@ -99,7 +112,7 @@ const COLUMNS: readonly Column<CampaignLink>[] = [
 /** A link by its name, the way its record opens. */
 function LinkHead({ link, onOpen }: { link: CampaignLink; onOpen: (id: string) => void }) {
   return (
-    <RowHead>
+    <RowHead wraps>
       <TextButton
         compact
         aria-label={copy.open(link.name)}
@@ -157,15 +170,13 @@ function LinkCells({ link }: { link: CampaignLink }) {
       </td>
       <td className={givesWay(KIND)}>{copy.kinds[link.kind]}</td>
       <td>
-        {addressOf(link)}
+        <Address link={link} />
         <CellDetail once={CODE} name={copy.columns.code}>
           {link.code}
         </CellDetail>
-        {link.discount_code !== null && (
-          <CellDetail once={DISCOUNT} name={copy.columns.discount}>
-            {link.discount_code}
-          </CellDetail>
-        )}
+        <CellDetail once={DISCOUNT} name={copy.columns.discount}>
+          {link.discount_code ?? <NoValue />}
+        </CellDetail>
       </td>
       <td className={givesWay(CODE)}>{link.code}</td>
       <td className={givesWay(DISCOUNT)}>{link.discount_code ?? <NoValue />}</td>

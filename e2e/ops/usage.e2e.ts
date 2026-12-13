@@ -36,6 +36,20 @@ const USAGE = {
   ],
 } satisfies OpsReply<"/api/stock/usage">;
 
+test("adds up what was used and lost beneath each list on a phone, whose rows leave most of it out", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const second = { ...USAGE.technicians[0], technician_id: "t-2", name: "Sunil Rawat", used_value: 2500 };
+  await answer(page, {
+    "GET /api/stock/usage": json({ ...USAGE, technicians: [...USAGE.technicians, second] }),
+  });
+  await page.goto("/usage");
+  const technicians = page.getByRole("region", { name: copy.technicians });
+  await expect(technicians.locator("tfoot")).toContainText("Rs. 70");
+  await expect(page.getByRole("region", { name: copy.places }).locator("tfoot")).toContainText("Rs. 15");
+});
+
 test("opens a flagged technician to their items in a drawer, beside each place’s losses", async ({ page }) => {
   await answer(page, { "GET /api/stock/usage": json(USAGE) });
   await page.goto("/usage");

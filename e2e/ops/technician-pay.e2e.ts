@@ -5,7 +5,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, fails, json, type Answer, type OpsReply } from "./answer.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { states } from "../../packages/ui/words.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { chooseCity, signedInLocally } from "./fixtures/whoami.ts";
@@ -361,6 +361,18 @@ test("keeps the month's pay to the page on a narrow laptop, each grade beneath i
   const two = table.getByRole("row").filter({ hasText: "Test technician Two" });
   await expect(two.getByText(copy.technicians.noGrade).filter({ visible: true })).toHaveCount(1);
   await expect(two).toContainText("Rs. 4,800");
+});
+
+test("keeps every technician's row as tall, a rate missing beside the amount and a grade missing in its place", async ({
+  page,
+}) => {
+  const [service] = STATEMENT.lines;
+  if (service === undefined) throw new Error("the statement has no line");
+  const others = ["t2", "t3"].map((id) => ({ ...service, technician_id: id, technician: `Test technician ${id}` }));
+  await statement(page, json({ ...STATEMENT, lines: [...STATEMENT.lines, ...others] }));
+  const table = page.getByRole("region", { name: copy.statement.title }).getByRole("table");
+  await expect(table.getByRole("row").filter({ hasText: copy.statement.unpriced })).toHaveCount(1);
+  await expectRowsAlike(page, table, { to: 1024 });
 });
 
 test("says so when no visit closed in the month", async ({ page }) => {

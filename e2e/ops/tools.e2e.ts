@@ -46,6 +46,12 @@ test("sets those lost or retired under their panel's title, on a phone", async (
   expect((await name.boundingBox())?.x).toBe((await title.boundingBox())?.x);
 });
 
+test("says what the tools cost in all beneath their list, on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await expect(page.locator("tfoot").first()).toContainText("Rs. 27,000");
+});
+
 test("lists every tool by its label, with whom, where it stands and what it cost, those lost or retired apart", async ({
   page,
 }) => {

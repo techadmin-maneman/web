@@ -109,6 +109,18 @@ test("counts each city's technicians, and warns of one served with none", async 
   await expect(cityRow(page, "Delhi")).toContainText(copy.list.noTechnician);
 });
 
+test("adds up the cities' technicians and clients beneath their list, on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cities = [
+    { ...GURGAON, technicians: 2, active_clients: 1240, deletable: false },
+    { ...MUMBAI, technicians: 3, active_clients: 10, deletable: false },
+  ];
+  await open(page, { "GET /api/cities": json({ ...BOOK, cities }) });
+  const total = page.getByRole("region", { name: copy.list.panel }).locator("tfoot");
+  await expect(total).toContainText("1,250");
+  await expect(total).toContainText("5");
+});
+
 test("adds a city, sending it as typed", async ({ page }) => {
   const added = { ...MUMBAI, name: "Pune", sort: 70 };
   await open(page, { "POST /api/cities": json({ city: added }, 201) });

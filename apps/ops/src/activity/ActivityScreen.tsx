@@ -81,7 +81,8 @@ function Log({
 }: {
   filters: Filters;
   empty?: string;
-  onDays?: (days: string) => void;
+  /** None where the entries did not come. */
+  onDays?: (days: string | undefined) => void;
 }) {
   const page = onDays !== undefined;
   const [loaded, retry] = useLoad(useCallback(() => activityApi.activity(askedOf(filters)), [filters]));
@@ -89,10 +90,11 @@ function Log({
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderFailed, setOlderFailed] = useState<{ requestId: string | null } | null>(null);
   const entries = loaded.state === "loaded" ? [...loaded.value.entries, ...(older?.entries ?? [])] : [];
-  const days = loaded.state === "loaded" ? daysOf(entries) : null;
+  const days = loaded.state === "loaded" ? daysOf(entries) : undefined;
+  const reading = loaded.state === "loading";
   useEffect(() => {
-    if (days !== null) onDays?.(days);
-  }, [days, onDays]);
+    if (!reading) onDays?.(days);
+  }, [days, reading, onDays]);
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
 

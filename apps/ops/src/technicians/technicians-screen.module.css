@@ -107,19 +107,20 @@
   }
 }
 
-/* On a tablet, Grade and Leave gone: a name keeps "Trained to fit" on one line, and a figure its head. */
+/* On a small laptop, Grade and Leave gone: a name keeps "Not trained to fit" on one line, a city "No city, so no
+   bookings", a figure its head, and an average "30 of 34 timed". */
 @container table (width < 50rem) {
   .table th:nth-child(1) {
-    width: 28%;
+    width: 24%;
   }
 
   .table th:nth-child(2) {
-    width: 16%;
+    width: 24%;
   }
 
   .table:not(.graded) th:nth-child(3),
   .graded th:nth-child(4) {
-    width: 8%;
+    width: 7%;
   }
 
   .table:not(.graded) th:nth-child(4),
@@ -129,7 +130,7 @@
 
   .table:not(.graded) th:nth-child(5),
   .graded th:nth-child(6) {
-    width: 12%;
+    width: 9%;
   }
 
   .table:not(.graded) th:nth-child(7),
@@ -169,6 +170,11 @@
 
 .graded :is(th, td):nth-child(3) {
   padding-left: var(--sp-16);
+}
+
+/* Their state over their leave: its badge is taller than a line of words, and its row no taller than the others. */
+.table .state {
+  padding-block: var(--sp-4);
 }
 
 /* A technician with no grade is not paid: said in brass, as something to look at. */

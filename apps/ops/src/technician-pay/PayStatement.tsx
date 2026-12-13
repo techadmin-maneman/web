@@ -107,14 +107,17 @@ function byTechnician(lines: readonly Line[]): TechnicianMonth[] {
 }
 
 /**
- * A technician's grade by its name; the warning where they have none, so nothing they do is paid; a gap for one
- * switched off since, whom the grades no longer list, though the month priced their visits on their grade then.
+ * A technician's grade by its name; the warning where they have none, so nothing they do is paid, in words alone where
+ * it is a line beneath their name; a gap for one switched off since, whom the grades no longer list, though the month
+ * priced their visits on their grade then.
  */
-function GradeCell({ pay, technicianId }: { pay: Pay; technicianId: string }) {
+function GradeCell({ pay, technicianId, beneath = false }: { pay: Pay; technicianId: string; beneath?: boolean }) {
   const technician = pay.technicians.find((each) => each.id === technicianId);
   if (technician === undefined) return <NoValue />;
   const grade = pay.grades.find((each) => each.id === technician.grade_id)?.name;
-  return grade ?? <Badge tone="warning">{technicianPay.technicians.noGrade}</Badge>;
+  if (grade !== undefined) return grade;
+  const words = technicianPay.technicians.noGrade;
+  return beneath ? <span className={styles.noGrade}>{words}</span> : <Badge tone="warning">{words}</Badge>;
 }
 
 const amountOf = (paise: number | null): string => (paise === null ? copy.noRate : rupees(paise));
@@ -159,13 +162,13 @@ function TechnicianLines({ lines }: { lines: readonly Line[] }) {
 /** The kinds the redesign's columns always show, in its order, a month with none of one reading 0 under it. */
 const ALWAYS: readonly Kind[] = ["consultation", "service", "first_fit", "replacement"];
 
-/** As the table narrows, a technician's grade stands beneath their name, and a rate missing beneath their pay. */
-const GRADE_AND_GAP = "first";
+/** As the table narrows, a technician's grade stands beneath their name. */
+const GRADE = "first";
 
 /** The statement's columns: the technician, their grade, a count for each kind of visit, and what they are paid. */
 const columnsFor = (kinds: readonly Kind[]): readonly Column<TechnicianMonth>[] => [
   { label: copy.technician },
-  { label: copy.grade, width: "short", givesWay: GRADE_AND_GAP },
+  { label: copy.grade, width: "short", givesWay: GRADE },
   ...kinds.map((kind): Column<TechnicianMonth> => ({
     label: copy.kindHeads[kind],
     total: (months) => quantity(sumOf(months, (month) => month.visits(kind))),
@@ -210,11 +213,11 @@ function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
                   >
                     {technician.name}
                   </TextButton>
-                  <CellDetail once={GRADE_AND_GAP}>
-                    <GradeCell pay={pay} technicianId={technician.id} />
+                  <CellDetail once={GRADE}>
+                    <GradeCell pay={pay} technicianId={technician.id} beneath />
                   </CellDetail>
                 </RowHead>
-                <td className={givesWay(GRADE_AND_GAP)}>
+                <td className={givesWay(GRADE)}>
                   <GradeCell pay={pay} technicianId={technician.id} />
                 </td>
                 {kinds.map((kind) => (
@@ -225,18 +228,9 @@ function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
                 <td className={FIGURE}>
                   {/* Why it falls short, and the amount: one block, so a phone's card keeps the amount at its edge. */}
                   <span className={styles.amount}>
-                    {technician.unpriced && (
-                      <span className={givesWay(GRADE_AND_GAP)}>
-                        <Badge tone="attention">{copy.unpriced}</Badge>
-                      </span>
-                    )}
+                    {technician.unpriced && <Badge tone="attention">{copy.unpriced}</Badge>}
                     {rupees(technician.total)}
                   </span>
-                  {technician.unpriced && (
-                    <CellDetail once={GRADE_AND_GAP}>
-                      <Badge tone="attention">{copy.unpriced}</Badge>
-                    </CellDetail>
-                  )}
                 </td>
               </tr>
             ))}

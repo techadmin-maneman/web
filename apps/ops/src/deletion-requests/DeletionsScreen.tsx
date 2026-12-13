@@ -299,16 +299,14 @@ export function DeletionsScreen() {
       ) : (
         <>
           <Narrowing view={view} label={copy.narrow} />
-          {view.matching > 0 && (
-            <RequestRows
-              requests={view.shown}
-              now={now}
-              mayDecide={mayDecide}
-              onOpen={(id, start) => {
-                setOpen({ id, start });
-              }}
-            />
-          )}
+          <RequestRows
+            requests={view.shown}
+            now={now}
+            mayDecide={mayDecide}
+            onOpen={(id, start) => {
+              setOpen({ id, start });
+            }}
+          />
           <TableEnd view={view} />
         </>
       )}

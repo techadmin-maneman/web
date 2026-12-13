@@ -9,6 +9,7 @@ import { answer, fails, jpeg, json, type Answers, type OpsReply } from "./fixtur
 import { expectDaysNarrow } from "./period.ts";
 import { expectTableFits } from "./table-fits.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
+import { firstShown } from "../../packages/ui/words.ts";
 
 const ORDERS = {
   orders: [],
@@ -173,6 +174,14 @@ test("draws the claims' total whole on a narrow phone, its long name on two line
     );
   });
   expect(past).toBeLessThanOrEqual(0);
+});
+
+test("gives no total of claims cut short, and says how many are shown", async ({ page }) => {
+  await open(page, { "GET /api/supplier-claims": json({ ...CLAIMS, more: true }) });
+  const claims = page.getByRole("region", { name: copy.claims.title });
+  await expect(claims.getByText(firstShown(1), { exact: true })).toBeVisible();
+  await expect(claims.locator("tbody tr")).toHaveCount(1);
+  await expect(claims.locator("tfoot")).toHaveCount(0);
 });
 
 test("settles a sent claim as the credit the supplier gave", async ({ page }) => {

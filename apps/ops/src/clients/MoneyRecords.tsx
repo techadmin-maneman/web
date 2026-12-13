@@ -116,6 +116,7 @@ function PaymentTable({ payments }: { payments: readonly ClientPayment[] }) {
           <tbody>
             {view.shown.map((entry) => {
               const method = methodOf(entry);
+              const reference = entry.kind === "refund" ? null : entry.reference;
               const code = codeOf(entry);
               return (
                 <tr key={entry.id}>
@@ -130,10 +131,8 @@ function PaymentTable({ payments }: { payments: readonly ClientPayment[] }) {
                         <WholeWords text={code} />
                       </CellDetail>
                     )}
-                    {method !== null && <CellDetail once={METHOD}>{method}</CellDetail>}
-                    {entry.kind === "payment" && entry.reference !== null && (
-                      <CellDetail once={REFERENCE}>{entry.reference}</CellDetail>
-                    )}
+                    <CellDetail once={METHOD}>{method ?? <NoValue />}</CellDetail>
+                    <CellDetail once={REFERENCE}>{reference ?? <NoValue />}</CellDetail>
                     {entry.kind === "payment" && entry.utr !== null && (
                       <CellDetail once={REFERENCE}>{copy.utr(entry.utr)}</CellDetail>
                     )}
@@ -227,7 +226,7 @@ function LinkTable({ links }: { links: readonly ClientPaymentLink[] }) {
                   <td className={givesWay(REFERENCE)}>{link.reference ?? <NoValue />}</td>
                   <td>
                     {linkWhatOf(link)}
-                    {link.reference !== null && <CellDetail once={REFERENCE}>{link.reference}</CellDetail>}
+                    <CellDetail once={REFERENCE}>{link.reference ?? <NoValue />}</CellDetail>
                   </td>
                   <td className={FIGURE}>{rupees(link.amount)}</td>
                   <td>

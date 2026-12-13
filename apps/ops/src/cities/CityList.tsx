@@ -10,7 +10,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
-import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
+import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { Badge } from "@maneman/ui/Badge";
 import { TextButton } from "@maneman/ui/TextLink";
@@ -107,6 +107,7 @@ function CityTable({ cities, onOpen }: { cities: Cities; onOpen: (name: string) 
             },
           })}
         />
+        <ListTotal view={view} />
         <TableEnd view={view} />
       </>
     );

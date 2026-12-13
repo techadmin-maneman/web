@@ -94,7 +94,7 @@ test("keeps the roster's rows alike at a desk and its words to their columns on 
     "GET /api/technician-pay": json({ ...PAY, technicians: everyone }),
   });
   await expect(page.getByRole("columnheader", { name: opsCopy.technicians.gradeColumn })).toBeVisible();
-  await expectRowsAlike(page, page.getByRole("table").first());
+  await expectRowsAlike(page, page.getByRole("table").first(), { to: 1024 });
   await expectTableFits(page, page.getByRole("table").first());
   const row = (name: string) => page.getByRole("row").filter({ hasText: name });
   await expect(row("Imran Qureshi").getByText(`${opsCopy.technicians.gradeColumn}: Senior`)).toBeVisible();

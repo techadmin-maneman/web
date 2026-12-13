@@ -4,7 +4,7 @@ import { axeViolations } from "../a11y.ts";
 import { CLIENT, empty, fails, json, NEW_RECORD, RECORD, type Call, type OpsReply } from "./fixtures.ts";
 import { RECORD_PATH, READ_RECORD, openClient, glanceFigure, visitRow } from "./clients-fixtures.ts";
 import { between } from "./period.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { tables } from "../../packages/ui/words.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { ledger } from "../../apps/ops/src/content/ledger.ts";
@@ -230,6 +230,15 @@ test("keeps the payments to their panel at every width, each with its reference"
   await expectTableFits(page, paymentsPanel(page).getByRole("table"));
   // At the narrowest its column has gone, and it stands beneath what the payment was for.
   await expect(paymentsPanel(page).getByText("MM-2027-0841").filter({ visible: true })).toBeVisible();
+});
+
+// A refund has no reference and no method of its own: a dash stands for each.
+test("keeps a refund's row as tall as a payment's, at a desk and on a laptop", async ({ page }) => {
+  const several = severalPayments();
+  const payments = several.payments.map((each) => (each.kind === "payment" ? { ...each, utr: null } : each));
+  await openClient(page, `/clients/${CLIENT.id}/payments`, { [READ_RECORD]: json({ ...several, payments }) });
+  await expect(paymentsPanel(page).locator("tbody tr")).toHaveCount(4);
+  await expectRowsAlike(page, paymentsPanel(page).getByRole("table"), { to: 1024 });
 });
 
 test("names the discount code a payment was made with, and what it took off", async ({ page }) => {
