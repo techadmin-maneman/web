@@ -19,6 +19,7 @@ import { useHeaderSub } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
+import { useLatest } from "../lib/useLatest.ts";
 import { useTargetRow } from "@maneman/ui/target";
 import { settingsPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -200,8 +201,7 @@ function Storage() {
 
 export function Rules({ groups }: { readonly groups: readonly RuleGroupId[] }) {
   const [loaded, retry] = useLoad(settingsApi.settings);
-  /** What each rule reads as now, so a save shows without reading the whole list again. */
-  const [saved, setSaved] = useState<Readonly<Record<string, OpsSetting>>>({});
+  const [latest, setLatest] = useLatest(loaded);
   const access = useAccess();
   const allowed: Allowed = {
     mayChange: access.mayCall("POST /api/settings/{name}"),
@@ -211,13 +211,12 @@ export function Rules({ groups }: { readonly groups: readonly RuleGroupId[] }) {
   useTargetRow(loaded.state === "loaded", "start");
   useHeaderSub(allowed.mayChange ? undefined : copy.viewOnly);
 
-  if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (latest === null) return <PanelLoading />;
 
-  const current = loaded.value.settings.map((rule) => saved[rule.name] ?? rule);
-  const sections = sectionsOf(current).filter((section) => groups.includes(section.id));
+  const sections = sectionsOf(latest.settings).filter((section) => groups.includes(section.id));
   const keep = (next: OpsSetting) => {
-    setSaved((already) => ({ ...already, [next.name]: next }));
+    setLatest((now) => ({ ...now, settings: now.settings.map((rule) => (rule.name === next.name ? next : rule)) }));
   };
 
   return (
