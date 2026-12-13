@@ -14,7 +14,7 @@ import { TASKS } from "./fixtures/queues.ts";
 import { signedInLocally } from "./fixtures/whoami.ts";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
-import { NO_NAME_OR_NUMBER } from "../../apps/ops/src/content/common.ts";
+import { NO_NAME_OR_NUMBER, NO_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 
@@ -162,13 +162,15 @@ for (const [width, height] of [
     await expect(found.getByRole("listitem")).toHaveText([`${number}${clients.notAClient}`]);
   });
 
-test("offers no call or chat on a number that is someone else's now", async ({ page }) => {
+test("says once that someone has neither name nor number now, with no call or chat offered", async ({ page }) => {
   const released = { ...NEW_RECORD, name: "", mobile: `released:${CLIENT.id}` };
   await answer(page, { [`GET /api/clients/${CLIENT.id}`]: json(released) });
   await page.goto(`/clients/${CLIENT.id}/visits`);
   await expect(page.getByRole("heading", { level: 1, name: NO_NAME_OR_NUMBER })).toBeVisible();
   await expect(page.getByRole("button", { name: book.open }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /^(Call|WhatsApp)/ })).toHaveCount(0);
+  await expect(page.getByText(NO_NUMBER, { exact: true })).toHaveCount(0);
+  await expect(page.getByText("#", { exact: true })).toBeVisible();
 });
 
 test("asks the name of someone who has given none before booking them, and books them under it", async ({ page }) => {

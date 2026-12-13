@@ -171,6 +171,18 @@ describe("the cron", () => {
     expect(await sweep(later(30))).toBe(1);
     expect(await rows("SELECT COUNT(*) AS n FROM leads")).toEqual([{ n: 2 }]);
   });
+
+  it("fails where it can make none of them, so ops are told", async () => {
+    await fileInbound(env.DB, { mobileE164: WRITER, text: "Hello", providerMessageId: crypto.randomUUID(), at: NOW });
+    const failing = new Proxy(env.DB, {
+      get(db, key) {
+        if (key === "batch") return () => Promise.reject(new Error("D1 is away"));
+        const value: unknown = Reflect.get(db, key);
+        return typeof value === "function" ? (value.bind(db) as unknown) : value;
+      },
+    });
+    await expect(sweep(later(15), failing)).rejects.toThrow("D1 is away");
+  });
 });
 
 describe("a name typed later", () => {
@@ -206,6 +218,13 @@ describe("a name typed later", () => {
     expect(await writerOf()).toMatchObject({ name: "Somebody Else", name_unproved: 1 });
     await call("Rohit Verma");
     expect(await writerOf()).toMatchObject({ name: "Rohit Verma", name_unproved: 0 });
+  });
+
+  it("leaves the name a visit of theirs was booked under", async () => {
+    await writes("Hello", { name: "Rohit" });
+    await env.DB.prepare("UPDATE people SET client_since = ?1").bind(NOW.toISOString()).run();
+    await call("Vikram Sethi");
+    expect(await writerOf()).toMatchObject({ name: "Rohit", name_unproved: 1 });
   });
 
   it("on a call takes the place of WhatsApp's for good, with the pincode they gave", async () => {

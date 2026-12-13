@@ -43,7 +43,8 @@ export function personByMobile(db: D1Database, person: TypedPerson): D1PreparedS
 
 /**
  * A name typed for the number, for whoever holds it. Given with the number `proved`, or on a call, it takes the place of
- * one that was not, or of none, for good; from a form anyone can fill in, only of none, until a proved one comes.
+ * one that was not, or of none, for good; from a form anyone can fill in, only of none, until a proved one comes. Once
+ * they have a visit on the books, the name it was booked under stands.
  */
 export function nameTyped(
   db: D1Database,
@@ -52,7 +53,7 @@ export function nameTyped(
   return db
     .prepare(
       `UPDATE people SET name = ?2, name_unproved = 1 - ?3
-       WHERE mobile_e164 = ?1 AND erased_at IS NULL AND (name = '' OR (name_unproved = 1 AND ?3 = 1))`,
+       WHERE mobile_e164 = ?1 AND erased_at IS NULL AND (name = '' OR (name_unproved = 1 AND ?3 = 1 AND client_since IS NULL))`,
     )
     .bind(typed.mobile, typed.name, typed.proved ? 1 : 0);
 }

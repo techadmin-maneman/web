@@ -21,15 +21,16 @@ their first message, by the name WhatsApp gives, and ruled that they begin as a 
 2. **Not from a STOP alone, nor one of our technicians,** whether or not they still work with us. A STOP sent before the
    message that makes them a lead is kept as their no.
 3. **The message is filed and answered first.** Where the lead could not be made, the cron makes it within a quarter of an
-   hour; the same job makes leads of those who wrote before this rule. WhatsApp's name was not kept for them, so it comes with
+   hour, and ops are told where it makes none of those waiting; the same job makes leads of those who wrote before this rule. WhatsApp's name was not kept for them, so it comes with
    their next message.
 4. **Their name is WhatsApp's until they give one.** Emoji, digits and links are taken out of it, and what is left is kept
    where it reads as a name; otherwise they have none, and the console shows their number in its place. A name typed where
    the number was proved, inside WhatsApp, or on a call takes the place of WhatsApp's for good. One typed in a form anyone can
    fill in fills a missing name only, and makes way for a proved one in its turn, since anyone may have typed it. A name they
-   gave with their number proved is never replaced by a form, as before.
+   gave with their number proved is never replaced by a form, as before, nor is any once a visit of theirs is on the books.
 5. **A booking needs a name.** Booking a visit in the console for someone with none asks for it. It is kept, and audited,
-   with the booking once that stands, confirmed or its payment link made, so a booking refused leaves no name behind.
+   with the booking once that stands, confirmed or its payment link made, so a booking refused leaves no name behind. It
+   stands over one WhatsApp gave while staff were booking.
 6. **"Not a client"** beside a chat is for a supplier or a wrong number: their lead and their Care person go, the chat closes,
    and they are in no list or count of clients, nor in Growth's cohorts. Pressed again, it all comes back as it was. It can be pressed only while
    writing is all they have done, and lifts by itself once they book, hold a time, leave their number, try a look or

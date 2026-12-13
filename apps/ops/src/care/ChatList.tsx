@@ -11,7 +11,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, minutesBetween, shortDate } from "@maneman/web-kit/dates";
 import { care as copy } from "../content/care.ts";
 import { today } from "../content/today.ts";
-import { calledOf } from "../lib/called.ts";
+import { calledOf, markOf } from "../lib/called.ts";
 import { messageKindName } from "../lib/message-kind.ts";
 import type { Conversation } from "./care-api.ts";
 import styles from "./messages-screen.module.css";
@@ -53,7 +53,7 @@ function ChatRow({ conversation, open, onOpen }: RowProps) {
   return (
     <ListRow
       id={rowId("chat", conversation.id)}
-      mark={<Initials name={name} small />}
+      mark={<Initials name={markOf(name)} small />}
       title={
         priority === null ? (
           name

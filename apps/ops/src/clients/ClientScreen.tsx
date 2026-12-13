@@ -26,7 +26,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { PageActions, PageAside, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
 import { clients } from "../content.ts";
 import { rememberClient } from "../lib/client-search.ts";
-import { calledOf } from "../lib/called.ts";
+import { calledOf, markOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath, type ClientTab } from "../route.ts";
 import shared from "./clients.module.css";
@@ -77,8 +77,8 @@ function headOf(record: ClientRecord, care: string | null): RecordHead {
       ...(late ? [{ words: clients.head.replacementLate, tone: "error" as const }] : []),
     ],
     facts: [
-      // The number stands for a name they have not given, so it is not said twice.
-      ...(record.name === mobile ? [] : [mobile]),
+      // The number, or that there is none, stands for a name they have not given, so it is not said twice.
+      ...(markOf(record.name) === "" || record.name === mobile ? [] : [mobile]),
       ...(record.address === null ? [] : [record.address.city]),
       ...sinceOf(record),
       ...(record.package === null ? [] : [record.package.name]),

@@ -40,8 +40,8 @@ let posted: { path: string; body: unknown }[];
 let phone: boolean;
 /** Whether they have left their number on the site since, which their record then says. */
 let didMore: boolean;
-/** What marking answers: done, refused as they have done more, or held until `release`. */
-let marking: "done" | "did_more" | "waits";
+/** What marking answers: done, refused as they have done more, held until `release`, or no signal, then or since. */
+let marking: "done" | "did_more" | "waits" | "no_signal";
 let release: () => void;
 
 /** One of the Care team, as someone a client may be moved to. */
@@ -89,9 +89,11 @@ function mark(body: string): Response {
 
 function answer(url: string, init?: RequestInit): Promise<Response> {
   const { pathname: path } = new URL(url, "https://ops.maneman.test");
+  if (marking === "no_signal" && posted.length > 0) return Promise.reject(new TypeError("Failed to fetch"));
   if (init?.method === "POST" && typeof init.body === "string") {
     const body = init.body;
     posted.push({ path, body: JSON.parse(body) as unknown });
+    if (marking === "no_signal") return Promise.reject(new TypeError("Failed to fetch"));
     if (marking !== "waits") return Promise.resolve(mark(body));
     return new Promise((resolve) => {
       release = () => {
@@ -199,7 +201,7 @@ describe("someone who wrote to us", () => {
     expect(plain(chatOpen()?.querySelector("h3"))).toBe(`Nikhil Rao ${notAClient.label}`);
     // Out of the chats waiting on us, its Care person gone with the lead.
     expect(document.getElementById(`chat-${NIKHIL.id}`)).toBeNull();
-    expect(facts().at(-1)).toBe(`${copy.carePerson.label}: ${copy.carePerson.none}`);
+    expect(facts().at(-1)).toBe(`${copy.carePerson.label}: ${panel.none}`);
     // Nor anyone to move them to.
     expect(moves()).toHaveLength(0);
 
@@ -230,6 +232,21 @@ describe("someone who wrote to us", () => {
     expect(button(notAClient.label)).toBeUndefined();
     expect(document.activeElement).toBe(chatOpen()?.querySelector("h3"));
     expect(facts()[1]).toBe(`${panel.source}: ${panel.sources.form}`);
+  });
+
+  it("stays a lead where there is no signal, all that the chat showed of them still there", async () => {
+    await settled();
+    await show();
+    await open(NIKHIL);
+    const before = facts();
+    marking = "no_signal";
+    await press();
+    await settled();
+    await acted(() => undefined);
+    expect(chatOpen()?.textContent).toContain(notAClient.errors.unconfirmed);
+    expect(button(notAClient.label)?.getAttribute("aria-pressed")).toBe("false");
+    expect(facts()).toEqual(before);
+    expect(moves()).not.toHaveLength(0);
   });
 
   it("is no news in the list once taken back, for Care who went back to it meanwhile", async () => {
@@ -287,6 +304,14 @@ describe("someone who wrote to us", () => {
     await open(held);
     expect(chatOpen()?.getAttribute("aria-label")).toBe(thread.title(NUMBER));
     expect(plain(chatOpen()?.querySelector("h3 a"))).toBe(NUMBER);
+  });
+
+  it("draws no initials for one whose number is someone else's now", async () => {
+    const id = NIKHIL.person?.id ?? "";
+    held = { ...NIKHIL, person: { id, name: "" }, mobile: `released:${id}` };
+    list = [held];
+    await show();
+    expect(plain(document.getElementById(`chat-${NIKHIL.id}`))).toMatch(new RegExp(`^#${NO_NAME_OR_NUMBER}`));
   });
 });
 

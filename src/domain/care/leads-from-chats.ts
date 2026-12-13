@@ -132,17 +132,20 @@ export async function leadFromMessage(
 /**
  * Makes leads of those who wrote and are none yet: before this rule, or whose first message's lead failed. Their name
  * comes with their next message. One that fails, as where their own message makes them a lead meanwhile, waits for the
- * next run and holds up nobody. How many it made.
+ * next run and holds up nobody; every one failing is the job's failure, which ops are told of. How many it made.
  */
 export async function leadsFromChats(db: D1Database, making: Making & { readonly log: Logger }): Promise<number> {
   let made = 0;
+  const failures: unknown[] = [];
   for (const writer of (await writers(db)).slice(0, MADE_PER_RUN)) {
     try {
       await makeLead(db, writer, "", making);
       made += 1;
     } catch (error) {
       making.log.warn("chat_lead_not_made", { error });
+      failures.push(error);
     }
   }
+  if (made === 0 && failures.length > 0) throw failures[0];
   return made;
 }

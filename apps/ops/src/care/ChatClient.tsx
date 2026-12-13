@@ -60,11 +60,12 @@ function ClientSide({ conversation, mayAct }: { conversation: Conversation; mayA
   const [moved, setMoved] = useState<{ readonly from: string | null; readonly to: Named } | null>(null);
   const read = email === null ? null : { email, name };
   const carePerson = moved !== null && moved.from === email ? moved.to : read;
+  const marked = conversation.not_a_client === true;
   return (
     <>
       <ClientPanel
         personId={personId}
-        carePerson={careWords(carePerson, conversation.care_person, conversation.covered_by)}
+        carePerson={marked ? copy.panel.none : careWords(carePerson, conversation.care_person, conversation.covered_by)}
       />
       <div className={care.panelLinks}>
         <ClientLinks personId={personId} />
@@ -72,7 +73,7 @@ function ClientSide({ conversation, mayAct }: { conversation: Conversation; mayA
         {mayAct && <CityMatter conversationId={conversation.id} />}
       </div>
       <ReportPhotos conversationId={conversation.id} />
-      {conversation.not_a_client !== true && (
+      {!marked && (
         <CareMove
           personId={personId}
           now={carePerson}

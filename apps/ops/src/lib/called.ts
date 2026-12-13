@@ -10,3 +10,6 @@ export function calledOf(name: string, mobile: string | null): string {
   const number = mobile === null ? NO_NUMBER : phoneWords(mobile);
   return number === NO_NUMBER ? NO_NAME_OR_NUMBER : number;
 }
+
+/** What the initials beside them are drawn from, given what they are called: nothing of a name for one with neither. */
+export const markOf = (called: string): string => (called === NO_NAME_OR_NUMBER ? "" : called);

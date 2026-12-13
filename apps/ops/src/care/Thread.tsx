@@ -246,7 +246,9 @@ export function Thread({
       onRefused={(failure) => {
         setRefused(failure);
         // Refused as they have booked since, say: the chat, the list and the column beside are read again as they stand.
-        if (failure !== null) dataChanged();
+        // Failed any other way, as with no signal, the chat alone is: it keeps what it shows where a read fails.
+        if (failure?.fields?.includes("not_a_client")) dataChanged();
+        else if (failure !== null) refresh();
       }}
       onThread={applied}
     />

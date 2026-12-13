@@ -278,6 +278,22 @@ describe("POST /api/visits: the name a booking needs", () => {
     }
   });
 
+  it("keeps the name typed over one WhatsApp gave while staff were booking", async () => {
+    await rohit();
+    const asked = { client: ROHIT, kind: "consultation", date: WEDNESDAY, window: "morning", name: "Rohit Malhotra" };
+    await env.DB.prepare("UPDATE people SET name = 'RM', name_unproved = 1").run();
+    expect((await book(asked)).status).toBe(201);
+    expect(await nameOf()).toEqual({ name: "Rohit Malhotra", name_unproved: 0 });
+    expect(await named()).toEqual([{ subject_id: ROHIT }]);
+  });
+
+  it("books under the name WhatsApp gave where none is typed", async () => {
+    await rohit();
+    await env.DB.prepare("UPDATE people SET name = 'RM', name_unproved = 1").run();
+    expect((await book({ client: ROHIT, kind: "consultation", date: WEDNESDAY, window: "morning" })).status).toBe(201);
+    expect(await nameOf()).toEqual({ name: "RM", name_unproved: 1 });
+  });
+
   it("never renames someone who has a name", async () => {
     await rohit();
     await book({ client: ROHIT, kind: "consultation", date: WEDNESDAY, window: "morning", name: "Somebody Else" });

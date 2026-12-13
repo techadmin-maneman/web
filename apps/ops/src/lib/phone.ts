@@ -10,7 +10,7 @@ const ERASED_PREFIX = "erased:";
 /** "+91 98100 00001", as a mobile number is read out; any other as it is stored; in words, one erased or given up. */
 export function phoneWords(mobile: string): string {
   if (mobile.startsWith(ERASED_PREFIX)) return ERASED_MOBILE;
-  if (!hasNumber(mobile)) return NO_NUMBER;
+  if (!hasNumber(mobile) && !/^\d/.test(mobile)) return NO_NUMBER;
   const india = /^\+91(\d{5})(\d{5})$/.exec(mobile);
   return india === null ? mobile : `+91 ${india[1] ?? ""} ${india[2] ?? ""}`;
 }

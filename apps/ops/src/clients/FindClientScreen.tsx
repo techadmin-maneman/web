@@ -17,7 +17,7 @@ import { api, type ClientsFound } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
 import { keepSearch, keptSearch, recentClients, type KeptSearch } from "../lib/client-search.ts";
-import { calledOf } from "../lib/called.ts";
+import { calledOf, markOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -121,7 +121,7 @@ function Recent() {
         {recent.map((client) => (
           <li key={client.id}>
             <OpsLink className={tileLook(styles.recentCard)} to={clientPath(client.id, "visits")}>
-              <Initials name={client.name} small />
+              <Initials name={markOf(client.name)} small />
               <span className={styles.recentWho}>
                 <RecentName name={client.name} />
                 <Standing client={client} />
