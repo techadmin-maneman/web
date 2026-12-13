@@ -38,6 +38,30 @@ function lastContactOf(row: PersonRow): { date: string; reason: string | null } 
 }
 
 /**
+ * The person was erased while their lead or a change of theirs was being written to the CRM, so that write may have
+ * landed after the erasure's and put their details back. The record is blanked again; if that fails, the sweeper
+ * retries the erasure.
+ */
+export async function eraseAgain(
+  { db, deps, log }: { readonly db: D1Database; readonly deps: Dependencies; readonly log: Logger },
+  { personId, crmLeadId }: { readonly personId: string; readonly crmLeadId: string | null },
+): Promise<void> {
+  try {
+    await deps.crm.erasePerson(personId, crmLeadId);
+    log.info("crm_erased_after_sync", { person_id: personId });
+  } catch (error) {
+    await db
+      .prepare("UPDATE people SET crm_erased_at = NULL, crm_erasure_error = ?2 WHERE id = ?1")
+      .bind(personId, describe(error))
+      .run();
+    log.error("crm_erasure_failed", { person_id: personId, error });
+  }
+}
+
+const erasedSince = async (db: D1Database, personId: string): Promise<boolean> =>
+  (await db.prepare("SELECT erased_at FROM people WHERE id = ?1").bind(personId).first("erased_at")) !== null;
+
+/**
  * Writes a person's name and number, the city of their address, the invite they came
  * through and their last closed chat onto their CRM record, read afresh from D1,
  * with a note when ops have just attached the invite. A number that is another client's now is blanked. Nothing is
@@ -97,12 +121,18 @@ export async function updateContact(
     ];
     if (written.length > 0) await db.batch(written);
     await noteAnswered(db, "crm", deps.resolveAlert);
+    if (await erasedSince(db, personId)) await eraseAgain({ db, deps, log }, { personId, crmLeadId });
     await deps.resolveAlert(`crm_contact_update:${personId}`);
     log.info("crm_contact_updated", { person_id: personId, found: crmLeadId !== null });
     return DONE;
   } catch (error) {
     const reason = describe(error);
     log.warn("crm_contact_update_failed", { person_id: personId, attempt: attempts, reason });
+    // It may have landed all the same, its answer lost.
+    if (await erasedSince(db, personId)) {
+      await eraseAgain({ db, deps, log }, { personId, crmLeadId: person.zoho_lead_id });
+      return DONE;
+    }
     if (isRefusal(error)) {
       await deps.alertOnce({
         key: `crm_contact_update:${personId}`,

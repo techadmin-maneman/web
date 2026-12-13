@@ -24,7 +24,7 @@ import { leadNotice } from "../domain/leads/lead-notice.ts";
 import { crmErasureKey, crmLeadKey } from "../policy/alerts.ts";
 import { noteAnswered } from "../domain/platform/vendor-breakers.ts";
 import { asTheCrmHas, crmHeld, describe, heldBy } from "./crm-held.ts";
-import { updateContact } from "./crm-contact-update.ts";
+import { eraseAgain, updateContact } from "./crm-contact-update.ts";
 import { DONE, runConsumer } from "./consumer.ts";
 import { CrmSyncMessageSchema, MAX_SYNC_ATTEMPTS, QUICK_RETRY_DELAY_SECONDS } from "../config/pipeline.ts";
 import { ALERT_WORDS } from "../config/alert-words.ts";
@@ -187,7 +187,7 @@ export async function syncLead(
     });
     const erasedAt = (person?.results[0] as { erased_at: string | null } | undefined)?.erased_at ?? null;
     if (erasedAt !== null) {
-      await eraseAgain({ db, deps, log, personId: row.person_id, crmLeadId: result.crmLeadId });
+      await eraseAgain({ db, deps, log }, { personId: row.person_id, crmLeadId: result.crmLeadId });
       return { retrySoon: false };
     }
     await deps.notifyLead(leadNotice(row));
@@ -370,35 +370,5 @@ export async function eraseInCrm(
       });
     }
     return { retrySoon: attempts === 1 };
-  }
-}
-
-/**
- * The person was erased while their lead was being written to the CRM, so that
- * write may have landed after the erasure's and put their details back. The
- * record is blanked again; if that fails, the sweeper retries the erasure.
- */
-async function eraseAgain({
-  db,
-  deps,
-  log,
-  personId,
-  crmLeadId,
-}: {
-  db: D1Database;
-  deps: Dependencies;
-  log: Logger;
-  personId: string;
-  crmLeadId: string;
-}): Promise<void> {
-  try {
-    await deps.crm.erasePerson(personId, crmLeadId);
-    log.info("crm_erased_after_sync", { person_id: personId });
-  } catch (error) {
-    await db
-      .prepare("UPDATE people SET crm_erased_at = NULL, crm_erasure_error = ?2 WHERE id = ?1")
-      .bind(personId, describe(error))
-      .run();
-    log.error("crm_erasure_failed", { person_id: personId, error });
   }
 }

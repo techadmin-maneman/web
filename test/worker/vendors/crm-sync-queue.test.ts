@@ -372,6 +372,28 @@ describe("crm-sync: a changed number, address or invite", () => {
     expect(crm.updates).toMatchObject([{ contact: { mobileE164: null, name: "Rohit Malhotra" } }]);
   });
 
+  it.each([
+    ["lands", () => Promise.resolve({ crmLeadId: "zoho-9" })],
+    ["is not answered", () => Promise.reject(new Error("Zoho 504 timed out"))],
+  ])("blanks the record again where they are erased as the update is sent, and it %s", async (_, answered) => {
+    const erasures: (string | null)[] = [];
+    const crm: CrmProvider = {
+      ...recordingCrm(),
+      updateContact: async () => {
+        await eraseByMobile("+919810000003", NOW);
+        return answered();
+      },
+      erasePerson: (_personId, knownId) => {
+        erasures.push(knownId);
+        return Promise.resolve({ found: true });
+      },
+    };
+    const { message, done } = update(crm);
+    await done;
+    expect(erasures).toEqual(["zoho-9"]);
+    expect(message.ack).toHaveBeenCalled();
+  });
+
   it("stays owed a number given up as the update reads them", async () => {
     let reads = 0;
     const givenUpBetween = new Proxy(env.DB, {
