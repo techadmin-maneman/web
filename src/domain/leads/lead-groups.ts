@@ -33,12 +33,14 @@ export interface GroupedLead {
 /**
  * How far a lead shows its person got. /book and a city page's hero keep a form's lead at the number, then stamp it as
  * the code proves the number and as a pincode is given (../booking/public-lead.ts). A pincode we serve leads on to the
- * times; Book then gives the lead its city, which is all a lead from before pincodes were kept has.
+ * times; Book then gives the lead its city, which is all a lead from before pincodes were kept has. One who then gives
+ * a pincode we do not serve is outside our area, whatever city Book gave.
  */
 const STEP = `CASE l.source WHEN 'waitlist' THEN 'outside' WHEN 'tryon' THEN 'look' WHEN 'whatsapp' THEN 'wrote'
     WHEN 'phone' THEN 'met' ELSE
-      CASE WHEN l.pincode_served = 1 OR l.city IS NOT NULL OR l.proposed_visit_date IS NOT NULL THEN 'times'
-        WHEN l.pincode_served = 0 THEN 'outside' WHEN l.number_proved_at IS NOT NULL THEN 'pincode' ELSE 'code' END END`;
+      CASE WHEN l.pincode_served = 0 THEN 'outside'
+        WHEN l.pincode_served = 1 OR l.city IS NOT NULL OR l.proposed_visit_date IS NOT NULL THEN 'times'
+        WHEN l.number_proved_at IS NOT NULL THEN 'pincode' ELSE 'code' END END`;
 
 /** The furthest anyone gets first: a person is in the first of these they reached. */
 const RANK = `CASE step WHEN 'times' THEN 0 WHEN 'outside' THEN 1 WHEN 'pincode' THEN 2 WHEN 'code' THEN 3

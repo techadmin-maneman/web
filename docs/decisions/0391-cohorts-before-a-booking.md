@@ -3,8 +3,7 @@
 - Status: accepted, on the owner's approval of the drawn page, 13 December 2026
 - Date: 2026-12-13
 - Topic: Platform
-- Amends [0366](0366-posthog-cohorts-in-the-console.md) on what Growth › Cohorts shows, and
-  [0367](0367-messaging-a-cohort.md) on whom a cohort's message goes to
+- Amends [0366](0366-posthog-cohorts-in-the-console.md) on what Growth › Cohorts shows, and [0367](0367-messaging-a-cohort.md) on whom a cohort's message goes to and who has had it
 
 ## Context
 
@@ -22,16 +21,18 @@ could call today. Growth work on the people who have not booked, and our own rec
    which Growth may change (`lead_group_days`). Booking or asking for a visit takes them out, as does Care marking them
    lost; a time held and let go unpaid is no booking. A test record is in none.
 3. **A lead is marked as it goes on:** when the WhatsApp code proves its number, and at each pincode given after it,
-   with whether we took new clients there then. Book, which opens the times, still gives it the pincode's city. A
-   client's number is answered alike, and nothing is written.
+   with whether we took new clients there then. Book, which opens the times, still gives it the pincode's city; a
+   pincode given after it that we do not serve puts them outside our area all the same. A client's number is answered
+   alike, and nothing is written.
 4. **The pincode says where they are** until they leave an address, so staff given one city see its leads too. A lead
    from before this release may have a city and no pincode: its city says it.
 5. **A cohort is messaged and called as a PostHog cohort is** (ADR 0367): the consent, the gap, the paced line and the
    call rule are the same, and a message had from one kind of cohort holds back the other's. Only the invitation to book
    is offered. The people outside our area are sent none, since it would ask them to book where we do not go: the
    launch's own message is theirs. Each message is checked again as its turn in the line comes: someone who has booked,
-   been lost or given a pincode we do not serve since the send gets none. A call is about their own enquiry, since they
-   have no visit or quote yet.
+   been lost or come under "Outside our area" since the send gets none. A message of either kind stopped at its turn was
+   never had, so it holds nobody back from the next. A call is about their own enquiry, since they have no visit or
+   quote yet.
 6. **The PostHog cohorts stay**, beneath, only while one is marked for the console.
 
 ## Consequences

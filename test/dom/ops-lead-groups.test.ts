@@ -246,13 +246,23 @@ describe("their call list", () => {
     expect(document.activeElement).toBe(buttonIn(drawer(), copy.calls.open));
   });
 
-  it("finds someone by the number beside their name", async () => {
+  it.each([
+    "9810000001",
+    "+919810000001",
+    "+91 98100 00001",
+    "+91 9810000001",
+    "+91-98100-00001",
+    "09810000001",
+    "098100 00001",
+    "98100-00001",
+    "00001",
+  ])("finds someone by the number beside their name, typed %s", async (typed) => {
     answers["/api/lead-groups/times/calls"] = {
       calls: [...CALLS.calls, { id: RAVI, name: "Ravi Kumar", city: "Gurgaon", mobile: "+919810000001" }],
     };
     await openGroup();
     await press(buttonIn(drawer(), copy.calls.open));
-    await type(drawer()?.querySelector<HTMLInputElement>('input[type="search"]'), "9810000001");
+    await type(drawer()?.querySelector<HTMLInputElement>('input[type="search"]'), typed);
     expect(namesIn(drawer())).toEqual(["Ravi Kumar"]);
   });
 });

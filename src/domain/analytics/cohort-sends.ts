@@ -129,8 +129,11 @@ export async function cohortCalls(db: D1Database, asked: Asked): Promise<CallRow
   return members === null ? null : toCallOf(members);
 }
 
+/** Whether the send `s` went, or still may: one stopped at its turn in the line was never had. */
+const NOT_STOPPED = "NOT EXISTS (SELECT 1 FROM outbound_messages m WHERE m.subject_id = s.id AND m.state = 'skipped')";
+
 const HAD_IT = `SELECT DISTINCT s.person_id AS id FROM cohort_sends s JOIN json_each(?1) ON json_each.value = s.person_id
-  WHERE s.template = ?2 AND s.created_at >= ?3`;
+  WHERE s.template = ?2 AND s.created_at >= ?3 AND ${NOT_STOPPED}`;
 
 const gapFrom = (now: Date, gapDays: number): string => new Date(now.getTime() - gapDays * DAY_MS).toISOString();
 
@@ -195,7 +198,8 @@ export async function cohortSendStatements(
       .prepare(
         `INSERT INTO cohort_sends (id, cohort_id, lead_group, person_id, template, created_at)
          SELECT ?1, ?2, ?7, ?3, ?4, ?5
-         WHERE NOT EXISTS (SELECT 1 FROM cohort_sends s WHERE s.person_id = ?3 AND s.template = ?4 AND s.created_at >= ?6)
+         WHERE NOT EXISTS (SELECT 1 FROM cohort_sends s
+             WHERE s.person_id = ?3 AND s.template = ?4 AND s.created_at >= ?6 AND ${NOT_STOPPED})
            AND EXISTS (SELECT 1 FROM people p WHERE p.id = ?3 AND p.erased_at IS NULL)`,
       )
       .bind(

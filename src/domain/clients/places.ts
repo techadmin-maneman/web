@@ -51,10 +51,13 @@ const latestLeadPincode = (personId: string): string =>
     WHERE place_lead.person_id = ${personId} AND place_lead.pincode IS NOT NULL
     ORDER BY place_lead.pincode_at DESC LIMIT 1)`;
 
-/** The city of the last lead they left that has one: some left before 13 December 2026 have it and no pincode. */
+/**
+ * The city of the last lead they left that says one: some left before 13 December 2026 have it and no pincode. None
+ * where that lead's last pincode is one we do not serve.
+ */
 const latestLeadCity = (personId: string): string =>
-  `(SELECT place_lead.city FROM leads place_lead
-    WHERE place_lead.person_id = ${personId} AND place_lead.city IS NOT NULL
+  `(SELECT CASE WHEN place_lead.pincode_served = 0 THEN NULL ELSE place_lead.city END FROM leads place_lead
+    WHERE place_lead.person_id = ${personId} AND (place_lead.city IS NOT NULL OR place_lead.pincode_served = 0)
     ORDER BY place_lead.created_at DESC LIMIT 1)`;
 
 const givenPincode = (personId: string): string =>

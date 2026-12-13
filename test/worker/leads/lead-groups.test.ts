@@ -85,6 +85,11 @@ describe("the cohort someone is in", () => {
     ],
     ["pressed Book before pincodes were kept", { city: "Gurgaon" }, "times"],
     [
+      "pressed Book, then went back and gave a pincode we do not serve",
+      { city: "Gurgaon", pincode: "400050", pincode_at: ago(2), pincode_served: 0, number_proved_at: ago(2) },
+      "outside",
+    ],
+    [
       "gave a pincode we do not serve",
       { pincode: "400050", pincode_at: ago(2), pincode_served: 0, number_proved_at: ago(2) },
       "outside",
@@ -190,7 +195,7 @@ describe("what the page lists", () => {
 
   it("each person by when they stopped there, with their place, their channel and how to reach them", async () => {
     const first = await reached(
-      { pincode: "400050", pincode_at: ago(3), pincode_served: 0 },
+      { city: "Gurgaon", pincode: "400050", pincode_at: ago(3), pincode_served: 0 },
       { name: "Asha Rao", mobile_e164: "+919810000002", contactable: 1 },
     );
     const second = await reached(
@@ -248,6 +253,7 @@ describe("what the page lists", () => {
     const delhi = await reached({ pincode: "110017", pincode_at: ago(1), pincode_served: 1 });
     await reached({ number_proved_at: ago(1) });
     const beforePincodes = await reached({ city: "Gurgaon" });
+    await reached({ city: "Gurgaon", pincode: "400050", pincode_at: ago(1), pincode_served: 0 });
     const reach = JSON.stringify(["Gurgaon"]);
 
     expect(await leadsInGroup(env.DB, "times", { ...WINDOW, reach })).toMatchObject([
@@ -257,7 +263,7 @@ describe("what the page lists", () => {
     expect(await peopleIn("times", JSON.stringify(["Delhi"]))).toEqual([delhi]);
     const counted = async (only: string | null) =>
       Object.fromEntries((await listed(only)).map((group) => [group.id, group.leads]));
-    expect(await counted(reach)).toMatchObject({ times: 2, pincode: 0 });
-    expect(await counted(null)).toMatchObject({ times: 3, pincode: 1 });
+    expect(await counted(reach)).toMatchObject({ times: 2, outside: 0, pincode: 0 });
+    expect(await counted(null)).toMatchObject({ times: 3, outside: 1, pincode: 1 });
   });
 });

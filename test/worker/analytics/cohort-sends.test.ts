@@ -150,12 +150,14 @@ describe("the invitation to book, to someone who had not booked as it was sent",
     expect(await saidTo(person, send)).toMatchObject({ template: "cohort_consultation_v1" });
   });
 
-  it("goes to no one who booked, was lost, or was found outside our area while it waited", async () => {
+  it("goes to no one who booked, was lost, aged out, or was found outside our area while it waited", async () => {
     const booked = await invited("Ravi Kumar");
     await aVisit({ person_id: booked.person, type: "consultation" });
     const lost = await invited("Neha Jain");
     const why = { person_id: lost.person, lost_reason: "price", lost_at: daysAgo(0), updated_at: daysAgo(0) };
     await writeRow("person_attribution", why, {});
+    const old = await invited("Kiran Shah");
+    await env.DB.prepare("UPDATE leads SET created_at = ?2 WHERE person_id = ?1").bind(old.person, daysAgo(31)).run();
     const outside = await invited("Vikram Sethi");
     await env.DB.prepare(
       "UPDATE leads SET pincode = '400050', pincode_at = ?2, pincode_served = 0 WHERE person_id = ?1",
@@ -163,7 +165,7 @@ describe("the invitation to book, to someone who had not booked as it was sent",
       .bind(outside.person, daysAgo(0))
       .run();
 
-    for (const { person, send } of [booked, lost, outside]) {
+    for (const { person, send } of [booked, lost, old, outside]) {
       expect(await saidTo(person, send)).toEqual({ skip: "no longer to be invited" });
     }
   });
@@ -325,6 +327,20 @@ describe("a send to a cohort, confirmed", () => {
 
     await (await confirmed([asha, kiran])).batch();
     expect(await counts()).toEqual({ sends: 2, messages: 2, events: 0, logged: 1 });
+  });
+
+  it("goes again within the gap to someone whose last one was stopped at its turn", async () => {
+    const [asha, kiran] = [await client("Asha Rao"), await client("Kiran Shah")];
+    for (const who of [asha, kiran]) await aConsent(who, LAUNCHES);
+    await cohort41();
+    for (const who of [asha, kiran]) await member(who, daysAgo(3));
+    await (await confirmed([asha, kiran])).batch();
+    await env.DB.prepare("UPDATE outbound_messages SET state = 'skipped' WHERE person_id = ?1").bind(asha).run();
+
+    const asked = { to: COHORT, template: "cohort_consultation_v1", reach: null, leadGroupDays: 30, now: NOW } as const;
+    expect(await cohortSendPlan(env.DB, { ...asked, gapDays: 30 })).toMatchObject({ sending: [asha], hadIt: 1 });
+    await (await confirmed([asha, kiran])).batch();
+    expect(await counts()).toMatchObject({ sends: 3, messages: 3 });
   });
 
   // Two confirms of one plan at once, from two people or a second tap: the second writes nothing, and logs nothing.
