@@ -176,19 +176,17 @@ function NotOnRoster() {
 }
 
 export function TechnicianScreen({ technicianId, tab }: { technicianId: string; tab: TechnicianTab }) {
-  const [loaded, retry] = useLoad(techniciansApi.technicians);
-  // The roster as read again after a change on this page.
-  const [fresh, setFresh] = useState<Roster | null>(null);
+  const [loaded, retry, answered] = useLoad(techniciansApi.technicians);
 
   const readAgain = async () => {
     const answer = await techniciansApi.technicians();
-    if (answer.ok) setFresh(answer.body);
+    if (answer.ok) answered(answer.body);
   };
 
   const page = () => {
     if (loaded.state === "loading") return <PanelLoading />;
     if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />;
-    const roster = fresh ?? loaded.value;
+    const roster = loaded.value;
     const entry = entryOf(roster, technicianId);
     if (entry === null) return <NotOnRoster />;
     return (

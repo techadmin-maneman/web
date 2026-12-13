@@ -14,6 +14,7 @@ import { useState } from "react";
 import { type Device, type Technician } from "../api.ts";
 import { technicians } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import shared from "./technicians.module.css";
 import styles from "./technician-phones.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -32,7 +33,7 @@ type Revoking =
   | { readonly step: "listed" }
   | { readonly step: "asking" }
   | { readonly step: "sending" }
-  | { readonly step: "revoked"; readonly at: string }
+  | { readonly step: "revoked"; readonly at: string; readonly over: Device }
   | { readonly step: "failed"; readonly code: string };
 
 function PhoneState({ phone, revokedAt }: { phone: Device; revokedAt: string | null }) {
@@ -49,12 +50,12 @@ function Phone({ phone, technician }: { phone: Device; technician: Technician })
   const revoke = async () => {
     setRevoking({ step: "sending" });
     const answer = await techniciansApi.revokeDevice(technician.id, phone.device_id);
-    if (answer.ok) setRevoking({ step: "revoked", at: answer.body.revoked_at });
+    if (answer.ok) setRevoking({ step: "revoked", at: answer.body.revoked_at, over: phone });
     else setRevoking({ step: "failed", code: answer.code });
   };
 
-  // The route's answer, else what it was when the roster was read.
-  const revokedAt = revoking.step === "revoked" ? revoking.at : phone.revoked_at;
+  // The route's answer until the roster is read again: the phone may have been let back in by then.
+  const revokedAt = revoking.step === "revoked" && revoking.over === phone ? revoking.at : phone.revoked_at;
   const sending = revoking.step === "sending";
   const gone = revokedAt !== null;
   const asking = !gone && (revoking.step === "asking" || sending);
@@ -113,30 +114,30 @@ function Phone({ phone, technician }: { phone: Device; technician: Technician })
   );
 }
 
-/** Where letting them sign in again is: not asked, sending, done, or refused by the API. */
+/** Where letting them sign in again is: not asked, sending, or refused by the API. */
 type Allowing =
-  | { readonly step: "stopped" }
-  | { readonly step: "sending" }
-  | { readonly step: "allowed" }
-  | { readonly step: "failed"; readonly code: string };
+  { readonly step: "stopped" } | { readonly step: "sending" } | { readonly step: "failed"; readonly code: string };
 
 /**
  * What stops them signing in until ops let them: a revoke, since their code reaches a lost phone's WhatsApp too, or
  * their number's login codes used up for today.
  */
-function SignInStopped({ technician, why }: { technician: Technician; why: string }) {
+function SignInStopped(props: {
+  readonly technician: Technician;
+  readonly why: string;
+  readonly onAllowed: () => void;
+}) {
+  const { technician, why, onAllowed } = props;
   const [allowing, setAllowing] = useState<Allowing>({ step: "stopped" });
   const mayAllow = useAccess().mayCall("POST /api/technicians/{id}/allow-sign-in");
 
   const allow = async () => {
     setAllowing({ step: "sending" });
     const answer = await techniciansApi.allowSignIn(technician.id);
-    setAllowing(answer.ok ? { step: "allowed" } : { step: "failed", code: answer.code });
+    if (answer.ok) onAllowed();
+    else setAllowing({ step: "failed", code: answer.code });
   };
 
-  if (allowing.step === "allowed") {
-    return <Toast>{copy.allowed}</Toast>;
-  }
   return (
     <div className={styles.phone}>
       <p className={shared.warning}>{why}</p>
@@ -170,9 +171,22 @@ function stoppedBy(technician: Technician): string | null {
 
 export function Phones({ technician }: { technician: Technician }) {
   const why = stoppedBy(technician);
+  /** The technician as they were let in, stopped no more, until the roster is read again. */
+  const [allowed, setAllowed] = useState<Technician | null>(null);
+  const [said, say] = useSaid();
   return (
     <>
-      {why !== null && <SignInStopped technician={technician} why={why} />}
+      {why !== null && allowed !== technician && (
+        <SignInStopped
+          technician={technician}
+          why={why}
+          onAllowed={() => {
+            setAllowed(technician);
+            say(copy.allowed);
+          }}
+        />
+      )}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {technician.devices.length === 0 ? (
         <EmptyState look="panel" line={copy.none} />
       ) : (
