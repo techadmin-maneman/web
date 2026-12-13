@@ -114,4 +114,61 @@ describe("the visits put right", () => {
       { id: "b", channel: "direct", utm_campaign: "diwali" },
     ]);
   });
+
+  it("gives an ad's visit to its seller's channel, an e-mail's to E-mail, and the client each brought", () => {
+    const db = applied((into) => {
+      const tagged = (id: string, utm_source: string, utm_medium: string, channel = "direct") => {
+        visit(into, { id, utm_source, utm_medium, channel });
+      };
+      visit(into, { id: "a", visitor_id: "p", utm_source: "chatgpt", utm_medium: "cpc" });
+      client(into, "p", "a", "a", ["direct", "direct"]);
+      tagged("b", "Reddit", "CPC", "organic_social");
+      tagged("c", "bing", "cpc", "organic_search");
+      tagged("d", "youtube", "cpc", "organic_social");
+      tagged("e", "newsletter", "email");
+      tagged("f", "reddit", "social", "organic_social");
+      tagged("g", "chatgpt", "cpc", "referral");
+      tagged("h", "", "cpc");
+    });
+    expect(touches(db).map((row) => row.channel)).toEqual([
+      "chatgpt_ads",
+      "reddit_ads",
+      "other_ads",
+      "google_ads",
+      "email",
+      "organic_social",
+      "referral",
+      "direct",
+    ]);
+    expect(channelsOf(db)).toEqual({
+      client: { last_touch_id: "a", attributed_channel: "chatgpt_ads", last_touch_channel: "chatgpt_ads" },
+      event: { attributed_channel: "chatgpt_ads", last_touch_channel: "chatgpt_ads" },
+    });
+  });
+
+  it("leaves a client whose code settled their channel with it", () => {
+    const db = applied((into) => {
+      visit(into, { id: "a", visitor_id: "p", utm_source: "chatgpt", utm_medium: "cpc" });
+      client(into, "p", "a", "a", ["society", "direct"]);
+    });
+    expect(channelsOf(db)).toEqual({
+      client: { last_touch_id: "a", attributed_channel: "society", last_touch_channel: "chatgpt_ads" },
+      event: { attributed_channel: "society", last_touch_channel: "chatgpt_ads" },
+    });
+  });
+
+  it("puts Reddit on the link its ad opens, and on no other link", () => {
+    const db = applied((into) => {
+      const link = (id: string, slug: string) => {
+        into.exec(`INSERT INTO campaign_links (id, kind, slug, code, name, utm_source, utm_medium, utm_campaign,
+          created_by, created_at) VALUES ('${id}', 'offer', '${slug}', '${id}', 'x', 'partner', 'cpc', 'c', 'g', '${AT}')`);
+      };
+      link("a", "reddit-launch-offer");
+      link("b", "salon-offer");
+    });
+    expect(db.prepare("SELECT id, utm_source FROM campaign_links ORDER BY id").all()).toEqual([
+      { id: "a", utm_source: "reddit" },
+      { id: "b", utm_source: "partner" },
+    ]);
+  });
 });

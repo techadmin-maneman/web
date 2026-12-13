@@ -48398,6 +48398,9 @@ Request body:
             "enum": [
               "google_ads",
               "meta_ads",
+              "chatgpt_ads",
+              "reddit_ads",
+              "other_ads",
               "referral",
               "organic_search",
               "business_profile",
@@ -48407,7 +48410,8 @@ Request body:
               "organic_social",
               "referral_site",
               "whatsapp",
-              "phone"
+              "phone",
+              "email"
             ],
             "description": "The channel that brought them."
           },
@@ -55731,6 +55735,9 @@ Request body:
         "enum": [
           "google_ads",
           "meta_ads",
+          "chatgpt_ads",
+          "reddit_ads",
+          "other_ads",
           "referral",
           "organic_search",
           "business_profile",
@@ -55740,7 +55747,8 @@ Request body:
           "organic_social",
           "referral_site",
           "whatsapp",
-          "phone"
+          "phone",
+          "email"
         ]
       }
     },
@@ -55809,6 +55817,9 @@ Request body:
       "enum": [
         "google_ads",
         "meta_ads",
+        "chatgpt_ads",
+        "reddit_ads",
+        "other_ads",
         "referral",
         "organic_search",
         "business_profile",
@@ -55818,7 +55829,8 @@ Request body:
         "organic_social",
         "referral_site",
         "whatsapp",
-        "phone"
+        "phone",
+        "email"
       ]
     },
     "campaign": {
@@ -55937,6 +55949,9 @@ Request body:
       "enum": [
         "google_ads",
         "meta_ads",
+        "chatgpt_ads",
+        "reddit_ads",
+        "other_ads",
         "referral",
         "organic_search",
         "business_profile",
@@ -55946,7 +55961,8 @@ Request body:
         "organic_social",
         "referral_site",
         "whatsapp",
-        "phone"
+        "phone",
+        "email"
       ]
     },
     "campaign": {
@@ -56087,6 +56103,9 @@ Request body:
             "enum": [
               "google_ads",
               "meta_ads",
+              "chatgpt_ads",
+              "reddit_ads",
+              "other_ads",
               "referral",
               "organic_search",
               "business_profile",
@@ -56096,7 +56115,8 @@ Request body:
               "organic_social",
               "referral_site",
               "whatsapp",
-              "phone"
+              "phone",
+              "email"
             ]
           },
           "spend": {
@@ -56344,6 +56364,9 @@ Request body:
             "enum": [
               "google_ads",
               "meta_ads",
+              "chatgpt_ads",
+              "reddit_ads",
+              "other_ads",
               "referral",
               "organic_search",
               "business_profile",
@@ -56353,7 +56376,8 @@ Request body:
               "organic_social",
               "referral_site",
               "whatsapp",
-              "phone"
+              "phone",
+              "email"
             ]
           },
           "clients": {
@@ -56424,6 +56448,9 @@ Request body:
             "enum": [
               "google_ads",
               "meta_ads",
+              "chatgpt_ads",
+              "reddit_ads",
+              "other_ads",
               "referral",
               "organic_search",
               "business_profile",
@@ -56433,7 +56460,8 @@ Request body:
               "organic_social",
               "referral_site",
               "whatsapp",
-              "phone"
+              "phone",
+              "email"
             ]
           },
           "clients": {
@@ -56513,6 +56541,9 @@ Request body:
       "enum": [
         "google_ads",
         "meta_ads",
+        "chatgpt_ads",
+        "reddit_ads",
+        "other_ads",
         "referral",
         "partner",
         "society",
@@ -56551,6 +56582,9 @@ Request body:
           "enum": [
             "google_ads",
             "meta_ads",
+            "chatgpt_ads",
+            "reddit_ads",
+            "other_ads",
             "referral",
             "organic_search",
             "business_profile",
@@ -56560,7 +56594,8 @@ Request body:
             "organic_social",
             "referral_site",
             "whatsapp",
-            "phone"
+            "phone",
+            "email"
           ]
         },
         {
@@ -56575,6 +56610,9 @@ Request body:
           "enum": [
             "google_ads",
             "meta_ads",
+            "chatgpt_ads",
+            "reddit_ads",
+            "other_ads",
             "referral",
             "organic_search",
             "business_profile",
@@ -56584,7 +56622,8 @@ Request body:
             "organic_social",
             "referral_site",
             "whatsapp",
-            "phone"
+            "phone",
+            "email"
           ]
         },
         {
@@ -56816,6 +56855,9 @@ Request body:
       "enum": [
         "google_ads",
         "meta_ads",
+        "chatgpt_ads",
+        "reddit_ads",
+        "other_ads",
         "referral",
         "organic_search",
         "business_profile",
@@ -56825,7 +56867,8 @@ Request body:
         "organic_social",
         "referral_site",
         "whatsapp",
-        "phone"
+        "phone",
+        "email"
       ]
     },
     "utm_source": {
@@ -57033,6 +57076,8 @@ Request body:
         "enum": [
           "google",
           "meta",
+          "chatgpt",
+          "reddit",
           "youtube",
           "whatsapp",
           "newsletter",
@@ -57338,6 +57383,8 @@ Request body:
           "enum": [
             "google",
             "meta",
+            "chatgpt",
+            "reddit",
             "youtube",
             "whatsapp",
             "newsletter",

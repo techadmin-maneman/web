@@ -435,7 +435,7 @@ describe("our codes", () => {
 
     expect(await rows("SELECT channel, utm_source, utm_campaign, link_id FROM touches ORDER BY rowid")).toEqual([
       { channel: "meta_ads", utm_source: "meta", utm_campaign: "launch-campaign", link_id: made.id },
-      { channel: "direct", utm_source: "newsletter", utm_campaign: null, link_id: made.id },
+      { channel: "email", utm_source: "newsletter", utm_campaign: null, link_id: made.id },
     ]);
   });
 

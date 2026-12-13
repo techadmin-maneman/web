@@ -11,6 +11,10 @@ import { slugOf } from "../lib/slug.ts";
 export const CHANNELS = [
   { code: "google_ads", channel: "Google Ads", group: "Paid" },
   { code: "meta_ads", channel: "Meta Ads", group: "Paid" },
+  // The ads neither sells, by their tags (docs/decisions/0403-the-other-ads.md).
+  { code: "chatgpt_ads", channel: "ChatGPT Ads", group: "Paid" },
+  { code: "reddit_ads", channel: "Reddit Ads", group: "Paid" },
+  { code: "other_ads", channel: "Other ads", group: "Paid" },
   { code: "referral", channel: "Referral", group: "Referral" },
   { code: "organic_search", channel: "Organic search", group: "Organic" },
   // The Google Business Profile's link, tagged utm_campaign=gbp (docs/decisions/0324-the-weekly-dashboard.md).
@@ -22,6 +26,7 @@ export const CHANNELS = [
   { code: "referral_site", channel: "Other sites", group: "Organic" },
   { code: "whatsapp", channel: "WhatsApp", group: "Direct" },
   { code: "phone", channel: "Phone", group: "Direct" },
+  { code: "email", channel: "E-mail", group: "Direct" },
 ] as const;
 
 export type Channel = (typeof CHANNELS)[number]["channel"];
@@ -43,6 +48,9 @@ export type SpendChannel = ChannelCode;
 export const DECLARED_CHANNELS = [
   "google_ads",
   "meta_ads",
+  "chatgpt_ads",
+  "reddit_ads",
+  "other_ads",
   "referral",
   "partner",
   "society",
@@ -107,7 +115,13 @@ const APP_SITES: Readonly<Record<string, string>> = {
   "com.twitter.android": "twitter",
   "com.whatsapp": "whatsapp",
 };
-const META = ["facebook", "instagram", "fb", "ig", "meta"];
+/** Who sells the ads tagged with a source: YouTube's are Google's, and WhatsApp's and Threads' are Meta's. */
+const SOLD_BY: readonly { readonly channel: ChannelCode; readonly sources: readonly string[] }[] = [
+  { channel: "google_ads", sources: ["google", "youtube"] },
+  { channel: "meta_ads", sources: ["facebook", "instagram", "threads", "fb", "ig", "meta", "whatsapp"] },
+  { channel: "chatgpt_ads", sources: ["chatgpt", "openai"] },
+  { channel: "reddit_ads", sources: ["reddit"] },
+];
 const PAID = ["cpc", "ppc", "paid", "paid_social", "paidsocial", "paid-social", "display", "cpm"];
 /** Hosts that are not another site sending the visitor: our own, and the payment page a client comes back from. */
 const NOT_A_REFERRER = ["maneman.in", "razorpay.com"];
@@ -136,11 +150,11 @@ const CODE_CHANNEL = { friend: "referral", partner: "partner", society: "society
 
 /** What the campaign tags say, or null where they say nothing we read. */
 function tagged(source: string, medium: string, campaign: string): ChannelCode | null {
-  const paid = PAID.includes(medium);
-  if (paid && source === "google") return "google_ads";
-  if (paid && META.includes(source)) return "meta_ads";
+  if (PAID.includes(medium) && source !== "")
+    return SOLD_BY.find((seller) => isOneOf(seller.sources, source))?.channel ?? "other_ads";
   if (medium === "offline") return source === "society" ? "society" : "partner";
-  if (!paid && campaign === "gbp") return "business_profile";
+  if (medium === "email") return "email";
+  if (campaign === "gbp") return "business_profile";
   if (SEARCH.includes(source)) return "organic_search";
   if (SOCIAL.includes(source)) return "organic_social";
   return null;

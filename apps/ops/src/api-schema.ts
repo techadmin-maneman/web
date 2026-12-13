@@ -10637,7 +10637,7 @@ export interface paths {
                     starting?: string;
                     /** @description The client's channel, or their last touch's when each thing happened. */
                     by?: "first" | "last";
-                    channel?: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+                    channel?: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
                 };
                 header?: never;
                 path?: never;
@@ -33372,7 +33372,7 @@ export interface components {
                  * @description The channel that brought them.
                  * @enum {string}
                  */
-                channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+                channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
                 /**
                  * Format: date-time
                  * @description When they stopped there.
@@ -34978,7 +34978,7 @@ export interface components {
         SpendList: {
             entries: components["schemas"]["SpendEntry"][];
             cities: string[];
-            channels: ("google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone")[];
+            channels: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email")[];
             /**
              * Format: date
              * @description The earliest day an entry may be put on.
@@ -35000,7 +35000,7 @@ export interface components {
             /** @description Null for spend not aimed at one city. */
             city: string | null;
             /** @enum {string} */
-            channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+            channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
             campaign: string | null;
             /** @description Paise, before GST. */
             amount: number;
@@ -35024,7 +35024,7 @@ export interface components {
             day: string;
             city: string | null;
             /** @enum {string} */
-            channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+            channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
             /** @description As the campaign is named, starting with its city or with national. */
             campaign?: string;
             /** @description Paise, before GST. */
@@ -35062,7 +35062,7 @@ export interface components {
             by: "first" | "last";
             rows: {
                 /** @enum {string} */
-                channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+                channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
                 /** @description Paise, before GST. */
                 spend: number;
                 /** @description Clients whose first lead came in the period. */
@@ -35130,7 +35130,7 @@ export interface components {
             };
             cohorts: {
                 /** @enum {string} */
-                channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+                channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
                 clients: number;
                 d30: number;
                 d90: number;
@@ -35145,7 +35145,7 @@ export interface components {
                 /** @enum {string} */
                 heard_from: "google" | "instagram_facebook" | "youtube" | "friend" | "society" | "salon_partner" | "whatsapp" | "flyer" | "other" | "not_asked";
                 /** @enum {string} */
-                channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+                channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
                 clients: number;
             }[];
             /** @description First looks at the try-on in the period. */
@@ -35165,13 +35165,13 @@ export interface components {
              * @description Where the caller came from, as ops picked it.
              * @enum {string}
              */
-            channel: "google_ads" | "meta_ads" | "referral" | "partner" | "society" | "organic_search" | "business_profile" | "organic_social" | "direct";
+            channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "partner" | "society" | "organic_search" | "business_profile" | "organic_social" | "direct";
             /** @description Where they are, as they said: their city until they give an address. */
             pincode?: string;
         };
         ClientAttribution: {
-            attributed_channel: ("google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone") | null;
-            last_touch_channel: ("google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone") | null;
+            attributed_channel: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email") | null;
+            last_touch_channel: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email") | null;
             first_touch: components["schemas"]["TouchShown"] | null;
             last_touch: components["schemas"]["TouchShown"] | null;
             touches: number;
@@ -35199,7 +35199,7 @@ export interface components {
             /** @enum {string} */
             via: "site" | "whatsapp" | "call";
             /** @enum {string} */
-            channel: "google_ads" | "meta_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone";
+            channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
             utm_source: string | null;
             utm_medium: string | null;
             utm_campaign: string | null;
@@ -35229,7 +35229,7 @@ export interface components {
                 value: number;
                 expires_on: string | null;
             }[];
-            sources: ("google" | "meta" | "youtube" | "whatsapp" | "newsletter" | "partner")[];
+            sources: ("google" | "meta" | "chatgpt" | "reddit" | "youtube" | "whatsapp" | "newsletter" | "partner")[];
             mediums: ("cpc" | "paid_social" | "social" | "email" | "offline")[];
             /** @description The cities an offer link may be aimed at. */
             cities: string[];
@@ -35295,7 +35295,7 @@ export interface components {
             kind: "offer";
             name: string;
             /** @enum {string} */
-            utm_source: "google" | "meta" | "youtube" | "whatsapp" | "newsletter" | "partner";
+            utm_source: "google" | "meta" | "chatgpt" | "reddit" | "youtube" | "whatsapp" | "newsletter" | "partner";
             /** @enum {string} */
             utm_medium: "cpc" | "paid_social" | "social" | "email" | "offline";
             utm_campaign: string;

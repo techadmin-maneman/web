@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0403. 0090 and 0091 and 0356 and 0397 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0404. 0090 and 0091 and 0356 and 0397 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -70,6 +70,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0398](0398-staging-sends-meta-nothing.md) Staging sends Meta nothing
 - [0399](0399-one-tap-on-an-ad-one-landing.md) One tap on an ad is one landing
 - [0400](0400-ad-spend-from-the-ad-accounts.md) Ad spend from the ad accounts
+- [0403](0403-the-other-ads.md) The ads neither Google nor Meta sells, and e-mail
 
 ### Booking and visits
 
@@ -723,7 +724,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0285](0285-every-site-booking-is-a-sign-in.md) | Every booking on the site asks the WhatsApp code, and signs the client in | 2026-11-19 | accepted, on the owner's rulings of 19 November 2026 | [0395](0395-the-questions-once-booked.md) |
 | [0286](0286-the-icons-are-the-mark.md) | The browser's and the home screen's icons are the mark | 2026-11-19 | accepted, on the owner's ruling of 19 November 2026 | [0312](0312-the-consoles-favicon-everywhere.md) |
 | [0287](0287-a-start-googles-drive-refused-is-not-offered.md) | A start Google's drive leaves no room for is not offered again | 2026-11-19 | accepted, on the owner's go-ahead of 19 November 2026 | [0294](0294-learned-drive-times.md) |
-| [0288](0288-attribution-and-conversions.md) | Attribution and conversions | 2026-11-20 | accepted, on the owner's brief and rulings of 20 November 2026 | [0324](0324-the-weekly-dashboard.md), [0345](0345-click-to-whatsapp-conversions.md), [0351](0351-a-campaign-links-landing.md), [0352](0352-metas-cookies-as-sent.md), [0355](0355-converted-clients-audiences.md), [0362](0362-tryon-look-shared.md), [0363](0363-the-number-proved-and-the-area-first.md), [0389](0389-how-they-heard-of-us-from-the-channel.md), [0393](0393-fit-revenue-and-total-revenue.md), [0396](0396-whoever-writes-is-a-lead.md), [0398](0398-staging-sends-meta-nothing.md), [0399](0399-one-tap-on-an-ad-one-landing.md), [0400](0400-ad-spend-from-the-ad-accounts.md) |
+| [0288](0288-attribution-and-conversions.md) | Attribution and conversions | 2026-11-20 | accepted, on the owner's brief and rulings of 20 November 2026 | [0324](0324-the-weekly-dashboard.md), [0345](0345-click-to-whatsapp-conversions.md), [0351](0351-a-campaign-links-landing.md), [0352](0352-metas-cookies-as-sent.md), [0355](0355-converted-clients-audiences.md), [0362](0362-tryon-look-shared.md), [0363](0363-the-number-proved-and-the-area-first.md), [0389](0389-how-they-heard-of-us-from-the-channel.md), [0393](0393-fit-revenue-and-total-revenue.md), [0396](0396-whoever-writes-is-a-lead.md), [0398](0398-staging-sends-meta-nothing.md), [0399](0399-one-tap-on-an-ad-one-landing.md), [0400](0400-ad-spend-from-the-ad-accounts.md), [0403](0403-the-other-ads.md) |
 | [0289](0289-who-takes-a-visit.md) | Who takes a visit: a radius in km, an overflow ring, and the least cost | 2026-11-22 | accepted | [0290](0290-allotted-the-evening-before.md), [0293](0293-steering-booking-times.md) |
 | [0290](0290-allotted-the-evening-before.md) | A visit's technician is fixed the evening before | 2026-11-22 | accepted | [0292](0292-room-made-at-booking.md), [0297](0297-drafts-off-a-day-that-no-longer-fits.md) |
 | [0291](0291-pieces-without-labels.md) | A piece without a label never stops the fit | 2026-11-22 | accepted |  |
@@ -836,3 +837,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0400](0400-ad-spend-from-the-ad-accounts.md) | Ad spend from the ad accounts | 2026-12-13 | accepted, on the owner's ask of 13 December 2026 |  |
 | [0401](0401-what-was-fitted-is-asked.md) | What was fitted is asked when a visit is closed by hand | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
 | [0402](0402-the-fee-read-from-the-payouts-payments.md) | Razorpay's fee, read from the payments in its payout | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
+| [0403](0403-the-other-ads.md) | The ads neither Google nor Meta sells, and e-mail | 2026-12-13 | accepted, on the owner's ask of 13 December 2026 |  |

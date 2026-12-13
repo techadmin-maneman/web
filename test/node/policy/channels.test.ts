@@ -56,6 +56,27 @@ describe("a touch's channel", () => {
     expect(touchChannel({ ...NONE, utmSource: "youtube", utmMedium: "social" })).toBe("organic_social");
   });
 
+  it("gives a paid tag to whoever sells the ad, and one it does not know to the other ads", () => {
+    const ad = (utmSource: string, rest: Partial<Touch> = {}) =>
+      touchChannel({ ...NONE, utmMedium: "cpc", ...rest, utmSource });
+    expect(ad("chatgpt")).toBe("chatgpt_ads");
+    expect(ad("ChatGPT.com", { utmMedium: "paid" })).toBe("chatgpt_ads");
+    expect(ad("reddit", { referrer: "https://www.reddit.com/" })).toBe("reddit_ads");
+    expect(ad("youtube", { utmMedium: "display" })).toBe("google_ads");
+    expect(ad("whatsapp")).toBe("meta_ads");
+    expect(ad("bing")).toBe("other_ads");
+    expect(ad("partner", { referrer: "https://www.google.com/" })).toBe("other_ads");
+    expect(ad("chatgpt", { code: "friend" })).toBe("referral");
+    expect(ad("chatgpt", { gclid: "abc" })).toBe("google_ads");
+    expect(ad(" ", { fbclid: "x" })).toBe("organic_social");
+  });
+
+  it("is no ad's without a paid tag, and an e-mail's by the e-mail tag", () => {
+    expect(touchChannel({ ...NONE, utmSource: "chatgpt.com", referrer: "https://chatgpt.com/" })).toBe("referral_site");
+    expect(touchChannel({ ...NONE, utmSource: "reddit", utmMedium: "social" })).toBe("organic_social");
+    expect(touchChannel({ ...NONE, utmSource: "newsletter", utmMedium: "email" })).toBe("email");
+  });
+
   it("is Business Profile for the Google Business Profile's tagged link, and organic search untagged", () => {
     const profile = { ...NONE, utmSource: "google", utmMedium: "organic", utmCampaign: "GBP" };
     expect(touchChannel(profile)).toBe("business_profile");

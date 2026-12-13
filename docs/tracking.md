@@ -102,6 +102,8 @@ stays on.
 | ------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `google`     | `cpc`         | Google Ads: search, display, YouTube ads                                                                                                                             |
 | `meta`       | `paid_social` | Meta ads, Facebook and Instagram. Every Meta ad's URL parameters carry these: Meta adds `fbclid` to unpaid posts too, so without them an ad counts as organic social |
+| `chatgpt`    | `cpc`         | ChatGPT ads                                                                                                                                                          |
+| `reddit`     | `cpc`         | Reddit ads                                                                                                                                                           |
 | `youtube`    | `social`      | An unpaid YouTube post or description                                                                                                                                |
 | `whatsapp`   | `social`      | A link shared in WhatsApp groups or status                                                                                                                           |
 | `newsletter` | `email`       | An e-mail                                                                                                                                                            |
@@ -123,6 +125,10 @@ over, as an ordinary phone: they are known by their network (`src/policy/robots.
 A touch's channel is the first of these that it carries: a friend's or a partner's code, a society's code, a Google
 click ID, a click-to-WhatsApp ad, the campaign tags, Meta's click ID alone (organic social), the page or app before (a
 search engine, a social site, another site), the channel a call was put under, a chat or a call with nothing else, and Direct.
+A paid tag (`cpc`, `paid`, `paid_social` and the like) is always an ad's: Google's, Meta's, ChatGPT's or Reddit's by its
+`utm_source`, and Other ads for a source we have no channel for. `utm_medium=email` is E-mail
+([ADR 0403](decisions/0403-the-other-ads.md)).
+
 A client's channel is their first touch's, unless a code reached us before their first consultation was booked. Their
 last touch moves only for a campaign's landing, which Meta's click ID alone is not. What
 the client tells ops at the consultation is kept beside it, never in place of it.
@@ -131,8 +137,8 @@ the client tells ops at the consultation is kept beside it, never in place of it
 
 Google's and Meta's cost by day and campaign is read from their ad accounts each hour, the last 30 days and today so far
 ([ADR 0400](decisions/0400-ad-spend-from-the-ad-accounts.md)). On Growth › Spend these entries say **Ad account**. A day
-and campaign read there is left out of a CSV imported after. One taken off stays off. Any other ad's spend, ChatGPT's and
-Reddit's, is typed there.
+and campaign read there is left out of a CSV imported after. One taken off stays off. Any other ad's spend is typed
+there, under ChatGPT Ads, Reddit Ads or Other ads.
 
 ## Making a society activation's link
 
