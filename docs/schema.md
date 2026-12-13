@@ -892,7 +892,7 @@ Indexes:
 - `consents_by_person`: on (`person_id`)
 - `consents_by_person_purpose`: on (`person_id`, `purpose`, `created_at`)
 
-Triggers: `consents_move_by_merge`, `consents_no_delete`, `consents_no_update`.
+Triggers: `consents_no_delete`, `consents_no_update`.
 
 ## consultation_requests
 
@@ -1196,7 +1196,7 @@ Indexes:
 - `credit_ledger_one_grant`: unique on (`person_id`, `source_kind`, `source_id`), where `kind = 'grant'`
 - `credit_ledger_one_use`: unique on (`source_id`, `kind`), where `kind IN ('redeem', 'restore')`
 
-Triggers: `credit_ledger_moves_by_merge`, `credit_ledger_no_delete`, `credit_ledger_no_update`.
+Triggers: `credit_ledger_no_delete`, `credit_ledger_no_update`.
 
 ## crm_contact_updates
 
@@ -1387,7 +1387,7 @@ Indexes:
 - `discount_code_uses_one_per_hold`: unique on (`hold_id`), where `hold_id IS NOT NULL AND removed_at IS NULL`
 - `discount_code_uses_one_per_visit`: unique on (`appointment_id`), where `appointment_id IS NOT NULL AND removed_at IS NULL`
 
-Triggers: `discount_code_uses_kept`, `discount_code_uses_move_by_merge`, `discount_code_uses_written_once`, `fit_approvals_code_entered`, `fit_approvals_code_removed`.
+Triggers: `discount_code_uses_kept`, `discount_code_uses_written_once`, `fit_approvals_code_entered`, `fit_approvals_code_removed`.
 
 ## discount_codes
 
@@ -4532,7 +4532,7 @@ Indexes:
 
 - `terms_acceptances_person`: on (`person_id`, `created_at`)
 
-Triggers: `terms_acceptances_move_by_merge`, `terms_acceptances_no_delete`, `terms_acceptances_no_update`.
+Triggers: `terms_acceptances_no_delete`, `terms_acceptances_no_update`.
 
 ## touches
 
@@ -4689,7 +4689,7 @@ Indexes:
 
 - `usage_choices_person`: on (`person_id`, `created_at`)
 
-Triggers: `usage_choices_move_by_merge`, `usage_choices_no_delete`, `usage_choices_no_update`, `usage_cohort_members_forget_when_off`, `usage_keys_forget_when_off`, `usage_keys_measured_again`.
+Triggers: `usage_choices_no_delete`, `usage_choices_no_update`, `usage_cohort_members_forget_when_off`, `usage_keys_forget_when_off`, `usage_keys_measured_again`.
 
 ## usage_cohort_members
 

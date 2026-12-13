@@ -7,14 +7,15 @@
 ALTER TABLE people ADD COLUMN merged_into TEXT REFERENCES people (id);
 CREATE INDEX people_merged ON people (merged_into) WHERE merged_into IS NOT NULL;
 
--- Once, into another that stands. One merged into a record now merged itself moves on with it.
+-- Once, into another that stands. One merged into a record now merged itself moves on with it. The rules on people stand
+-- aside while a restore puts rows back, in an order that is not the one they were written in (docs/runbook/restoring-d1.md).
 CREATE TRIGGER people_merged_once BEFORE UPDATE OF merged_into ON people
-WHEN NEW.merged_into IS NULL OR NEW.merged_into = NEW.id
+WHEN NOT EXISTS (SELECT 1 FROM maintenance) AND (NEW.merged_into IS NULL OR NEW.merged_into = NEW.id
   OR NOT EXISTS (SELECT 1 FROM people kept
     WHERE kept.id = NEW.merged_into AND kept.erased_at IS NULL AND kept.merged_into IS NULL)
   OR (OLD.merged_into IS NULL AND OLD.erased_at IS NOT NULL)
   OR (OLD.merged_into IS NOT NULL AND NOT EXISTS (SELECT 1 FROM people was
-    WHERE was.id = OLD.merged_into AND was.merged_into = NEW.merged_into))
+    WHERE was.id = OLD.merged_into AND was.merged_into = NEW.merged_into)))
 BEGIN
   SELECT RAISE(ABORT, 'a record is merged once, into one that stands');
 END;
@@ -28,12 +29,14 @@ CREATE TABLE second_numbers (
 CREATE INDEX second_numbers_by_person ON second_numbers (person_id);
 -- A number is one client's, first or second: refused in the words of the key that keeps the first ones so.
 CREATE TRIGGER people_made_with_no_second_number BEFORE INSERT ON people
-WHEN EXISTS (SELECT 1 FROM second_numbers s WHERE s.mobile_e164 = NEW.mobile_e164)
+WHEN NOT EXISTS (SELECT 1 FROM maintenance)
+  AND EXISTS (SELECT 1 FROM second_numbers s WHERE s.mobile_e164 = NEW.mobile_e164)
 BEGIN
   SELECT RAISE(ABORT, 'UNIQUE constraint failed: people.mobile_e164');
 END;
 CREATE TRIGGER people_take_no_second_number BEFORE UPDATE OF mobile_e164 ON people
-WHEN EXISTS (SELECT 1 FROM second_numbers s WHERE s.mobile_e164 = NEW.mobile_e164 AND s.person_id <> NEW.id)
+WHEN NOT EXISTS (SELECT 1 FROM maintenance)
+  AND EXISTS (SELECT 1 FROM second_numbers s WHERE s.mobile_e164 = NEW.mobile_e164 AND s.person_id <> NEW.id)
 BEGIN
   SELECT RAISE(ABORT, 'UNIQUE constraint failed: people.mobile_e164');
 END;
@@ -49,49 +52,44 @@ UPDATE payments SET books_customer_id = (SELECT pe.books_customer_id FROM people
  WHERE books_payment_id IS NOT NULL;
 
 DROP TRIGGER consents_no_update;
-CREATE TRIGGER consents_no_update
-BEFORE UPDATE OF id, purpose, notice_version, granted, created_at, ip_hash, source ON consents
-BEGIN
-  SELECT RAISE(ABORT, 'consents are append-only');
-END;
-CREATE TRIGGER consents_move_by_merge BEFORE UPDATE OF person_id ON consents
-WHEN NEW.person_id IS NOT (SELECT merged_into FROM people WHERE id = OLD.person_id)
+CREATE TRIGGER consents_no_update BEFORE UPDATE ON consents
+WHEN NEW.id IS NOT OLD.id OR NEW.purpose IS NOT OLD.purpose OR NEW.notice_version IS NOT OLD.notice_version
+  OR NEW.granted IS NOT OLD.granted OR NEW.created_at IS NOT OLD.created_at OR NEW.ip_hash IS NOT OLD.ip_hash
+  OR NEW.source IS NOT OLD.source
+  OR (NEW.person_id IS NOT OLD.person_id
+    AND NEW.person_id IS NOT (SELECT merged_into FROM people WHERE id = OLD.person_id))
 BEGIN
   SELECT RAISE(ABORT, 'consents are append-only');
 END;
 
 DROP TRIGGER credit_ledger_no_update;
-CREATE TRIGGER credit_ledger_no_update
-BEFORE UPDATE OF id, kind, visits, grant_id, source_kind, source_id, expires_at, created_at ON credit_ledger
-BEGIN
-  SELECT RAISE(ABORT, 'credit_ledger is append-only');
-END;
-CREATE TRIGGER credit_ledger_moves_by_merge BEFORE UPDATE OF person_id ON credit_ledger
-WHEN NEW.person_id IS NOT (SELECT merged_into FROM people WHERE id = OLD.person_id)
+CREATE TRIGGER credit_ledger_no_update BEFORE UPDATE ON credit_ledger
+WHEN NEW.id IS NOT OLD.id OR NEW.kind IS NOT OLD.kind OR NEW.visits IS NOT OLD.visits
+  OR NEW.grant_id IS NOT OLD.grant_id OR NEW.source_kind IS NOT OLD.source_kind OR NEW.source_id IS NOT OLD.source_id
+  OR NEW.expires_at IS NOT OLD.expires_at OR NEW.created_at IS NOT OLD.created_at
+  OR (NEW.person_id IS NOT OLD.person_id
+    AND NEW.person_id IS NOT (SELECT merged_into FROM people WHERE id = OLD.person_id))
 BEGIN
   SELECT RAISE(ABORT, 'credit_ledger is append-only');
 END;
 
 DROP TRIGGER terms_acceptances_no_update;
-CREATE TRIGGER terms_acceptances_no_update
-BEFORE UPDATE OF id, terms_version, privacy_version, source, ip_hash, created_at ON terms_acceptances
-BEGIN
-  SELECT RAISE(ABORT, 'terms acceptances are append-only');
-END;
-CREATE TRIGGER terms_acceptances_move_by_merge BEFORE UPDATE OF person_id ON terms_acceptances
-WHEN NEW.person_id IS NOT (SELECT merged_into FROM people WHERE id = OLD.person_id)
+CREATE TRIGGER terms_acceptances_no_update BEFORE UPDATE ON terms_acceptances
+WHEN NEW.id IS NOT OLD.id OR NEW.terms_version IS NOT OLD.terms_version
+  OR NEW.privacy_version IS NOT OLD.privacy_version OR NEW.source IS NOT OLD.source OR NEW.ip_hash IS NOT OLD.ip_hash
+  OR NEW.created_at IS NOT OLD.created_at
+  OR (NEW.person_id IS NOT OLD.person_id
+    AND NEW.person_id IS NOT (SELECT merged_into FROM people WHERE id = OLD.person_id))
 BEGIN
   SELECT RAISE(ABORT, 'terms acceptances are append-only');
 END;
 
 DROP TRIGGER usage_choices_no_update;
-CREATE TRIGGER usage_choices_no_update
-BEFORE UPDATE OF id, measured, source, created_at ON usage_choices
-BEGIN
-  SELECT RAISE(ABORT, 'usage choices are append-only');
-END;
-CREATE TRIGGER usage_choices_move_by_merge BEFORE UPDATE OF person_id ON usage_choices
-WHEN NEW.person_id IS NOT (SELECT merged_into FROM people WHERE id = OLD.person_id)
+CREATE TRIGGER usage_choices_no_update BEFORE UPDATE ON usage_choices
+WHEN NEW.id IS NOT OLD.id OR NEW.measured IS NOT OLD.measured OR NEW.source IS NOT OLD.source
+  OR NEW.created_at IS NOT OLD.created_at
+  OR (NEW.person_id IS NOT OLD.person_id
+    AND NEW.person_id IS NOT (SELECT merged_into FROM people WHERE id = OLD.person_id))
 BEGIN
   SELECT RAISE(ABORT, 'usage choices are append-only');
 END;
@@ -130,20 +128,17 @@ BEGIN
   SELECT RAISE(ABORT, 'a hair profile is never changed, only blanked');
 END;
 
--- A use taken off a booking moves too, so the client's change alone is let through beside what was refused before.
+-- A use taken off a booking moves too, and changes in nothing else.
 DROP TRIGGER discount_code_uses_written_once;
-CREATE TRIGGER discount_code_uses_written_once
-BEFORE UPDATE OF id, code_id, hold_id, appointment_id, amount_off, given_by, given_by_id, created_at, removed_at,
-  removed_by, removed_by_id ON discount_code_uses
+CREATE TRIGGER discount_code_uses_written_once BEFORE UPDATE ON discount_code_uses
 WHEN OLD.code_id IS NOT NEW.code_id OR OLD.hold_id IS NOT NEW.hold_id
   OR OLD.appointment_id IS NOT NEW.appointment_id OR OLD.given_by IS NOT NEW.given_by
   OR OLD.given_by_id IS NOT NEW.given_by_id OR OLD.created_at IS NOT NEW.created_at
-  OR (OLD.amount_off IS NOT NULL AND OLD.amount_off IS NOT NEW.amount_off) OR OLD.removed_at IS NOT NULL
-BEGIN
-  SELECT RAISE(ABORT, 'a discount code''s use is kept as it was written');
-END;
-CREATE TRIGGER discount_code_uses_move_by_merge BEFORE UPDATE OF person_id ON discount_code_uses
-WHEN NEW.person_id IS NOT (SELECT merged_into FROM people WHERE id = OLD.person_id)
+  OR (OLD.amount_off IS NOT NULL AND OLD.amount_off IS NOT NEW.amount_off)
+  OR (OLD.removed_at IS NOT NULL AND (OLD.removed_at IS NOT NEW.removed_at OR OLD.amount_off IS NOT NEW.amount_off
+    OR OLD.removed_by IS NOT NEW.removed_by OR OLD.removed_by_id IS NOT NEW.removed_by_id))
+  OR (NEW.person_id IS NOT OLD.person_id
+    AND NEW.person_id IS NOT (SELECT merged_into FROM people WHERE id = OLD.person_id))
 BEGIN
   SELECT RAISE(ABORT, 'a discount code''s use is kept as it was written');
 END;

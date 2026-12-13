@@ -956,6 +956,20 @@
    "added": "2026-12-13",
    "ref": "test/worker/merging/second-number.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M172",
+   "class": "a whole-database restore blocked by a new rule",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a trigger that refuses an update, a key between rows of one table, or a number that moves between rows: the whole-database restore writes whole rows back, the unchanged columns too, in an order of its own, so the new kind of write goes into WRITTEN_SINCE_T in restore-fixtures.ts",
+   "source": "CI on #1107",
+   "added": "2026-12-13",
+   "ref": "test/worker/platform/restore-carry.test.ts",
+   "automate": "test"
   }
  ]
 }

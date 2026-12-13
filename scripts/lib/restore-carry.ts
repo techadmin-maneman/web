@@ -7,6 +7,7 @@
 // - Then each table, after the tables it points at, has its rows added, or changed to match, in one statement.
 // - Then each table, before the tables it points at, loses the rows gone since <T>; a table with a BEFORE DELETE
 //   trigger that raises never does, and is only ever added to.
+// - A table that points at itself has those columns changed last, once every row they may point at is there.
 // - A table a trigger writes to is matched again last, once every trigger that writes to it has fired.
 //
 // What each table needs is read from the export's own schema, so a migration that adds a table or a trigger needs
@@ -163,23 +164,34 @@ function refuseTriggersIntoAddOnly(triggers: readonly Trigger[], addOnly: Readon
 const copyOf = (table: string) => `"restore_carry_${table}"`;
 
 /**
- * The table's rows that differ from the copy's changed to match, then the copy's rows it lacks added. Plain UPDATE
- * and INSERT, never an upsert: an upsert's conflict handling would overrule the INSERT OR REPLACE in its triggers.
+ * The table's rows that differ from the copy's changed to match, then the copy's rows it lacks added, then the columns
+ * that point at the table itself. Plain UPDATE and INSERT, never an upsert: an upsert's conflict handling would overrule
+ * the INSERT OR REPLACE in its triggers.
  */
-function matchRows(table: string, columns: readonly string[], primaryKey: readonly string[]): string[] {
+function matchRows(table: string, columns: readonly string[], keys: TableKeys): string[] {
   const list = columns.join(", ");
   const copy = `${copyOf(table)} AS copy`;
-  const key = primaryKey.map((column) => `"${column}"`);
+  const quoted = (names: readonly string[]) => names.map((column) => `"${column}"`);
+  const key = quoted(keys.primaryKey);
+  const toItself = quoted(keys.foreignKeys.filter((foreign) => foreign.table === table).map(({ from }) => from));
   const matching = (keyColumns: readonly string[], same: string) =>
     keyColumns.map((column) => `"${table}".${column} ${same} copy.${column}`).join(" AND ");
   const lacking = `WHERE NOT EXISTS (SELECT 1 FROM "${table}" WHERE ${key.length === 0 ? matching(columns, "IS") : matching(key, "=")});`;
   const add = `INSERT INTO "${table}" (${list}) SELECT ${list} FROM ${copy} ${lacking}`;
+  if (key.length === 0) return [add];
+  const change = (changed: readonly string[]) =>
+    changed.length === 0
+      ? []
+      : [
+          `UPDATE "${table}" SET ${changed.map((column) => `${column} = copy.${column}`).join(", ")} FROM ${copy} ` +
+            `WHERE ${matching(key, "=")} AND (${changed.map((column) => `"${table}".${column} IS NOT copy.${column}`).join(" OR ")});`,
+        ];
   const others = columns.filter((column) => !key.includes(column));
-  if (key.length === 0 || others.length === 0) return [add];
-  const change =
-    `UPDATE "${table}" SET ${others.map((column) => `${column} = copy.${column}`).join(", ")} FROM ${copy} ` +
-    `WHERE ${matching(key, "=")} AND (${others.map((column) => `"${table}".${column} IS NOT copy.${column}`).join(" OR ")});`;
-  return [change, add];
+  return [
+    ...change(others.filter((column) => !toItself.includes(column))),
+    add,
+    ...change(others.filter((column) => toItself.includes(column))),
+  ];
 }
 
 /** The table's rows the copy lacks, gone since <T>, deleted; every row, where the export has none. */
@@ -217,14 +229,14 @@ export function carryBack(
 
   const carriedRows = rows.filter((row) => carried.includes(row.table));
   const columnsOf = new Map(carriedRows.map((row) => [row.table, row.columns]));
-  const primaryKeyOf = (table: string) => keys.get(table)?.primaryKey ?? [];
+  const keysOf = (table: string): TableKeys => keys.get(table) ?? { primaryKey: [], foreignKeys: [] };
   const match = (table: string) => {
     const columns = columnsOf.get(table);
-    return columns === undefined ? [] : matchRows(table, columns, primaryKeyOf(table));
+    return columns === undefined ? [] : matchRows(table, columns, keysOf(table));
   };
-  const gone = (table: string) => [deleteGone(table, columnsOf.get(table), primaryKeyOf(table))];
+  const gone = (table: string) => [deleteGone(table, columnsOf.get(table), keysOf(table).primaryKey)];
   const byForeignKeys = (names: readonly string[]) =>
-    parentsFirst(names.map((name) => ({ name, parents: (keys.get(name)?.foreignKeys ?? []).map((key) => key.table) })));
+    parentsFirst(names.map((name) => ({ name, parents: keysOf(name).foreignKeys.map((key) => key.table) })));
   const byTriggers = parentsFirst(
     writtenByTriggers.map((name) => ({
       name,

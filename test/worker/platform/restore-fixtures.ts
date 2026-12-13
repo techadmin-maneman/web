@@ -14,7 +14,10 @@ export const ROWS_AT_T: readonly string[] = [
   // A fitted client, whose name has an apostrophe, and a friend they invited, who has a consultation booked.
   `INSERT INTO people (id, created_at, mobile_e164, name, contactable)
      VALUES ('p1', '${AT}', '+919810000001', 'Arjun D''Souza', 1)`,
-  `INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('p2', '${AT}', '+919810000002', 'Rohit Malhotra')`,
+  // Beside the friend, another record of the client who comes after <T>, merged into theirs then.
+  `INSERT INTO people (id, created_at, mobile_e164, name)
+     VALUES ('p2', '${AT}', '+919810000002', 'Rohit Malhotra'), ('p4', '${AT}', '+919810000004', 'Meera O')`,
+  `INSERT INTO second_numbers (mobile_e164, person_id, added_at) VALUES ('+919810000021', 'p1', '${AT}')`,
   `INSERT INTO leads (id, person_id, created_at, source, city, request_id) VALUES ('l1', 'p2', '${AT}', 'form', 'Gurgaon', 'r1')`,
   `INSERT INTO visit_blackouts (date, reason) VALUES ('2026-10-02', 'Gandhi Jayanti')`,
   `INSERT INTO city_blackouts (date, city, reason) VALUES ('2026-10-03', 'Gurgaon', 'Local holiday')`,
@@ -58,11 +61,13 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('nc1', 'p1', '${AT}', '+919810000009', 'verifying')`,
   `INSERT INTO deletion_requests (id, person_id, created_at, state) VALUES ('dr1', 'p2', '${AT}', 'requested')`,
   `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at)
-     VALUES ('c1', 'p1', 'contact', 'contact-v1', 1, '${AT}')`,
+     VALUES ('c1', 'p1', 'contact', 'contact-v1', 1, '${AT}'), ('c4', 'p4', 'contact', 'contact-v1', 1, '${AT}')`,
   `INSERT INTO terms_acceptances (id, person_id, terms_version, privacy_version, source, created_at)
-     VALUES ('ta1', 'p1', '1.00', '1.00', 'site_booking', '${AT}')`,
+     VALUES ('ta1', 'p1', '1.00', '1.00', 'site_booking', '${AT}'),
+       ('ta4', 'p4', '1.00', '1.00', 'site_booking', '${AT}')`,
   // The client turned measurement off; the friend proved their number, and was given the key PostHog measures them under.
-  `INSERT INTO usage_choices (id, person_id, measured, source, created_at) VALUES ('uc1', 'p1', 0, 'app_profile', '${AT}')`,
+  `INSERT INTO usage_choices (id, person_id, measured, source, created_at) VALUES ('uc1', 'p1', 0, 'app_profile', '${AT}'),
+     ('uc4', 'p4', 1, 'app_profile', '${AT}')`,
   `INSERT INTO usage_keys (person_id, usage_key, created_at) VALUES ('p2', '0123456789abcdef0123456789abcdef', '${AT}')`,
   // The friend is in a cohort Growth shows in the console, and was sent its message.
   `INSERT INTO usage_cohorts (posthog_id, name, posthog_count, calculated_at, synced_at)
@@ -184,7 +189,7 @@ export const ROWS_AT_T: readonly string[] = [
   `INSERT INTO referral_attributions (id, code, referred_person_id, first_touch_at, via, created_at, updated_at)
      VALUES ('ra1', 'ARJUN1', 'p2', '${AT}', 'consultation', '${AT}', '${AT}')`,
   `INSERT INTO credit_ledger (id, person_id, kind, visits, source_kind, source_id, created_at)
-     VALUES ('cl1', 'p1', 'grant', 3, 'referral', 'ra1', '${AT}')`,
+     VALUES ('cl1', 'p1', 'grant', 3, 'referral', 'ra1', '${AT}'), ('cl4', 'p4', 'grant', 1, 'ops', 'rm4', '${AT}')`,
   `INSERT INTO waitlist_entries (id, pincode, person_id, contact_consent_at, created_at)
      VALUES ('wl1', '110001', 'p2', '${AT}', '${AT}')`,
   `INSERT INTO grievances (id, person_id, text, state, created_at)
@@ -390,8 +395,11 @@ export const ROWS_AT_T: readonly string[] = [
 
 /** What was written between <T> and the export: rows added, changed and deleted, in tables of every kind. */
 export const WRITTEN_SINCE_T: readonly string[] = [
+  // A second number taken off a client, which someone new writes from.
+  `DELETE FROM second_numbers WHERE mobile_e164 = '+919810000021'`,
   // A new client, and what they agreed to, wrote and asked for.
-  `INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('p3', '${SINCE}', '+919810000003', 'Meera O''Brien')`,
+  `INSERT INTO people (id, created_at, mobile_e164, name)
+     VALUES ('p3', '${SINCE}', '+919810000003', 'Meera O''Brien'), ('p5', '${SINCE}', '+919810000021', 'Kabir Anand')`,
   `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at)
      VALUES ('c2', 'p3', 'contact', 'contact-v1', 1, '${SINCE}')`,
   `INSERT INTO grievances (id, person_id, text, state, created_at)
@@ -406,6 +414,14 @@ export const WRITTEN_SINCE_T: readonly string[] = [
   `INSERT INTO hair_profiles (id, person_id, staff, created_at, norwood_stage) VALUES ('hp2', 'p3', 'ops@example.com', '${SINCE}', '3')`,
   `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
      VALUES ('du2', 'dc1', 'p3', 'ap4', 'ops', 'ops@example.com', '${SINCE}')`,
+  // Their other record merged into this one, and the fitted client's name corrected.
+  `UPDATE people SET merged_into = 'p3' WHERE id = 'p4'`,
+  ...["consents", "terms_acceptances", "usage_choices", "credit_ledger"].map(
+    (table) => `UPDATE ${table} SET person_id = 'p3' WHERE person_id = 'p4'`,
+  ),
+  `INSERT INTO second_numbers (mobile_e164, person_id, added_at) VALUES ('+919810000004', 'p3', '${SINCE}')`,
+  `UPDATE people SET name = '', mobile_e164 = 'merged:p4', erased_at = '${SINCE}' WHERE id = 'p4'`,
+  `UPDATE people SET name = 'Arjun D''Souza Rao' WHERE id = 'p1'`,
   // The friend's consultation done, with its outcome: last_visits follows.
   `UPDATE appointments SET status = 'completed' WHERE id = 'ap2'`,
   `INSERT INTO visit_outcomes (id, appointment_id, outcome, updated_at) VALUES ('v2', 'ap2', 'done', '${SINCE}')`,
