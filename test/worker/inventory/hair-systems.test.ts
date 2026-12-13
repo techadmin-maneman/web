@@ -109,6 +109,23 @@ describe("a hair system's stock code", () => {
     expect(named).toBe(`Mane Man Platinum · ${hairSystem}`);
   });
 
+  it("keeps its name as another package is renamed, or where staff gave it a name of its own", async () => {
+    const { hairSystem } = await aPackage({ code: "gold", name: "Mane Man Gold", firstFit: 1_000_000 });
+    const theirs = await added();
+    const nameOf = (code: string) =>
+      env.DB.prepare("SELECT name FROM consumables WHERE code = ?1").bind(code).first<string>("name");
+    const theirName = await nameOf(theirs);
+    const own = "Mane Man Golden · display piece";
+    await env.DB.prepare("UPDATE consumables SET name = ?1 WHERE code = ?2").bind(own, hairSystem).run();
+    const renamed = await request(job.ops, "/api/packages/gold", {
+      method: "PATCH",
+      headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Mane Man Platinum" }),
+    });
+    expect(renamed.status).toBe(200);
+    expect([await nameOf(theirs), await nameOf(hairSystem)]).toEqual([theirName, own]);
+  });
+
   it("is never offered to the consumables step, nor set as a service's expected use", async () => {
     const code = await added();
     const card = await (await job.get(`/api/tech/jobs/${JOB}`)).json<{ consumables: { code: string }[] }>();
