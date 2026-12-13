@@ -17,7 +17,7 @@ nothing, and no task said so.
 1. **The console asks for the client's choice** where no piece step reached us and the visit is closed as done: one of the
    hair patches offered that day, fitted then or its first fit to be booked, or that they decided against it, as the
    technician's app asks it. Without it the visit does not close. The choice is written with the close, in one batch,
-   and in its audit entry.
+   and in its audit entry. A piece step that lands as ops close begins the close again from what it says.
 2. **The close then goes as the phone's own would**: a payment link and Care's row for the sign-off; a first fit to
    book, with the hair patch chosen; or a free consultation, with anything paid given back.
 3. **A client who has paid for a hair patch in the app was fitted with that one, or with none**, so no other is offered,
@@ -27,6 +27,8 @@ nothing, and no task said so.
    (`invoice_undecided`): a phone's close with no piece step, or one ops closed by hand before this.
 5. **A choice refused because the visit has changed since the panel opened** is asked again, against the visit as it
    now stands, with the times and the reason kept.
+6. **What fails after the close leaves it standing.** Finance are told of a payment link that may not have been made
+   (`payment_link:<visit>`); a payment to give back is on the Tasks board.
 
 ## Consequences
 

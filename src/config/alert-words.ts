@@ -171,6 +171,10 @@ export const ALERT_WORDS = {
         `with reference ${a.visit}: the fit has no price for its day.`
       : `Send visit ${a.visit}'s payment link from Razorpay's dashboard with reference ${a.visit}: a discount code ` +
         `went on or came off it each time its link was written, for the fit with ${a.product}.`,
+  payment_link_stopped: (a: { readonly visit: string }) =>
+    `Check the client's Payments tab and, if it shows neither a payment nor a link for visit ${a.visit}, send one from ` +
+    `Razorpay's dashboard with reference ${a.visit}: the visit was closed by hand, and the link's making stopped ` +
+    `part-way.`,
   payment_link_refused: (a: { readonly visit: string; readonly amount: number; readonly reason: string }) =>
     `Send the client a payment link of ${rupees(a.amount)} from Razorpay's dashboard, with reference ${a.visit}: ` +
     `Razorpay would not make visit ${a.visit}'s (${a.reason}).`,

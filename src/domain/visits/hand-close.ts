@@ -2,7 +2,8 @@
 // The visit moves to its outcome's status and its visits row is written in one batch with the audit entry, so a second
 // close, or the phone's own close landing first, leaves the first standing. A one visit closed as done is then decided
 // by the client's choice: the one at its piece step, as the phone's own close decides it, or, where the phone sent
-// none, the one ops give, without which it does not close (docs/decisions/0401-what-was-fitted-is-asked.md). A no-show
+// none, the one ops give, without which it does not close (docs/decisions/0401-what-was-fitted-is-asked.md): a piece
+// step landing as ops close begins the close again from it. A no-show
 // stands on the technician's check-in, once its wait has run out, as the phone's own does, and opens the case ops rule
 // on.
 
@@ -18,9 +19,9 @@ import { fitApprovalOf } from "../money/fit-approvals.ts";
 import { noShowReadiness, openNoShowCase } from "../no-shows/no-shows.ts";
 import { latestArrival } from "./check-ins.ts";
 import { auditStatementIfClosed, type AuditEntry } from "../platform/audit.ts";
-import { closeOneVisit, decidedIfClosed, decisionAtVisit } from "./one-visit.ts";
-import type { LinkDeps } from "../money/payment-links.ts";
-import { landedOutcome } from "./visit-begun.ts";
+import { closeOneVisit, decidedIfClosed, decisionAtVisit, type ClosingJob } from "./one-visit.ts";
+import { tellLinkStopped, type LinkDeps } from "../money/payment-links.ts";
+import { landedOutcome, piecesLanded } from "./visit-begun.ts";
 import { closeVisit, durationOf, moveVisit, STEPS, type AppointmentStatus, type ClosedByHand } from "./visit-status.ts";
 import { visitUpkeep } from "./visit-upkeep.ts";
 
@@ -73,6 +74,8 @@ interface ClosingVisit {
   window_start: string;
   one_visit: string | null;
   landed: string | null;
+  /** How many piece steps had landed, counted before any is read. */
+  pieces: number;
 }
 
 /** Times a close can stand on: the work began before it ended, on the visit's own day in India, and has ended by now. */
@@ -141,11 +144,34 @@ function aheadOf(decision: Decision | null): {
   return { goingAhead: "fit_later" in decision, pickedTier: pickOf(decision) };
 }
 
+/** Whether a piece step landed since `counted` were. */
+const pieceSince = async (db: D1Database, appointmentId: string, counted: number): Promise<boolean> =>
+  (await db
+    .prepare(`SELECT ${piecesLanded("?1")} AS n`)
+    .bind(appointmentId)
+    .first<number>("n")) !== counted;
+
+/**
+ * What a one visit closed as done then comes to: its payment link, or what was paid given back. The close stands
+ * whatever becomes of it, and cannot be made again: Finance are told of a link that may not have been made, and a
+ * payment to give back is on the Tasks board.
+ */
+async function settleOneVisit(db: D1Database, deps: LinkDeps, job: ClosingJob, now: Date): Promise<void> {
+  const { said = null } = job;
+  try {
+    await closeOneVisit(db, deps, job, now);
+  } catch (error) {
+    deps.log.error("one_visit_unsettled", { appointment_id: job.id, error });
+    if (said !== null && fitsToday(said)) await tellLinkStopped(deps, job);
+  }
+}
+
 /** Closes the visit as ops say it went, once: refused for a visit already closed, still to come, or not ours. */
 export async function closeByHand(db: D1Database, deps: LinkDeps, close: HandClose, now: Date): Promise<HandClosed> {
   const visit = await db
     .prepare(
-      `SELECT a.status, a.person_id, a.technician_id, a.type, a.window_start, a.one_visit, ${landedOutcome("a")} AS landed
+      `SELECT a.status, a.person_id, a.technician_id, a.type, a.window_start, a.one_visit, ${landedOutcome("a")} AS landed,
+         ${piecesLanded("a.id")} AS pieces
        FROM appointments a
        WHERE a.id = ?1 AND a.deleted_at IS NULL`,
     )
@@ -161,7 +187,8 @@ export async function closeByHand(db: D1Database, deps: LinkDeps, close: HandClo
   if (startedAt === null || endedAt === null) return { kind: "refused", code: "bad_times" };
   const times = { startedAt, endedAt };
   if (!timesFit(times, windowStart, now)) return { kind: "refused", code: "bad_times" };
-  const decision = close.outcome === "done" && visit.one_visit !== null ? await decisionToClose(db, close) : null;
+  const oneVisit = close.outcome === "done" && visit.one_visit !== null;
+  const decision = oneVisit ? await decisionToClose(db, close) : null;
   if (decision === "bad_choice") return { kind: "refused", code: "bad_choice" };
 
   const at = now.toISOString();
@@ -179,7 +206,12 @@ export async function closeByHand(db: D1Database, deps: LinkDeps, close: HandClo
         ]
       : [];
   const [moved] = await db.batch([
-    moveVisit(db, close.appointmentId, close.outcome, at),
+    moveVisit(
+      db,
+      oneVisit ? { id: close.appointmentId, pieces: visit.pieces } : close.appointmentId,
+      close.outcome,
+      at,
+    ),
     closeVisit({
       db,
       appointmentId: close.appointmentId,
@@ -202,15 +234,13 @@ export async function closeByHand(db: D1Database, deps: LinkDeps, close: HandClo
     ...unsigned,
     ...visitUpkeep(db, { visits: [close.appointmentId] }, at),
   ]);
-  if (moved === undefined || moved.meta.changes === 0) return { kind: "refused", code: "already_closed" };
-  if (close.outcome === "done" && visit.one_visit !== null) {
-    const job = {
-      id: close.appointmentId,
-      personId: visit.person_id,
-      windowStart: new Date(windowStart),
-      said: decision,
-    };
-    await closeOneVisit(db, deps, job, now);
+  if (moved === undefined || moved.meta.changes === 0) {
+    const said = oneVisit && (await pieceSince(db, close.appointmentId, visit.pieces));
+    return said ? closeByHand(db, deps, close, now) : { kind: "refused", code: "already_closed" };
+  }
+  if (oneVisit) {
+    const job = { id: close.appointmentId, personId: visit.person_id, windowStart: new Date(windowStart) };
+    await settleOneVisit(db, deps, { ...job, said: decision }, now);
   }
   return { kind: "closed", status: CLOSES_AS[close.outcome], durationMinutes: durationOf(times) };
 }

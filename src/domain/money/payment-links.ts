@@ -242,6 +242,14 @@ export async function sendPaymentLink(
   return askRazorpay({ db, deps, link, visit, now });
 }
 
+/** Tells Finance of a one visit closed by hand whose link may not have been made: no row may stand to ask again from. */
+export const tellLinkStopped = (deps: LinkDeps, visit: { readonly id: string; readonly personId: string }) =>
+  deps.alertOnce({
+    key: refusedKey(visit.id),
+    message: ALERT_WORDS.payment_link_stopped({ visit: visit.id }),
+    link: paymentsTab(visit.personId),
+  });
+
 /** Why a one visit's link was not made, for ops, naming the hair system the client was fitted with. */
 interface UnsentRow extends LinkRow {
   appointment_id: string;

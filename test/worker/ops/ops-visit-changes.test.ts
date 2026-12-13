@@ -4,6 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { ALERT_WORDS } from "../../../src/config/alert-words.ts";
 import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
 import { creditBalance, grantCredits } from "../../../src/domain/money/credits.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
@@ -22,7 +23,7 @@ import {
   request,
   savedAddress,
 } from "../helpers.ts";
-import { racedBy } from "../booking/raced-db.ts";
+import { followedBy, racedBy } from "../booking/raced-db.ts";
 import { aGenericFirstFit, aConsent, aCreditSpent, aPackage } from "../fixtures/index.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -100,8 +101,11 @@ function opsApp(vendors: Vendors) {
 }
 
 const post = (vendors: Vendors, path: string, body: object, bindings: Partial<Env> = {}) =>
+  posted(opsApp(vendors).app, path, body, bindings);
+
+const posted = (app: ReturnType<typeof opsApp>["app"], path: string, body: object, bindings: Partial<Env>) =>
   request(
-    opsApp(vendors).app,
+    app,
     path,
     {
       method: "POST",
@@ -114,6 +118,12 @@ const post = (vendors: Vendors, path: string, body: object, bindings: Partial<En
 const cancel = (vendors: Vendors, body: object) => post(vendors, `/api/visits/${VISIT}/cancel`, body);
 const close = (vendors: Vendors, body: object, bindings: Partial<Env> = {}) =>
   post(vendors, `/api/visits/${VISIT}/close`, body, bindings);
+
+/** A close, with the alerts it raised. */
+async function closedWith(body: object, bindings: Partial<Env>) {
+  const { app, deps } = opsApp({});
+  return { deps, answer: await posted(app, `/api/visits/${VISIT}/close`, body, bindings) };
+}
 
 const statusOf = async () =>
   (await env.DB.prepare("SELECT status FROM appointments WHERE id = ?1").bind(VISIT).first<{ status: string }>())
@@ -445,6 +455,16 @@ describe("POST /api/visits/:id/close", () => {
         .bind(VISIT, tier, state, THIS_MORNING)
         .run();
 
+    /** The technician's phone comes back, and says they were fitted with Natural. */
+    const pieceLands = () =>
+      env.DB.prepare(
+        `INSERT INTO job_events (id, appointment_id, event_id, technician_id, kind, body, occurred_at, received_at,
+           updated_at)
+         VALUES ('event-1', ?1, 'event-piece-01', 't1', 'piece', ?2, ?3, ?3, ?3)`,
+      )
+        .bind(VISIT, JSON.stringify({ ...PIECE, product: "natural" }), THIS_MORNING)
+        .run();
+
     beforeEach(async () => {
       await visit("first_fit", THIS_MORNING, "in_progress");
       await env.DB.prepare("UPDATE appointments SET one_visit = 'booked' WHERE id = ?1").bind(VISIT).run();
@@ -530,10 +550,51 @@ describe("POST /api/visits/:id/close", () => {
       await paid(4_500_000);
       await asked("paid", "natural");
       const broken = { DB: failingAfterTheFirstBatch(env.DB) };
-      expect((await close({}, { ...TIMES, choice: { declined: true } }, broken)).status).toBe(500);
+      const { deps, answer } = await closedWith({ ...TIMES, choice: { declined: true } }, broken);
+      expect(answer.status).toBe(200);
       expect(await stands()).toMatchObject({ type: "consultation", one_visit: "declined", going_ahead: 0 });
       const { tasks } = await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS);
       expect(tasks.map((task) => task.group)).toContain("payment_to_refund");
+      expect(deps.alerts).toEqual([]);
+    });
+
+    it("tells Finance of a payment link the close stopped before, as nothing asks for it again", async () => {
+      const broken = { DB: failingAfterTheFirstBatch(env.DB) };
+      const { deps, answer } = await closedWith({ ...TIMES, choice: { product: "natural" } }, broken);
+      expect(answer.status).toBe(200);
+      expect(await stands()).toMatchObject({ type: "first_fit", tier: "natural", one_visit: "fitted" });
+      expect(payments.made.links).toEqual([]);
+      expect(deps.alerts).toEqual([
+        `${ALERT_WORDS.payment_link_stopped({ visit: VISIT })} http://ops.localhost:4323/clients/${PERSON}/payments`,
+      ]);
+    });
+
+    it("begins again from what the phone says, where its piece step lands as ops close", async () => {
+      const raced = { DB: racedBy(pieceLands, "INSERT INTO visit_outcomes") };
+      expect((await close({}, { ...TIMES, choice: { declined: true } }, raced)).status).toBe(200);
+      expect(await statusOf()).toBe("completed");
+      expect(await stands()).toEqual({
+        type: "first_fit",
+        tier: "natural",
+        one_visit: "fitted",
+        going_ahead: null,
+        picked_tier: null,
+      });
+      expect((await auditOf("visit.close"))?.detail).toEqual({
+        outcome: "done",
+        decision: "fitted",
+        product: "natural",
+      });
+      expect(payments.made.links).toMatchObject([{ amount: 4_500_000, notes: { appointment_id: VISIT } }]);
+      const { tasks } = await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS);
+      expect(tasks.map((task) => task.group)).toEqual(expect.arrayContaining(["payment_owed", "fit_unsigned"]));
+    });
+
+    it("stands on what ops said, where the piece step lands once the visit is closed", async () => {
+      const late = { DB: followedBy(pieceLands) };
+      expect((await close({}, { ...TIMES, choice: { declined: true } }, late)).status).toBe(200);
+      expect(await stands()).toMatchObject({ type: "consultation", one_visit: "declined", going_ahead: 0 });
+      expect(payments.made.links).toEqual([]);
     });
 
     it("changes nothing where the phone's own close lands just before it", async () => {
@@ -571,13 +632,7 @@ describe("POST /api/visits/:id/close", () => {
 
     it("closes on what the technician's phone says, where that came before ops' close did", async () => {
       expect(await asks()).not.toBeNull();
-      await env.DB.prepare(
-        `INSERT INTO job_events (id, appointment_id, event_id, technician_id, kind, body, occurred_at, received_at,
-           updated_at)
-         VALUES ('event-1', ?1, 'event-piece-01', 't1', 'piece', ?2, ?3, ?3, ?3)`,
-      )
-        .bind(VISIT, JSON.stringify({ ...PIECE, product: "natural" }), THIS_MORNING)
-        .run();
+      await pieceLands();
       expect((await close({}, { ...TIMES, choice: { product: "classic" } })).status).toBe(200);
       expect(await stands()).toMatchObject({ tier: "natural", one_visit: "fitted" });
       expect(payments.made.links).toMatchObject([{ amount: 4_500_000 }]);
