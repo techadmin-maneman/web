@@ -7,6 +7,7 @@ import {
   chooseCity,
   fails,
   json,
+  keeping,
   signedInLocally,
   TECHNICIAN_WORK,
   TECHNICIANS,
@@ -317,6 +318,37 @@ test("shows a revoked phone signed in again once it is", async ({ page }) => {
   await expect(android).toContainText("Last used 22 Sep 2027, 12:30 pm");
   await expect(android).toContainText(opsCopy.technicians.phones.signedIn);
   await expect(main.getByRole("button", { name: PHONE })).toBeVisible();
+});
+
+// A revoke answered once the roster had been read again was laid over the older roster, and went with it.
+test("shows a phone revoked, the roster read again before the revoke was answered", async ({ page }) => {
+  const [imran, ...others] = TECHNICIANS.technicians;
+  const roster = (sign_in_stopped_at: string | null) => ({
+    ...TECHNICIANS,
+    technicians: [{ ...imran, sign_in_stopped_at }, ...others],
+  });
+  const stopped = keeping(roster("2027-08-05T05:00:00.000Z"));
+  let reads = 0;
+  await open(page, {
+    // Not read again after the revoke, so what the page made of it stays on it.
+    [READ_ROSTER]: (route) => ((reads += 1) > 3 ? fails(503, "unavailable") : stopped.read)(route),
+    [`POST /api/technicians/${IMRAN}/allow-sign-in`]: stopped.to(roster(null), json({ allowed: true })),
+    [REVOKE_IT]: async (route) => {
+      await expect.poll(() => reads).toBe(3);
+      await json({ revoked_at: "2027-09-22T06:00:00.000Z" })(route);
+    },
+  });
+  const main = await pageOf(page, "Imran Qureshi", "Phones");
+  // The roster's own, and their page's.
+  expect(reads).toBe(2);
+  await main.getByRole("button", { name: PHONE }).click();
+  await main.getByRole("button", { name: opsCopy.technicians.phones.confirm }).click();
+  const unread = page.waitForResponse((reply) => reply.url().endsWith("/api/technicians") && reply.status() === 503);
+  await main.getByRole("button", { name: opsCopy.technicians.phones.allow }).click();
+  await unread;
+  await expect(main.getByText("Revoked 22 Sep 2027")).toBeVisible();
+  // The revoke stops them signing in again, from when it was made.
+  await expect(main.getByText("Sign-in blocked since 22 Sep 2027, when a phone was revoked.")).toBeVisible();
 });
 
 test("keeps the phone when the revoke is called off", async ({ page }) => {

@@ -148,6 +148,30 @@ test("takes the tasks chosen, a run with Shift, each its own change, and keeps t
   await expect(box(page, PEOPLE[2])).toBeChecked();
 });
 
+// The page read itself again a quarter of a second after each change, and laid what the run came to over that read.
+test("reads the board again once, after the last of the chosen is answered", async ({ page }) => {
+  const board = keptBoard(BOARD);
+  const order: string[] = [];
+  await open(page, BOARD, undefined, {
+    "GET /api/tasks": (route) => {
+      order.push("read");
+      return board.read(route);
+    },
+    "PUT /api/tasks/{group}/{id}/owner": async (route) => {
+      // Longer than the page waits after a change before it reads itself again (packages/ui/useLoad.ts).
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      order.push("taken");
+      await board.owned(route);
+    },
+  });
+  for (const name of PEOPLE) await box(page, name).check();
+  await page.getByRole("button", { name: opsCopy.tasks.bulk.take(3) }).click();
+  await expect.poll(() => order).toEqual(["read", "taken", "taken", "taken", "read"]);
+  for (const name of PEOPLE) {
+    await expect(rows(page).filter({ hasText: name }).getByRole("cell").nth(3)).toHaveText(/^Ops$/);
+  }
+});
+
 // Under Unassigned, a task taken leaves the view: the words, and the one refused, stay.
 test("keeps the one refused chosen and its words, where those taken leave the Unassigned view", async ({ page }) => {
   const board = keptBoard(BOARD);
