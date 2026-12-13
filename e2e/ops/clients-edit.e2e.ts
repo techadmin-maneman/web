@@ -80,6 +80,9 @@ test.describe("a client's name", () => {
     await expect(page.getByText(naming.saved)).toBeVisible();
     await expect(drawer(page)).toHaveCount(0);
     await expect(pencil(page)).toBeFocused();
+    const recent = await page.evaluate(() => sessionStorage.getItem("ops.recent-clients"));
+    expect(recent).toContain("Rohit Mehrotra");
+    expect(recent).not.toContain(CLIENT.name);
   });
 
   test("sends nothing where it was not changed", async ({ page }) => {

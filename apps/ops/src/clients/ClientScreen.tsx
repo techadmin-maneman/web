@@ -246,6 +246,22 @@ function TabBody(props: TabProps) {
   );
 }
 
+/** The client's record under the name they go by, and that name; offered again on the Clients page while signed in. */
+function useNamed(clientId: string, read: ClientRecord) {
+  // A name saved on this page, until the record read again holds it.
+  const [renamed, setRenamed] = useState<{ name: string; over: ClientRecord } | null>(null);
+  const name = renamed?.over === read ? renamed.name : read.name;
+  // Named by their number all over the page where they have given no name.
+  const record = useMemo(() => ({ ...read, name: calledOf(name, read.mobile) }), [read, name]);
+  useEffect(() => {
+    rememberClient({ id: clientId, name: record.name, stage: record.stage, notAClient: record.not_a_client });
+  }, [clientId, record.name, record.stage, record.not_a_client]);
+  const onNamed = (saved: string) => {
+    setRenamed({ name: saved, over: read });
+  };
+  return { name, record, onNamed };
+}
+
 function ClientPage({
   clientId,
   tab,
@@ -269,26 +285,14 @@ function ClientPage({
   // An address a client gave on the phone, saved on this page, which stands over the one read on opening.
   const [given, setGiven] = useState<{ address: NonNullable<Address> } | null>(null);
   const booking = useBookVisit(clientId, read, retry);
-  // A name saved on this page, until the record read again holds it.
-  const [renamed, setRenamed] = useState<{ name: string; over: ClientRecord } | null>(null);
-  const name = renamed?.over === read ? renamed.name : read.name;
-  // Named by their number all over the page where they have given no name.
-  const record = useMemo(() => ({ ...read, name: calledOf(name, read.mobile) }), [read, name]);
+  const { name, record, onNamed } = useNamed(clientId, read);
   const credits = adjusted === null ? record.credits : adjusted.credits;
   return (
     <div className={shared.client}>
       <Head
         record={record}
         booking={booking}
-        edit={
-          <EditClient
-            client={{ id: clientId, name, mobile: read.mobile }}
-            onNamed={(saved) => {
-              setRenamed({ name: saved, over: read });
-            }}
-            onMerged={onMerged}
-          />
-        }
+        edit={<EditClient client={{ id: clientId, name, mobile: read.mobile }} onNamed={onNamed} onMerged={onMerged} />}
       />
       {!record.not_a_client && (
         <NamedSteps
@@ -361,11 +365,7 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
   const [loaded, retry] = useLoad(load);
   const photos = usePhotos(clientId);
   const [erasedId, setErasedId] = useState<string | null>(null);
-  // Offered again on the Clients page, for the rest of the session.
-  const opened = loaded.state === "loaded" && !isErased(loaded.value) ? loaded.value : null;
-  const openedName = opened === null ? null : calledOf(opened.name, opened.mobile);
-  const openedStage = opened?.stage ?? null;
-  const notAClient = opened?.not_a_client ?? false;
+  const isRead = loaded.state === "loaded" && !isErased(loaded.value);
   // Another's ID, where the one asked for was merged into them.
   const standing = loaded.state === "loaded" ? loaded.value.id : clientId;
   useEffect(() => {
@@ -373,11 +373,7 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
     forgetClient(clientId);
     redirect(clientPath(standing, tab));
   }, [clientId, standing, tab]);
-  useEffect(() => {
-    if (openedName !== null && openedStage !== null)
-      rememberClient({ id: standing, name: openedName, stage: openedStage, notAClient });
-  }, [standing, openedName, openedStage, notAClient]);
-  const { onMerged, said } = useMerged(clientId, tab, opened !== null, retry);
+  const { onMerged, said } = useMerged(clientId, tab, isRead, retry);
 
   if (erasedId === clientId) return <Erased />;
   if (standing !== clientId) return <PanelLoading />;
