@@ -55,7 +55,7 @@ test.describe("the client’s hair profile", () => {
     await expect(shown(page, words.rows.colour)).toContainText(words.colours["2"]);
     await expect(shown(page, words.rows.skin_and_allergies)).toContainText("Dry at the crown");
     // What it was crowds none of it.
-    await expect(section(page)).not.toContainText("#1B");
+    await expect(section(page)).not.toContainText(words.colours["1B"]);
     await expect(section(page).getByRole("listitem")).toHaveCount(0);
     await expect(page.getByRole("row").filter({ hasText: "MM-STD-4417-B" })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
