@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { LEGAL_VERSIONS } from "../../../src/config/legal-versions.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { captureLogs, fakeQueue, markDatabase, NOW, provedNumberCode, request, withProof } from "../helpers.ts";
+import { ALL_QUESTIONS } from "../site/consultations-fixtures.ts";
 import { REFERRER, person, pincode, client, site, codeOf, post, FRIEND, ADDRESS } from "./referrals-fixtures.ts";
 
 beforeEach(async () => {
@@ -60,6 +61,7 @@ describe("POST /api/r/:code/consultation", () => {
       credits: true,
       invite: "valid",
       one_visit: false,
+      questions: ALL_QUESTIONS,
       person_key: expect.stringMatching(/^[0-9a-f]{32}$/) as unknown,
     });
     const friend = await env.DB.prepare(
@@ -343,6 +345,7 @@ describe("POST /api/r/:code/consultation", () => {
       credits: true,
       invite: "valid",
       one_visit: false,
+      questions: null,
       person_key: expect.stringMatching(/^[0-9a-f]{32}$/) as unknown,
     });
     // Nothing is held; the lead and the invite still stand.

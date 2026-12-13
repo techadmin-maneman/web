@@ -4264,6 +4264,92 @@ Request body:
 }
 ```
 
+### POST /api/hair-questions
+
+Answer the questions before a visit, once booked on the site
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/BookedHairAnswers"
+}
+```
+
+**204**: Recorded, or we had the answers already
+
+**400**: invalid_request: see error.fields
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: the token is not ours, or has expired
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/client-errors
 
 Report an error in the app's own page
@@ -6447,6 +6533,42 @@ Frappe HR's webhook: employees and leave
       ],
       "description": "The code given, as it stands on the booking or on the request ops book from; null when none was given, or another booking took the code's last use a moment before, and the booking stands without it."
     },
+    "questions": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "token": {
+              "type": "string",
+              "description": "Sent with the answers to POST /api/hair-questions; good for a day."
+            },
+            "stage": {
+              "type": "boolean",
+              "description": "Their hair loss stage."
+            },
+            "remedies": {
+              "type": "boolean",
+              "description": "The remedies they have tried."
+            },
+            "skin": {
+              "type": "boolean",
+              "description": "Their skin conditions and allergies."
+            }
+          },
+          "required": [
+            "token",
+            "stage",
+            "remedies",
+            "skin"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Which of the questions before a visit to ask once booked. Null for none, and for a request."
+    },
     "person_key": {
       "anyOf": [
         {
@@ -6472,6 +6594,7 @@ Frappe HR's webhook: employees and leave
     "invite",
     "one_visit",
     "discount_code",
+    "questions",
     "person_key"
   ],
   "additionalProperties": false
@@ -7347,6 +7470,42 @@ Frappe HR's webhook: employees and leave
       "type": "boolean",
       "description": "true: the consultation and the first fit in one visit were booked, or asked for."
     },
+    "questions": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "token": {
+              "type": "string",
+              "description": "Sent with the answers to POST /api/hair-questions; good for a day."
+            },
+            "stage": {
+              "type": "boolean",
+              "description": "Their hair loss stage."
+            },
+            "remedies": {
+              "type": "boolean",
+              "description": "The remedies they have tried."
+            },
+            "skin": {
+              "type": "boolean",
+              "description": "Their skin conditions and allergies."
+            }
+          },
+          "required": [
+            "token",
+            "stage",
+            "remedies",
+            "skin"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Which of the questions before a visit to ask once booked. Null for none, and for a request."
+    },
     "person_key": {
       "anyOf": [
         {
@@ -7371,6 +7530,7 @@ Frappe HR's webhook: employees and leave
     "credits",
     "invite",
     "one_visit",
+    "questions",
     "person_key"
   ],
   "additionalProperties": false
@@ -7849,6 +8009,70 @@ Frappe HR's webhook: employees and leave
   },
   "required": [
     "token"
+  ],
+  "additionalProperties": false
+}
+```
+
+### BookedHairAnswers
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "token": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    },
+    "norwood_stage": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "III",
+            "IV",
+            "V",
+            "VI",
+            "VII"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null where they are not sure, or were not asked."
+    },
+    "remedies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "none",
+          "minoxidil",
+          "finasteride",
+          "transplant",
+          "other_systems",
+          "other"
+        ]
+      },
+      "maxItems": 6,
+      "description": "Every remedy the client has tried, each once; none, said alone, for none. Empty: not answered."
+    },
+    "skin_and_allergies": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "token",
+    "norwood_stage",
+    "remedies",
+    "skin_and_allergies"
   ],
   "additionalProperties": false
 }

@@ -8,6 +8,7 @@ import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { CLIENT_STATES } from "../../domain/visits/client-visits.ts";
 import { CreditsSchema } from "./credits.ts";
+import { questionsShape } from "./hair-questions.ts";
 import { OwedPaymentSchema } from "./payments.ts";
 import { ReferralRewardSchema } from "./referral-reward.ts";
 import { BookingOfferSchema, WindowHoursSchema } from "./booking.ts";
@@ -61,22 +62,11 @@ export const MeSchema = z
     next_visit: z
       .union([VisitSummarySchema, z.null()])
       .openapi({ description: "The next visit that has not happened: a consultation for a lead." }),
-    questions: z
-      .union([
-        z
-          .object({
-            stage: z.boolean().openapi({ description: "Their hair loss stage." }),
-            remedies: z.boolean().openapi({ description: "The remedies they have tried." }),
-            skin: z.boolean().openapi({ description: "Their skin conditions and allergies." }),
-          })
-          .strict(),
-        z.null(),
-      ])
-      .openapi({
-        description:
-          "Which of the questions before a visit to ask: from the booking of a consultation or a first fit until it " +
-          "starts, each only where we do not have the answer. Null for none.",
-      }),
+    questions: z.union([z.object(questionsShape).strict(), z.null()]).openapi({
+      description:
+        "Which of the questions before a visit to ask: from the booking of a consultation or a first fit until it " +
+        "starts, each only where we do not have the answer. Null for none.",
+    }),
     consulted: z.union([ConsultedSchema, z.null()]).openapi({
       description:
         "The latest consultation done, while the client is not yet fitted. Null before one, and once fitted.",

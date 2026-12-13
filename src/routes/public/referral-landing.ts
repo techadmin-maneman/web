@@ -13,6 +13,7 @@
 
 import { indiaDate } from "../../lib/india-time.ts";
 import { FormStartSchema, startOnDate } from "../schemas/booking.ts";
+import { BookedQuestionsSchema } from "../schemas/hair-questions.ts";
 import { PersonKeySchema } from "../schemas/usage.ts";
 import { TermsSchema } from "../schemas/terms.ts";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -232,6 +233,7 @@ const consultationRoute = createRoute({
               credits: CreditsSchema,
               invite: InviteStateSchema,
               one_visit: OneVisitOutcomeSchema,
+              questions: BookedQuestionsSchema,
               person_key: PersonKeySchema,
             })
             .strict()
