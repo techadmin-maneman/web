@@ -15,6 +15,7 @@ import { fittedClient } from "./fitted.ts";
 import { nextVisitClients } from "./next-visit.ts";
 import { logIn, signIn } from "./signed-in.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
+import { lockupPlaces } from "../../apps/app/src/refer/card-layout.ts";
 
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
@@ -315,6 +316,38 @@ async function firstFitPair(page: Page, before: string, after: string) {
       },
     }),
   );
+}
+
+// The card's lockup is drawn by the card's own measure, so it is no larger here than on the card that is made, and stands
+// where that one has it (apps/app/src/refer/card-layout.ts): over the photographs, and over the ink before they come.
+for (const photographs of ["come", "waited for"] as const) {
+  test(`draws the lockup on their own card where the made one has it, its photographs ${photographs}`, async ({
+    page,
+  }) => {
+    if (photographs === "come") await firstFitPair(page, "/e2e/before.jpg", "/e2e/after.jpg");
+    else await page.route("**/api/photos", () => new Promise<void>(() => undefined));
+    await toRefer(page);
+    await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
+    await expect(page.getByRole("radio", { name: /My before and after/ })).toBeVisible();
+    const lockup = page.locator('svg[viewBox="0 0 1200 630"]');
+    // The card is drawn before its photographs' answer comes, so they are waited for.
+    await expect(lockup.locator("..").locator("img")).toHaveCount(photographs === "come" ? 2 : 0);
+    const drawn = await lockup.evaluate((svg) => {
+      const card = svg.parentElement?.getBoundingClientRect() ?? new DOMRect();
+      const share = 1200 / card.width;
+      return [...svg.querySelectorAll("path")].map((path) => {
+        const { left, top, width, height } = path.getBoundingClientRect();
+        return [left - card.left, top - card.top, width, height].map((figure) => figure * share);
+      });
+    });
+    const places = Object.values(lockupPlaces()).map(({ left, top, width, height }) => [left, top, width, height]);
+    expect(drawn).toHaveLength(places.length);
+    places.forEach((place, nth) => {
+      place.forEach((figure, at) => {
+        expect(Math.abs((drawn[nth]?.[at] ?? Infinity) - figure)).toBeLessThan(4);
+      });
+    });
+  });
 }
 
 // "Without consent, the first option opens F3 instead of selecting." The consent goes first, then the API is asked

@@ -4,7 +4,16 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CLIENT_APP } from "../../../../apps/app/pwa.ts";
-import { ICONS, manifest as manifestOf, precacheList, token, version } from "../../../../packages/web-kit/pwa.ts";
+import { HOME_SCREEN_MARK } from "../../../../packages/brand/images.ts";
+import { MARK } from "../../../../packages/brand/marks.ts";
+import {
+  CHECKOUT_MARK,
+  ICONS,
+  manifest as manifestOf,
+  precacheList,
+  token,
+  version,
+} from "../../../../packages/web-kit/pwa.ts";
 
 const manifest = (ground: string) => manifestOf(CLIENT_APP, ground);
 
@@ -35,17 +44,18 @@ describe("the client app’s manifest", () => {
     ]);
     const html = readFileSync("apps/app/index.html", "utf8");
     expect(html).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png" />');
-    // The console's tab icon, the gilt mark's SVG, with PNGs of it for a browser that reads no SVG icon.
+    // The tab's icon, an SVG that follows a light or a dark browser, with PNGs for a browser that reads no SVG icon.
     expect(html).toContain('<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />');
-    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="../../design/brand/mark-gilt.svg" />');
-    expect(ICONS.filter((icon) => icon.clear).map((icon) => icon.file)).toEqual(["favicon-32.png", "favicon-16.png"]);
+    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="../../design/brand/icon.svg" />');
   });
 
   it("keeps a maskable icon’s mark inside the circle a launcher may crop it to", () => {
     const maskable = ICONS.find((icon) => icon.purpose === "maskable");
-    // The mark is 200 by 217.4: its corners must sit within a circle 80% of the icon wide.
-    const art = maskable?.art ?? Infinity;
-    expect(Math.hypot(art, (art * 217.4) / 200)).toBeLessThan(0.8 * (maskable?.size ?? 0));
+    const [, , width = 0, height = 0] = MARK.viewBox.split(" ").map(Number);
+    // The mark's corners must sit within a circle 80% of the icon wide.
+    const share = maskable?.mark ?? Infinity;
+    expect(Math.hypot(share, (share * height) / width)).toBeLessThan(0.8);
+    expect(share).toBeLessThan(HOME_SCREEN_MARK);
   });
 });
 
@@ -57,6 +67,12 @@ describe("the service worker’s files", () => {
       "/assets/index-b2.css",
       "/icon-192.png",
     ]);
+  });
+
+  // Razorpay's window draws it, and only online.
+  it("keeps no copy of the mark Checkout shows", () => {
+    expect(CLIENT_APP.takesPayments).toBe(true);
+    expect(precacheList([CHECKOUT_MARK.file, "icon-192.png"])).toEqual(["/", "/icon-192.png"]);
   });
 
   it("keeps no source map, which the deploy deletes before the app ships", () => {

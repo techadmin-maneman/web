@@ -1731,6 +1731,48 @@
    "source": "PR #1114, CI (14 Dec 2026): ten tests failed after the review had passed",
    "added": "2026-12-14",
    "why": "the guards are in CI already; what escaped is which of them to run, and reading their output where scratch files drown it"
+  },
+  {
+   "id": "M228",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a thing drawn in the app before it is made (a card, a document), sized by rules of its own: it takes its places from what makes it",
+   "source": "feat/new-logo review 1 (14 Dec 2026): the new lockup stood a third larger on the client's own card than on the card made",
+   "added": "2026-12-14",
+   "ref": "e2e/app/refer.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M229",
+   "class": "vendor",
+   "triggers": [
+    "vendor",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a file whose address is given to someone else (Razorpay, a search engine): fetched in a test, since an app answers a missing one with its own page and a 200",
+   "source": "feat/new-logo review 1 (14 Dec 2026): Checkout's new picture was checked as an address only",
+   "added": "2026-12-14",
+   "ref": "e2e/app/pwa.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M230",
+   "class": "ci",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a width written or changed in an @media or @container condition is one of packages/brand/breakpoints.ts's: change it there too, and run brand-breakpoints by name",
+   "source": "PR #1115, CI (14 Dec 2026): the site header's width changed in its stylesheet alone, after three passes",
+   "added": "2026-12-14",
+   "ref": "test/node/packages/brand-breakpoints.test.ts",
+   "automate": "test"
   }
  ]
 }

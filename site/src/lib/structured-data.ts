@@ -12,6 +12,7 @@ import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { CARE_CLOSES, CARE_OPENS } from "./care-times.ts";
 import { fullName, hairSystemPath } from "./hair-systems.ts";
 import { SERVED_CITIES } from "./served-cities.ts";
+import { LINK_CARD } from "./link-card.ts";
 import { SITE_ORIGIN } from "./site-origin.ts";
 
 const CONTEXT = "https://schema.org";
@@ -19,8 +20,8 @@ const CONTEXT = "https://schema.org";
 /** The company, by the address every other block names it with. */
 const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
 
-/** The square mark search engines show beside the name: the home-screen icon. */
-const LOGO = `${SITE_ORIGIN}/icon-512.png`;
+/** The square mark search engines show beside the name, navy on white as their pages are light. */
+const LOGO = `${SITE_ORIGIN}/logo-512.png`;
 
 /**
  * The number search engines show: the line to call (ADR 0344), kept apart from WhatsApp's, so a change of the WhatsApp
@@ -90,7 +91,7 @@ export function localBusiness(): object {
     name: business.name,
     description: business.description,
     url: `${SITE_ORIGIN}/`,
-    image: `${SITE_ORIGIN}/og.png`,
+    image: `${SITE_ORIGIN}${LINK_CARD}`,
     logo: LOGO,
     parentOrganization: { "@id": ORGANIZATION_ID },
     areaServed: SERVED_CITIES.map((name) => ({ "@type": "City", name })),
@@ -125,7 +126,7 @@ export function guideArticle(guide: Guide): object {
     dateModified: guide.updated,
     author: company(),
     publisher: { ...company(), logo: LOGO },
-    image: `${SITE_ORIGIN}/og.png`,
+    image: `${SITE_ORIGIN}${LINK_CARD}`,
     mainEntityOfPage: url,
     url,
   };

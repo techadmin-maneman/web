@@ -10,11 +10,12 @@ The design values every Mane Man front end shares: the public site now, and the 
 | `@maneman/brand/fonts-plex.css`  | IBM Plex Sans and its Devanagari, self-hosted, for the apps and the site                                                                                                                                                                                                                                                      |
 | `@maneman/brand/action-icons`    | `ACTION_ICONS`: the ops console's action icons, a Lucide icon (ISC) for each kind of action, every button drawn as its icon                                                                                                                                                                                                   |
 | `@maneman/brand/icons`           | Every glyph any surface draws: `ICONS` (the site's first, frozen), `GLYPHS` (what the apps share) and `CLIENT_ICONS` (the client app's), all of them Lucide's (`lucide-licence.txt`); `HEAD_OUTLINE`, `BRAND_MARKS` (WhatsApp's own mark, drawn filled); and the five `ICON_SIZES` and two `ICON_STROKES` an icon is drawn at |
-| `@maneman/brand/marks`           | The mark and both cuts of the wordmark, as path data from `design/brand`                                                                                                                                                                                                                                                      |
+| `@maneman/brand/marks`           | The mark, the wordmark and how they stand side by side, as path data                                                                                                                                                                                                                                                          |
 | `@maneman/brand/colours`         | `colourOf()`, a colour token's value read from `tokens.css`, for what is drawn outside a stylesheet at build time: icons, card images, the house card                                                                                                                                                                         |
 | `@maneman/brand/stages/*`        | The hair loss stages III to VII, a photograph each, as the questions before a visit show them                                                                                                                                                                                                                                 |
 
-The brand kit's SVG files stay in `design/brand/`, which is the owner's export.
+The brand kit's SVG files stay in `design/brand/`, made from the owner's export (`design/brand/kit`) by
+`scripts/build/make-brand.ts`, which writes `@maneman/brand/marks` too.
 
 ## Rules
 

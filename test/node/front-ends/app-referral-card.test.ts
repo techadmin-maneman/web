@@ -1,8 +1,8 @@
 // The referral card reaches people who have never heard of us, in WhatsApp,
 // long after it was sent, so it is held to its design (design/phase2/Referral and
-// Waitlist): a 2 px gilt rule, the gilt mark 44 × 48 and the wordmark's small
-// cut 140 px wide in the bottom right corner. It was a 6 px rule in the brass
-// meant for small text on paper, with no lockup.
+// Waitlist): a 2 px gilt rule, and the gilt mark and the wordmark in the bottom
+// right corner, where the board drew the old logo. It was a 6 px rule in the
+// brass meant for small text on paper, with no lockup.
 
 import { readFileSync } from "node:fs";
 import sharp from "sharp";
@@ -16,6 +16,7 @@ import {
   RULE_WIDTH,
   type Place,
 } from "../../../apps/app/src/refer/card-layout.ts";
+import { MARK, WORDMARK } from "../../../packages/brand/marks.ts";
 import { CARD_OVERLAY_PNG } from "../../../src/config/card-overlay.ts";
 
 const BOARD = readFileSync("design/phase2/Referral and Waitlist.dc.html", "utf8");
@@ -24,15 +25,25 @@ const TOKENS = readFileSync("packages/brand/tokens.css", "utf8");
 const token = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-f]{6})`, "i").exec(TOKENS)?.[1]?.toLowerCase() ?? "";
 const COLOURS = { ink: token("--ink"), gilt: token("--gilt"), paper: token("--paper") };
 
+describe("the lockup", () => {
+  it("draws the mark and the wordmark in their own proportions", () => {
+    for (const [place, drawing] of [
+      [LOCKUP.mark, MARK],
+      [LOCKUP.wordmark, WORDMARK],
+    ] as const) {
+      const [, , width = 0, height = 0] = drawing.viewBox.split(" ").map(Number);
+      expect(Math.abs(place.width / place.height - width / height)).toBeLessThan(0.03);
+    }
+  });
+});
+
 describe("board A1", () => {
-  it("draws the rule, the mark and the wordmark as the card’s layout has them", () => {
+  it("has the rule, the lockup’s corner and its colours as the card’s layout has them", () => {
     expect(A1).toContain(`width:${String(RULE_WIDTH)}px; background:#C9A363`);
     expect(A1).toContain(`right:${String(LOCKUP.right)}px; bottom:${String(LOCKUP.bottom)}px`);
     expect(A1).toContain(`gap:${String(LOCKUP.gap)}px`);
-    expect(A1).toContain(`width="${String(LOCKUP.mark.width)}" height="${String(LOCKUP.mark.height)}" fill="#C9A363"`);
-    expect(A1).toContain(
-      `width="${String(LOCKUP.wordmark.width)}" height="${String(LOCKUP.wordmark.height)}" fill="#E9E4D8"`,
-    );
+    expect(A1).toContain('fill="#C9A363"');
+    expect(A1).toContain('fill="#E9E4D8"');
     expect([COLOURS.gilt, COLOURS.paper]).toEqual(["#c9a363", "#e9e4d8"]);
   });
 });
@@ -76,9 +87,9 @@ describe("the overlay the API draws a client’s card with", () => {
     const drawnIn = (place: Place, hex: string) =>
       anyIn(Math.ceil(place.left), Math.ceil(place.top), Math.floor(place.width), Math.floor(place.height), hex);
     const places = lockupPlaces();
-    // 1200 − 40 − (44 + 18 + 140) = 958 across, and 630 − 34 − 48 = 548 down; the wordmark centred on the mark's line.
-    expect(places.mark).toMatchObject({ left: 958, top: 548, width: 44, height: 48 });
-    expect(places.wordmark).toMatchObject({ left: 1020, width: 140 });
+    // 1200 − 40 − (53 + 18 + 152) = 937 across, and 630 − 34 − 44 = 552 down; the wordmark centred on the mark's line.
+    expect(places.mark).toMatchObject({ left: 937, top: 552, width: 53, height: 44 });
+    expect(places.wordmark).toMatchObject({ left: 1008, width: 152 });
     expect(drawnIn(places.mark, COLOURS.gilt)).toBe(true);
     expect(drawnIn(places.wordmark, COLOURS.paper)).toBe(true);
     expect(LOCKUP).toMatchObject({ right: 40, bottom: 34, gap: 18 });

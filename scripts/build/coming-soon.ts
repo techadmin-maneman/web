@@ -5,7 +5,7 @@
 
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { colourOf } from "@maneman/brand/colours";
-import { MARK, WORDMARK } from "@maneman/brand/marks";
+import { LOCKUP, MARK, WORDMARK, type Drawing } from "@maneman/brand/marks";
 import { WHATSAPP_NUMBER, whatsappChat } from "@maneman/web-kit/whatsapp";
 import { comingSoon } from "../../site/src/content/coming-soon.ts";
 import { contentSecurityPolicy, headersFile, robotsFile, securityTxt } from "../../site/src/lib/static-files.ts";
@@ -13,6 +13,15 @@ import { contentSecurityPolicy, headersFile, robotsFile, securityTxt } from "../
 const FONTS = "node_modules/@fontsource";
 const tokens = readFileSync("packages/brand/tokens.css", "utf8");
 const colour = (name: string) => colourOf(name, tokens);
+
+/** The mark's height on the page, in pixels; the name and the gap follow it as the lockup has them. */
+const MARK_HEIGHT = 48;
+
+/** A drawing's size at a height, in its own proportions, to the whole pixel. */
+function sizeAt({ viewBox }: Drawing, height: number): string {
+  const [, , width = 0, tall = 1] = viewBox.split(" ").map(Number);
+  return `width="${String(Math.round((height * width) / tall))}" height="${String(Math.round(height))}"`;
+}
 
 /**
  * The page's one stylesheet, a file of its own so the policy needs no hash for it: IBM Plex Sans on navy, as the site
@@ -25,7 +34,7 @@ const STYLES = `@font-face{font-family:"IBM Plex Sans";font-weight:400;src:url(/
 html,body{margin:0;min-height:100%;background:${colour("--ink")};color:${colour("--white-000")}}
 body{font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:32px 16px}
 main{max-width:560px;text-align:center}
-.brand{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:48px}
+.brand{display:flex;align-items:center;justify-content:center;gap:${String(Math.round(MARK_HEIGHT * LOCKUP.gap))}px;margin-bottom:48px}
 .brand svg{fill:${colour("--gilt")}}
 .brand .word{fill:${colour("--white-000")}}
 h1{font:600 clamp(26px,6vw,44px)/1.15 "IBM Plex Sans",system-ui,sans-serif;letter-spacing:-0.01em;margin:0}
@@ -52,8 +61,8 @@ function page(title: string, body: string): string {
   <body>
     <main>
       <div class="brand">
-        <svg viewBox="${MARK.viewBox}" width="44" height="48" aria-hidden="true"><path d="${MARK.d}"></path></svg>
-        <svg class="word" viewBox="${WORDMARK.viewBox}" width="160" height="23" role="img" aria-label="Mane Man"><path d="${WORDMARK.d}"></path></svg>
+        <svg viewBox="${MARK.viewBox}" ${sizeAt(MARK, MARK_HEIGHT)} aria-hidden="true"><path fill-rule="evenodd" d="${MARK.d}"></path></svg>
+        <svg class="word" viewBox="${WORDMARK.viewBox}" ${sizeAt(WORDMARK, MARK_HEIGHT * LOCKUP.word)} role="img" aria-label="Mane Man"><path fill-rule="evenodd" d="${WORDMARK.d}"></path></svg>
       </div>
       ${body}
     </main>

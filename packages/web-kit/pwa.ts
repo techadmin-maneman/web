@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
 import { colourOf } from "../brand/colours.ts";
-import { onGround } from "../brand/images.ts";
+import { HOME_SCREEN_MARK, onGround, TAB_MARK } from "../brand/images.ts";
 import { usageChunkOf } from "./usage-chunk.ts";
 
 const BRAND = `${import.meta.dirname}/../../design/brand`;
@@ -25,6 +25,8 @@ export interface PwaApp {
   readonly ground: "--ink" | "--ink-deep";
   /** For an app held in one hand at work, which a turned phone should not rearrange. */
   readonly orientation?: "portrait";
+  /** For an app that takes payments: CHECKOUT_MARK is built with it. */
+  readonly takesPayments?: true;
 }
 
 /** A colour from tokens.css, so the icons and the manifest use the apps' one set of values. */
@@ -33,18 +35,23 @@ export function token(name: string, tokens = readFileSync(TOKENS, "utf8")): stri
 }
 
 /**
- * The gilt mark on the app's ground, as the brand kit's README asks for every icon, at two thirds of the icon's width,
- * as the site's touch icon is. A maskable icon may be cropped to a circle 80% wide, so its mark is smaller. The tab's
- * favicons are the console's: the gilt mark on nothing (docs/decisions/0312-the-consoles-favicon-everywhere.md).
+ * The gilt mark on the app's ground, as the brand kit has every icon, as wide in it as the site's. A maskable icon may be
+ * cropped to a circle 80% wide, so its mark is smaller (docs/decisions/0409-the-new-logo.md).
  */
 export const ICONS = [
-  { file: "icon-192.png", size: 192, art: 128, purpose: "any", drawing: "mark-gilt.svg", clear: false },
-  { file: "icon-512.png", size: 512, art: 340, purpose: "any", drawing: "mark-gilt.svg", clear: false },
-  { file: "icon-maskable-512.png", size: 512, art: 256, purpose: "maskable", drawing: "mark-gilt.svg", clear: false },
-  { file: "apple-touch-icon.png", size: 180, art: 120, purpose: null, drawing: "mark-gilt.svg", clear: false },
-  { file: "favicon-32.png", size: 32, art: 28, purpose: null, drawing: "mark-gilt.svg", clear: true },
-  { file: "favicon-16.png", size: 16, art: 14, purpose: null, drawing: "mark-gilt.svg", clear: true },
+  { file: "icon-192.png", size: 192, mark: HOME_SCREEN_MARK, purpose: "any" },
+  { file: "icon-512.png", size: 512, mark: HOME_SCREEN_MARK, purpose: "any" },
+  { file: "icon-maskable-512.png", size: 512, mark: 0.5, purpose: "maskable" },
+  { file: "apple-touch-icon.png", size: 180, mark: HOME_SCREEN_MARK, purpose: null },
+  { file: "favicon-32.png", size: 32, mark: TAB_MARK, purpose: null },
+  { file: "favicon-16.png", size: 16, mark: TAB_MARK, purpose: null },
 ] as const;
+
+/**
+ * The mark at the head of Razorpay's Checkout, navy on white as the kit has it for a light place. Checkout draws it only
+ * online, so a phone keeps no copy.
+ */
+export const CHECKOUT_MARK = { file: "checkout-mark.png", size: 256, mark: HOME_SCREEN_MARK } as const;
 
 export function manifest(app: PwaApp, ground: string) {
   return {
@@ -88,13 +95,14 @@ const isSourceMap = (name: string) => name.endsWith(".map");
 
 /**
  * The files the service worker keeps: every file of the build, with the app itself kept as "/", but PostHog's chunks,
- * fetched from the network once the app has settled.
+ * fetched from the network once the app has settled, and Checkout's mark.
  */
 export function precacheList(fileNames: readonly string[]): string[] {
   const files = fileNames.filter(
     (name) =>
       name !== "index.html" &&
       name !== "sw.js" &&
+      name !== CHECKOUT_MARK.file &&
       !NEVER_DRAWN.test(name) &&
       !isSourceMap(name) &&
       usageChunkOf(name) === null,
@@ -127,6 +135,17 @@ export function themeColor(): Plugin {
   };
 }
 
+/** An icon of the kit's `drawing` in the middle of its `ground`. */
+async function drawnIcon(
+  icon: { readonly file: string; readonly size: number; readonly mark: number },
+  drawing: "mark-gilt.svg" | "mark-navy.svg",
+  ground: string,
+) {
+  const svg = readFileSync(`${BRAND}/${drawing}`, "utf8");
+  const size = { width: icon.size, height: icon.size };
+  return { name: icon.file, content: await onGround(svg, size, Math.round(icon.size * icon.mark), ground) };
+}
+
 /**
  * The manifest and the icons, and the service worker's list of files to keep. The console keeps none
  * (docs/decisions/0388-every-message-in-the-chat.md): its worker only shows a push, so `precache: false` writes no list.
@@ -139,17 +158,10 @@ export function pwa(app: PwaApp, { precache = true }: { readonly precache?: bool
     enforce: "post",
     async generateBundle(_options, bundle) {
       const ground = token(app.ground);
-      const drawn = await Promise.all(
-        ICONS.map(async (icon) => ({
-          name: icon.file,
-          content: await onGround(
-            readFileSync(`${BRAND}/${icon.drawing}`, "utf8"),
-            { width: icon.size, height: icon.size },
-            icon.art,
-            icon.clear ? null : ground,
-          ),
-        })),
-      );
+      const drawn = await Promise.all([
+        ...ICONS.map((icon) => drawnIcon(icon, "mark-gilt.svg", ground)),
+        ...(app.takesPayments === true ? [drawnIcon(CHECKOUT_MARK, "mark-navy.svg", token("--white-000"))] : []),
+      ]);
       const added = [
         ...drawn,
         { name: "manifest.webmanifest", content: `${JSON.stringify(manifest(app, ground), null, 2)}\n` },
