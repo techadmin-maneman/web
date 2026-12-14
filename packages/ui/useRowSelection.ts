@@ -32,10 +32,15 @@ export function useRowSelection(keys: readonly string[]): RowSelection {
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const last = useRef<string | null>(null);
   const selected = useMemo(() => new Set(keys.filter((key) => chosen.has(key))), [keys, chosen]);
-  // A row narrowed away or closed is let go, so it is not chosen when it is shown again.
+  // A row narrowed away or closed is let go, so it is not chosen when it is shown again. Taken off the choice as it
+  // stands, not as it was drawn: a box ticked or a choice cleared meanwhile holds.
   useEffect(() => {
-    setChosen((was) => (selected.size === was.size ? was : new Set(selected)));
-  }, [selected]);
+    const shown = new Set(keys);
+    setChosen((was) => {
+      const kept = [...was].filter((key) => shown.has(key));
+      return kept.length === was.size ? was : new Set(kept);
+    });
+  }, [keys, chosen]);
   const toggle = useCallback(
     (key: string, run: boolean) => {
       const rows = run ? runOf(keys, last.current, key) : [key];

@@ -26,6 +26,7 @@ import { settings } from "../content/settings.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useMayCall } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { useLog } from "../lib/older-pages.ts";
 import { whoWords } from "../lib/who.ts";
 import { clientPath, mayFollow } from "../route.ts";
 import { discountCodesApi } from "./discount-codes-api.ts";
@@ -42,6 +43,7 @@ const VISIT = "first";
 const BY = "second";
 
 type Use = DiscountCodeUses["uses"][number];
+const usesOf = (page: DiscountCodeUses): readonly Use[] => page.uses;
 
 const dateOf = (use: Use) => shortDate(todayInIndia(Date.parse(use.at)));
 const visitOf = (use: Use): string | null =>
@@ -207,22 +209,12 @@ function Filters(props: {
  * older page, or its failure, belongs to what was asked when it came.
  */
 function Uses({ query }: { query: Partial<Asked> }) {
-  const [loaded, retry] = useLoad(useCallback(() => discountCodesApi.uses(query), [query]));
-  const [older, setOlder] = useState<{ uses: Use[]; next: string | null } | null>(null);
-  const [loadingOlder, setLoadingOlder] = useState(false);
-  const [olderFailed, setOlderFailed] = useState<{ requestId: string | null } | null>(null);
+  const read = useCallback((cursor?: string) => discountCodesApi.uses({ ...query, cursor }), [query]);
+  const { loaded, retry, loadingOlder, olderFailed, showOlder } = useLog(read, usesOf);
   const phone = useIsPhone();
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const uses = [...loaded.value.uses, ...(older?.uses ?? [])];
-  const next = older === null ? loaded.value.next_cursor : older.next;
-  const showOlder = async (cursor: string) => {
-    setLoadingOlder(true);
-    const answer = await discountCodesApi.uses({ ...query, cursor });
-    setLoadingOlder(false);
-    setOlderFailed(answer.ok ? null : { requestId: answer.requestId });
-    if (answer.ok) setOlder({ uses: [...(older?.uses ?? []), ...answer.body.uses], next: answer.body.next_cursor });
-  };
+  const { rows: uses, next } = loaded.value;
   const filtered = Object.keys(query).length > 0;
   return (
     <Panel titleId="discount-uses" title={copy.title} titleHidden>
@@ -230,7 +222,7 @@ function Uses({ query }: { query: Partial<Asked> }) {
       {uses.length === 0 && !filtered && <EmptyState look="panel" line={copy.none} />}
       {uses.length > 0 && (phone ? <UsesRows uses={uses} /> : <UsesTable uses={uses} />)}
       {olderFailed !== null && next !== null && (
-        <PanelFailed onRetry={() => void showOlder(next)} requestId={olderFailed.requestId} />
+        <PanelFailed onRetry={() => void showOlder()} requestId={olderFailed.requestId} />
       )}
       {next !== null && (
         <div className={form.recordFoot}>
@@ -239,7 +231,7 @@ function Uses({ query }: { query: Partial<Asked> }) {
             variant="outline"
             size="small"
             busy={loadingOlder}
-            onClick={() => void showOlder(next)}
+            onClick={() => void showOlder()}
           >
             {copy.older}
           </Button>

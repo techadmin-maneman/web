@@ -12,7 +12,6 @@ import { Panel } from "@maneman/ui/Panel";
 import { Checkbox } from "@maneman/ui/Field";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toolbar } from "@maneman/ui/Toolbar";
-import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -20,6 +19,7 @@ import { type ActivityEntry } from "../api.ts";
 import { activity } from "../content/activity.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { csvText } from "../lib/csv.ts";
+import { useLog } from "../lib/older-pages.ts";
 import { saveFile } from "../lib/save-file.ts";
 import { activityPath } from "../route.ts";
 import styles from "./activity-screen.module.css";
@@ -31,11 +31,6 @@ import { csvRows } from "./sentence.ts";
 
 const copy = activity;
 
-interface Older {
-  readonly entries: readonly ActivityEntry[];
-  readonly next: string | null;
-}
-
 /** The days the entries shown cover, as the page's head says them: "Today", or "18 Nov to today". */
 function daysOf(entries: readonly ActivityEntry[]): string {
   const today = todayInIndia(apiNow());
@@ -46,6 +41,8 @@ function daysOf(entries: readonly ActivityEntry[]): string {
   if (first === last) return first === today ? copy.today : plainDate(first);
   return last === today ? copy.untilToday(plainDate(first)) : copy.days(...plainRange(first, last));
 }
+
+const entriesOf = (page: { readonly entries: readonly ActivityEntry[] }) => page.entries;
 
 /** The entries shown as a file, the sentence and what each row's details show. */
 function DownloadCsv({ entries }: { entries: readonly ActivityEntry[] }) {
@@ -87,12 +84,9 @@ function Log({
   onDays?: (days: string | undefined) => void;
 }) {
   const page = onDays !== undefined;
-  const [loaded, retry] = useLoad(useCallback(() => activityApi.activity(askedOf(filters)), [filters]));
-  const [older, setOlder] = useState<Older | null>(null);
-  const [loadingOlder, setLoadingOlder] = useState(false);
-  const [olderFailed, setOlderFailed] = useState<{ requestId: string | null } | null>(null);
-  const entries = loaded.state === "loaded" ? [...loaded.value.entries, ...(older?.entries ?? [])] : [];
-  const days = loaded.state === "loaded" ? daysOf(entries) : undefined;
+  const read = useCallback((cursor?: string) => activityApi.activity(askedOf(filters, cursor)), [filters]);
+  const { loaded, retry, loadingOlder, olderFailed, showOlder } = useLog(read, entriesOf);
+  const days = loaded.state === "loaded" ? daysOf(loaded.value.rows) : undefined;
   const reading = loaded.state === "loading";
   useEffect(() => {
     if (!reading) onDays?.(days);
@@ -100,15 +94,7 @@ function Log({
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
 
-  const next = older === null ? loaded.value.next_cursor : older.next;
-  const showOlder = async (cursor: string) => {
-    setLoadingOlder(true);
-    const answer = await activityApi.activity(askedOf(filters, cursor));
-    setLoadingOlder(false);
-    setOlderFailed(answer.ok ? null : { requestId: answer.requestId });
-    if (!answer.ok) return;
-    setOlder({ entries: [...(older?.entries ?? []), ...answer.body.entries], next: answer.body.next_cursor });
-  };
+  const { rows: entries, next } = loaded.value;
   if (entries.length === 0 && !page) return empty;
   if (entries.length === 0) {
     return (
@@ -122,7 +108,7 @@ function Log({
       {page && <DownloadCsv entries={entries} />}
       <Entries entries={entries} within={!page} />
       {olderFailed !== null && next !== null && (
-        <PanelFailed onRetry={() => void showOlder(next)} requestId={olderFailed.requestId} />
+        <PanelFailed onRetry={() => void showOlder()} requestId={olderFailed.requestId} />
       )}
       {next !== null && (
         <Button
@@ -131,7 +117,7 @@ function Log({
           size="small"
           className={page ? styles.older : styles.olderWithin}
           busy={loadingOlder}
-          onClick={() => void showOlder(next)}
+          onClick={() => void showOlder()}
         >
           {loadingOlder ? copy.loadingOlder : copy.older}
         </Button>

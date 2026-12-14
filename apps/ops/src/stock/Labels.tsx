@@ -177,14 +177,14 @@ function UnitTable({ units, name }: { units: readonly Unit[]; name: string }) {
 
 function PieceLabels({ name, at }: { name: string; at: LabelsFor }) {
   const load = useCallback(() => stockApi.units({ consumable_code: at.code, place_id: at.place }), [at.code, at.place]);
-  const [loaded, retry] = useLoad(load);
-  /** The units after a labelling, and how many labellings: each ticks its own batch afresh. */
-  const [after, setAfter] = useState<{ readonly units: StockUnits; readonly times: number } | null>(null);
+  const [loaded, retry, setUnits] = useLoad(load);
+  /** How many labellings: each ticks its own batch afresh. */
+  const [times, setTimes] = useState(0);
   const [labelling, setLabelling] = useState<"idle" | "busy" | "failed">("idle");
   const access = useAccess();
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const units = after?.units ?? loaded.value;
+  const units = loaded.value;
   const toLabel = Math.min(units.unlabelled, units.max_labelled);
 
   const label = async () => {
@@ -195,7 +195,8 @@ function PieceLabels({ name, at }: { name: string; at: LabelsFor }) {
       setLabelling("failed");
       return;
     }
-    setAfter({ units: answer.body, times: (after?.times ?? 0) + 1 });
+    setUnits(answer.body);
+    setTimes((before) => before + 1);
     setLabelling("idle");
   };
 
@@ -216,7 +217,7 @@ function PieceLabels({ name, at }: { name: string; at: LabelsFor }) {
         </FormActions>
       )}
       {labelling === "failed" && <Refusal className={form.error} said={copy.notLabelled} />}
-      <Batches key={String(after?.times ?? 0)} units={units.units} name={name} />
+      <Batches key={times} units={units.units} name={name} />
       <UnitTable units={units.units} name={name} />
     </>
   );

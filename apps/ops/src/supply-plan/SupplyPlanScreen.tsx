@@ -24,7 +24,7 @@ import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { LineState, PlanLineSteps, type Answer, type Line, type Plan } from "./PlanLine.tsx";
+import { LineState, PlanLineSteps, type Answer, type Line } from "./PlanLine.tsx";
 import { Planning } from "./Planning.tsx";
 import { LineGroup } from "./LineGroup.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -157,12 +157,11 @@ function Lines({
 }
 
 export function SupplyPlanScreen() {
-  const [loaded, retry] = useLoad(loadPlan);
-  const [plan, setPlan] = useState<Plan | null>(null);
+  const [loaded, retry, setPlan] = useLoad(loadPlan);
   const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const access = useAccess();
-  const current = plan ?? (loaded.state === "loaded" ? loaded.value : null);
+  const current = loaded.state === "loaded" ? loaded.value : null;
   const proposed = current?.lines.filter((line) => line.state === "proposed").length ?? 0;
   useHeaderSub(proposed === 0 ? undefined : copy.linesToApprove(proposed));
   const answered = (answer: Answer, words: string) => {

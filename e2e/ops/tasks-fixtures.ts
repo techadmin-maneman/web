@@ -1,9 +1,9 @@
 // What the Tasks browser tests share (tasks*.e2e.ts): no alerts waiting, the board opened with its answers, and its
 // table, rows and drawers.
 
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { expect } from "../support.ts";
-import { answer, json, TASKS, TASKS_READ_ON, type OpsReply } from "./fixtures.ts";
+import { answer, empty, json, TASKS, TASKS_READ_ON, type Answer, type OpsReply } from "./fixtures.ts";
 import { tasks } from "../../apps/ops/src/content.ts";
 import { LISTED_WHOLE } from "./fixtures/queues.ts";
 
@@ -13,6 +13,36 @@ export const PLAIN = { closable: false, snoozable: true, ...LISTED_WHOLE } as co
 export const CLOSABLE = { closable: true, snoozable: true, ...LISTED_WHOLE } as const;
 /** A request about a client's own data: closed only by doing it, and never snoozed. */
 export const STATUTORY = { closable: false, snoozable: false } as const;
+
+type Board = OpsReply<"/api/tasks">;
+
+/** The board as each change answered leaves it, so a read after one shows it. */
+export function keptBoard(board: Board) {
+  let now = board;
+  /** The task a call names before its last part, as "/api/tasks/{group}/{id}/owner". */
+  const change = (route: Route, left: { owner: string } | null) => {
+    const id = new URL(route.request().url()).pathname.split("/").at(-2);
+    const groups = now.groups.map((group) => ({
+      ...group,
+      tasks: group.tasks.flatMap((task) => (task.id !== id ? [task] : left === null ? [] : [{ ...task, ...left }])),
+    }));
+    now = { ...now, groups: groups.map((group) => ({ ...group, count: group.tasks.length })) };
+  };
+  const read: Answer = (route) => json(now)(route);
+  const owned: Answer = (route) => {
+    const owner = route.request().postDataJSON() as { owner: string };
+    change(route, owner);
+    return json(owner)(route);
+  };
+  /** Closed, done or put off: it leaves the board. */
+  const gone =
+    (reply: Answer = empty()): Answer =>
+    (route) => {
+      change(route, null);
+      return reply(route);
+    };
+  return { read, owned, gone };
+}
 
 /** No alert open: the Alerts tab is not drawn. */
 export const NO_ALERTS: OpsReply<"/api/alerts"> = { count: 0, alerts: [] };

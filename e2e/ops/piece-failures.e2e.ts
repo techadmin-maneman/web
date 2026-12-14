@@ -3,8 +3,8 @@
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { CLIENT, empty, json, PIECES, type OpsReply } from "./fixtures.ts";
-import { openClient } from "./clients-fixtures.ts";
+import { CLIENT, empty, json, keeping, PIECES, type OpsReply } from "./fixtures.ts";
+import { openClient, READ_PIECES } from "./clients-fixtures.ts";
 import { CLOSABLE, detail, NO_ALERTS, open } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
@@ -23,6 +23,13 @@ test("marks a hair system in wear failed, why from the job sheet’s list and th
         : piece,
     ),
   };
+  const takenBack = {
+    ...marked,
+    pieces: marked.pieces.map((piece) =>
+      piece.piece_code === FAILED ? { ...piece, failed_at: null, failure_reason: null } : piece,
+    ),
+  };
+  const pieces = keeping(PIECES);
   const sent: unknown[] = [];
   let undone = "";
   let release: () => void = () => undefined;
@@ -30,14 +37,15 @@ test("marks a hair system in wear failed, why from the job sheet’s list and th
     release = resolve;
   });
   await openClient(page, `/clients/${CLIENT.id}/pieces`, {
+    [READ_PIECES]: pieces.read,
     "POST /api/clients/{id}/pieces/{code}/failure": async (route) => {
       sent.push(route.request().postDataJSON());
       await held;
-      await json(marked)(route);
+      await pieces.to(marked)(route);
     },
     "DELETE /api/clients/{id}/pieces/{code}/failure": async (route) => {
       undone = new URL(route.request().url()).pathname;
-      await route.fulfill({ status: 204 });
+      await pieces.to(takenBack, empty())(route);
     },
   });
 

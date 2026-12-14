@@ -29,6 +29,7 @@ import { deletions } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { Left } from "../lib/Left.tsx";
 import { phoneWords } from "../lib/phone.ts";
+import { forgetClient } from "../lib/client-search.ts";
 import { clientPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import shared from "./erasure.module.css";
@@ -324,6 +325,7 @@ export function DeletionsScreen() {
             mayDecide={mayDecide}
             start={open?.start ?? null}
             onDecided={(choice) => {
+              if (choice === "delete") forgetClient(opened.person_id);
               setDecided((already) => [...already, opened.id]);
               setSaid((was) => ({ words: copy.done[choice], count: (was?.count ?? 0) + 1 }));
               focusHeading(opened.id);

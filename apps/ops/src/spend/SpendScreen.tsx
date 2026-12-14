@@ -11,14 +11,13 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { DateInput, Field } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { paiseFromRupees } from "@maneman/web-kit/money";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { spend as copy } from "../content/spend.ts";
 import { useAccess } from "../lib/access.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { spendApi, type SpendChannel, type SpendEntry, type SpendList } from "./spend-api.ts";
@@ -192,8 +191,8 @@ function SpendForm({
 const latestFirst = (one: SpendEntry, other: SpendEntry) => dayOf(other).localeCompare(dayOf(one));
 
 function Spend(props: { onImported: (rows: number, already: number) => void }) {
-  const [loaded, retry] = useLoad(spendApi.list);
-  const [list, setList] = useLatest(loaded);
+  const [loaded, retry, setList] = useLoad(spendApi.list);
+  const list = valueOfLoad(loaded);
   const [failure, setFailure] = useState<Failure | null>(null);
   const access = useAccess();
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;

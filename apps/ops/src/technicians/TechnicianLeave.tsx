@@ -321,8 +321,7 @@ function LeaveForm({
 /** Read when the tab opens and again after every change, since the dispatch board reads the same rows. */
 export function Leave({ technician }: { technician: TechnicianSummary }) {
   const load = useCallback(() => techniciansApi.standingLeave(technician.id), [technician.id]);
-  const [loaded, retry] = useLoad(load);
-  const [fresh, setFresh] = useState<readonly StandingLeave[] | null>(null);
+  const [loaded, retry, , reread] = useLoad(load);
   const [recording, setRecording] = useState(false);
   const [recorded, setRecorded] = useState(false);
   const mayRecord = useAccess().mayCall("POST /api/technicians/{id}/leave");
@@ -330,11 +329,7 @@ export function Leave({ technician }: { technician: TechnicianSummary }) {
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />;
 
-  const leave = fresh ?? loaded.value.leave;
-  const readAgain = async () => {
-    const answer = await techniciansApi.standingLeave(technician.id);
-    if (answer.ok) setFresh(answer.body.leave);
-  };
+  const { leave } = loaded.value;
 
   const add =
     !recording && mayRecord ? (
@@ -359,7 +354,7 @@ export function Leave({ technician }: { technician: TechnicianSummary }) {
       ) : (
         <ul className={shared.leaveList}>
           {leave.map((period) => (
-            <Period key={period.id} leave={period} technician={technician} onTakenBack={readAgain} />
+            <Period key={period.id} leave={period} technician={technician} onTakenBack={reread} />
           ))}
         </ul>
       )}
@@ -369,7 +364,7 @@ export function Leave({ technician }: { technician: TechnicianSummary }) {
         <LeaveForm
           technician={technician}
           onRecorded={async () => {
-            await readAgain();
+            await reread();
             setRecording(false);
             setRecorded(true);
           }}

@@ -33,6 +33,11 @@
     ".github/**",
     "scripts/ci/**"
    ]
+  },
+  "lint": {
+   "paths": [
+    "eslint.config.ts"
+   ]
   }
  },
  "lessons": [
@@ -1233,6 +1238,206 @@
    "added": "2026-12-14",
    "ref": "scripts/ci/old-code-on-new-schema.ts",
    "automate": "test"
+  },
+  {
+   "id": "M192",
+   "class": "data",
+   "triggers": [
+    "ui",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a write's answer kept in a screen's own state, beside its read or started from it, hides every read after it: it goes to useLoad's third value or useLiveLoad's answered, and each part of the page is checked, not only the one changed",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "eslint.config.ts",
+   "automate": "lint"
+  },
+  {
+   "id": "M193",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a page that reads itself again while a form is open: the save sends what changed from what the form opened on, and the version it opened on, never the version read since, or a colleague's change is undone unsaid",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-visits.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M194",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "anything kept on screen over a failed read is kept only where no answer came or the API was down; a refusal (4xx), and Try again, show the failure",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-hooks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M195",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "manual",
+   "text": "an e2e fake that answers a write: the reads after it answer as that write left them (changedBy, keeping in e2e/ops/answer.ts), and the test waits for the write to be answered before it closes the drawer; checked once with SETTLE_MS = 0 in packages/ui/useLoad.ts and --repeat-each=3",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "why": "a fake that forgets its write passes while the read after it is 250 ms away; only a build that reads again at once shows it, and that is one build, not a rule"
+  },
+  {
+   "id": "M196",
+   "class": "data",
+   "triggers": [
+    "ui",
+    "write",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a change made on a page goes to useLoad's third value as a change to what is shown by then, never the page as it was drawn at the press with one part changed, nor laid over it as a map or a list of IDs, nor taken off a count read: a read that came in between is undone, the read after it already has the change, so it is counted twice, and a colleague's later one is hidden",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/tasks-owners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M197",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "async",
+    "list"
+   ],
+   "check": "automated",
+   "text": "an effect that trims state works from the state as it stands (set's updater), never writes back the value its render drew: what was ticked or cleared between the draw and the effect is undone",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-row-selection.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M198",
+   "class": "concurrency",
+   "triggers": [
+    "api",
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a read shared while it is out, outside packages/web-kit/api.ts: one begun before a write must not answer the read asked for after it; join it only while the client shares the same call",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "test/dom/ops-task-read.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M199",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "form",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a box open in a row of a list that is read again: the row can go from the read (a colleague changed or deleted it), so the box and what is typed in it are held apart from the row until saved or cancelled, and the save says why it was refused",
+   "source": "fix/pages-follow-their-reads, review of f0c2a6088",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/client-changes-since.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M200",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "write",
+    "list"
+   ],
+   "check": "automated",
+   "text": "several writes sent one after another: reads are held until the last is answered (useHeldReads, packages/ui/useLoad.ts), or what the run came to is laid over a read from part way; rows a run adds are skipped where the list read since has them already",
+   "source": "fix/pages-follow-their-reads, review of f0c2a6088",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/tasks-bulk.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M201",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "list",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a count, a tab that goes at none, or an empty list is drawn only from a read that was answered: one still out, or that failed, is not zero; check each place that says it (the title's line, the tab, the navigation) with each read of the page answered first",
+   "source": "fix/pages-follow-their-reads, review of f0c2a6088",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/tasks-owners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M202",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "two reads of one page at once, as a drawer's and the page's own: the one asked for later has the last word, whichever is answered first",
+   "source": "fix/pages-follow-their-reads, review of f0c2a6088",
+   "added": "2026-12-14",
+   "ref": "test/dom/ui-hooks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M203",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "list",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a list read a page at a time that is read again, on a timer or after a write: read it as deep as it is shown, as one answer (readDeep, apps/ops/src/lib/older-pages.ts). Older pages kept from the press and drawn beneath lose a row newer ones push off the latest page, and bring back one erased, closed or changed since, a client's name with it. A press for older rows keeps its depth until it fails, so one a write lands in the middle of is drawn by the read after it",
+   "source": "logic review of fix/pages-follow-their-reads, 14 Dec 2026",
+   "added": "2026-12-14",
+   "ref": "test/dom/ops-older-pages.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M204",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a panel that leaves its loading to another's on the same page: once Try again, a tab or a fold shows it alone, its loading draws nothing; each panel that can stand alone draws its own",
+   "source": "UI review of fix/pages-follow-their-reads, 14 Dec 2026",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/tasks-owners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M205",
+   "class": "tests",
+   "triggers": [
+    "lint"
+   ],
+   "check": "manual",
+   "text": "a lint rule added or widened: lint every file it covers before the push, not only the changed files; a file nobody touched can break it",
+   "source": "fix/pages-follow-their-reads, 14 Dec 2026: the rule refused a file outside the change",
+   "added": "2026-12-14",
+   "why": "CI lints every file and catches it, but only after the push"
   }
  ]
 }

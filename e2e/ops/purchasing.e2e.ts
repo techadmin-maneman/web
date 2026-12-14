@@ -5,7 +5,17 @@ import type { Page } from "@playwright/test";
 import { DISMISS, firstShown } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, json, TASKS, TASKS_READ_ON, type Answers, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
+import {
+  answer,
+  changedBy,
+  fails,
+  json,
+  TASKS,
+  TASKS_READ_ON,
+  type Answers,
+  type OpsReply,
+  LISTED_WHOLE,
+} from "./fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
@@ -217,7 +227,11 @@ test("names the client a custom order's purchase order is for, and opens it from
 });
 
 test("lists each order, opens one, and approves it, awaiting a second approver", async ({ page }) => {
-  await open(page, { "POST /api/purchase-orders/{id}/approve": json(FIRST_APPROVED) });
+  const approving = changedBy(BOOK, FIRST_APPROVED);
+  await open(page, {
+    "GET /api/purchase-orders": approving.read,
+    "POST /api/purchase-orders/{id}/approve": approving.write,
+  });
   const row = page.getByRole("row").filter({ hasText: "PO-0007" });
   await expect(row).toContainText("Kesh Supplies");
   await expect(row).toContainText(copy.states.drafted);
@@ -270,7 +284,11 @@ test("does not offer the second approval to the manager who gave the first", asy
 
 test("cancels an order, with why", async ({ page }) => {
   const cancelled = { ...BOOK, orders: [{ ...ORDER, state: "cancelled", cancel_reason: "Out of stock" }] };
-  await open(page, { "POST /api/purchase-orders/{id}/cancel": json(cancelled) });
+  const cancelling = changedBy(BOOK, cancelled);
+  await open(page, {
+    "GET /api/purchase-orders": cancelling.read,
+    "POST /api/purchase-orders/{id}/cancel": cancelling.write,
+  });
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
   const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
   await panel.getByRole("button", { name: copy.order.cancel }).click();
@@ -381,9 +399,10 @@ test("receives what arrived of a sent order, and lists the receipt with its land
       },
     ],
   };
+  const receiving = changedBy(sent, received);
   await open(page, {
-    "GET /api/purchase-orders": json(sent),
-    "POST /api/purchase-orders/{id}/receipts": json(received),
+    "GET /api/purchase-orders": receiving.read,
+    "POST /api/purchase-orders/{id}/receipts": receiving.write,
   });
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
   const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
@@ -648,7 +667,8 @@ test("a manager sets the letterhead, and a printed order carries it with what th
     letterhead: LETTERHEAD,
     orders: [{ ...ORDER, approved_by: "ops@maneman.in", approved_by_name: "Ops desk" }],
   };
-  await open(page, { "POST /api/purchase-orders/letterhead": json(set) });
+  const setting = changedBy(BOOK, set);
+  await open(page, { "GET /api/purchase-orders": setting.read, "POST /api/purchase-orders/letterhead": setting.write });
   // Unset, a line above the orders, and Set it opens its form in a drawer (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md).
   await expect(page.getByText(copy.letterhead.missing)).toBeVisible();
   await page.getByRole("button", { name: copy.letterhead.set }).click();

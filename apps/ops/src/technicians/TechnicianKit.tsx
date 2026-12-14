@@ -17,7 +17,7 @@ import { SortHeads } from "@maneman/ui/TableTools";
 import { Toast } from "@maneman/ui/Toast";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import form from "@maneman/ui/forms.module.css";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
 import { states } from "@maneman/ui/words";
@@ -38,7 +38,6 @@ import { kitsApi } from "../kit-templates/index.ts";
 import { useAccess } from "../lib/access.ts";
 import { useHeadingAfter } from "../lib/heading-after.ts";
 import { useSaid } from "../lib/said.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { RecordMovement, StateBadge, stateOf, withoutTools } from "../stock/index.ts";
 import { NotReceived, Requested, SendAction, TheirTools } from "./KitPanels.tsx";
 import { useKitShortfalls, type KitShort } from "./roster-status.tsx";
@@ -283,10 +282,10 @@ function KitStock({
 
 export function Kit({ technician }: { technician: TechnicianSummary }) {
   const { id } = technician;
-  const [readStock, retryStock] = useLoad(api.stock);
-  const [readKit, retryKit] = useLoad(useCallback(() => kitsApi.technician(id), [id]));
-  const [stockNow, setStock] = useLatest(readStock);
-  const [kit, setKit] = useLatest(readKit);
+  const [readStock, retryStock, setStock] = useLoad(api.stock);
+  const [readKit, retryKit, setKit] = useLoad(useCallback(() => kitsApi.technician(id), [id]));
+  const stockNow = valueOfLoad(readStock);
+  const kit = valueOfLoad(readKit);
   const [said, say] = useSaid();
   const stockHeading = useRef<HTMLHeadingElement>(null);
   const toStock = useHeadingAfter(stockHeading);

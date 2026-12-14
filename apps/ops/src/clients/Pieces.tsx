@@ -31,7 +31,7 @@ import { clients } from "../content.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import styles from "./pieces.module.css";
 import { clientsApi } from "./clients-api.ts";
-import { PieceFailure, type ClientPieces } from "./PieceFailure.tsx";
+import { PieceFailure } from "./PieceFailure.tsx";
 import { NoValue } from "@maneman/ui/NoValue";
 
 const HairProfile = lazyScreen(() => import("./HairProfile.tsx").then((module) => module.HairProfile));
@@ -107,14 +107,13 @@ export function Pieces({ clientId }: { clientId: string }) {
 
 function PieceTable({ clientId }: { clientId: string }) {
   const load = useCallback(() => clientsApi.clientPieces(clientId), [clientId]);
-  const [loaded, retry] = useLoad(load);
-  const [changed, setChanged] = useState<ClientPieces | null>(null);
+  const [loaded, retry, setChanged] = useLoad(load);
   const [refused, setRefused] = useState<Failure | null>(null);
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
 
-  const { pieces, failure_reasons: reasons } = changed ?? loaded.value;
+  const { pieces, failure_reasons: reasons } = loaded.value;
   return (
     <Panel titleId="client-pieces" title={copy.title}>
       {pieces.length === 0 ? (

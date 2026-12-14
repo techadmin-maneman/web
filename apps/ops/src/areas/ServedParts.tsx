@@ -24,7 +24,7 @@ import styles from "./served-parts.module.css";
 import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { LaunchPanel } from "./LaunchPanel.tsx";
 import { NotReady } from "./NotReady.tsx";
-import { rowOf, type FileChange, type Row, type Upload } from "./served-draft.ts";
+import { type FileChange, type Row, type Upload } from "./served-draft.ts";
 import type { CsvRow } from "./csv.ts";
 import { AREA_NAME } from "./rules.ts";
 import type { Saving } from "./useAreaSaves.ts";
@@ -48,7 +48,7 @@ interface PincodeRowProps {
   readonly chosen: boolean | null;
   readonly onChoose: (chosen: boolean) => void;
   /** Sends the row's settings, or answers why they cannot go. */
-  readonly onSave: (next: Row) => string | null;
+  readonly onSave: (next: Row, opened: ServedPincode) => string | null;
   readonly onDeleted: () => void;
 }
 
@@ -98,10 +98,9 @@ export function PincodeRow({ pincode, chosen, onChoose, onSave, onDeleted }: Pin
           {editing && (
             <PincodeDrawer
               pincode={pincode}
-              row={rowOf(pincode)}
               onDeleted={onDeleted}
-              onSave={(next) => {
-                const refused = onSave(next);
+              onSave={(next, opened) => {
+                const refused = onSave(next, opened);
                 if (refused === null) setEditing(false);
                 return refused;
               }}

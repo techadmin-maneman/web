@@ -8,7 +8,18 @@ import type { Page } from "@playwright/test";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { CLIENT, fails, HAIR_PROFILE, json, NEW_RECORD, RECORD, type Call, type OpsReply } from "./fixtures.ts";
+import {
+  changedBy,
+  CLIENT,
+  fails,
+  HAIR_PROFILE,
+  json,
+  NEW_RECORD,
+  NO_HAIR_PROFILE,
+  RECORD,
+  type Call,
+  type OpsReply,
+} from "./fixtures.ts";
 import {
   NO_CUSTOM_ORDERS,
   NO_STOCK_MATCH,
@@ -154,9 +165,10 @@ test.describe("the client’s hair profile", () => {
       ...HAIR_PROFILE,
       latest: { ...HAIR_PROFILE.latest, fit: { ...HAIR_PROFILE.latest.fit, colour: "3" as const } },
     };
+    const profile = changedBy(HAIR_PROFILE, corrected);
     await openClient(page, `/clients/${CLIENT.id}/pieces`, {
-      [READ_HAIR_PROFILE]: json(HAIR_PROFILE),
-      [CORRECT_HAIR_PROFILE]: json(corrected),
+      [READ_HAIR_PROFILE]: profile.read,
+      [CORRECT_HAIR_PROFILE]: profile.write,
     });
     await change(page, words.rows.colour).click();
     const colour = page.getByRole("combobox", { name: words.rows.colour });
@@ -180,7 +192,11 @@ test.describe("the client’s hair profile", () => {
 
   test("records a first profile a row at a time, from no version at all", async ({ page }) => {
     const recorded = { ...HAIR_PROFILE, versions: HAIR_PROFILE.versions.slice(0, 1) };
-    await openClient(page, `/clients/${CLIENT.id}/pieces`, { [CORRECT_HAIR_PROFILE]: json(recorded) });
+    const profile = changedBy(NO_HAIR_PROFILE, recorded);
+    await openClient(page, `/clients/${CLIENT.id}/pieces`, {
+      [READ_HAIR_PROFILE]: profile.read,
+      [CORRECT_HAIR_PROFILE]: profile.write,
+    });
     await expect(section(page)).toContainText(words.none);
     await expect(shown(page, words.rows.colour)).toContainText(opsCopy.clients.unknown);
 
@@ -224,6 +240,49 @@ test.describe("the client’s hair profile", () => {
     await expect(shown(page, words.rows.colour)).toContainText(words.colours["4"]);
     // The row it was changed from went with the version it read, so the keyboard lands on what happened.
     await expect(section(page).getByRole("alert").locator("..")).toBeFocused();
+  });
+
+  // Each save reads the profile again, and a colleague's version may come in while the next row's box is open.
+  test("shows a colleague's change after one of ours, and saves against the version the box opened on", async ({
+    page,
+  }) => {
+    const version = (nth: number, fit: Partial<typeof HAIR_PROFILE.latest.fit>) => ({
+      ...HAIR_PROFILE,
+      latest: {
+        ...HAIR_PROFILE.latest,
+        id: `44000000-0000-4000-8000-00000000000${String(nth)}`,
+        fit: { ...HAIR_PROFILE.latest.fit, ...fit },
+      },
+    });
+    const ours = version(3, { grey_percent: 30 });
+    const theirs = version(4, { grey_percent: 30, base_width_in: 7 });
+    const { promise: meanwhile, resolve: answerRead } = Promise.withResolvers<undefined>();
+    const based: unknown[] = [];
+    let readAgain = false;
+    await openClient(page, `/clients/${CLIENT.id}/pieces`, {
+      [READ_HAIR_PROFILE]: async (route) => {
+        readAgain = based.length > 0;
+        if (readAgain) await meanwhile;
+        await json(readAgain ? theirs : HAIR_PROFILE)(route);
+      },
+      [CORRECT_HAIR_PROFILE]: (route) => {
+        based.push((route.request().postDataJSON() as { based_on: unknown }).based_on);
+        return (based.length === 1 ? json(ours) : fails(409, "superseded"))(route);
+      },
+    });
+    const save = page.getByRole("button", { name: words.save });
+    await change(page, words.rows.grey_percent).click();
+    await page.getByRole("textbox", { name: words.rows.grey_percent }).fill("30");
+    await save.click();
+    await expect.poll(() => readAgain).toBe(true);
+
+    await change(page, words.rows.base_length_in).click();
+    answerRead(undefined);
+    await expect(shown(page, words.rows.base_width_in)).toContainText("7");
+    await page.getByRole("textbox", { name: words.rows.base_length_in }).fill("9");
+    await save.click();
+    await expect(section(page).getByRole("alert")).toContainText(words.moved);
+    expect(based).toEqual([HAIR_PROFILE.latest.id, ours.latest.id]);
   });
 
   test("opens a first grey at 0, takes what is typed in its place, and 0 again where it is left blank", async ({
@@ -417,8 +476,9 @@ test("records an address the client gives on the phone, with the building found,
     landmark: null,
     given_to_ops: { by: "ops@localhost", at: "2027-09-22T05:12:00.000Z" },
   } satisfies OpsReply<"/api/clients/{id}/address", "post">;
+  const record = changedBy(NEW_RECORD, { ...NEW_RECORD, address: GIVEN }, json(GIVEN));
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
-    [READ_RECORD]: json(NEW_RECORD),
+    [READ_RECORD]: record.read,
     [SUGGEST]: async (route) => {
       searched.push(route.request().postDataJSON());
       await json({
@@ -428,7 +488,7 @@ test("records an address the client gives on the phone, with the building found,
     },
     [SAVE_ADDRESS]: async (route) => {
       saved.push(route.request().postDataJSON());
-      await json(GIVEN)(route);
+      await record.write(route);
     },
   });
   await page.getByRole("button", { name: opsCopy.clients.visits.given.open }).click();
@@ -564,8 +624,10 @@ test.describe("the client’s custom orders", () => {
         },
       ],
     } satisfies OpsReply<"/api/clients/{id}/custom-orders">;
+    const raising = changedBy(NO_CUSTOM_ORDERS, raised);
     await openClient(page, `/clients/${CLIENT.id}/pieces`, {
-      [`POST ${RECORD_PATH}/custom-orders`]: json(raised),
+      [`GET ${RECORD_PATH}/custom-orders`]: raising.read,
+      [`POST ${RECORD_PATH}/custom-orders`]: raising.write,
     });
     const section = page.getByRole("region", { name: customCopy.title });
     await section.getByRole("button", { name: customCopy.raise.open }).click();

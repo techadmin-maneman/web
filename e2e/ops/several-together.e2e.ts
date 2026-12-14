@@ -40,6 +40,18 @@ function changes(page: Page): readonly string[] {
   return sent;
 }
 
+/** A list as the API keeps it: a call that names a row in its path takes that row off what the next read answers. */
+function keptRows<Row>(rows: readonly Row[], idOf: (row: Row) => string, bodyOf: (left: readonly Row[]) => unknown) {
+  let left = rows;
+  const read = (route: Route) => json(bodyOf(left))(route);
+  const gone = (route: Route) => {
+    const named = new URL(route.request().url()).pathname.split("/");
+    left = left.filter((row) => !named.includes(idOf(row)));
+    return empty()(route);
+  };
+  return { read, gone };
+}
+
 const toast = (page: Page, words: string) => page.getByRole("status").filter({ hasText: words });
 
 const FIRST_CODE = DISCOUNT_CODES.codes[0];
@@ -100,10 +112,15 @@ test.describe("discount codes", () => {
   });
 
   test("keeps a code the API refused chosen, with why, the others gone", async ({ page }) => {
+    const listed = keptRows(
+      codes.codes,
+      (code) => code.id,
+      (left) => ({ ...codes, codes: left }),
+    );
     await open(page, "/settings/discount-codes", {
-      "GET /api/discount-codes": json(codes),
+      "GET /api/discount-codes": listed.read,
       [`POST /api/discount-codes/${NEW}/delete`]: fails(403, "not_permitted"),
-      [`POST /api/discount-codes/${OTHER}/delete`]: empty(),
+      [`POST /api/discount-codes/${OTHER}/delete`]: listed.gone,
     });
     const chosen = await ask(page, ["TEST1", "TEST2"], deleting.open);
     await chosen.getByRole("button", { name: deleting.open, exact: true }).click();
@@ -111,7 +128,7 @@ test.describe("discount codes", () => {
       `${deleting.done(1)} ${deleting.notDone(1)} ${copy.errors.not_permitted}`,
     );
     await expect(box(page, "TEST1")).toBeChecked();
-    await expect(box(page, "TEST2")).not.toBeChecked();
+    await expect(box(page, "TEST2")).toHaveCount(0);
   });
 
   /** The codes as the API holds them: those that begin as asked, less those deleted; the first waits for `answered`. */
@@ -205,9 +222,14 @@ test("deletes campaign links nobody came through for good, and retires one they 
   const diwali = { ...link, id: "33333333-3333-4333-8333-333333333332", name: "Diwali", touches: 2 };
   const stall = { ...link, id: "33333333-3333-4333-8333-333333333333", name: "Stall", people: 3, deletable: false };
   const list = { discount_codes: [], sources: ["google"], mediums: ["cpc"], cities: [] };
+  const listed = keptRows(
+    [link, diwali, stall],
+    ({ id }) => id,
+    (links) => ({ ...list, links }),
+  );
   await answer(page, {
-    "GET /api/campaign-links": json({ ...list, links: [link, diwali, stall] }),
-    "DELETE /api/campaign-links/{id}": empty(),
+    "GET /api/campaign-links": listed.read,
+    "DELETE /api/campaign-links/{id}": listed.gone,
     "POST /api/campaign-links/{id}/retire": empty(),
   });
   await page.goto("/campaign-links");
@@ -362,7 +384,12 @@ test("says what retiring several came to though another was retired by its own b
 });
 
 test("deletes several kit templates together", async ({ page }) => {
-  await answer(page, { "GET /api/kit-templates": json(KITS), "DELETE /api/kit-templates/{id}": empty() });
+  const listed = keptRows(
+    KITS.templates,
+    ({ id }) => id,
+    (templates) => ({ ...KITS, templates }),
+  );
+  await answer(page, { "GET /api/kit-templates": listed.read, "DELETE /api/kit-templates/{id}": listed.gone });
   await page.goto("/kit-templates");
   const names = KITS.templates.slice(0, 2).map((template) => template.name);
   const chosen = await ask(page, names, deleting.open);
@@ -375,9 +402,14 @@ test("deletes several kit templates together", async ({ page }) => {
 test("offers no box to an arrival check a claim names, and deletes the others together", async ({ page }) => {
   const [density, knots] = QC_POINTS.points;
   const smell = { id: "q-smell", name: "Smell", checked: true, deletable: true };
+  const listed = keptRows(
+    [density, knots, smell] as OpsReply<"/api/qc-points">["points"],
+    ({ id }) => id,
+    (points) => ({ points }),
+  );
   await open(page, "/settings/purchasing", {
-    "GET /api/qc-points": json({ points: [density, knots, smell] as OpsReply<"/api/qc-points">["points"] }),
-    "DELETE /api/qc-points/{id}": empty(),
+    "GET /api/qc-points": listed.read,
+    "DELETE /api/qc-points/{id}": listed.gone,
   });
   await expect(page.getByRole("region", { name: purchasing.points.panel })).toContainText("Hair density");
   await expect(box(page, "Hair density")).toHaveCount(0);
@@ -394,9 +426,14 @@ async function threePincodes(page: Page): Promise<void> {
   if (saket === undefined || lajpat === undefined || sector === undefined) throw new Error("the fixture has three");
   const nearby = { ...sector, pincode: "122019", area: "Sec66" };
   const served = { ...saket, pincode: "122001", city: "Gurgaon" };
+  const listed = keptRows(
+    [lajpat, served, sector, nearby],
+    ({ pincode }) => pincode,
+    (pincodes) => ({ ...SERVICE_AREA, pincodes }),
+  );
   await open(page, "/settings/areas", {
-    "GET /api/service-area": json({ ...SERVICE_AREA, pincodes: [lajpat, served, sector, nearby] }),
-    "DELETE /api/pincodes/{pin}": empty(),
+    "GET /api/service-area": listed.read,
+    "DELETE /api/pincodes/{pin}": listed.gone,
   });
   await page.getByRole("button", { name: /^Gurgaon/ }).click();
   for (const pincode of ["122001", "122018", "122019"]) {

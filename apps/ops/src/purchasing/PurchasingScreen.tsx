@@ -19,7 +19,7 @@ import { Note } from "@maneman/ui/Note";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useRowPanel, type RowOpener } from "@maneman/ui/useRowPanel";
 import { inCurrency } from "@maneman/web-kit/money";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTargetRow } from "@maneman/ui/target";
 import { firstShown } from "@maneman/ui/words";
 import { purchasing as copy } from "../content/purchasing.ts";
@@ -162,12 +162,11 @@ function OrdersTable({ orders, opener }: { orders: Orders; opener: RowOpener }) 
 const ORDER_ROW = "order-";
 
 export function PurchasingScreen() {
-  const [loaded, retry] = useLoad(loadOrders);
-  const [orders, setOrders] = useState<Orders | null>(null);
+  const [loaded, retry, setOrders] = useLoad(loadOrders);
   const { open, setOpen, panelId, opener } = useRowPanel();
   const [said, say] = useSaid();
   const access = useAccess();
-  const current = orders ?? (loaded.state === "loaded" ? loaded.value : null);
+  const current = loaded.state === "loaded" ? loaded.value : null;
   const drafted = current?.orders.filter((each) => each.state === "drafted").length ?? 0;
   useHeaderSub(drafted === 0 ? undefined : copy.toApprove(drafted));
   const changed = (next: Orders, words: string) => {

@@ -238,14 +238,14 @@ test("takes a role back, saying what it takes away, and shows the roles as they 
   await expect(lead).toContainText(copy.person.held(FINANCE, "Gurgaon"));
 });
 
-test("says the roles did not load where they cannot be read again once one is taken back", async ({ page }) => {
-  let phase: "before" | "down" | "back" = "before";
+test("says the roles did not load where reading them again is refused once one is taken back", async ({ page }) => {
+  let phase: "before" | "refused" | "back" = "before";
   const none = { ...ROLES, held: ROLES.held.slice(0, 1) };
   await openStaff(page, {
     "GET /api/roles": (route) =>
-      phase === "down" ? fails(503, "unavailable")(route) : json(phase === "before" ? ROLES : none)(route),
+      phase === "refused" ? fails(403, "not_permitted")(route) : json(phase === "before" ? ROLES : none)(route),
     "POST /api/staff/roles/take": (route) => {
-      phase = "down";
+      phase = "refused";
       return json(none)(route);
     },
   });

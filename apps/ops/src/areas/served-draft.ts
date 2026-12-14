@@ -46,6 +46,21 @@ const sameRow = (a: Row, b: Row) =>
   a.area === b.area &&
   sameNames(a.neighbourhoods, b.neighbourhoods);
 
+/**
+ * What was typed over a pincode as it was read, made to the pincode as it is held now: a part left as it was takes what
+ * it has since become, so a colleague's change is not sent back as it stood before.
+ */
+export function rowSince(typed: Row, read: ServedPincode, held: readonly ServedPincode[]): Row {
+  const was = rowOf(read);
+  const now = rowOf(held.find((each) => each.pincode === read.pincode) ?? read);
+  return {
+    served: typed.served === was.served ? now.served : typed.served,
+    launch_on: typed.launch_on === was.launch_on ? now.launch_on : typed.launch_on,
+    area: typed.area.trim() === was.area ? now.area : typed.area,
+    neighbourhoods: sameNames(typed.neighbourhoods, was.neighbourhoods) ? now.neighbourhoods : typed.neighbourhoods,
+  };
+}
+
 /** Only what has actually moved: the rest is not sent, so the audit log records no change that was not one. */
 export function changesIn(pincodes: readonly ServedPincode[], draft: Draft): AreaChange[] {
   const changes: AreaChange[] = [];
@@ -154,8 +169,8 @@ export const readUpload = (
 });
 
 /** The file's changes as one draft, which is saved whole. */
-export const fileDraft = (rows: readonly FileChange[]): Draft =>
-  Object.fromEntries(rows.map((row) => [row.pincode.pincode, row.file]));
+export const fileDraft = (pincodes: readonly ServedPincode[], rows: readonly FileChange[]): Draft =>
+  Object.fromEntries(rows.map((row) => [row.pincode.pincode, rowSince(row.file, row.pincode, pincodes)]));
 
 /** A row's neighbourhoods as typed, by its pincode, which the API would refuse; null where they would go. */
 export const badNeighbourhoods = (pincode: string, typed: string | null): string | null =>

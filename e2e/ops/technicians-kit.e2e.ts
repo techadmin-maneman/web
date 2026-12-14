@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { fails, json, RAVI, TECHNICIANS, type OpsReply } from "./fixtures.ts";
+import { changedBy, fails, json, RAVI, TECHNICIANS, type OpsReply } from "./fixtures.ts";
 import { KITS, NO_ITEMS, REQUEST, STARTER, THEIR_ITEMS, TOOL_RECORD, TOOLS, uncosted } from "./fixtures/kits.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
@@ -72,10 +72,12 @@ test("lists what they asked for, did not receive and have, and opens a tool's re
 });
 
 test("starts Send items at what they asked for and did not receive, less what is on its way", async ({ page }) => {
+  const coming = [{ code: "solvent", quantity: 100 }];
+  const kit = changedBy({ ...THEIR_ITEMS, coming }, { ...THEIR_ITEMS, request: null });
   await open(page, {
     [READ_TEMPLATES]: json(KITS),
-    [READ_KIT]: json({ ...THEIR_ITEMS, coming: [{ code: "solvent", quantity: 100 }] }),
-    "POST /api/technicians/{id}/kit/deliveries": json({ ...THEIR_ITEMS, request: null }),
+    [READ_KIT]: kit.read,
+    "POST /api/technicians/{id}/kit/deliveries": kit.write,
   });
   const main = await pageOf(page, "Imran Qureshi", "Kit");
   await main.getByRole("region", { name: copy.requested }).getByRole("button", { name: copy.send }).click();
@@ -195,9 +197,10 @@ test("lists their tools at no cost to those who do not see it", async ({ page })
 });
 
 test("declines what they asked for, with why", async ({ page }) => {
+  const kit = changedBy(THEIR_ITEMS, { ...THEIR_ITEMS, request: null });
   await open(page, {
-    [READ_KIT]: json(THEIR_ITEMS),
-    "POST /api/technicians/{id}/kit/requests/{request}/decline": json({ ...THEIR_ITEMS, request: null }),
+    [READ_KIT]: kit.read,
+    "POST /api/technicians/{id}/kit/requests/{request}/decline": kit.write,
   });
   const main = await pageOf(page, "Imran Qureshi", "Kit");
   await main.getByRole("button", { name: kits.decline.open }).click();

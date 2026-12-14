@@ -23,7 +23,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { hasNumber } from "@rules/lib/has-number.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, isErased, type ClientInvite, type ClientRecord } from "../api.ts";
+import { api, isErased, type ClientRecord } from "../api.ts";
 import { ClientChat, useCarePerson } from "../care/index.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { PageActions, PageAside, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
@@ -49,17 +49,12 @@ import { OpenTasks } from "./OpenTasks.tsx";
 import { Payments } from "./Payments.tsx";
 import { Photos, usePhotos } from "./Photos.tsx";
 import { Pieces } from "./Pieces.tsx";
+import { withCode } from "./VisitCode.tsx";
 import { Visits } from "./Visits.tsx";
 import { STAGES, STAGE_TONES } from "./client-states.ts";
 
-type Credits = ClientRecord["credits"];
-type Address = ClientRecord["address"];
-
-/** The invite the attach form last answered, and what it found, which stand over the record read on opening. */
-interface Attached {
-  readonly invite: ClientInvite;
-  readonly news: InviteNews;
-}
+/** What a change answered makes of the record, until it is next read. */
+type Made = (was: ClientRecord) => ClientRecord;
 
 /**
  * The day they first booked, or, until they do, the day they became a lead: their record's first, where nothing else
@@ -159,18 +154,28 @@ interface TabProps {
   readonly tab: ClientTab;
   readonly record: ClientRecord;
   readonly booking: Booking;
-  readonly credits: Credits;
-  readonly onCredits: (credits: Credits) => void;
-  readonly attached: Attached | null;
-  readonly onAttached: (attached: Attached) => void;
+  readonly onMade: (made: Made) => void;
+  /** What the invite's form last did, said once. */
+  readonly news: InviteNews | null;
+  readonly onNews: (news: InviteNews) => void;
   readonly onChanged: () => void;
   readonly onErased: () => void;
   readonly photos: ReturnType<typeof usePhotos>;
 }
 
 function Tab(props: TabProps) {
-  const { clientId, tab, record } = props;
-  if (tab === "visits") return <Visits record={record} booking={props.booking} onChanged={props.onChanged} />;
+  const { clientId, tab, record, onMade } = props;
+  if (tab === "visits")
+    return (
+      <Visits
+        record={record}
+        booking={props.booking}
+        onCode={(...code) => {
+          onMade((was) => ({ ...was, visits: withCode(was.visits, ...code) }));
+        }}
+        onChanged={props.onChanged}
+      />
+    );
   if (tab === "pieces")
     return (
       <>
@@ -185,8 +190,10 @@ function Tab(props: TabProps) {
         payments={record.payments}
         links={record.payment_links}
         invoices={record.invoices}
-        credits={props.credits}
-        onCredits={props.onCredits}
+        credits={record.credits}
+        onCredits={(credits) => {
+          onMade((was) => ({ ...was, credits }));
+        }}
       />
     );
   if (tab === "messages") return <ClientChat clientId={clientId} none={<WhatsApp record={record} />} />;
@@ -197,10 +204,11 @@ function Tab(props: TabProps) {
         <LeadStages clientId={clientId} reasons={record.lost_reasons} />
         <Invite
           clientId={clientId}
-          invite={props.attached?.invite ?? record.invite}
-          news={props.attached?.news ?? null}
+          invite={record.invite}
+          news={props.news}
           onInvite={(invite, news) => {
-            props.onAttached({ invite, news });
+            onMade((was) => ({ ...was, invite }));
+            props.onNews(news);
           }}
         />
         {/* Last: it waits on PostHog, so nothing above it moves when it lands. */}
@@ -245,42 +253,21 @@ function TabBody(props: TabProps) {
   );
 }
 
-/** Their name, or the second numbers left them, as "Edit client" answered over the record read. */
-interface Edited {
-  readonly name?: string;
-  readonly second_numbers?: readonly string[];
-  readonly over?: ClientRecord;
-}
-
-/** The client's record under the name they go by, and that name; offered again on the Clients page while signed in. */
-function useEdited(clientId: string, read: ClientRecord) {
-  // What was changed on this page, until the record read again holds it.
-  const [edited, setEdited] = useState<Edited>({});
-  const edits = edited.over === read ? edited : {};
-  const { name = read.name, second_numbers: numbers = read.second_numbers } = edits;
+/** The client's record under the name they go by; offered again on the Clients page while signed in. */
+function useNamed(clientId: string, read: ClientRecord): ClientRecord {
   // Named by their number all over the page where they have given no name.
-  const record = useMemo(
-    () => ({ ...read, name: calledOf(name, read.mobile), second_numbers: [...numbers] }),
-    [read, name, numbers],
-  );
+  const record = useMemo(() => ({ ...read, name: calledOf(read.name, read.mobile) }), [read]);
   useEffect(() => {
     rememberClient({ id: clientId, name: record.name, stage: record.stage, notAClient: record.not_a_client });
   }, [clientId, record.name, record.stage, record.not_a_client]);
-  const onEdited = (change: Omit<Edited, "over">) => {
-    setEdited((was) => {
-      const { second_numbers: before = read.second_numbers, ...rest } = was.over === read ? was : {};
-      const left = change.second_numbers ?? before;
-      // Two numbers taken off at once may be answered in either order: an answer only takes more away.
-      return { ...rest, ...change, second_numbers: before.filter((each) => left.includes(each)), over: read };
-    });
-  };
-  return { name, record, onEdited };
+  return record;
 }
 
 function ClientPage({
   clientId,
   tab,
   record: read,
+  onMade,
   retry,
   photos,
   onErased,
@@ -288,20 +275,17 @@ function ClientPage({
 }: {
   clientId: string;
   tab: ClientTab;
+  /** The record as it was last read, with what has been changed on the page since. */
   record: ClientRecord;
+  onMade: (made: Made) => void;
   retry: () => void;
   photos: ReturnType<typeof usePhotos>;
   onErased: () => void;
   onMerged: (merged: Merged) => void;
 }) {
-  // What the credit form last answered, which stands over the record read when the page opened.
-  const [adjusted, setAdjusted] = useState<{ credits: Credits } | null>(null);
-  const [attached, setAttached] = useState<Attached | null>(null);
-  // An address a client gave on the phone, saved on this page, which stands over the one read on opening.
-  const [given, setGiven] = useState<{ address: NonNullable<Address> } | null>(null);
+  const [news, setNews] = useState<InviteNews | null>(null);
   const booking = useBookVisit(clientId, read, retry);
-  const { name, record, onEdited } = useEdited(clientId, read);
-  const credits = adjusted === null ? record.credits : adjusted.credits;
+  const record = useNamed(clientId, read);
   return (
     <div className={shared.client}>
       <Head
@@ -309,12 +293,13 @@ function ClientPage({
         booking={booking}
         edit={
           <EditClient
-            client={{ id: clientId, name, mobile: read.mobile, secondNumbers: record.second_numbers }}
-            onNamed={(saved) => {
-              onEdited({ name: saved });
+            client={{ id: clientId, name: read.name, mobile: read.mobile, secondNumbers: read.second_numbers }}
+            onNamed={(name) => {
+              onMade((was) => ({ ...was, name }));
             }}
             onNumbers={(left) => {
-              onEdited({ second_numbers: left });
+              // Two numbers taken off at once may be answered in either order: an answer only takes more away.
+              onMade((was) => ({ ...was, second_numbers: was.second_numbers.filter((each) => left.includes(each)) }));
             }}
             onMerged={onMerged}
           />
@@ -334,12 +319,9 @@ function ClientPage({
         tab={tab}
         record={record}
         booking={booking}
-        credits={credits}
-        onCredits={(next) => {
-          setAdjusted({ credits: next });
-        }}
-        attached={attached}
-        onAttached={setAttached}
+        onMade={onMade}
+        news={news}
+        onNews={setNews}
         onChanged={retry}
         onErased={onErased}
         photos={photos}
@@ -348,10 +330,8 @@ function ClientPage({
         <ClientAside
           clientId={clientId}
           record={record}
-          credits={credits}
-          address={given?.address ?? record.address}
           onAddress={(address) => {
-            setGiven({ address });
+            onMade((was) => ({ ...was, address }));
           }}
         />
       </PageAside>
@@ -397,10 +377,14 @@ function useMerged(clientId: string, tab: ClientTab, isRead: boolean, readAgain:
 
 export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientTab }) {
   const load = useCallback(() => api.client(clientId), [clientId]);
-  const [loaded, retry] = useLoad(load);
+  const [loaded, retry, setRecord] = useLoad(load);
   const photos = usePhotos(clientId);
   const [erasedId, setErasedId] = useState<string | null>(null);
   const isRead = loaded.state === "loaded" && !isErased(loaded.value);
+  const erased = erasedId === clientId || (loaded.state === "loaded" && isErased(loaded.value));
+  useEffect(() => {
+    if (erased) forgetClient(clientId);
+  }, [clientId, erased]);
   // Another's ID, where the one asked for was merged into them.
   const standing = loaded.state === "loaded" ? loaded.value.id : clientId;
   useEffect(() => {
@@ -427,12 +411,21 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
           ),
         loaded: (record) =>
           isErased(record) ? (
-            <ErasedRecord record={record} onChanged={retry} />
+            <ErasedRecord
+              record={record}
+              onCode={(...code) => {
+                setRecord((was) => ({ ...was, visits: withCode(was.visits, ...code) }));
+              }}
+              onChanged={retry}
+            />
           ) : (
             <ClientPage
               clientId={clientId}
               tab={tab}
               record={record}
+              onMade={(made) => {
+                setRecord((was) => (isErased(was) ? was : made(was)));
+              }}
               retry={retry}
               photos={photos}
               onErased={() => {

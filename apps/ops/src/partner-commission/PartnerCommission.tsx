@@ -319,18 +319,16 @@ function MonthChoice({ statements, onMonth }: { statements: PartnerStatements; o
 export function PartnerCommission() {
   const [month, setMonth] = useState<string | null>(null);
   const load = useCallback(() => partnerCommissionApi.partnerStatements(month), [month]);
-  const [loaded, retry] = useLoad(load);
-  /** The month as the last change left it, so the page follows a change without reading it again. */
-  const [changed, setChanged] = useState<PartnerStatements | null>(null);
+  const [loaded, retry, setChanged] = useLoad(load);
   const [acting, setActing] = useState<Acting>(null);
   const [said, say] = useSaid();
   const mayPay = useAccess().mayCall("POST /api/partner-statements/{id}/payouts");
   // Beside the page's title, the month shown, as the redesign says it: "November 2026, so far" while it runs.
-  const shown = changed ?? (loaded.state === "loaded" ? loaded.value : null);
+  const shown = loaded.state === "loaded" ? loaded.value : null;
   useHeaderSub(shown === null ? undefined : monthWords(shown));
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const statements = changed ?? loaded.value;
+  const statements = loaded.value;
   const row: RowProps = {
     statements,
     mayPay,
@@ -346,7 +344,6 @@ export function PartnerCommission() {
     },
   };
   const choose = (next: string) => {
-    setChanged(null);
     setActing(null);
     say(null);
     setMonth(next);

@@ -72,20 +72,21 @@ function AlertForm(props: { clientId: string; onAdded: (alerts: readonly Alert[]
 
 function AlertList(props: {
   clientId: string;
-  initial: readonly Alert[];
+  alerts: readonly Alert[];
+  /** The alerts as a change left them. */
+  onAlerts: (alerts: readonly Alert[]) => void;
   mayWrite: boolean;
   adding: boolean;
   onAdded: () => void;
   onCancel: () => void;
 }) {
-  const { clientId, mayWrite } = props;
-  const [alerts, setAlerts] = useState(props.initial);
+  const { clientId, alerts, onAlerts, mayWrite } = props;
   const [takeOffRefused, setTakeOffRefused] = useState<string | null>(null);
   // An alert that stays on is read in red before every visit, so a take-off that failed says so.
   const takeOff = async (alert: string) => {
     const answer = await clientsApi.takeOffClientAlert(clientId, alert);
     setTakeOffRefused(answer.ok ? null : errorText(copy.errors, answer));
-    if (answer.ok) setAlerts(answer.body.alerts);
+    if (answer.ok) onAlerts(answer.body.alerts);
   };
   return (
     <>
@@ -117,7 +118,7 @@ function AlertList(props: {
           <AlertForm
             clientId={clientId}
             onAdded={(read) => {
-              setAlerts(read);
+              onAlerts(read);
               props.onAdded();
             }}
             onCancel={props.onCancel}
@@ -130,7 +131,7 @@ function AlertList(props: {
 
 function Strip({ clientId }: { clientId: string }) {
   const load = useCallback(() => clientsApi.clientAlerts(clientId), [clientId]);
-  const [loaded, retry] = useLoad(load);
+  const [loaded, retry, answered] = useLoad(load);
   const mayWrite = useAccess().mayCall("POST /api/clients/{id}/alerts");
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
@@ -168,7 +169,10 @@ function Strip({ clientId }: { clientId: string }) {
         loaded: (read) => (
           <AlertList
             clientId={clientId}
-            initial={read.alerts}
+            alerts={read.alerts}
+            onAlerts={(alerts) => {
+              answered({ ...read, alerts: [...alerts] });
+            }}
             mayWrite={mayWrite}
             adding={adding}
             onAdded={() => {

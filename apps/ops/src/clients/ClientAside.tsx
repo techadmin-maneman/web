@@ -27,7 +27,7 @@ function replaceTone(history: ClientRecord["history"]): FigureTone {
 }
 
 /** Their money and visits, the hair system they wear and, beside it, when it falls due, and the free visits left. */
-function Glance({ record, credits }: { record: ClientRecord; credits: ClientRecord["credits"] }) {
+function Glance({ record }: { record: ClientRecord }) {
   const due = record.history.replacement_due;
   return (
     <Panel titleId="client-glance" title={copy.title}>
@@ -46,7 +46,7 @@ function Glance({ record, credits }: { record: ClientRecord; credits: ClientReco
             value: due === null ? null : shortMonth(due.month),
             tone: replaceTone(record.history),
           },
-          { label: copy.freeVisits, value: String(credits?.visits ?? 0) },
+          { label: copy.freeVisits, value: String(record.credits?.visits ?? 0) },
         ]}
       />
     </Panel>
@@ -56,15 +56,13 @@ function Glance({ record, credits }: { record: ClientRecord; credits: ClientReco
 export function ClientAside(props: {
   readonly clientId: string;
   readonly record: ClientRecord;
-  readonly credits: ClientRecord["credits"];
-  readonly address: ClientRecord["address"];
   readonly onAddress: (address: NonNullable<ClientRecord["address"]>) => void;
 }) {
   const { clientId, record } = props;
   return (
     <aside className={styles.aside} aria-label={record.name}>
-      <Glance record={record} credits={props.credits} />
-      <VisitAddress clientId={clientId} address={props.address} onAddress={props.onAddress} />
+      <Glance record={record} />
+      <VisitAddress clientId={clientId} address={record.address} onAddress={props.onAddress} />
       <ClientAlerts clientId={clientId} />
       <StaffNotes clientId={clientId} />
     </aside>

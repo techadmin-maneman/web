@@ -154,10 +154,12 @@ test("adds older entries beneath, a day's joining the same day", async ({ page }
   const today = page.getByRole("region", { name: activity.today });
   await expect(today.getByRole("listitem")).toHaveCount(1);
 
-  await page.getByRole("button", { name: activity.older }).click();
+  // By the keyboard, which goes to the first entry added once the button has gone.
+  await page.getByRole("button", { name: activity.older }).press("Enter");
   await expect(today.getByRole("listitem")).toHaveCount(2);
   await expect(page.getByRole("region", { name: activity.yesterday }).getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("button", { name: activity.older })).toBeHidden();
+  await expect(today.getByRole("listitem").nth(1).locator(":focus")).toHaveCount(1);
 });
 
 test("says so when older entries cannot be read, keeping those shown and the way to ask again", async ({ page }) => {

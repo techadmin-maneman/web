@@ -33,6 +33,16 @@ const HAND_BUSY = {
     "Run a write through useOneAtATime (@maneman/ui/useOneAtATime): a busy flag alone lets a second tap through.",
 };
 
+/** A write's answer is useLoad's to keep: a screen's own copy hides every read after it. */
+const OWN_ANSWER = {
+  selector: [
+    "LogicalExpression[operator='??'][left.type=/^(Identifier|ChainExpression)$/] > .right:matches(:has([object.name='loaded'][property.name='value']), [object.name='loaded'][property.name='value'])",
+    "ConditionalExpression[consequent.type=/^(Identifier|MemberExpression|ChainExpression)$/] > .alternate:matches([object.name='loaded'][property.name='value'], [callee.name='valueOfLoad'])",
+    "LogicalExpression[operator='??'] > .right[callee.name='valueOfLoad']",
+  ].join(", "),
+  message: "Give a write's answer to useLoad's third value: kept beside it, it hides each later read.",
+};
+
 /** A button is drawn by the shared package: Button, TextButton, IconButton or ToggleButton keep its states. */
 const RAW_BUTTON = {
   selector: "JSXOpeningElement[name.name='button']",
@@ -324,12 +334,14 @@ export default defineConfig(
   },
   {
     files: ["apps/app/src/**/*.{ts,tsx}", "apps/tech/src/**/*.{ts,tsx}", "apps/ops/src/**/*.{ts,tsx}"],
-    rules: { "no-restricted-syntax": ["error", INLINE_LOADER, BARE_LAZY, HAND_BUSY, RAW_BUTTON] },
+    rules: { "no-restricted-syntax": ["error", INLINE_LOADER, BARE_LAZY, HAND_BUSY, OWN_ANSWER, RAW_BUTTON] },
   },
   {
     // A desk's clock can be hours out: the console's today, overdue and lapsed are the API's (packages/web-kit/clock.ts).
     files: ["apps/ops/src/**/*.{ts,tsx}"],
-    rules: { "no-restricted-syntax": ["error", INLINE_LOADER, BARE_LAZY, HAND_BUSY, RAW_BUTTON, ...DEVICE_CLOCK] },
+    rules: {
+      "no-restricted-syntax": ["error", INLINE_LOADER, BARE_LAZY, HAND_BUSY, OWN_ANSWER, RAW_BUTTON, ...DEVICE_CLOCK],
+    },
   },
   {
     files: ["packages/ui/lazyScreen.ts"],

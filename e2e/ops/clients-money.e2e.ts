@@ -1,7 +1,18 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { CLIENT, empty, fails, json, NEW_RECORD, RECORD, type Call, type OpsReply } from "./fixtures.ts";
+import {
+  changedBy,
+  CLIENT,
+  empty,
+  fails,
+  json,
+  keeping,
+  NEW_RECORD,
+  RECORD,
+  type Call,
+  type OpsReply,
+} from "./fixtures.ts";
 import { gate } from "./book-visit-fixtures.ts";
 import { RECORD_PATH, READ_RECORD, openClient, glanceFigure, visitRow } from "./clients-fixtures.ts";
 import { between } from "./period.ts";
@@ -24,15 +35,21 @@ test("enters a discount code on a visit not yet paid for, says when one does not
   } satisfies OpsReply<"/api/clients/{id}">;
   const entered = `POST /api/visits/${coming.id}/discount-code` as const;
   const removed = `POST /api/visits/${coming.id}/discount-code/remove` as const;
+  const code = { code: "WEDDNG25", amount_off: 50_000, given_by: "ops" as const };
+  const coded = {
+    ...open,
+    visits: { ...open.visits, upcoming: open.visits.upcoming.map((visit) => ({ ...visit, discount_code: code })) },
+  } satisfies OpsReply<"/api/clients/{id}">;
+  const record = keeping(open);
   let applies = false;
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
-    [READ_RECORD]: json(open),
+    [READ_RECORD]: record.read,
     [entered]: (route) => {
-      if (applies) return json({ code: "WEDDNG25", amount_off: 50_000, given_by: "ops" })(route);
+      if (applies) return record.to(coded, json(code))(route);
       const typed = (route.request().postDataJSON() as { code: string }).code;
       return fails(422, typed === "RPLC2K" ? "code_off" : "code_not_applicable")(route);
     },
-    [removed]: empty(),
+    [removed]: record.to(open, empty()),
   });
   const row = visitRow(page, "25 Sep");
   await row.getByRole("button", { name: "Enter a discount code on the visit of 25 Sep 2027" }).click();
@@ -386,12 +403,15 @@ async function creditForm(page: Page) {
 
 // A credit given or taken in error once needed SQL to put right.
 test("puts a client’s credits right, with the reason, and shows the balance it answers", async ({ page }) => {
+  const left = {
+    visits: 1,
+    earliest_expiry: "2028-01-03T06:00:00.000Z",
+    from: [{ from: "referral" as const, reason: null, visits: 1 }],
+  };
+  const record = changedBy(RECORD, { ...RECORD, credits: left }, json(left));
   await openClient(page, `/clients/${CLIENT.id}/payments`, {
-    [ADD_CREDITS]: json({
-      visits: 1,
-      earliest_expiry: "2028-01-03T06:00:00.000Z",
-      from: [{ from: "referral", reason: null, visits: 1 }],
-    }),
+    [READ_RECORD]: record.read,
+    [ADD_CREDITS]: record.write,
   });
   // Left and Use by, a row each, as the redesign draws them.
   const card = page.getByRole("region", { name: opsCopy.clients.credits.title });
@@ -412,7 +432,7 @@ test("puts a client’s credits right, with the reason, and shows the balance it
   await expect(page.getByRole("status").filter({ hasText: "Done. They now have 1 visit." })).toHaveText(
     "Done. They now have 1 visit.",
   );
-  // The page's figures read the balance the API answered, without the record being read again.
+  // The page's figures read the balance the API answered.
   await expect(glanceFigure(page, opsCopy.clients.glance.freeVisits)).toHaveText("1");
 });
 

@@ -10,7 +10,7 @@ import { Button } from "@maneman/ui/Button";
 import { Panel } from "@maneman/ui/Panel";
 import { Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { type Word } from "../api.ts";
@@ -102,20 +102,19 @@ function WordsTable({ view, onOpen }: { view: TableView<Word>; onOpen: (key: str
 }
 
 function Words() {
-  const [loaded, retry] = useLoad(wordsApi.words);
-  /** Each line as its last change left it, so the table follows a change without reading the list again. */
-  const [changed, setChanged] = useState<ReadonlyMap<string, Word>>(new Map());
+  const [loaded, retry, setLatest] = useLoad(wordsApi.words);
+  const latest = valueOfLoad(loaded);
   const [open, setOpen] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [said, say] = useSaid();
   const access = useAccess();
-  const rows = loaded.state === "loaded" ? loaded.value.words.map((word) => changed.get(word.key) ?? word) : [];
+  const rows = latest?.words ?? [];
   const view = useTableView(rows, TABLE_COLUMNS, { search: searchedFor });
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const opened = rows.find((word) => word.key === open);
   const keep = (word: Word) => {
-    setChanged(new Map([...changed, [word.key, word]]));
+    setLatest((now) => ({ ...now, words: now.words.map((each) => (each.key === word.key ? word : each)) }));
   };
   const mayPublish = access.mayCall("POST /api/words/publish");
   const unpublished = rows.filter((word) => word.on_site === false).length;
@@ -145,7 +144,6 @@ function Words() {
             unpublished={unpublished}
             onDone={() => {
               setPublishing(false);
-              setChanged(new Map());
               say(copy.publish.done);
               retry();
             }}

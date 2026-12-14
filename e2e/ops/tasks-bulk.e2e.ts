@@ -4,8 +4,8 @@
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { empty, fails, json, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
-import { CLOSABLE, open, rows } from "./tasks-fixtures.ts";
+import { fails, json, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
+import { CLOSABLE, keptBoard, open, rows } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { tables } from "../../packages/ui/words.ts";
 
@@ -114,13 +114,15 @@ test("takes the tasks chosen, a run with Shift, each its own change, and keeps t
   page,
 }) => {
   const owners: unknown[] = [];
+  const board = keptBoard(BOARD);
   await open(page, BOARD, undefined, {
+    "GET /api/tasks": board.read,
     "PUT /api/tasks/{group}/{id}/owner": async (route) => {
       const body = route.request().postDataJSON() as { owner: string };
       owners.push(body.owner);
       // The third is no longer the person's to take.
       if (route.request().url().endsWith("00000000003/owner")) return fails(403, "not_permitted")(route);
-      return json({ owner: body.owner })(route);
+      return board.owned(route);
     },
   });
   await box(page, PEOPLE[0]).check();
@@ -146,14 +148,37 @@ test("takes the tasks chosen, a run with Shift, each its own change, and keeps t
   await expect(box(page, PEOPLE[2])).toBeChecked();
 });
 
+// The page read itself again a quarter of a second after each change, and laid what the run came to over that read.
+test("reads the board again once, after the last of the chosen is answered", async ({ page }) => {
+  const board = keptBoard(BOARD);
+  const order: string[] = [];
+  await open(page, BOARD, undefined, {
+    "GET /api/tasks": (route) => {
+      order.push("read");
+      return board.read(route);
+    },
+    "PUT /api/tasks/{group}/{id}/owner": async (route) => {
+      // Longer than the page waits after a change before it reads itself again (packages/ui/useLoad.ts).
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      order.push("taken");
+      await board.owned(route);
+    },
+  });
+  for (const name of PEOPLE) await box(page, name).check();
+  await page.getByRole("button", { name: opsCopy.tasks.bulk.take(3) }).click();
+  await expect.poll(() => order).toEqual(["read", "taken", "taken", "taken", "read"]);
+  for (const name of PEOPLE) {
+    await expect(rows(page).filter({ hasText: name }).getByRole("cell").nth(3)).toHaveText(/^Ops$/);
+  }
+});
+
 // Under Unassigned, a task taken leaves the view: the words, and the one refused, stay.
 test("keeps the one refused chosen and its words, where those taken leave the Unassigned view", async ({ page }) => {
+  const board = keptBoard(BOARD);
   await open(page, BOARD, undefined, {
-    "PUT /api/tasks/{group}/{id}/owner": async (route) => {
-      const body = route.request().postDataJSON() as { owner: string };
-      if (route.request().url().endsWith("00000000003/owner")) return fails(403, "not_permitted")(route);
-      return json({ owner: body.owner })(route);
-    },
+    "GET /api/tasks": board.read,
+    "PUT /api/tasks/{group}/{id}/owner": async (route) =>
+      (route.request().url().endsWith("00000000003/owner") ? fails(403, "not_permitted") : board.owned)(route),
   });
   await page
     .getByRole("radiogroup", { name: opsCopy.tasks.filters.label })
@@ -250,15 +275,17 @@ test("offers no Close where the tasks chosen are not all of one group that close
 test("assigns every row shown to one person, and closes them all with one reason", async ({ page }) => {
   const owners: unknown[] = [];
   const reasons: unknown[] = [];
+  const board = keptBoard(BOARD);
   await open(page, BOARD, undefined, {
+    "GET /api/tasks": board.read,
     "PUT /api/tasks/{group}/{id}/owner": async (route) => {
       const body = route.request().postDataJSON() as { owner: string };
       owners.push(body.owner);
-      return json({ owner: body.owner })(route);
+      return board.owned(route);
     },
     "POST /api/tasks/{group}/{id}/close": async (route) => {
       reasons.push(route.request().postDataJSON());
-      return empty()(route);
+      return board.gone()(route);
     },
   });
   await page.getByRole("checkbox", { name: tables.chooseAll }).check();

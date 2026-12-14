@@ -78,7 +78,7 @@ export function markRecent(id: string, notAClient: boolean): void {
   keepRecent(recentClients().map((each) => (each.id === id ? { ...each, notAClient } : each)));
 }
 
-/** One merged into another client's record, offered no more. */
+/** One erased, or merged into another client's record, offered no more. */
 export function forgetClient(id: string): void {
   keepRecent(recentClients().filter((each) => each.id !== id));
 }

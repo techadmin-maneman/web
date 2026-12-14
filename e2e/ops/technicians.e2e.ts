@@ -1,6 +1,17 @@
 import { expect, test } from "../support.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
-import { answer, BOARD, chooseCity, fails, json, signedInLocally, TECHNICIAN_WORK, TECHNICIANS } from "./fixtures.ts";
+import {
+  answer,
+  BOARD,
+  changedBy,
+  chooseCity,
+  fails,
+  json,
+  keeping,
+  signedInLocally,
+  TECHNICIAN_WORK,
+  TECHNICIANS,
+} from "./fixtures.ts";
 import {
   IMRAN,
   SANDEEP,
@@ -227,19 +238,23 @@ test("says when a revoke stopped them signing in, and lets them in again", async
     ...TECHNICIANS,
     technicians: [{ ...imran, sign_in_stopped_at: "2027-08-05T05:00:00.000Z" }, ...others],
   };
+  const allowing = changedBy(stopped, TECHNICIANS, json({ allowed: true }));
   await open(page, {
-    [READ_ROSTER]: json(stopped),
-    [`POST /api/technicians/${IMRAN}/allow-sign-in`]: json({ allowed: true }),
+    [READ_ROSTER]: allowing.read,
+    [`POST /api/technicians/${IMRAN}/allow-sign-in`]: allowing.write,
   });
   const main = await pageOf(page, "Imran Qureshi", "Phones");
   await expect(main.getByText("Sign-in blocked since 5 Aug 2027, when a phone was revoked.")).toBeVisible();
 
-  const sent = page.waitForRequest((request) => request.url().endsWith(`/api/technicians/${IMRAN}/allow-sign-in`));
+  const readAgain = page.waitForResponse((reply) => reply.url().endsWith("/api/technicians"));
   await main.getByRole("button", { name: opsCopy.technicians.phones.allow }).click();
-  await sent;
-  await expect(page.getByRole("status").filter({ hasText: opsCopy.technicians.phones.allowed })).toHaveText(
-    opsCopy.technicians.phones.allowed,
-  );
+  const allowed = page.getByRole("status").filter({ hasText: opsCopy.technicians.phones.allowed });
+  await expect(allowed).toHaveText(opsCopy.technicians.phones.allowed);
+  await expect(main).toBeFocused();
+  // Read again, nothing stops them, and what was done is still said.
+  await readAgain;
+  await expect(main.getByText("Sign-in blocked since 5 Aug 2027, when a phone was revoked.")).toBeHidden();
+  await expect(allowed).toBeVisible();
 });
 
 // Their number's codes for the day used up, after a lost code or a new phone; ops give them back.
@@ -267,15 +282,77 @@ test("offers no revoke on a phone that is revoked already", async ({ page }) => 
 });
 
 test("asks before it revokes a phone, and says what a revoke does", async ({ page }) => {
-  await open(page);
+  const [imran, ...others] = TECHNICIANS.technicians;
+  const revokedAt = { revoked_at: "2027-09-22T06:00:00.000Z" };
+  const gone = imran?.devices.map((phone, nth) => (nth === 0 ? { ...phone, ...revokedAt, signed_in: false } : phone));
+  const left = { ...TECHNICIANS, technicians: [{ ...imran, devices: gone }, ...others] };
+  const revoking = changedBy(TECHNICIANS, left, json(revokedAt));
+  await open(page, { [READ_ROSTER]: revoking.read, [REVOKE_IT]: revoking.write });
   const main = await pageOf(page, "Imran Qureshi", "Phones");
   await main.getByRole("button", { name: PHONE }).click();
   await expect(main.getByText("Signs the phone out.")).toBeVisible();
+  await expect(main.getByRole("group", { name: opsCopy.technicians.phones.confirm })).toBeFocused();
 
   const sent = page.waitForRequest((request) => request.url().endsWith(REVOKE) && request.method() === "POST");
   await main.getByRole("button", { name: opsCopy.technicians.phones.confirm }).click();
   await sent;
   await expect(main.getByText("Revoked 22 Sep 2027")).toBeVisible();
+  // The buttons are gone: the keyboard goes on from the phone.
+  await expect(main.getByRole("listitem").filter({ hasText: "Chrome on Android · 7f3b" })).toBeFocused();
+});
+
+test("shows a revoked phone signed in again once it is", async ({ page }) => {
+  const [imran, ...others] = TECHNICIANS.technicians;
+  const lastSeen = { last_seen_at: "2027-09-22T07:00:00.000Z" };
+  const back = {
+    ...imran,
+    devices: imran?.devices.map((phone, nth) => (nth === 0 ? { ...phone, ...lastSeen } : phone)),
+  };
+  const revoking = changedBy(
+    TECHNICIANS,
+    { ...TECHNICIANS, technicians: [back, ...others] },
+    json({ revoked_at: "2027-09-22T06:00:00.000Z" }),
+  );
+  await open(page, { [READ_ROSTER]: revoking.read, [REVOKE_IT]: revoking.write });
+  const main = await pageOf(page, "Imran Qureshi", "Phones");
+  await main.getByRole("button", { name: PHONE }).click();
+  await main.getByRole("button", { name: opsCopy.technicians.phones.confirm }).click();
+
+  const android = main.getByRole("listitem").filter({ hasText: "Chrome on Android · 7f3b" });
+  await expect(android).toContainText("Last used 22 Sep 2027, 12:30 pm");
+  await expect(android).toContainText(opsCopy.technicians.phones.signedIn);
+  await expect(main.getByRole("button", { name: PHONE })).toBeVisible();
+});
+
+// A revoke answered once the roster had been read again was laid over the older roster, and went with it.
+test("shows a phone revoked, the roster read again before the revoke was answered", async ({ page }) => {
+  const [imran, ...others] = TECHNICIANS.technicians;
+  const roster = (sign_in_stopped_at: string | null) => ({
+    ...TECHNICIANS,
+    technicians: [{ ...imran, sign_in_stopped_at }, ...others],
+  });
+  const stopped = keeping(roster("2027-08-05T05:00:00.000Z"));
+  let reads = 0;
+  await open(page, {
+    // Not read again after the revoke, so what the page made of it stays on it.
+    [READ_ROSTER]: (route) => ((reads += 1) > 3 ? fails(503, "unavailable") : stopped.read)(route),
+    [`POST /api/technicians/${IMRAN}/allow-sign-in`]: stopped.to(roster(null), json({ allowed: true })),
+    [REVOKE_IT]: async (route) => {
+      await expect.poll(() => reads).toBe(3);
+      await json({ revoked_at: "2027-09-22T06:00:00.000Z" })(route);
+    },
+  });
+  const main = await pageOf(page, "Imran Qureshi", "Phones");
+  // The roster's own, and their page's.
+  expect(reads).toBe(2);
+  await main.getByRole("button", { name: PHONE }).click();
+  await main.getByRole("button", { name: opsCopy.technicians.phones.confirm }).click();
+  const unread = page.waitForResponse((reply) => reply.url().endsWith("/api/technicians") && reply.status() === 503);
+  await main.getByRole("button", { name: opsCopy.technicians.phones.allow }).click();
+  await unread;
+  await expect(main.getByText("Revoked 22 Sep 2027")).toBeVisible();
+  // The revoke stops them signing in again, from when it was made.
+  await expect(main.getByText("Sign-in blocked since 22 Sep 2027, when a phone was revoked.")).toBeVisible();
 });
 
 test("keeps the phone when the revoke is called off", async ({ page }) => {
@@ -283,7 +360,7 @@ test("keeps the phone when the revoke is called off", async ({ page }) => {
   const main = await pageOf(page, "Imran Qureshi", "Phones");
   await main.getByRole("button", { name: PHONE }).click();
   await main.getByRole("button", { name: DISMISS.cancel }).click();
-  await expect(main.getByRole("button", { name: PHONE })).toBeVisible();
+  await expect(main.getByRole("button", { name: PHONE })).toBeFocused();
   await expect(main.getByText("Revoked 22 Sep 2027")).toBeHidden();
 });
 

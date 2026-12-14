@@ -335,6 +335,8 @@ test("renames a zone from its record, and deletes one no city is in, but not one
   expect((await renamed).url()).toContain("/api/zones/Deccan");
   expect((await renamed).postDataJSON()).toEqual({ name: "Western" });
 
+  // The drawer cannot be left until the change is answered.
+  await expect(deccan.getByRole("textbox", { name: copy.zones.name })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await zones.getByRole("button", { name: "Deccan", exact: true }).click();
   const again = page.getByRole("dialog", { name: "Deccan" });

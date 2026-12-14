@@ -563,7 +563,9 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       // kit's other writes (docs/decisions/0164-the-kit-screen.md).
       if (path.startsWith("/api/tech/kit/")) {
         fake.writes.push({ path, eventId, startsAt, body: route.request().postDataJSON() as unknown });
-        return reply(route, 200, { ...(fake.kitAfter ?? fake.kit), today });
+        // Read again, the kit is as the write left it.
+        fake.kit = fake.kitAfter ?? fake.kit;
+        return reply(route, 200, { ...fake.kit, today });
       }
       if (path.endsWith("/photos/upload-url")) {
         if (fake.moved) return refuse(route, 409, "superseded", ["technician"], fake.wentTo);

@@ -10,7 +10,7 @@
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { fails, json, SETTINGS } from "./fixtures.ts";
+import { changedBy, fails, json, keeping, SETTINGS } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
@@ -70,6 +70,12 @@ function ruleNamed(name: string): FixtureRule {
   if (rule === undefined) throw new Error(`The fixture has no rule ${name}`);
   return rule;
 }
+
+/** The rules with one of them changed. */
+const rulesWith = (changed: { readonly name: string }) => ({
+  ...SETTINGS,
+  settings: SETTINGS.settings.map((each) => (each.name === changed.name ? changed : each)),
+});
 
 // The storage meter (docs/decisions/0093-the-storage-meter.md). It headed every page of Settings.
 test("says what photos and referral cards hold, and the database, under The console and nowhere else", async ({
@@ -143,13 +149,16 @@ test.describe("the rules", () => {
 
   // docs/decisions/0212-editing-in-place.md: one click to start, Enter to keep it, "Saved" beside it.
   test("opens a figure in place on a click, keeps it on Enter, and says it saved beside it", async ({ page }) => {
+    const saved = {
+      ...ruleNamed("checkin_radius_m"),
+      value: 150,
+      set_by: "ops@maneman.in",
+      set_at: "2027-09-21T06:00:00.000Z",
+    };
+    const rules = changedBy(SETTINGS, rulesWith(saved), json(saved));
     await open(page, "/settings/field", {
-      "POST /api/settings/checkin_radius_m": json({
-        ...ruleNamed("checkin_radius_m"),
-        value: 150,
-        set_by: "ops@maneman.in",
-        set_at: "2027-09-21T06:00:00.000Z",
-      }),
+      "GET /api/settings": rules.read,
+      "POST /api/settings/checkin_radius_m": rules.write,
     });
     const radius = page.getByRole("group", { name: cities.rules.names.checkin_radius_m });
     await change(radius, cities.rules.names.checkin_radius_m).click();
@@ -168,18 +177,44 @@ test.describe("the rules", () => {
     await expect(change(radius, cities.rules.names.checkin_radius_m)).toBeFocused();
   });
 
+  // A rule was kept as last saved here: a colleague's figure of it stayed hidden, and the next save put the old one back.
+  test("shows a colleague's figure of a rule saved here once it is next read, and leaves it as it is", async ({
+    page,
+  }) => {
+    const wait = ruleNamed("no_show_wait_min");
+    const value = { consultation: 15, first_fit: 20, service: 20, replacement: 15 };
+    const theirs = { ...wait, value: { ...value, first_fit: 25 } };
+    const rules = changedBy(SETTINGS, rulesWith(theirs), json({ ...wait, value }));
+    await open(page, "/settings/field", {
+      "GET /api/settings": rules.read,
+      "POST /api/settings/no_show_wait_min": rules.write,
+    });
+    const rule = page.getByRole("group", { name: "No-show wait" });
+    const save = async (label: string, typed: string) => {
+      const request = posted(page, "/api/settings/no_show_wait_min");
+      await change(rule, label).click();
+      await boxIn(page, label).fill(typed);
+      await boxIn(page, label).press("Enter");
+      return (await request).postDataJSON() as unknown;
+    };
+    expect(await save(dispatch.typeNames.service, "20")).toEqual({ value });
+    await expect(shown(rule, settingsCopy.discountCodes.coverShort.first_fit)).toContainText("25 minutes");
+    expect(await save(dispatch.typeNames.consultation, "30")).toEqual({ value: { ...theirs.value, consultation: 30 } });
+  });
+
   /** The check-in radius set by hand to 150, and what each send of it answers: the default for null, else as set. */
   async function setByHand(page: Page): Promise<unknown[]> {
     const standard = ruleNamed("checkin_radius_m");
     const byHand = { ...standard, value: 150, set_by: "ops@maneman.in", set_at: "2027-09-21T06:00:00.000Z" };
     const sent: unknown[] = [];
-    const settings = SETTINGS.settings.map((each) => (each.name === "checkin_radius_m" ? byHand : each));
+    const rules = keeping(rulesWith(byHand));
     await open(page, "/settings/field", {
-      "GET /api/settings": json({ ...SETTINGS, settings }),
+      "GET /api/settings": rules.read,
       "POST /api/settings/checkin_radius_m": async (route: Route) => {
         const body = route.request().postDataJSON() as { value: unknown };
         sent.push(body.value);
-        await json(body.value === null ? standard : byHand)(route);
+        const left = body.value === null ? standard : byHand;
+        await rules.to(rulesWith(left), json(left))(route);
       },
     });
     return sent;

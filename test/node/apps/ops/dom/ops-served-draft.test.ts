@@ -14,6 +14,7 @@ import {
   launchesIn,
   readUpload,
   rowOf,
+  rowSince,
   servesLater,
 } from "../../../../../apps/ops/src/areas/served-draft.ts";
 
@@ -113,7 +114,27 @@ describe("the Served tab", () => {
     ]);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ pincode: BANDRA, now: { served: false }, file: { served: true } });
-    expect(changesIn(held, fileDraft(rows))).toEqual([{ pincode: "400050", served: true, launch_on: null }]);
+    expect(changesIn(held, fileDraft(held, rows))).toEqual([{ pincode: "400050", served: true, launch_on: null }]);
+  });
+
+  it("sends a colleague’s change since as it now stands, each part left as it was read, and what was typed over it", () => {
+    const read = pincode("400050", { neighbourhoods: ["Carter Road"] });
+    const now = { ...read, area: "Bandra", served: true, launch_on: "2027-09-01", neighbourhoods: ["Pali Hill"] };
+    const typed = { served: true, launch_on: "2027-09-20", area: "Bandra W", neighbourhoods: "Bandstand" };
+    const saved = (changed: Partial<typeof typed>) =>
+      changesIn([now], { "400050": rowSince({ ...rowOf(read), ...changed }, read, [now]) });
+    const standing = { pincode: "400050", served: true, launch_on: "2027-09-01" };
+
+    expect(saved({})).toEqual([]);
+    expect(saved({ served: true })).toEqual([]);
+    expect(saved({ launch_on: typed.launch_on })).toEqual([{ ...standing, launch_on: typed.launch_on }]);
+    expect(saved({ area: typed.area })).toEqual([{ ...standing, area: typed.area }]);
+    expect(saved({ neighbourhoods: typed.neighbourhoods })).toEqual([{ ...standing, neighbourhoods: ["Bandstand"] }]);
+
+    const file = { pincode: read, now: rowOf(read), file: { ...rowOf(read), launch_on: typed.launch_on } };
+    expect(changesIn([now], fileDraft([now], [file]))).toEqual([{ ...standing, launch_on: typed.launch_on }]);
+    // One a colleague has deleted since is sent nothing.
+    expect(changesIn([KHAR], fileDraft([KHAR], [file]))).toEqual([]);
   });
 
   it("adds first a file's pincodes we do not hold that name a city, and leaves out one that names none", () => {

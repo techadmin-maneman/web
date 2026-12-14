@@ -5,8 +5,8 @@
 import type { Page, Request, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { empty, fails, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
-import { detail, open, row } from "./tasks-fixtures.ts";
+import { fails, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
+import { detail, keptBoard, open, row } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 
@@ -175,10 +175,12 @@ test("gives the focus back to the box Enter was pressed in, once the task is ref
 
 test("marks a task written by hand done from its row, which leaves the board", async ({ page }) => {
   const done: string[] = [];
+  const board = keptBoard(WITH_WRITTEN);
   await open(page, WITH_WRITTEN, undefined, {
+    "GET /api/tasks": board.read,
     [`POST /api/tasks/staff/${WRITTEN}/done`]: (route) => {
       done.push(route.request().url());
-      return empty()(route);
+      return board.gone()(route);
     },
   });
   const written = row(page, "Call back about the evening slot");
@@ -194,10 +196,12 @@ test("snoozes a task from its panel until tomorrow morning, which leaves the lis
   const kunal = replacements?.tasks.find((task) => task.person.name === "Kunal Mehta");
   if (replacements === undefined || kunal === undefined) throw new Error("the board has no task for Kunal Mehta");
   const snoozed: string[] = [];
+  const board = keptBoard(TASKS);
   await open(page, TASKS, undefined, {
+    "GET /api/tasks": board.read,
     [`POST /api/tasks/${replacements.group}/${kunal.id}/snooze`]: (route: Route) => {
       snoozed.push(route.request().url());
-      return json({ until: "2027-09-21T04:30:00.000Z" })(route);
+      return board.gone(json({ until: "2027-09-21T04:30:00.000Z" }))(route);
     },
   });
   const panel = await detail(page, "Kunal Mehta");

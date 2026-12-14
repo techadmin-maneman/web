@@ -281,9 +281,19 @@ function AddingHairSystem(props: {
   );
 }
 
+/** What each product costs us, none while it is read, and as a change to one answered. */
+function useCosts() {
+  const [loaded, , setCosts] = useLoad(loadCosts);
+  return {
+    shown: loaded.state === "loaded" ? loaded.value.products : [],
+    onCosts: (products: readonly ProductCost[]) => {
+      setCosts({ products: [...products] });
+    },
+  };
+}
+
 export function PackagesScreen() {
-  const [loaded, retry] = useLoad(loadPackages);
-  const [shown, setShown] = useState<Packages | null>(null);
+  const [loaded, retry, setShown, reread] = useLoad(loadPackages);
   const [view, setView] = useState<View>("current");
   const [open, setOpen] = useState<string | null>(null);
   // The package a hair system is being added to, in a drawer of its own in the package's place.
@@ -300,14 +310,8 @@ export function PackagesScreen() {
   };
   const access = useAccess();
   const mayAdd = access.mayCall("POST /api/packages");
-  const current = shown ?? (loaded.state === "loaded" ? loaded.value : null);
-  const [costsLoaded] = useLoad(loadCosts);
-  const [costs, setCosts] = useState<readonly ProductCost[] | null>(null);
-  const costsShown = costs ?? (costsLoaded.state === "loaded" ? costsLoaded.value.products : []);
-  const refresh = async () => {
-    const answer = await loadPackages();
-    if (answer.ok) setShown(answer.body);
-  };
+  const current = loaded.state === "loaded" ? loaded.value : null;
+  const costs = useCosts();
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
@@ -328,16 +332,16 @@ export function PackagesScreen() {
       )}
       <Panel titleId="packages-title" title={copy.title} count={inView(current, view).length}>
         {current.packages.length > 0 && <ViewChoice packages={current} view={view} onView={setView} />}
-        <PackageList packages={current} view={view} costs={costsShown} onOpen={show} />
+        <PackageList packages={current} view={view} costs={costs.shown} onOpen={show} />
       </Panel>
       <Unsellable packages={current} view={view} />
       {opened !== undefined && addingTo === null && (
         <OpenPackage
           packages={current}
           chosen={opened}
-          costs={{ shown: costsShown, onCosts: setCosts }}
+          costs={costs}
           onChanged={setShown}
-          refresh={refresh}
+          refresh={reread}
           onClose={() => {
             show(null);
           }}
@@ -357,7 +361,7 @@ export function PackagesScreen() {
             setAddingTo(null);
             if (refused !== undefined) {
               setUnpriced(refused);
-              void refresh();
+              void reread();
             }
           }}
         />

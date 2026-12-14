@@ -209,16 +209,14 @@ function AddToolAction({ current, onAdded }: { current: ConsumableList; onAdded:
 }
 
 export function Consumables() {
-  const [loaded, retry] = useLoad(itemsApi.consumables);
-  /** The list after a change, so the table follows without reading it again. */
-  const [consumables, setConsumables] = useState<ConsumableList | null>(null);
+  const [loaded, retry, setConsumables] = useLoad(itemsApi.consumables);
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/consumables");
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const current = consumables ?? loaded.value;
+  const current = loaded.value;
   const opened = current.consumables.find((each) => each.code === open);
   const close = () => {
     setOpen(null);

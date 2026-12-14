@@ -179,15 +179,14 @@ function TargetTable({ list }: { list: Targets }) {
 
 function MonthTargets({ month, onMonth }: { month: string | null; onMonth: (month: string) => void }) {
   const load = useCallback(() => targetsApi.targets(month === null ? {} : { month }), [month]);
-  const [loaded, retry] = useLoad(load);
+  const [loaded, retry, setSaved] = useLoad(load);
   // How far each city has come is read on its own: a page without it still sets targets.
   const loadProgress = useCallback(() => targetsApi.progress(month === null ? {} : { month }), [month]);
   const [progress] = useLoad(loadProgress);
-  const [saved, setSaved] = useState<Targets | null>(null);
   const [city, setCity] = useState<string | null>(null);
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const list = saved ?? loaded.value;
+  const list = loaded.value;
   const shown = city ?? list.cities[0] ?? "";
   return (
     <>

@@ -4,7 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
+import { changedBy, IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
 import { CLIPPER, open, posted, recording, ROOM, showView, withLot, withRoom, withTool } from "./stock-fixtures.ts";
 import { expectFingerLines } from "./finger-lines.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
@@ -100,10 +100,11 @@ test("opens a hair system’s labels after its delivery, the latest batch ticked
 
 test("labels the pieces a place held before labels", async ({ page }) => {
   const before = { ...UNITS, units: [], unlabelled: 4 };
+  const labelling = changedBy(before, UNITS);
   await open(page, {
     "GET /api/stock": json(withPieces),
-    "GET /api/stock/units": json(before),
-    "POST /api/stock/units": json(UNITS),
+    "GET /api/stock/units": labelling.read,
+    "POST /api/stock/units": labelling.write,
   });
   await showView(page, stock.views.names.labels);
   const labels = page.getByRole("region", { name: stockLabels.title });

@@ -207,9 +207,13 @@ function EventRow({
   );
 }
 
-export function EventsPanel({ calendar }: { calendar: Calendar }) {
+export function EventsPanel(props: {
+  readonly calendar: Calendar;
+  /** The calendar as a change here left it. */
+  readonly onCalendar: (calendar: Calendar) => void;
+}) {
+  const { calendar: demand, onCalendar } = props;
   const access = useAccess();
-  const [demand, setDemand] = useState(calendar);
   const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const answered = (words: string) => (answer: Answer) => {
@@ -218,7 +222,7 @@ export function EventsPanel({ calendar }: { calendar: Calendar }) {
       say(null);
       return false;
     }
-    setDemand(answer.body);
+    onCalendar(answer.body);
     say(words);
     setFailure(null);
     return true;

@@ -1,13 +1,26 @@
 // The rows chosen in a list (packages/ui/useRowSelection.ts): one by its box, a run with Shift, every row shown by the
-// head's box, and a row no longer shown let go.
+// head's box, a row no longer shown let go, and a choice made as the rows are drawn again kept.
 
-import { act } from "react";
+import { act, useEffect, useLayoutEffect, useRef } from "react";
 import { describe, expect, it } from "vitest";
-import { useRowSelection } from "../../packages/ui/useRowSelection.ts";
+import { useRowSelection, type RowSelection } from "../../packages/ui/useRowSelection.ts";
 import { renderHook } from "./render-hook.ts";
 
 const ROWS = ["a", "b", "c", "d"];
 const chosen = (hook: { current: () => { selected: ReadonlySet<string> } }) => [...hook.current().selected].sort();
+
+/** The rows drawn again, and something pressed before the selection has looked at which of them are still shown. */
+function usePressedAsDrawn({ rows, press }: { rows: readonly string[]; press?: (selection: RowSelection) => void }) {
+  const drawn = useRef<RowSelection | null>(null);
+  useEffect(() => {
+    if (drawn.current !== null) press?.(drawn.current);
+  }, [press]);
+  const selection = useRowSelection(rows);
+  useLayoutEffect(() => {
+    drawn.current = selection;
+  });
+  return selection;
+}
 
 describe("the rows chosen in a list", () => {
   it("ticks one, then a run to it with Shift, and clears a run the same way", () => {
@@ -78,6 +91,33 @@ describe("the rows chosen in a list", () => {
       hook.current().toggleAll();
     });
     expect(chosen(hook)).toEqual([]);
+    hook.unmount();
+  });
+
+  it("stays cleared where the rows were drawn again as it was cleared", () => {
+    const hook = renderHook(usePressedAsDrawn, { rows: ROWS });
+    act(() => {
+      hook.current().toggleAll();
+    });
+    hook.rerender({
+      rows: [...ROWS],
+      press: (selection: RowSelection) => {
+        selection.clear();
+      },
+    });
+    expect(chosen(hook)).toEqual([]);
+    hook.unmount();
+  });
+
+  it("keeps a row ticked as the rows were drawn again", () => {
+    const hook = renderHook(usePressedAsDrawn, { rows: ROWS });
+    hook.rerender({
+      rows: [...ROWS],
+      press: (selection: RowSelection) => {
+        selection.toggle("b", false);
+      },
+    });
+    expect(chosen(hook)).toEqual(["b"]);
     hook.unmount();
   });
 });

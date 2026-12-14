@@ -13,8 +13,12 @@ import { ACTIONS, columnWidth, Table } from "@maneman/ui/Table";
 import { NoValue } from "@maneman/ui/NoValue";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { SortHeads } from "@maneman/ui/TableTools";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
+import { useLoad } from "@maneman/ui/useLoad";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { Refusal } from "@maneman/ui/Refusal";
 import type { paths } from "../api-schema.ts";
@@ -23,17 +27,20 @@ import { BookVisit } from "../clients/index.ts";
 import { quality as copy } from "../content/quality.ts";
 import { stock } from "../content/stock.ts";
 import { useAccess } from "../lib/access.ts";
+import { useHeadingAfter } from "../lib/heading-after.ts";
 import { FormActions } from "@maneman/ui/FormActions";
 import { RowHead } from "@maneman/ui/RowHead";
 import { qualityApi } from "./quality-api.ts";
 
 export type Quality = Success<paths["/api/recalls"]["get"]>;
-export type Detail = Success<paths["/api/recalls/{id}"]["get"]>;
+export type Recalled = Quality["recalls"][number];
+type Detail = Success<paths["/api/recalls/{id}"]["get"]>;
 
-/** What a step answered: the recall, or the refusal. */
-export type Answer =
-  | { readonly ok: true; readonly body: Detail }
-  | { readonly ok: false; readonly code: string; readonly fields: readonly string[] };
+/** The open recall's heading, by its id. */
+export const RECALL_TITLE = "recall-detail";
+
+/** Takes a recall as a step left it, and what to say of it. */
+type OnRecall = (recall: Detail, said: string) => void;
 
 type Line = readonly [string, ...string[]];
 
@@ -128,20 +135,38 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
   );
 }
 
-export function RecallDetail({
-  id,
-  recall,
-  onAnswer,
-}: {
-  id: string;
-  recall: Detail;
-  onAnswer: (answer: Answer, said: string) => void;
-}) {
-  const access = useAccess();
-  const title = `${copy.number(recall.number)} · ${copy.lotLabel(recall.name, recall.lot_code)}`;
+/** A recall closed once it is dealt with; a refusal said beneath its button. */
+function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
+  const [busy, once] = useOneAtATime();
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const close = async () => {
+    const answer = await qualityApi.closeRecall(id);
+    if (answer.ok) onClosed(answer.body, copy.closedSaid);
+    else setFailure({ code: answer.code, fields: answer.fields });
+  };
   return (
-    <Panel id={id} opened titleId="recall-detail" title={title}>
-      <Note>{recall.reason}</Note>
+    <>
+      <FormActions>
+        <Button
+          icon={ACTION_ICONS.circleCheck}
+          variant="outline"
+          size="small"
+          busy={busy}
+          onClick={() => void once(close)}
+        >
+          {copy.close}
+        </Button>
+      </FormActions>
+      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
+    </>
+  );
+}
+
+/** Where a recall's lot is and who wears it. */
+function Whereabouts({ recall, onClosed }: { recall: Detail; onClosed: OnRecall }) {
+  const access = useAccess();
+  return (
+    <>
       <h3 className={form.ruleTitle}>{copy.held}</h3>
       {recall.held.length === 0 ? (
         <EmptyState look="panel" line={copy.noneHeld} />
@@ -158,33 +183,41 @@ export function RecallDetail({
         <WornRows worn={recall.worn} mayBook={recall.closed_at === null && access.mayCall("POST /api/visits")} />
       )}
       {recall.closed_at === null && access.mayCall("POST /api/recalls/{id}/close") && (
-        <FormActions>
-          <Button
-            icon={ACTION_ICONS.circleCheck}
-            variant="outline"
-            size="small"
-            onClick={() =>
-              void qualityApi.closeRecall(recall.id).then((answer) => {
-                onAnswer(answer, copy.closedSaid);
-              })
-            }
-          >
-            {copy.close}
-          </Button>
-        </FormActions>
+        <CloseRecall id={recall.id} onClosed={onClosed} />
+      )}
+    </>
+  );
+}
+
+/** The recall opened from its row, under the row's own words at once, so the press is answered while the rest is read. */
+export function OpenRecall({ id, recall, onClosed }: { id: string; recall: Recalled; onClosed: OnRecall }) {
+  const load = useCallback(() => qualityApi.recall(recall.id), [recall.id]);
+  const [loaded, retry, setDetail] = useLoad(load);
+  const heading = useFocusOnMount<HTMLHeadingElement>();
+  // Its button goes as it closes.
+  const focusHeading = useHeadingAfter(heading);
+  const title = `${copy.number(recall.number)} · ${copy.lotLabel(recall.name, recall.lot_code)}`;
+  return (
+    <Panel id={id} headingRef={heading} titleId={RECALL_TITLE} title={title}>
+      <Note>{recall.reason}</Note>
+      {loaded.state === "loading" && <PanelLoading />}
+      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      {loaded.state === "loaded" && (
+        <Whereabouts
+          recall={loaded.value}
+          onClosed={(closed, said) => {
+            setDetail(closed);
+            onClosed(closed, said);
+            focusHeading(closed.id);
+          }}
+        />
       )}
     </Panel>
   );
 }
 
 /** Raising a recall on a lot, in the page's drawer; a refusal said in the drawer, the drawer left open. */
-export function RaiseRecall({
-  quality,
-  onAnswer,
-}: {
-  quality: Quality;
-  onAnswer: (answer: Answer, said: string) => void;
-}) {
+export function RaiseRecall({ quality, onRaised }: { quality: Quality; onRaised: OnRecall }) {
   const [lot, setLot] = useState(quality.lots[0]?.id ?? "");
   const [reason, setReason] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -233,7 +266,7 @@ export function RaiseRecall({
                 setFailure({ code: answer.code, fields: answer.fields });
                 return;
               }
-              onAnswer(answer, copy.raisedSaid);
+              onRaised(answer.body, copy.raisedSaid);
               setReason("");
             })
           }
