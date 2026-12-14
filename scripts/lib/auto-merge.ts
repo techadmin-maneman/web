@@ -74,6 +74,10 @@ export const SENSITIVE_PATHS = [
   "src/routes/client/fit-approvals",
   "src/routes/client/me",
   "src/routes/public/consultations",
+  // A service paid for from a public form, and the times it is offered at (docs/decisions/0406-service-your-own-patch.md)
+  "src/http/public-form",
+  "src/routes/public/open-windows",
+  "src/domain/booking/own-patch-from-form",
   "src/routes/tech/discount-codes",
   // Consent, erasure, deletion, retention and a client's export of their data; clients' chats; the reporting copy
   "src/domain/privacy/",
