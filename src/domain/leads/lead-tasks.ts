@@ -28,12 +28,12 @@ const NEW_LEADS = `SELECT 'lead_to_contact' AS "group", p.id AS id, p.id AS pers
     NULL AS due_by, '' AS episode
   FROM leads l JOIN people p ON p.id = l.person_id
  WHERE l.created_at >= ?1 AND l.source IN ('form', 'tryon') AND p.contactable = 1 AND ${leadSql("p")}
-   AND NOT ${lostSql("p.id")} AND NOT ${BOOKED("p.id")}
+   AND NOT ${lostSql("p.id")}
    AND NOT EXISTS (SELECT 1 FROM lead_contacts t WHERE t.person_id = p.id)
    AND NOT EXISTS (SELECT 1 FROM appointments d WHERE d.person_id = p.id AND d.deleted_at IS NULL)
    AND NOT EXISTS (SELECT 1 FROM consultation_requests r WHERE r.person_id = p.id AND r.booked = 0)
    AND NOT EXISTS (SELECT 1 FROM conversations c JOIN chat_messages m ON m.conversation_id = c.id
-     WHERE c.person_id = p.id AND m.direction = 'out' AND m.author NOT IN ('system', 'client', 'auto') AND m.menu IS NULL)
+     WHERE c.person_id = p.id AND m.direction = 'out' AND m.author NOT IN ('system', 'client', 'auto'))
  GROUP BY p.id`;
 
 /** The follow-ups of the leads still open that fall before ?1, tomorrow's first moment; each time set is its own task. */

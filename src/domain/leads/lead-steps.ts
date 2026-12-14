@@ -24,8 +24,7 @@ const said = (person: string, which: "in" | "out"): string => `FROM conversation
     ON sm.conversation_id = sc.id WHERE sc.person_id = ${person} AND sm.direction = '${which}'${
       which === "in"
         ? ""
-        : ` AND sm.author NOT IN ('system', 'client', '${AUTO_REPLY}') AND sm.menu IS NULL
-      AND COALESCE(sm.delivery, 'sent') = 'sent'`
+        : ` AND sm.author NOT IN ('system', 'client', '${AUTO_REPLY}') AND COALESCE(sm.delivery, 'sent') = 'sent'`
     }`;
 
 /** When they last wrote to us, and when one of us last wrote to them. */

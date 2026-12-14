@@ -27,10 +27,13 @@ const firstPage = ({ cursor: _, ...query }: LeadQuery): LeadQuery => query;
 export function LeadSteps({ query, found, onQuery }: NarrowProps) {
   const steps = useRef<HTMLDivElement>(null);
   const counted = found !== null;
-  // A phone's steps run past its edge: the one chosen is brought into view, its count drawn or not.
+  // A phone's steps run past its edge: the one chosen is brought to the middle, the page itself staying where it is.
   useEffect(() => {
-    const chosen = steps.current?.querySelector("[aria-checked=true]");
-    chosen?.scrollIntoView({ block: "nearest", inline: "center" });
+    const row = steps.current;
+    const chosen = row?.querySelector("[aria-checked=true]")?.getBoundingClientRect();
+    if (row === null || chosen === undefined) return;
+    const room = row.getBoundingClientRect();
+    row.scrollLeft += chosen.left + chosen.width / 2 - (room.left + room.width / 2);
   }, [query.step, counted]);
   return (
     <div ref={steps} className={styles.steps} role="radiogroup" aria-label={copy.view}>
