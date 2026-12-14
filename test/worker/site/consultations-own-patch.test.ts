@@ -14,7 +14,7 @@ import type { FormLinks, FormRequest } from "../../../src/domain/booking/public-
 import type { ConsultationRequest } from "../../../src/domain/booking/public-consultation.ts";
 import type { SiteVisit } from "../../../src/domain/booking/site-visit.ts";
 import { asClient, signedIn } from "../clients.ts";
-import { aVisit } from "../fixtures/index.ts";
+import { aHold, aTechnician, aVisit } from "../fixtures/index.ts";
 import {
   captureLogs,
   deliverRazorpay,
@@ -34,11 +34,7 @@ let payments: StubPayments;
 
 beforeEach(async () => {
   await markDatabase();
-  await env.DB.prepare(
-    "INSERT INTO technicians (id, fsm_id, name, initials, active, updated_at, city) VALUES ('t1', 't1', 'Imran Qureshi', 'IQ', 1, ?1, 'Gurgaon')",
-  )
-    .bind(NOW.toISOString())
-    .run();
+  await aTechnician({ id: "t1" });
   await pincode("122018", "Gurgaon South City II", "Gurgaon", true);
   // Priced from the day the migration ran, which is after these tests' noon.
   await env.DB.prepare("UPDATE price_book SET valid_from = '2026-01-01' WHERE tier = 'own_patch'").run();
@@ -86,17 +82,13 @@ const setRule = (name: string, value: object) =>
 /** Lets what is held go, its time with it, its person kept. */
 const letGo = () =>
   env.DB.batch([env.DB.prepare("DELETE FROM slot_claims"), env.DB.prepare("UPDATE slot_holds SET state = 'released'")]);
+type HoldRow = Parameters<typeof aHold>[0];
 /** Another press's hold, written after the last though planned before it was there, with no link yet. */
-async function holdAnother(changes: Readonly<Record<string, unknown>>): Promise<void> {
-  const [held = {}] = await rows<Record<string, unknown>>("SELECT * FROM slot_holds ORDER BY rowid DESC LIMIT 1");
+async function holdAnother(changes: Partial<HoldRow>): Promise<void> {
+  const [held] = await rows<HoldRow>("SELECT * FROM slot_holds ORDER BY rowid DESC LIMIT 1");
+  if (held === undefined) throw new Error("no hold to press beside");
   const bare = { reference: "second", reference_number: 999_999, payment_link_url: null, payment_link_id: null };
-  const hold = { ...held, id: "another", ...bare, ...changes };
-  const columns = Object.keys(hold);
-  await env.DB.prepare(
-    `INSERT INTO slot_holds (${columns.join(", ")}) VALUES (${columns.map((_, at) => `?${String(at + 1)}`).join(", ")})`,
-  )
-    .bind(...Object.values(hold))
-    .run();
+  await aHold({ ...held, id: "another", ...bare, ...changes });
 }
 /** 12:30 pm the same day, clear of the morning's visit. */
 const AFTERNOON = { starts_at: "2026-09-23T07:00:00.000Z", window: "afternoon" };
