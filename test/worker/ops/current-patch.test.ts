@@ -118,6 +118,10 @@ describe("the patch a client wears", () => {
       ...{ patch: { kind: "skin", fitted_month: null, ends_month: null }, calls_stopped: true, call_on: null },
       months_worn: WORN,
     });
+    // A phone that closes a visit late, of someone we have fitted meanwhile, records nothing.
+    await aVisit({ id: "fitted", person_id: client, type: "first_fit", status: "completed" });
+    await seen("silk", "2026-07");
+    expect(await rows("SELECT kind FROM current_patches WHERE replaced_at IS NULL")).toEqual([{ kind: "skin" }]);
   });
 });
 
@@ -171,6 +175,19 @@ describe("Care's call before it ends", () => {
     expect(await calls()).toEqual([]);
     await record({ kind: "skin", fitted_month: "2026-06" });
     expect(await calls()).toHaveLength(1);
+  });
+
+  it("goes as another patch is recorded that ends later, nobody having called", async () => {
+    await record();
+    expect(await calls()).toHaveLength(1);
+    await record({ kind: "mono", ends_month: "2027-08" });
+    expect(await calls()).toEqual([]);
+  });
+
+  it("is never about an erased person, whatever reached their record since", async () => {
+    await record();
+    await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), client).run();
+    expect(await calls()).toEqual([]);
   });
 
   it("stops where they asked not to be called, for every patch after, until Care say otherwise", async () => {
