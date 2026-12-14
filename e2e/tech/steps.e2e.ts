@@ -141,8 +141,11 @@ test("a consultation’s outcome sends the client’s yes", async ({ page }) => 
   // Unanswered, the question holds Next back: it is never recorded as a yes by default.
   await expect(page.getByText(techCopy.steps.outcome.answerFirst, { exact: true })).toBeVisible();
   await expect(stepAction(page)).toBeDisabled();
+  // Not now, with the patch they wear picked, and then yes after all.
+  await page.getByRole("radio", { name: techCopy.steps.outcome.notNow, exact: true }).click();
+  await page.getByRole("button", { name: techCopy.steps.currentPatch.kinds.mono, exact: true }).click();
   await page.getByRole("radio", { name: techCopy.steps.outcome.yes, exact: true }).click();
-  // Someone having one of ours fitted is not asked what they wear.
+  // Someone having one of ours fitted is not asked what they wear, and nothing picked of it is sent.
   await expect(page.getByText(techCopy.steps.currentPatch.title, { exact: true })).toHaveCount(0);
   await stepAction(page).click();
   await expect.poll(() => writesTo(fake, "outcome").at(-1)?.body).toEqual({ outcome: "done", going_ahead: true });

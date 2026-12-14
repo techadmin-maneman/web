@@ -9,6 +9,7 @@ import { expect, test } from "../support.ts";
 import { openClient, READ_RECORD, RECORD_PATH } from "./clients-fixtures.ts";
 import { changedBy, CLIENT, fails, json, RECORD, type Answers, type Call, type OpsReply } from "./fixtures.ts";
 import { NEW_RECORD } from "./fixtures/clients.ts";
+import { allBut } from "./fixtures/whoami.ts";
 import { CLOSABLE, detail, open, row } from "./tasks-fixtures.ts";
 
 const copy = clients.currentPatch;
@@ -91,6 +92,12 @@ test("says beside its box what could not be saved, and keeps what was picked", a
   await expect(drawer(page).getByLabel(copy.ends)).toHaveAccessibleDescription(copy.errors.ends_month);
   await expect(drawer(page).getByLabel(copy.ends)).toHaveValue("2027-01");
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("is read and not changed by someone who may only look", async ({ page }) => {
+  await openWearing(page, WORN, { "GET /api/whoami": allBut((call) => call.endsWith("/current-patch")) });
+  await expect(card(page)).toContainText("2 Feb 2028");
+  await expect(change(page)).toHaveCount(0);
 });
 
 test("is not on the page of a client we have fitted", async ({ page }) => {
