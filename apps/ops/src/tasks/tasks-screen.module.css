@@ -140,3 +140,12 @@
 .snoozed td {
   overflow-wrap: anywhere;
 }
+
+/* A snoozed task's drawer foot, on a phone: Unsnooze, and why it was refused beneath it. */
+.snoozedFoot {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-12);
+}

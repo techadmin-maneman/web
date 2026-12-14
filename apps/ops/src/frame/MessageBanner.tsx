@@ -73,15 +73,15 @@ function PriorityWaiting() {
 }
 
 /**
- * That this device takes no alerts, until someone has turned them on or off on it, here or in the account menu; turned
- * down or not come, what came of asking, said in its place.
+ * That this device takes no alerts, until someone turns them on, or off in the account menu; turned down or not come,
+ * what came of asking, said in its place. Turned on and then let go by the browser, it is said again.
  */
 function AlertsOff() {
   const { device } = useMessageAlerts();
   if (device === null) return null;
   if (device.state === "on") return device.asked ? <Toast>{copy.alerts.on}</Toast> : null;
   if (device.state === "blocked") return device.asked ? <Banner title={copy.alerts.blocked} /> : null;
-  if (device.state === "off" && device.chosen) return null;
+  if (device.state === "off" && device.turnedOff) return null;
   const turnOn = async () => {
     const came = await device.turnOn();
     // Either takes the button away, so the keyboard goes on from the page.

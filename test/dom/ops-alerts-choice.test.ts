@@ -34,6 +34,11 @@ function Both() {
   );
 }
 
+/** Whether the browser still takes pushes for us. */
+const subscribedHere = async (): Promise<boolean> => {
+  const registration = await navigator.serviceWorker.getRegistration("/");
+  return ((await registration?.pushManager.getSubscription()) ?? null) !== null;
+};
 const draw = () => ops.draw(createElement(Both));
 const pressed = (name: string) =>
   [...ops.page.querySelectorAll("button")].find((each) => each.textContent === name)?.getAttribute("aria-pressed");
@@ -67,7 +72,7 @@ describe("message alerts on this device", () => {
     await choose(off);
     expect(ops.dropped).toEqual([{ endpoint: ENDPOINT }]);
     expect([pressed(on), pressed(off)]).toEqual(["false", "true"]);
-    expect(await (await navigator.serviceWorker.getRegistration("/"))?.pushManager.getSubscription()).toBeFalsy();
+    expect(await subscribedHere()).toBe(false);
 
     again();
     browser("granted");
@@ -105,6 +110,26 @@ describe("message alerts on this device", () => {
     browser("default");
     await draw();
     expect(buttonOf(ops.page, said.turnOn)).toBeUndefined();
+  });
+
+  it("are said to have stopped where they were turned on and the browser has since let go of them", async () => {
+    browser("default", "granted");
+    await draw();
+    await choose(on);
+    again();
+    browser("default");
+    await draw();
+    expect(buttonOf(ops.page, said.turnOn)).toBeDefined();
+  });
+
+  it("stay off where the page is closed before the API answers", async () => {
+    browser("granted", "granted", { subscribed: true });
+    ops.hangs = true;
+    await draw();
+    await choose(off);
+    expect(localStorage.getItem("mm-ops-alerts")).toBe("off");
+    // The device rings no more, though nobody told the API of it.
+    expect(await subscribedHere()).toBe(false);
   });
 
   it("are said to be blocked beneath them where the browser blocks them, and once as it is asked", async () => {

@@ -6,6 +6,7 @@ import { z } from "@hono/zod-openapi";
 import { keepForReply, photoInChat } from "../../domain/care/chat-photos.ts";
 import { logPhotoView, viewInForce } from "../../domain/field/photo-views.ts";
 import { MAX_PHOTO_BYTES } from "../../domain/field/tech-photos.ts";
+import { mayUpload } from "../../domain/platform/storage-meter.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -25,8 +26,9 @@ const uploadRoute = opsRoute({
       description: "Kept until a reply takes it, by this ID",
       ...json(z.object({ id: z.uuid() }).strict().openapi("ChatPhotoAdded")),
     },
-    404: errorResponse("not_found: no chat has that id within the caller's cities"),
+    404: errorResponse("not_found: no chat has that id within the caller's cities, or its client is erased"),
     422: errorResponse("photo_invalid_file: not a JPEG, or over 2 MB"),
+    503: errorResponse("busy: more photographs were sent in chats today than a day's work makes"),
   },
 });
 
@@ -49,9 +51,12 @@ export function registerOpsChatPhotos(app: App): void {
   app.openapi(uploadRoute, async (c) => {
     const bytes = await cappedBody(c.req.raw, MAX_PHOTO_BYTES);
     if (bytes === null) return refuse(c, "photo_invalid_file");
+    const now = c.var.deps.now();
+    const uploader = { scope: "photo_upload:chat", key: "messages", now, settings: c.var.config.settings } as const;
+    if (!(await mayUpload(c.env.DB, c.var.deps.alertOnce, uploader))) return refuse(c, "busy");
     const kept = await keepForReply(
       { db: c.env.DB, bucket: c.env.CLIENT_PHOTOS },
-      { conversationId: c.req.valid("param").id, bytes, now: c.var.deps.now() },
+      { conversationId: c.req.valid("param").id, bytes, now },
     );
     if (kept === "not_a_jpeg") return refuse(c, "photo_invalid_file");
     return kept === "not_found" ? refuse(c, "not_found") : c.json(kept, 201);

@@ -170,3 +170,141 @@ test("sends the same upload again where the reply did not go, and holds a captio
   await expect(pictureIn(page)).toBeVisible();
   expect([uploads, replies]).toEqual([1, 2]);
 });
+
+/** The picture's decoding held until told, as a large one's takes a moment. */
+async function decodingHeld(page: Page): Promise<() => Promise<void>> {
+  await page.addInitScript(() => {
+    const decode = window.createImageBitmap.bind(window);
+    const held = new Promise<void>((resolve) => {
+      Object.assign(window, { letDecode: resolve });
+    });
+    window.createImageBitmap = async (source: ImageBitmapSource) => {
+      await held;
+      return decode(source);
+    };
+  });
+  return () =>
+    page.evaluate(() => {
+      (window as unknown as { letDecode: () => void }).letDecode();
+    });
+}
+
+test("holds Send while a picked photo is made ready, so its words never go without it", async ({ page }) => {
+  const replies: unknown[] = [];
+  const decode = await decodingHeld(page);
+  await openChat(page, [wrote(AT, "Can you show me?")], {
+    "POST /api/conversations/{id}/photos": json({ id: PHOTO }, 201),
+    "POST /api/conversations/{id}/replies": (route) => {
+      replies.push(route.request().postDataJSON());
+      return json(threadOf(ARJUN, [wrote(AT, "Can you show me?"), replied("Like this")]))(route);
+    },
+  });
+  await page.getByRole("textbox", { name: copy.compose.label }).fill("Like this");
+  const pick = page.getByLabel(copy.compose.addPhoto);
+  const send = page.getByRole("button", { name: copy.compose.send, exact: true });
+  // As the file chooser leaves it: the keyboard on the picker, which keeps it from the pick to the photo in its place.
+  await pick.focus();
+  await pick.setInputFiles(FILE);
+  await expect(page.getByText(copy.compose.photoComing)).toBeVisible();
+  await expect(pick).toBeFocused();
+  await expect(send).toHaveAttribute("aria-disabled", "true");
+  await send.click({ force: true });
+  expect(replies).toEqual([]);
+  await pick.focus();
+  await decode();
+  await expect(page.getByRole("button", { name: copy.compose.removePhoto })).toBeVisible();
+  await expect(pick).toBeFocused();
+  await send.click();
+  await expect(page.getByText(copy.compose.sent)).toBeVisible();
+  expect(replies).toEqual([{ text: "Like this", photo_id: PHOTO }]);
+});
+
+test("takes the last photo picked, and keeps the keyboard on the picker where one is no photo", async ({ page }) => {
+  const decode = await decodingHeld(page);
+  await openChat(page, [wrote(AT, "Can you show me?")]);
+  const pick = page.getByLabel(copy.compose.addPhoto);
+  const BAD = { ...FILE, buffer: Buffer.from("not a photo") };
+  await pick.focus();
+  await pick.setInputFiles(BAD);
+  await pick.setInputFiles(FILE);
+  await decode();
+  await expect(page.getByRole("button", { name: copy.compose.removePhoto })).toBeVisible();
+  await expect(page.getByText(copy.compose.photoUnread)).toHaveCount(0);
+  await pick.setInputFiles(BAD);
+  await expect(page.getByText(copy.compose.photoUnread)).toBeVisible();
+  await expect(pick).toBeFocused();
+});
+
+test("says of a photo that could not be read while a note was written, once the reply is turned back to", async ({
+  page,
+}) => {
+  const decode = await decodingHeld(page);
+  await openChat(page, [wrote(AT, "Can you show me?")]);
+  await page.getByLabel(copy.compose.addPhoto).setInputFiles({ ...FILE, buffer: Buffer.from("not a photo") });
+  await page.getByRole("radio", { name: copy.compose.noteMode }).click();
+  await decode();
+  await expect(page.getByText(copy.compose.photoUnread)).toHaveCount(0);
+  await page.getByRole("radio", { name: copy.compose.label }).click();
+  await expect(page.getByText(copy.compose.photoUnread)).toBeVisible();
+});
+
+test("keeps the photo and its words where the day's uploads are past", async ({ page }) => {
+  await openChat(page, [wrote(AT, "Can you show me?")], {
+    "POST /api/conversations/{id}/photos": fails(503, "busy"),
+  });
+  const box = page.getByRole("textbox", { name: copy.compose.label });
+  await box.fill("Like this");
+  await page.getByLabel(copy.compose.addPhoto).setInputFiles(FILE);
+  await page.getByRole("button", { name: copy.compose.send, exact: true }).click();
+  await expect(page.getByText(copy.errors.busy)).toBeVisible();
+  await expect(box).toHaveValue("Like this");
+  await expect(page.getByRole("button", { name: copy.compose.removePhoto })).toBeVisible();
+});
+
+test("keeps the chat open and its words where the photo was sent already, and takes the photo out", async ({
+  page,
+}) => {
+  await openChat(page, [wrote(AT, "Can you show me?")], {
+    "POST /api/conversations/{id}/photos": json({ id: PHOTO }, 201),
+    "POST /api/conversations/{id}/replies": fails(400, "invalid_request", ["photo_id"]),
+  });
+  const box = page.getByRole("textbox", { name: copy.compose.label });
+  await box.fill("Like this");
+  await page.getByLabel(copy.compose.addPhoto).setInputFiles(FILE);
+  await page.getByRole("button", { name: copy.compose.send, exact: true }).click();
+  await expect(page.getByText(copy.errors.photo_id)).toBeVisible();
+  await expect(box).toHaveValue("Like this");
+  await expect(page.getByRole("button", { name: copy.compose.removePhoto })).toHaveCount(0);
+  await expect(thread(page)).toBeVisible();
+  // What was wrong goes as the reply changes: another photo picked, or a note written instead.
+  await page.getByLabel(copy.compose.addPhoto).setInputFiles(FILE);
+  await expect(page.getByText(copy.errors.photo_id)).toHaveCount(0);
+  await page.getByLabel(copy.compose.addPhoto).setInputFiles({ ...FILE, buffer: Buffer.from("not a photo") });
+  await expect(page.getByText(copy.compose.photoUnread)).toBeVisible();
+  await page.getByRole("radio", { name: copy.compose.noteMode }).click();
+  await expect(page.getByText(copy.compose.photoUnread)).toHaveCount(0);
+});
+
+test("says a photo did not load or open, keeping what it shows, and leaves the keyboard on it", async ({ page }) => {
+  let answers: "down" | "up" = "down";
+  await openChat(page, [sentPhoto("", kept)], {
+    "GET /api/conversations/{id}/photos/{photo_id}": (route) =>
+      (answers === "up" ? jpeg(PICTURE) : fails(503, "unavailable"))(route),
+  });
+  const again = thread(page).getByRole("button", { name: copy.thread.showPhoto });
+  await expect(thread(page)).toContainText(copy.thread.photoFailed);
+  // Refused again, the button stays where the keyboard is.
+  await again.focus();
+  await again.press("Enter");
+  await expect(thread(page)).toContainText(copy.thread.photoFailed);
+  await expect(again).toBeFocused();
+  answers = "up";
+  await again.press("Enter");
+  await expect(pictureIn(page)).toBeFocused();
+  answers = "down";
+  const popup = page.waitForEvent("popup");
+  await pictureIn(page).click();
+  await popup;
+  await expect(thread(page)).toContainText(copy.thread.photoUnopened);
+  await expect(pictureIn(page)).toBeVisible();
+});

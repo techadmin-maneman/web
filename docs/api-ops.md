@@ -13200,7 +13200,7 @@ Upload a photograph to go with a reply: the body is the JPEG, of at most 2 MB; o
 }
 ```
 
-**404**: not_found: no chat has that id within the caller's cities
+**404**: not_found: no chat has that id within the caller's cities, or its client is erased
 
 ```json
 {
@@ -13254,6 +13254,42 @@ Upload a photograph to go with a reply: the body is the JPEG, of at most 2 MB; o
               "type": "string",
               "enum": [
                 "photo_invalid_file"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: busy: more photographs were sent in chats today than a day's work makes
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "busy"
               ]
             }
           },

@@ -22,8 +22,10 @@ export const NOTHING_WAITING: MessageAlerts = { rings: true, priority: [], waiti
 export interface Console {
   /** What the API answers of the messages waiting; changed by a test before it draws. */
   alerts: MessageAlerts;
-  /** Whether the API takes a device's subscription. */
+  /** Whether the API takes a device's subscription, or lets one go. */
   takes: boolean;
+  /** Whether it never answers one let go. */
+  hangs: boolean;
   /** The subscriptions given to the API, and the addresses it was told ring no more. */
   readonly given: unknown[];
   readonly dropped: unknown[];
@@ -44,6 +46,7 @@ export function openConsole(): Console {
   const opened: Console = {
     alerts: NOTHING_WAITING,
     takes: true,
+    hangs: false,
     given: [],
     dropped: [],
     held: [],
@@ -79,6 +82,7 @@ export function openConsole(): Console {
       }
       if (pathname === "/api/message-alerts/phone/off") {
         opened.dropped.push(typeof init?.body === "string" ? JSON.parse(init.body) : null);
+        if (opened.hangs) return new Promise<Response>(() => undefined);
         return opened.takes ? Promise.resolve(new Response(null, { status: 204 })) : refused(500, "internal_error");
       }
       if (pathname === "/api/message-alerts/phone") {

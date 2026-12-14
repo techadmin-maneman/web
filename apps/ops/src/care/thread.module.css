@@ -248,10 +248,14 @@
 /* A photograph in a message, over its words: as wide as a phone draws one, its room kept in its own shape until it
    comes, opened whole at a press. */
 .photo {
+  /* Its own, width to height, set by ./ChatPhoto.tsx. */
+  --shape: 1;
+
   display: grid;
   place-items: center;
   width: calc(var(--sp-48) * 4);
   max-width: 100%;
+  aspect-ratio: var(--shape);
   background: var(--ui-tint);
 }
 
@@ -278,11 +282,30 @@
   display: flex;
   align-items: flex-start;
   gap: var(--sp-8);
-  padding: var(--sp-12) var(--sp-12) var(--sp-8);
+  padding: var(--sp-12) var(--sp-8) var(--sp-8);
 }
 
-.picked img {
+.pickedRoom {
   width: var(--sp-64);
   height: var(--sp-64);
+  background: var(--ui-tint);
+}
+
+.pickedRoom img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+}
+
+/* In a photograph's place, that it did not load, over the way to try again. */
+.unshown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-8);
+  padding: var(--sp-8);
+  font-size: var(--fs-13);
+  text-align: center;
+  color: var(--ui-text-soft);
 }

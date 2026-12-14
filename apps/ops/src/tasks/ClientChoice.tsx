@@ -83,7 +83,13 @@ function Results(props: { text: string; busy: boolean; onChoose: (client: Found)
                 mark={<Initials name={markOf(called)} small />}
                 title={called}
                 meta={hasName(client.name) ? phoneWords(client.second_number ?? client.mobile) : undefined}
-                end={<Badge tone={STAGE_TONES[client.stage]}>{clients.stages[client.stage]}</Badge>}
+                end={
+                  client.not_a_client ? (
+                    <Badge>{clients.notAClient}</Badge>
+                  ) : (
+                    <Badge tone={STAGE_TONES[client.stage]}>{clients.stages[client.stage]}</Badge>
+                  )
+                }
                 wrap
                 disabled={props.busy}
                 onClick={() => {
@@ -94,7 +100,7 @@ function Results(props: { text: string; busy: boolean; onChoose: (client: Found)
           })}
         </ListRows>
       )}
-      <div className={styles.said} role="status">
+      <div role="status">
         {said !== null && <Note>{said}</Note>}
         {found.length > 0 && state === "settled" && (
           <VisuallyHidden>{LIST_TOOLS.matching(found.length)}</VisuallyHidden>
@@ -139,7 +145,7 @@ export function ClientChoice(props: {
         {(control) => (
           <TextInput
             {...control}
-            enterKeyHint="search"
+            type="search"
             maxLength={60}
             placeholder={clients.find.label}
             value={text}

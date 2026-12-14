@@ -30,8 +30,8 @@ interface Alerts {
     readonly state: OnThisPhone;
     /** Whether the state is the browser's answer to a tap on this page, rather than as the page found it. */
     readonly asked: boolean;
-    /** Whether someone has turned them on or off here, whichever they chose: the banner asks no more. */
-    readonly chosen: boolean;
+    /** Whether someone turned them off here: the banner asks no more. */
+    readonly turnedOff: boolean;
     readonly busy: boolean;
     readonly turnOn: TurnOn;
     readonly turnOff: () => void;
@@ -79,7 +79,7 @@ let kept = false;
 /** This device's alerts, for someone whose phones ring: given again as the console opens, where they are on. */
 function useDevice(messages: MessageAlerts | null): Alerts["device"] {
   const [state, setState] = useState<OnThisPhone>(alertsHere);
-  const [chosen, setChosen] = useState(() => chosenHere() !== null);
+  const [turnedOff, setTurnedOff] = useState(() => chosenHere() === "off");
   const [asked, setAsked] = useState(false);
   const [busy, once] = useOneAtATime();
   const key = messages?.rings === true ? messages.push_key : null;
@@ -91,7 +91,7 @@ function useDevice(messages: MessageAlerts | null): Alerts["device"] {
   if (key === null || state === "unsupported") return null;
   const choose = (choice: "on" | "off") => {
     keepChosen(choice);
-    setChosen(true);
+    setTurnedOff(choice === "off");
   };
   const turnOn: TurnOn = async () => {
     let came: OnThisPhone | null = null;
@@ -109,13 +109,13 @@ function useDevice(messages: MessageAlerts | null): Alerts["device"] {
   };
   const turnOff = () =>
     void once(async () => {
-      // Off here whatever comes of telling the API: this page gives the subscription no more.
-      await turnOffMessageAlerts().catch(() => undefined);
+      // Kept first: off here whatever comes of telling the API, and though the page is closed before it answers.
       choose("off");
+      await turnOffMessageAlerts().catch(() => undefined);
       setState((was) => (was === "blocked" ? was : "off"));
       setAsked(false);
     });
-  return { state, asked, chosen, busy, turnOn, turnOff };
+  return { state, asked, turnedOff, busy, turnOn, turnOff };
 }
 
 export function MessageAlertsRead({ children }: { readonly children: ReactNode }) {

@@ -327,6 +327,17 @@ describe("a photograph by MSG91", () => {
     expect(await msg91.readPhoto?.(PHOTO)).toEqual({ ok: false, gone });
   });
 
+  it("is followed where it sends us on, over https alone and not for ever", async () => {
+    const onTo = (address: string) => new Response(null, { status: 302, headers: { Location: address } });
+    const there = "https://store.example.test/one.jpg";
+    const routes = { [PHOTO]: () => onTo(there), [there]: () => new Response(Uint8Array.from([1])) };
+    const read = (answers: Parameters<typeof fakeFetch>[0]) =>
+      createMsg91Messaging(settings, { fetch: fakeFetch(answers).fetch, log }).readPhoto?.(PHOTO);
+    expect(await read(routes)).toEqual({ ok: true, bytes: Uint8Array.from([1]) });
+    expect(await read({ [PHOTO]: () => onTo("http://store.example.test/one.jpg") })).toEqual({ ok: false, gone: true });
+    expect(await read({ [PHOTO]: () => onTo(PHOTO) })).toEqual({ ok: false, gone: true });
+  });
+
   it("larger than WhatsApp sends is not kept", async () => {
     const { msg91 } = of(() => new Response(new Uint8Array(5 * 1024 * 1024 + 1)));
     expect(await msg91.readPhoto?.(PHOTO)).toEqual({ ok: false, gone: true });

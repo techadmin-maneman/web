@@ -4,12 +4,13 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
+import { Note } from "@maneman/ui/Note";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useNearView } from "@maneman/ui/useNearView";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { openDocument } from "@maneman/web-kit/documents";
 import { smallJpeg } from "@maneman/web-kit/small-jpeg";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { care as copy } from "../content/care.ts";
 import { careApi, chatPhotoPath, type ThreadItem } from "./care-api.ts";
 import styles from "./thread.module.css";
@@ -24,50 +25,93 @@ const WIDEST = 2;
 const shapeOf = ({ width, height }: Photo): number =>
   width === null || height === null ? 1 : Math.min(WIDEST, Math.max(NARROWEST, width / height));
 
-export function ChatPhoto({ chat, photo }: { readonly chat: string; readonly photo: Photo }) {
+/** The photograph's file, fetched once it comes into view, and again on asking where it did not load. */
+function useFile(chat: string, photo: Photo) {
   const [room, near] = useNearView<HTMLSpanElement>();
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, once] = useOneAtATime();
-  const fetched = useCallback(async () => {
-    setFailed(false);
-    const answer = await careApi.chatPhoto(chat, photo.id);
-    if (answer.ok) setUrl(URL.createObjectURL(answer.body));
-    else setFailed(true);
-  }, [chat, photo.id]);
+  const fetched = useRef(false);
+  const load = () =>
+    once(async () => {
+      const answer = await careApi.chatPhoto(chat, photo.id);
+      setFailed(!answer.ok);
+      if (answer.ok) setUrl(URL.createObjectURL(answer.body));
+    });
   useEffect(() => {
-    if (near) void fetched();
-  }, [near, fetched]);
+    if (!near || fetched.current) return;
+    fetched.current = true;
+    void load();
+  });
   useEffect(
     () => () => {
       if (url !== null) URL.revokeObjectURL(url);
     },
     [url],
   );
+  return { room, url, failed, busy, load };
+}
+
+export function ChatPhoto({ chat, photo }: { readonly chat: string; readonly photo: Photo }) {
+  const { room, url, failed, busy, load } = useFile(chat, photo);
+  const [unopened, setUnopened] = useState(false);
+  const [opening, once] = useOneAtATime();
+  const picture = useRef<HTMLButtonElement>(null);
+  // Before it is first drawn, as the page's policy takes no style written in the markup.
+  const shape = shapeOf(photo);
+  useLayoutEffect(() => {
+    room.current?.style.setProperty("--shape", String(shape));
+  }, [room, shape]);
+  /** Whether someone pressed Show the photo: the keyboard is then on a button that goes as the photo comes. */
+  const asked = useRef(false);
+  // Show the photo goes as the photo comes: the keyboard goes on from the photo.
+  useEffect(() => {
+    if (url !== null && asked.current && document.activeElement === document.body)
+      picture.current?.focus({ preventScroll: true });
+  }, [url]);
   const open = () =>
     once(async () => {
-      if ((await openDocument(chatPhotoPath(chat, photo.id))) !== "opened") setFailed(true);
+      setUnopened((await openDocument(chatPhotoPath(chat, photo.id))) !== "opened");
     });
   return (
-    <span ref={room} className={styles.photo} style={{ aspectRatio: String(shapeOf(photo)) }}>
-      {failed ? (
-        <Button icon={ACTION_ICONS.eye} variant="outline" size="small" onClick={() => void fetched()}>
-          {copy.thread.showPhoto}
-        </Button>
-      ) : (
-        url !== null && (
+    <>
+      <span ref={room} className={styles.photo}>
+        {url !== null && (
           <TextButton
+            ref={picture}
             inline
             className={styles.whole}
             aria-label={copy.thread.openPhoto}
-            busy={busy}
+            busy={opening}
             onClick={() => void open()}
           >
             <img src={url} alt="" />
           </TextButton>
-        )
+        )}
+        {url === null && failed && (
+          <span className={styles.unshown}>
+            <span role="status">{busy ? copy.loadingMore : copy.thread.photoFailed}</span>
+            <Button
+              icon={ACTION_ICONS.refreshCw}
+              variant="outline"
+              size="small"
+              busy={busy}
+              onClick={() => {
+                asked.current = true;
+                void load();
+              }}
+            >
+              {copy.thread.showPhoto}
+            </Button>
+          </span>
+        )}
+      </span>
+      {unopened && (
+        <span className={styles.failed} role="alert">
+          {copy.thread.photoUnopened}
+        </span>
       )}
-    </span>
+    </>
   );
 }
 
@@ -81,15 +125,16 @@ export async function smallPhoto(file: File): Promise<Blob> {
   }
 }
 
-/** The photograph picked for a reply, with the way to take it out. */
+/** The photograph picked for a reply, with the way to take it out; null while it is made small, its place kept. */
 export function PickedPhoto(props: {
-  readonly photo: Blob;
+  readonly photo: Blob | null;
   readonly disabled: boolean;
   readonly onRemove: () => void;
 }) {
   const { photo } = props;
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
+    if (photo === null) return undefined;
     const made = URL.createObjectURL(photo);
     setUrl(made);
     return () => {
@@ -98,10 +143,13 @@ export function PickedPhoto(props: {
   }, [photo]);
   return (
     <div className={styles.picked}>
-      {url !== null && <img src={url} alt="" />}
-      <Button icon={ACTION_ICONS.x} variant="outline" size="small" disabled={props.disabled} onClick={props.onRemove}>
-        {copy.compose.removePhoto}
-      </Button>
+      <span className={styles.pickedRoom}>{photo !== null && url !== null && <img src={url} alt="" />}</span>
+      {photo === null && <Note role="status">{copy.compose.photoComing}</Note>}
+      {photo !== null && (
+        <Button icon={ACTION_ICONS.x} variant="outline" size="small" disabled={props.disabled} onClick={props.onRemove}>
+          {copy.compose.removePhoto}
+        </Button>
+      )}
     </div>
   );
 }

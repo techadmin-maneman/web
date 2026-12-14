@@ -232,7 +232,14 @@ async function tellOfUnusualGrowth(db: D1Database, alertOnce: AlertOnce, meter: 
   });
 }
 
-/** What an upload of photographs is counted under: a technician's phone, or ops' stock photographs together. */
+/** Whose photographs each upload's limit counts, as ops are told of one past it. */
+const UPLOADERS: Readonly<Record<Extract<RateLimitScope, `photo_upload:${string}`>, string>> = {
+  "photo_upload:technician": "a technician's phone",
+  "photo_upload:stock": "the stock photographs",
+  "photo_upload:chat": "the photographs sent in chats",
+};
+
+/** What an upload of photographs is counted under: a technician's phone, ops' stock photographs, or the chats'. */
 interface Uploader extends CountedAt {
   readonly scope: Extract<RateLimitScope, `photo_upload:${string}`>;
   readonly key: string;
@@ -247,7 +254,7 @@ export async function mayUpload(db: D1Database, alertOnce: AlertOnce, uploader: 
   await alertOnce({
     key: `photo_uploads:${uploader.key}`,
     message: ALERT_WORDS.photo_uploads({
-      who: uploader.scope === "photo_upload:technician" ? "a technician's phone" : "the stock photographs",
+      who: UPLOADERS[uploader.scope],
       key: uploader.key,
     }),
     link: STORAGE_LINK,

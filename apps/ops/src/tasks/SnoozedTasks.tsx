@@ -7,12 +7,11 @@ import { Button } from "@maneman/ui/Button";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Drawer } from "@maneman/ui/Drawer";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FormActions } from "@maneman/ui/FormActions";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
 import { Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
-import { RowActions, Table } from "@maneman/ui/Table";
+import { ACTIONS, RowActions, Table } from "@maneman/ui/Table";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -63,34 +62,39 @@ interface Props {
   readonly onBack: (snoozed: SnoozedTask) => void;
 }
 
-/** The button that puts it back now, for a person who may act on its kind; why it was refused, beside it. */
-function Unsnooze(props: { readonly snoozed: SnoozedTask; readonly primary?: boolean; readonly onBack: () => void }) {
-  const { group, task } = props.snoozed;
-  const mayAct = useAccess().reaches(taskNeed(group, "act"));
+/** Putting one back now: the press, what is on its way, and the refusal's code. */
+function useUnsnooze({ group, task }: SnoozedTask, onBack: () => void) {
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
-  if (!mayAct) return null;
   const unsnooze = () =>
     once(async () => {
       setFailed(null);
       const answer = await tasksApi.unsnoozeTask(group, task.id);
-      if (answer.ok) props.onBack();
+      if (answer.ok) onBack();
       else setFailed(answer.code);
     });
+  return { unsnooze, busy, refused: failed === null ? null : errorText(copy.errors, { code: failed }) };
+}
+
+/** The button that puts it back, for a person who may act on its kind. */
+function Unsnooze(props: {
+  readonly snoozed: SnoozedTask;
+  readonly primary?: boolean;
+  readonly waking: ReturnType<typeof useUnsnooze>;
+}) {
+  const { group, task } = props.snoozed;
+  if (!useAccess().reaches(taskNeed(group, "act"))) return null;
   return (
-    <>
-      {failed !== null && <Refusal inline said={errorText(copy.errors, { code: failed })} />}
-      <Button
-        icon={ACTION_ICONS.undo2}
-        variant={props.primary === true ? "primary" : "outline"}
-        size="small"
-        busy={busy}
-        aria-label={copy.backLabel(tasks.groups[group], subjectOf(group, task))}
-        onClick={() => void unsnooze()}
-      >
-        {copy.unsnooze}
-      </Button>
-    </>
+    <Button
+      icon={ACTION_ICONS.undo2}
+      variant={props.primary === true ? "primary" : "outline"}
+      size="small"
+      busy={props.waking.busy}
+      aria-label={copy.backLabel(tasks.groups[group], subjectOf(group, task))}
+      onClick={() => void props.waking.unsnooze()}
+    >
+      {copy.unsnooze}
+    </Button>
   );
 }
 
@@ -100,6 +104,13 @@ const byWords = (by: string, me: string | null): string => (by === me ? copy.you
 function SnoozedDrawer(props: Omit<Props, "snoozed"> & { readonly snoozed: SnoozedTask; onDismiss: () => void }) {
   const { snoozed, me, now, onDismiss } = props;
   const titleId = useId();
+  const waking = useUnsnooze(snoozed, () => {
+    // The drawer shuts first, so the list behind it can take the keyboard.
+    onDismiss();
+    requestAnimationFrame(() => {
+      props.onBack(snoozed);
+    });
+  });
   return createPortal(
     <Drawer
       titleId={titleId}
@@ -108,19 +119,10 @@ function SnoozedDrawer(props: Omit<Props, "snoozed"> & { readonly snoozed: Snooz
       close={CLOSE}
       onDismiss={onDismiss}
       foot={
-        <FormActions>
-          <Unsnooze
-            snoozed={snoozed}
-            primary
-            onBack={() => {
-              // The drawer shuts first, so the list behind it can take the keyboard.
-              onDismiss();
-              requestAnimationFrame(() => {
-                props.onBack(snoozed);
-              });
-            }}
-          />
-        </FormActions>
+        <div className={styles.snoozedFoot}>
+          <Unsnooze snoozed={snoozed} primary waking={waking} />
+          {waking.refused !== null && <Refusal inline said={waking.refused} />}
+        </div>
       }
     >
       <DescriptionList
@@ -137,6 +139,37 @@ function SnoozedDrawer(props: Omit<Props, "snoozed"> & { readonly snoozed: Snooz
   );
 }
 
+/** One task's row; a refusal on a line of its own beneath it, as wide as the table. */
+function SnoozedRow(props: Pick<Props, "me" | "now"> & { readonly snoozed: SnoozedTask; readonly onBack: () => void }) {
+  const { snoozed, me, now } = props;
+  const waking = useUnsnooze(snoozed, props.onBack);
+  const sub = subOf(snoozed.task, now);
+  return (
+    <>
+      <tr>
+        <RowHead meta={sub === "" ? undefined : sub}>{tasks.groups[snoozed.group]}</RowHead>
+        <td>
+          <Subject snoozed={snoozed} />
+        </td>
+        <td>{backWords(snoozed.until)}</td>
+        <td>{byWords(snoozed.snoozed_by, me)}</td>
+        <td className={ACTIONS}>
+          <RowActions>
+            <Unsnooze snoozed={snoozed} waking={waking} />
+          </RowActions>
+        </td>
+      </tr>
+      {waking.refused !== null && (
+        <tr>
+          <td colSpan={5}>
+            <Refusal inline said={waking.refused} />
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
 function SnoozedTable({ snoozed, me, now, onBack }: Props) {
   return (
     <Table fixed className={styles.snoozed}>
@@ -150,29 +183,17 @@ function SnoozedTable({ snoozed, me, now, onBack }: Props) {
         </tr>
       </thead>
       <tbody>
-        {snoozed.map((each) => {
-          const sub = subOf(each.task, now);
-          return (
-            <tr key={keyOf(each)}>
-              <RowHead meta={sub === "" ? undefined : sub}>{tasks.groups[each.group]}</RowHead>
-              <td>
-                <Subject snoozed={each} />
-              </td>
-              <td>{backWords(each.until)}</td>
-              <td>{byWords(each.snoozed_by, me)}</td>
-              <td>
-                <RowActions>
-                  <Unsnooze
-                    snoozed={each}
-                    onBack={() => {
-                      onBack(each);
-                    }}
-                  />
-                </RowActions>
-              </td>
-            </tr>
-          );
-        })}
+        {snoozed.map((each) => (
+          <SnoozedRow
+            key={keyOf(each)}
+            snoozed={each}
+            me={me}
+            now={now}
+            onBack={() => {
+              onBack(each);
+            }}
+          />
+        ))}
       </tbody>
     </Table>
   );

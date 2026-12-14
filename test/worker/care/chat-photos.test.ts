@@ -6,15 +6,19 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Settings } from "../../../src/config/settings.ts";
-import { copyDuePhotos, deleteLeftPhotos, photoComes } from "../../../src/domain/care/chat-photos.ts";
+import { copyDuePhotos, deleteLeftPhotos, keepForReply, photoComes } from "../../../src/domain/care/chat-photos.ts";
 import { deleteErasedFiles } from "../../../src/domain/privacy/erasure-files.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
+import { indiaDate } from "../../../src/lib/india-time.ts";
+import { CHAT_PHOTO_UPLOADS_DAILY } from "../../../src/policy/storage-share.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../src/lib/durations.ts";
 import type { MessagingProvider, PhotoRead, SendResult } from "../../../src/providers/messaging/index.ts";
+import { auditFailsFor } from "../audit-fails.ts";
 import {
   appFor,
   captureLogs,
+  eraseByMobile,
   fakeDependencies,
   fakeQueue,
   LOCAL_SETTINGS,
@@ -61,8 +65,8 @@ function provider(read: PhotoRead = { ok: true, bytes: PICTURE }, result?: SendR
   return { messaging, asked, sent };
 }
 
-/** The client's photograph on WhatsApp, as MSG91's hook reports it. */
-const sends = (messaging: MessagingProvider, fields: object = {}) =>
+/** What MSG91's hook reports, one event or a list. */
+const reports = (messaging: MessagingProvider, body: object) =>
   request(
     appFor("local", fakeDependencies({ messaging }), {
       messaging: { ...LOCAL_SETTINGS.messaging, msg91: MSG91 },
@@ -71,17 +75,21 @@ const sends = (messaging: MessagingProvider, fields: object = {}) =>
     {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${TOKEN}` },
-      body: JSON.stringify({
-        direction: "0",
-        customerNumber: MOBILE.slice(1),
-        uuid: "wamid.one",
-        contentType: "image",
-        url: ADDRESS,
-        ...fields,
-      }),
+      body: JSON.stringify(body),
     },
     { MESSAGE_QUEUE: fakeQueue() },
   );
+
+/** The client's photograph on WhatsApp, as the hook reports it. */
+const sends = (messaging: MessagingProvider, fields: object = {}) =>
+  reports(messaging, {
+    direction: "0",
+    customerNumber: MOBILE.slice(1),
+    uuid: "wamid.one",
+    contentType: "image",
+    url: ADDRESS,
+    ...fields,
+  });
 
 const ops = (messaging: MessagingProvider = provider().messaging, now = NOW) =>
   appFor("local", fakeDependencies({ messaging, now: () => now }), {}, "ops");
@@ -207,6 +215,26 @@ describe("a client's photograph", () => {
     expect(results).toEqual([{ subject_id: "p1" }]);
   });
 
+  it("is not served where its viewing cannot be logged", async () => {
+    await sends(provider().messaging);
+    const [item] = await thread();
+    const path = `/api/conversations/${await chatId()}/photos/${item?.photo?.id ?? ""}`;
+    const answer = await request(ops(), path, {}, { DB: auditFailsFor(env.DB, "photo.view") });
+    expect(answer.status).toBe(503);
+    expect(await answer.json()).toMatchObject({ error: { code: "unavailable" } });
+  });
+
+  it("is copied two to a report, and the rest by the cron", async () => {
+    const { messaging, asked } = provider();
+    const one = { direction: "0", customerNumber: MOBILE.slice(1), contentType: "image", url: ADDRESS };
+    await reports(
+      messaging,
+      [1, 2, 3].map((n) => ({ ...one, uuid: `wamid.${String(n)}` })),
+    );
+    expect(asked).toHaveLength(2);
+    expect(await copyDuePhotos(store, messaging, { now: NOW, budget: calls(), log })).toMatchObject({ kept: 1 });
+  });
+
   it("is not read through another chat", async () => {
     await sends(provider().messaging);
     const [item] = await thread();
@@ -282,6 +310,50 @@ describe("a photograph sent with a reply", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("keeps no file of a client erased as it was stored, and takes none for one erased before", async () => {
+    const chat = await chatId();
+    /** The bucket, its client erased between the photograph's row and its file. */
+    const meanwhile = new Proxy(env.CLIENT_PHOTOS, {
+      get: (bucket, name) => {
+        const own: unknown = Reflect.get(bucket, name, bucket);
+        if (name !== "put") return typeof own === "function" ? (own.bind(bucket) as unknown) : own;
+        return async (...put: Parameters<R2Bucket["put"]>) => {
+          await eraseByMobile(MOBILE);
+          await deleteErasedFiles(env, "p1", NOW);
+          return bucket.put(...put);
+        };
+      },
+    });
+    const bytes = { conversationId: chat, bytes: PICTURE, now: NOW };
+    expect(await keepForReply({ db: env.DB, bucket: meanwhile }, bytes)).toBe("not_found");
+    expect(await files()).toEqual([]);
+    expect(await keepForReply(store, bytes)).toBe("not_found");
+    expect(await files()).toEqual([]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("is refused past the day's uploads, whoever's they are, which keeps nothing and tells ops once", async () => {
+    await env.DB.prepare(
+      "INSERT INTO counters (scope, key, window_start, count) VALUES ('photo_upload:chat', 'messages', ?1, ?2)",
+    )
+      .bind(indiaDate(NOW), CHAT_PHOTO_UPLOADS_DAILY)
+      .run();
+    const deps = fakeDependencies({ messaging: provider().messaging, now: () => NOW });
+    const past = async () =>
+      request(appFor("local", deps, {}, "ops"), `/api/conversations/${await chatId()}/photos`, {
+        method: "POST",
+        headers: { Origin: "https://maneman.test", "Content-Type": "image/jpeg" },
+        body: PICTURE,
+      });
+    const refused = await past();
+    expect(refused.status).toBe(503);
+    expect(await refused.json()).toMatchObject({ error: { code: "busy" } });
+    await past();
+    expect(deps.alerts).toEqual([expect.stringContaining("the photographs sent in chats reached the day's limit")]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_photos").first("n")).toBe(0);
+    expect((await env.CLIENT_PHOTOS.list()).objects).toEqual([]);
+  });
+
   it("is taken as a JPEG of at most 2 MB, in a chat there is", async () => {
     expect((await upload(syntheticPng(10, 10))).status).toBe(422);
     expect((await upload(new Uint8Array(2 * 1024 * 1024 + 1).fill(0xff))).status).toBe(422);
@@ -323,6 +395,28 @@ describe("the photographs of a chat", () => {
     expect(await deleteLeftPhotos(store, later(DAY_MS + MINUTE_MS))).toBe(1);
     expect(await files()).toEqual([]);
     expect(await rows()).toEqual([]);
+  });
+
+  it("leave no file behind a row that never named it, as where keeping it failed after it was stored", async () => {
+    await sends(provider().messaging);
+    await env.DB.prepare(
+      "UPDATE chat_photos SET state = 'lost', object_key = NULL, content_type = NULL, message_id = NULL",
+    ).run();
+    expect(await files()).toHaveLength(1);
+    await deleteLeftPhotos(store, later(2 * DAY_MS));
+    expect(await files()).toEqual([]);
+  });
+
+  it("wait for the next run once one does not come, which holds up none after it", async () => {
+    const down = provider({ ok: false, gone: false });
+    for (const n of [1, 2, 3]) await sends(down.messaging, { uuid: `wamid.${String(n)}` });
+    down.asked.length = 0;
+    const at = later(5 * MINUTE_MS);
+    expect(await copyDuePhotos(store, down.messaging, { now: at, budget: calls(), log })).toMatchObject({ put_off: 1 });
+    expect(down.asked).toHaveLength(1);
+    expect(await copyDuePhotos(store, provider().messaging, { now: at, budget: calls(), log })).toMatchObject({
+      kept: 2,
+    });
   });
 
   it("are asked for no more than a few in a run", async () => {
