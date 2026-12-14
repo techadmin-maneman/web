@@ -4,7 +4,7 @@ import { addDays, indiaDate } from "../../lib/india-time.ts";
 import { replacementOpens, replacementOpensOn, type NextVisitDays } from "../../policy/next-visit.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { steer } from "../../policy/steering.ts";
-import { paidNotBooked } from "./hold-stages.ts";
+import { heldOnLink, paidNotBooked } from "./hold-stages.ts";
 import { remakesOwed } from "./remakes.ts";
 import { windowsFitting, type BookingWindow } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
@@ -33,7 +33,7 @@ export const WORN_DUE_ON = `SELECT MIN(replacement_due_at) FROM pieces
   WHERE person_id = ?1 AND deleted_at IS NULL AND failed_at IS NULL AND replaced_at IS NULL
     AND replacement_due_at IS NOT NULL`;
 
-/** What decides the types a client ?1 may book today, which began at ?2, in one statement. */
+/** What decides the types a client ?1 may book today, which began at ?2, at the moment ?3, in one statement. */
 const STAGE = `SELECT
   ${FITTED} AS fitted,
   EXISTS (SELECT 1 FROM appointments WHERE person_id = ?1 AND deleted_at IS NULL AND status = 'completed'
@@ -49,7 +49,8 @@ const STAGE = `SELECT
     OR EXISTS (SELECT 1 FROM slot_holds WHERE person_id = ?1 AND ${PAID_HOLD} AND type = 'replacement')
     AS replacement_live,
   EXISTS (SELECT 1 FROM appointments a WHERE ${STILL_TO_HAPPEN} AND a.type = 'service')
-    OR EXISTS (SELECT 1 FROM slot_holds WHERE person_id = ?1 AND ${PAID_HOLD} AND type = 'service')
+    OR EXISTS (SELECT 1 FROM slot_holds WHERE person_id = ?1 AND type = 'service'
+      AND (${PAID_HOLD} OR ${heldOnLink("slot_holds", "?3")}))
     AS service_live,
   (${WORN_DUE_ON}) AS worn_due_on`;
 
@@ -60,7 +61,7 @@ interface StageRow {
   first_fit_live: number;
   /** A replacement booked and still to happen, or paid for and still to be booked. */
   replacement_live: number;
-  /** A service visit the same, which a client we have not fitted has one of at a time. */
+  /** A service visit the same, or on a payment link ops sent that is open: one we have not fitted has one at a time. */
   service_live: number;
   worn_due_on: string | null;
 }
@@ -80,7 +81,7 @@ export async function bookableTypes(
 ): Promise<VisitType[]> {
   // A fit or a replacement owed free is booked by ops, its payment kept with it: the client is sold no other meanwhile.
   const [row, owed, inputs] = await Promise.all([
-    db.prepare(STAGE).bind(personId, todayStartsOf(now)).first<StageRow>(),
+    db.prepare(STAGE).bind(personId, todayStartsOf(now), now.toISOString()).first<StageRow>(),
     remakesOwed(db, personId),
     days === undefined ? readOpsInputs(db, now).then((read) => read.nextVisitDays) : Promise.resolve(days),
   ]);

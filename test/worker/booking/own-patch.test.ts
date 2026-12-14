@@ -5,6 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
+import { aHold } from "../fixtures/index.ts";
 import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { client, IMRAN, SANA, technician, visit } from "./client-booking-fixtures.ts";
 
@@ -81,6 +82,17 @@ describe("who is offered it", () => {
     await ownPatchVisit(lead.id, "scheduled", "2026-09-25T06:30:00.000Z");
     expect((await homeOf(lead)).booking.types).not.toContain("service");
     expect((await hold(lead)).status).toBe(422);
+  });
+
+  it("is not sold again while a payment link ops sent for one is open", async () => {
+    const lead = await client(true);
+    const link = { person_id: lead.id, technician_id: IMRAN, pay_by_link: 1, amount: 120_000 };
+    await aHold({ ...link, id: "on-a-link", tier: "own_patch" });
+    expect((await homeOf(lead)).booking.types).not.toContain("service");
+    expect((await hold(lead)).status).toBe(422);
+    // Closed unpaid, its grace over, it holds nothing back.
+    await env.DB.prepare("UPDATE slot_holds SET expires_at = '2026-09-01T00:00:00.000Z' WHERE id = 'on-a-link'").run();
+    expect((await homeOf(lead)).booking.types).toContain("service");
   });
 });
 
