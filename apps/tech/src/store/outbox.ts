@@ -29,7 +29,7 @@ import {
   keptStartAtCheckIn,
 } from "./jobs.ts";
 import { fileOf, uploadFrame } from "./frame-upload.ts";
-import { isSetFrame, type DoorFrame, type Frame } from "./records.ts";
+import { isOfPatch, isSetFrame, type DoorFrame, type Frame } from "./records.ts";
 import {
   account,
   closesUnserviced,
@@ -53,6 +53,9 @@ export { account, checkInRefusedAsEarly, putRightOn, refusedAsEarly } from "./re
 
 /** The note of a write the API kept failing at its end until it stopped: sent again from the Waiting screen. */
 export const STUCK = "stuck";
+
+/** A stopped write sent again: nothing stopped it, and its tries are counted afresh. */
+const AFRESH = { state: "waiting", note: null, fields: [], request_id: null, attempts: 0, next_at: null } as const;
 
 /** Why a replay stopped short, so the screen can say it plainly. */
 type Stopped = "offline" | "signed-out" | null;
@@ -162,14 +165,16 @@ async function startSentWith({
 /**
  * A step the API refused, sent again as the technician corrected it. It keeps
  * its place in the queue, so the steps queued behind it follow it, and it goes
- * under a new event ID, since the API recorded nothing of the refused one.
+ * under a new event ID, since the API recorded nothing of the refused one. One
+ * stuck got no answer, so it may be recorded: as it was, it keeps its event ID,
+ * but for a set, whose photographs may have been taken again.
  */
 export async function correct(seq: number, body: EventBody<EventKind>): Promise<void> {
-  await update("outbox", seq, (refused) =>
-    refused === null
-      ? null
-      : { ...refused, id: uuidv7(), body, state: "waiting", note: null, fields: [], request_id: null },
-  );
+  await update("outbox", seq, (refused) => {
+    if (refused === null) return null;
+    const asItWas = refused.note === STUCK && body !== null && JSON.stringify(refused.body) === JSON.stringify(body);
+    return { ...refused, ...AFRESH, id: asItWas ? refused.id : uuidv7(), body };
+  });
   changed();
 }
 
@@ -247,7 +252,8 @@ export const frames = (): Promise<Frame[]> => allOfTheirs("frames");
 /** Every job with a write or a photograph that has not reached us: the phone keeps its card until they have. */
 export async function unsentJobs(read = allOfTheirs): Promise<Set<string>> {
   const unsent = (await read("outbox")).filter((event) => event.state !== "early");
-  return new Set([...unsent, ...(await read("frames"))].map((each) => each.job_id));
+  const held = (await read("frames")).filter((frame) => !isOfPatch(frame));
+  return new Set([...unsent, ...held].map((each) => each.job_id));
 }
 
 /** After the technician has read what changed: the job's stopped events go, and its queue can run again. */
@@ -349,8 +355,7 @@ async function waitOrStick(event: Queued, answer: Refusal["answer"]): Promise<vo
 export async function sendAgain(jobId: string): Promise<void> {
   for (const event of await events()) {
     if (event.job_id !== jobId || event.note !== STUCK) continue;
-    const afresh = { state: "waiting", note: null, fields: [], request_id: null, attempts: 0, next_at: null } as const;
-    await update("outbox", event.seq, (current) => (current === null ? null : { ...current, ...afresh }));
+    await update("outbox", event.seq, (current) => (current === null ? null : { ...current, ...AFRESH }));
   }
   changed();
   await replay();

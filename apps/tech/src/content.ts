@@ -869,7 +869,8 @@ export const steps = localised({
     title: "Can’t be serviced",
     photo: "Photo of the patch",
     notTaken: "Not taken",
-    taken: (time: string) => `Taken ${time}`,
+    /** "Taken 9:32 am"; "Taken" alone once it has left the phone, its close still to go. */
+    taken: (time: string | null) => (time === null ? "Taken" : `Taken ${time}`),
     take: "Take",
     /** What the close gives back, by how the visit is paid. */
     body: {

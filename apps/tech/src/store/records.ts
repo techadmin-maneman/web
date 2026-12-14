@@ -68,6 +68,9 @@ export interface DoorFrame extends FrameParts {
 /** Whether a frame is one of a set's angles, and not the door's. */
 export const isSetFrame = (frame: Frame): frame is SetFrame => frame.phase !== "door";
 
+/** Whether a frame is of a patch that can't be serviced: the close it goes with is work to send, never the frame alone. */
+export const isOfPatch = (frame: Frame): boolean => isSetFrame(frame) && frame.of_patch === true;
+
 interface FrameParts {
   readonly id: string;
   readonly job_id: string;

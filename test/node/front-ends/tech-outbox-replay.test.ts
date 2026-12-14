@@ -6,10 +6,11 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onSessionEnded } from "../../../apps/tech/src/api.ts";
-import { put, wipe } from "../../../apps/tech/src/store/db.ts";
+import { put, update, wipe } from "../../../apps/tech/src/store/db.ts";
 import type { Job } from "../../../apps/tech/src/api.ts";
 import { keepJob, keptArrival, keptJob } from "../../../apps/tech/src/store/jobs.ts";
 import {
+  correct,
   events,
   frames,
   held,
@@ -63,6 +64,23 @@ describe("sending what the phone holds", () => {
     expect(waiting).toMatchObject({ job_id: "a", note: STUCK });
     expect(sent.filter((call) => call.url === "/api/tech/jobs/a/start")).toHaveLength(MOST_TRIES);
     vi.useRealTimers();
+  });
+
+  it("sends a stuck write again under its own event ID as it was, since it may be recorded, and else a new one", async () => {
+    const close = { outcome: "partial", reason: "client_unwell" } as const;
+    const { id, seq } = await queue("outcome", "a", close);
+    const stick = () =>
+      update("outbox", seq, (event) => event && { ...event, state: "refused", note: STUCK, attempts: MOST_TRIES });
+
+    await stick();
+    await correct(seq, { ...close });
+    expect(await events()).toEqual([expect.objectContaining({ id, state: "waiting", note: null, attempts: 0 })]);
+
+    await stick();
+    await correct(seq, { outcome: "done" });
+    const [changed] = await events();
+    expect(changed).toMatchObject({ state: "waiting", body: { outcome: "done" } });
+    expect(changed?.id).not.toBe(id);
   });
 
   it("keeps everything when there is no signal, to send later", async () => {
@@ -544,5 +562,12 @@ describe("the jobs with work still on the phone", () => {
     await queue("start", "a", null);
     await keepFrame({ jobId: "b", angle: "front", phase: "before", frame: new Blob(["front"]) });
     expect(await unsentJobs()).toEqual(new Set(["a", "b"]));
+  });
+
+  it("names none for a photograph of a patch alone, until the close it goes with is queued", async () => {
+    await keepFrame({ jobId: "a", angle: "hair", phase: "after", frame: new Blob(["patch"]), of_patch: true });
+    expect(await unsentJobs()).toEqual(new Set());
+    await queue("outcome", "a", { outcome: "partial", reason: "cannot_service", cannot_service: true });
+    expect(await unsentJobs()).toEqual(new Set(["a"]));
   });
 });

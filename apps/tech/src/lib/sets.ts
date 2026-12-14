@@ -6,7 +6,7 @@
 
 import type { Angle, Phase } from "../api.ts";
 import type { Frame, Queued } from "../store/outbox.ts";
-import { isSetFrame } from "../store/records.ts";
+import { isOfPatch, isSetFrame } from "../store/records.ts";
 
 /** The five angles of a visit's set, in the order the design guides them. */
 export const ANGLES: readonly Angle[] = ["front", "top", "left", "right", "hair"];
@@ -41,7 +41,7 @@ export function photoSets(frames: readonly Frame[], events: readonly Queued[]): 
   const setOf = (job: string, phase: Phase) =>
     sets.get(`${job}:${phase}`) ?? { job, phase, held: 0, up: 0, queued: false };
 
-  const ofASet = frames.filter(isSetFrame).filter((frame) => frame.of_patch !== true);
+  const ofASet = frames.filter(isSetFrame).filter((frame) => !isOfPatch(frame));
   for (const frame of ofASet.sort((a, b) => a.kept_at - b.kept_at)) {
     const set = setOf(frame.job_id, frame.phase);
     const up = frame.take === undefined ? set.up : set.up + 1;

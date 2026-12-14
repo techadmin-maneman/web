@@ -16,7 +16,7 @@ import { buzz } from "../lib/haptics.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { clock } from "../lib/when.ts";
-import { dropFrame, keepFrame, type Queued } from "../store/outbox.ts";
+import { dropFrame, keepFrame, STUCK, type Queued } from "../store/outbox.ts";
 import styles from "./cannot-service.module.css";
 
 const copy = steps.cannotService;
@@ -42,7 +42,8 @@ export const dropPatchPhoto = (jobId: string): Promise<void> =>
 
 function CannotServiceSheet(props: {
   readonly job: Job;
-  /** When the photograph was taken, as the row says it; null before. */
+  readonly taken: boolean;
+  /** When the photograph was taken, as the row says it; null before, and once it has left the phone. */
   readonly takenAt: string | null;
   /** What stopped the close when it was last sent; null where it was not. */
   readonly problem: string | null;
@@ -52,7 +53,7 @@ function CannotServiceSheet(props: {
 }) {
   const titleId = useId();
   const [busy, keep] = useSheetKeeps(props.onCancel);
-  const { takenAt, problem } = props;
+  const { taken, problem } = props;
   return (
     <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onCancel}>
       <SheetClose onClose={props.onCancel}>{copy.dismiss}</SheetClose>
@@ -62,26 +63,20 @@ function CannotServiceSheet(props: {
         </h2>
         {problem !== null && <ProblemCard title={visit.refused}>{problem}</ProblemCard>}
         <div className={styles.photo}>
-          <StepMark state={takenAt === null ? "todo" : "done"} />
+          <StepMark state={taken ? "done" : "todo"} />
           <span className={styles.words}>
             <span className={styles.name}>{copy.photo}</span>
-            <span className={styles.state}>{takenAt === null ? copy.notTaken : copy.taken(takenAt)}</span>
+            <span className={styles.state}>{taken ? copy.taken(props.takenAt) : copy.notTaken}</span>
           </span>
-          {takenAt === null && (
+          {!taken && (
             <Button variant="outline" size="control" onClick={props.onTake}>
               {copy.take}
             </Button>
           )}
         </div>
         <p className={styles.body}>{copy.body[props.job.badge]}</p>
-        {takenAt === null && <p className={styles.missing}>{copy.photoFirst}</p>}
-        <Button
-          variant="primary"
-          size="action"
-          disabled={takenAt === null}
-          busy={busy}
-          onClick={() => void keep(props.onClose)}
-        >
+        {!taken && <p className={styles.missing}>{copy.photoFirst}</p>}
+        <Button variant="primary" size="action" disabled={!taken} busy={busy} onClick={() => void keep(props.onClose)}>
           {copy.close[props.job.badge]}
         </Button>
       </SheetPanel>
@@ -111,6 +106,8 @@ export function CannotService({
   const problem = refused === null || retaken ? null : whatStopped({ ...refused, unserviced: true });
   const [showing, setShowing] = useState<"sheet" | "camera" | null>(refused === null ? null : "sheet");
   const photo = usePatchPhoto(job.id);
+  // A close our end failed may have sent its photograph first, which the phone then holds no more.
+  const reachedUs = photo === undefined && refused?.note === STUCK;
   return (
     <>
       {offered && (
@@ -126,6 +123,7 @@ export function CannotService({
       {showing === "sheet" && (
         <CannotServiceSheet
           job={job}
+          taken={photo !== undefined || reachedUs}
           takenAt={photo === undefined ? null : clock(new Date(photo.kept_at).toISOString())}
           problem={problem}
           onTake={() => {

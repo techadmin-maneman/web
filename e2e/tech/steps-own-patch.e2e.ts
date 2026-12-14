@@ -4,6 +4,7 @@
 
 import type { Page } from "@playwright/test";
 import {
+  atRisk,
   capture,
   changed,
   closeOut,
@@ -196,6 +197,11 @@ test.describe("a patch that can’t be serviced", () => {
   }
 
   test("counts a photograph taken and put away as nothing to send", async ({ page }) => {
+    // A phone that promises to keep nothing warns of unsent work, which this is not.
+    await page.addInitScript(() => {
+      const storage = navigator.storage as { persist?: () => Promise<boolean> } | undefined;
+      if (storage !== undefined) storage.persist = () => Promise.resolve(false);
+    });
     await onTheService(page, ACCEPTED);
     await page.getByRole("button", { name: copy.action }).click();
     await takeIt(page);
@@ -204,6 +210,9 @@ test.describe("a patch that can’t be serviced", () => {
     await page.goto("/waiting");
     await expect(page.getByText(queue.nothing)).toBeVisible();
     await expect(page.getByText(queue.taken(1, 5))).toHaveCount(0);
+    await page.goto("/");
+    await expect(page.getByText(today.sync.synced)).toBeVisible();
+    await expect(page.getByText(atRisk.title)).toHaveCount(0);
   });
 
   test("is offered on the first task alone, and lets its photograph go where the service goes ahead", async ({
@@ -328,4 +337,37 @@ test.describe("a close whose photograph the API would not take", () => {
     await expect(sheetOf(page).getByText(copy.notTaken)).toBeVisible();
     await expect(sheetOf(page).getByText(REFUSED)).toHaveCount(0);
   });
+});
+
+test("a close our end kept failing goes again as it was, its photograph already with us", async ({ page }) => {
+  const STOPPED = whatStopped({ note: "stuck", fields: [], unserviced: true });
+  await page.clock.install();
+  const fake = await onTheService(page, ACCEPTED);
+  const sent: (string | null)[] = [];
+  const failing = `**/api/tech/jobs/${JOB_ID}/outcome`;
+  await page.route(failing, async (route) => {
+    sent.push(await route.request().headerValue("X-Client-Event-Id"));
+    await route.fulfill({ status: 500, json: { error: { code: "internal_error", request_id: "1a2b", fields: [] } } });
+  });
+  await page.getByRole("button", { name: copy.action }).click();
+  await takeIt(page);
+  await closeOf(page).click();
+  await expect.poll(() => sent.length).toBe(1);
+  // A day on the phone, and it stops.
+  await page.clock.fastForward(25 * 60 * 60_000);
+  await expect.poll(() => sent.length).toBe(2);
+  expect(await heldOnPhone(page)).toMatchObject({ outbox: 1, frames: 0 });
+
+  await page.goto(`/jobs/${JOB_ID}/plan`);
+  await page.getByRole("button", { name: new RegExp(`^${visit.plan.needsFix}`) }).click();
+  await expect(sheetOf(page)).toContainText(STOPPED);
+  await expect(sheetOf(page).getByText(copy.taken(null), { exact: true })).toBeVisible();
+  await expect(sheetOf(page).getByRole("button", { name: copy.take, exact: true })).toHaveCount(0);
+  // The Close above the sheet stands on the page dimmed behind it, whose colour axe cannot read.
+  expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+
+  await page.unroute(failing);
+  await closeOf(page).click();
+  await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
+  await expect.poll(() => writesTo(fake, "outcome").map((write) => write.eventId)).toEqual([sent[0]]);
 });
