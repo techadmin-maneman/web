@@ -15,7 +15,7 @@ import { Field, TextArea } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
-import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import type { Failure } from "@maneman/web-kit/refusal";
@@ -137,9 +137,10 @@ function NoteList(props: {
   adding: boolean;
   onAdded: () => void;
   onCancel: () => void;
+  changing: Changing | null;
+  setChanging: (changing: Changing | null) => void;
 }) {
-  const { clientId, notes, onNotes, mayWrite } = props;
-  const [changing, setChanging] = useState<Changing | null>(null);
+  const { clientId, notes, onNotes, mayWrite, changing, setChanging } = props;
   const write = async (body: string, replaces: string | null) => {
     const answer = await clientsApi.writeStaffNote(clientId, body, replaces);
     if (!answer.ok) return { code: answer.code, fields: answer.fields };
@@ -211,6 +212,7 @@ function Strip({ clientId }: { clientId: string }) {
   const mayWrite = useAccess().mayCall("POST /api/clients/{id}/notes");
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
+  const [changing, setChanging] = useState<Changing | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   // The drawer closed, the keyboard goes back to Add.
   const stop = () => {
@@ -239,26 +241,27 @@ function Strip({ clientId }: { clientId: string }) {
         )
       }
     >
-      {whenLoaded(loaded, {
-        loading: <PanelLoading />,
-        failed: <PanelFailed onRetry={retry} requestId={loaded.state === "failed" ? loaded.requestId : null} />,
-        loaded: (read) => (
-          <NoteList
-            clientId={clientId}
-            notes={read.notes}
-            onNotes={(notes) => {
-              answered({ ...read, notes: [...notes] });
-            }}
-            mayWrite={mayWrite}
-            adding={adding}
-            onAdded={() => {
-              setAdded(true);
-              stop();
-            }}
-            onCancel={stop}
-          />
-        ),
-      })}
+      {loaded.state === "loading" && <PanelLoading />}
+      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      {/* A box being typed in stays through a read that fails. */}
+      {(loaded.state === "loaded" || changing !== null) && (
+        <NoteList
+          clientId={clientId}
+          notes={valueOfLoad(loaded)?.notes ?? []}
+          onNotes={(notes) => {
+            answered({ notes: [...notes] });
+          }}
+          mayWrite={mayWrite}
+          adding={adding}
+          onAdded={() => {
+            setAdded(true);
+            stop();
+          }}
+          onCancel={stop}
+          changing={changing}
+          setChanging={setChanging}
+        />
+      )}
       {added && <Toast>{copy.added}</Toast>}
     </Panel>
   );

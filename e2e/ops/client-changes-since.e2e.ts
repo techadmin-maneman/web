@@ -3,6 +3,7 @@
 
 import type { Locator, Page, Route } from "@playwright/test";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
+import { states } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { glanceFigure, openClient, READ_RECORD, RECORD_PATH, visitRow } from "./clients-fixtures.ts";
 import {
@@ -104,6 +105,44 @@ test("keeps the box a note is being changed in, as typed, once a colleague has c
   await listed.getByRole("button", { name: save }).click();
   await expect(page.getByText(errors.superseded)).toBeVisible();
   await expect(box).toHaveCount(0);
+});
+
+test("keeps the box a note is being changed in, as typed, where the notes could not be read again", async ({
+  page,
+}) => {
+  const note = {
+    id: "5a000000-0000-4000-8000-000000000001",
+    body: "Prefers mornings.",
+    written_by: "priya@maneman.in",
+    written_at: "2027-09-20T05:00:00.000Z",
+  };
+  const alert = {
+    id: "5b000000-0000-4000-8000-000000000001",
+    body: "Dog at the gate.",
+    written_at: "2027-09-18T05:00:00.000Z",
+    raised_by: { kind: "technician" as const, name: "Imran" },
+  };
+  const { label, change, save, title } = clients.notes;
+  let down = false;
+  await openClient(page, `/clients/${CLIENT.id}`, {
+    "GET /api/clients/{id}/notes": (route) => (down ? fails(503, "unavailable") : json({ notes: [note] }))(route),
+    "GET /api/clients/{id}/alerts": (route) => json({ alerts: down ? [] : [alert] })(route),
+    "POST /api/clients/{id}/alerts/{alert_id}/take-off": (route) => {
+      down = true;
+      return json({ alerts: [] })(route);
+    },
+    "POST /api/clients/{id}/notes": json({ notes: [{ ...note, body: "Prefers evenings now." }] }, 201),
+  });
+  const listed = strip(page, title);
+  await listed.getByRole("button", { name: change }).click();
+  const box = listed.getByLabel(label, { exact: true });
+  await box.fill("Prefers evenings now.");
+  await strip(page, clients.alerts.title).getByRole("button", { name: clients.alerts.takeOff }).click();
+  await expect(listed.getByRole("alert")).toContainText(states.failed);
+  await expect(box).toHaveValue("Prefers evenings now.");
+  await listed.getByRole("button", { name: save }).click();
+  await expect(box).toHaveCount(0);
+  await expect(listed.getByRole("listitem")).toHaveText([/^Prefers evenings now\./]);
 });
 
 test("shows a visit's discount code as next read, after one was taken off here", async ({ page }) => {
