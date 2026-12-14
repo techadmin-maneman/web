@@ -59,6 +59,14 @@ describe("a gap", () => {
     expect(await readTo()).toBe(GAP);
   });
 
+  it("is read for as long as a run may, and a page at least", async () => {
+    const { provider, read } = instagram([1, 2, 3].map((n) => [other(n, n * 60)]));
+    expect(await take(provider, { isLate: () => true })).toEqual({ state: "behind", filed: 1, since: ago(3010) });
+    read.length = 0;
+    expect(await take(provider, { isLate: () => read.length > 1 })).toMatchObject({ state: "behind", filed: 1 });
+    expect(await readTo()).toBe(GAP);
+  });
+
   it("is read from its latest again where Meta refused a page of it, with what was read before that filed", async () => {
     const { provider, read } = instagram([1, 2, 3].map((n) => [other(n, n * 60)]));
     const refusing: InstagramProvider = {
@@ -78,6 +86,37 @@ describe("a gap", () => {
     expect(await take(provider, { calls: 2 })).toEqual({ state: "behind", filed: 2, since: ago(3010) });
     expect(await readTo()).toBe(GAP);
     expect(await take(provider)).toEqual({ state: "read", filed: 1 });
+  });
+});
+
+describe("messages of ours", () => {
+  const to = (n: number, messages: Parameters<typeof chatOf>[0]) =>
+    chatOf(messages, { accountId: String(n), name: `a${String(n)}` });
+  const asked = (n: number, minutes: number) =>
+    message(`ours-${String(n)}`, minutes, { ours: true, text: "Saw your comment. Want to know more?" });
+
+  beforeEach(() => linkedAgo(60));
+
+  // Sent to everyone who commented on a reel, sixty of them took every place in a run, each run, and were filed nowhere.
+  it("to people who never wrote hold up nobody who did", async () => {
+    const sent = Array.from({ length: 60 }, (_, at) => to(at + 1, [asked(at + 1, 8)]));
+    const { provider } = instagram([[...sent, to(99, [message("theirs", 4)])]]);
+    expect(await take(provider)).toEqual({ state: "read", filed: 1 });
+  });
+
+  it("are filed once somebody answers, before what they answered with", async () => {
+    const sent = Array.from({ length: 60 }, (_, at) =>
+      to(at + 1, [asked(at + 1, 8), message(`theirs-${String(at + 1)}`, 5, { text: "Yes" })]),
+    );
+    const { provider } = instagram([sent]);
+    expect(await take(provider)).toMatchObject({ state: "behind", filed: 50 });
+    expect(await take(provider)).toMatchObject({ state: "behind", filed: 50 });
+    expect(await take(provider)).toEqual({ state: "read", filed: 20 });
+    const one = await env.DB.prepare(
+      `SELECT m.direction, m.text FROM chat_messages m JOIN conversations c ON c.id = m.conversation_id
+       WHERE c.instagram_name = 'a7' ORDER BY m.sent_at`,
+    ).all();
+    expect(one.results.map(({ direction }) => direction)).toEqual(["out", "in"]);
   });
 });
 
@@ -205,8 +244,8 @@ describe("a reply that never went", () => {
 
 describe("the cron's job", () => {
   const job = CRON_JOBS.filter(({ name }) => name === "instagram");
-  const run = async (provider: InstagramProvider, calls = 40) => {
-    const deps = fakeDependencies({ instagram: provider });
+  const run = async (provider: InstagramProvider, calls = 40, now = () => NOW) => {
+    const deps = fakeDependencies({ instagram: provider, now });
     const config = {
       ...LOCAL_CONFIG,
       settings: { ...LOCAL_CONFIG.settings, instagram: { token: "page-token", accounts: "everyone" as const } },
@@ -231,6 +270,22 @@ describe("the cron's job", () => {
     expect(await open()).toBe(1);
     await run(instagram([[]]).provider);
     expect(await open()).toBe(0);
+  });
+
+  it("reads for half of the run's time at most, the other jobs' calls waiting on it", async () => {
+    await linkedAgo(6000);
+    await env.DB.prepare("UPDATE instagram_reads SET read_at = linked_at").run();
+    let seconds = 0;
+    const { provider, read } = instagram(Array.from({ length: 12 }, (_, at) => [other(at + 1, at + 1)]));
+    const slow: InstagramProvider = {
+      ...provider,
+      chats: (after) => {
+        seconds += 6;
+        return provider.chats(after);
+      },
+    };
+    await run(slow, 40, () => new Date(NOW.getTime() + seconds * 1000));
+    expect(read).toHaveLength(3);
   });
 
   it("tells ops too where ten reads in a row leave some of what came unfiled, until one leaves none", async () => {

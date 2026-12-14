@@ -33,6 +33,8 @@ interface Context {
   readonly accounts: InstagramSettings["accounts"];
   readonly budget: CallBudget;
   readonly now: Date;
+  /** Whether the run has read for as long as it may: the minute's other jobs need the rest of its time. */
+  readonly isLate: () => boolean;
   readonly copyPhoto: (photoId: string) => Promise<void>;
   readonly log: Logger;
 }
@@ -76,11 +78,11 @@ interface Pages {
  * The chats that moved since `since`, the latest first. Each run starts from the latest page: Meta's mark for a page is
  * good for the run that was given it.
  */
-async function chatsSince({ instagram, budget }: Context, since: Date): Promise<Pages> {
+async function chatsSince({ instagram, budget, isLate }: Context, since: Date): Promise<Pages> {
   const chats: InstagramChat[] = [];
   let unread = 0;
   let after: string | null = null;
-  for (let page = 0; page < PAGES_PER_RUN; page += 1) {
+  for (let page = 0; page < PAGES_PER_RUN && !(page > 0 && isLate()); page += 1) {
     if (!budget.spend(1)) return { chats, unread, short: { state: "no_calls" } };
     const read = await instagram.chats(after);
     if (!read.ok) return { chats, unread, short: { state: "refused", detail: read.detail } };
@@ -97,17 +99,33 @@ async function chatsSince({ instagram, budget }: Context, since: Date): Promise<
 type Waiting = InstagramMessage & { readonly key: string };
 type Photo = { readonly id: string; readonly url: string };
 
-/** The messages of these not in a chat yet, the oldest first. */
+/**
+ * The messages of these not in a chat yet, in the order they are filed, the oldest first. One of ours to somebody with no
+ * chat goes after the first of theirs, which opens it; and is left out where none of theirs came, as it is in no chat.
+ */
 async function notFiled(db: D1Database, messages: readonly Waiting[]): Promise<Waiting[]> {
   if (messages.length === 0) return [];
-  const { results } = await db
-    .prepare(
-      "SELECT provider_message_id AS id FROM chat_messages WHERE provider_message_id IN (SELECT value FROM json_each(?1))",
-    )
-    .bind(JSON.stringify(messages.map(({ id }) => id)))
-    .all<{ id: string }>();
-  const filed = new Set(results.map(({ id }) => id));
-  return messages.filter(({ id }) => !filed.has(id)).sort((one, other) => one.at.getTime() - other.at.getTime());
+  const [byId, byKey] = await db.batch<{ known: string }>([
+    db
+      .prepare(
+        "SELECT provider_message_id AS known FROM chat_messages WHERE provider_message_id IN (SELECT value FROM json_each(?1))",
+      )
+      .bind(JSON.stringify(messages.map(({ id }) => id))),
+    db
+      .prepare("SELECT mobile_e164 AS known FROM conversations WHERE mobile_e164 IN (SELECT value FROM json_each(?1))")
+      .bind(JSON.stringify(messages.map(({ key }) => key))),
+  ]);
+  const filed = new Set(byId?.results.map(({ known }) => known));
+  const chats = new Set(byKey?.results.map(({ known }) => known));
+  const waiting = messages.filter(({ id }) => !filed.has(id));
+  const opens = new Map<string, number>();
+  for (const { key, ours, at } of waiting)
+    if (!ours) opens.set(key, Math.min(opens.get(key) ?? Infinity, at.getTime()));
+  const turnOf = ({ key, ours, at }: Waiting): number =>
+    ours && !chats.has(key) ? Math.max(at.getTime(), opens.get(key) ?? Infinity) : at.getTime();
+  return waiting
+    .filter((message) => turnOf(message) < Infinity)
+    .sort((one, other) => turnOf(one) - turnOf(other) || Number(one.ours) - Number(other.ours));
 }
 
 /** An answer given in Instagram's own app, in the chat it was given in: nothing waits on us there until they write again. */

@@ -48,11 +48,11 @@ export function instagram(pages: readonly (readonly InstagramChat[])[], result?:
 export const copied: string[] = [];
 export const take = (
   provider: InstagramProvider,
-  over: { accounts?: "everyone" | readonly string[]; calls?: number; now?: Date } = {},
+  over: { accounts?: "everyone" | readonly string[]; calls?: number; now?: Date; isLate?: () => boolean } = {},
 ) =>
   takeInstagram({
     ...{ db: env.DB, instagram: provider, accounts: over.accounts ?? "everyone", now: over.now ?? NOW },
-    ...{ budget: createCallBudget(over.calls ?? 40), log: createLogger() },
+    ...{ budget: createCallBudget(over.calls ?? 40), log: createLogger(), isLate: over.isLate ?? (() => false) },
     copyPhoto: (id) => {
       copied.push(id);
       return Promise.resolve();

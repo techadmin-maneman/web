@@ -18,9 +18,10 @@ it as someone new.
 1. **The cron reads them each minute** through Meta's Conversations API (`src/domain/care/instagram.ts`,
    `src/providers/instagram.ts`): one call gives the chats that moved last with their latest messages. Meta would also
    post each to a webhook, for which its app must be reviewed and kept subscribed; a minute's wait is inside Care's reply
-   times, and what came while we were down is read after. Each run reads back to the last one that read everything, up to
-   twenty pages of chats, files up to fifty messages, the oldest first, and counts as whole (`instagram_reads.read_at`)
-   once none is left. Meta's marks for its pages are never kept: they go stale.
+   times, and what came while we were down is read after. Each run reads back to the last one that read everything, for up to
+   twenty pages of chats or fifteen seconds, half of what the minute's jobs have; files up to fifty messages, the oldest
+   first; and counts as whole (`instagram_reads.read_at`) once none is left. A message of ours to somebody who never wrote
+   to us, as one sent to everyone who commented on a post, is in no chat and is passed over until they answer. Meta's marks for its pages are never kept: they go stale.
 2. **Once each, and only new ones.** A message is filed by Instagram's own ID, under when it was sent, as a WhatsApp one
    is: the chat opens, waits on us, rings Care's phones and is closed the same way. Nothing sent before the first read is
    ever taken. One sent before a reply from the console and filed after it waits on us from then, as nobody had seen it.
@@ -52,7 +53,8 @@ it as someone new.
 - Meta gives the latest 20 messages of a chat: of more than that between two reads, as after a gap, the earlier are not
   read. Of several photos in one message the first is kept: the line says how many came, and beneath the photo that the
   others are on Instagram.
-- A gap in which more than 500 chats moved is not read to its end; ops are told, and the runbook says how to go on.
+- A gap longer than one run can read, by Meta's speed some 150 to 500 chats, is not read to its end; ops are told, and the
+  runbook says how to go on.
 - What Meta gives in a shape we cannot read is counted in the log (`instagram_not_understood`), never guessed at.
 - The CRM has no value for Instagram, so such a lead reads "WhatsApp" there with a note that says which.
 - Tests: `test/worker/care/instagram.test.ts`, `test/worker/care/instagram-gaps.test.ts`, `e2e/ops/instagram.e2e.ts`.

@@ -34,6 +34,9 @@ async function chatPhotosJob({ env, deps, budget, log }: CronContext): Promise<v
   if (done.kept + done.lost + done.put_off > 0) log.info("chat_photos_copied", done);
 }
 
+/** How long one run reads Instagram for: half of what the minute's jobs have for outside calls (./cron-runner.ts). */
+const READS_FOR_MS = 15_000;
+
 /** What came on Instagram, filed. Ops are told once it has not been read whole for a few runs together. */
 async function instagramJob({ env, deps, config, budget, log }: CronContext): Promise<void> {
   const { instagram } = config.settings;
@@ -42,6 +45,7 @@ async function instagramJob({ env, deps, config, budget, log }: CronContext): Pr
   const store = { db: env.DB, bucket: env.CLIENT_PHOTOS };
   const taken = await takeInstagram({
     ...{ db: env.DB, instagram: deps.instagram, accounts: instagram.accounts, budget, now, log },
+    isLate: () => deps.now().getTime() - now.getTime() >= READS_FOR_MS,
     copyPhoto: (photoId) => copyPhoto(store, deps, photoId, now),
   });
   // Nothing is known of Meta by a run that had no calls left: what ops were told stands, and the count to it.

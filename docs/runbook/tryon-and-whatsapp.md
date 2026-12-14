@@ -107,8 +107,10 @@ more to file. Until it closes, answer people in Instagram's own app: those answe
 filed once reads go well, the oldest first, fifty messages a minute. One thing is not: Meta gives the latest 20 messages
 of a chat, so of a longer one look in Instagram itself.
 
-1. "still filing what came since …": a long gap is being caught up with, and the alert closes by itself. Still open an hour
-   on, more than 500 chats moved in it: answer the older ones in Instagram's own app, then have the reads start from now:
+1. "still filing what came since …": a long gap is being caught up with, and the alert closes by itself, at fifty messages a
+   minute. Where `instagram_filed` stops coming in the log and the alert stays open, more chats moved in the gap than a run
+   can read in its fifteen seconds (the `vendor_call` lines for `read_chats` say how long Meta takes a page): answer the
+   older ones in Instagram's own app, then have the reads start from now:
    `W d1 execute maneman-<env> --env <env> --remote --command "UPDATE instagram_reads SET read_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"`.
 2. `190`, "Error validating access token": the token was revoked, as when the system user's password or the Page's admins
    change. Make another: the system user's token from Meta Business Suite (Settings → Users → System users), then the
