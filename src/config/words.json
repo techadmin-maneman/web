@@ -6616,6 +6616,14 @@
     "reviewed": false
   },
   {
+    "key": "site:referral/referral.consultation.plan.ownPatchLink",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Your payment link is on WhatsApp. Pick another time only to change it.",
+    "reviewed": false
+  },
+  {
     "key": "site:referral/referral.consultation.code.label",
     "surface": "site",
     "group": "Invite page",

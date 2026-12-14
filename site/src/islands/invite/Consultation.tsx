@@ -221,6 +221,7 @@ function VisitPart(
         offersOwnPatch={!props.invited && (props.answer.own_patch_sold || plan === "own_patch")}
         paysInApp={props.open.paysInApp}
         price={props.price}
+        days={props.open.days}
         onPlanChange={props.onPlanChange}
       />
 
@@ -422,7 +423,7 @@ export function Consultation(props: ConsultationProps) {
       (booked) => {
         const page = leadSent(door);
         trackBooked(booked, page);
-        if (booked.state === "to_pay" && booked.pay_url !== null) payLink.go(booked.pay_url);
+        if (booked.state === "to_pay" && booked.pay_url !== null) payLink.go(booked.pay_url, start);
         else props.onBooked({ plan, result: booked, paysInApp, mobile: fields.mobile, code: discount.sent });
       },
       addressComplete,

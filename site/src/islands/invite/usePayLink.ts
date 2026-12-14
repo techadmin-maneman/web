@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { onRazorpay } from "@maneman/web-kit/razorpay";
+import { keepLink } from "./history.ts";
 
 /** How long the button waits for Razorpay's page to open before it says it did not, and can be pressed again. */
 const OPENS_WITHIN_MS = 10_000;
 
 /**
- * `go` opens the link. `going` is true until Razorpay's page takes this one's place, or the visitor is back on it as
+ * `go` opens the link a start waits on. `going` is true until Razorpay's page takes this one's place, or the visitor is back on it as
  * they left it; `unopened` once it has not opened, until the next press (`forget`) or another step or choice (`where`).
  * `made` counts the links opened: the next press is a new request, as the last one's link may have closed.
  */
@@ -45,7 +46,7 @@ export function usePayLink(where: string) {
     unopened,
     made,
     forget,
-    go: (url: string) => {
+    go: (url: string, start: string) => {
       setMade((count) => count + 1);
       clearTimeout(timer.current);
       if (!onRazorpay(url)) {
@@ -54,6 +55,7 @@ export function usePayLink(where: string) {
       }
       setUnopened(false);
       setGoing(true);
+      keepLink(start);
       timer.current = setTimeout(notOpened, OPENS_WITHIN_MS);
       location.assign(url);
     },

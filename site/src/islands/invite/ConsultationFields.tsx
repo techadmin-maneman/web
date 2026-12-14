@@ -11,12 +11,13 @@ import { referral } from "../../content/referral.ts";
 import { call, whatsapp } from "../../content/site.ts";
 import type { OpenWindows } from "../../lib/api.ts";
 import { stripMonths, type StripDay } from "../../lib/dates.ts";
-import { dayOpen, startsIn, type OpenDays, type Slot } from "../../lib/open-windows.ts";
+import { dayOpen, startHeld, startsIn, type OpenDays, type Slot } from "../../lib/open-windows.ts";
 import { TimeChoice } from "@maneman/ui/TimeChoice";
 import { hiddenOnPhoneLook } from "@maneman/ui/VisuallyHidden";
 import { dayClock } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
+import { keptLink } from "./history.ts";
 import { NONE_OPEN } from "./useOpenWindows.ts";
 import shared from "./Invite.module.css";
 import styles from "./consultation-fields.module.css";
@@ -29,16 +30,25 @@ type WindowOption = (typeof consultation.windows)[number];
 /** Holds the line's room while there is no price: as wide as the prices ops set, and neither seen nor read. */
 const PRICE_TO_COME = 120_000;
 
-/** A service of their own patch: how long it takes, what it costs on the day chosen, and when that is paid. */
-function OwnPatchNote({ price }: { price: number | null }) {
-  const { ownPatchNote, ownPatchPrice } = consultation.plan;
+/**
+ * A service of their own patch: how long it takes, what it costs on the day chosen, and when that is paid. Back from
+ * Razorpay unpaid, their own time is held and reads as taken, so it says where their link is.
+ */
+function OwnPatchNote({ price, days }: { price: number | null; days: OpenDays | null }) {
+  const { ownPatchNote, ownPatchPrice, ownPatchLink } = consultation.plan;
+  const sentOn = keptLink();
   return (
-    <p class={shared.planNote}>
-      {ownPatchNote}{" "}
-      <span class={price === null ? styles.priceToCome : undefined}>
-        {keptWhole(ownPatchPrice(rupees(price ?? PRICE_TO_COME)))}
-      </span>
-    </p>
+    <>
+      <p class={shared.planNote}>
+        {ownPatchNote}{" "}
+        <span class={price === null ? styles.priceToCome : undefined}>
+          {keptWhole(ownPatchPrice(rupees(price ?? PRICE_TO_COME)))}
+        </span>
+      </p>
+      {sentOn !== null && startHeld(days, sentOn) && (
+        <p class={`${shared.planNote ?? ""} ${styles.linkNote ?? ""}`}>{ownPatchLink}</p>
+      )}
+    </>
   );
 }
 
@@ -46,13 +56,14 @@ function OwnPatchNote({ price }: { price: number | null }) {
  * What to book: the consultation alone, the consultation and fit in one visit, which the API refuses while ops offer
  * no hair system, or, where `offersOwnPatch`, a service of their own patch
  * (docs/decisions/0406-service-your-own-patch.md). One paid for says how, and on a laptop the one visit says when it
- * starts. `price`: what the day chosen costs to book; null for nothing, or before the days load.
+ * starts. `price`: what the day chosen costs to book; null for nothing, or before the days load. `days`: the days open.
  */
 export function PlanChoice(props: {
   plan: Plan;
   offersOwnPatch: boolean;
   paysInApp: boolean;
   price: number | null;
+  days: OpenDays | null;
   onPlanChange: (plan: Plan) => void;
 }) {
   const { plan, onPlanChange } = props;
@@ -82,7 +93,7 @@ export function PlanChoice(props: {
           {props.paysInApp ? choices.oneVisitInAppNote : choices.oneVisitNote}
         </p>
       )}
-      {plan === "own_patch" && <OwnPatchNote price={props.price} />}
+      {plan === "own_patch" && <OwnPatchNote price={props.price} days={props.days} />}
     </Fieldset>
   );
 }

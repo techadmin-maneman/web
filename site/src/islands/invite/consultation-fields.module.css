@@ -14,6 +14,12 @@
   visibility: hidden;
 }
 
+/* Where the link they were sent on to is, beneath what the service costs. */
+.linkNote {
+  margin-top: var(--sp-8);
+  font-weight: var(--weight-semibold);
+}
+
 /* Time, before its times load; the one visit's have no evening. */
 .timesToCome {
   min-height: var(--flow-times-h);

@@ -55,6 +55,46 @@ test("books a service of their own patch, and goes on to pay for it", async ({ p
   expect(sent).not.toHaveProperty("one_visit");
 });
 
+/** Every day's price known, and the first start of the first day held, as theirs is while its link is open. */
+const withTheirsHeld = (plan: string) =>
+  priced(plan).map((day, at) => ({
+    ...day,
+    starts: day.starts.map((start, nth) => ({ ...start, open: !(at === 0 && nth === 0) })),
+  }));
+
+// Their own time was struck out, and nothing said whose it was.
+test("says where their link is when they come back from Razorpay, while their time is held", async ({ page }) => {
+  await atTheVisit(page);
+  const line = page.getByText(consultation.plan.ownPatchLink);
+  await ownPatch(page).check();
+  await expect(line).toHaveCount(0);
+  await toAddress(page);
+  await fillAddress(page);
+  await page.getByRole("button", { name: "Pay Rs. 1,200" }).click();
+  await expect(page).toHaveURL(PAY_PAGE);
+
+  await answerOpen(page, withTheirsHeld);
+  await page.goBack();
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+  await expect(line).toBeVisible();
+  await expect(startTimes(page).getByRole("radio", { name: /^9 am/ })).toBeDisabled();
+  expect(await axeViolations(page)).toEqual([]);
+  // It is of their own patch alone.
+  await plans(page)
+    .getByRole("radio", { name: /^Consultation and fit/ })
+    .check();
+  await expect(line).toHaveCount(0);
+  await ownPatch(page).check();
+  await expect(line).toBeVisible();
+
+  // The link has closed unpaid, and the time is anyone's again.
+  await answerOpen(page, priced);
+  await page.reload();
+  await expect(ownPatch(page)).toBeChecked();
+  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeEnabled();
+  await expect(line).toHaveCount(0);
+});
+
 test("counts nothing as booked before it is paid", async ({ page }) => {
   await atTheVisit(page);
   await ownPatch(page).check();

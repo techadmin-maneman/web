@@ -15,6 +15,9 @@ const PERSON = "mm_book_person";
 /** The tab's note of what was chosen to book, which goes with the name and number. */
 const PLAN = "mm_book_plan";
 
+/** The tab's note of the start whose payment link they were sent on to, which goes with the name and number. */
+const LINK = "mm_book_link";
+
 /** The tab's note of the step a city page's hero form left the visitor at, which /book opens at once. */
 const HANDED = "mm_book_handed";
 
@@ -84,10 +87,28 @@ export function keepPlan(plan: Plan): void {
   }
 }
 
+/** Keeps the start whose payment link they are sent on to, for when they come back without paying. */
+export function keepLink(start: string): void {
+  try {
+    sessionStorage.setItem(LINK, start);
+  } catch {
+    // A browser that keeps nothing says nothing of the link.
+  }
+}
+
+/** The start whose payment link this tab was sent on to; null for none. */
+export function keptLink(): string | null {
+  try {
+    return sessionStorage.getItem(LINK);
+  } catch {
+    return null;
+  }
+}
+
 /** Keeps the name and number for a reload in this tab; null forgets them, and what was chosen to book. */
 export function keepForReload(person: PersonFields | null): void {
   try {
-    if (person === null) for (const note of [PERSON, PLAN]) sessionStorage.removeItem(note);
+    if (person === null) for (const note of [PERSON, PLAN, LINK]) sessionStorage.removeItem(note);
     else sessionStorage.setItem(PERSON, JSON.stringify(person));
   } catch {
     // A browser that keeps nothing starts a reload at the start.
