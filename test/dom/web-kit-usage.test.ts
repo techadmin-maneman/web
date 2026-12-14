@@ -262,6 +262,31 @@ describe("the page's first view", () => {
     loading.mockRestore();
   });
 
+  it("is told once though the page loads after all", async () => {
+    const loading = vi.spyOn(document, "readyState", "get").mockReturnValue("interactive");
+    const { usage } = await load();
+    usage.startUsage(viewing);
+    await vi.advanceTimersByTimeAsync(3_000);
+    await firstSettle();
+    window.dispatchEvent(new Event("load"));
+    await firstSettle();
+    expect(told).toHaveBeenCalledTimes(1);
+    loading.mockRestore();
+  });
+
+  it("is PostHog's to tell where that arrives before the chunk does", async () => {
+    const { usage, startLibrary } = await load();
+    const late = Promise.withResolvers<undefined>();
+    usage.startUsage({ ...viewing, firstView: () => late.promise.then(firstView) });
+    await settle();
+    await vi.waitFor(() => {
+      expect(startLibrary).toHaveBeenCalled();
+    });
+    late.resolve(undefined);
+    await firstSettle();
+    expect(told).not.toHaveBeenCalled();
+  });
+
   it("is left out of PostHog's own once it arrives", async () => {
     const { usage, startLibrary } = await load();
     usage.startUsage(viewing);

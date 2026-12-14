@@ -157,11 +157,11 @@ describe("tellFirstView", () => {
     expect(sent).not.toHaveBeenCalled();
   });
 
-  it("goes on under a visitor PostHog already knows, in their session, and in a new one after half an hour", () => {
+  it("goes on under a visitor PostHog knows, in their session, and in a new one after half an hour or a day", () => {
     const now = Date.now();
     const known = { distinct_id: "a".repeat(32), $device_id: "device", $user_state: "identified", other: "kept" };
-    const inSession = (lastActive: number) =>
-      JSON.stringify({ ...known, $sesid: [lastActive, "session-1", now - 40 * MINUTE] });
+    const inSession = (lastActive: number, began = now - 40 * MINUTE) =>
+      JSON.stringify({ ...known, $sesid: [lastActive, "session-1", began] });
 
     localStorage.setItem(KEPT, inSession(now - 5 * MINUTE));
     tellFirstView(PROJECT, ORIGIN);
@@ -176,6 +176,12 @@ describe("tellFirstView", () => {
 
     sent.mockClear();
     localStorage.setItem(KEPT, inSession(now - 31 * MINUTE));
+    tellFirstView(PROJECT, ORIGIN);
+    expect(told().properties.$session_id).not.toBe("session-1");
+
+    // A tab never left alone for half an hour, begun the day before.
+    sent.mockClear();
+    localStorage.setItem(KEPT, inSession(now - 5 * MINUTE, now - 24 * 60 * MINUTE));
     tellFirstView(PROJECT, ORIGIN);
     expect(told().properties.$session_id).not.toBe("session-1");
   });
