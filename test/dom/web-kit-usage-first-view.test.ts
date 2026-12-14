@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tellFirstView } from "../../packages/web-kit/usage-first-view.ts";
 import { startLibrary, type LibraryStart } from "../../packages/web-kit/usage-library.ts";
+import { contractChecked } from "./contract-fetch.ts";
 
 const ORIGIN = location.origin;
 const PROJECT = { token: "phc_first_view_test", recordingRate: 1, keepBots: true };
@@ -85,7 +86,7 @@ beforeEach(() => {
   sent.mockClear();
   fromLibrary.length = 0;
   atLibrary.on = false;
-  vi.stubGlobal("fetch", sent);
+  vi.stubGlobal("fetch", contractChecked("public", sent));
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
   history.replaceState(null, "", "/areas/gurgaon?utm_source=meta&utm_medium=cpc&fbclid=IwAR_click&name=Rohan#x");
 });
