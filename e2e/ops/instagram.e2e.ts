@@ -4,6 +4,8 @@
 
 import type { Page } from "@playwright/test";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
+import { clients } from "../../apps/ops/src/content/clients.ts";
+import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { answer, CLIENT, fails, json, NEW_RECORD, signedInLocally, type Answers } from "./fixtures.ts";
@@ -111,9 +113,12 @@ test("links the account to a client found as they type", async ({ page }) => {
   await open(page);
   await expect(side(page).getByText(words.link)).toBeVisible();
   await side(page).getByRole("searchbox").fill("rohit");
-  await side(page)
-    .getByRole("button", { name: new RegExp(`^${CLIENT.name}`) })
-    .click();
+  const found = side(page).getByRole("button", { name: new RegExp(`^${CLIENT.name}`) });
+  // In so narrow a column the name keeps the row's width, where they stand after their number.
+  const name = await found.getByText(CLIENT.name, { exact: true }).boundingBox();
+  expect(name?.height).toBeLessThan(30);
+  await expect(found).toContainText(`${phoneWords(FOUND.mobile)}\u00a0· ${clients.stages[FOUND.stage]}`);
+  await found.click();
   expect(await axeViolations(page)).toEqual([]);
   const sent = page.waitForRequest((request) => request.url().endsWith("/client"));
   await side(page).getByRole("button", { name: words.linkTo, exact: true }).click();
