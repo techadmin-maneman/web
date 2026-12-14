@@ -5,10 +5,10 @@
 import { BOOKING_DAYS, BOOKING_WINDOWS, type BookingWindow } from "../../config/scheduling.ts";
 import { startGrid, type GridStart } from "../../policy/start-times.ts";
 import { readOpsInputs, type OpsInputs } from "../platform/ops-settings.ts";
-import { addDays, indiaDate, indiaTime } from "../../lib/india-time.ts";
+import { addDays, indiaDate, indiaInstant, indiaTime } from "../../lib/india-time.ts";
 import { minuteOf, timeOf } from "../../policy/day-plan.ts";
 import { planStartsIn, type Plan } from "../../policy/one-visit.ts";
-import { linkLeadMinutes } from "../../policy/pay-by-link.ts";
+import { linkOpenUntil } from "../../policy/pay-by-link.ts";
 import { siteVisit } from "./site-visit.ts";
 import { availability } from "./availability.ts";
 import { ONE_VISIT_FIT, type Fitting } from "./occupancy.ts";
@@ -35,8 +35,7 @@ const typeOfPlan = (plan: Plan) => TYPE_OF_PLAN[plan];
 
 /**
  * The fortnight the form offers, in India: from today where ops let the plan's visit be booked for today, the app's
- * rule (src/domain/booking/start-offers.ts), else from tomorrow. Today's earliest start is the lead time from now, or,
- * for a visit paid for by link, the first one its link can close before.
+ * rule (src/domain/booking/start-offers.ts), else from tomorrow. Today's earliest start is the lead time from now.
  */
 export function siteDays(
   plan: Plan,
@@ -47,9 +46,7 @@ export function siteDays(
   if (inputs.sameDayBooking[typeOfPlan(plan)] !== "yes") {
     return { first: addDays(today, 1), days: BOOKING_DAYS, earliestToday: null };
   }
-  const lead = inputs.bookingRules.lead * 60;
-  const ahead = plan === "own_patch" ? Math.max(lead, linkLeadMinutes(inputs.paymentLinks)) : lead;
-  const earliest = minuteOf(indiaTime(now)) + ahead;
+  const earliest = minuteOf(indiaTime(now)) + inputs.bookingRules.lead * 60;
   return { first: today, days: BOOKING_DAYS, earliestToday: timeOf(Math.min(earliest, 24 * 60 - 1)) };
 }
 
@@ -162,8 +159,9 @@ export const openStarts = (plan: Plan, day: OpenDay): string[] =>
   day.starts.filter(({ time, open }) => open && startsAt(plan, day.hours, time)).map(({ time }) => time);
 
 /**
- * A day's grid of starts on the form: open where a slot is free at it, or, for a day the form asks ops to fix the hour
- * of, every start in a window the plan may start in; none on a day nothing is booked.
+ * A day's grid of starts on the form: open where a slot is free at it and, for a visit paid for by link, its link can
+ * still be paid before it; or, for a day the form asks ops to fix the hour of, every start in a window the plan may
+ * start in; none on a day nothing is booked.
  */
 function startsOfDay(day: {
   readonly booking: DayBooking;
@@ -173,6 +171,8 @@ function startsOfDay(day: {
   readonly free: readonly string[] | undefined;
   /** Today's first start, the lead time from now; null on any other day. */
   readonly earliest: string | null;
+  /** Whether a start can still be booked by a link paid before it. */
+  readonly payable: (time: string) => boolean;
 }): GridStart[] {
   const { booking, inputs } = day;
   if (booking.by === "nothing") return [];
@@ -184,7 +184,7 @@ function startsOfDay(day: {
     },
     day.free ?? [],
   );
-  if (booking.by === "slot") return grid;
+  if (booking.by === "slot") return grid.map(({ time, open }) => ({ time, open: open && day.payable(time) }));
   const startable = (time: string) =>
     (day.earliest === null || time >= day.earliest) && startsAt(day.plan, day.hours, time);
   return grid.map(({ time }) => ({ time, open: startable(time) }));
@@ -223,11 +223,13 @@ export async function openDays(
       inputs,
       free: free.starts.get(`${String(minutesOf(booking))}/${date}`),
       earliest: date === today ? range.earliestToday : null,
+      payable: (time) =>
+        plan !== "own_patch" || linkOpenUntil(now, indiaInstant(date, time), inputs.paymentLinks) !== null,
     });
     const isOpen = (window: BookingWindow): boolean => {
       if (!planStartsIn(plan, window) || booking.by === "nothing") return false;
-      // A request is open where a start in the window is: today, from the lead time on.
-      if (booking.by === "request") {
+      // A request, or a visit paid for by link, is open where a start in the window is.
+      if (booking.by === "request" || plan === "own_patch") {
         return starts.some(
           (start) => start.open && start.time >= hours[window].start && start.time < hours[window].end,
         );

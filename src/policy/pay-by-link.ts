@@ -23,9 +23,6 @@ export const PAYMENT_LINKS: PaymentLinks = {
 /** Razorpay takes no link that closes sooner than this after it is made. */
 const SHORTEST_LINK_MINUTES = 15;
 
-/** The soonest a visit paid for by link may start, in minutes from now. */
-export const linkLeadMinutes = (links: PaymentLinks): number => links.closes_before_hours * 60 + SHORTEST_LINK_MINUTES;
-
 /**
  * When the link stops taking payment and the slot is let go: the hold's end, or its close before the visit,
  * whichever comes first. Null for a visit too close for a link.
