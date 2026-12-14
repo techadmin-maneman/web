@@ -11,6 +11,7 @@ import {
   OPEN_WINDOWS,
   openDays,
   openForm,
+  SERVED,
   startTimes,
   toAddress,
 } from "./book-fixtures.ts";
@@ -208,9 +209,9 @@ test("asks for a new code to pay, in words that say so", async ({ page }) => {
 });
 
 test("is left out where it is not sold", async ({ page }) => {
-  await atTheVisit(page);
-  await answerOpen(page, priced, { ownPatchSold: false });
-  await page.reload();
+  await mockApi(page);
+  await page.route("**/api/pincodes/*", (route) => route.fulfill({ json: { ...SERVED, own_patch_sold: false } }));
+  await openForm(page);
   await expect(plans(page).getByRole("radio")).toHaveCount(2);
 });
 
@@ -226,6 +227,41 @@ test("can be pressed at once when the browser kept the page as it was left", asy
   await sentOn;
   await expect(page.getByRole("button", { name: siteCopy.booking.saving })).toBeVisible();
   await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
-  // Well before the button gives up waiting on its own.
+  // Well before the button gives up waiting on its own, which it must not do after either: the page did open.
   await expect(page.getByRole("button", { name: "Pay Rs. 1,200" })).toBeVisible({ timeout: 3000 });
+  await page.waitForTimeout(10_500);
+  await expect(page.getByText(referralCopy.referral.errors.other)).toHaveCount(0);
+});
+
+// The line that the page had not opened stood over every refusal after it, and over another choice.
+test("says what is wrong now, not that a page never opened before", async ({ page }) => {
+  await atTheVisit(page);
+  await page.route(PAY_PAGE, (route) => route.fulfill({ status: 204 }));
+  await ownPatch(page).check();
+  await toAddress(page);
+  await fillAddress(page);
+  const pay = page.getByRole("button", { name: "Pay Rs. 1,200" });
+  const unopened = page.getByText(referralCopy.referral.errors.other);
+  await pay.click();
+  await expect(unopened).toBeVisible({ timeout: 15_000 });
+  await page.route("**/api/consultation", (route) =>
+    route.fulfill({ status: 409, json: { error: { code: "taken", request_id: "r" } } }),
+  );
+  await pay.click();
+  await expect(page.getByText(referralCopy.referral.errors.taken)).toBeVisible();
+  await expect(unopened).toHaveCount(0);
+});
+
+test("leaves the line behind with the step it was said at", async ({ page }) => {
+  await atTheVisit(page);
+  await page.route(PAY_PAGE, (route) => route.fulfill({ status: 204 }));
+  await ownPatch(page).check();
+  await toAddress(page);
+  await fillAddress(page);
+  await page.getByRole("button", { name: "Pay Rs. 1,200" }).click();
+  const unopened = page.getByText(referralCopy.referral.errors.other);
+  await expect(unopened).toBeVisible({ timeout: 15_000 });
+  await page.goBack();
+  await expect(plans(page)).toBeVisible();
+  await expect(unopened).toHaveCount(0);
 });

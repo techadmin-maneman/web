@@ -2,6 +2,8 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createStubCrm } from "../../../src/providers/crm/stub.ts";
 import { syncLead } from "../../../src/queues/crm-sync.ts";
+import { IMRAN, technician } from "../clients.ts";
+import { aHold } from "../fixtures/index.ts";
 import { NOW, captureLogs, fakeDependencies, markDatabase, phaseOneLead, stubCrmThatFails } from "../helpers.ts";
 import { MAX_SYNC_ATTEMPTS } from "../../../src/config/pipeline.ts";
 import { log, recordingCrm, leadRow, openAlertKeys } from "./crm-sync-fixtures.ts";
@@ -105,6 +107,25 @@ describe("crm-sync: syncing a lead", () => {
     await syncLead(env.DB, fakeDependencies({ crm }), log, leadId);
 
     expect(crm.calls[0]?.lead).toMatchObject({ plan: "one_visit", discountCode: "TENPC" });
+  });
+
+  it("sends the plan, the window and the start of the slot a one visit holds", async () => {
+    const leadId = await phaseOneLead();
+    const person = await env.DB.prepare("SELECT id FROM people").first<string>("id");
+    await env.DB.prepare("UPDATE leads SET first_choice_window = NULL").run();
+    await technician();
+    await aHold({
+      ...{ person_id: person ?? "", technician_id: IMRAN },
+      ...{ type: "first_fit", one_visit: 1, date: "2026-09-23", window_label: "morning" },
+      starts_at: "2026-09-23T04:00:00.000Z",
+    });
+    const crm = recordingCrm();
+
+    await syncLead(env.DB, fakeDependencies({ crm }), log, leadId);
+
+    expect(crm.calls[0]?.lead).toMatchObject({
+      ...{ plan: "one_visit", askedWindow: "morning", askedStart: "2026-09-23T04:00:00.000Z" },
+    });
   });
 
   it("sends no plan for a lead no booking made", async () => {

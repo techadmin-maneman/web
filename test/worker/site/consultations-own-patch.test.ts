@@ -265,6 +265,16 @@ describe("a service of their own patch from the site", () => {
     expect(payments.made.cancelledLinks).toEqual([]);
   });
 
+  // The Worker stopped, or Razorpay never answered: the slot was held for a day with nothing to pay it by.
+  it("holds the time again where an earlier press ended before its link was made", async () => {
+    await ask();
+    await env.DB.prepare(
+      "UPDATE slot_holds SET payment_link_url = NULL, created_at = '2026-09-21T06:28:00.000Z'",
+    ).run();
+    expect(await answerTo()).toMatchObject({ state: "to_pay", starts_at: MORNING });
+    expect(await heldLinks()).toHaveLength(1);
+  });
+
   it.each([
     ["its few minutes' grace still running", "2026-09-21T06:29:00.000Z"],
     ["its grace over", "2026-09-21T06:00:00.000Z"],
@@ -383,9 +393,8 @@ describe("the days it is offered", () => {
 
   it("is listed beside the others only where it is sold", async () => {
     const listed = async (settings: object = {}) => {
-      const asked = "/api/availability/public?pincode=122018&plan=consultation";
-      return (await (await request(site(settings, { payments }), asked)).json<{ own_patch_sold: boolean }>())
-        .own_patch_sold;
+      const asked = await request(site(settings, { payments }), "/api/pincodes/122018");
+      return (await asked.json<{ own_patch_sold: boolean }>()).own_patch_sold;
     };
     expect(await listed()).toBe(true);
     expect(await listed({ selfServeBooking: false })).toBe(false);
