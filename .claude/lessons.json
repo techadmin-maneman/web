@@ -1206,6 +1206,20 @@
    "added": "2026-12-14",
    "ref": "e2e/tech/steps-own-patch.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M190",
+   "class": "evidence",
+   "triggers": [
+    "ui",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a state made in a browser test or a picture by altering one answer of the API: alter every other answer that state changes too (a booking held on a payment link is also in /api/me/held-bookings), or what is drawn is a screen nobody can reach",
+   "source": "feat/own-patch, round 4, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/app/own-patch.e2e.ts",
+   "automate": "test"
   }
  ]
 }
