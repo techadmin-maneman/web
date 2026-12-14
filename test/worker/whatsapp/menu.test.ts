@@ -161,7 +161,7 @@ describe("the WhatsApp menu", () => {
       buttons: {
         kind: "replies",
         replies: [
-          { id: "menu_book", title: "Book consultation" },
+          { id: "menu_book", title: "Book a visit" },
           { id: "menu_look", title: "See your new look" },
           { id: "menu_talk", title: "Talk to us" },
         ],
@@ -175,7 +175,7 @@ describe("the WhatsApp menu", () => {
   it("answers in Hindi once Hindi is chosen, and gives the language buttons again when asked", async () => {
     await writes("11:00", "Hi");
     await presses("11:01", "menu_hindi", "हिंदी");
-    await presses("11:02", "menu_book", "कंसल्टेशन बुक करें");
+    await presses("11:02", "menu_book", "विज़िट बुक करें");
     await presses("11:03", "menu_look", "अपना नया लुक देखें");
     await presses("11:04", "menu_talk", "हमसे बात करें");
     await writes("11:05", "भाषा");
@@ -184,7 +184,7 @@ describe("the WhatsApp menu", () => {
     expect(texts()).toEqual([
       WELCOME,
       "100% असली इंसानी बालों से बना हेयर पैच, गुड़गांव में आपके घर पर फ़िट।",
-      "आपके घर पर 60 मिनट, बिल्कुल मुफ़्त।",
+      "आपके घर पर 60 मिनट। कंसल्टेशन बिल्कुल मुफ़्त।",
       "खुद को घने बालों के साथ देखें।",
       "अपना सवाल लिखें। हमारी टीम यहीं जवाब देगी, सुबह 9:30 से शाम 7 बजे तक।",
       "Choose your language.",
@@ -197,11 +197,11 @@ describe("the WhatsApp menu", () => {
   it("opens the booking page and the try-on, and leaves what they wrote waiting on Care", async () => {
     await writes("11:00", "What does it cost?");
     await presses("11:01", "menu_english", "English");
-    await presses("11:02", "menu_book", "Book consultation");
+    await presses("11:02", "menu_book", "Book a visit");
     expect(sent.at(-1)).toEqual({
       to: MOBILE,
-      text: "60 minutes at your home, completely free.",
-      buttons: { kind: "link", title: "Book consultation", url: "http://localhost:4321/book" },
+      text: "60 minutes at your home. The consultation is completely free.",
+      buttons: { kind: "link", title: "Book a visit", url: "http://localhost:4321/book" },
     });
     await presses("11:03", "menu_look", "See your new look");
     expect(sent.at(-1)?.buttons).toEqual({
@@ -214,8 +214,8 @@ describe("the WhatsApp menu", () => {
   });
 
   it("answers a button that begins a chat, as an old one pressed may, and leaves it closed until they write", async () => {
-    await presses("11:00", "menu_book", "Book consultation");
-    expect(texts()).toEqual(["60 minutes at your home, completely free."]);
+    await presses("11:00", "menu_book", "Book a visit");
+    expect(texts()).toEqual(["60 minutes at your home. The consultation is completely free."]);
     expect(await chat()).toMatchObject({ state: "closed", language: null, last_inbound_at: null });
     // Their first words wait on Care from when they are written.
     await writes("15:00", "Which areas do you cover?");
@@ -233,7 +233,7 @@ describe("the WhatsApp menu", () => {
     await writes("11:03", "Do you do grey hair too?");
     expect(sent).toHaveLength(3);
     // A button still answers, and the chat still waits on Care.
-    await presses("11:04", "menu_book", "Book consultation");
+    await presses("11:04", "menu_book", "Book a visit");
     expect(sent).toHaveLength(4);
     expect(await chat()).toMatchObject({ state: "open" });
   });
@@ -256,7 +256,7 @@ describe("the WhatsApp menu", () => {
     await writes("11:10", "Thanks. How long does it last?");
     // Care may ask what a button happens to say.
     await writes("11:11", "English");
-    await writes("11:12", "Book consultation");
+    await writes("11:12", "Book a visit");
     expect(sent).toHaveLength(2);
     expect(await chat()).toMatchObject({ state: "open", last_inbound_at: indiaInstant(DAY, "11:12").toISOString() });
     await closes();
@@ -281,15 +281,20 @@ describe("the WhatsApp menu", () => {
   });
 
   it("takes a button's words written before it sent any as words, for Care to see", async () => {
-    await writes("11:00", "Book consultation");
+    await writes("11:00", "Book a visit");
     expect(texts()).toEqual([WELCOME]);
     expect(await chat()).toMatchObject({ state: "open", last_inbound_at: indiaInstant(DAY, "11:00").toISOString() });
   });
 
   it.each([
-    ["Hi, I’d like to book a consultation. (code M7K2Q9XP)", "60 minutes at your home, completely free."],
+    [
+      "Hi, I’d like to book a consultation. (code M7K2Q9XP)",
+      "60 minutes at your home. The consultation is completely free.",
+    ],
     ["Hi, I’d like to see my new look.", "See yourself with a full head of hair."],
-    ["Book consultation", "60 minutes at your home, completely free."],
+    ["Book a visit", "60 minutes at your home. The consultation is completely free."],
+    // As the button read before it booked a service too, still in the chats it was sent to.
+    ["Book consultation", "60 minutes at your home. The consultation is completely free."],
   ])("answers what someone came for once they choose a language: %s", async (text, answer) => {
     await writes("11:00", text);
     await presses("11:01", "menu_english", "English");
@@ -311,7 +316,7 @@ describe("the WhatsApp menu", () => {
     await writes("11:00", "Hi");
     await closes();
     await presses("12:00", "menu_english", "English");
-    await presses("12:01", "menu_book", "Book consultation");
+    await presses("12:01", "menu_book", "Book a visit");
     expect(sent).toHaveLength(3);
     expect(await chat()).toMatchObject({ state: "closed", language: "en" });
   });
@@ -507,14 +512,14 @@ describe("the WhatsApp menu in the Care inbox", () => {
     const [, language, pressed, menu] = items;
     expect(language?.buttons).toEqual(["English", "हिंदी"]);
     expect(pressed).toMatchObject({ kind: "press", text: "English" });
-    expect(menu?.buttons).toEqual(["Book consultation", "See your new look", "Talk to us"]);
+    expect(menu?.buttons).toEqual(["Book a visit", "See your new look", "Talk to us"]);
     for (const ours of [language, menu]) expect(ours?.text).toEqual(expect.stringMatching(/\S/));
   });
 
   it("shows their words before any button as the chat's last line", async () => {
     await writes("11:00", "Hi");
     await presses("11:01", "menu_english", "English");
-    await presses("11:02", "menu_book", "Book consultation");
+    await presses("11:02", "menu_book", "Book a visit");
     expect(await listed()).toMatchObject([{ last_line: "Hi", priority: null }]);
   });
 
@@ -552,7 +557,7 @@ describe("the WhatsApp menu in the Care inbox", () => {
       const { replies, same_day, backlog } = await (await request(ops, "/api/care-numbers?days=7")).json<Figures>();
       return [replies.chats, same_day, backlog.waiting_on_client];
     };
-    await presses("11:00", "menu_book", "Book consultation");
+    await presses("11:00", "menu_book", "Book a visit");
     expect(await figures()).toEqual([0, null, 0]);
     await writes("11:03", "Which areas do you cover?");
     expect((await figures())[0]).toBe(1);

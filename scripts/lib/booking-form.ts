@@ -37,11 +37,14 @@ const choices = (example: readonly Part[]): Part => ({
 
 const screen: ScreenOf<BookingScreen> = screenOf;
 
-/** A line of the last screen: what it is, small, and what it says. */
-const line = (caption: string, body: string): Part[] => [
-  { type: "TextCaption", text: caption },
-  { type: "TextBody", text: body },
-];
+/** A line of the last screen: what it is, small, and what it says; `shown` names the data that shows it, or it always is. */
+const line = (caption: string, body: string, shown?: string): Part[] => {
+  const visible = shown === undefined ? {} : { visible: shown };
+  return [
+    { type: "TextCaption", text: caption, ...visible },
+    { type: "TextBody", text: body, ...visible },
+  ];
+};
 
 /** What is picked on the visit's screen, as the others read it. */
 const PICKED = { plan: "${screen.VISIT.form.plan}", date: "${screen.VISIT.form.date}" };
@@ -158,6 +161,8 @@ const checkScreen = ({ check }: Words): Part =>
         visit: text(check.consultation),
         when: text("Thu 10 Dec, 11:30 am–12 noon"),
         where: text("B-1204, Palm Grove Heights, Sector 52, Gurgaon 122018"),
+        pays: { type: "boolean", __example__: false },
+        to_pay: text("Rs. 1,200"),
         book: text(check.book),
       },
     },
@@ -165,6 +170,7 @@ const checkScreen = ({ check }: Words): Part =>
       ...line(check.visit, "${data.visit}"),
       ...line(check.when, "${data.when}"),
       ...line(check.where, "${data.where}"),
+      ...line(check.toPay, "${data.to_pay}", "${data.pays}"),
       { type: "TextCaption", markdown: true, text: check.agree },
       button("${data.book}", sends("book", { ...VISIT, ...addressOn("screen.ADDRESS.form") })),
     ],

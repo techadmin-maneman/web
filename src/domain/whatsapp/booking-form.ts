@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 import { formLine } from "@maneman/web-kit/kept-whole";
+import { rupees } from "@maneman/web-kit/money";
 import { isPersonName } from "@maneman/web-kit/names";
 import { WHATSAPP_FORM_NOTICES } from "../../config/notices-in-whatsapp.ts";
 import { FORM_MARK, FORM_WORDS, type BookingScreen } from "../../config/whatsapp-forms.ts";
@@ -22,6 +23,9 @@ import {
 import { PLANS, type Plan } from "../../policy/one-visit.ts";
 import { liveVisitOf } from "../booking/availability.ts";
 import { personWithMobile } from "../booking/form-person.ts";
+import { ownPatchOnLink } from "../booking/own-patch-from-form.ts";
+import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
+import { siteVisit } from "../booking/site-visit.ts";
 import { openDays, openStarts, tellIfFullyBooked } from "../booking/open-windows.ts";
 import type { FormRequest, Refusal } from "../booking/public-booking.ts";
 import { bookConsultation, type Booked, type NotBooked } from "../booking/public-consultation.ts";
@@ -100,6 +104,10 @@ function timesOn(days: Readonly<Record<Plan, OpenDays>>, plan: Plan, date: strin
 
 const hasStart = (plan: Plan) => (day: OpenDays[number]) => openStarts(plan, day).length > 0;
 
+/** What a day picked costs to book, or, before one is, the first with a time left, in paise; null for nothing. */
+const priceOn = (days: OpenDays, date: string): number | null =>
+  (days.find((day) => day.date === date) ?? days.find(hasStart("own_patch")))?.price ?? null;
+
 /** What is left to book in the fortnight. */
 const leftIn = (days: Readonly<Record<Plan, OpenDays>>): Plan[] =>
   PLANS.filter((plan) => days[plan].some(hasStart(plan)));
@@ -117,15 +125,17 @@ const notThere = (context: BookingFormContext, { takesNew }: { readonly takesNew
 /** What may be booked at a pincode in the fortnight, ops told where no consultation is left. */
 async function offerAt(context: BookingFormContext, pincode: string) {
   const { db, now, selfServeBooking } = context.form;
-  const [consultation, oneVisit, at] = await Promise.all([
-    openDays(db, { plan: "consultation", pincode }, selfServeBooking, now),
-    openDays(db, { plan: "one_visit", pincode }, selfServeBooking, now),
+  const site = { selfServe: selfServeBooking, paysOnline: context.form.links !== null };
+  const [consultation, oneVisit, ownPatch, at] = await Promise.all([
+    openDays(db, { plan: "consultation", pincode }, site, now),
+    openDays(db, { plan: "one_visit", pincode }, site, now),
+    openDays(db, { plan: "own_patch", pincode }, site, now),
     placeAt(context, pincode),
   ]);
   if (at.takesNew) {
     await tellIfFullyBooked(db, context.alertOnce, { plan: "consultation", pincode, days: consultation }, now);
   }
-  const days: Readonly<Record<Plan, OpenDays>> = { consultation, one_visit: oneVisit };
+  const days: Readonly<Record<Plan, OpenDays>> = { consultation, one_visit: oneVisit, own_patch: ownPatch };
   return { days, notThere: notThere(context, at) };
 }
 type Offer = Awaited<ReturnType<typeof offerAt>>;
@@ -146,7 +156,10 @@ function visitScreen(
     screen: "VISIT",
     data: {
       name: asked.name,
-      plans: planChoices(offered.length === 0 ? [plan] : offered, context.holder.language, context.paysInApp),
+      plans: planChoices(offered.length === 0 ? [plan] : offered, context.holder.language, {
+        paysInApp: context.paysInApp,
+        ownPatch: priceOn(days.own_patch, asked.date),
+      }),
       plan,
       min_date: all[0]?.date ?? "",
       max_date: all.at(-1)?.date ?? "",
@@ -228,11 +241,17 @@ function addressProblem(context: BookingFormContext, asked: Of<"address" | "book
 async function checkScreen(context: BookingFormContext, asked: Of<"address" | "book">): Promise<BookingAnswer> {
   const { db, now } = context.form;
   const { language } = context.holder;
-  const [place, inputs] = await Promise.all([pincodeOf(db, asked.pincode), readOpsInputs(db, now)]);
+  const [place, inputs, visit] = await Promise.all([
+    pincodeOf(db, asked.pincode),
+    readOpsInputs(db, now),
+    asked.plan === "own_patch" ? siteVisit(db, asked.plan, asked.date, asked.pincode) : null,
+  ]);
   return {
     screen: "CHECK",
     data: {
       ...planWords(asked.plan, language),
+      pays: visit !== null,
+      to_pay: visit === null ? "" : rupees(visit.price.amount),
       when: formLine(whenWords(asked, inputs.bookingRules.arrival, language)),
       where: whereWords({ ...asked, city: place?.city ?? "" }, language),
     },
@@ -255,12 +274,17 @@ const closes = (context: BookingFormContext): BookingAnswer => ({
   data: { extension_message_response: { params: { flow_token: context.token, [FORM_MARK]: "booking" } } },
 });
 
-/** Whether the number's consultation is still at the time asked for. */
+/** Whether what the number asked for is still at that time: a service of their own patch booked, or still to be paid for. */
 async function isBookedAt(context: BookingFormContext, asked: Of<"book">): Promise<boolean> {
   const { db, now } = context.form;
   const personId = await personWithMobile(db, context.holder.mobileE164);
-  const visit = personId === null ? null : await liveVisitOf(db, personId, { type: "consultation", now });
-  return visit?.startsAt?.getTime() === indiaInstant(asked.date, asked.time).getTime();
+  if (personId === null) return false;
+  const at = indiaInstant(asked.date, asked.time).getTime();
+  const ownPatch = asked.plan === "own_patch";
+  const of = ownPatch ? { type: "service" as const, tier: OWN_PATCH_TIER } : { type: "consultation" as const };
+  const visit = await liveVisitOf(db, personId, { ...of, now });
+  if (visit?.startsAt?.getTime() === at) return true;
+  return ownPatch && (await ownPatchOnLink(db, personId, now))?.startsAt.getTime() === at;
 }
 
 /**
@@ -350,7 +374,8 @@ async function takeBooking(context: BookingFormContext, asked: Of<"book">): Prom
       return { ok: false, answer: await stays(why) };
     }
     if (made.ok) {
-      if (made.state === "booked") return booked();
+      // Its payment link is in the chat, and the visit is booked once it is paid.
+      if (made.state !== "requested") return booked();
       await context.say(words.requested);
       return LISTED;
     }

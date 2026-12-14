@@ -68,13 +68,25 @@ describe("what the form says of a visit", () => {
   });
 
   it("lists what may be booked, and what each is called at the end", () => {
-    expect(planChoices(["consultation"], "en", true)).toEqual([
+    const prices = { paysInApp: true, ownPatch: 120_000 };
+    expect(planChoices(["consultation"], "en", prices)).toEqual([
       { id: "consultation", title: "Consultation · 60 minutes" },
     ]);
-    expect(planChoices(["one_visit"], "en", true)).toMatchObject([
+    expect(planChoices(["one_visit"], "en", prices)).toMatchObject([
       { description: `Pay in the app before your fit. Decide against it and pay${NB}nothing.` },
     ]);
+    expect(planChoices(["own_patch"], "en", prices)).toEqual([
+      {
+        id: "own_patch",
+        title: "Service my own patch",
+        description: `60${NB}minutes at home. Rs.${NB}1,200, paid online when you${NB}book.`,
+      },
+    ]);
     expect(planWords("one_visit", "hi")).toEqual({ visit: "कंसल्टेशन और फ़िट", book: "कंसल्टेशन और फ़िट बुक करें" });
+    expect(planWords("own_patch", "en")).toEqual({
+      visit: "Service, your own patch · 60 minutes",
+      book: "Book and pay",
+    });
   });
 
   it("says why a number we know books nothing", () => {

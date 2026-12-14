@@ -47,6 +47,9 @@ export const CHOOSE_LANGUAGE = {
   again: "Choose your language.\nअपनी भाषा चुनें।",
 } as const;
 
+/** What Book said before it booked a service of their own patch too: still on the buttons sent by then, and still typed. */
+export const BOOK_BEFORE: readonly string[] = ["Book consultation", "कंसल्टेशन बुक करें"];
+
 interface MenuWords {
   readonly menu: string;
   readonly buttons: Readonly<Record<"book" | "look" | "talk", string>>;
@@ -61,16 +64,16 @@ interface MenuWords {
 export const MENU_WORDS: Readonly<Record<ChatLanguage, MenuWords>> = {
   en: {
     menu: "Hair patches of 100% real human hair, fitted at home in Gurgaon.\n\nWhat would you like to do?",
-    buttons: { book: "Book consultation", look: "See your new look", talk: "Talk to us" },
-    book: "60 minutes at your home, completely free.",
+    buttons: { book: "Book a visit", look: "See your new look", talk: "Talk to us" },
+    book: "60 minutes at your home. The consultation is completely free.",
     onComputer: "On a computer? {page}",
     look: "See yourself with a full head of hair.\nFree. Deleted after 14 days. Never used to train AI.",
     talk: "Ask away. Our team replies here, {hours}.",
   },
   hi: {
     menu: "100% असली इंसानी बालों से बना हेयर पैच, गुड़गांव में आपके घर पर फ़िट।\n\nआप क्या करना चाहेंगे?",
-    buttons: { book: "कंसल्टेशन बुक करें", look: "अपना नया लुक देखें", talk: "हमसे बात करें" },
-    book: "आपके घर पर 60 मिनट, बिल्कुल मुफ़्त।",
+    buttons: { book: "विज़िट बुक करें", look: "अपना नया लुक देखें", talk: "हमसे बात करें" },
+    book: "आपके घर पर 60 मिनट। कंसल्टेशन बिल्कुल मुफ़्त।",
     onComputer: "कंप्यूटर पर हैं? {page}",
     look: "खुद को घने बालों के साथ देखें।\nमुफ़्त। 14 दिन बाद डिलीट। AI को सिखाने में कभी इस्तेमाल नहीं।",
     talk: "अपना सवाल लिखें। हमारी टीम यहीं जवाब देगी, {hours}।",
