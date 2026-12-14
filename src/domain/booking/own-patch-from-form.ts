@@ -70,10 +70,12 @@ export async function heldFor(
   return { closesAt, holdSeconds, graceSeconds: inputs.paymentHold.grace * 60 };
 }
 
-/** A service the person booked and has not paid for, while its link is open. */
-interface WaitingOnLink {
+/** A service the person booked and has not paid for, its slot still held. */
+export interface WaitingOnLink {
   readonly id: string;
   readonly url: string;
+  /** Whether its link still takes payment: for a few minutes after it closes, only one made in time still counts. */
+  readonly open: boolean;
   readonly date: string;
   readonly window: BookingWindow;
   readonly startsAt: Date;
@@ -81,67 +83,91 @@ interface WaitingOnLink {
 
 /**
  * The service held for them on its link, so one person is never sent two links: the form sends them back to it for the
- * same time, and lets it go for another. Null with none open.
+ * same time, and lets it go for another. Null with none held.
  */
 export async function ownPatchOnLink(db: D1Database, personId: string, now: Date): Promise<WaitingOnLink | null> {
   const held = await db
     .prepare(
-      `SELECT id, payment_link_url AS url, date, window_label AS window, starts_at FROM slot_holds
+      `SELECT id, payment_link_url AS url, expires_at > ?3 AS open, date, window_label AS window, starts_at FROM slot_holds
        WHERE person_id = ?1 AND tier = ?2 AND confirmed_at IS NULL AND payment_link_url IS NOT NULL
          AND starts_at IS NOT NULL AND ${heldOnLink("slot_holds", "?3")}
        ORDER BY created_at DESC LIMIT 1`,
     )
     .bind(personId, OWN_PATCH_TIER, now.toISOString())
-    .first<Omit<WaitingOnLink, "startsAt"> & { readonly starts_at: string }>();
+    .first<Omit<WaitingOnLink, "startsAt" | "open"> & { readonly starts_at: string; readonly open: number }>();
   if (held === null) return null;
-  const { starts_at, ...rest } = held;
-  return { ...rest, startsAt: new Date(starts_at) };
+  const { starts_at, open, ...rest } = held;
+  return { ...rest, open: open === 1, startsAt: new Date(starts_at) };
+}
+
+/** The service they asked for before, to pay for where it is: asked for again at the same time. */
+export function sameAgain(
+  { url, date, window, startsAt }: WaitingOnLink,
+  known: { personId: string; area: string },
+): Booked {
+  const nothingElse = { credits: false, invite: "unknown", discountCode: null } as const;
+  return {
+    ok: true,
+    ...known,
+    state: "to_pay",
+    payUrl: url,
+    date,
+    window,
+    startsAt,
+    plan: "own_patch",
+    ...nothingElse,
+  };
 }
 
 /**
- * A service of their own patch they asked for before and have not paid for: given back to pay where it is for the same
- * time, and let go, its link cancelled, for another. Null with none, or once let go; refused where Razorpay cannot say
- * the earlier link is shut, and as a time just taken where it was paid a moment ago.
+ * Lets the one they asked for before go, its link cancelled. Null once it is; refused where Razorpay cannot say the link
+ * is shut, and as a time just taken where it was paid a moment ago.
  */
-export async function earlierBooking(
-  form: FormRequest,
-  request: ConsultationRequest,
-  personId: string,
-): Promise<Omit<Booked, "area"> | Refusal | null> {
-  const waiting = await ownPatchOnLink(form.db, personId, form.now);
-  if (waiting === null || form.links === null) return null;
-  const { id, url, date, window, startsAt } = waiting;
-  if (request.startsAt?.getTime() === startsAt.getTime()) {
-    const nothingElse = { credits: false, invite: "unknown", discountCode: null } as const;
-    return {
-      ok: true,
-      personId,
-      state: "to_pay",
-      payUrl: url,
-      date,
-      window,
-      startsAt,
-      plan: "own_patch",
-      ...nothingElse,
-    };
-  }
-  const gone = await form.links.letGo(id, "asked_for_another_time");
+export async function letEarlierGo(form: FormRequest, holdId: string): Promise<Refusal | null> {
+  const gone = (await form.links?.letGo(holdId, "asked_for_another_time")) ?? "unavailable";
   if (gone === "let_go" || gone === "not_found") return null;
   return { ok: false, code: gone === "closed" ? "taken" : "unavailable" };
 }
 
-/** The link its hold waits on, once the lead is on record; refused, its slot let go, where Razorpay made none. */
+/**
+ * Whether another press of theirs, at the same moment, held one before this: neither saw the other's, so the one
+ * written first stands. `earlier` is the one this is to take the place of.
+ */
+async function heldBefore(db: D1Database, holdId: string, earlier: string | null, now: Date): Promise<boolean> {
+  const first = await db
+    .prepare(
+      `SELECT 1 FROM slot_holds h JOIN slot_holds mine ON mine.id = ?1
+       WHERE h.person_id = mine.person_id AND h.tier = mine.tier AND h.rowid < mine.rowid AND h.id IS NOT ?2
+         AND ${heldOnLink("h", "?3")} LIMIT 1`,
+    )
+    .bind(holdId, earlier, now.toISOString())
+    .first();
+  return first !== null;
+}
+
+/**
+ * The link its hold waits on, once the lead is on record. The one they asked for before is let go only now that the new
+ * time is theirs, and before the new link is made, so they never have two to pay. Refused, the new slot let go, where
+ * the earlier one stands, and where Razorpay made no link.
+ */
 export async function payLinkFor(
   form: FormRequest,
-  held: { readonly hold: Hold; readonly closesAt: Date },
+  held: { readonly hold: Hold; readonly closesAt: Date; readonly earlier: string | null },
   booking: { readonly request: ConsultationRequest; readonly personId: string; readonly visit: SiteVisit },
 ): Promise<{ readonly ok: true; readonly state: "to_pay"; readonly payUrl: string } | Refusal> {
-  const { hold, closesAt } = held;
+  const { hold, closesAt, earlier } = held;
   const { request, personId, visit } = booking;
+  const givenUp = async (refusal: Refusal, why: string): Promise<Refusal> => {
+    await form.links?.letGo(hold.id, why);
+    return refusal;
+  };
+  if (await heldBefore(form.db, hold.id, earlier, form.now)) return givenUp({ ok: false, code: "taken" }, "held_twice");
+  const stands = earlier === null ? null : await letEarlierGo(form, earlier);
+  if (stands !== null) return givenUp(stands, "earlier_one_stands");
   const asked = { ...ownPatchAsked(personId, request), window: hold.window, startsAt: hold.startsAt };
   const sale = { service: { name: visit.name ?? "" }, price: visit.price };
   const payUrl = (await form.links?.make({ hold, asked, sale, closesAt })) ?? null;
-  if (payUrl !== null) return { ok: true, state: "to_pay", payUrl };
-  await form.links?.letGo(hold.id, "link_not_made");
-  return { ok: false, code: "unavailable" };
+  return payUrl === null
+    ? givenUp({ ok: false, code: "unavailable" }, "link_not_made")
+    : { ok: true, state: "to_pay", payUrl };
 }

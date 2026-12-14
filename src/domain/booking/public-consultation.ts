@@ -340,12 +340,12 @@ async function holdOrRequest(
 /** The hold made good: booked where nothing is paid for, or its payment link made. */
 async function madeGood(
   form: FormRequest,
-  { hold, closesAt }: Placed,
+  { hold, closesAt, earlier }: Placed & { readonly earlier: string | null },
   booking: { readonly request: ConsultationRequest; readonly personId: string; readonly visit: SiteVisit | null },
 ) {
   if (hold === null) return { ok: true, state: "requested", payUrl: null } as const;
   const { visit, ...asked } = booking;
-  if (closesAt !== null && visit !== null) return payLinkFor(form, { hold, closesAt }, { ...asked, visit });
+  if (closesAt !== null && visit !== null) return payLinkFor(form, { hold, closesAt, earlier }, { ...asked, visit });
   await form.bookHold(hold.id);
   return { ok: true, state: "booked", payUrl: null } as const;
 }
@@ -389,6 +389,13 @@ function consultationLead(
   });
 }
 
+/** The address on the account of a number we know, its pincode, and whether we do not come there; none for a new number. */
+async function savedPlaceOf(db: D1Database, knownId: string | null) {
+  const saved = knownId === null ? null : await currentAddress(db, knownId);
+  const savedPincode = saved === null ? null : await pincodeOf(db, saved.pincode);
+  return { saved, savedPincode, outside: saved !== null && savedPincode?.served !== 1 };
+}
+
 /**
  * Books the free consultation, the consultation and fit in one visit, or a service of their own patch, once its link is
  * paid: the slot, the lead, and the invite's credits where they apply.
@@ -412,21 +419,22 @@ export async function bookConsultation(
 
   // A slot is held and booked only while self-serve booking is on and the day offers what was asked for;
   // otherwise booking goes through WhatsApp, and what the person asked for waits for ops.
-  const [knownId, visit] = await Promise.all([
-    personWithMobile(db, checked.mobile),
-    form.selfServeBooking ? siteVisit(db, request.plan, request.date, request.pincode) : null,
-  ]);
-  const saved = knownId === null ? null : await currentAddress(db, knownId);
-  const savedPincode = saved === null ? null : await pincodeOf(db, saved.pincode);
+  const visitAt = (where: string) =>
+    form.selfServeBooking ? siteVisit(db, request.plan, request.date, where) : Promise.resolve(null);
+  const [knownId, visitTyped] = await Promise.all([personWithMobile(db, checked.mobile), visitAt(request.pincode)]);
+  const { saved, savedPincode, outside } = await savedPlaceOf(db, knownId);
+  let earlier: string | null = null;
   if (knownId !== null) {
-    const addressOutsideArea = saved !== null && savedPincode?.served !== 1;
-    const known = { personId: knownId, addressOutsideArea, area: placeOf(pincode) };
+    const known = { personId: knownId, saved, addressOutsideArea: outside, area: placeOf(pincode) };
     const answered = await answerKnownNumber(form, request, known);
-    if (answered !== null) return answered;
+    if (!answered.ok || answered.state !== "may_book") return answered;
+    ({ earlier } = answered);
   }
   // The visit goes to the address on the account where there is one, which is served, or the person would have been
   // answered above; else to the address typed, in the pincode checked.
   const visitPincode = savedPincode ?? pincode;
+  // Priced where it goes, as the app and the console price it.
+  const visit = visitPincode.pincode === request.pincode ? visitTyped : await visitAt(visitPincode.pincode);
   const code = await oneVisitCode(form, request, knownId, { oneVisit, pincode: visitPincode.pincode });
   if (code?.ok === false) return code;
   const { person, address, addressNotice, alongside } = await bookingPerson(form, {
@@ -463,7 +471,7 @@ export async function bookConsultation(
     pincode: visitPincode,
   });
   // Booked once the invite is on record, so the invite names the consultation it produced.
-  const made = await madeGood(form, placed, { request, personId: person.id, visit });
+  const made = await madeGood(form, { ...placed, earlier }, { request, personId: person.id, visit });
   if (!made.ok) return made;
   log.info("consultation_booked", {
     state: made.state,
