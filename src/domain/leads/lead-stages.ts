@@ -4,6 +4,7 @@
 
 import { isLost } from "../attribution/lost-again.ts";
 import { AUTO_REPLY } from "../care/after-hours.ts";
+import { askedNot, askedNotSql } from "../clients/leads.ts";
 import { notContactable } from "../clients/people.ts";
 import { toldStaffToStop } from "../messages/stop-messages.ts";
 import { auditStatement, type AuditActor, type AuditEntry } from "../platform/audit.ts";
@@ -47,7 +48,8 @@ const neverAgain = (db: D1Database, { personId, actor, requestId, now }: LostCha
 /**
  * A lead lost or taken back, with its audit entry, for a batch of the caller's, whose reason is one known: one still lost
  * keeps the day it was first lost however often the rest of it changes, and has no follow-up left. The day to try them
- * again stands where a change names none, and that they asked us not to contact them until a day is named.
+ * again stands where a change names none; and that they asked us not to contact them stands whatever the change says, with
+ * no day to try them again, until they agree (askedNotSql). Nothing is kept of someone erased meanwhile.
  */
 export function lostStatements(db: D1Database, change: LostChange): D1PreparedStatement[] {
   const { personId, lost, actor, requestId, now } = change;
@@ -61,12 +63,14 @@ export function lostStatements(db: D1Database, change: LostChange): D1PreparedSt
     db
       .prepare(
         `INSERT INTO person_attribution (person_id, lost_reason, lost_objection, lost_at, lost_try_on, lost_no_contact,
-           updated_at) VALUES (?1, ?2, ?3, iif(?2 IS NULL, NULL, ?6), ?4, ?5, ?6)
+           updated_at) SELECT id, ?2, ?3, iif(?2 IS NULL, NULL, ?6), ?4, ?5, ?6 FROM people
+         WHERE id = ?1 AND erased_at IS NULL
          ON CONFLICT (person_id) DO UPDATE SET lost_reason = excluded.lost_reason,
            lost_objection = excluded.lost_objection,
-           lost_try_on = iif(?2 IS NULL OR ?5 = 1, NULL, COALESCE(?4, person_attribution.lost_try_on)),
+           lost_try_on = iif(?2 IS NULL OR ?5 = 1 OR ${askedNotSql("?1")}, NULL,
+             COALESCE(?4, person_attribution.lost_try_on)),
            lost_at = iif(?2 IS NULL, NULL, COALESCE(person_attribution.lost_at, ?6)),
-           lost_no_contact = iif(?4 IS NULL, MAX(person_attribution.lost_no_contact, ?5), 0),
+           lost_no_contact = iif(?5 = 1 OR ${askedNotSql("?1")}, 1, 0),
            updated_at = excluded.updated_at`,
       )
       .bind(
@@ -82,10 +86,14 @@ export function lostStatements(db: D1Database, change: LostChange): D1PreparedSt
 /**
  * Records a lead lost, with why, one of the reasons a lead is lost for (./lost-words.ts), or takes it back: audited,
  * beside their channel or before they have one. Taking back a lead never lost changes nothing. "unknown_reason" for a
- * code ops never listed.
+ * code ops never listed; "asked_not" for a day to try again one who asked us not to contact them.
  */
-export async function setLost(db: D1Database, change: LostChange): Promise<"set" | "unchanged" | "unknown_reason"> {
+export async function setLost(
+  db: D1Database,
+  change: LostChange,
+): Promise<"set" | "unchanged" | "unknown_reason" | "asked_not"> {
   const { lost, personId } = change;
+  if (typeof lost?.tryOn === "string" && (await askedNot(db, personId))) return "asked_not";
   if (lost !== null && !(await leadLostReasons(db)).words.has(lost.reason)) return "unknown_reason";
   if (lost === null && !(await isLost(db, personId))) return "unchanged";
   await db.batch(lostStatements(db, change));

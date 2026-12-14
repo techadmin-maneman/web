@@ -41,7 +41,9 @@ quiet without anyone deciding it should.
    follow-up, with why they were lost beside it until the next contact. With "They asked us not to contact them again", our
    WhatsApp messages stop, as a STOP stops them, and they are on no list to call, until they agree again. One who writes,
    calls, books or leaves their details again is lost no more; what they asked of us stands all the same, and is said on
-   their row and page. A contact is not logged with one marked lost by someone else meanwhile.
+   their row, their page and the form a contact is logged on. While it stands nothing asks for a call to them but a
+   follow-up staff set by hand: none is filled in for them, no patch's call comes up, and no day can be named to try them
+   again. It is theirs to take back, not ours. A contact is not logged with one marked lost by someone else meanwhile.
 7. **Their chats and alerts are their owner's**: Mine in Messages, and the phone that rings first. After 15 minutes, or
    where the owner has no phone that rings, it goes as any other does. Care may still answer.
 8. **Growth's tasks**: new lead to contact, follow-up due, lead to answer, consultation request, first fit to book and
@@ -59,10 +61,10 @@ quiet without anyone deciding it should.
 - The list reads every open lead at each look and is sorted in the Worker, as when one is contacted next is a rule, not a
   column: 5,000 at most, far above what we hold.
 - Zoho CRM goes on getting its copy for a month after this is live, then is dropped.
-- One look at the list reads about 45 rows for each person on record, which the release's soak holds it to
-  (`scripts/lib/usage-budget.ts`).
+- One look at the list reads about 45 rows for each person on record, and Tasks 14 for each lead of the last week, which
+  the release's soak holds them to (`scripts/lib/usage-budget.ts`); neither figure is printed, as its log is public.
 - What was logged goes with an erasure, and moves with a merge. Two records of one person are lost only if the one kept
-  was, unless the other came back since; that either asked us not to contact them stands for both. The client's data says
+  was, unless the other came back since or is being followed up; that either asked us not to contact them stands for both. The client's data says
   when we were in touch and what came of it, never staff's note.
 - A technician's reason for a consultation that went no further is kept with the visit and marks nobody lost: they are
   Deciding, and Growth's to follow up.

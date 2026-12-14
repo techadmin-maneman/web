@@ -9,7 +9,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 import type { ChannelCode } from "../../policy/channels.ts";
 import { LEAD_STEPS, type ContactOutcome, type ContactWay, type LeadStep } from "../../policy/leads.ts";
 import { waitsOnUs } from "../care/waiting-chats.ts";
-import { leadSql, noContactSql } from "../clients/leads.ts";
+import { askedNotSql, leadSql } from "../clients/leads.ts";
 import { clientCityOf, withinReach } from "../clients/places.ts";
 import {
   followUpStandsSql,
@@ -67,7 +67,7 @@ const LIGHT = `SELECT p.id, ${JOINED} AS joined_at, ${clientCityOf("p")} AS city
     (SELECT MAX(k.at) FROM lead_contacts k WHERE k.person_id = p.id) AS contacted_at,
     cp.kind AS patch_kind, cp.recorded_at AS patch_recorded_at,
     iif(cp.calls_stopped_at IS NULL AND NOT EXISTS (SELECT 1 FROM task_closures c
-      WHERE c.task_group = 'patch_ending' AND c.subject_id = cp.id), cp.ends_month, NULL) AS patch_ends
+      WHERE c.task_group = 'patch_ending' AND c.subject_id = cp.id) AND NOT ${askedNotSql("p.id")}, cp.ends_month, NULL) AS patch_ends
   FROM people p LEFT JOIN person_attribution pa ON pa.person_id = p.id
     LEFT JOIN lead_owners o ON o.person_id = p.id
     LEFT JOIN lead_follow_ups f ON f.person_id = p.id AND ${followUpStandsSql("f")}
@@ -85,7 +85,7 @@ const SHOWN = `SELECT p.id, p.name, p.mobile_e164, ${triesSql("p.id")} AS tries,
     (SELECT r.name FROM referral_attributions ra JOIN referral_codes rc ON rc.code = ra.code
        JOIN people r ON r.id = rc.person_id WHERE ra.referred_person_id = p.id AND r.erased_at IS NULL) AS invited_by,
     cp.ends_month AS patch_ends_month,
-    pa.lost_reason, pa.lost_objection, pa.lost_at, pa.lost_try_on, ${noContactSql("pa", "p")} AS no_contact,
+    pa.lost_reason, pa.lost_objection, pa.lost_at, pa.lost_try_on, ${askedNotSql("p.id")} AS no_contact,
     f.lost_reason AS was_lost_reason, f.lost_objection AS was_lost_objection,
     (SELECT json_object('way', k.way, 'outcome', k.outcome, 'at', k.at) FROM lead_contacts k
        WHERE k.person_id = p.id ORDER BY k.at DESC LIMIT 1) AS contact,

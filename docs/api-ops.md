@@ -2359,7 +2359,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names follow_up_at for a time gone by or over a year off, city for none of ours, lost.reason for a code not offered, lost.try_on for a day gone by
+**400**: invalid_request: fields names follow_up_at for a time gone by or over a year off, city for none of ours, lost.reason for a code not offered, lost.try_on for a day gone by or for one who asked us not to contact them
 
 ```json
 {
@@ -15720,7 +15720,7 @@ Request body:
 
 **204**: Kept
 
-**400**: invalid_request: fields names lost_reason for a code never listed, try_on for a day gone by
+**400**: invalid_request: fields names lost_reason for a code never listed, try_on for a day gone by, or for one who asked us not to contact them
 
 ```json
 {
@@ -51352,7 +51352,7 @@ Request body:
       "items": {
         "type": "string"
       },
-      "description": "The Growth team, by e-mail, the fewest leads first."
+      "description": "The Growth team, by e-mail."
     }
   },
   "required": [

@@ -7,6 +7,7 @@ import { callUpDay, endsMonth, monthsWorn, type MonthsWorn, type PatchRule } fro
 import { indiaDate } from "../../lib/india-time.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { FITTED } from "./fitted.ts";
+import { askedNotSql } from "./leads.ts";
 
 /** A patch as it is recorded: its type, and the months it was fitted and ends. */
 interface PatchWorn {
@@ -15,7 +16,7 @@ interface PatchWorn {
   readonly ends_month: string | null;
 }
 
-/** The patch on record, null until one is, and whether they asked not to be called about it. */
+/** The patch on record, null until one is, and whether they asked not to be called about it, or contacted at all. */
 interface CurrentPatch {
   readonly patch: PatchWorn | null;
   readonly calls_stopped: boolean;
@@ -59,15 +60,17 @@ const PATCH_ROW = "id, kind, fitted_month, ends_month, calls_stopped_at, recorde
 
 /** The patch they wear now; null for one we have fitted. */
 export async function currentPatchOf(db: D1Database, personId: string): Promise<CurrentPatch | null> {
-  const [fitted, worn] = await db.batch<Record<string, unknown>>([
-    db.prepare(`SELECT ${FITTED} AS fitted`).bind(personId),
+  const [about, worn] = await db.batch<Record<string, unknown>>([
+    db.prepare(`SELECT ${FITTED} AS fitted, ${askedNotSql("?1")} AS asked_not`).bind(personId),
     db.prepare(`SELECT ${PATCH_ROW} FROM current_patches WHERE person_id = ?1 AND replaced_at IS NULL`).bind(personId),
   ]);
-  if (fitted?.results[0]?.fitted === 1) return null;
+  if (about?.results[0]?.fitted === 1) return null;
+  const askedNot = about?.results[0]?.asked_not === 1;
   const row = worn?.results[0] as PatchRow | undefined;
-  if (row === undefined) return { patch: null, calls_stopped: false, recorded_at: null };
+  if (row === undefined) return { patch: null, calls_stopped: askedNot, recorded_at: null };
   const { kind, fitted_month, ends_month, recorded_at } = row;
-  return { patch: { kind, fitted_month, ends_month }, calls_stopped: row.calls_stopped_at !== null, recorded_at };
+  const stopped = askedNot || row.calls_stopped_at !== null;
+  return { patch: { kind, fitted_month, ends_month }, calls_stopped: stopped, recorded_at };
 }
 
 /** That the person, ?1, is not erased, and that nothing of it was recorded since ?2; null for whenever it was. */

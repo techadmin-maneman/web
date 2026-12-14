@@ -5,6 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { contactStatements, tryAgainStatements } from "../../../src/domain/leads/lead-contacts.ts";
+import { lostStatements } from "../../../src/domain/leads/lead-stages.ts";
 import { tryLostAgain } from "../../../src/domain/leads/try-again.ts";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { CARE_HOURS } from "../../../src/policy/care-hours.ts";
@@ -134,6 +135,20 @@ describe("the call before a patch ends", () => {
     expect(await tasks("patch_ending")).toEqual([]);
   });
 
+  it("is none for one who asked us not to contact them, a patch recorded since among them", async () => {
+    const id = await aFormLead(600);
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: null });
+    await writeRow("current_patches", { id: "cp", person_id: id, ...worn, recorded_at: ago(5) }, {});
+    expect(await leadOf(id)).toMatchObject({ patch: { kind: "silk" }, next: null });
+    expect(await tasks("patch_ending")).toEqual([]);
+    const record = await request(neha(), `/api/clients/${id}`);
+    expect((await record.json<{ current_patch: object }>()).current_patch).toMatchObject({
+      calls_stopped: true,
+      call_on: null,
+    });
+  });
+
   it("goes from the list once its task is closed", async () => {
     const id = await aFormLead(600);
     await contact(id, {});
@@ -206,8 +221,31 @@ describe("a lead lost who comes back", () => {
     expect(await leadOf(id)).toMatchObject({ lost: { try_on: "2027-03-15" } });
     await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "not_ready", no_contact: true });
     expect(await leadOf(id)).toMatchObject({ lost: { try_on: null }, no_contact: true });
-    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "not_ready", try_on: "2027-03-15" });
-    expect(await leadOf(id)).toMatchObject({ lost: { try_on: "2027-03-15" }, no_contact: false });
+  });
+
+  it("is tried again on no day once they asked us not to contact them, however they are marked lost", async () => {
+    const id = await aFormLead(600);
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: null });
+    const again = { reason: "never_answered", try_on: "2027-03-15" };
+    const given = [
+      await contact(id, { outcome: "no_answer", lost: again }),
+      await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", try_on: "2027-03-15" }),
+    ];
+    for (const answer of given)
+      expect([answer.status, (await answer.json<{ error: { fields: string[] } }>()).error.fields[0]]).toEqual([
+        400,
+        expect.stringMatching(/try_on$/) as string,
+      ]);
+    expect((await contact(id, { outcome: "no_answer", lost: { reason: "never_answered" } })).status).toBe(200);
+    expect(await leadOf(id)).toMatchObject({ no_contact: true, lost: { label: "Never answered", try_on: null } });
+    // Agreed again since, a day may be named, and what they had asked is over.
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(id).run();
+    expect((await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", try_on: "2027-03-15" })).status).toBe(
+      204,
+    );
+    await env.DB.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(id).run();
+    expect(await leadOf(id)).toMatchObject({ no_contact: false, lost: { try_on: "2027-03-15" } });
   });
 
   it("on the day they are tried again has why they were lost beside the follow-up, until the next contact", async () => {
@@ -251,13 +289,16 @@ describe("a contact", () => {
     expect((await contact(id, { outcome: "wrong", lost: { reason: "wrong_number" } })).status).toBe(200);
   });
 
-  it("leaves nothing of itself on someone erased as it was saved", async () => {
+  it("leaves nothing of itself on someone erased as it was saved, nor why they were lost", async () => {
     const id = await aFormLead();
     const logged = { way: "call", outcome: "later", note: "Rings out.", followUpAt: new Date(inDays(1)) } as const;
-    const statements = contactStatements(env.DB, { personId: id, ...logged, actor: ASHA, requestId: "r", now: NOW });
+    const by = { personId: id, actor: ASHA, requestId: "r", now: NOW };
+    const lost = { reason: "price", objection: "After my bonus", tryOn: null, noContact: false };
+    const statements = contactStatements(env.DB, { ...by, ...logged });
+    const [loss] = lostStatements(env.DB, { ...by, lost });
     await env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(id, ago(0)).run();
-    await env.DB.batch(statements);
-    for (const table of ["lead_contacts", "lead_follow_ups", "audit_log"])
+    await env.DB.batch([...statements, ...(loss === undefined ? [] : [loss])]);
+    for (const table of ["lead_contacts", "lead_follow_ups", "audit_log", "person_attribution"])
       expect([table, await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first("n")]).toEqual([table, 0]);
   });
 });
@@ -288,6 +329,22 @@ describe("two records of one person, merged", () => {
     await aVisit({ person_id: booked, type: "consultation", window_start: inDays(2), first_seen_at: ago(60) });
     await merge(gone, booked);
     expect(await leadOf(gone)).toMatchObject({ lost: null, step: "booked" });
+
+    // One record lost for never answering, the other spoken to and to be called again.
+    const [dead, worked] = [await aFormLead(700), await aFormLead(800)];
+    await contact(worked, { follow_up_at: inDays(5) });
+    await loseBefore(dead, 500);
+    await merge(dead, worked);
+    expect(await leadOf(dead)).toMatchObject({ lost: null, next: { why: "follow_up" } });
+
+    const [left, writer] = [await aFormLead(700), await aFormLead(800)];
+    await loseBefore(left, 500);
+    await aChatWith(writer, [60, { direction: "in", author: "client" }]);
+    await env.DB.prepare("UPDATE conversations SET last_inbound_at = ?2 WHERE person_id = ?1")
+      .bind(writer, ago(60))
+      .run();
+    await merge(left, writer);
+    expect(await leadOf(left)).toMatchObject({ lost: null, next: { why: "reply" } });
   });
 
   it("keep that either asked us not to contact them, over a day to try the other again", async () => {
@@ -305,6 +362,25 @@ describe("two records of one person, merged", () => {
     await loseBefore(asked, 500, { no_contact: true });
     await merge(open, asked);
     expect(await leadOf(open)).toMatchObject({ no_contact: true, lost: null, next: null });
+
+    // Nor is one followed up, or to be tried again, whose other record said never and is open again.
+    const asks = async (minutes: number) => {
+      const id = await aFormLead(minutes);
+      await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
+      await post(neha(), `/api/clients/${id}/lost`, { lost_reason: null });
+      return id;
+    };
+    const refused = await asks(600);
+    await merge(refused, await aFormLead(600));
+    expect(await leadOf(refused)).toMatchObject({ no_contact: true, next: null });
+    const followed = await aFormLead(600);
+    await contact(followed, { follow_up_at: inDays(1) });
+    await merge(followed, await asks(600));
+    expect(await leadOf(followed)).toMatchObject({ no_contact: true, next: null });
+    const later = await aFormLead(600);
+    await loseBefore(later, 500, { try_on: "2027-03-15" });
+    await merge(later, await asks(700));
+    expect(await leadOf(later)).toMatchObject({ no_contact: true, lost: { label: "The price", try_on: null } });
 
     // Agreed again since, the ask is over, and the other's word stands.
     const [first, second] = [await aFormLead(600), await aFormLead(600)];
