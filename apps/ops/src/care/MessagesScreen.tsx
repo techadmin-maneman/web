@@ -12,6 +12,7 @@ import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { careApi, type Conversation, type ConversationCounts, type ConversationView } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
+import { withOlder, type Paged } from "../lib/older-pages.ts";
 import { ChatClient } from "./ChatClient.tsx";
 import { ChatList } from "./ChatList.tsx";
 import { useFirstChat, useLinkedChat, useOpenChat } from "./open-chat.ts";
@@ -122,30 +123,16 @@ function useNewChats(conversations: readonly Conversation[] | null, openId: stri
   return { said, changed };
 }
 
-interface Older {
-  readonly conversations: readonly Conversation[];
-  readonly next: string | null;
-}
-
-/** The pages shown as one list: a chat that moved up since an older page was read is shown once, where it is now. */
-function shownOf(latest: readonly Conversation[], older: Older | null): Conversation[] {
-  const seen = new Set(latest.map((conversation) => conversation.id));
-  return [...latest, ...(older?.conversations ?? []).filter((conversation) => !seen.has(conversation.id))];
-}
-
-/** The view's older pages, read beneath the latest on asking. */
+/** The view's chats with its older pages, read beneath the latest on asking. */
 function useOlder(view: ConversationView, search: string) {
-  const [older, setOlder] = useState<Older | null>(null);
+  const [older, setOlder] = useState<Paged<Conversation> | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
-  const showOlder = async (cursor: string) => {
+  const showOlder = async (shown: readonly Conversation[], cursor: string) => {
     setLoadingOlder(true);
     const answer = await careApi.conversations(view, search, cursor);
     setLoadingOlder(false);
     if (!answer.ok) return;
-    setOlder({
-      conversations: [...(older?.conversations ?? []), ...answer.body.conversations],
-      next: answer.body.next_cursor,
-    });
+    setOlder({ rows: [...shown, ...answer.body.conversations], next: answer.body.next_cursor });
   };
   return { older, loadingOlder, showOlder };
 }
@@ -196,8 +183,10 @@ function Conversations(props: {
         </div>
       </div>
     );
-  const conversations = shownOf(loaded.value.conversations, older);
-  const next = older === null ? loaded.value.next_cursor : older.next;
+  const { rows: conversations, next } = withOlder(
+    { rows: loaded.value.conversations, next: loaded.value.next_cursor },
+    older,
+  );
   // At a desk the first chat opens beside the list until another is chosen, as the redesign draws it; a phone lists.
   const open = conversations.find((each) => each.id === opened?.id) ?? opened;
   return (
@@ -218,7 +207,11 @@ function Conversations(props: {
           />
         )}
         {next !== null && (
-          <More shown={conversations.length} loading={loadingOlder} onMore={() => void showOlder(next)} />
+          <More
+            shown={conversations.length}
+            loading={loadingOlder}
+            onMore={() => void showOlder(conversations, next)}
+          />
         )}
       </div>
       {/* The chat names itself; the box only holds it. */}

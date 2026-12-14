@@ -26,6 +26,7 @@ import { settings } from "../content/settings.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useMayCall } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { withOlder, type Paged } from "../lib/older-pages.ts";
 import { whoWords } from "../lib/who.ts";
 import { clientPath, mayFollow } from "../route.ts";
 import { discountCodesApi } from "./discount-codes-api.ts";
@@ -208,20 +209,19 @@ function Filters(props: {
  */
 function Uses({ query }: { query: Partial<Asked> }) {
   const [loaded, retry] = useLoad(useCallback(() => discountCodesApi.uses(query), [query]));
-  const [older, setOlder] = useState<{ uses: Use[]; next: string | null } | null>(null);
+  const [older, setOlder] = useState<Paged<Use> | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderFailed, setOlderFailed] = useState<{ requestId: string | null } | null>(null);
   const phone = useIsPhone();
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const uses = [...loaded.value.uses, ...(older?.uses ?? [])];
-  const next = older === null ? loaded.value.next_cursor : older.next;
+  const { rows: uses, next } = withOlder({ rows: loaded.value.uses, next: loaded.value.next_cursor }, older);
   const showOlder = async (cursor: string) => {
     setLoadingOlder(true);
     const answer = await discountCodesApi.uses({ ...query, cursor });
     setLoadingOlder(false);
     setOlderFailed(answer.ok ? null : { requestId: answer.requestId });
-    if (answer.ok) setOlder({ uses: [...(older?.uses ?? []), ...answer.body.uses], next: answer.body.next_cursor });
+    if (answer.ok) setOlder({ rows: [...uses, ...answer.body.uses], next: answer.body.next_cursor });
   };
   const filtered = Object.keys(query).length > 0;
   return (

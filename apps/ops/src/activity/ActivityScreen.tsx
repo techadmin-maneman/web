@@ -12,7 +12,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { Checkbox } from "@maneman/ui/Field";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toolbar } from "@maneman/ui/Toolbar";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -20,6 +20,7 @@ import { type ActivityEntry } from "../api.ts";
 import { activity } from "../content/activity.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { csvText } from "../lib/csv.ts";
+import { withOlder, type Paged } from "../lib/older-pages.ts";
 import { saveFile } from "../lib/save-file.ts";
 import { activityPath } from "../route.ts";
 import styles from "./activity-screen.module.css";
@@ -30,11 +31,6 @@ import { FindClient, Narrow } from "./Narrow.tsx";
 import { csvRows } from "./sentence.ts";
 
 const copy = activity;
-
-interface Older {
-  readonly entries: readonly ActivityEntry[];
-  readonly next: string | null;
-}
 
 /** The days the entries shown cover, as the page's head says them: "Today", or "18 Nov to today". */
 function daysOf(entries: readonly ActivityEntry[]): string {
@@ -88,10 +84,11 @@ function Log({
 }) {
   const page = onDays !== undefined;
   const [loaded, retry] = useLoad(useCallback(() => activityApi.activity(askedOf(filters)), [filters]));
-  const [older, setOlder] = useState<Older | null>(null);
+  const [older, setOlder] = useState<Paged<ActivityEntry> | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderFailed, setOlderFailed] = useState<{ requestId: string | null } | null>(null);
-  const entries = loaded.state === "loaded" ? [...loaded.value.entries, ...(older?.entries ?? [])] : [];
+  const latest = valueOfLoad(loaded);
+  const { rows: entries, next } = withOlder({ rows: latest?.entries ?? [], next: latest?.next_cursor ?? null }, older);
   const days = loaded.state === "loaded" ? daysOf(entries) : undefined;
   const reading = loaded.state === "loading";
   useEffect(() => {
@@ -100,14 +97,13 @@ function Log({
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
 
-  const next = older === null ? loaded.value.next_cursor : older.next;
   const showOlder = async (cursor: string) => {
     setLoadingOlder(true);
     const answer = await activityApi.activity(askedOf(filters, cursor));
     setLoadingOlder(false);
     setOlderFailed(answer.ok ? null : { requestId: answer.requestId });
     if (!answer.ok) return;
-    setOlder({ entries: [...(older?.entries ?? []), ...answer.body.entries], next: answer.body.next_cursor });
+    setOlder({ rows: [...entries, ...answer.body.entries], next: answer.body.next_cursor });
   };
   if (entries.length === 0 && !page) return empty;
   if (entries.length === 0) {
