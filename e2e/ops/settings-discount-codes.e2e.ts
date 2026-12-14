@@ -355,7 +355,7 @@ test.describe("the discount codes", () => {
     await open(page, "/settings/discount-codes", {
       "GET /api/discount-codes": (route) => {
         reads += 1;
-        // The page's own read follows its drawer's, and a colleague has made a code between the two.
+        // The page's own read waits for its drawer's, and a colleague has made a code between the two.
         if (reads === 3) return codes.to({ ...DISCOUNT_CODES, codes: [theirs, off] })(route);
         return codes.read(route);
       },

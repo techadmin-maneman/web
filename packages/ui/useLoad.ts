@@ -150,7 +150,8 @@ interface Read<T> {
  * (docs/decisions/0350-the-consoles-speed.md). The third returned takes the page as a write left it, whole or as a
  * change to what is shown by then: shown at once, over any read sent before, until a read after it comes or is refused,
  * or gets no answer once the API has taken another write; and only kept where the page now shows another record. The
- * fourth reads again without waiting for a drawer to close, for a change whose drawer shows it as it now stands.
+ * fourth reads again without waiting for a drawer to close, for a change whose drawer shows it as it now stands; the
+ * page's own read waits for its answer, so it has the last word.
  */
 export function useLoad<T>(
   load: () => Promise<Answered<T>>,
@@ -214,8 +215,8 @@ export function useLoad<T>(
     [load, key, read, settleOn],
   );
   const reread = useCallback(async () => {
-    const begun = writes;
-    const { answer } = await read();
+    const [begun, letGo] = [writes, holdReads()];
+    const { answer } = await read().finally(letGo);
     if (answer.ok && begun === writes) answered(answer.body);
   }, [read, answered]);
   return [loaded, again, answered, reread] as const;

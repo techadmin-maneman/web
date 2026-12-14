@@ -305,6 +305,20 @@ describe("a page’s load", () => {
       expect(shown()).toEqual(["Diwali", "Eid"]);
     });
 
+    it("reads itself again only once the read asked for is answered, which would be drawn over the newer", async () => {
+      const { hook, reads, answer, settle, shown } = await opened();
+      act(() => {
+        dataChanged();
+        void hook.current()[3]();
+      });
+      settle();
+      expect(reads).toHaveLength(2);
+      await answer(1, "Diwali");
+      settle();
+      await answer(2, "Diwali", "Eid");
+      expect(shown()).toEqual(["Diwali", "Eid"]);
+    });
+
     it("has nothing to change until the page is read", async () => {
       const load = () => new Promise<Answered<Days>>(() => undefined);
       const hook = render(() => useLoad<Days>(load));
