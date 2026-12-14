@@ -302,7 +302,7 @@ describe("a city's own prices", () => {
 });
 
 describe("a state's GST registration", () => {
-  const HEAD = { gstin: "06AAACM1234A1Z5", stateCode: "HR", sac: "999721" };
+  const HEAD = { gstin: "06AAACM1234A1Z5", stateCode: "HR" };
 
   it("supplies the visits in its state from its Books branch, within the state; any other's from the one in force", async () => {
     const set = await send("POST", "/api/gst-registrations", {

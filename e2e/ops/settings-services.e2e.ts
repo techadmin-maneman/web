@@ -275,7 +275,7 @@ test.describe("the packages", () => {
       item: "service",
       tier: "mane_man_active",
       amount: 220_000,
-      gst_percent: 18,
+      gst_percent: 5,
       valid_from: "2027-09-21",
     });
     await expect(recordOf(page, "Mane Man Active")).toBeVisible();

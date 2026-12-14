@@ -14,6 +14,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { DateInput, Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
+import { usualGst } from "@rules/policy/usual-gst.ts";
 import { useState } from "react";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
@@ -137,7 +138,8 @@ function PriceBoxes({ cities, draft, edit }: { cities: Cities; draft: Draft; edi
             {...control}
             value={draft.item}
             onChange={(event) => {
-              edit({ item: event.target.value as Item });
+              const item = event.target.value as Item;
+              edit({ item, gst: String(usualGst(item)) });
             }}
           >
             {ITEMS.map((item) => (
@@ -214,7 +216,7 @@ function PriceForm(props: { cities: Cities; onAdded: () => Promise<void>; onCanc
     item: "service",
     tier: "standard",
     amount: "",
-    gst: "18",
+    gst: String(usualGst("service")),
     from: "",
   });
   return (

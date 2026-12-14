@@ -151,6 +151,7 @@ describe("content", () => {
       "Training",
       "Shared with",
       "Marketing",
+      "Calls and messages",
       "To withdraw",
     ]);
   });
@@ -158,7 +159,7 @@ describe("content", () => {
   // The look goes to WhatsApp, and is shown on the page that proved the number once ready (ADR 0214), so every build
   // shows the notices that say so, which counsel approved and which still keep a client's try-on (ADR 0084).
   it("says on every page of the try-on that the look goes to WhatsApp and is shown here once ready", () => {
-    expect([site.notices.photo.version, site.notices.gate.version]).toEqual(["photo-v8", "gate-v8"]);
+    expect([site.notices.photo.version, site.notices.gate.version]).toEqual(["photo-v9", "gate-v9"]);
     expect([site.notices.photo.approved, site.notices.gate.approved]).toEqual([true, true]);
     expect(site.tryOnSendsCopy).toBe(true);
     const terms = textOf(site.legalPages.terms);

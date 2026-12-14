@@ -2,10 +2,11 @@
 // as docs/decisions/0198-cities-as-data.md has them.
 
 import { describe, expect, it } from "vitest";
-import { gstOn, NO_GST, placeOfSupply, stateOfGstin } from "../../../src/config/gst.ts";
+import { GST_CODES, gstOn, NO_GST, placeOfSupply, stateOfGstin } from "../../../src/config/gst.ts";
+import { usualGst } from "../../../src/policy/usual-gst.ts";
 import { CITY_SETTING_NAMES, hourHasCome, isCitySetting } from "../../../src/policy/city-settings.ts";
 
-const REGISTERED = { gstin: "06AAACM1234A1Z5", stateCode: "HR", sac: "999721" };
+const REGISTERED = { gstin: "06AAACM1234A1Z5", stateCode: "HR" };
 
 describe("the place of supply", () => {
   it("is the state of the client's city, else the state registered in", () => {
@@ -15,6 +16,21 @@ describe("the place of supply", () => {
 
   it("is none while GST is off, which Books then refuses", () => {
     expect(placeOfSupply("MH", NO_GST)).toBeNull();
+  });
+});
+
+describe("what a visit is taxed under", () => {
+  it("is a hair patch's HSN code and 18%, or a service's SAC and 5%", () => {
+    const under = (kind: keyof typeof GST_CODES) => [GST_CODES[kind], usualGst(kind)];
+    expect([under("first_fit"), under("replacement")]).toEqual([
+      ["67042090", 18],
+      ["67042090", 18],
+    ]);
+    expect([under("service"), under("consultation")]).toEqual([
+      ["999721", 5],
+      ["999721", 5],
+    ]);
+    expect(["hair_system", "late_fee_first_fit", "late_fee_replacement"].map(usualGst)).toEqual([18, 18, 18]);
   });
 });
 

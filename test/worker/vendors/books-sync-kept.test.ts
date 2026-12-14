@@ -30,7 +30,7 @@ import {
 } from "./books-sync-fixtures.ts";
 
 /** Registered in Haryana, where the visit is. */
-const REGISTERED = { gstin: "06AAACM0000A1Z5", stateCode: "HR", sac: null };
+const REGISTERED = { gstin: "06AAACM0000A1Z5", stateCode: "HR" };
 
 /** What the pass told ops. */
 let told: string[];

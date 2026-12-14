@@ -45,7 +45,7 @@ describe("consent notices", () => {
   it("shows the try-on's notices that send the look to WhatsApp, which keep a client's try-on", () => {
     const photo = findNotice(CURRENT_NOTICE.tryon_photo);
     const gate = findNotice(CURRENT_NOTICE.result_delivery);
-    expect([photo?.version, gate?.version]).toEqual(["photo-v8", "gate-v8"]);
+    expect([photo?.version, gate?.version]).toEqual(["photo-v9", "gate-v9"]);
     expect(photo?.text.join(" ")).toContain("we send to the WhatsApp number you give and show here once it’s ready");
     expect(gate?.text.join(" ")).toContain("show here once it’s ready");
     expect(gate?.text.join(" ")).not.toContain("next screen");
@@ -96,14 +96,31 @@ describe("consent notices", () => {
       ...(findNotice("gate-v8")?.text.slice(1) ?? []),
     ]);
     expect(findNotice("photo-v8")?.line).toEqual(findNotice("photo-v7")?.line);
-    expect(AD_SHARING_GATE_NOTICES).toEqual(["gate-v8", "whatsapp-look-v1", "whatsapp-look-hi-v1"]);
+    // The try-on form inside WhatsApp recorded the same rows.
+    for (const version of ["whatsapp-look-v1", "whatsapp-photo-hi-v1", "whatsapp-look-hi-v1"])
+      expect(findNotice(version)?.text.slice(1), version).toEqual(findNotice("gate-v8")?.text.slice(1));
+  });
+
+  // Whoever only tried a look on is called as any lead is (ADR 0413), so the notice says so; those before it keep theirs.
+  it("tells in gate-v9 and photo-v9 that we may call or message them, and how to stop it, and changes nothing else", () => {
+    const told =
+      "Calls and messages: We may call or message you about your look and a visit. Tell us to stop, or reply STOP, and we will.";
+    const before = findNotice("gate-v8")?.text ?? [];
+    expect(findNotice("gate-v9")?.text).toEqual([...before.slice(0, -1), told, before.at(-1)]);
+    expect(findNotice("gate-v9")?.line).toEqual(findNotice("gate-v8")?.line);
+    expect(findNotice("photo-v9")?.text.slice(1)).toEqual(findNotice("gate-v9")?.text.slice(1));
+    expect(findNotice("photo-v9")?.line).toEqual(findNotice("photo-v8")?.line);
+    expect(AD_SHARING_GATE_NOTICES).toEqual([
+      ...["gate-v8", "whatsapp-look-v1", "whatsapp-look-hi-v1"],
+      ...["gate-v9", "whatsapp-look-v2", "whatsapp-look-hi-v2"],
+    ]);
   });
 
   // Our form inside WhatsApp has the photo's line alone, so it is the agreement to the look being sent as well.
   it("records the try-on form's line, in each language, with the section it links to", () => {
-    const photo = findNotice("photo-v8");
+    const photo = findNotice("photo-v9");
     expect(WHATSAPP_FORM_NOTICES.en.look.photo).toBe(CURRENT_NOTICE.tryon_photo);
-    expect(findNotice("whatsapp-look-v1")).toMatchObject({ purpose: "result_delivery", text: photo?.text });
+    expect(findNotice("whatsapp-look-v2")).toMatchObject({ purpose: "result_delivery", text: photo?.text });
     for (const [version, purpose] of [
       [WHATSAPP_FORM_NOTICES.hi.look.photo, "tryon_photo"],
       [WHATSAPP_FORM_NOTICES.hi.look.gate, "result_delivery"],

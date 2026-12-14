@@ -16,7 +16,7 @@ import type {
   TryonSettings,
   MessagingSettings,
 } from "./settings.ts";
-import { type GstRegistration, GSTIN_FORMAT, STATE_CODE_FORMAT, SAC_FORMAT } from "./gst.ts";
+import { type GstRegistration, GSTIN_FORMAT, STATE_CODE_FORMAT } from "./gst.ts";
 import type { EvolutionSettings } from "./evolution.ts";
 import { parseDsn } from "../lib/sentry-dsn.ts";
 import { fromBase64Url } from "../lib/base64url.ts";
@@ -168,7 +168,6 @@ function readGateway(read: Reader): ZohoBooksSettings["gateway"] {
 function readGstRegistration(read: Reader): GstRegistration {
   const gstin = read.optionalText("BOOKS_GSTIN");
   const stateCode = read.optionalText("BOOKS_GST_STATE");
-  const sac = read.optionalText("BOOKS_SAC");
   if (gstin !== null && !GSTIN_FORMAT.test(gstin)) {
     read.problems.push("BOOKS_GSTIN is not a GSTIN: 15 characters, such as 06AAACM1234A1Z5");
   }
@@ -180,10 +179,7 @@ function readGstRegistration(read: Reader): GstRegistration {
       "BOOKS_GST_STATE must be set with BOOKS_GSTIN: it is the place of supply of a client whose city is not known",
     );
   }
-  if (sac !== null && !SAC_FORMAT.test(sac)) {
-    read.problems.push("BOOKS_SAC must be a SAC code of six digits, such as 999721");
-  }
-  return { gstin, stateCode, sac };
+  return { gstin, stateCode };
 }
 
 /** Razorpay's keys, when PAYMENTS_PROVIDER is razorpay; the stub's webhook secret, when it is the stub. */

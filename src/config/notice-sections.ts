@@ -40,6 +40,10 @@ export const NOTICE_SECTIONS = {
         says: "Once your look reaches your WhatsApp, we tell Meta and Google, with your number hashed, so we can show you our ads. Your photo and your look are never shared with them. If you decline our cookies, your browser’s details are not sent. No password and no account.",
       },
       {
+        label: "Calls and messages",
+        says: "We may call or message you about your look and a visit. Tell us to stop, or reply STOP, and we will.",
+      },
+      {
         label: "To withdraw",
         says: "Message us and your photo is deleted the same day, and nothing more of yours goes to Meta or Google.",
       },
@@ -85,3 +89,11 @@ export function oneLine<V extends string>(version: V, purpose: NoticePurpose, li
   const rows = NOTICE_SECTIONS[line.section].rows.map((row) => `${row.label}: ${row.says}`);
   return { version, purpose, line, text: [line.says, ...rows] };
 }
+
+/** A one-line notice of before, with its section's rows as it showed them. */
+export const wasShown = <Version extends string>(
+  version: Version,
+  purpose: NoticePurpose,
+  line: OneLine,
+  rows: readonly string[],
+) => ({ version, purpose, line, text: [line.says, ...rows] });

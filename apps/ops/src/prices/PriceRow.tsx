@@ -17,15 +17,13 @@ import { errorText } from "@maneman/web-kit/refusal";
 import type { Price } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { packagesCopy } from "../content/packages.ts";
+import { usualGst } from "@rules/policy/usual-gst.ts";
 import { pricesApi } from "./index.ts";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./price-row.module.css";
 
 const copy = packagesCopy.price;
 const errors = packagesCopy.errors;
-
-/** The GST a first price opens on: every visit is taxed at 18%. */
-const FIRST_GST = "18";
 
 /** "Rs. 2,200", what the client pays, with the GST in it where it has some. */
 export const priceText = (price: { readonly amount: number; readonly gst_percent: number }): string =>
@@ -111,7 +109,7 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
       now={inForce === undefined ? props.unpriced : priceText(inForce)}
       start={() => ({
         rupees: startFrom === undefined ? "" : rupeesTyped(startFrom.amount),
-        gst: startFrom === undefined ? FIRST_GST : String(startFrom.gst_percent),
+        gst: String(startFrom?.gst_percent ?? usualGst(props.item)),
         from: firstDay,
       })}
       save={save}

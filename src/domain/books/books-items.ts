@@ -3,13 +3,14 @@
 //
 // Once an hour each service offered today is matched to its item: the one kept on it, else the active one Books holds
 // under its name, which is then kept. With the push on, an item Books lacks is made, and one that differs is written
-// with the console's name, today's GST-inclusive price and the SAC code, a few a pass; ops hear only of one still
+// with the console's name, today's GST-inclusive price and its GST code, a few a pass; ops hear only of one still
 // unsettled an hour on. With the push off, ops are told of each at once. Staging and production share one Books
 // organisation, so only the environment BOOKS_ITEM_PUSH names writes.
 //
 // An invoice carries its own name and price, so an item that differs never changes what a client is billed.
 
 import { rupees } from "@maneman/web-kit/money";
+import { GST_CODES, type GstRegistration } from "../../config/gst.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { failureReason, type Logger } from "../../log.ts";
@@ -37,8 +38,8 @@ interface BooksItemsDeps {
 
 export interface BooksItemsOptions {
   readonly push: boolean;
-  /** The SAC code every item carries; null until the CA gives one, and then left as Books has it. */
-  readonly sac: string | null;
+  /** Once GST is on each item carries its visit's code (GST_CODES); before, its code is left as Books has it. */
+  readonly gst: GstRegistration;
   readonly now: Date;
   readonly budget: CallBudget;
 }
@@ -91,7 +92,8 @@ export async function checkBooksItems(
   for (const service of offered) {
     const item = itemFor(items, service, offered);
     if (item !== undefined && item.id !== service.booksItemId) await keepItem(db, service, item.id);
-    const wanted = { name: service.name, rate: service.price.amount, sac: options.sac };
+    const gstCode = options.gst.gstin === null ? null : GST_CODES[service.kind];
+    const wanted = { name: service.name, rate: service.price.amount, gstCode };
     if (item !== undefined && agrees(item, wanted)) {
       await deps.resolveAlert(alertKey(service));
       continue;
@@ -160,7 +162,7 @@ function itemFor(
 
 function agrees(item: BooksItem, wanted: BooksItemDetails): boolean {
   if (item.name !== wanted.name || item.rate !== wanted.rate) return false;
-  return wanted.sac === null || item.sac === wanted.sac;
+  return wanted.gstCode === null || item.gstCode === wanted.gstCode;
 }
 
 /** Makes the missing item, or writes over the one that differs; false where Books would not, to be tried next hour. */
@@ -213,8 +215,8 @@ function gapMessage(gap: ItemGap, pushOn: boolean): string {
   if (item.rate !== wanted.rate) {
     lines.push(`Books' item ${item.id} ("${item.name}") is ${rupees(item.rate)}, and the price book has ${price}.`);
   }
-  if (wanted.sac !== null && item.sac !== wanted.sac) {
-    lines.push(`Books' item ${item.id} ("${item.name}") has no SAC code ${wanted.sac}.`);
+  if (wanted.gstCode !== null && item.gstCode !== wanted.gstCode) {
+    lines.push(`Books' item ${item.id} ("${item.name}") is not under HSN or SAC code ${wanted.gstCode}.`);
   }
   lines.push(
     pushOn

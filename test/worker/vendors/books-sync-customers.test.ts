@@ -34,7 +34,7 @@ import {
 } from "./books-sync-fixtures.ts";
 
 /** GST on, as the CA will have it: registered in Haryana. */
-const REGISTERED: GstRegistration = { gstin: "06AAACM0000A1Z5", stateCode: "HR", sac: "999721" };
+const REGISTERED: GstRegistration = { gstin: "06AAACM0000A1Z5", stateCode: "HR" };
 
 /** What the pass told ops. */
 let told: string[];

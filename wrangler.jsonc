@@ -142,7 +142,6 @@
     "STAFF_BOOTSTRAP_ADMINS": "ops@localhost",
     // Empty: only staging's test runs act through a service token (env.staging.vars).
     "SERVICE_TOKEN_ACTS_AS": "",
-    "BOOKS_SAC": "",
     // Razorpay (docs/decisions/0044-payments-mirror.md). The stub takes no money and reaches nothing.
     "PAYMENTS_PROVIDER": "stub",
     "GEOCODE_PROVIDER": "stub",
@@ -320,7 +319,6 @@
         // Staging alone: the Staff list's test operator, whose grants the test runs' service token acts with. An admin
         // gives it grants on Staff for a run and takes them away after; with none, the token changes nothing.
         "SERVICE_TOKEN_ACTS_AS": "test-operator@maneman.in",
-        "BOOKS_SAC": "",
         // Online payment on staging with Razorpay's test key and its secrets, so the client app's booking and payment are
         // walked end to end before production takes them (docs/decisions/0257-razorpay-only.md).
         "PAYMENTS_PROVIDER": "razorpay",
@@ -508,7 +506,6 @@
         "BOOKS_GST_STATE": "DL",
         "STAFF_BOOTSTRAP_ADMINS": "tech@maneman.in,adwate@gmail.com",
         "SERVICE_TOKEN_ACTS_AS": "",
-        "BOOKS_SAC": "",
         // Razorpay in live mode, the only way production takes a payment (ADR 0257): its key secret and webhook secret
         // are Worker secrets.
         "PAYMENTS_PROVIDER": "razorpay",

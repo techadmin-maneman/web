@@ -4,6 +4,7 @@ import { aGenericFirstFit } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAlertOnce, createResolveAlert } from "../../../src/domain/platform/alerts.ts";
+import { NO_GST } from "../../../src/config/gst.ts";
 import { checkBooksItems, type BooksItemsOptions } from "../../../src/domain/books/books-items.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -16,6 +17,9 @@ const AT = new Date("2026-09-23T05:02:00.000Z");
 const HOUR = 60 * 60 * 1000;
 const anHourOn = (hours: number) => new Date(AT.getTime() + hours * HOUR);
 
+/** GST on in Books. */
+const REGISTERED = { gstin: "06AAACM1234A1Z5", stateCode: "HR" };
+
 const PRICES_LINK = "http://ops.localhost:4323/settings/prices";
 
 let alerted: string[];
@@ -25,10 +29,10 @@ let alerted: string[];
  * fit's and a replacement's, a hair system and its service visit (docs/decisions/0211-packages.md, 0348).
  */
 const AGREEING: readonly BooksItem[] = [
-  { id: "item-consultation", name: "Consultation", rate: 0, active: true, sac: null },
-  { id: "item-first-fit", name: "First fit", rate: 3_000_000, active: true, sac: null },
-  { id: "item-service", name: "Service visit", rate: 200_000, active: true, sac: null },
-  { id: "item-replacement", name: "Replacement", rate: 3_000_000, active: true, sac: null },
+  { id: "item-consultation", name: "Consultation", rate: 0, active: true, gstCode: null },
+  { id: "item-first-fit", name: "First fit", rate: 3_000_000, active: true, gstCode: null },
+  { id: "item-service", name: "Service visit", rate: 200_000, active: true, gstCode: null },
+  { id: "item-replacement", name: "Replacement", rate: 3_000_000, active: true, gstCode: null },
 ];
 
 function check(books: StubBooks, options: Partial<BooksItemsOptions> = {}) {
@@ -42,7 +46,7 @@ function check(books: StubBooks, options: Partial<BooksItemsOptions> = {}) {
   return checkBooksItems(
     env.DB,
     { books, alertOnce, resolveAlert, log: createLogger() },
-    { push: false, sac: null, now, budget: createCallBudget(40), ...options },
+    { push: false, gst: NO_GST, now, budget: createCallBudget(40), ...options },
   );
 }
 
@@ -112,8 +116,10 @@ describe("each service's Books item", () => {
     await env.DB.prepare("UPDATE services SET books_item_id = 'item-replacement' WHERE kind = 'replacement'").run();
 
     const checked = await check(books, { push: true, now: sunday });
-    expect(books.made.itemsMade).toEqual([{ name: "Service visit", rate: 210_000, sac: null }]);
-    expect(books.made.itemUpdates).toEqual([{ itemId: before?.id, name: "Replacement", rate: 3_150_000, sac: null }]);
+    expect(books.made.itemsMade).toEqual([{ name: "Service visit", rate: 210_000, gstCode: null }]);
+    expect(books.made.itemUpdates).toEqual([
+      { itemId: before?.id, name: "Replacement", rate: 3_150_000, gstCode: null },
+    ]);
     expect(checked).toEqual({ differs: [], written: 2 });
     const kept = await keptItems();
     expect(kept).toContainEqual({ kind: "service", books_item_id: expect.stringMatching(/^stub-item-/) as string });
@@ -127,7 +133,7 @@ describe("each service's Books item", () => {
 
     await check(books, { push: true });
     expect(books.made.itemUpdates).toEqual([
-      { itemId: "item-service", name: "Service visit", rate: 200_000, sac: null },
+      { itemId: "item-service", name: "Service visit", rate: 200_000, gstCode: null },
     ]);
     expect(books.made.itemsMade).toEqual([]);
   });
@@ -136,15 +142,15 @@ describe("each service's Books item", () => {
     // Ops gave the replacement's old item a new name, the service visit's: it is still the replacement's.
     const items = [
       ...AGREEING.filter((item) => item.id !== "item-service" && item.id !== "item-replacement"),
-      { id: "item-replacement", name: "Service visit", rate: 3_000_000, active: true, sac: null },
+      { id: "item-replacement", name: "Service visit", rate: 3_000_000, active: true, gstCode: null },
     ];
     await env.DB.prepare("UPDATE services SET books_item_id = 'item-replacement' WHERE kind = 'replacement'").run();
     const books = createStubBooks({ items });
 
     await check(books, { push: true });
-    expect(books.made.itemsMade).toEqual([{ name: "Service visit", rate: 200_000, sac: null }]);
+    expect(books.made.itemsMade).toEqual([{ name: "Service visit", rate: 200_000, gstCode: null }]);
     expect(books.made.itemUpdates).toEqual([
-      { itemId: "item-replacement", name: "Replacement", rate: 3_000_000, sac: null },
+      { itemId: "item-replacement", name: "Replacement", rate: 3_000_000, gstCode: null },
     ]);
   });
 
@@ -167,14 +173,19 @@ describe("each service's Books item", () => {
     expect(open).toEqual({ n: 0 });
   });
 
-  it("writes the SAC code once the CA has given one", async () => {
+  it("writes each visit's own code once GST is on: a hair patch's HSN, a service's SAC", async () => {
     const books = createStubBooks({ items: AGREEING });
-    await check(books, { push: true, sac: "999721" });
+    await check(books, { push: true, gst: REGISTERED });
     expect(books.made.itemUpdates).toHaveLength(4);
-    expect(books.made.itemUpdates[0]).toMatchObject({ sac: "999721" });
+    expect(Object.fromEntries(books.made.itemUpdates.map(({ itemId, gstCode }) => [itemId, gstCode]))).toEqual({
+      "item-consultation": "999721",
+      "item-service": "999721",
+      "item-first-fit": "67042090",
+      "item-replacement": "67042090",
+    });
 
     books.made.itemUpdates.length = 0;
-    await check(books, { push: true, sac: "999721", now: anHourOn(1) });
+    await check(books, { push: true, gst: REGISTERED, now: anHourOn(1) });
     expect(books.made.itemUpdates).toEqual([]);
   });
 

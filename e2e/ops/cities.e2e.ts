@@ -279,6 +279,17 @@ test("says a city’s reminder time can’t go out after the address unlocks", a
   await expect(page.getByText(copy.rules.conflicts.reminder_hour, { exact: true })).toBeVisible();
 });
 
+test("opens a city's own price on the GST its kind of thing carries, theirs to change", async ({ page }) => {
+  await open(page);
+  const prices = page.getByRole("region", { name: copy.prices.panel });
+  await prices.getByRole("button", { name: copy.prices.add, exact: true }).click();
+  const form = page.getByRole("dialog");
+  const gst = form.getByLabel(copy.prices.gst, { exact: true });
+  await expect(gst).toHaveValue("5");
+  await form.getByLabel(copy.prices.item, { exact: true }).selectOption("hair_system");
+  await expect(gst).toHaveValue("18");
+});
+
 test("withdraws a city’s price still to come, asked first", async ({ page }) => {
   await open(page, { "DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}": empty() });
   const prices = page.getByRole("region", { name: copy.prices.panel });

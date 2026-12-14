@@ -1,5 +1,18 @@
-// GST arithmetic, in paise. The rate is always the one a price was sold at:
-// there is no default, so nothing is split at a rate nobody recorded.
+// GST arithmetic, in paise, and what each visit is taxed under (docs/decisions/0415-gst-by-what-is-sold.md). The rate is
+// always the one a price was sold at: there is no default, so nothing is split at a rate nobody recorded.
+
+import type { VisitType } from "./visit-types.ts";
+
+/**
+ * The code each visit's Books item carries once GST is on: a hair patch sold and fitted, on one line, is goods, by its
+ * HSN code; a service visit and a consultation are a service, by their SAC.
+ */
+export const GST_CODES: Readonly<Record<VisitType, string>> = {
+  first_fit: "67042090",
+  replacement: "67042090",
+  service: "999721",
+  consultation: "999721",
+};
 
 /** The part of a GST-inclusive amount before GST. */
 export function exGst(amount: number, percent: number): number {
@@ -12,20 +25,18 @@ export function withGst(amountExGst: number, percent: number): number {
 }
 
 /**
- * Mane Man's GST registration, as Books' customers, invoices and items carry it. Set in BOOKS_GSTIN, BOOKS_GST_STATE
- * and BOOKS_SAC (src/config/settings.ts).
+ * Mane Man's GST registration, as Books' customers, invoices and items carry it. Set in BOOKS_GSTIN and BOOKS_GST_STATE
+ * (src/config/settings.ts).
  */
 export interface GstRegistration {
   /** Null while GST is off in Books, which then refuses a place of supply or of contact, so none is sent. */
   readonly gstin: string | null;
   /** The GST code of the state registered in, e.g. HR: the place of supply of a client whose city we do not know. */
   readonly stateCode: string | null;
-  /** The SAC code the visits are invoiced under, written on each Books item. */
-  readonly sac: string | null;
 }
 
 /** GST off in Books, and wherever Books is not Zoho's. */
-export const NO_GST: GstRegistration = { gstin: null, stateCode: null, sac: null };
+export const NO_GST: GstRegistration = { gstin: null, stateCode: null };
 
 /** The GST rates a supplier may charge, in percent. */
 export const GST_RATES: readonly number[] = [0, 5, 18, 40];
@@ -80,8 +91,6 @@ export const stateOfGstin = (gstin: string): string | null => STATE_OF_GSTIN[gst
 export const GSTIN_FORMAT = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 /** A state's GST code, as Books names a place of supply, e.g. HR. */
 export const STATE_CODE_FORMAT = /^[A-Z]{2}$/;
-/** Services' accounting codes are six digits, e.g. 999721. */
-export const SAC_FORMAT = /^[0-9]{6}$/;
 
 /**
  * The GST code Books is given as a place of supply or of contact: the state of the client's city (its row in cities,

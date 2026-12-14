@@ -56,7 +56,7 @@ tax and adds the tax to: Rs. 2,547 less a discount of Rs. 382 came to Rs. 2,096.
    own fee and tax come to, the GST group where Razorpay's state is ours, IGST otherwise, and the expense names
    Razorpay's GSTIN and both states, so the GST is input credit. Without them the whole fee is the expense.
 6. **The registration is set:** `BOOKS_GSTIN` 07AAVCM6347C1Z5 and `BOOKS_GST_STATE` DL in staging and production.
-   `BOOKS_SAC` waits for the CA.
+   The code each visit is taxed under came on 15 December 2026, by what is sold ([0415](0415-gst-by-what-is-sold.md)).
 
 ## Consequences
 

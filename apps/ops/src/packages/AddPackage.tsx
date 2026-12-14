@@ -1,5 +1,5 @@
 // A new package (docs/decisions/0211-packages.md), added last, in a drawer of its own as the 22 November prototype
-// draws it: its name, its service visit's price from today at 18% GST, how often that visit is due, and when its
+// draws it: its name, its service visit's price from today at a service's GST, how often that visit is due, and when its
 // replacement is. Added, it stays added: a setting refused after is said at the top of its record, which opens.
 
 import { AddForm } from "@maneman/ui/AddForm";
@@ -8,6 +8,7 @@ import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { paiseFromRupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
+import { usualGst } from "@rules/policy/usual-gst.ts";
 import { useState } from "react";
 import { packagesCopy as copy } from "../content/packages.ts";
 import { pricesApi } from "../prices/index.ts";
@@ -20,9 +21,6 @@ const WHOLE_RUPEES = /^[1-9]\d*$/;
 /** The packages' refusals, a new package's price said with its own floor. */
 const ERRORS = { ...copy.errors, amount: copy.newPackage.priceNeeded };
 const WHOLE = /^\d+$/;
-
-/** The GST a first price carries, as every price in the book does. */
-const FIRST_GST = 18;
 
 /** As the prototype opens them: a visit a month, a replacement every six. */
 const BLANK = { name: "", price: "", every: "30", after: "6" };
@@ -71,7 +69,7 @@ async function addPackage(draft: Draft, today: string) {
     item: "service",
     tier: code,
     amount: paiseFromRupees(draft.price.trim()),
-    gst_percent: FIRST_GST,
+    gst_percent: usualGst("service"),
     valid_from: today,
   });
   // Each write refused is said, in turn; every package is read again, so its record shows the price just set.

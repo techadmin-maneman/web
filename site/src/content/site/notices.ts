@@ -54,6 +54,9 @@ const APPROVED_NOTICES: readonly string[] = [
   // Approved by counsel, 3 Dec 2026; photo-v8 records the same rows.
   "gate-v8",
   "photo-v8",
+  // Approved with their new row, 15 Dec 2026: that we may call or message them (ADR 0416).
+  "gate-v9",
+  "photo-v9",
   // Approved with the city page's design, 6 Dec 2026.
   "landing-line-v1",
 ];
