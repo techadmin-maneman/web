@@ -43,8 +43,10 @@ quiet without anyone deciding it should.
    calls, books or leaves their details again is lost no more; what they asked of us stands all the same, and is said on
    their row, their page and the form a contact is logged on. While it stands nothing asks for a call to them but a
    follow-up staff set by hand (`askedNotSql`, `src/lib/asked-not.ts`): none is filled in for them, no patch's call, first
-   fit to book, consultation request or question of how they heard of us comes up, and no day can be named to try them
-   again. It is theirs to take back, not ours. A contact is not logged with one marked lost by someone else meanwhile.
+   fit to book, consultation request, low rating, message not delivered or question of how they heard of us comes up, and
+   no day can be named to try them again. A visit left partly done stays on the board, as they may have paid for it: it
+   says what they asked, and books nothing. The ask is theirs to take back, not ours: by leaving their details, or by
+   booking a visit themselves, on the site, in WhatsApp or in the app. A contact is not logged with one marked lost by someone else meanwhile.
 7. **Their chats and alerts are their owner's**: Mine in Messages, and the phone that rings first. After 15 minutes, or
    where the owner has no phone that rings, it goes as any other does. Care may still answer.
 8. **Growth's tasks**: new lead to contact, follow-up due, lead to answer, consultation request, first fit to book and

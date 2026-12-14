@@ -278,7 +278,8 @@ export const QUEUES: readonly Queue[] = [
   // `followed_up`, which the database keeps as their visits are written (migration 0060), or ops closing it without
   // one, with why (docs/decisions/0092-task-owners.md). A no-show is its own outcome and group; one the Worker before
   // migration 0044 stored as partial is left out too, and so is a patch that couldn't be serviced: it is refunded, and
-  // there is nothing to finish (docs/decisions/0406-service-your-own-patch.md).
+  // there is nothing to finish (docs/decisions/0406-service-your-own-patch.md). One of someone who asked us not to contact
+  // them stays, as they may have paid for it: the row says what they asked, and books nothing.
   {
     group: "partial_visit",
     sql: `SELECT 'partial_visit' AS "group", a.id AS id, a.person_id AS person_id, pe.name AS person_name,
@@ -290,7 +291,8 @@ export const QUEUES: readonly Queue[] = [
              CASE WHEN v.partial_reason IS NULL THEN v.close_reason END),
            'not_fitted', COALESCE((SELECT n.label FROM not_fitted_reasons n WHERE n.code = v.not_fitted_reason),
              v.not_fitted_reason),
-           'ask', v.finish_ask) AS facts,
+           'ask', v.finish_ask,
+           'no_contact', json(iif(${askedNotSql("a.person_id")}, 'true', 'false'))) AS facts,
          COALESCE(v.ended_at, a.window_end, v.updated_at) AS since, NULL AS due_by, '' AS episode
     FROM visit_outcomes v JOIN appointments a ON a.id = v.appointment_id JOIN people pe ON pe.id = a.person_id
    WHERE v.outcome = 'partial' AND v.followed_up = 0
@@ -317,7 +319,7 @@ export const QUEUES: readonly Queue[] = [
      AND NOT EXISTS (SELECT 1 FROM task_closures c WHERE c.task_group = 'fit_unsigned' AND c.subject_id = a.id)`,
   },
   // A visit the client rated low, under ops' setting when rated (docs/decisions/0260-ratings.md): from the rating, until
-  // Care have called the client and closed it with what came of it.
+  // Care have called the client and closed it with what came of it; none for one who asked us not to contact them.
   {
     group: "low_rating",
     sql: `SELECT 'low_rating' AS "group", a.id AS id, a.person_id AS person_id, pe.name AS person_name,
@@ -328,7 +330,7 @@ export const QUEUES: readonly Queue[] = [
     FROM visit_ratings r INDEXED BY visit_ratings_low
     JOIN appointments a ON a.id = r.appointment_id JOIN people pe ON pe.id = a.person_id
     LEFT JOIN technicians t ON t.id = r.technician_id
-   WHERE r.low = 1 AND a.deleted_at IS NULL AND pe.erased_at IS NULL
+   WHERE r.low = 1 AND a.deleted_at IS NULL AND pe.erased_at IS NULL AND NOT ${askedNotSql("a.person_id")}
      AND NOT EXISTS (SELECT 1 FROM task_closures c WHERE c.task_group = 'low_rating' AND c.subject_id = a.id)`,
   },
   // A first fit claimed under its guarantee (docs/decisions/0256-fit-guarantee-setting.md): opened by the client's first

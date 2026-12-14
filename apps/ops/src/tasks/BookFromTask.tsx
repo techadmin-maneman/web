@@ -41,10 +41,13 @@ function prefillOf(task: Task): Prefill | null {
   if (facts.group === "replacement_order" || facts.group === "recall_call") return { choice: "replacement" };
   // A custom piece arrived: the fit it is fitted at.
   if (facts.group === "custom_piece_to_fit") return { choice: facts.fit };
-  // A first fit or replacement left partly done is made good, free.
-  if (facts.group === "partial_visit" && (facts.kind === "first_fit" || facts.kind === "replacement")) {
+  // A first fit or replacement left partly done is made good, free, unless they asked us not to contact them.
+  if (
+    facts.group === "partial_visit" &&
+    !facts.no_contact &&
+    (facts.kind === "first_fit" || facts.kind === "replacement")
+  )
     return { choice: facts.kind, covers: task.id };
-  }
   return null;
 }
 

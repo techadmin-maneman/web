@@ -119,15 +119,13 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
       (["size", "colour", "density"] as const).filter((each) => missing[each]),
     ),
   heard_from_missing: (facts) => copy.heard_from_missing(shortDate(indiaDate(facts.consulted_at))),
-  // The technician's reason in the job sheet's words, and the day they closed the visit.
+  // The technician's reason in the job sheet's words, the day they closed the visit, and how they suggest it is finished,
+  // or that the client asked us not to contact them.
   partial_visit: (facts, task) => {
     const notFitted = facts.not_fitted === null ? copy.noPiece : copy.notFitted(facts.not_fitted);
     const reason = facts.reason_code === NO_PIECE ? notFitted : (facts.reason ?? copy.noReason);
-    return copy.partial_visit(
-      reason,
-      shortDate(indiaDate(task.since)),
-      facts.ask === null ? null : copy.finishAsks[facts.ask],
-    );
+    const suggested = facts.ask === null ? null : copy.finishAsks[facts.ask];
+    return copy.partial_visit(reason, shortDate(indiaDate(task.since)), facts.no_contact ? copy.askedNot : suggested);
   },
   // Anything the client flagged first, why they did not sign, and whose job.
   fit_unsigned: (facts) => copy.fit_unsigned(facts.reason, facts.technician, facts.flag),

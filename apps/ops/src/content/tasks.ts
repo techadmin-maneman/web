@@ -3,7 +3,7 @@
 import { quantity } from "@maneman/web-kit/figures";
 import type { components } from "../api-schema.ts";
 import type { LinkState } from "../tasks/payment-link.ts";
-import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
+import { ASKED_NOT, changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
 import { DEPARTMENT_NAMES } from "./shell.ts";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { PATCH_NAMES, type PatchKind } from "@rules/config/patch-kinds.ts";
@@ -437,6 +437,8 @@ export const tasks = {
      */
     partial_visit: (reason: string, date: string, ask: string | null) =>
       keptWhole(ask === null ? `${reason} · ${date}` : `${reason} · ${date} · ${ask}`),
+    /** In the place of how it might be finished, where they asked so. */
+    askedNot: ASKED_NOT,
     /** How the technician suggested finishing it, from the visit's close (docs/decisions/0246-closed-and-sent-back.md). */
     finishAsks: {
       tomorrow_morning: "Technician suggests tomorrow morning",

@@ -8,7 +8,9 @@ import { contactStatements, tryAgainStatements } from "../../../src/domain/leads
 import { lostStatements } from "../../../src/domain/leads/lead-stages.ts";
 import { tryLostAgain } from "../../../src/domain/leads/try-again.ts";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
+import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { CARE_HOURS } from "../../../src/policy/care-hours.ts";
+import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { aConsent, aLead, aPerson, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { WRITER, writes } from "../care/whatsapp-writer.ts";
@@ -183,19 +185,45 @@ describe("the board", () => {
   it("asks nobody to contact one who asked us not to, whatever was owed them before", async () => {
     const id = await aFormLead(600);
     const consulted = "2026-09-10T05:30:00.000Z";
-    await aVisit({ person_id: id, type: "consultation", status: "completed", window_start: consulted });
+    const { id: visit = "" } = await aVisit({
+      ...{ person_id: id, type: "consultation", status: "completed", window_start: consulted },
+    });
     const when = { pincode: "122018", requested_date: "2026-09-25", requested_window: "morning" };
     await writeRow("consultation_requests", { id: "asked", person_id: id, ...when, created_at: ago(550) }, {});
     await env.DB.prepare("UPDATE consultation_requests SET booked = 0").run();
-    const groups = ["first_fit_to_book", "consultation_request", "heard_from_missing"];
+    // That consultation rated low, and a message about it WhatsApp refused.
+    const rating = { appointment_id: visit, person_id: id, stars: 2, low: 1, created_at: ago(500) };
+    await writeRow("visit_ratings", rating, {});
+    const about = { person_id: id, kind: "visit_reminder", subject_kind: "appointment", subject_id: visit };
+    const refused = { state: "failed", provider_message_id: "wamid", last_error: "refused 131026", attempts: 1 };
+    await writeRow("outbound_messages", { id: "m", ...about, ...refused, created_at: ago(500) }, {});
+    const groups = [
+      ...["first_fit_to_book", "consultation_request", "heard_from_missing"],
+      ...["low_rating", "message_undelivered"],
+    ];
     const waiting = async () => (await Promise.all(groups.map(tasks))).map((ids) => ids.length);
-    expect(await waiting()).toEqual([1, 1, 1]);
+    expect(await waiting()).toEqual([1, 1, 1, 1, 1]);
     await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
     await post(neha(), `/api/clients/${id}/lost`, { lost_reason: null });
     expect(await leadOf(id)).toMatchObject({ lost: null, no_contact: true });
-    expect(await waiting()).toEqual([0, 0, 0]);
+    expect(await waiting()).toEqual([0, 0, 0, 0, 0]);
     await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(id).run();
-    expect(await waiting()).toEqual([1, 1, 1]);
+    expect(await waiting()).toEqual([1, 1, 1, 1, 1]);
+  });
+
+  it("keeps a first fit left partly done, which they may have paid for, and says what they asked", async () => {
+    const id = await aFormLead(600);
+    const fit = { person_id: id, type: "first_fit", status: "terminated", window_start: ago(500) };
+    const { id: visit = "" } = await aVisit(fit);
+    const closed = { outcome: "partial", partial_reason: "client_unwell", ended_at: ago(400), updated_at: ago(400) };
+    await writeRow("visit_outcomes", { id: "o", appointment_id: visit, ...closed }, {});
+    const noContact = async () =>
+      (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks.flatMap(({ facts }) =>
+        facts.group === "partial_visit" ? [facts.no_contact] : [],
+      );
+    expect(await noContact()).toEqual([false]);
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
+    expect(await noContact()).toEqual([true]);
   });
 });
 

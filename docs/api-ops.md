@@ -67810,6 +67810,10 @@ Request body:
             null
           ],
           "description": "How the technician suggested finishing it: a time, or ops to call; null for none."
+        },
+        "no_contact": {
+          "type": "boolean",
+          "description": "They asked us not to contact them: it stays for what they paid, and nothing is booked from it."
         }
       },
       "required": [
@@ -67818,7 +67822,8 @@ Request body:
         "reason_code",
         "reason",
         "not_fitted",
-        "ask"
+        "ask",
+        "no_contact"
       ],
       "additionalProperties": false
     },

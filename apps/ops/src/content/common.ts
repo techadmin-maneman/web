@@ -28,6 +28,9 @@ export const BOOKING_URL: Readonly<Record<EnvironmentName, string>> = {
   production: "https://maneman.in/book",
 };
 
+/** Said wherever something would otherwise ask for a call to them (docs/decisions/0413-leads-for-growth.md). */
+export const ASKED_NOT = "Asked us not to contact them";
+
 /** The API refused a call the person's access does not reach. */
 export const NOT_PERMITTED = "Your access doesn’t include this. Ask an admin.";
 
