@@ -5,6 +5,7 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { dataChanged } from "@maneman/ui/useLoad";
 import { tables } from "@maneman/ui/words";
 import { ActivityScreen, RecordActivity } from "../../apps/ops/src/activity/ActivityScreen.tsx";
 import { shell } from "../../apps/ops/src/content.ts";
@@ -22,6 +23,19 @@ let reads: string[];
 let finds: string[];
 /** What a search for a client answers: those found, a refusal, or nothing yet. */
 let found: "clients" | "nameless" | "none" | "refused" | "hangs";
+/** The log as it stands at each read, two entries a page. */
+let log: ReturnType<typeof noteOn>[];
+
+/** A note written on a client's record, whose name is gone once they are erased. */
+const noteOn = (id: number, name: string | null) => ({
+  id,
+  at: "2026-11-24T05:44:00.000Z",
+  surface: "ops",
+  actor: { kind: "staff", id: LEFT, name: null },
+  action: "ops.call",
+  subject: { kind: "person", id: `p-${String(id)}`, label: name },
+  detail: { method: "POST", route: "/api/clients/:id/notes", path: `/api/clients/p-${String(id)}/notes` },
+});
 
 const settle = (ms = 10) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
 
@@ -89,7 +103,9 @@ function answered(url: string, init: RequestInit): Promise<Response> {
   const address = new URL(url, "https://ops.maneman.test");
   if (address.pathname === "/api/activity") {
     reads.push(address.search);
-    return Promise.resolve(Response.json({ entries: [], next_cursor: null }));
+    const from = Number(address.searchParams.get("cursor") ?? 0);
+    const next_cursor = from + 2 < log.length ? String(from + 2) : null;
+    return Promise.resolve(Response.json({ entries: log.slice(from, from + 2), next_cursor }));
   }
   if (address.pathname === "/api/activity/staff") return Promise.resolve(Response.json({ staff: [LEFT] }));
   if (address.pathname === "/api/clients/find" && found !== "refused") {
@@ -104,7 +120,7 @@ beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   // A row's details elsewhere on the page open as a modal dialog.
   openDialogsAsJsdomCan();
-  [reads, finds, found] = [[], [], "clients"];
+  [reads, finds, found, log] = [[], [], "clients", []];
   vi.stubGlobal("fetch", contractChecked("ops", answered));
   page = document.createElement("div");
   document.body.append(page);
@@ -129,6 +145,20 @@ describe("the Activity page", () => {
     await press(button(copy.remove(`${copy.person} · p-1`)));
     expect(reads).toEqual(["?person=p-1", ""]);
     expect(window.location.search).toBe("");
+  });
+
+  it("lets the names of clients erased since go from the older entries open beneath", async () => {
+    log = [noteOn(4, "Neha Kapoor"), noteOn(3, "Kabir Suri"), noteOn(2, "Rohan Bhalla")];
+    await open(createElement(ActivityScreen));
+    await press(button(activity.older));
+    expect(page.textContent).toContain("Rohan Bhalla");
+    // A newer entry moves Kabir's off the latest page as both are erased.
+    log = [noteOn(5, "Arjun Mehta"), noteOn(4, "Neha Kapoor"), noteOn(3, null), noteOn(2, null)];
+    act(dataChanged);
+    await settle(300);
+    expect(page.textContent).toContain("Arjun Mehta");
+    expect(page.textContent).not.toMatch(/Kabir Suri|Rohan Bhalla/);
+    expect(reads.slice(-2)).toEqual(["", "?cursor=2"]);
   });
 
   it("applies each choice as it is made, one read each, into the address", async () => {

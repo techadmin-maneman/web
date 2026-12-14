@@ -382,33 +382,55 @@ test("says so when a chat new to the list comes in as it reads itself again", as
   await expect(page.getByRole("status").filter({ hasText: copy.newChat("Neha Kapoor") })).toBeVisible();
 });
 
-// Pushed off the latest page by a newer one, a chat was in neither it nor the older pages beneath.
-test("keeps a chat newer ones moved off the latest page, the older ones open beneath", async ({ page }) => {
+/** Messages over this list as it stands at each read, two chats a page, with "Show more" pressed once. */
+async function twoPagesOpen(page: Page, standing: () => readonly Conversation[]): Promise<void> {
   await page.clock.install();
-  const chat = (nth: number, name: string): Conversation => ({
-    ...ARJUN,
-    id: `c1000000-0000-4000-8000-00000000000${String(nth)}`,
-    person: { id: `22000000-0000-4000-8000-00000000000${String(nth)}`, name },
-  });
-  const [neha, kabir, rohan] = [chat(1, "Neha Kapoor"), chat(2, "Kabir Suri"), chat(3, "Rohan Bhalla")];
-  const counts = { open: 4, mine: 0, waiting: 0 };
-  let latest = [ARJUN, kabir];
   await answer(page, {
-    "GET /api/conversations": (route) =>
-      json(
-        route.request().url().includes("cursor=")
-          ? { conversations: [rohan], next_cursor: null, counts }
-          : { conversations: latest, next_cursor: "Mg", counts },
-      )(route),
+    "GET /api/conversations": (route) => {
+      const from = Number(new URL(route.request().url()).searchParams.get("cursor") ?? 0);
+      const next_cursor = from + 2 < standing().length ? String(from + 2) : null;
+      const counts = { open: standing().length, mine: 0, waiting: 0 };
+      return json({ conversations: standing().slice(from, from + 2), next_cursor, counts })(route);
+    },
     "GET /api/care-team": json({ team: [], me: null }),
   });
   await page.goto("/messages");
+  await expect(chatRows(page)).toHaveCount(2);
   await page.getByRole("button", { name: copy.more }).click();
-  await expect(chatRow(page, "Rohan Bhalla")).toBeVisible();
-  latest = [neha, ARJUN];
+}
+
+const chatRows = (page: Page) => page.getByRole("list", { name: copy.chats }).getByRole("listitem");
+const chatOf = (nth: number, name: string): Conversation => ({
+  ...ARJUN,
+  id: `c1000000-0000-4000-8000-00000000000${String(nth)}`,
+  person: { id: `22000000-0000-4000-8000-00000000000${String(nth)}`, name },
+});
+const [NEHA, KABIR, ROHAN, VIKRAM] = [
+  chatOf(1, "Neha Kapoor"),
+  chatOf(2, "Kabir Suri"),
+  chatOf(3, "Rohan Bhalla"),
+  chatOf(4, "Vikram Sethi"),
+] as const;
+
+// Pushed off the latest page by a newer one, a chat was in neither it nor the older pages beneath.
+test("keeps a chat newer ones moved off the latest page, the older ones open beneath", async ({ page }) => {
+  let chats = [ARJUN, KABIR, ROHAN];
+  await twoPagesOpen(page, () => chats);
+  await expect(chatRows(page)).toHaveText([/Arjun Mehta/, /Kabir Suri/, /Rohan Bhalla/]);
+  chats = [NEHA, ...chats];
   await page.clock.runFor(21_000);
-  const names = [/Neha Kapoor/, /Arjun Mehta/, /Kabir Suri/, /Rohan Bhalla/];
-  await expect(page.getByRole("list", { name: copy.chats }).getByRole("listitem")).toHaveText(names);
+  await expect(chatRows(page)).toHaveText([/Neha Kapoor/, /Arjun Mehta/, /Kabir Suri/, /Rohan Bhalla/]);
+});
+
+// Drawn from the page read at the press, a chat erased or closed since came back beneath the latest ones.
+test("lets a chat erased or closed since go from the older ones open beneath", async ({ page }) => {
+  let chats = [ARJUN, KABIR, ROHAN, VIKRAM];
+  await twoPagesOpen(page, () => chats);
+  await expect(chatRows(page)).toHaveText([/Arjun Mehta/, /Kabir Suri/, /Rohan Bhalla/, /Vikram Sethi/]);
+  // Kabir's record is erased as Neha writes, which would have moved it off the latest page, and Rohan's chat is closed.
+  chats = [NEHA, ARJUN, VIKRAM];
+  await page.clock.runFor(21_000);
+  await expect(chatRows(page)).toHaveText([/Neha Kapoor/, /Arjun Mehta/, /Vikram Sethi/]);
 });
 
 // The first chat opened by itself at a desk is held as one chosen: a read that puts another client first must never
