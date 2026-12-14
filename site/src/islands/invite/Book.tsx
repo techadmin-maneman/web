@@ -26,8 +26,12 @@ interface Props {
   allowStateSwitch: boolean;
 }
 
-/** The page is headed with what it books: the plan chosen, or the waitlist where we do not come yet. */
-function bookingTitle(answer: PincodeAnswer | null, plan: Plan): string {
+/**
+ * The page is headed with what it books: the plan chosen, or the waitlist where we do not come yet. The first step,
+ * gone back to as well, is headed as it opens, its words being the free consultation's.
+ */
+function bookingTitle(first: boolean, answer: PincodeAnswer | null, plan: Plan): string {
+  if (first) return booking.title;
   if (answer?.served === false) return booking.titleWaitlist;
   if (answer?.served === true && plan === "one_visit") return booking.titleOneVisit;
   if (answer?.served === true && plan === "own_patch") return booking.titleOwnPatch;
@@ -73,7 +77,7 @@ function BookPage(props: Props) {
         tabIndex={-1}
         class={titled ? styles.title : `${styles.title ?? ""} ${hiddenOnPhoneLook ?? ""}`}
       >
-        {bookingTitle(answer, plan)}
+        {bookingTitle(first, answer, plan)}
       </h1>
       {/* The first step's intro, however it is reached; past it the page goes straight to the step. */}
       <div class={first ? styles.offer : `${styles.offer ?? ""} ${styles.offerPast ?? ""}`}>

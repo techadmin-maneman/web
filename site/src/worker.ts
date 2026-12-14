@@ -38,6 +38,7 @@ import { legalDays } from "./lib/legal-days.ts";
 import { inviteDescription, invitePageTitle, inviteTitle } from "./content/referral.ts";
 import type { Invite, ReferralReward } from "./lib/api.ts";
 import { partOf } from "./lib/byte-range.ts";
+import { onRazorpay } from "@maneman/web-kit/razorpay";
 import { citySlug, isServedCities, namingCities, type ServedCities } from "./lib/cities.ts";
 import { cardPath, HOUSE_CARD, INVITE_PATH, INVITE_PATH_IN_URL, isInvite } from "./lib/invite.ts";
 import { arrivalWords, drawnOnServer, type ArrivalWords } from "./lib/invite-words.ts";
@@ -172,11 +173,8 @@ const isLanding = (body: unknown): body is { readonly landing: string } =>
 /** maneman.in/pay/<token>: a payment link's WhatsApp button (docs/decisions/0300-payment-links-on-whatsapp.md). */
 const PAY_LINK = /^\/pay\/([A-Za-z0-9_-]{22})\/?$/;
 
-/** Razorpay's own hosts: the only places a payment link's button sends anyone on to. */
-const RAZORPAY = /^https:\/\/(?:rzp\.io|(?:[a-z0-9-]+\.)?razorpay\.com)\//;
-
 const isOpenPayLink = (body: unknown): body is { readonly url: string } =>
-  typeof body === "object" && body !== null && "url" in body && typeof body.url === "string" && RAZORPAY.test(body.url);
+  typeof body === "object" && body !== null && "url" in body && typeof body.url === "string" && onRazorpay(body.url);
 
 /** A payment link's pages of our own: it has closed, or it could not be looked up just now. Never the token. */
 const PAY_CLOSED = "/pay";

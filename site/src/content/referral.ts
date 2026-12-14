@@ -514,6 +514,8 @@ export const referral = {
     noProduct: "Consultation and fit in one visit isn’t open to book yet. Book the consultation instead.",
     // The WhatsApp code was entered more than 30 minutes before the booking was sent.
     notProved: "Your WhatsApp code has expired. Book again for a new one.",
+    /** The same, where the button pays. */
+    notProvedToPay: "Your WhatsApp code has expired. Press Pay for a new one.",
   },
   /**
    * What a shared invite's preview says, which the mm-site Worker writes into the page. Only a

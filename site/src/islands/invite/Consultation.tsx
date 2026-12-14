@@ -80,12 +80,17 @@ function trackBooked(booked: ReferralConsultation | PublicConsultation | NotBook
   track({ name: "booking_confirmed", page, area: booked.area, window: booked.window, state: booked.state });
 }
 
-/** The button's words: what the plan books, its price where it is paid for now; or, once a code is on its way, confirming it. */
+/**
+ * The button's words: what the plan books; or, once a code is on its way, confirming it. One paid for now says its price
+ * once a time has been seen, as until then the press goes back for one.
+ */
 function submitLabel(plan: Plan, codeWaiting: boolean, price: number | null): string {
   const { consultation } = referral;
-  if (codeWaiting) return consultation.confirm;
-  if (plan === "own_patch")
+  if (plan === "own_patch") {
+    if (codeWaiting) return booking.confirmNumber;
     return price === null ? booking.next : keptWhole(consultation.submitOwnPatch(rupees(price)));
+  }
+  if (codeWaiting) return consultation.confirm;
   return plan === "one_visit" ? consultation.submitOneVisit : consultation.submit;
 }
 
@@ -129,6 +134,25 @@ function workingLabel(waiting: boolean, checking: boolean): string {
 }
 
 /** Whether a refusal means the strip is out of date: a start taken, or a day closed, since it was drawn. */
+/** What went wrong, above the button: the times that never came, Razorpay's page that never opened, or the form's own. */
+function failureOf(
+  plan: Plan,
+  {
+    open,
+    payLink,
+    form,
+  }: {
+    open: Pick<ReturnType<typeof useOpenWindows>, "failed">;
+    payLink: Pick<ReturnType<typeof usePayLink>, "unopened">;
+    form: Pick<ReturnType<typeof useTurnstileForm>, "failure" | "sending">;
+  },
+): string | null {
+  const { errors } = referral;
+  if (open.failed) return errors.network;
+  if (payLink.unopened && !form.sending) return errors.other;
+  return plan === "own_patch" && form.failure === errors.notProved ? errors.notProvedToPay : form.failure;
+}
+
 const outOfDate = (code: Code): boolean => code === "taken" || code === "not_bookable";
 
 /** The days and starts open for the plan chosen, and the start the form shows chosen. */
@@ -143,7 +167,7 @@ function useVisitTime(pincode: string, plan: Plan) {
     open,
     windows,
     slot,
-    /** What the day chosen costs to book, in rupees; null for nothing, or before the days load. */
+    /** What the day chosen costs to book, in paise; null for nothing, or before the days load. */
     price: open.days?.find((day) => day.date === slot.date)?.price ?? null,
     pick,
     days: dayStrip(open.days?.[0]?.date ?? indiaTomorrow(), open.days?.length ?? BOOKING_DAYS),
@@ -157,7 +181,7 @@ function VisitPart(
     days: readonly StripDay[];
     slot: Slot;
     /** The days open, and whether the one visit's fit is paid for in the app before it starts. */
-    open: Pick<ReturnType<typeof useOpenWindows>, "days" | "paysInApp">;
+    open: Pick<ReturnType<typeof useOpenWindows>, "days" | "paysInApp" | "ownPatchSold">;
     price: number | null;
     windows: typeof referral.consultation.windows;
     nothingOpen: boolean;
@@ -187,7 +211,7 @@ function VisitPart(
 
       <PlanChoice
         plan={plan}
-        offersOwnPatch={!props.invited}
+        offersOwnPatch={!props.invited && (props.open.ownPatchSold || plan === "own_patch")}
         paysInApp={props.open.paysInApp}
         price={props.price}
         onPlanChange={props.onPlanChange}
@@ -305,6 +329,7 @@ export function Consultation(props: ConsultationProps) {
   const { consultation } = referral;
   const visit = useVisitTime(pincode, plan);
   const { open, slot, price, nothingOpen } = visit;
+  const { paysInApp } = open;
   const times = useTimesFirst(visit, plan, form.element, stage === "address" ? props.onBackToVisit : null);
   // The site's own page takes a discount code for the one visit; an invite's page is the invite's offer.
   const takesCode = plan === "one_visit" && !props.invited;
@@ -390,7 +415,7 @@ export function Consultation(props: ConsultationProps) {
         const page = leadSent(door);
         trackBooked(booked, page);
         if (booked.state === "to_pay" && booked.pay_url !== null) payLink.go(booked.pay_url);
-        else props.onBooked({ plan, result: booked, ...open, mobile: fields.mobile, code: sentCode });
+        else props.onBooked({ plan, result: booked, paysInApp, mobile: fields.mobile, code: sentCode });
       },
       addressComplete,
     );
@@ -430,10 +455,10 @@ export function Consultation(props: ConsultationProps) {
       {/* With nothing open in the fortnight, there is no visit to go on from: WhatsApp is offered instead. */}
       {!(stage === "visit" && nothingOpen) && (
         <Send
-          failure={open.failed ? referral.errors.network : form.failure}
+          failure={failureOf(plan, { open, payLink, form })}
           marked={open.failed ? 0 : marked}
           sending={form.sending || numberCode.checking || times.waiting || payLink.going}
-          label={stage === "visit" ? booking.next : submitLabel(plan, codeWaiting, price)}
+          label={stage === "visit" ? booking.next : submitLabel(plan, codeWaiting, times.start === null ? null : price)}
           sendingLabel={workingLabel(times.waiting || plan === "own_patch", numberCode.checking)}
         />
       )}

@@ -7760,6 +7760,14 @@
     "reviewed": true
   },
   {
+    "key": "site:referral/referral.errors.notProvedToPay",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Your WhatsApp code has expired. Press Pay for a new one.",
+    "reviewed": false
+  },
+  {
     "key": "site:referral/referral.preview.title",
     "surface": "site",
     "group": "Invite page",

@@ -37,6 +37,7 @@
     "./new-build": "./new-build.ts",
     "./plain-date": "./plain-date.ts",
     "./range": "./range.ts",
+    "./razorpay": "./razorpay.ts",
     "./usage": "./usage.ts",
     "./usage-address": "./usage-address.ts",
     "./usage-chunk": "./usage-chunk.ts",
