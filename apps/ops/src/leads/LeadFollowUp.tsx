@@ -17,7 +17,7 @@ import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
-import { dotted } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { errorText } from "@maneman/web-kit/refusal";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -27,7 +27,7 @@ import { useSaid } from "../lib/said.ts";
 import { staffName } from "../lib/who.ts";
 import { broughtBy, dayNear, momentTold, nextTold, STEP_TONES, stepWords, whyNext } from "./lead-words.ts";
 import { leadsApi, type Lead, type LeadLogItem, type LeadRecord } from "./leads-api.ts";
-import { Reopen } from "./LeadRows.tsx";
+import { againTold, Reopen } from "./LeadRows.tsx";
 import { LogContact } from "./LogContact.tsx";
 import { MarkLost } from "./MarkLost.tsx";
 import styles from "./leads.module.css";
@@ -51,7 +51,11 @@ function lineOf(item: LeadLogItem, lead: Lead): { who: string; text: ReactNode; 
     case "wrote":
       return { who: words.wrote, text: item.text, tone: "theirs" };
     case "lost":
-      return { who: words.lost(lead.lost?.label ?? ""), text: item.text, tone: "ours" };
+      return {
+        who: words.lost(lead.lost?.label ?? ""),
+        text: dotted(item.text, lead.no_contact ? keptWhole(copy.neverContact) : null),
+        tone: "ours",
+      };
     case "reached_us": {
       const from = item.channel === null ? null : channelNamed(item.channel);
       return { who: words.reached[item.source ?? "form"], text: dotted(from, item.campaign), tone: "done" };
@@ -68,8 +72,8 @@ function linesOf({ lead, log }: LeadRecord, today: string): readonly TimelineIte
           {
             key: "next",
             when: nextTold(lead.next, today),
-            who: whyNext(lead.next) ?? copy.columns.next,
-            text: words.toCome(nameOf(lead.owner)),
+            who: whyNext(lead) ?? copy.columns.next,
+            text: words.toCome(nameOf(lead.owner), lead.next.why === "reply" ? "reply" : null),
             tone: "waiting" as const,
           },
         ];
@@ -108,7 +112,7 @@ function OwnerRow({ record }: { record: LeadRecord }) {
   );
 }
 
-/** When they are contacted next, or, for one lost, when that was and when they are tried again. */
+/** When they are contacted next, and that they asked us not to; or, for one lost, when that was and when we try again. */
 function NextRows({ lead }: { lead: Lead }) {
   const today = todayInIndia(apiNow());
   if (lead.lost !== null)
@@ -116,18 +120,17 @@ function NextRows({ lead }: { lead: Lead }) {
       <>
         <ReadRow label={copy.columns.why} value={lead.lost.label} />
         <ReadRow label={words.lostOn} value={dayNear(indiaDate(lead.lost.at), today)} />
-        <ReadRow
-          label={copy.columns.again}
-          value={lead.lost.try_on === null ? <NoValue /> : dayNear(lead.lost.try_on, today)}
-        />
+        <ReadRow label={copy.columns.again} value={againTold(lead, today) ?? <NoValue />} />
       </>
     );
-  const { next } = lead;
+  const { next, no_contact: never, was_lost: was } = lead;
+  const none = never ? null : words.noFollowUp;
+  const set = next === null ? none : dotted(nextTold(next, today), whyNext(lead));
   return (
-    <ReadRow
-      label={copy.columns.next}
-      value={next === null ? words.noFollowUp : dotted(nextTold(next, today), whyNext(next))}
-    />
+    <>
+      <ReadRow label={copy.columns.next} value={dotted(set, never ? keptWhole(copy.neverContact) : null)} />
+      {typeof was?.objection === "string" && <ReadRow label={copy.columns.words} value={was.objection} />}
+    </>
   );
 }
 
@@ -137,7 +140,8 @@ type Open = "contact" | "lost" | null;
 function Actions(props: {
   lead: Lead;
   onOpen: (open: Open) => void;
-  opener: ReturnType<typeof useAskFocus>["opener"];
+  /** The button of each form, which the keyboard goes back to as it closes. */
+  openers: Readonly<Record<NonNullable<Open>, ReturnType<typeof useAskFocus>["opener"]>>;
   onReopened: () => void;
 }) {
   const { lead, onOpen } = props;
@@ -148,7 +152,7 @@ function Actions(props: {
     <>
       {access.mayCall("POST /api/leads/{id}/contacts") && (
         <Button
-          ref={props.opener}
+          ref={props.openers.contact}
           icon={ACTION_ICONS.phoneOutgoing}
           variant="primary"
           size="small"
@@ -161,6 +165,7 @@ function Actions(props: {
       )}
       {mayLose && (
         <Button
+          ref={props.openers.lost}
           icon={ACTION_ICONS.userX}
           variant="outline"
           size="small"
@@ -208,7 +213,8 @@ function FollowUp(props: { readonly record: LeadRecord; readonly city: ReactNode
   const { lead } = record;
   const [open, setOpen] = useState<Open>(null);
   const [said, say] = useSaid();
-  const { opener } = useAskFocus(open !== null);
+  const { opener: contact } = useAskFocus(open === "contact");
+  const { opener: lost } = useAskFocus(open === "lost");
   // Marked lost or reopened, the button pressed goes as the page is read again: the keyboard goes to what takes its place.
   const panel = useRef<HTMLElement>(null);
   const isLost = lead.lost !== null;
@@ -236,7 +242,7 @@ function FollowUp(props: { readonly record: LeadRecord; readonly city: ReactNode
         actions={
           <Actions
             lead={lead}
-            opener={opener}
+            openers={{ contact, lost }}
             onOpen={(what) => {
               say(null);
               setOpen(what);

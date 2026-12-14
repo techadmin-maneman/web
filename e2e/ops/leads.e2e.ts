@@ -1,7 +1,7 @@
 // Leads (docs/decisions/0413-leads-for-growth.md): the list, the next to contact first, narrowed and searched; a contact
 // logged with what it told us of them; one lost, and reopened.
 
-import type { Page, Request } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 import { clients } from "../../apps/ops/src/content.ts";
 import { listFilters } from "../../apps/ops/src/content/client-city.ts";
 import { currentPatch } from "../../apps/ops/src/content/current-patch.ts";
@@ -66,6 +66,8 @@ test("lists the next to contact first, narrowed by step and filter, the address 
   await expect(nameless).toContainText(copy.never);
   await expect(nameless).toContainText(copy.filters.patches.not_asked);
   await expect(page.getByText(copy.sub(6, 3))).toBeVisible();
+  await expect(page.getByRole("search", { name: copy.find })).toBeVisible();
+  await expect(page.getByRole("group", { name: listFilters.joined })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
   await page.getByLabel(copy.filters.owner).selectOption({ label: "Pooja" });
@@ -120,6 +122,23 @@ test("keeps each table to its panel from a desk down to a tablet", async ({ page
   await expectTableFits(page, list(page).getByRole("table"));
 });
 
+test("keeps the search on the steps' row, narrower, while there is room for a name", async ({ page }) => {
+  await open(page);
+  const find = page.getByRole("main").getByRole("searchbox", { name: copy.search });
+  const centre = async (target: Locator) => {
+    const box = await target.boundingBox();
+    return (box?.y ?? 0) + (box?.height ?? 0) / 2;
+  };
+  for (const width of [1440, 1366, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect([width, Math.abs((await centre(find)) - (await centre(step(page, copy.steps.open)))) < 2]).toEqual([
+      width,
+      true,
+    ]);
+    expect((await find.boundingBox())?.width ?? 0).toBeGreaterThan(180);
+  }
+});
+
 test("lists a phone's rows beneath the step chosen, the filters in a drawer that says they are on", async ({
   page,
 }) => {
@@ -133,6 +152,9 @@ test("lists a phone's rows beneath the step chosen, the filters in a drawer that
   expect(await axeViolations(page)).toEqual([]);
 
   await page.getByRole("button", { name: listFilters.open, exact: true }).click();
+  // Which days the period is of is said, as it stands alone.
+  await expect(page.getByRole("dialog").getByText(listFilters.joined, { exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: listFilters.joined })).toBeVisible();
   await page.getByLabel(copy.filters.patch).selectOption("wears");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: listFilters.on(1), exact: true })).toBeFocused();
@@ -160,7 +182,9 @@ test("logs a call unanswered, and offers to mark lost once ops’ number of trie
   // A day with no time is half an answer.
   await contact.getByLabel(copy.log.time, { exact: true }).fill("");
   await save.click();
-  await expect(contact.getByRole("alert")).toHaveText(copy.log.errors.follow_up_at);
+  await expect(contact.getByRole("alert")).toHaveText(copy.log.errors.time);
+  await expect(contact.getByLabel(copy.log.time, { exact: true })).toHaveAttribute("aria-invalid", "true");
+  await expect(contact.getByLabel(copy.log.followUp)).not.toHaveAttribute("aria-invalid", "true");
   expect(sent).toEqual([]);
   await contact.getByLabel(copy.log.time, { exact: true }).fill("18:30");
   expect(await axeViolations(page)).toEqual([]);

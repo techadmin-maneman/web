@@ -20,6 +20,7 @@ export const clientCity = {
 /** A long list's filters, behind a button on a phone. */
 export const listFilters = {
   open: "Filters",
+  joined: "Joined",
   /** The button's name while any of them narrows the list. */
   on: (count: number) => `Filters, ${String(count)} on`,
 };

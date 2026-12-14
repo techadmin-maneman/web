@@ -302,7 +302,7 @@ function CityList({ search, instead, city, paged }: ListProps & { city: string |
     <>
       <ListNarrowing
         label={copy.narrow}
-        viewLabel={copy.view}
+        findLabel={copy.find}
         search={search}
         views={instead === null && <Narrow query={query} counts={counts} onQuery={pages.change} />}
         filters={instead === null ? <ClientFilters query={query} offered={offered} onQuery={pages.change} /> : null}

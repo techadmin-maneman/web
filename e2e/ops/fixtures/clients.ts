@@ -22,6 +22,7 @@ export const RECORD = {
   client_since: "2026-11-03T06:00:00.000Z",
   known_since: "2026-11-01T06:00:00.000Z",
   lead: null,
+  is_lead: false,
   not_a_client: false,
   address: {
     line1: "House 1204",
@@ -224,6 +225,7 @@ export const NEW_RECORD = {
     months_worn: { french_lace: 6, mono: 8, silk: 6, skin: 4 },
   },
   stage: "lead",
+  is_lead: true,
   client_since: null,
   address: null,
   city: { name: null, set: null, by_address: false, choices: RECORD.city.choices },

@@ -38,7 +38,9 @@ export const KARAN: Lead = {
   last: contacted("2026-12-13T12:40:00.000Z", "no_answer"),
   next: { at: "2026-12-14T05:30:00.000Z", why: "follow_up", late: true },
   owner: NEHA,
+  no_contact: false,
   lost: null,
+  was_lost: null,
 };
 
 /** Just in, with no name, city or patch known, and nobody's yet. */
@@ -130,7 +132,6 @@ const PRICE: NonNullable<Lead["lost"]> = {
   objection: "Waiting for my bonus in March",
   at: "2026-12-12T07:00:00.000Z",
   try_on: "2027-03-15",
-  no_contact: false,
 };
 
 /** Lost over the price, to be tried again in March. */
@@ -170,7 +171,35 @@ export const LOST_LEADS = [
     at: "2026-12-10T07:00:00.000Z",
     try_on: "2027-01-10",
   }),
+  {
+    ...lostFor(24, "Sunil Rawat", { objection: null, at: "2026-12-09T07:00:00.000Z", try_on: null }),
+    no_contact: true,
+  },
 ];
+
+/** Asked us not to contact them, and wrote to us since: answered, and not called. */
+export const ASKED_NOT: Lead = { ...AMAN, id: idOf(7), name: "Sunil Rawat", mobile: "+919810004124", no_contact: true };
+
+/** Lost over the price until today: open again, with why. */
+export const TRIED_AGAIN: Lead = {
+  ...GAURAV,
+  id: idOf(8),
+  step: "talking",
+  next: { at: "2026-12-14T03:30:00.000Z", why: "try_again", late: true },
+  lost: null,
+  was_lost: { label: PRICE.label, objection: PRICE.objection },
+};
+
+/** Not interested in October, and back on the site since. */
+export const BACK_AGAIN: Lead = {
+  ...NITIN,
+  id: idOf(9),
+  name: "Mohit Sehgal",
+  mobile: "+919810004109",
+  step: "talking",
+  last: contacted("2026-10-11T08:00:00.000Z", "not_interested"),
+  next: { at: "2026-12-14T12:20:00.000Z", why: "again", late: false },
+};
 
 export const LEAD_CHOICES: LeadsReply["choices"] = {
   cities: ["Gurgaon", "Delhi", "Noida"],
@@ -184,7 +213,7 @@ export const LEAD_CHOICES: LeadsReply["choices"] = {
   months_worn: { french_lace: 6, mono: 8, silk: 6, skin: 4 },
 };
 
-const COUNTS = { open: 6, new: 1, trying: 1, talking: 2, booked: 1, deciding: 1, lost: 3 };
+const COUNTS = { open: 6, new: 1, trying: 1, talking: 2, booked: 1, deciding: 1, lost: 4 };
 
 export const leadsFound = (leads: readonly Lead[], over: Partial<LeadsReply> = {}): LeadsReply => ({
   leads: [...leads],

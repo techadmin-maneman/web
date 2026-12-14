@@ -62,9 +62,11 @@ export function lastWords(last: NonNullable<Lead["last"]>): string {
 export const nextTold = (next: NonNullable<Lead["next"]>, today: string): string =>
   next.why === "patch_ending" ? dayTold(indiaDate(next.at), today) : momentTold(next.at, today);
 
-/** Why it is due, where nobody set the time. */
-export const whyNext = ({ why }: NonNullable<Lead["next"]>): string | null =>
-  why === "follow_up" ? null : copy.why[why];
+/** Why it is due, where nobody set the time; of one tried again, with why they were lost. */
+export function whyNext({ next, was_lost: was }: Pick<Lead, "next" | "was_lost">): string | null {
+  if (next === null || next.why === "follow_up") return null;
+  return dotted(copy.why[next.why], next.why === "try_again" ? (was?.label ?? null) : null);
+}
 
 /** The channel that brought them. */
 export const sourceWords = ({ channel }: Lead): string => channelNamed(channel);

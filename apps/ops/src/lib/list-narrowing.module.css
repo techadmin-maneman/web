@@ -23,3 +23,9 @@
   align-items: flex-start;
   gap: var(--sp-12);
 }
+
+.named {
+  display: grid;
+  gap: var(--sp-4);
+  font-size: var(--fs-14);
+}

@@ -3,8 +3,9 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
+import { PeriodRange } from "@maneman/ui/TableTools";
 import { Toolbar } from "@maneman/ui/Toolbar";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { listFilters } from "../content/client-city.ts";
 import { useIsPhone } from "./media.ts";
 import styles from "./list-narrowing.module.css";
@@ -17,10 +18,23 @@ export const filtersOn = ({ cursor: _, ...query }: Readonly<Record<string, unkno
       .map((name) => name.replace(/_(from|to)$/, "")),
   ).size;
 
+/** The days someone reached us, among a list's filters; named where it stands alone, in a phone's drawer. */
+export function JoinedPeriod(props: Omit<ComponentProps<typeof PeriodRange>, "label">) {
+  const phone = useIsPhone();
+  const range = <PeriodRange {...props} label={listFilters.joined} />;
+  if (!phone) return range;
+  return (
+    <div className={styles.named}>
+      <span aria-hidden="true">{listFilters.joined}</span>
+      {range}
+    </div>
+  );
+}
+
 export function ListNarrowing(props: {
   readonly label: string;
-  /** What the row of views is named. */
-  readonly viewLabel: string;
+  /** What the row of the search and the views is named at a desk: "Find a lead". */
+  readonly findLabel: string;
   readonly search: ReactNode;
   readonly views: ReactNode;
   /** Null while what was searched for is drawn in the list's place. */
@@ -33,7 +47,7 @@ export function ListNarrowing(props: {
   if (!phone)
     return (
       <>
-        <Toolbar label={props.viewLabel} end={search}>
+        <Toolbar label={props.findLabel} end={search}>
           {views}
         </Toolbar>
         {filters !== null && <Toolbar label={label}>{filters}</Toolbar>}

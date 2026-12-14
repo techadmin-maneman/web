@@ -30,7 +30,7 @@ function sinceOf(record: ClientRecord): readonly string[] {
 
 /**
  * The head's badges and facts: where they stand, a replacement past its day; their numbers, city, since, package and
- * Care person, once read.
+ * Care person, or a lead's owner, once read.
  */
 function headOf(record: ClientRecord, care: string | null): RecordHead {
   const due = record.history.replacement_due;
@@ -50,7 +50,7 @@ function headOf(record: ClientRecord, care: string | null): RecordHead {
       ...[record.city.name ?? record.address?.city ?? []].flat(),
       ...sinceOf(record),
       ...(record.package === null ? [] : [record.package.name]),
-      ...(care === null ? [] : [clients.head.care(care)]),
+      ...(care === null ? [] : [record.is_lead ? clients.head.owner(care) : clients.head.care(care)]),
     ],
   };
 }
