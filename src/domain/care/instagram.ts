@@ -9,6 +9,7 @@ import { MINUTE_MS } from "../../lib/durations.ts";
 import { instagramKey } from "../../lib/instagram-account.ts";
 import { IN_INSTAGRAM } from "../../policy/instagram.ts";
 import type { InstagramChat, InstagramMessage, InstagramProvider } from "../../providers/instagram.ts";
+import { lostWhoWroteInChat } from "../attribution/lost-again.ts";
 import { fileInbound } from "./file-inbound.ts";
 
 /** How far behind the last read the next one looks again: a message can be given late, and one filed is filed once. */
@@ -146,6 +147,7 @@ export async function takeInstagram(context: Context): Promise<Taken> {
       : await fileInbound(db, { mobileE164, text, providerMessageId, at, photo });
     if (!isNew) continue;
     filed += 1;
+    if (!message.ours) await lostWhoWroteInChat(db, mobileE164, now.toISOString()).run();
     if (photo === null || copied >= COPIED_PER_RUN || !context.budget.spend(1)) continue;
     copied += 1;
     await context.copyPhoto(photo.id);

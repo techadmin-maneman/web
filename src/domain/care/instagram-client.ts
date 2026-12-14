@@ -4,12 +4,14 @@
 // twice. Audited.
 
 import type { EnvironmentName } from "../../config/environments.ts";
+import { failedNotNullOn } from "../../lib/d1-errors.ts";
 import { instagramAccountOf } from "../../lib/instagram-account.ts";
 import { personOfNumber } from "../../lib/second-numbers.ts";
 import type { HeardFrom } from "../../policy/heard-from.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 import { setHeardFrom } from "../attribution/attribution.ts";
 import { writeWithChatTouch } from "../attribution/chat-touch.ts";
+import { lostWhoWroteInChat } from "../attribution/lost-again.ts";
 import { personByMobile } from "../clients/people.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { carePersonStatement } from "./care-people.ts";
@@ -42,12 +44,22 @@ async function accountChat(db: D1Database, conversationId: string): Promise<Acco
   return chat.person_id === null ? chat : "linked";
 }
 
-/** The chat made the person's, with whoever answers them, and the entry. */
-const linked = (db: D1Database, change: Change, personId: string, saved: boolean): D1PreparedStatement[] => [
+/** The chat made the person's, with whoever answers them, a lead lost open again, and the entry. */
+const linked = (
+  db: D1Database,
+  change: Change,
+  chat: AccountChat,
+  { personId, saved }: { readonly personId: string; readonly saved: boolean },
+): D1PreparedStatement[] => [
+  // Fails the batch whole where the chat became somebody's since it was read: when it was opened cannot be nothing.
+  db
+    .prepare("UPDATE conversations SET opened_at = NULL WHERE id = ?1 AND person_id IS NOT NULL")
+    .bind(change.conversationId),
   db
     .prepare("UPDATE conversations SET person_id = ?2, updated_at = ?3 WHERE id = ?1 AND person_id IS NULL")
     .bind(change.conversationId, personId, change.now.toISOString()),
   carePersonStatement(db, personId, change.now),
+  lostWhoWroteInChat(db, chat.mobile_e164, change.now.toISOString()),
   auditStatement(
     db,
     {
@@ -64,12 +76,32 @@ const linked = (db: D1Database, change: Change, personId: string, saved: boolean
 
 type Linked = "done" | "not_found" | "linked";
 
+/**
+ * Runs `write`, and once more where what it read had changed by the time it wrote: the chat became somebody's, or the
+ * number did. Read again, each is as it now stands.
+ */
+async function asItStands<Done>(write: () => Promise<Done>): Promise<Done> {
+  try {
+    return await write();
+  } catch (error) {
+    if (!failedNotNullOn(error, "conversations.opened_at") && !failedNotNullOn(error, "leads.person_id")) throw error;
+    return write();
+  }
+}
+
 /** Links the account to the client `personId`, whom the caller has been let reach. */
-export async function linkAccount(db: D1Database, change: Change, personId: string): Promise<Linked> {
-  const chat = await accountChat(db, change.conversationId);
-  if (typeof chat === "string") return chat;
-  await db.batch(linked(db, change, personId, false));
-  return "done";
+export const linkAccount = (db: D1Database, change: Change, personId: string): Promise<Linked> =>
+  asItStands(async () => {
+    const chat = await accountChat(db, change.conversationId);
+    if (typeof chat === "string") return chat;
+    await db.batch(linked(db, change, chat, { personId, saved: false }));
+    return "done";
+  });
+
+type Saving = Change & { readonly environment: EnvironmentName };
+interface Saved {
+  readonly done: Linked;
+  readonly leadId: string | null;
 }
 
 /** Someone new, as Care save them from the chat. */
@@ -84,16 +116,15 @@ export interface NewClient {
  * Saves the account as someone new under the number they gave, with their lead, or links it to whoever has that number.
  * The lead made, which the CRM is to hear of; null where nobody new was.
  */
-export async function saveAccount(
-  db: D1Database,
-  change: Change & { readonly environment: EnvironmentName },
-  client: NewClient,
-): Promise<{ readonly done: Linked; readonly leadId: string | null }> {
+export const saveAccount = (db: D1Database, change: Saving, client: NewClient): Promise<Saved> =>
+  asItStands(() => saved(db, change, client));
+
+async function saved(db: D1Database, change: Saving, client: NewClient): Promise<Saved> {
   const chat = await accountChat(db, change.conversationId);
   if (typeof chat === "string") return { done: chat, leadId: null };
   const known = await personOfNumber(db, client.mobileE164);
   if (known !== null) {
-    await db.batch(linked(db, change, known, false));
+    await db.batch(linked(db, change, chat, { personId: known, saved: false }));
     return { done: "done", leadId: null };
   }
   const wroteAt = new Date(chat.wrote_at);
@@ -118,7 +149,7 @@ export async function saveAccount(
         at: wroteAt.toISOString(),
       }),
       ...chatLeadStatements(db, lead),
-      ...linked(db, change, personId, true),
+      ...linked(db, change, chat, { personId, saved: true }),
     ],
     { leadId: lead.id, personId, mobileE164: chat.mobile_e164, wroteAt, via: "instagram" },
     change.now,

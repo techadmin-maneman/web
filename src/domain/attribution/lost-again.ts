@@ -16,6 +16,21 @@ export const lostWhoWrote = (db: D1Database, mobileE164: string, at: string): D1
     )
     .bind(mobileE164, at);
 
+/**
+ * Whoever wrote in the chat kept under `key`, once it is somebody's: on Instagram, where there is no number to know them
+ * by, as they write and as their account is linked to them.
+ */
+export const lostWhoWroteInChat = (db: D1Database, key: string, at: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE person_attribution SET lost_reason = NULL, lost_objection = NULL, lost_at = NULL, lost_try_on = NULL,
+         updated_at = ?2
+       WHERE person_id = (SELECT c.person_id FROM conversations c WHERE c.mobile_e164 = ?1)
+         AND lost_reason IS NOT NULL
+         AND lost_at < (SELECT c.last_inbound_at FROM conversations c WHERE c.mobile_e164 = ?1)`,
+    )
+    .bind(key, at);
+
 /** Whoever called us. */
 export const lostWhoCalled = (db: D1Database, personId: string, at: string): D1PreparedStatement =>
   db

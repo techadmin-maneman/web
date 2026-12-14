@@ -368,6 +368,40 @@ describe("the account of nobody we know", () => {
     ]);
   });
 
+  it("is one person's, and one lead, where two save it at once, under two numbers or the same", async () => {
+    const saves = (mobile: string) => client({ name: "Rahul Verma", mobile });
+    const answers = await Promise.all([saves("9810000001"), saves("9810000002"), saves("9810000001")]);
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 409, 409]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM people").first("n")).toBe(1);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM leads").first("n")).toBe(1);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action LIKE 'chat.%'").first("n")).toBe(1);
+  });
+
+  it("opens a lead lost again, as the account they wrote from is linked to them and each time they write", async () => {
+    await insertPerson("p1", MOBILE);
+    const lose = (minutes: number) =>
+      env.DB.prepare(
+        `INSERT INTO person_attribution (person_id, lost_reason, lost_at, updated_at) VALUES ('p1', 'price', ?1, ?1)
+         ON CONFLICT (person_id) DO UPDATE SET lost_reason = 'price', lost_at = excluded.lost_at`,
+      )
+        .bind(ago(minutes).toISOString())
+        .run();
+    const lost = () => env.DB.prepare("SELECT lost_reason FROM person_attribution").first<string | null>("lost_reason");
+    await lose(4);
+    await client({ name: "Somebody", mobile: "9810000001" });
+    // Lost after the last they wrote, they stay so until they write again.
+    expect(await lost()).toBe("price");
+    const ours = message("m2", 3, { ours: true, text: "Are you still there?" });
+    await take(instagram([[chatOf([message("m1", 5), ours])]]).provider);
+    expect(await lost()).toBe("price");
+    await take(instagram([[chatOf([message("m1", 5), ours, message("m3", 1)])]]).provider);
+    expect(await lost()).toBeNull();
+    await env.DB.prepare("UPDATE conversations SET person_id = NULL").run();
+    await lose(2);
+    await client({ name: "Somebody", mobile: "9810000001" });
+    expect(await lost()).toBeNull();
+  });
+
   it("is linked to whoever has the number given, and nobody is made twice", async () => {
     await insertPerson("p1", MOBILE);
     await client({ name: "Somebody", mobile: "9810000001" });
