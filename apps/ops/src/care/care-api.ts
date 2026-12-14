@@ -90,6 +90,9 @@ export const careApi = {
   /** An Instagram chat linked to a client we have, or its writer saved as someone new. */
   linkChat: (id: string, person: Sent<paths["/api/conversations/{id}/client"]["post"]>) =>
     client.post("/api/conversations/{id}/client", { path: { id }, body: person }),
+  /** It taken off a client it was linked to by mistake. */
+  unlinkChat: (id: string, personId: string) =>
+    client.post("/api/conversations/{id}/client/unlink", { path: { id }, body: { person_id: personId } }),
   raiseCityMatter: (id: string, note: string) =>
     client.post("/api/conversations/{id}/city-matter", { path: { id }, body: { note } }),
 };

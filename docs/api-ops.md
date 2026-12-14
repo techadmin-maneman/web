@@ -13151,6 +13151,171 @@ One thread: the chat and every automatic message of ours to the client, in order
 }
 ```
 
+### POST /api/conversations/{id}/client/unlink
+
+Take an Instagram chat off the client it was linked to
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ChatUnlink"
+}
+```
+
+**200**: The thread as it now stands, nobody's
+
+```json
+{
+  "$ref": "#/components/schemas/ConversationThread"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such Instagram chat
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: taken: the chat is not theirs by now
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/conversations/{id}/client
 
 Link an Instagram chat to a client, or save whoever writes there as someone new
@@ -58805,6 +58970,25 @@ Request body:
 }
 ```
 
+### ChatUnlink
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "person_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The client it is taken off, as the caller read it."
+    }
+  },
+  "required": [
+    "person_id"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### ChatClient
 
 ```json
@@ -62968,6 +63152,7 @@ Request body:
         "chat.note",
         "chat.close",
         "chat.link",
+        "chat.unlink",
         "chat.save",
         "chat.not_a_client",
         "chat.a_lead_again",

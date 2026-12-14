@@ -363,6 +363,29 @@ describe("the account of nobody we know", () => {
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM leads").first("n")).toBe(0);
   });
 
+  it("is taken off a client it was linked to by mistake, audited, and linked to the right one", async () => {
+    const [wrong, right] = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"] as const;
+    await insertPerson(wrong, MOBILE);
+    await insertPerson(right, "+919810000002");
+    const unlink = async (person: string) =>
+      posted(`/api/conversations/${await chatId()}/client/unlink`, { person_id: person });
+    // Nobody's yet, then someone else's than the caller read.
+    expect((await unlink(wrong)).status).toBe(409);
+    await client({ person_id: wrong });
+    expect((await unlink(right)).status).toBe(409);
+    const taken = await unlink(wrong);
+    expect(taken.status).toBe(200);
+    expect((await taken.json<Thread>()).conversation).toMatchObject({ person: null, instagram: "rahul.verma" });
+    expect(await row("SELECT action, detail FROM audit_log WHERE action = 'chat.unlink'")).toEqual({
+      action: "chat.unlink",
+      detail: JSON.stringify({ person: wrong }),
+    });
+    expect((await unlink(wrong)).status).toBe(409);
+    expect((await client({ person_id: right })).status).toBe(200);
+    expect(await env.DB.prepare("SELECT person_id FROM conversations").first("person_id")).toBe(right);
+    expect((await posted(`/api/conversations/${right}/client/unlink`, { person_id: right })).status).toBe(404);
+  });
+
   it("is saved as someone new, a lead from Instagram since they first wrote, and what they said of us kept", async () => {
     const saved = await client({ name: "Rahul Verma", mobile: "98100 00001", heard_from: "friend" });
     expect((await saved.json<Thread>()).conversation.person?.name).toBe("Rahul Verma");

@@ -8,16 +8,13 @@
 import type { Level } from "./access.ts";
 import { markDoneLevel } from "./alerts.ts";
 import type { TaskGroup } from "./tasks.ts";
-import { alertArea, SETTING_AREAS, TASK_AREAS, type Area } from "./areas.ts";
-import { inOwnAreas, inOwnPlaces, need, orGrowthsLead, readFromAnyPlace, type RouteNeed } from "./route-need.ts";
+import { alertArea, TASK_AREAS } from "./areas.ts";
+import { inOwnAreas, inOwnPlaces, need, orGrowthsLead, readFromAnyPlace, RULES, type RouteNeed } from "./route-need.ts";
 
-export { GIVING_NO_CITY, REFUNDING_A_DISPUTE, WAIVING_A_NO_SHOW, type RouteNeed } from "./route-need.ts";
+export { GIVING_NO_CITY, REFUNDING_A_DISPUTE, RULES, WAIVING_A_NO_SHOW, type RouteNeed } from "./route-need.ts";
 
 /** Anyone Access lets in: the health check, who is signed in and what they may do, and the console's own errors. */
 export const SIGNED_IN = "signed_in";
-
-/** The areas Settings' rules are in: a route of rules asks any of them, and each rule its own (SETTING_AREAS). */
-export const RULES: readonly Area[] = [...new Set(Object.values(SETTING_AREAS))];
 
 /** Every ops route, as "METHOD /path" with the OpenAPI document's placeholders. A route not here is refused. */
 export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>> = {
@@ -248,6 +245,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/conversations/{id}/city-matter": inOwnPlaces("clients_care", "act"),
   "POST /api/conversations/{id}/not-a-client": orGrowthsLead("clients_care", "act"),
   "POST /api/conversations/{id}/client": inOwnPlaces("clients_care", "act"),
+  // The chat is nobody's after it, of no city, so whoever does it reaches everywhere (ADR 0414).
+  "POST /api/conversations/{id}/client/unlink": need("clients_care", "act"),
   "GET /api/care-team": readFromAnyPlace("clients_care"),
   "POST /api/clients/{id}/care-person": need("clients_care", "manage"),
   "POST /api/care-team/days-off": need("clients_care", "manage"),

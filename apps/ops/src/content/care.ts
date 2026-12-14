@@ -293,6 +293,16 @@ export const care = {
     saving: "Saving…",
     saved: "Saved.",
     missing: { name: "Type their name.", mobile: "Type their mobile number." },
+    /** An account linked to the wrong client, taken off them. */
+    unlink: {
+      open: (name: string) => `Unlink from ${name}`,
+      note: (name: string) =>
+        `The chat goes back to having no client, to link or save again. ${name}’s record stays as it is.`,
+      go: "Unlink",
+      going: "Unlinking…",
+      done: "Unlinked.",
+      taken: changed("The chat isn’t linked to them any more."),
+    },
     errors: {
       name: "Type their name.",
       mobile: "Type a 10-digit mobile number.",

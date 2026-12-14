@@ -28,7 +28,8 @@ it as someone new.
    own app is filed as ours, "In Instagram", and takes the chat off those waiting on us.
 5. **Linked or saved by Care**, beside the chat: to a client we have, or as someone new under the number they give, a lead
    from Instagram since they first wrote; a number we know is the client who has it. Both are audited. Until then no city
-   is known, so only staff who reach everywhere see it.
+   is known, so only staff who reach everywhere see it. One linked to the wrong client is unlinked by any of those staff, on
+   the owner's word of 15 December 2026: the chat goes back to having no client, and the record it was on stays as it is.
 6. **The Page's own token**, `INSTAGRAM_PAGE_TOKEN`, reads and sends this account's messages and nothing else of ours.
    Without it nothing is read and no answer goes. Staging reads the same account, so it takes the accounts
    `INSTAGRAM_TEST_ACCOUNTS` names and nobody else's.

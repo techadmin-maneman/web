@@ -19,11 +19,13 @@ import { useSaid } from "../lib/said.ts";
 import { staffName } from "../lib/who.ts";
 import { technicianPath } from "../route.ts";
 import { CareMove, careWords, type Named } from "./CarePerson.tsx";
+import { nameIn } from "./chat-names.tsx";
 import { CityMatter } from "./CityMatter.tsx";
 import { ClientLinks, ClientPanel, ClientUse } from "./ClientPanel.tsx";
 import { LinkAccount } from "./LinkAccount.tsx";
 import { RemedyForm } from "./Remedies.tsx";
 import { ReportPhotos } from "./ReportPhotos.tsx";
+import { UnlinkAccount } from "./UnlinkAccount.tsx";
 import care from "./care.module.css";
 import styles from "./thread.module.css";
 
@@ -58,7 +60,13 @@ function TechnicianSide({ id }: { id: string }) {
  * A client: their facts with their Care person among them, what Care do for them, moving them on, then their use. One
  * marked not a client has no Care person to move them to.
  */
-function ClientSide({ conversation, mayAct }: { conversation: Conversation; mayAct: boolean }) {
+function ClientSide(props: {
+  readonly conversation: Conversation;
+  readonly mayAct: boolean;
+  /** The chat as it stands once its Instagram account is taken off them, and what to say of it. */
+  readonly onUnlinked: (thread: ChatThread, said: string) => void;
+}) {
+  const { conversation, mayAct } = props;
   const personId = conversation.person?.id ?? "";
   const { care_person: email, care_name: name } = conversation;
   /** Whom Care moved them to here, until the chat is read again and says so itself. */
@@ -79,6 +87,14 @@ function ClientSide({ conversation, mayAct }: { conversation: Conversation; mayA
         <ClientLinks personId={personId} />
         {mayAct && <RemedyForm personId={personId} />}
         {mayAct && <CityMatter conversationId={conversation.id} />}
+        {conversation.instagram !== null && (
+          <UnlinkAccount
+            conversationId={conversation.id}
+            personId={personId}
+            who={nameIn(conversation)}
+            onThread={props.onUnlinked}
+          />
+        )}
       </div>
       <ReportPhotos conversationId={conversation.id} />
       {!marked && !conversation.lead && (
@@ -98,7 +114,7 @@ function ClientSide({ conversation, mayAct }: { conversation: Conversation; mayA
 
 export function ChatClient(props: {
   readonly conversation: Conversation;
-  /** The chat as linking its Instagram account left it, for the list and the chat beside this. */
+  /** The chat as linking its Instagram account, or taking it off them, left it, for the list and the chat beside this. */
   readonly onChanged: (conversation: Conversation) => void;
 }) {
   const { conversation } = props;
@@ -111,16 +127,18 @@ export function ChatClient(props: {
     props.onChanged(thread.conversation);
   };
   const nobodys = technician === null && person === null;
-  // The form goes as the chat becomes somebody's, and the button pressed with it.
+  // What was pressed goes as the chat becomes somebody's, or nobody's again.
   const was = useRef(nobodys);
   useEffect(() => {
-    if (was.current && !nobodys) focusIfLost(side.current, { preventScroll: true });
+    if (was.current !== nobodys) focusIfLost(side.current, { preventScroll: true });
     was.current = nobodys;
   }, [nobodys]);
   return (
     <aside ref={side} className={styles.client} aria-label={copy.panel.title}>
       {technician !== null && <TechnicianSide id={technician.id} />}
-      {technician === null && person !== null && <ClientSide conversation={conversation} mayAct={mayAct} />}
+      {technician === null && person !== null && (
+        <ClientSide conversation={conversation} mayAct={mayAct} onUnlinked={linked} />
+      )}
       {nobodys && instagram !== null && <LinkAccount conversationId={conversation.id} onThread={linked} />}
       {nobodys && instagram === null && <Note>{copy.panel.noRecord}</Note>}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}

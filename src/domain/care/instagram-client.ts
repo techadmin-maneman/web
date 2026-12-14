@@ -1,7 +1,7 @@
 // An Instagram chat's person (docs/decisions/0414-instagram-in-the-inbox.md): whoever writes there has given no number, so
 // Care link the account to a client we have, or save it as someone new under the number they give. Someone new is a
 // lead from Instagram, dated when they first wrote; a number we know is the client who has it, and nobody is made
-// twice. Audited.
+// twice. Linked to the wrong one, it is taken off them again. Audited.
 
 import type { EnvironmentName } from "../../config/environments.ts";
 import { failedNotNullOn } from "../../lib/d1-errors.ts";
@@ -97,6 +97,44 @@ export const linkAccount = (db: D1Database, change: Change, personId: string): P
     await db.batch(linked(db, change, chat, { personId, saved: false }));
     return "done";
   });
+
+/**
+ * Takes the account off the client `personId`, whom it was linked to by mistake: the chat is nobody's again, what was said
+ * in it with it, to be linked or saved as any other. Their record stays, with whatever else came of the link. "moved"
+ * where the chat is not theirs by now.
+ */
+export async function unlinkAccount(
+  db: D1Database,
+  change: Change,
+  personId: string,
+): Promise<"done" | "not_found" | "moved"> {
+  const { conversationId, actor, requestId, now } = change;
+  const chat = await accountChat(db, conversationId);
+  if (chat === "not_found") return chat;
+  try {
+    await db.batch([
+      // Fails the batch whole where the chat is not theirs: when it was opened cannot be nothing.
+      db
+        .prepare("UPDATE conversations SET opened_at = NULL WHERE id = ?1 AND person_id IS NOT ?2")
+        .bind(conversationId, personId),
+      db
+        .prepare("UPDATE conversations SET person_id = NULL, updated_at = ?3 WHERE id = ?1 AND person_id = ?2")
+        .bind(conversationId, personId, now.toISOString()),
+      auditStatement(
+        db,
+        {
+          ...{ surface: "ops", actor, action: "chat.unlink", requestId },
+          ...{ subject: { kind: "conversation", id: conversationId }, detail: { person: personId } },
+        },
+        now,
+      ),
+    ]);
+  } catch (error) {
+    if (!failedNotNullOn(error, "conversations.opened_at")) throw error;
+    return "moved";
+  }
+  return "done";
+}
 
 type Saving = Change & { readonly environment: EnvironmentName };
 interface Saved {

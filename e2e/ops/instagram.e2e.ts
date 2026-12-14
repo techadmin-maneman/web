@@ -11,6 +11,7 @@ import { chats, ON_INSTAGRAM, threadOf, wrote, type Conversation } from "./fixtu
 import { FOUND } from "./clients-fixtures.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { pageWidth } from "./page-width.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
 
 const words = copy.instagram;
 const NOW = new Date("2026-12-14T06:10:00.000Z");
@@ -19,6 +20,7 @@ const SAID = [
   wrote("2026-12-14T05:38:00.000Z", "Can I swim with it?"),
 ];
 const LINK = "POST /api/conversations/{id}/client";
+const UNLINK = "POST /api/conversations/{id}/client/unlink";
 const THEIRS: Conversation = { ...ON_INSTAGRAM, person: { id: CLIENT.id, name: CLIENT.name }, lead: true };
 
 /** The inbox with the one chat, as a write leaves it for the reads after it. */
@@ -38,6 +40,10 @@ async function open(page: Page, over: Answers = {}, chat = ON_INSTAGRAM) {
     [LINK]: (route) => {
       kept.chat = THEIRS;
       return json(threadOf(THEIRS, SAID))(route);
+    },
+    [UNLINK]: (route) => {
+      kept.chat = ON_INSTAGRAM;
+      return json(threadOf(ON_INSTAGRAM, SAID))(route);
     },
     ...over,
   });
@@ -125,6 +131,40 @@ test("saves whoever writes as someone new, once there is a name and a number", a
   await save.click();
   expect((await sent).postDataJSON()).toEqual({ name: "Rohit Malhotra", mobile: "98100 04417", heard_from: "friend" });
   await expect(page.getByText(words.saved)).toBeVisible();
+});
+
+test("takes the account off a client it was linked to by mistake, and offers to link it again", async ({ page }) => {
+  await open(page, {}, THEIRS);
+  const opener = side(page).getByRole("button", { name: words.unlink.open(CLIENT.name) });
+  const drawer = page.getByRole("dialog", { name: words.unlink.open(CLIENT.name) });
+  await opener.click();
+  await expect(drawer).toContainText(words.unlink.note(CLIENT.name));
+  expect(await axeViolations(page, (axe) => axe.include("dialog"))).toEqual([]);
+  await drawer.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
+  await expect(opener).toBeFocused();
+  await opener.click();
+  const sent = page.waitForRequest((request) => request.url().endsWith("/client/unlink"));
+  await drawer.getByRole("button", { name: words.unlink.go, exact: true }).click();
+  expect((await sent).postDataJSON()).toEqual({ person_id: CLIENT.id });
+  // Said on the page, not in the drawer, which goes.
+  await expect(page.getByText(words.unlink.done)).toBeVisible();
+  await expect(drawer).toHaveCount(0);
+  await expect(chat(page, "rahul.verma")).toBeVisible();
+  await expect(side(page).getByText(words.link)).toBeVisible();
+  await expect(side(page)).toBeFocused();
+});
+
+test("keeps the drawer open on a refusal to unlink, and offers it to nobody who may not", async ({ page }) => {
+  await open(page, { [UNLINK]: fails(503, "unavailable") }, THEIRS);
+  const opener = side(page).getByRole("button", { name: words.unlink.open(CLIENT.name) });
+  const drawer = page.getByRole("dialog", { name: words.unlink.open(CLIENT.name) });
+  await opener.click();
+  await drawer.getByRole("button", { name: words.unlink.go, exact: true }).click();
+  await expect(drawer.getByRole("alert")).toHaveText(words.errors.unknown);
+  await answer(page, { "GET /api/whoami": holding("growth") });
+  await page.reload();
+  await expect(chat(page, CLIENT.name)).toBeVisible();
+  await expect(opener).toHaveCount(0);
 });
 
 test("says why it was refused, and keeps what was typed", async ({ page }) => {
