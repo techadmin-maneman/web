@@ -622,6 +622,7 @@ export const settings = {
    */
   services: {
     consultation: "Consultation",
+    ownPatch: "Service, your own patch",
     lateFees: "Late fees",
     rows: { name: "Name", description: "Description", noDescription: "None", length: "Length", price: "Price" },
     minutes: (minutes: number) => keptWhole(`${String(minutes)} min`),
