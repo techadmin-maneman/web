@@ -286,6 +286,26 @@ describe("the list", () => {
     expect(shown()).not.toContain(copy.lost.errors.reason);
   });
 
+  it("books no call to one who asked us not to contact them, and says so, giving up on them too", async () => {
+    held = [{ ...KARAN, no_contact: true }];
+    await show(createElement(LeadsScreen));
+    await press(copy.log.title("Karan Bhatia"));
+    expect(document.querySelector("dialog")?.textContent.replaceAll("\u00a0", " ")).toContain(copy.neverContact);
+    await pick(copy.log.outcomes.no_answer);
+    expect((box(copy.log.followUp)?.control as HTMLInputElement).value).toBe("");
+    expect((box(copy.log.time)?.control as HTMLInputElement).value).toBe("");
+    await pick(copy.lost.open);
+    // What they asked is ticked, and not ours to take back; nor is there a day to try them again.
+    const never = box(copy.lost.never)?.querySelector("input") ?? (box(copy.lost.never)?.control as HTMLInputElement);
+    expect([never.checked, never.disabled]).toEqual([true, true]);
+    expect((box(copy.lost.again)?.control as HTMLInputElement).disabled).toBe(true);
+    await acted(() => save()?.click());
+    expect(posted.at(-1)?.body).toEqual({
+      ...{ way: "call", outcome: "no_answer" },
+      lost: { reason: "never_answered", no_contact: true },
+    });
+  });
+
   it("marks the day or the time left out, not the one given", async () => {
     await show(createElement(LeadsScreen));
     await press(copy.log.title("Karan Bhatia"));

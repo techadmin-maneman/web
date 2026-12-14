@@ -45,15 +45,16 @@ function useContact(lead: Lead, choices: LeadChoices) {
   const [way, setWay] = useState<Way>("call");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [note, setNote] = useState("");
-  const [day, setDay] = useState(() => addDays(todayInIndia(apiNow()), 1));
-  const [time, setTime] = useState(NEXT_DAY_AT);
+  // Nobody is called tomorrow who asked us not to contact them, unless staff say so.
+  const [day, setDay] = useState(() => (lead.no_contact ? "" : addDays(todayInIndia(apiNow()), 1)));
+  const [time, setTime] = useState(lead.no_contact ? "" : NEXT_DAY_AT);
   const [wears, setWears] = useState<boolean | null>(null);
   const [city, setCity] = useState("");
   const [givenUp, setGivenUp] = useState(false);
   const patch = usePatchAsked(null, choices.months_worn);
   const lost = useLostAsked({ never: lead.no_contact });
   const wrong = useLostAsked({ reason: WRONG_NUMBER });
-  const unanswered = useLostAsked({ reason: NEVER_ANSWERED });
+  const unanswered = useLostAsked({ reason: NEVER_ANSWERED, never: lead.no_contact });
   const spoke = outcome === "spoke";
   // This one not answered too, the tries are as many as ops set before a lead is given up.
   const mayGiveUp = outcome === "no_answer" && lead.tries + 1 >= choices.tries;
@@ -232,6 +233,11 @@ function ContactBoxes(props: {
   const { lead, choices, contact, busy, refused } = props;
   return (
     <div className={form.fields}>
+      {lead.no_contact && (
+        <div className={form.wide}>
+          <Note>{leads.neverContact}</Note>
+        </div>
+      )}
       <div className={form.wide}>
         <Segmented
           label={copy.how}

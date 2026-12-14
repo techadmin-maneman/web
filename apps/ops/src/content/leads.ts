@@ -137,7 +137,7 @@ export const leads = {
       ...REFUSED,
       superseded: changed("Someone marked them lost first."),
       note: "Keep it under 1,000 characters.",
-      follow_up_at: "Pick a time to come, within a year.",
+      follow_up_at: "Pick a later time, within a year.",
       // The day or the time, where the other is given.
       day: "Pick a day and a time, or clear both.",
       time: "Pick a day and a time, or clear both.",

@@ -32,7 +32,7 @@ function sinceOf(record: ClientRecord): readonly string[] {
  * The head's badges and facts: where they stand, a replacement past its day; their numbers, city, since, package and
  * Care person, or a lead's owner, once read.
  */
-function headOf(record: ClientRecord, care: string | null): RecordHead {
+function headOf(record: ClientRecord, care: ReturnType<typeof useCarePerson>): RecordHead {
   const due = record.history.replacement_due;
   const mobile = phoneWords(record.mobile);
   const late = due !== null && due.on < todayInIndia(apiNow());
@@ -50,7 +50,7 @@ function headOf(record: ClientRecord, care: string | null): RecordHead {
       ...[record.city.name ?? record.address?.city ?? []].flat(),
       ...sinceOf(record),
       ...(record.package === null ? [] : [record.package.name]),
-      ...(care === null ? [] : [record.is_lead ? clients.head.owner(care) : clients.head.care(care)]),
+      ...(care === null ? [] : [care.isOwner ? clients.head.owner(care.name) : clients.head.care(care.name)]),
     ],
   };
 }

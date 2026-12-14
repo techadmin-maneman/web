@@ -10,7 +10,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { hasNumber } from "@rules/lib/has-number.ts";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { care as copy } from "../content/care.ts";
 import { OfALead, useAccess } from "../lib/access.ts";
 import { phoneWords } from "../lib/phone.ts";
@@ -89,12 +89,14 @@ export function ClientChat(props: Props) {
 }
 
 /**
- * The client's Care person, for the page's head: null until read, where the person may not read the inbox, and where
- * the client has none yet.
+ * Who answers the client, for the page's head: their Care person, or, of a lead Growth have, its owner; null until read,
+ * where the person may not read the inbox, and where the client has nobody yet.
  */
-export function useCarePerson(clientId: string): string | null {
+export function useCarePerson(clientId: string): { readonly name: string; readonly isOwner: boolean } | null {
   const mayRead = useAccess().mayCall("GET /api/conversations");
   const [loaded] = useChats(clientId, mayRead);
   const first = mayRead && loaded.state === "loaded" ? loaded.value[0] : undefined;
-  return first === undefined ? null : (first.care_name ?? first.care_person);
+  const name = first === undefined ? null : (first.care_name ?? first.care_person);
+  const isOwner = first?.lead === true;
+  return useMemo(() => (name === null ? null : { name, isOwner }), [name, isOwner]);
 }

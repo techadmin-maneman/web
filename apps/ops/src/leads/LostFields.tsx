@@ -29,7 +29,9 @@ export function useLostAsked(opened: { readonly reason?: string; readonly never?
           ...(tryOn === "" || never ? {} : { try_on: tryOn }),
           ...(never ? { no_contact: true } : {}),
         };
-  return { reason, setReason, objection, setObjection, tryOn, setTryOn, never, setNever, said };
+  /** Whether they had asked before: the ask is theirs to take back, not ours. */
+  const askedBefore = opened.never === true;
+  return { reason, setReason, objection, setObjection, tryOn, setTryOn, never, setNever, askedBefore, said };
 }
 export type LostAsked = ReturnType<typeof useLostAsked>;
 
@@ -40,7 +42,8 @@ export function LostFields(props: {
   readonly refused: (box: "reason" | "objection" | "try_on") => string | null;
   /**
    * What is asked beside the reason: nothing of a wrong number, which has no words of theirs and nobody to try again; a
-   * day to try again, of one who never answered.
+   * day to try again, of one who never answered. One who asked us before not to contact them is said to have, beside
+   * either.
    */
   readonly beside?: "all" | "again" | "nothing";
 }) {
@@ -87,12 +90,12 @@ export function LostFields(props: {
           )}
         </Field>
       )}
-      {beside === "all" && (
+      {(beside === "all" || (beside === "again" && asked.askedBefore)) && (
         <Checkbox
           className={form.wide}
           label={copy.never}
           checked={asked.never}
-          disabled={busy}
+          disabled={busy || asked.askedBefore}
           onChange={(event) => {
             asked.setNever(event.target.checked);
           }}
