@@ -116,6 +116,33 @@ test("erases a client from their page, once ops confirm the request came from th
   await expect(page.getByRole("link", { name: opsCopy.clients.erasure.done.back })).toBeVisible();
 });
 
+// Kept by the page as it opened, they were let go only by the page once erased, which had closed by then.
+test("offers a client no more whose erasure is answered after their page is left", async ({ page }) => {
+  const erased = Promise.withResolvers<undefined>();
+  await openClient(page, `/clients/${CLIENT.id}/consents`, {
+    [ERASE]: async (route) => {
+      await erased.promise;
+      return json(ERASED)(route);
+    },
+  });
+  const erasing = page.getByRole("region", { name: opsCopy.clients.erasure.title });
+  await erasing.getByRole("button", { name: `Erase ${CLIENT.name}` }).click();
+  await erasing.getByRole("checkbox", { name: opsCopy.clients.erasure.checked }).check();
+  await erasing.getByRole("checkbox", { name: opsCopy.clients.erasure.chatDeleted }).check();
+  await erasing.getByRole("button", { name: opsCopy.clients.erasure.confirm(CLIENT.name) }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Clients", exact: true }).first().click();
+  const recent = page.getByRole("region", { name: opsCopy.clients.find.recent });
+  await expect(recent.getByRole("link", { name: new RegExp(CLIENT.name) })).toBeVisible();
+
+  const answered = page.waitForResponse((response) => response.url().endsWith("/erasure"));
+  erased.resolve(undefined);
+  await answered;
+  await page.reload();
+  // The list beneath is drawn after the clients opened lately would be.
+  await expect(page.getByRole("main").getByRole("row").nth(1)).toBeVisible();
+  await expect(recent).toHaveCount(0);
+});
+
 test("erases anyway when a visit is booked, once ops say to cancel it and refund them", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/consents`, { [ERASE]: json(VISIT_BOOKED, 409) });
   const erasing = page.getByRole("region", { name: opsCopy.clients.erasure.title });
