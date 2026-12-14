@@ -6,6 +6,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { alertAtClose } from "../../../src/domain/clients/client-alerts.ts";
+import { noteAtClose } from "../../../src/domain/clients/handoff-notes.ts";
 import { MINUTE_MS } from "../../../src/lib/durations.ts";
 import { uuidv7 } from "../../../apps/tech/src/store/uuidv7.ts";
 import { IMRAN, JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
@@ -142,6 +144,25 @@ describe("what a close leaves on the client's record", () => {
     await outcome(job, { ...close, ...said });
     for (const table of ["handoff_notes", "client_alerts", "current_patches"]) {
       expect(await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first(), table).toEqual({ n: 0 });
+    }
+  });
+
+  // "Allergic to latex", raised as Care merged the client's two records, was nobody's.
+  it("is kept on the record a client's was merged into as the visit closed", async () => {
+    const standing = "11111111-1111-4111-8111-111111110099";
+    await working("consultation");
+    await aPerson({ id: standing });
+    await env.DB.prepare("UPDATE people SET merged_into = ?1, erased_at = ?2 WHERE id = ?3")
+      .bind(standing, NOW.toISOString(), PERSON)
+      .run();
+    const close = { personId: PERSON, appointmentId: JOB, technicianId: IMRAN, now: NOW };
+    await env.DB.batch([
+      alertAtClose(env.DB, { ...close, body: "Allergic to latex." }),
+      noteAtClose(env.DB, { ...close, body: "Use the softer tape." }),
+    ]);
+    for (const table of ["handoff_notes", "client_alerts"]) {
+      const { results } = await env.DB.prepare(`SELECT person_id FROM ${table}`).all();
+      expect(results, table).toEqual([{ person_id: standing }]);
     }
   });
 

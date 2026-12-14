@@ -4,6 +4,7 @@
 
 import { firstNameOf } from "../../lib/names.ts";
 import { indiaDate } from "../../lib/india-time.ts";
+import { standingRecordSql } from "../../lib/second-numbers.ts";
 
 export interface Handoff {
   readonly note: string;
@@ -28,7 +29,7 @@ export function noteAtClose(
   return db
     .prepare(
       `INSERT OR IGNORE INTO handoff_notes (appointment_id, person_id, technician_id, body, written_at)
-       SELECT ?1, id, ?3, ?4, ?5 FROM people WHERE id = ?2 AND erased_at IS NULL`,
+       SELECT ?1, id, ?3, ?4, ?5 FROM people WHERE id = ${standingRecordSql("?2")} AND erased_at IS NULL`,
     )
     .bind(input.appointmentId, input.personId, input.technicianId, input.body, input.now.toISOString());
 }

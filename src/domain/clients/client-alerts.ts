@@ -5,6 +5,7 @@
 
 import { auditStatementIfWritten, auditStatementWhen, type AuditEntry } from "../platform/audit.ts";
 import { firstNameOf } from "../../lib/names.ts";
+import { standingRecordSql } from "../../lib/second-numbers.ts";
 
 export interface ClientAlert {
   readonly id: string;
@@ -123,7 +124,7 @@ export function alertAtClose(
   return db
     .prepare(
       `INSERT OR IGNORE INTO client_alerts (id, person_id, body, technician_id, appointment_id, written_at)
-       SELECT ?1, id, ?3, ?4, ?5, ?6 FROM people WHERE id = ?2 AND erased_at IS NULL`,
+       SELECT ?1, id, ?3, ?4, ?5, ?6 FROM people WHERE id = ${standingRecordSql("?2")} AND erased_at IS NULL`,
     )
     .bind(
       crypto.randomUUID(),
