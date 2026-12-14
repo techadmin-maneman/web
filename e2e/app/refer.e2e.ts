@@ -329,23 +329,22 @@ for (const photographs of ["come", "waited for"] as const) {
     await toRefer(page);
     await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
     await expect(page.getByRole("radio", { name: /My before and after/ })).toBeVisible();
-    const drawn = await page.locator('svg[viewBox="0 0 1200 630"]').evaluate((lockup) => {
-      const card = lockup.parentElement?.getBoundingClientRect() ?? new DOMRect();
+    const lockup = page.locator('svg[viewBox="0 0 1200 630"]');
+    // The card is drawn before its photographs' answer comes, so they are waited for.
+    await expect(lockup.locator("..").locator("img")).toHaveCount(photographs === "come" ? 2 : 0);
+    const drawn = await lockup.evaluate((svg) => {
+      const card = svg.parentElement?.getBoundingClientRect() ?? new DOMRect();
       const share = 1200 / card.width;
-      return {
-        photographs: lockup.parentElement?.querySelectorAll("img").length,
-        parts: [...lockup.querySelectorAll("path")].map((path) => {
-          const { left, top, width, height } = path.getBoundingClientRect();
-          return [left - card.left, top - card.top, width, height].map((figure) => figure * share);
-        }),
-      };
+      return [...svg.querySelectorAll("path")].map((path) => {
+        const { left, top, width, height } = path.getBoundingClientRect();
+        return [left - card.left, top - card.top, width, height].map((figure) => figure * share);
+      });
     });
-    expect(drawn.photographs).toBe(photographs === "come" ? 2 : 0);
     const places = Object.values(lockupPlaces()).map(({ left, top, width, height }) => [left, top, width, height]);
-    expect(drawn.parts).toHaveLength(places.length);
+    expect(drawn).toHaveLength(places.length);
     places.forEach((place, nth) => {
       place.forEach((figure, at) => {
-        expect(Math.abs((drawn.parts[nth]?.[at] ?? Infinity) - figure)).toBeLessThan(4);
+        expect(Math.abs((drawn[nth]?.[at] ?? Infinity) - figure)).toBeLessThan(4);
       });
     });
   });
