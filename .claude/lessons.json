@@ -1591,6 +1591,18 @@
    "source": "feat/own-patch-site, review 3 (14 Dec 2026): check:site had 4 errors, reported as 0",
    "added": "2026-12-14",
    "why": "only the person running a check sees what their command cut off"
+  },
+  {
+   "id": "M217",
+   "class": "ci",
+   "triggers": [
+    "code"
+   ],
+   "check": "manual",
+   "text": "a server module added, moved or importing payments, a worker test added, a pinned file or an exported list changed: run by name start-here-map, layers, auto-merge, test-data, front-pinned and every test that names the changed list, before the review",
+   "source": "PR #1112, CI (14 Dec 2026): six guards failed after the review had passed",
+   "added": "2026-12-14",
+   "why": "the guards are in CI already; what escaped is which of them to run before the review"
   }
  ]
 }
