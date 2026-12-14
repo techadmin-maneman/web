@@ -8,6 +8,11 @@ import { PAYMENT_LINKS } from "../../../src/policy/pay-by-link.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { noteFor } from "../../../src/providers/crm/zoho.ts";
 import { syncLead } from "../../../src/queues/crm-sync.ts";
+import type { Hold } from "../../../src/domain/booking/hold-slot.ts";
+import { payLinkFor } from "../../../src/domain/booking/own-patch-from-form.ts";
+import type { FormLinks, FormRequest } from "../../../src/domain/booking/public-booking.ts";
+import type { ConsultationRequest } from "../../../src/domain/booking/public-consultation.ts";
+import type { SiteVisit } from "../../../src/domain/booking/site-visit.ts";
 import { asClient, signedIn } from "../clients.ts";
 import { aVisit } from "../fixtures/index.ts";
 import {
@@ -168,13 +173,49 @@ describe("a service of their own patch from the site", () => {
     expect(payments.made.cancelledLinks).toEqual([]);
   });
 
-  it("makes one link of two presses at the same moment", async () => {
+  // Two presses at once each saw none held before it, and each sent a link.
+  it.each([
+    ["stands aside for one held a moment before it", null, { ok: false, code: "taken" }],
+    ["takes the place of the one it was asked to", "first", { ok: true, state: "to_pay" }],
+  ])("%s by another press of theirs", async (_what, replacing, answer) => {
     await ask();
-    await letGo();
-    const answers = await Promise.all([ask(), ask(AFTERNOON)]);
-    expect(answers.map((answer) => answer.status).sort()).toEqual([201, 409]);
-    expect(await heldLinks()).toHaveLength(1);
-    expect(payments.made.links).toHaveLength(2);
+    const [first] = await rows<{ id: string }>("SELECT id FROM slot_holds");
+    // A second press's hold, written after the first though planned before it was there.
+    const [held = {}] = await rows<Record<string, unknown>>("SELECT * FROM slot_holds");
+    const pressed = {
+      ...held,
+      id: "second",
+      reference: "second",
+      reference_number: 999_999,
+      payment_link_url: null,
+      payment_link_id: null,
+    };
+    const columns = Object.keys(pressed);
+    await env.DB.prepare(
+      `INSERT INTO slot_holds (${columns.join(", ")}) VALUES (${columns.map((_, at) => `?${String(at + 1)}`).join(", ")})`,
+    )
+      .bind(...Object.values(pressed))
+      .run();
+    const letGo: string[] = [];
+    const links: FormLinks = {
+      make: () => Promise.resolve("https://rzp.io/i/second"),
+      letGo: (holdId) => {
+        letGo.push(holdId);
+        return Promise.resolve("let_go");
+      },
+    };
+    const form = { db: env.DB, now: NOW, links } as unknown as FormRequest;
+    const hold = { id: "second", window: "morning", startsAt: new Date(MORNING) } as unknown as Hold;
+    const closesAt = new Date("2026-09-22T06:30:00.000Z");
+    const asked = { request: { plan: "own_patch", date: "2026-09-23", window: "morning" } as ConsultationRequest };
+    const visit = { service: { type: "service", tier: "own_patch", minutes: 60 }, price: { amount: 120_000 } };
+    const made = await payLinkFor(
+      form,
+      { hold, closesAt, earlier: replacing === null ? null : (first?.id ?? "") },
+      { ...asked, personId: await person(), visit: visit as SiteVisit },
+    );
+    expect(made).toMatchObject(answer);
+    expect(letGo).toEqual(replacing === null ? ["second"] : [first?.id]);
   });
 
   it("tells them where the visit goes when they correct the address and ask again", async () => {
