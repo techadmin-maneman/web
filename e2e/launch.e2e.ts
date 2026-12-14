@@ -141,9 +141,9 @@ test("every page is served with the security headers, and only /try may use the 
   }
 });
 
-// The console's tab icon (docs/decisions/0312-the-consoles-favicon-everywhere.md): the gilt mark's SVG, and PNGs of it
-// on nothing at 16, 32 and 48 px for a browser that reads no SVG icon, with no metadata.
-test("the tab icons are the console’s gilt mark, and carry nothing else", async ({ page, request }) => {
+// The tab's icon (docs/decisions/0409-the-new-logo.md): an SVG that follows a light or a dark browser, and PNGs of the
+// gilt mark on navy at 16, 32 and 48 px for a browser that reads no SVG icon, with no metadata.
+test("the tab icons are the mark on its own ground, and carry nothing else", async ({ page, request }) => {
   await page.goto("/");
   const icons = page.locator('link[rel="icon"]');
   await expect(icons).toHaveCount(4);
@@ -158,8 +158,7 @@ test("the tab icons are the console’s gilt mark, and carry nothing else", asyn
     const png = await response.body();
     const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     expect(info.width).toBe(size);
-    // A corner is clear: the mark stands on the tab's own colour.
-    expect(data[3]).toBe(0);
+    expect([...data.subarray(0, 4)]).toEqual([0x16, 0x23, 0x3a, 255]);
     expect(png.includes("c2pa")).toBe(false);
   }
 });

@@ -3,8 +3,7 @@
 // in the corner. Before the photographs arrive, or where there are none, the halves are the ink blocks the boards
 // draw.
 
-import { WORDMARK_SMALL } from "@maneman/brand/marks";
-import { Mark } from "@maneman/ui/Mark";
+import { Mark, Wordmark } from "@maneman/ui/Mark";
 import type { FirstFitPair } from "./card.ts";
 import houseCard from "./invite-house.jpg";
 import styles from "./refer.module.css";
@@ -32,9 +31,7 @@ export function CardPreview({ shown }: { shown: Shown }) {
       {pair === null ? <div className={styles.after} /> : <img className={styles.after} src={pair.after} alt="" />}
       <div className={styles.lockup}>
         <Mark className={styles.lockupMark} />
-        <svg className={styles.lockupWordmark} viewBox={WORDMARK_SMALL.viewBox} aria-hidden="true" focusable="false">
-          <path d={WORDMARK_SMALL.d} />
-        </svg>
+        <Wordmark className={styles.lockupWordmark} />
       </div>
     </div>
   );

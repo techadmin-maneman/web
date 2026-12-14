@@ -575,6 +575,8 @@ describe("site helpers", () => {
       2: "d40596cbd613caf7083f6bee3ecf8f399b932fb3f4088ab4d8a91e485d89aa5a",
       // One field of the deep ink with the mark and wordmark at its centre, with no photographs to wait for.
       3: "8a2fb1e218698abce3ad056efd570369884a99df508da47f5379e05fc9280893",
+      // The new logo (docs/decisions/0409-the-new-logo.md).
+      4: "4fd60e1e7ec92f4f7dbbf443101ec4a1cfc11c200e63456a67632f85c0a1c782",
     };
     const file = createHash("sha256").update(readFileSync("site/public/images/invite-house.jpg")).digest("hex");
     expect(file, "invite-house.jpg changed: raise HOUSE_CARD_VERSION and record the new file here").toBe(
@@ -588,6 +590,7 @@ describe("site helpers", () => {
   it("draws the house card on the invite's page from its WebP, the lighter file, under the same version", () => {
     const PAGE_CARDS: Record<number, string> = {
       3: "5b915b7e5fa58f24838a53d61f926d00ef963ce4ae927f96973b821cdbe62bb7",
+      4: "4fa40922aceee9e0f01c017997024ffab15d4fa2cabb01681e5286473856c107",
     };
     const file = createHash("sha256").update(readFileSync("site/public/images/invite-house.webp")).digest("hex");
     expect(file, "invite-house.webp changed: make both files again, raise HOUSE_CARD_VERSION and record them").toBe(

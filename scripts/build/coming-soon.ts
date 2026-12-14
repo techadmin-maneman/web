@@ -52,8 +52,8 @@ function page(title: string, body: string): string {
   <body>
     <main>
       <div class="brand">
-        <svg viewBox="${MARK.viewBox}" width="44" height="48" aria-hidden="true"><path d="${MARK.d}"></path></svg>
-        <svg class="word" viewBox="${WORDMARK.viewBox}" width="160" height="23" role="img" aria-label="Mane Man"><path d="${WORDMARK.d}"></path></svg>
+        <svg viewBox="${MARK.viewBox}" width="58" height="48" aria-hidden="true"><path fill-rule="evenodd" d="${MARK.d}"></path></svg>
+        <svg class="word" viewBox="${WORDMARK.viewBox}" width="160" height="21" role="img" aria-label="Mane Man"><path fill-rule="evenodd" d="${WORDMARK.d}"></path></svg>
       </div>
       ${body}
     </main>

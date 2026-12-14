@@ -19,8 +19,8 @@ const CONTEXT = "https://schema.org";
 /** The company, by the address every other block names it with. */
 const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
 
-/** The square mark search engines show beside the name: the home-screen icon. */
-const LOGO = `${SITE_ORIGIN}/icon-512.png`;
+/** The square mark search engines show beside the name, navy on white as their pages are light. */
+const LOGO = `${SITE_ORIGIN}/logo-512.png`;
 
 /**
  * The number search engines show: the line to call (ADR 0344), kept apart from WhatsApp's, so a change of the WhatsApp

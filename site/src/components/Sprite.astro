@@ -1,7 +1,7 @@
 ---
-// The drawings every page's header draws: the brand kit's mark and the small cut of the wordmark
+// The drawings every page's header draws: the brand kit's mark and wordmark
 // (@maneman/brand/marks), used with <use href="#…">. A drawing one page alone draws is drawn there.
-import { MARK, WORDMARK_SMALL } from "@maneman/brand/marks";
+import { MARK, WORDMARK } from "@maneman/brand/marks";
 ---
 
 <svg class="sprite" aria-hidden="true">
@@ -9,8 +9,8 @@ import { MARK, WORDMARK_SMALL } from "@maneman/brand/marks";
     <symbol id="mm" viewBox={MARK.viewBox}>
       <path fill-rule="evenodd" d={MARK.d}></path>
     </symbol>
-    <symbol id="wms" viewBox={WORDMARK_SMALL.viewBox}>
-      <path d={WORDMARK_SMALL.d}></path>
+    <symbol id="wm" viewBox={WORDMARK.viewBox}>
+      <path fill-rule="evenodd" d={WORDMARK.d}></path>
     </symbol>
   </defs>
 </svg>

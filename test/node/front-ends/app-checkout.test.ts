@@ -162,7 +162,7 @@ describe("paying in Checkout", () => {
       prefill: { name: "Rohit Malhotra", contact: "+919810000001" },
       retry: { enabled: false },
       theme: { color: "#16233a" },
-      image: "https://app.maneman.test/icon-512.png",
+      image: "https://app.maneman.test/checkout-mark.png",
     });
     razorpay.options().handler();
     expect(await paying).toBe("paid");

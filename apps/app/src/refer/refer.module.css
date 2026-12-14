@@ -343,13 +343,13 @@ img.card {
 }
 
 .lockupMark {
-  width: var(--sp-16);
+  width: auto;
   height: var(--sp-16);
   fill: var(--gilt);
 }
 
 .lockupWordmark {
-  width: var(--switch-width);
+  width: auto;
   height: var(--sp-8);
   fill: var(--white-000);
 }
@@ -361,13 +361,7 @@ img.card {
 }
 
 .bubble .lockupMark {
-  width: var(--sp-12);
-  height: var(--sp-16);
-}
-
-.bubble .lockupWordmark {
-  width: var(--sp-40);
-  height: var(--sp-8);
+  height: var(--sp-12);
 }
 
 /* The lines the photographs need agreed to, the irreversible one last. */

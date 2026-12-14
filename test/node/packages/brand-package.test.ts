@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BRAND_MARKS, CLIENT_ICONS, GLYPHS, ICONS, isBrandMark } from "../../../packages/brand/icons.ts";
-import { MARK, WORDMARK, WORDMARK_SMALL, type Drawing } from "../../../packages/brand/marks.ts";
+import { LOCKUP, MARK, WORDMARK, type Drawing } from "../../../packages/brand/marks.ts";
 
 const SPEC_BOARDS = ["Client App", "Referral and Waitlist", "Technician App", "Ops Console"].map((board) =>
   readFileSync(`design/phase2/${board}.dc.html`, "utf8"),
@@ -65,9 +65,7 @@ describe("icons", () => {
 describe("marks", () => {
   it.each<[string, Drawing]>([
     ["mark-", MARK],
-    ["wordmark-small-", WORDMARK_SMALL],
-    ["wordmark-navy", WORDMARK],
-    ["wordmark-white", WORDMARK],
+    ["wordmark-", WORDMARK],
   ])("design/brand/%s* draws exactly this", (prefix, drawing) => {
     const files = readdirSync("design/brand").filter((file) => file.startsWith(prefix));
     expect(files.length).toBeGreaterThan(0);
@@ -79,6 +77,12 @@ describe("marks", () => {
         file,
       ).toEqual([drawing.d]);
     }
+  });
+
+  it("stand side by side on the site as the kit's lockup has them", () => {
+    const site = readFileSync("site/src/styles/tokens-site.css", "utf8");
+    expect(site).toContain(`--site-lockup-word: ${String(LOCKUP.word)};`);
+    expect(site).toContain(`--site-lockup-gap: ${String(LOCKUP.gap)};`);
   });
 });
 

@@ -87,10 +87,10 @@
   --site-space-12-20: clamp(12px, calc(9.03px + 0.762vw), 20px);
   --site-space-16-24: clamp(16px, calc(13.03px + 0.762vw), 24px);
 
-  /* ---- The lockup (components/Lockup.astro), as design/brand/lockup-navy.svg draws it at 40 px: a 14.84 px small
-     cut, 12.9 px from the mark ------------------------------------------------------------------------------ */
-  --site-lockup-word: 0.371;
-  --site-lockup-gap: 0.3225;
+  /* ---- The lockup (components/Lockup.astro), as design/brand/lockup-navy.svg draws it: the wordmark's height and what
+     parts it from the mark, by the mark's height (LOCKUP, packages/brand/marks.ts) ----------------------------- */
+  --site-lockup-word: 0.36;
+  --site-lockup-gap: 0.4;
   --site-lockup-header: 30px;
   --site-lockup-footer: var(--sp-36);
 
