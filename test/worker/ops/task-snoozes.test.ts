@@ -19,14 +19,21 @@ const GROUP = "staff_task_customer_care";
 
 interface Board {
   readonly groups: readonly { readonly group: string; readonly tasks: readonly { id: string }[] }[];
+  readonly snoozed: readonly {
+    readonly group: string;
+    readonly task: { readonly id: string; readonly owner: string | null };
+    readonly until: string;
+    readonly snoozed_by: string;
+  }[];
 }
 
 const as = (email: string): App => opsAs(staffPerson(email));
-const idsOnBoard = async (email: string): Promise<string[]> => {
-  const board: Board = await (await request(as(email), "/api/tasks")).json();
-  return board.groups.find((each) => each.group === GROUP)?.tasks.map((task) => task.id) ?? [];
-};
+const boardOf = async (email: string, query = ""): Promise<Board> =>
+  (await request(as(email), `/api/tasks${query}`)).json();
+const idsOnBoard = async (email: string): Promise<string[]> =>
+  (await boardOf(email)).groups.find((each) => each.group === GROUP)?.tasks.map((task) => task.id) ?? [];
 const snooze = (email: string, id: string) => post(as(email), `/api/tasks/${GROUP}/${id}/snooze`, {});
+const unsnooze = (email: string, id: string) => post(as(email), `/api/tasks/${GROUP}/${id}/unsnooze`, {});
 
 async function written(): Promise<string> {
   const answer = await post(as(CARE), "/api/tasks", {
@@ -99,5 +106,61 @@ describe("a task snoozed", () => {
     await listStaff(MONEY, ["finance:act:national"]);
     expect((await snooze(MONEY, id)).status).toBe(403);
     expect((await snooze(CARE, id)).status).toBe(200);
+  });
+});
+
+describe("the tasks snoozed", () => {
+  const until = indiaInstant(addDays(indiaDate(NOW), 1), "10:00").toISOString();
+
+  it("are listed apart, each with when it comes back and who snoozed it, and leave once they are back", async () => {
+    const id = await written();
+    expect((await boardOf(CARE)).snoozed).toEqual([]);
+    await snooze(CARE, id);
+    const { snoozed, groups } = await boardOf(CARE);
+    expect(snoozed).toMatchObject([{ group: GROUP, task: { id, owner: null }, until, snoozed_by: CARE }]);
+    expect(groups.find((each) => each.group === GROUP)).toBeUndefined();
+    // On the client's page too, whose tasks alone it reads.
+    expect((await boardOf(CARE, `?person=${PERSON}`)).snoozed.map(({ task }) => task.id)).toEqual([id]);
+
+    await env.DB.prepare("UPDATE task_snoozes SET until = ?1").bind(NOW.toISOString()).run();
+    expect((await boardOf(CARE)).snoozed).toEqual([]);
+  });
+
+  it("go back on the board at once when unsnoozed, as they were, with who did it in the log", async () => {
+    const id = await written();
+    const before = (await boardOf(CARE)).groups;
+    await snooze(CARE, id);
+    expect((await unsnooze(CARE, id)).status).toBe(204);
+    const after = await boardOf(CARE);
+    expect(after.groups).toEqual(before);
+    expect(after.snoozed).toEqual([]);
+    const logged = await env.DB.prepare(
+      "SELECT actor FROM audit_log WHERE action = 'task.unsnooze' AND subject_id = ?1",
+    )
+      .bind(id)
+      .all<{ actor: string }>();
+    expect(logged.results).toEqual([{ actor: CARE }]);
+    // Asked again, as by a colleague whose page had not heard: it is there, and nothing more is logged.
+    expect((await unsnooze(CARE, id)).status).toBe(204);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'task.unsnooze'").first("n")).toBe(
+      1,
+    );
+    // Snoozed afresh after, it leaves again.
+    await snooze(CARE, id);
+    expect(await idsOnBoard(CARE)).toEqual([]);
+  });
+
+  it("are unsnoozed by whoever may act on them, and one done or gone is not found", async () => {
+    const id = await written();
+    await enforce();
+    await listStaff(CARE, ["customer_care:act:national"]);
+    await listStaff(MONEY, ["finance:act:national"]);
+    await snooze(CARE, id);
+    expect((await unsnooze(MONEY, id)).status).toBe(403);
+    expect((await boardOf(MONEY)).snoozed).toEqual([]);
+    expect((await unsnooze(CARE, "aa000000-0000-4000-8000-0000000000ff")).status).toBe(404);
+    await unsnooze(CARE, id);
+    await post(as(CARE), `/api/tasks/staff/${id}/done`, {});
+    expect((await unsnooze(CARE, id)).status).toBe(404);
   });
 });

@@ -10,7 +10,7 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { routeReach } from "../../http/staff-access.ts";
 import { CityAsked } from "../schemas/city.ts";
-import { keepStaffPhone, messagesWaiting } from "../../domain/care/message-alerts.ts";
+import { dropStaffPhone, keepStaffPhone, messagesWaiting } from "../../domain/care/message-alerts.ts";
 import { narrowedTo } from "../../policy/access.ts";
 import { PRIORITY_REASONS } from "../../policy/message-alerts.ts";
 import { arePushKeys } from "../../providers/push-payload.ts";
@@ -84,6 +84,24 @@ const phoneRoute = opsRoute({
   },
 });
 
+const phoneOffRoute = opsRoute({
+  method: "post",
+  path: "/api/message-alerts/phone/off",
+  summary: "This phone rings no more for the caller, by its push service's address; nothing where it did not",
+  request: {
+    body: {
+      required: true,
+      ...json(
+        z
+          .object({ endpoint: z.string().max(2048) })
+          .strict()
+          .openapi("AlertsPhoneOff"),
+      ),
+    },
+  },
+  responses: { 204: { description: "It rings no more" } },
+});
+
 export function registerOpsMessageAlerts(app: App): void {
   app.openapi(waitingRoute, async (c) => {
     const { careHours: hours } = await opsInputs(c);
@@ -104,5 +122,11 @@ export function registerOpsMessageAlerts(app: App): void {
     const email = staffMemberOf(c)?.id ?? "";
     const kept = await keepStaffPhone(c.env.DB, { email, endpoint, keys, now: c.var.deps.now() });
     return kept ? c.body(null, 204) : refuse(c, "not_permitted");
+  });
+
+  app.openapi(phoneOffRoute, async (c) => {
+    const email = staffMemberOf(c)?.id ?? "";
+    await dropStaffPhone(c.env.DB, { email, endpoint: c.req.valid("json").endpoint });
+    return c.body(null, 204);
   });
 }

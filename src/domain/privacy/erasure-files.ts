@@ -1,9 +1,10 @@
 // An erased person's files deleted from R2 (./erasure.ts): their try-ons, their visits' photographs, the copies kept
-// of their invoices and receipts, their archived Care threads and their referral card, each before the row that names
+// of their invoices and receipts, their Care chats' photographs and archives and their referral card, each before the row that names
 // it; and, by the cron, what a failed run left.
 
 import type { Logger } from "../../log.ts";
 import { deleteArchivedChats } from "../care/chat-archive.ts";
+import { deletePhotosOfPerson } from "../care/chat-photos.ts";
 import { deleteCounted, deleteUnder } from "../platform/storage-meter.ts";
 import { recordsOf } from "../../lib/second-numbers.ts";
 import { copyKey, keptLookKey } from "../try-on/kept-try-ons.ts";
@@ -39,6 +40,7 @@ export async function deleteErasedFiles(env: ErasureEnv, personId: string, now: 
   )
     .bind(personId)
     .run();
+  await deletePhotosOfPerson({ db: env.DB, bucket: env.CLIENT_PHOTOS }, personId);
   await deleteArchivedChats(env.DB, env.BACKUPS, personId);
   await deleteReferralCards(env, records);
   await env.DB.prepare("UPDATE people SET files_erased_at = ?2 WHERE id = ?1").bind(personId, now.toISOString()).run();

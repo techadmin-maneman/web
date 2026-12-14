@@ -233,6 +233,11 @@ describe("the tables that only grew", () => {
          VALUES ('m1', 'gone', 'in', 'client', 'Hello', ?1, ?1), ('m2', 'client', 'in', 'client', 'Hello', ?1, ?1)`,
       ).bind(OLD),
       env.DB.prepare(
+        `INSERT INTO chat_photos (id, conversation_id, message_id, state, object_key, content_type, created_at)
+         VALUES ('ph1', 'gone', 'm1', 'kept', 'chats/gone/ph1.jpg', 'image/jpeg', ?1),
+                ('ph2', 'client', 'm2', 'kept', 'chats/client/ph2.jpg', 'image/jpeg', ?1)`,
+      ).bind(OLD),
+      env.DB.prepare(
         `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state)
          VALUES ('gone', ?1, '1', 'visit_reminder', 'appointment', 'a1', 'sent'),
                 ('kept', ?2, '1', 'visit_reminder', 'appointment', 'a2', 'sent')`,
@@ -243,7 +248,9 @@ describe("the tables that only grew", () => {
       ).bind(OLD, LAST_MONTH),
     ]);
 
-    expect(await dropExpired(env.DB, NOW)).toBe(6);
+    expect(await dropExpired(env.DB, NOW)).toBe(7);
+    // A stranger's photograph is left with no message, for the hourly job to delete with its file (ADR 0410).
+    expect(await ids("SELECT id FROM chat_photos WHERE message_id IS NULL")).toEqual(["ph1"]);
     expect(await ids("SELECT id FROM alerts ORDER BY id")).toEqual(["kept", "open"]);
     expect(await ids("SELECT event_id AS id FROM razorpay_events")).toEqual(["kept"]);
     expect(await ids("SELECT id FROM conversations ORDER BY id")).toEqual(["client", "open"]);

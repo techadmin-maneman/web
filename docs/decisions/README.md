@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0409. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0413. 0090 and 0091 and 0356 and 0409 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -297,6 +297,8 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0383](0383-an-address-with-no-place-on-the-map.md) An address with no place on the map
 - [0388](0388-every-message-in-the-chat.md) Every message in the chat, and an alert for each that waits
 - [0396](0396-whoever-writes-is-a-lead.md) Whoever writes is a lead
+- [0410](0410-photos-in-the-chat.md) Photos in the chat
+- [0412](0412-message-alerts-beside-the-theme.md) Message alerts beside the theme
 
 ### Referrals
 
@@ -440,6 +442,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0405](0405-a-write-holds-its-drawer.md) A write is sent once, and its drawer waits for the answer
 - [0407](0407-the-patch-they-wear.md) The patch they wear that isn't ours
 - [0408](0408-hair-details-missing.md) Hair details missing before a fit
+- [0411](0411-snoozed-tasks-in-view.md) Snoozed tasks in view
 
 ## Every decision, oldest first
 
@@ -745,7 +748,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0300](0300-payment-links-on-whatsapp.md) | Payment links on WhatsApp, through our own address | 2026-11-23 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md), [0359](0359-reminder-and-nudges.md) |
 | [0301](0301-the-console-look-to-the-22-november-redesign.md) | The console's look, to the 22 November redesign | 2026-11-23 | accepted | [0304](0304-the-work-screens-to-the-22-november-redesign.md) |
 | [0302](0302-tasks-written-by-hand.md) | Tasks written by hand | 2026-11-23 | accepted |  |
-| [0303](0303-snoozing-a-task.md) | Snoozing a task | 2026-11-23 | accepted | [0307](0307-the-people-rulings.md) |
+| [0303](0303-snoozing-a-task.md) | Snoozing a task | 2026-11-23 | accepted | [0307](0307-the-people-rulings.md), [0411](0411-snoozed-tasks-in-view.md) |
 | [0304](0304-the-work-screens-to-the-22-november-redesign.md) | The Work screens, to the 22 November redesign | 2026-11-23 | accepted | [0306](0306-the-people-screens-to-the-22-november-redesign.md) |
 | [0305](0305-a-technicians-start-date.md) | A technician's start date | 2026-11-24 | accepted |  |
 | [0306](0306-the-people-screens-to-the-22-november-redesign.md) | The People screens, to the 22 November redesign | 2026-11-24 | accepted | [0307](0307-the-people-rulings.md), [0397](0397-merging-two-clients.md) |
@@ -822,14 +825,14 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0378](0378-tools-and-kits.md) | Technicians' tools, their kits, and what they ask for | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0379](0379-the-try-on-inside-whatsapp.md) | The try-on inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0380](0380-the-ranges-cards-and-links.md) | The range's cards on the home page, and links to it | 2026-12-08 | accepted, on the owner's rulings of 6 and 8 December 2026 |  |
-| [0381](0381-a-photo-sent-in-the-chat.md) | A photo sent in the chat | 2026-12-08 | accepted, on the owner's ruling of 8 December 2026 |  |
+| [0381](0381-a-photo-sent-in-the-chat.md) | A photo sent in the chat | 2026-12-08 | accepted, on the owner's ruling of 8 December 2026 | [0410](0410-photos-in-the-chat.md) |
 | [0382](0382-every-icon-lucides.md) | Every icon Lucide's | 2026-12-07 | accepted, on the owner's ruling of 7 December 2026, from a board of each icon beside Lucide's | [0386](0386-the-sites-header-menu-and-footer.md) |
 | [0383](0383-an-address-with-no-place-on-the-map.md) | An address with no place on the map | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 | [0395](0395-the-questions-once-booked.md) |
 | [0384](0384-drives-on-past-days-and-the-console.md) | The drive to a visit shows on past days, and on the console | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |
 | [0385](0385-the-questions-before-a-visit.md) | The questions before a visit | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 | [0395](0395-the-questions-once-booked.md) |
 | [0386](0386-the-sites-header-menu-and-footer.md) | The site's header, menu and footer | 2026-12-08 | accepted, on the owner's approval of 8 December 2026, from drawings of each beside the ones it replaces |  |
 | [0387](0387-hair-patch.md) | "Hair patch", everywhere a person reads it | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
-| [0388](0388-every-message-in-the-chat.md) | Every message in the chat, and an alert for each that waits | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
+| [0388](0388-every-message-in-the-chat.md) | Every message in the chat, and an alert for each that waits | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 | [0412](0412-message-alerts-beside-the-theme.md) |
 | [0389](0389-how-they-heard-of-us-from-the-channel.md) | How they heard of us, from the channel | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
 | [0390](0390-a-clients-name-and-number-in-posthog.md) | A client's name and number in PostHog | 2026-12-13 | accepted, on the owner's ruling of 13 December 2026 |  |
 | [0391](0391-cohorts-before-a-booking.md) | Cohorts of people who have not booked yet | 2026-12-13 | accepted, on the owner's approval of the drawn page, 13 December 2026 |  |
@@ -850,3 +853,6 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0406](0406-service-your-own-patch.md) | Service your own patch | 2026-12-14 | accepted, on the owner's rulings and approval of 13 December 2026 |  |
 | [0407](0407-the-patch-they-wear.md) | The patch they wear that isn't ours | 2026-12-14 | accepted, on the owner's approval of the drawings on 13 December 2026 |  |
 | [0408](0408-hair-details-missing.md) | Hair details missing before a fit | 2026-12-14 | accepted, on the owner's rulings of 13 and 14 December 2026 |  |
+| [0410](0410-photos-in-the-chat.md) | Photos in the chat | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
+| [0411](0411-snoozed-tasks-in-view.md) | Snoozed tasks in view | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
+| [0412](0412-message-alerts-beside-the-theme.md) | Message alerts beside the theme | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |

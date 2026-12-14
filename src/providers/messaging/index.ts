@@ -28,6 +28,13 @@ export type SendResult =
       readonly detail: string;
     };
 
+/**
+ * A photograph someone sent us, read from the provider. `gone` where it never will be had: the provider says it has
+ * none, or it is larger than WhatsApp sends.
+ */
+export type PhotoRead =
+  { readonly ok: true; readonly bytes: Uint8Array } | { readonly ok: false; readonly gone: boolean };
+
 export interface OutboundMessage {
   /** The recipient, as E.164. */
   readonly to: string;
@@ -88,6 +95,10 @@ export interface MessagingProvider {
    * The bridge sends it as plain text; MSG91 as its session message.
    */
   reply?(to: string, text: string): Promise<SendResult>;
+  /** A photograph, by a publicly reachable link to it, in the same window as a reply. Left out where it sends none. */
+  sendPhoto?(to: string, photo: { readonly url: string; readonly caption: string }): Promise<SendResult>;
+  /** A photograph someone sent us, from where the provider holds it. Left out where the provider gives none. */
+  readPhoto?(url: string): Promise<PhotoRead>;
   /** A message with buttons, in the same window as a reply. Left out where the provider sends none. */
   buttons?(to: string, message: ButtonsMessage): Promise<SendResult>;
   /**

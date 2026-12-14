@@ -28,6 +28,7 @@ describe("the areas", () => {
         "POST /api/tasks",
         "POST /api/tasks/staff/{id}/done",
         "POST /api/tasks/{group}/{id}/snooze",
+        "POST /api/tasks/{group}/{id}/unsnooze",
         "POST /api/tasks/{group}/{id}/close",
         "GET /api/alerts",
         "POST /api/alerts/{id}/resolve",

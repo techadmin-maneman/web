@@ -1,0 +1,339 @@
+// The photographs in a Care chat (src/domain/care/chat-photos.ts; docs/decisions/0410-photos-in-the-chat.md): a
+// client's copied from WhatsApp's provider as it comes, or by the cron where that failed; one sent with a reply, read by
+// WhatsApp behind a signed link; each one staff open logged; and all of them gone with their client or their chat.
+// Every name, number and picture here is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { Settings } from "../../../src/config/settings.ts";
+import { copyDuePhotos, deleteLeftPhotos, photoComes } from "../../../src/domain/care/chat-photos.ts";
+import { deleteErasedFiles } from "../../../src/domain/privacy/erasure-files.ts";
+import { createLogger } from "../../../src/log.ts";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../src/lib/durations.ts";
+import type { MessagingProvider, PhotoRead, SendResult } from "../../../src/providers/messaging/index.ts";
+import {
+  appFor,
+  captureLogs,
+  fakeDependencies,
+  fakeQueue,
+  LOCAL_SETTINGS,
+  markDatabase,
+  NOW,
+  request,
+} from "../helpers.ts";
+import { insertPerson, syntheticJpeg, syntheticPng } from "../tryon-fixtures.ts";
+
+const TOKEN = "an-msg91-webhook-token-of-thirty-two-chars";
+const MSG91: NonNullable<Settings["messaging"]["msg91"]> = {
+  authKey: "msg91-key",
+  integratedNumber: "919800000000",
+  webhookToken: TOKEN,
+};
+const MOBILE = "+919810000001";
+const ADDRESS = "https://files.example.test/one.jpg";
+const PICTURE = syntheticJpeg(640, 480);
+
+const store = { db: env.DB, bucket: env.CLIENT_PHOTOS };
+const log = createLogger();
+const later = (ms: number): Date => new Date(NOW.getTime() + ms);
+
+/** A provider that answers each photograph it is asked for with `read`, and records each one it sends. */
+function provider(read: PhotoRead = { ok: true, bytes: PICTURE }, result?: SendResult) {
+  const asked: string[] = [];
+  const sent: { to: string; url: string; caption: string }[] = [];
+  const messaging: MessagingProvider = {
+    send: () => Promise.resolve({ ok: true, providerMessageId: "wa-1" }),
+    connection: () => Promise.resolve({ open: true }),
+    reply: () => Promise.resolve({ ok: true, providerMessageId: "wa-2" }),
+    replyWindowHours: 24,
+    readPhoto: (url) => {
+      asked.push(url);
+      return Promise.resolve(read);
+    },
+    sendPhoto: (to, photo) => {
+      sent.push({ to, ...photo });
+      return Promise.resolve(result ?? { ok: true, providerMessageId: `wa-photo-${String(sent.length)}` });
+    },
+  };
+  return { messaging, asked, sent };
+}
+
+/** The client's photograph on WhatsApp, as MSG91's hook reports it. */
+const sends = (messaging: MessagingProvider, fields: object = {}) =>
+  request(
+    appFor("local", fakeDependencies({ messaging }), {
+      messaging: { ...LOCAL_SETTINGS.messaging, msg91: MSG91 },
+    }),
+    "/api/hooks/msg91",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${TOKEN}` },
+      body: JSON.stringify({
+        direction: "0",
+        customerNumber: MOBILE.slice(1),
+        uuid: "wamid.one",
+        contentType: "image",
+        url: ADDRESS,
+        ...fields,
+      }),
+    },
+    { MESSAGE_QUEUE: fakeQueue() },
+  );
+
+const ops = (messaging: MessagingProvider = provider().messaging, now = NOW) =>
+  appFor("local", fakeDependencies({ messaging, now: () => now }), {}, "ops");
+
+const chatId = async (): Promise<string> =>
+  (await env.DB.prepare("SELECT id FROM conversations WHERE mobile_e164 = ?1").bind(MOBILE).first<string>("id")) ?? "";
+
+interface Item {
+  kind: string;
+  text: string | null;
+  delivery: string | null;
+  photo: { id: string; state: string; width: number | null; height: number | null } | null;
+}
+const itemsOf = async (response: Response): Promise<Item[]> => (await response.json<{ items: Item[] }>()).items;
+const thread = async (): Promise<Item[]> => itemsOf(await request(ops(), `/api/conversations/${await chatId()}`));
+
+const upload = async (bytes: Uint8Array, chat?: string) =>
+  request(ops(), `/api/conversations/${chat ?? (await chatId())}/photos`, {
+    method: "POST",
+    headers: { Origin: "https://maneman.test", "Content-Type": "image/jpeg" },
+    body: bytes,
+  });
+const uploaded = async (bytes = PICTURE): Promise<string> => (await (await upload(bytes)).json<{ id: string }>()).id;
+
+const replies = async (messaging: MessagingProvider, body: object) =>
+  request(ops(messaging), `/api/conversations/${await chatId()}/replies`, {
+    method: "POST",
+    headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+const files = async (): Promise<string[]> =>
+  (await env.CLIENT_PHOTOS.list({ prefix: "chats/" })).objects.map(({ key }) => key);
+const rows = async () => (await env.DB.prepare("SELECT * FROM chat_photos ORDER BY rowid").all()).results;
+
+beforeEach(async () => {
+  captureLogs();
+  await markDatabase();
+  await insertPerson("p1", MOBILE);
+});
+
+describe("a client's photograph", () => {
+  it("is copied as it comes, and shown in the thread with its caption alone", async () => {
+    const { messaging, asked } = provider();
+    await sends(messaging, { caption: "It lifts here" });
+    expect(asked).toEqual([ADDRESS]);
+
+    const [item] = await thread();
+    expect(item).toMatchObject({
+      kind: "in",
+      text: "It lifts here",
+      photo: { state: "kept", width: 640, height: 480 },
+    });
+    // What the provider holds is nobody's business once ours is kept.
+    expect((await rows())[0]).toMatchObject({ source_url: null, next_try_at: null });
+
+    const file = await request(ops(), `/api/conversations/${await chatId()}/photos/${item?.photo?.id ?? ""}`);
+    expect(file.headers.get("Content-Type")).toBe("image/jpeg");
+    expect(file.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(PICTURE);
+  });
+
+  it("is kept once, however often WhatsApp reports it", async () => {
+    const { messaging, asked } = provider();
+    await sends(messaging);
+    await sends(messaging);
+    expect(asked).toHaveLength(1);
+    expect(await rows()).toHaveLength(1);
+  });
+
+  it("is said to have come while it cannot be copied, and is copied by the cron once it can", async () => {
+    await sends(provider({ ok: false, gone: false }).messaging, { caption: "The front" });
+    expect((await thread())[0]).toMatchObject({ text: "Sent a photo: The front", photo: { state: "coming" } });
+
+    const now = provider();
+    expect(await copyDuePhotos(store, now.messaging, { now: later(4 * MINUTE_MS), log })).toMatchObject({ kept: 0 });
+    expect(await copyDuePhotos(store, now.messaging, { now: later(5 * MINUTE_MS), log })).toMatchObject({ kept: 1 });
+    expect((await thread())[0]).toMatchObject({ text: "The front", photo: { state: "kept" } });
+  });
+
+  it("is asked for over a week, then given up", async () => {
+    const down = provider({ ok: false, gone: false });
+    await sends(down.messaging);
+    for (let day = 0; day <= 9; day += 1) {
+      for (const hour of [1, 7, 13, 19]) {
+        await copyDuePhotos(store, down.messaging, { now: later(day * DAY_MS + hour * HOUR_MS), log });
+      }
+    }
+    expect(down.asked.length).toBe(8);
+    expect((await thread())[0]).toMatchObject({ text: "Sent a photo", photo: { state: "lost" } });
+  });
+
+  it.each<[string, PhotoRead]>([
+    ["is gone from WhatsApp", { ok: false, gone: true }],
+    ["is no picture", { ok: true, bytes: new TextEncoder().encode("<html>") }],
+  ])("is lost at once where it %s", async (_why, read) => {
+    await sends(provider(read).messaging);
+    expect((await thread())[0]).toMatchObject({ text: "Sent a photo", photo: { state: "lost" } });
+    expect(await files()).toEqual([]);
+  });
+
+  it.each([undefined, "http://files.example.test/one.jpg", "not an address"])(
+    "is a line alone where WhatsApp gives no address we can ask: %j",
+    async (url) => {
+      const { messaging, asked } = provider();
+      await sends(messaging, { url });
+      expect(asked).toEqual([]);
+      expect((await thread())[0]).toMatchObject({ text: "Sent a photo", photo: null });
+    },
+  );
+
+  it("has its viewing logged once, as a client photograph's is", async () => {
+    await sends(provider().messaging);
+    const [item] = await thread();
+    const path = `/api/conversations/${await chatId()}/photos/${item?.photo?.id ?? ""}`;
+    await request(ops(), path);
+    await request(ops(), path);
+    const { results } = await env.DB.prepare("SELECT subject_id FROM audit_log WHERE action = 'photo.view'").all();
+    expect(results).toEqual([{ subject_id: "p1" }]);
+  });
+
+  it("is not read through another chat", async () => {
+    await sends(provider().messaging);
+    const [item] = await thread();
+    const other = "8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d8e";
+    expect((await request(ops(), `/api/conversations/${other}/photos/${item?.photo?.id ?? ""}`)).status).toBe(404);
+  });
+});
+
+describe("a photograph sent with a reply", () => {
+  beforeEach(async () => {
+    await sends(provider().messaging, { contentType: "text", text: "Hello", url: undefined });
+  });
+
+  it("goes by a link WhatsApp can read, its words beneath it, and stands in the thread", async () => {
+    const { messaging, sent } = provider();
+    const answer = await replies(messaging, { text: "Like this", photo_id: await uploaded() });
+    expect(answer.status).toBe(200);
+    expect((await itemsOf(answer)).at(-1)).toMatchObject({
+      kind: "out",
+      text: "Like this",
+      delivery: "sent",
+      photo: { state: "kept", width: 640, height: 480 },
+    });
+    expect(sent).toMatchObject([{ to: MOBILE, caption: "Like this" }]);
+
+    const link = new URL(sent[0]?.url ?? "");
+    const read = (path: string, now = NOW) => request(appFor("local", fakeDependencies({ now: () => now })), path);
+    const opened = await read(link.pathname);
+    expect(opened.headers.get("Content-Type")).toBe("image/jpeg");
+    expect(new Uint8Array(await opened.arrayBuffer())).toEqual(PICTURE);
+    expect((await read(link.pathname, later(2 * HOUR_MS))).status).toBe(404);
+    expect((await read(`${link.pathname.slice(0, -4)}AAAA`)).status).toBe(404);
+  });
+
+  it("goes with no words, and once only", async () => {
+    const { messaging, sent } = provider();
+    const photo = await uploaded();
+    expect((await replies(messaging, { text: "", photo_id: photo })).status).toBe(200);
+    expect((await thread()).at(-1)).toMatchObject({ text: "", photo: { id: photo } });
+    expect((await replies(messaging, { text: "", photo_id: photo })).status).toBe(400);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("is kept as failed where WhatsApp refuses it", async () => {
+    const { messaging } = provider(undefined, { ok: false, transient: false, detail: "HTTP 400" });
+    const answer = await replies(messaging, { text: "Like this", photo_id: await uploaded() });
+    expect((await itemsOf(answer)).at(-1)).toMatchObject({ delivery: "failed", photo: { state: "kept" } });
+  });
+
+  it("is refused with nothing to say, too long a caption, or a photograph of another chat", async () => {
+    const { messaging, sent } = provider();
+    const photo = await uploaded();
+    expect((await replies(messaging, { text: " " })).status).toBe(400);
+    expect((await replies(messaging, { text: "a".repeat(1025), photo_id: photo })).status).toBe(400);
+    await env.DB.prepare("UPDATE chat_photos SET conversation_id = 'another'").run();
+    expect((await replies(messaging, { text: "Like this", photo_id: photo })).status).toBe(400);
+    expect(sent).toEqual([]);
+  });
+
+  it("waits for another reply where the window closed or the provider sends none", async () => {
+    const photo = await uploaded();
+    const { messaging, sent } = provider();
+    const late = await request(ops(messaging, later(25 * HOUR_MS)), `/api/conversations/${await chatId()}/replies`, {
+      method: "POST",
+      headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "", photo_id: photo }),
+    });
+    expect(late.status).toBe(409);
+    const wordsOnly = provider().messaging;
+    delete wordsOnly.sendPhoto;
+    expect((await replies(wordsOnly, { text: "", photo_id: photo })).status).toBe(503);
+    expect((await replies(messaging, { text: "", photo_id: photo })).status).toBe(200);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("is taken as a JPEG of at most 2 MB, in a chat there is", async () => {
+    expect((await upload(syntheticPng(10, 10))).status).toBe(422);
+    expect((await upload(new Uint8Array(2 * 1024 * 1024 + 1).fill(0xff))).status).toBe(422);
+    expect((await upload(PICTURE, "8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d8e")).status).toBe(404);
+    expect(await files()).toEqual([]);
+  });
+});
+
+describe("the photographs of a chat", () => {
+  it("go with their client, one still on its way included", async () => {
+    const down = provider({ ok: false, gone: false });
+    await sends(provider().messaging);
+    await sends(down.messaging, { uuid: "wamid.two" });
+    await uploaded();
+    expect(await files()).toHaveLength(2);
+
+    // Erased while the second is being read.
+    const meanwhile: MessagingProvider = {
+      ...down.messaging,
+      readPhoto: async () => {
+        await deleteErasedFiles(env, "p1", NOW);
+        return { ok: true, bytes: PICTURE };
+      },
+    };
+    await copyDuePhotos(store, meanwhile, { now: later(DAY_MS), log });
+    expect(await files()).toEqual([]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("are deleted a day after they came where no reply took them, or their chat was deleted", async () => {
+    await sends(provider().messaging);
+    const unsent = await uploaded();
+    expect(await deleteLeftPhotos(store, later(DAY_MS))).toBe(0);
+    expect(await deleteLeftPhotos(store, later(DAY_MS + MINUTE_MS))).toBe(1);
+    expect((await rows()).map(({ id }) => id)).not.toContain(unsent);
+    expect(await files()).toHaveLength(1);
+
+    await env.DB.prepare("UPDATE chat_photos SET message_id = NULL").run();
+    expect(await deleteLeftPhotos(store, later(DAY_MS + MINUTE_MS))).toBe(1);
+    expect(await files()).toEqual([]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("are asked for no more than a few in a run", async () => {
+    await sends(provider().messaging, { contentType: "text", text: "Hello", url: undefined });
+    const chat = await chatId();
+    const add = env.DB.prepare(
+      `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at)
+       VALUES (?1, ?2, 'in', 'client', 'Sent a photo', ?3, ?3)`,
+    );
+    const at = NOW.toISOString();
+    await env.DB.batch(
+      Array.from({ length: 7 }, (_, n) => `many-${String(n)}`).flatMap((id) => [
+        add.bind(id, chat, at),
+        photoComes(env.DB, { id, messageId: id, url: ADDRESS, at }),
+      ]),
+    );
+    const { messaging, asked } = provider();
+    expect(await copyDuePhotos(store, messaging, { now: NOW, log })).toEqual({ kept: 5, lost: 0, put_off: 0 });
+    expect(asked).toHaveLength(5);
+  });
+});

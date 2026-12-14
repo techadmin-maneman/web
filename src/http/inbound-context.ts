@@ -2,11 +2,13 @@
 // ways to answer.
 
 import type { Context } from "hono";
+import { copyPhoto } from "../domain/care/chat-photos.ts";
 import type { InboundContext } from "../domain/messages/inbound.ts";
 import { whyNoLook } from "../domain/try-on/whatsapp-look.ts";
 import { formToken, type FormHolder } from "../domain/whatsapp/form-token.ts";
 import { questionsFormFor } from "../domain/whatsapp/questions-in-chat.ts";
 import { toE164 } from "../lib/mobile.ts";
+import { afterResponse } from "./after-response.ts";
 import type { AppEnv } from "./context.ts";
 import { opsInputs } from "./ops-inputs.ts";
 import { queueMessage } from "./queue-message.ts";
@@ -52,6 +54,15 @@ export function inboundContext(c: Context<AppEnv>): InboundContext {
     questionsForm: (mobileE164, language) =>
       questionsFormFor(c.var.config.settings, { mobileE164, language }, c.var.deps.now()),
     queue: (messageId) => queueMessage(c, messageId),
+    copyPhoto: (photoId) =>
+      afterResponse(
+        c,
+        copyPhoto({ db: c.env.DB, bucket: c.env.CLIENT_PHOTOS }, c.var.deps.messaging, photoId, c.var.deps.now()).catch(
+          (error: unknown) => {
+            c.var.log.warn("chat_photo_not_copied", { photo_id: photoId, error });
+          },
+        ),
+      ),
     log: c.var.log,
   };
 }

@@ -103,6 +103,10 @@ export async function dropExpired(db: D1Database, now: Date): Promise<number> {
            SELECT event_id FROM razorpay_events WHERE received_at < ?1 ORDER BY received_at LIMIT ?2)`,
       )
       .bind(before(RAZORPAY_EVENT_MONTHS), PURGED_PER_RUN),
+    // Their photographs are left with no message, which the hourly job deletes with their files.
+    db
+      .prepare(`UPDATE chat_photos SET message_id = NULL WHERE conversation_id IN (${STRANGER_CHATS})`)
+      .bind(before(STRANGER_CHAT_MONTHS), PURGED_PER_RUN),
     db
       .prepare(`DELETE FROM chat_messages WHERE conversation_id IN (${STRANGER_CHATS})`)
       .bind(before(STRANGER_CHAT_MONTHS), PURGED_PER_RUN),

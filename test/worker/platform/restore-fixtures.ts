@@ -124,6 +124,9 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('cv1', 'p1', '+919810000001', '${AT}', '${AT}', '${AT}', '${AT}', '${AT}')`,
   `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at)
      VALUES ('cm1', 'cv1', 'in', 'client', 'Hello', '${AT}', '${AT}')`,
+  // The photograph that came with it (docs/decisions/0410-photos-in-the-chat.md).
+  `INSERT INTO chat_photos (id, conversation_id, message_id, state, object_key, content_type, created_at)
+     VALUES ('ph1', 'cv1', 'cm1', 'kept', 'chats/cv1/ph1.jpg', 'image/jpeg', '${AT}')`,
   // Their Care person (docs/decisions/0131-care-people.md).
   `INSERT INTO care_owners (person_id, email, since, assigned_by) VALUES ('p1', 'care@maneman.in', '${AT}', 'system')`,
   `INSERT INTO staff_notes (id, person_id, body, written_by, written_at)

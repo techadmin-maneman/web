@@ -22,7 +22,8 @@ import {
 import { DEPARTMENTS, reachesCity, type Department, type PlacesReached } from "../../policy/access.ts";
 import { taskNeed } from "../../policy/console-routes.ts";
 import { mayOwnTasks } from "../../policy/tasks.ts";
-import { noMemberOfStaff, OwnerSchema, staffNow, taskOnTheBoard } from "./tasks.ts";
+import { OwnerSchema } from "./tasks.schemas.ts";
+import { noMemberOfStaff, staffNow, taskOnTheBoard } from "./tasks.ts";
 import { DEPARTMENT_AREAS, reached, seen } from "../../policy/decide.ts";
 
 /** The most a task written by hand says. */

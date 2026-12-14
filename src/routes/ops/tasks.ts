@@ -23,7 +23,7 @@ import { staffMemberOf } from "../../http/audit.ts";
 import { closeTask } from "../../domain/ops/task-closures.ts";
 import { failClaimedPiece } from "../../domain/inventory/piece-failures.ts";
 import { assignTask, handBackTask, staffSeenSince, type TaskKey } from "../../domain/ops/task-owners.ts";
-import { overdueCount, READ_CAP, type Task } from "../../domain/ops/tasks.ts";
+import { overdueCount, type Task } from "../../domain/ops/tasks.ts";
 import { lowStockPlaces } from "../../domain/inventory/low-stock.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -38,7 +38,6 @@ import {
   mayOwnTasks,
   STAFF_SEEN_WITHIN_DAYS,
   TASK_GROUPS,
-  TASK_SLA_HOURS,
 } from "../../policy/tasks.ts";
 import { permits, reachOf } from "../../http/staff-access.ts";
 import { placesWithin } from "../../domain/inventory/stock-places.ts";
@@ -46,126 +45,7 @@ import { narrowedTo } from "../../policy/access.ts";
 import { CityAsked } from "../schemas/city.ts";
 import { groupsSeenBy, readTheBoard, splitLapsed } from "../../http/task-board.ts";
 import { taskNeed } from "../../policy/console-routes.ts";
-import { TaskFactsSchema } from "./tasks.schemas.ts";
-
-/** The tasks each group lists, the longest waits; its count is the whole queue's. */
-export const TASKS_SHOWN = 50;
-
-// Not held to an e-mail's form: what makes an owner is having signed in, and locally Access's stand-in is ops@localhost.
-export const OwnerSchema = z
-  .union([z.string().trim().min(1).max(254), z.null()])
-  .openapi({ description: "The Access e-mail of the member of staff it is theirs; null while it is nobody's." });
-
-const TaskSchema = z
-  .object({
-    id: z.uuid().openapi({
-      description:
-        "The queued row's own id, so the task can be reached where it is decided; for a first fit to book, the client's.",
-    }),
-    person: z
-      .union([
-        z
-          .object({
-            id: z.uuid(),
-            name: z.string(),
-            mobile: z
-              .string()
-              .optional()
-              .openapi({
-                description:
-                  "On a move the client has not heard of, and a patch ending soon, their mobile, for the call; and for " +
-                  "one who has given no name, to name them by. Left out elsewhere.",
-              }),
-          })
-          .strict(),
-        z.null(),
-      ])
-      .openapi({
-        description:
-          "Null for an erased client, whose record is gone, but on a payment to refund or an erasure to finish in the CRM, which name them as Erased.",
-      }),
-    visit: z
-      .object({ id: z.uuid(), starts_at: z.iso.datetime() })
-      .strict()
-      .optional()
-      .openapi({
-        description:
-          "The visit to come the dispatch board settles the task on, so the task can open it there: a move the " +
-          "client has not heard of, and a job on its technician's day off. Left out for every other group.",
-      }),
-    facts: TaskFactsSchema,
-    detail: z.union([z.string(), z.null()]).openapi({
-      description:
-        "Read facts instead: detail goes once no console reads it. The one fact the group turns on: a piece's label and the day it falls due, a fraud rule, a technician, a Books invoice; " +
-        'for a move the client has not heard of, the start it moved to and why ("no_consent" or ' +
-        '"not_sent", as the dispatch board\'s untold says); for a consultation asked for, its day and window and, ' +
-        "where a first fit was asked for with it, " +
-        '"first_fit" and the window wanted ("any" for either); for an at-risk client, the last visit\'s start and ' +
-        "the day the next service fell due; for a first fit to book, the consultation's start and the window the fit " +
-        "is offered in, the consultation's (\"any\" where a fit cannot start in it); for a payment owed, the link's state " +
-        '("sent", "unsent" or "refused"), its amount in paise, its address ("-" until Razorpay made it) and the product; ' +
-        'for a payment to refund, why ("let_go", a hold let go whose refund Razorpay would not make, or ' +
-        '"refund_failed"), what is owed back in paise, and the Razorpay payment.',
-    }),
-    since: z.iso.datetime().openapi({ description: "When it started waiting." }),
-    due: z.iso.datetime().openapi({
-      description: `since plus the group's allowance, which ops set; ${String(TASK_SLA_HOURS.referral_review)} hours until they do.`,
-    }),
-    owner: OwnerSchema,
-  })
-  .strict()
-  .openapi("Task");
-
-const TasksSchema = z
-  .object({
-    overdue: z.number().int().openapi({ description: "How many are past their day in India, across every group." }),
-    truncated: z.boolean().openapi({
-      description:
-        `More were waiting than one look reads (${String(READ_CAP)} a statement): each group's count is whole, but ` +
-        "the overdue figures, and each group's unowned and mine, may be short.",
-    }),
-    staff: z.array(z.string()).openapi({
-      description:
-        "The members of staff a task may be given to: those who have used the console in the last " +
-        `${String(STAFF_SEEN_WITHIN_DAYS)} days, by e-mail.`,
-    }),
-    low_stock_places: z
-      .number()
-      .int()
-      .openapi({
-        description:
-          "How many places within the caller's reach, the central store and each kit, hold something at or below its " +
-          "level: Stock's badge.",
-      }),
-    lapsed: z.number().int().openapi({
-      description: "How many tasks the board leaves out for having waited past the days ops set; none when asked for.",
-    }),
-    groups: z.array(
-      z
-        .object({
-          group: z.enum(TASK_GROUPS),
-          count: z
-            .number()
-            .int()
-            .openapi({ description: "How many are waiting in the group in the caller's cities, all of them." }),
-          overdue: z.number().int().openapi({ description: "Of those, how many are past their day in India." }),
-          unowned: z.number().int().openapi({ description: "Of those, how many nobody has taken." }),
-          mine: z.number().int().openapi({ description: "Of those, how many are the caller's own." }),
-          closable: z
-            .boolean()
-            .openapi({ description: "Ops may close a task of the group without doing its thing, with a reason." }),
-          snoozable: z
-            .boolean()
-            .openapi({ description: "Its tasks may be snoozed: all but the requests about a client's own data." }),
-          tasks: z
-            .array(TaskSchema)
-            .openapi({ description: `The longest wait first, at most ${String(TASKS_SHOWN)}.` }),
-        })
-        .strict(),
-    ),
-  })
-  .strict()
-  .openapi("Tasks", { description: "Derived at read time from the queues themselves; there is no tasks table." });
+import { OwnerSchema, TASKS_SHOWN, TasksSchema } from "./tasks.schemas.ts";
 
 const tasksRoute = opsRoute({
   method: "get",
@@ -338,6 +218,19 @@ export function registerOpsTasks(app: App): void {
     const me = identity?.kind === "staff" ? identity.email : null;
     // In the policy's order, and a group with nothing in it is left out, as the board draws none. Its views' counts
     // are of every task read, not only those shown, so Tasks' chips say what its head says.
+    const everywhere = stockReach.kind === "everywhere";
+    const kept = splitLapsed(
+      board.snoozed.map(({ task }) => task),
+      { seen, asked, now, lapseDays: inputs.taskLapseDays },
+    ).tasks;
+    const snoozed = board.snoozed
+      .filter(({ task }) => kept.includes(task))
+      .map(({ task, until, by }) => ({
+        group: task.group,
+        task: taskBody(task, everywhere),
+        until,
+        snoozed_by: by,
+      }));
     const groups = seen
       .map((group) => {
         const theirs = tasks.filter((task) => task.group === group);
@@ -350,14 +243,14 @@ export function registerOpsTasks(app: App): void {
           mine: me === null ? 0 : theirs.filter((task) => task.owner === me).length,
           closable: isClosable(group),
           snoozable: isSnoozable(group),
-          tasks: shown.map((task) => taskBody(task, stockReach.kind === "everywhere")),
+          tasks: shown.map((task) => taskBody(task, everywhere)),
         };
       })
       .filter((each) => each.count > 0);
 
     const overdue = overdueCount(tasks, now);
     const answer = { overdue, truncated: board.truncated, staff, low_stock_places: lowStock, lapsed: lapsed.length };
-    return c.json({ ...answer, groups }, 200);
+    return c.json({ ...answer, snoozed, groups }, 200);
   });
 
   app.openapi(ownerRoute, async (c) => {

@@ -1,8 +1,10 @@
 // The cron's part in Care's chats. Every minute, the phones ring for the messages waiting on us that are due it
 // (docs/decisions/0388-every-message-in-the-chat.md, src/domain/care/message-alerts.ts). And every quarter of an hour,
 // whoever wrote and is no lead yet is made one (docs/decisions/0396-whoever-writes-is-a-lead.md,
-// src/domain/care/leads-from-chats.ts).
+// src/domain/care/leads-from-chats.ts). And every five, a photograph that could not be copied as it came is asked for
+// again (docs/decisions/0410-photos-in-the-chat.md, src/domain/care/chat-photos.ts).
 
+import { copyDuePhotos } from "../domain/care/chat-photos.ts";
 import { leadsFromChats } from "../domain/care/leads-from-chats.ts";
 import { ringForMessages } from "../domain/care/message-alerts.ts";
 import { stopBeforeKnown } from "../domain/messages/stop-messages.ts";
@@ -21,7 +23,14 @@ async function chatLeadsJob({ env, deps, config, log }: CronContext): Promise<vo
   if (made > 0) log.info("chat_leads_made", { made });
 }
 
+async function chatPhotosJob({ env, deps, log }: CronContext): Promise<void> {
+  const store = { db: env.DB, bucket: env.CLIENT_PHOTOS };
+  const done = await copyDuePhotos(store, deps.messaging, { now: deps.now(), log });
+  if (done.kept + done.lost + done.put_off > 0) log.info("chat_photos_copied", done);
+}
+
 export const CARE_JOBS: readonly CronJob[] = [
   { name: "message_alerts", needs: "nothing", every: 1, at: 0, run: messageAlertsJob },
+  { name: "chat_photos", needs: "nothing", every: 5, at: 2, run: chatPhotosJob },
   { name: "chat_leads", needs: "nothing", every: 15, at: 7, run: chatLeadsJob },
 ];

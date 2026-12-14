@@ -206,6 +206,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     tables: [
       "conversations",
       "chat_messages",
+      "chat_photos",
       "client_reports",
       "client_report_photos",
       "care_owners",

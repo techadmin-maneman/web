@@ -11869,7 +11869,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: no words and no photograph, a caption too long, or a photo_id not uploaded to this chat or sent already
 
 ```json
 {
@@ -12625,6 +12625,314 @@ One thread: the chat and every automatic message of ours to the client, in order
               "type": "string",
               "enum": [
                 "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/conversations/{id}/photos
+
+Upload a photograph to go with a reply: the body is the JPEG, of at most 2 MB; one no reply takes is deleted within a day or so
+
+**201**: Kept until a reply takes it, by this ID
+
+```json
+{
+  "$ref": "#/components/schemas/ChatPhotoAdded"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no chat has that id within the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**422**: photo_invalid_file: not a JPEG, or over 2 MB
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "photo_invalid_file"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/conversations/{id}/photos/{photo_id}
+
+One photograph in the chat, never cached, its viewing logged as a client photograph's is
+
+**200**: The image
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such photograph in this chat, or it has not come yet
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: unavailable: the view could not be audited, so no photograph is served
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unavailable"
               ]
             }
           },
@@ -17423,6 +17731,93 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/message-alerts/phone/off
+
+This phone rings no more for the caller, by its push service's address; nothing where it did not
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/AlertsPhoneOff"
+}
+```
+
+**204**: It rings no more
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
                 "not_permitted"
               ]
             }
@@ -23089,6 +23484,121 @@ Mark a task written by hand done; it leaves the board
 ```
 
 **404**: not_found: no such task open on the board in the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tasks/{group}/{id}/unsnooze
+
+Put a snoozed task back on the board now, as it was
+
+**204**: On the board, or already there
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: a service token; or not_permitted: it asks Act in the department that decides the task's group
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such task, on the board or snoozed, in the caller's cities
 
 ```json
 {
@@ -56018,6 +56528,58 @@ Request body:
             }
           ],
           "description": "Where WhatsApp refused a reply after it was sent: its code, as 131047, or null where it gave none. Null for the rest."
+        },
+        "photo": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "coming",
+                    "kept",
+                    "lost"
+                  ]
+                },
+                "width": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "height": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "state",
+                "width",
+                "height"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The photograph that came or went with it: kept, and read at its own address, the text then its caption alone, \"\" for none; still coming from WhatsApp; or lost. Null for words alone."
         }
       },
       "required": [
@@ -56028,7 +56590,8 @@ Request body:
         "delivery",
         "delivered_at",
         "read_at",
-        "refusal"
+        "refusal",
+        "photo"
       ],
       "additionalProperties": false
     },
@@ -56163,8 +56726,13 @@ Request body:
   "properties": {
     "text": {
       "type": "string",
-      "minLength": 1,
-      "maxLength": 4096
+      "maxLength": 4096,
+      "description": "The words; with a photograph, its caption of at most 1024 characters, \"\" for none."
+    },
+    "photo_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "A photograph uploaded to this chat, to go with it."
     }
   },
   "required": [
@@ -56294,6 +56862,24 @@ Request body:
     "conversations",
     "next_cursor",
     "counts"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ChatPhotoAdded
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "id"
   ],
   "additionalProperties": false
 }
@@ -59650,6 +60236,24 @@ Request body:
 }
 ```
 
+### AlertsPhoneOff
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "endpoint": {
+      "type": "string",
+      "maxLength": 2048
+    }
+  },
+  "required": [
+    "endpoint"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### ReferralChannels
 
 ```json
@@ -60460,6 +61064,7 @@ Request body:
         "task.write",
         "task.done",
         "task.snooze",
+        "task.unsnooze",
         "address.given_to_ops",
         "alert.resolve",
         "alert.send_again",
@@ -63598,6 +64203,13 @@ Request body:
       "type": "integer",
       "description": "How many tasks the board leaves out for having waited past the days ops set; none when asked for."
     },
+    "snoozed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/SnoozedTask"
+      },
+      "description": "The tasks snoozed until later, the first to come back first, which no group lists or counts."
+    },
     "groups": {
       "type": "array",
       "items": {
@@ -63709,10 +64321,94 @@ Request body:
     "staff",
     "low_stock_places",
     "lapsed",
+    "snoozed",
     "groups"
   ],
   "additionalProperties": false,
   "description": "Derived at read time from the queues themselves; there is no tasks table."
+}
+```
+
+### SnoozedTask
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "group": {
+      "type": "string",
+      "enum": [
+        "untold_move",
+        "move_unanswered",
+        "reschedule_request",
+        "visit_not_begun",
+        "visit_left_open",
+        "unassigned_visit",
+        "recall_call",
+        "unanswered_chat",
+        "message_undelivered",
+        "city_matter",
+        "remedy_approval",
+        "leave_conflict",
+        "leave_request",
+        "fit_details_missing",
+        "address_to_confirm",
+        "consultation_request",
+        "first_fit_to_book",
+        "patch_ending",
+        "heard_from_missing",
+        "replacement_order",
+        "made_to_order_ask",
+        "custom_order_to_send",
+        "custom_piece_to_fit",
+        "stock_at_risk",
+        "at_risk_client",
+        "partial_visit",
+        "consumables_short",
+        "fit_unsigned",
+        "fit_guarantee_claim",
+        "low_rating",
+        "erasure_follow_up",
+        "kit_request",
+        "items_missing",
+        "kit_to_issue",
+        "referral_review",
+        "no_show_decision",
+        "no_show_dispute",
+        "number_change",
+        "erasure_request",
+        "grievance",
+        "draft_invoice",
+        "payment_owed",
+        "upi_due",
+        "payment_to_refund",
+        "staff_task_operations",
+        "staff_task_customer_care",
+        "staff_task_finance",
+        "staff_task_growth",
+        "staff_task_admin"
+      ]
+    },
+    "task": {
+      "$ref": "#/components/schemas/Task"
+    },
+    "until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it comes back by itself."
+    },
+    "snoozed_by": {
+      "type": "string",
+      "description": "The member of staff who snoozed it, by e-mail."
+    }
+  },
+  "required": [
+    "group",
+    "task",
+    "until",
+    "snoozed_by"
+  ],
+  "additionalProperties": false
 }
 ```
 

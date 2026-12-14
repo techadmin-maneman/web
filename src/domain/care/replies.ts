@@ -7,8 +7,10 @@ import { isMessageHeldBack } from "../../policy/staging-test-records.ts";
 import type { MessagingProvider, SendResult } from "../../providers/messaging/index.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { hasNumber } from "../../lib/has-number.ts";
+import { photoWords } from "../../policy/chat-photos.ts";
 import type { ProblemCategory } from "../../policy/problems.ts";
 import { FROM_APP } from "./chat-opened.ts";
+import { takePhoto } from "./chat-photos.ts";
 import { openReportsOf } from "./issue-log.ts";
 import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
@@ -85,26 +87,57 @@ function heldBecause(settings: MessagingSettings, number: { readonly to: string;
   return held ? "Not sent: a test record, held back." : null;
 }
 
-export type Replied = "sent" | "failed" | "not_found" | "erased" | "unavailable" | "window_closed";
+export type Replied = "sent" | "failed" | "not_found" | "erased" | "unavailable" | "window_closed" | "no_photo";
+
+/** A photograph to go with a reply: uploaded to its chat already, and the link WhatsApp reads it by. */
+interface ReplyPhoto {
+  readonly id: string;
+  readonly link: () => Promise<string>;
+}
+
+interface Reply extends Change {
+  /** The words; a photograph's caption where one goes with them, "" for none. */
+  readonly text: string;
+  readonly photo?: ReplyPhoto;
+}
+
+/** Sends the words, or the photograph with the words beneath it; unsent where messaging or the test records hold it. */
+async function sendReply(
+  messaging: MessagingProvider,
+  settings: MessagingSettings,
+  number: Recipient,
+  { text, photo }: Reply,
+): Promise<SendResult> {
+  const held = heldBecause(settings, number);
+  if (held !== null) return { ok: false, transient: false, detail: held };
+  const sent =
+    photo === undefined
+      ? messaging.reply?.(number.to, text)
+      : messaging.sendPhoto?.(number.to, { url: await photo.link(), caption: text });
+  return (await sent) ?? { ok: false, transient: false, detail: "Not sent: the provider sends none." };
+}
 
 /**
- * Sends a reply from our number and keeps it in the thread, sent or failed with why. A sent reply leaves the thread
- * waiting on the client. Unavailable where the provider sends no free text, as MSG91 until support phase 1.
+ * Sends a reply from our number, with a photograph where one was picked, and keeps it in the thread, sent or failed with
+ * why. A sent reply leaves the thread waiting on the client. Unavailable where the provider sends no free text, or no
+ * photograph; no_photo where the one picked is not this chat's, or went with another reply.
  */
 export async function replyTo(
   db: D1Database,
   messaging: MessagingProvider,
   settings: MessagingSettings,
-  change: Change & { readonly text: string },
+  change: Reply,
 ): Promise<Replied> {
   const number = await numberOf(db, change.conversationId);
   if (number === "not_found" || number === "erased") return number;
-  if (messaging.reply === undefined) return "unavailable";
+  const { photo, conversationId } = change;
+  const goes = photo === undefined ? messaging.reply !== undefined : messaging.sendPhoto !== undefined;
+  if (!goes) return "unavailable";
   // Past WhatsApp's window the reply would only come back refused: nothing is sent or kept.
   if (!insideWindow(messaging, number, change.now)) return "window_closed";
-  const held = heldBecause(settings, number);
-  const result: SendResult =
-    held === null ? await messaging.reply(number.to, change.text) : { ok: false, transient: false, detail: held };
+  const messageId = crypto.randomUUID();
+  if (photo !== undefined && !(await takePhoto(db, { id: photo.id, conversationId, messageId }))) return "no_photo";
+  const result = await sendReply(messaging, settings, number, change);
   const at = change.now.toISOString();
   await db.batch([
     db
@@ -114,10 +147,10 @@ export async function replyTo(
          VALUES (?1, ?2, 'out', ?3, ?4, ?5, ?6, ?6, ?7, ?8)`,
       )
       .bind(
-        crypto.randomUUID(),
-        change.conversationId,
+        messageId,
+        conversationId,
         change.actor.id,
-        change.text,
+        photo === undefined ? change.text : photoWords(change.text),
         result.ok ? result.providerMessageId : null,
         at,
         result.ok ? "sent" : "failed",
@@ -129,16 +162,16 @@ export async function replyTo(
            state = CASE WHEN ?3 = 1 AND state = 'open' THEN 'waiting' ELSE state END
          WHERE id = ?1`,
       )
-      .bind(change.conversationId, at, result.ok ? 1 : 0),
+      .bind(conversationId, at, result.ok ? 1 : 0),
     auditStatement(
       db,
       {
         surface: "ops",
         actor: change.actor,
         action: "chat.reply",
-        subject: { kind: "conversation", id: change.conversationId },
+        subject: { kind: "conversation", id: conversationId },
         requestId: change.requestId,
-        detail: { sent: result.ok },
+        detail: { sent: result.ok, ...(photo === undefined ? {} : { photo: true }) },
       },
       change.now,
     ),

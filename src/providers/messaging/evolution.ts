@@ -95,6 +95,16 @@ export function createEvolutionMessaging(
     // A Care reply in the team's own words, as plain text (docs/decisions/0130-replies-from-the-care-inbox.md).
     reply: (to, text) => deliver(settings, deps, "sendText", { number: to.replace(/\D/g, ""), text }),
 
+    sendPhoto: (to, { url, caption }) =>
+      deliver(settings, deps, "sendMedia", {
+        number: to.replace(/\D/g, ""),
+        mediatype: "image",
+        mimetype: "image/jpeg",
+        caption,
+        media: url,
+        fileName: "mane-man.jpg",
+      }),
+
     // The runbook's first check when WhatsApp is down, made by the cron instead.
     async connection(): Promise<Connection> {
       const response = await vendorFetch(

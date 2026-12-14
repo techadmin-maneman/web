@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { AUTO_REPLY } from "./after-hours.ts";
 import { archivedMessages } from "./chat-archive.ts";
+import { photosByMessage, type PhotoShown } from "./chat-photos.ts";
 import { LOGIN_CODE } from "./automatic-messages.ts";
 import { CHAT_COLUMNS, CHATS, rowOf, type ChatRow, type ConversationRow, type InboxContext } from "./inbox.ts";
 import { openReportsOf } from "./issue-log.ts";
@@ -12,6 +13,7 @@ import { CLOSE_REASON_OF, type CloseReason } from "./replies.ts";
 import { priorityColumns, visitBounds } from "./waiting-chats.ts";
 import { CHAT_PRESSES, NAMED_MESSAGES, type ChatPress, type NamedMessage } from "../../config/whatsapp-menu.ts";
 import { read, readAll } from "../../lib/read-all.ts";
+import { captionOf } from "../../policy/chat-photos.ts";
 import { refusalOf } from "../../policy/message-refusals.ts";
 import type { ProblemCategory } from "../../policy/problems.ts";
 import { personOfNumberSql } from "../../lib/second-numbers.ts";
@@ -30,6 +32,8 @@ type ThreadItem =
       readonly read_at: string | null;
       /** For a reply WhatsApp refused after it was sent, its code; null for the rest. */
       readonly refusal: { readonly code: string | null } | null;
+      /** The photograph in it: once kept, the text is its caption alone, "" for none. Null for words alone. */
+      readonly photo: PhotoShown | null;
     }
   | {
       /** A button pressed: one of the WhatsApp menu's, or Answer here. */
@@ -79,14 +83,17 @@ function kindOf(menu: string | null): string {
 const buttonsOf = (kept: string | null): string[] =>
   kept === null ? [] : z.array(z.string()).catch([]).parse(JSON.parse(kept));
 
-interface ChatMessage extends Omit<SaidItem, "refusal"> {
+interface ChatMessage extends Omit<SaidItem, "refusal" | "photo"> {
   readonly failure: string | null;
   readonly menu: string | null;
   readonly buttons: string | null;
 }
 
-/** A chat message as its thread shows it: words, a button pressed, or an automatic message of ours. */
-function itemOf({ failure, menu, buttons, ...item }: ChatMessage): ThreadItem {
+/**
+ * A chat message as its thread shows it: words, with the photograph that came or went with them; a button pressed; or an
+ * automatic message of ours.
+ */
+function itemOf({ failure, menu, buttons, ...item }: ChatMessage, photo: PhotoShown | null): ThreadItem {
   const { at, text, delivered_at, read_at } = item;
   const button = CHAT_PRESSES.find((each) => each === menu);
   if (item.kind === "in" && button !== undefined) return { kind: "press", at, button, text };
@@ -103,7 +110,9 @@ function itemOf({ failure, menu, buttons, ...item }: ChatMessage): ThreadItem {
       read_at,
     };
   }
-  return { ...item, refusal: refusalOf(failure) };
+  // The line that says a photograph came stays until there is one to show.
+  const caption = photo?.state === "kept" && text !== null ? captionOf(text) : null;
+  return { ...item, text: caption ?? text, refusal: refusalOf(failure), photo };
 }
 
 export interface Thread {
@@ -183,25 +192,18 @@ export async function conversationThread(
         .bind(row.person_id, THREAD_ITEMS),
     ),
   });
+  const photos = await photosByMessage(db, id);
   const inD1 = new Set(chat.map((message) => message.id));
   const archived = (await archivedMessages(archive, row.archive_key))
     .filter((message) => !inD1.has(message.id))
-    .map(({ direction, sent_at, author, text, delivery, failure, menu, buttons }) =>
-      itemOf({
-        kind: direction,
-        at: sent_at,
-        author,
-        text,
-        delivery,
-        delivered_at: null,
-        read_at: null,
-        failure,
-        menu,
-        buttons,
-      }),
+    .map(({ id: own, direction: kind, sent_at: at, author, text, delivery, failure, menu, buttons }) =>
+      itemOf(
+        { kind, at, author, text, delivery, delivered_at: null, read_at: null, failure, menu, buttons },
+        photos.get(own) ?? null,
+      ),
     );
   // Turned to the order they were kept in: their message and our answer to it share an instant, theirs first.
-  const said = chat.map(({ id: _id, ...message }) => itemOf(message)).reverse();
+  const said = chat.map(({ id: own, ...message }) => itemOf(message, photos.get(own) ?? null)).reverse();
   const automatic = auto.map((message): AutoItem => ({ ...message, buttons: buttonsOf(message.buttons) }));
   const items = [...archived, ...said, ...automatic]
     .sort((one, other) => one.at.localeCompare(other.at))

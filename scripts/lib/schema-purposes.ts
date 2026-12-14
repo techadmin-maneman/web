@@ -95,6 +95,8 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "The Care inbox: one thread for each number that writes to our WhatsApp number, and for each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388).",
   chat_messages:
     "Every message in a Care inbox thread: what the client wrote, our replies, and notes only staff see (ADR 0129).",
+  chat_photos:
+    "The photographs in Care's chats, each an object in the client photos bucket: one a client sent on WhatsApp, copied from the provider, and one staff sent with a reply (ADR 0410).",
   care_weekly_off: "Each Care team member's weekly days off, as a Customer Care manager sets them (ADR 0134).",
   care_leave: "Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).",
   client_reports:

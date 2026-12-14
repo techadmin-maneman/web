@@ -46,19 +46,20 @@ export const PHOTO_ALLOWANCE = {
  * tomorrow's visits and the next services falling due, however long the tables grow (November 2026; 100 when this was
  * first set in October, and grown as jobs were added). Every query on the cron's path searches an index that holds
  * only the rows still waiting (test/node/database/query-plans.test.ts), and test/worker/jobs/cron-reads.test.ts
- * measures every job against a history, and against twice that history. Taken as 227, so a statement added to the cron
+ * measures every job against a history, and against twice that history. Taken as 233, so a statement added to the cron
  * is not failed for the one row it reads, as the evening's lock reads one each run (src/domain/booking/allotment-lock.ts),
  * the HR sync's look for leave waiting reads a few (src/domain/hr/leave-push.ts), and the evening's four nudges
  * (src/domain/visits/nudges.ts), the consultation's reminder (src/domain/messages/visit-messages.ts), the minute's
  * look at the phones that ring for a message (src/domain/care/message-alerts.ts), the chats to make leads of
  * (src/domain/care/leads-from-chats.ts), the payouts whose fee is unread (src/domain/money/razorpay-settlements.ts),
- * the ad accounts' last read (src/domain/money/ad-spend.ts) and the records merged in the last day
- * (src/domain/merging/late-rows.ts) read a few more;
+ * the ad accounts' last read (src/domain/money/ad-spend.ts), the records merged in the last day
+ * (src/domain/merging/late-rows.ts) and the photographs of chats still to come or left (src/domain/care/chat-photos.ts)
+ * read a few more;
  * and beside it, each job's own record, its lease taken and its outcome noted,
  * and the hour's look for a job missed: about four rows a job, whatever the history
  * (docs/decisions/0195-the-cron-a-job-at-a-time.md).
  */
-export const cronRowsReadPerQuietRun = (jobs: number): number => 227 + 4 * jobs;
+export const cronRowsReadPerQuietRun = (jobs: number): number => 233 + 4 * jobs;
 /**
  * The most statements one minute's run may send D1, its own record's included: a fifth of the 1,000 an invocation may
  * send, so a job that loops over a table fails here before it fails in a run.

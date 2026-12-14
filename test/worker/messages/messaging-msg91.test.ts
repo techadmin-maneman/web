@@ -284,3 +284,51 @@ describe("MSG91", () => {
     expect(http.calls).toHaveLength(0);
   });
 });
+
+describe("a photograph by MSG91", () => {
+  const PHOTO = "https://files.example.test/one.jpg";
+  const of = (handler: () => Response) => {
+    const http = fakeFetch({ [REPLY_URL]: handler, [PHOTO]: handler });
+    return { http, msg91: createMsg91Messaging(settings, { fetch: http.fetch, log }) };
+  };
+
+  it.each([
+    ["Like this", { caption: "Like this" }],
+    ["", {}],
+  ])("goes by its link with the words beneath it: %j", async (caption, words) => {
+    const { http, msg91 } = of(() => json({ hasError: false, status: "success", request_id: "req-7" }));
+    const url = "https://maneman.in/api/result/chat/a.token";
+    expect(await msg91.sendPhoto?.("+919810000001", { url, caption })).toEqual({
+      ok: true,
+      providerMessageId: "req-7",
+    });
+    expect(JSON.parse(http.calls[0]?.body ?? "{}")).toEqual({
+      integrated_number: "919800000000",
+      recipient_number: "919810000001",
+      content_type: "image",
+      attachment_url: url,
+      ...words,
+    });
+  });
+
+  it("is read from where MSG91 holds it, our key left out", async () => {
+    const { http, msg91 } = of(() => new Response(Uint8Array.from([1, 2, 3])));
+    expect(await msg91.readPhoto?.(PHOTO)).toEqual({ ok: true, bytes: Uint8Array.from([1, 2, 3]) });
+    expect(http.calls[0]?.headers.get("authkey")).toBeNull();
+  });
+
+  it.each([
+    [404, true],
+    [410, true],
+    [403, false],
+    [500, false],
+  ])("that MSG91 answers with a %i is gone for good: %j", async (status, gone) => {
+    const { msg91 } = of(() => new Response("no", { status }));
+    expect(await msg91.readPhoto?.(PHOTO)).toEqual({ ok: false, gone });
+  });
+
+  it("larger than WhatsApp sends is not kept", async () => {
+    const { msg91 } = of(() => new Response(new Uint8Array(5 * 1024 * 1024 + 1)));
+    expect(await msg91.readPhoto?.(PHOTO)).toEqual({ ok: false, gone: true });
+  });
+});

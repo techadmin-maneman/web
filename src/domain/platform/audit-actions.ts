@@ -286,6 +286,7 @@ export const AUDIT_ACTIONS = [
   "task.write",
   "task.done",
   "task.snooze",
+  "task.unsnooze",
   "address.given_to_ops",
   // An alert on Tasks' "Needs a hand" marked done, and the message, lead or CRM erasure it gave up on sent again.
   "alert.resolve",

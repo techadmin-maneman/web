@@ -44,8 +44,9 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   // Anyone who opens Tasks may write a task, for any department; marking one done asks Act in its own (ADR 0302).
   "POST /api/tasks": inOwnAreas("view"),
   "POST /api/tasks/staff/{id}/done": inOwnAreas("act"),
-  // Snoozing a task asks Act in its group's area, as taking it does (ADR 0303).
+  // Snoozing a task, or unsnoozing it, asks Act in its group's area, as taking it does (ADR 0303).
   "POST /api/tasks/{group}/{id}/snooze": inOwnAreas("act"),
+  "POST /api/tasks/{group}/{id}/unsnooze": inOwnAreas("act"),
   "POST /api/tasks/{group}/{id}/close": inOwnAreas("act"),
   // So with the alerts on Tasks' "Needs a hand": each area sees and acts on its own kinds (alertNeed).
   "GET /api/alerts": inOwnAreas("view"),
@@ -239,6 +240,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/conversations/{id}/replies": inOwnPlaces("clients_care", "act"),
   "POST /api/conversations/{id}/notes": inOwnPlaces("clients_care", "act"),
   "POST /api/conversations/{id}/close": inOwnPlaces("clients_care", "act"),
+  "POST /api/conversations/{id}/photos": inOwnPlaces("clients_care", "act"),
+  "GET /api/conversations/{id}/photos/{photo_id}": inOwnPlaces("clients_care", "view"),
   "GET /api/conversations/{id}/report-photos": inOwnPlaces("clients_care", "view"),
   "GET /api/conversations/{id}/report-photos/{report_id}/{n}": inOwnPlaces("clients_care", "view"),
   "POST /api/conversations/{id}/city-matter": inOwnPlaces("clients_care", "act"),
@@ -258,6 +261,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   // The messages waiting on us: what every page says of them, and the phone that rings (ADR 0388).
   "GET /api/message-alerts": inOwnPlaces("clients_care", "view"),
   "POST /api/message-alerts/phone": need("clients_care", "act"),
+  "POST /api/message-alerts/phone/off": need("clients_care", "act"),
   "POST /api/remedies/{id}/approve": need("clients_care", "manage"),
   "POST /api/remedies/{id}/decline": need("clients_care", "manage"),
   "POST /api/quick-replies": need("settings_care", "manage"),

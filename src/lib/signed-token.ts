@@ -19,6 +19,7 @@ export type TokenPurpose =
   | "door_photo"
   | "tryon_photo"
   | "tryon_look"
+  | "chat_photo"
   | "stop_messages"
   | "whatsapp_form"
   | "hair_questions";
