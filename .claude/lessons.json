@@ -979,7 +979,7 @@
     "write"
    ],
    "check": "automated",
-   "text": "a write's answer kept in a screen's own state, beside its read or started from it, hides every read after it: it goes to useLoad's third value, useLiveLoad's answered or useLatest, and each part of the page is checked, not only the one changed",
+   "text": "a write's answer kept in a screen's own state, beside its read or started from it, hides every read after it: it goes to useLoad's third value or useLiveLoad's answered, and each part of the page is checked, not only the one changed",
    "source": "fix/pages-follow-their-reads, own checks",
    "added": "2026-12-13",
    "ref": "eslint.config.ts",
@@ -1035,7 +1035,7 @@
     "list"
    ],
    "check": "automated",
-   "text": "a change made on a page is made to the value last read (useLatest), never laid over it as a map or a list of IDs, nor taken off a count read: the read after it already has the change, so it is counted twice, and a colleague's later one is hidden",
+   "text": "a change made on a page goes to useLoad's third value as a change to what is shown by then, never the page as it was drawn at the press with one part changed, nor laid over it as a map or a list of IDs, nor taken off a count read: a read that came in between is undone, the read after it already has the change, so it is counted twice, and a colleague's later one is hidden",
    "source": "fix/pages-follow-their-reads, own checks",
    "added": "2026-12-13",
    "ref": "e2e/ops/tasks-owners.e2e.ts",
@@ -1069,6 +1069,65 @@
    "source": "fix/pages-follow-their-reads, own checks",
    "added": "2026-12-13",
    "ref": "test/dom/ops-task-read.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M180",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "form",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a box open in a row of a list that is read again: the row can go from the read (a colleague changed or deleted it), so the box and what is typed in it are held apart from the row until saved or cancelled, and the save says why it was refused",
+   "source": "fix/pages-follow-their-reads, review of f0c2a6088",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/client-changes-since.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M181",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "write",
+    "list"
+   ],
+   "check": "automated",
+   "text": "several writes sent one after another: reads are held until the last is answered (useHeldReads, packages/ui/useLoad.ts), or what the run came to is laid over a read from part way; rows a run adds are skipped where the list read since has them already",
+   "source": "fix/pages-follow-their-reads, review of f0c2a6088",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/tasks-bulk.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M182",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "list",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a count, a tab that goes at none, or an empty list is drawn only from a read that was answered: one still out, or that failed, is not zero",
+   "source": "fix/pages-follow-their-reads, review of f0c2a6088",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/tasks-owners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M183",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "two reads of one page at once, as a drawer's and the page's own: the one asked for later has the last word, whichever is answered first",
+   "source": "fix/pages-follow-their-reads, review of f0c2a6088",
+   "added": "2026-12-14",
+   "ref": "test/dom/ui-hooks.test.ts",
    "automate": "test"
   }
  ]
