@@ -296,8 +296,10 @@ test("opens a city's own price on the GST its kind of thing carries, theirs to c
   // None typed is refused beside its box, as is no price, and the next kind's is given for it.
   await gst.fill("");
   await form.getByRole("button", { name: copy.form.add, exact: true }).click();
-  await expect(form.getByText(copy.prices.errors.gst_percent)).toBeVisible();
-  await expect(form.getByText(copy.prices.errors.amount)).toBeVisible();
+  await expect(gst).toHaveAccessibleDescription(copy.prices.errors.gst_percent);
+  await expect(form.getByLabel(copy.prices.amount, { exact: true })).toHaveAccessibleDescription(
+    copy.prices.errors.amount,
+  );
   await item.selectOption("hair_system");
   await expect(gst).toHaveValue("18");
 });
