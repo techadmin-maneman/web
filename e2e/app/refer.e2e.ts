@@ -318,35 +318,38 @@ async function firstFitPair(page: Page, before: string, after: string) {
   );
 }
 
-// The card's lockup is drawn by the card's own measure, so it is no larger here than on the card that is made
-// (apps/app/src/refer/card-layout.ts), over the photographs and over the ink before they come.
-test("draws the lockup on their own card, before it is made, where the made one has it", async ({ page }) => {
-  await firstFitPair(page, "/e2e/before.jpg", "/e2e/after.jpg");
-  await toRefer(page);
-  await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
-  const choice = page.getByRole("radio", { name: /My before and after/ });
-  await expect(choice).toBeVisible();
-  const drawn = await page.locator('svg[viewBox="0 0 1200 630"]').evaluate((lockup) => {
-    const card = lockup.parentElement?.getBoundingClientRect() ?? new DOMRect();
-    return [...lockup.querySelectorAll("path")].map((path) => {
-      const box = path.getBoundingClientRect();
+// The card's lockup is drawn by the card's own measure, so it is no larger here than on the card that is made, and stands
+// where that one has it (apps/app/src/refer/card-layout.ts): over the photographs, and over the ink before they come.
+for (const photographs of ["come", "waited for"] as const) {
+  test(`draws the lockup on their own card where the made one has it, its photographs ${photographs}`, async ({
+    page,
+  }) => {
+    if (photographs === "come") await firstFitPair(page, "/e2e/before.jpg", "/e2e/after.jpg");
+    else await page.route("**/api/photos", () => new Promise<void>(() => undefined));
+    await toRefer(page);
+    await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
+    await expect(page.getByRole("radio", { name: /My before and after/ })).toBeVisible();
+    const drawn = await page.locator('svg[viewBox="0 0 1200 630"]').evaluate((lockup) => {
+      const card = lockup.parentElement?.getBoundingClientRect() ?? new DOMRect();
       const share = 1200 / card.width;
-      return { left: (box.left - card.left) * share, width: box.width * share, height: box.height * share };
+      return {
+        photographs: lockup.parentElement?.querySelectorAll("img").length,
+        parts: [...lockup.querySelectorAll("path")].map((path) => {
+          const { left, top, width, height } = path.getBoundingClientRect();
+          return [left - card.left, top - card.top, width, height].map((figure) => figure * share);
+        }),
+      };
+    });
+    expect(drawn.photographs).toBe(photographs === "come" ? 2 : 0);
+    const places = Object.values(lockupPlaces()).map(({ left, top, width, height }) => [left, top, width, height]);
+    expect(drawn.parts).toHaveLength(places.length);
+    places.forEach((place, nth) => {
+      place.forEach((figure, at) => {
+        expect(Math.abs((drawn.parts[nth]?.[at] ?? Infinity) - figure)).toBeLessThan(4);
+      });
     });
   });
-  const places = Object.values(lockupPlaces());
-  expect(drawn).toHaveLength(places.length);
-  places.forEach(({ left, width, height }, index) => {
-    const part = drawn[index];
-    for (const [is, meant] of [
-      [part?.left, left],
-      [part?.width, width],
-      [part?.height, height],
-    ] as const) {
-      expect(Math.abs((is ?? Infinity) - meant)).toBeLessThan(4);
-    }
-  });
-});
+}
 
 // "Without consent, the first option opens F3 instead of selecting." The consent goes first, then the API is asked
 // for the card; here it cannot make one, and the example is sent instead.

@@ -11,6 +11,7 @@ import navyMark from "../../../design/brand/mark-navy.svg?raw";
 import logo from "../../../design/brand/logo-gilt.svg?raw";
 import { colourOf } from "@maneman/brand/colours";
 import tokens from "@maneman/brand/tokens.css?raw";
+import { LINK_CARD_LOGO_WIDTH } from "./link-card.ts";
 
 /** A colour from tokens.css, so the images use the site's one set of values. */
 export function token(name: string): string {
@@ -24,7 +25,7 @@ const onInk = (svg: string, size: { width: number; height: number }, artWidth: n
 export const OG_IMAGE = { width: 1200, height: 630 } as const;
 
 export function openGraphImage(): Promise<Uint8Array> {
-  return onInk(logo, OG_IMAGE, 460);
+  return onInk(logo, OG_IMAGE, LINK_CARD_LOGO_WIDTH);
 }
 
 export function appleTouchIcon(): Promise<Uint8Array> {

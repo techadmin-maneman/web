@@ -12,8 +12,9 @@ import * as hairSystems from "../../../site/src/content/hair-systems.ts";
 import { referral } from "../../../site/src/content/referral.ts";
 import * as site from "../../../site/src/content/site.ts";
 import { siteEnvironment } from "../../../site/src/lib/environment.ts";
+import { colourOf } from "../../../packages/brand/colours.ts";
 import { HOUSE_CARD, HOUSE_CARD_PAGE, HOUSE_CARD_VERSION } from "../../../site/src/lib/invite.ts";
-import { LINK_CARD, LINK_CARD_VERSION } from "../../../site/src/lib/link-card.ts";
+import { LINK_CARD, LINK_CARD_LOGO_WIDTH, LINK_CARD_VERSION } from "../../../site/src/lib/link-card.ts";
 import { publishProblems } from "../../../site/src/lib/publish-gate.ts";
 import { headersFile, robotsFile } from "../../../site/src/lib/static-files.ts";
 import { fill, withLinks } from "../../../site/src/lib/text.ts";
@@ -602,13 +603,17 @@ describe("site helpers", () => {
     expect(webp).toBeLessThan(statSync("site/public/images/invite-house.jpg").size / 2);
   });
 
-  // The card a shared page shows is drawn at build time (site/src/lib/brand-images.ts) from the logo's file.
-  it("gives the card a shared page shows a new version whenever the logo it draws changes", () => {
-    const LOGOS: Record<number, string> = {
-      2: "4942b5cfa1c1eb3fb4d8b607de6abb226c32a44e9a6beaab6d414a36fcada415",
+  // The card a shared page shows is drawn at build time (site/src/lib/brand-images.ts): the logo, so wide, on the ink.
+  it("gives the card a shared page shows a new version whenever it is drawn another way", () => {
+    const DRAWN: Record<number, string> = {
+      2: "8ece004336f1868c694f56e20ce213ada823f7dd06d9065fff111e4a2a5c99ac",
     };
-    const logo = createHash("sha256").update(readFileSync("design/brand/logo-gilt.svg")).digest("hex");
-    expect(logo, "logo-gilt.svg changed: raise LINK_CARD_VERSION and record it here").toBe(LOGOS[LINK_CARD_VERSION]);
+    const ink = colourOf("--ink", readFileSync("packages/brand/tokens.css", "utf8"));
+    const card = createHash("sha256")
+      .update(readFileSync("design/brand/logo-gilt.svg"))
+      .update(`${String(LINK_CARD_LOGO_WIDTH)}${ink}`)
+      .digest("hex");
+    expect(card, "the card changed: raise LINK_CARD_VERSION and record it here").toBe(DRAWN[LINK_CARD_VERSION]);
     expect(LINK_CARD).toBe(`/og.png?v=${String(LINK_CARD_VERSION)}`);
   });
 });

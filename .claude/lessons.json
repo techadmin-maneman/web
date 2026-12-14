@@ -1759,6 +1759,20 @@
    "added": "2026-12-14",
    "ref": "e2e/app/pwa.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M230",
+   "class": "ci",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a width written or changed in an @media or @container condition is one of packages/brand/breakpoints.ts's: change it there too, and run brand-breakpoints by name",
+   "source": "PR #1115, CI (14 Dec 2026): the site header's width changed in its stylesheet alone, after three passes",
+   "added": "2026-12-14",
+   "ref": "test/node/packages/brand-breakpoints.test.ts",
+   "automate": "test"
   }
  ]
 }
