@@ -177,6 +177,31 @@ describe("POST /api/visits: a paid visit goes out as a payment link", () => {
     expect(await holdsCount()).toBe(0);
   });
 
+  // Let go there, its link stayed open with nothing to say whose it was, and the next booking sent a second.
+  it.each([
+    ["cancels the link Razorpay did make once it answers, and lets the slot go", false, 0, 1],
+    ["keeps the slot while Razorpay still cannot say whether it made the link", true, 1, 0],
+  ])("%s", async (_what, down, held, cancelled) => {
+    await rohit("fitted");
+    const stub = createStubPayments();
+    let asked = 0;
+    const unsure: PaymentsProvider = {
+      ...stub,
+      createPaymentLink: async (link) => {
+        await stub.createPaymentLink(link);
+        throw new ProviderError(0, "TIMEOUT", "no answer");
+      },
+      findPaymentLink: (reference) => {
+        asked += 1;
+        return down || asked === 1 ? Promise.reject(new Error("down")) : stub.findPaymentLink(reference);
+      },
+    };
+    const service = { client: ROHIT, kind: "service", date: WEDNESDAY, window: "evening" };
+    const answer = await book(service, { payments: unsure });
+    expect(answer.status).toBe(503);
+    expect([await holdsCount(), stub.made.cancelledLinks.length]).toEqual([held, cancelled]);
+  });
+
   it("cancels the link of a client erased while Razorpay made it, and books nothing", async () => {
     await rohit("fitted");
     const cancelled = payments.made.cancelledLinks;

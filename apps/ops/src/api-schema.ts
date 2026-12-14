@@ -1991,7 +1991,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description unavailable: Razorpay could not make the payment link, so nothing is held */
+                /** @description unavailable: Razorpay could not make the payment link, so nothing is held; or it could not say whether it had, and the booking is held until that link would close */
                 503: {
                     headers: {
                         [name: string]: unknown;

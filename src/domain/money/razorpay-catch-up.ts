@@ -4,7 +4,8 @@
 //
 // - a hold paid at Checkout and never confirmed, once its grace has passed and the webhook has had a quarter of an
 //   hour more, until three days after it ran out;
-// - a hold ops sent a payment link for, from an hour after it was made until three days after it ran out;
+// - a hold paid for by a payment link, from an hour after it was made until three days after it ran out; one whose
+//   link Razorpay could not say it had made is looked for by its reference;
 // - a one visit's payment link, from an hour after it was sent until a week after it was made;
 // - a one visit's fit to be paid in the app, its order made and unpaid, from a quarter of an hour on, for three days
 //   (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). An order let go since is not asked about.
@@ -41,6 +42,8 @@ const CHECKS_PER_PASS = 5;
 /** Reading a Checkout order's payments is one call; a link is read first, so two. */
 const CALLS_PER_ORDER = 1;
 const CALLS_PER_LINK = 2;
+/** Looking for a link by its reference. */
+const CALLS_PER_SEARCH = 1;
 
 /** How long the webhook has, after a Checkout hold's grace ends, before Razorpay is asked. */
 const WEBHOOK_WAIT_MS = 15 * MINUTE_MS;
@@ -75,8 +78,10 @@ interface HoldToAsk {
   readonly id: string;
   readonly person_id: string;
   readonly razorpay_order_id: string | null;
-  /** Razorpay's ID for the link ops sent for it; null for a hold paid at Checkout. */
+  /** Razorpay's ID for its payment link; null for a hold paid at Checkout, and where we never heard of the link. */
   readonly payment_link_id: string | null;
+  /** What a link we never heard of, if one was made, is under; null where there is none to look for. */
+  readonly unheard_reference: string | null;
 }
 
 interface LinkToAsk {
@@ -190,8 +195,8 @@ function takingTurns(...kinds: readonly (readonly Question[])[]): Question[] {
 
 /** Reading the hold's order or link, and the refund a payment made too late is given back by. */
 function callsForHold(hold: HoldToAsk): number {
-  const reading = hold.payment_link_id === null ? CALLS_PER_ORDER : CALLS_PER_LINK;
-  return reading + ASKS;
+  if (hold.unheard_reference !== null) return CALLS_PER_SEARCH + CALLS_PER_LINK + ASKS;
+  return (hold.payment_link_id === null ? CALLS_PER_ORDER : CALLS_PER_LINK) + ASKS;
 }
 
 const before = (now: Date, ms: number) => new Date(now.getTime() - ms).toISOString();
@@ -200,11 +205,13 @@ const before = (now: Date, ms: number) => new Date(now.getTime() - ms).toISOStri
 async function holdsToAsk(db: D1Database, now: Date): Promise<HoldToAsk[]> {
   const { results } = await db
     .prepare(
-      `SELECT h.id, h.person_id, h.razorpay_order_id, h.payment_link_id FROM slot_holds h
+      `SELECT h.id, h.person_id, h.razorpay_order_id, h.payment_link_id,
+         CASE WHEN h.pay_by_link = 1 AND h.payment_link_id IS NULL THEN h.reference END AS unheard_reference
+       FROM slot_holds h
        WHERE h.confirmed_at IS NULL AND h.expires_at > ?1
          AND (h.payment_checked_at IS NULL OR h.payment_checked_at <= ?2)
          AND ((h.pay_by_link = 0 AND h.razorpay_order_id IS NOT NULL AND ${graceEnds("h")} <= ?3)
-           OR (h.pay_by_link = 1 AND h.payment_link_id IS NOT NULL AND h.created_at <= ?4))
+           OR (h.pay_by_link = 1 AND COALESCE(h.payment_link_id, h.reference) IS NOT NULL AND h.created_at <= ?4))
        ORDER BY h.payment_checked_at IS NOT NULL, h.payment_checked_at, h.expires_at
        LIMIT ?5`,
     )
@@ -309,7 +316,7 @@ async function askAboutCustomOrder(
 }
 
 /**
- * Asks about one hold: the payments on its Checkout order, or the link ops sent for it. Marked as asked first, so a
+ * Asks about one hold: the payments on its Checkout order, or its payment link. Marked as asked first, so a
  * read that fails waits its hour like any other. True when a payment was found.
  */
 async function askAboutHold(db: D1Database, deps: CatchUpDeps, hold: HoldToAsk, now: Date): Promise<boolean> {
@@ -317,9 +324,29 @@ async function askAboutHold(db: D1Database, deps: CatchUpDeps, hold: HoldToAsk, 
     .prepare("UPDATE slot_holds SET payment_checked_at = ?2 WHERE id = ?1")
     .bind(hold.id, now.toISOString())
     .run();
-  if (hold.payment_link_id !== null) return askAboutHoldLink(db, deps, { hold, linkId: hold.payment_link_id }, now);
+  const { unheard_reference: reference } = hold;
+  const linkId = reference === null ? hold.payment_link_id : await linkUnheard(db, deps, { id: hold.id, reference });
+  if (linkId !== null) return askAboutHoldLink(db, deps, { hold, linkId }, now);
   if (hold.razorpay_order_id === null) return false;
   return askAboutCheckout(db, deps, { hold, orderId: hold.razorpay_order_id }, now);
+}
+
+/**
+ * The link Razorpay made for a hold and could not say it had, kept on the hold from now on: its client can pay it, and
+ * their next press is given it. Null where Razorpay has none under the hold's reference.
+ */
+async function linkUnheard(
+  db: D1Database,
+  { payments }: CatchUpDeps,
+  hold: { readonly id: string; readonly reference: string },
+): Promise<string | null> {
+  const link = await payments.findPaymentLink(hold.reference);
+  if (link === null) return null;
+  await db
+    .prepare("UPDATE slot_holds SET payment_link_id = ?2, payment_link_url = ?3 WHERE id = ?1")
+    .bind(hold.id, link.id, link.shortUrl)
+    .run();
+  return link.id;
 }
 
 /** A Checkout order's captures we never heard of, each recorded as the webhook would have, then the hold sent on. */
@@ -343,7 +370,7 @@ async function askAboutCheckout(
 }
 
 /**
- * The link ops sent for a hold, paid: its payment recorded on the hold, which confirms it, as the webhook would have,
+ * A hold's link, paid: its payment recorded on the hold, which confirms it, as the webhook would have,
  * and the hold sent on. Ops are told only of a payment we had not heard of at all.
  */
 async function askAboutHoldLink(
