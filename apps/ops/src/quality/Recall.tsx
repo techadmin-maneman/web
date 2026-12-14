@@ -14,6 +14,7 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { SortHeads } from "@maneman/ui/TableTools";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
@@ -26,6 +27,7 @@ import { BookVisit } from "../clients/index.ts";
 import { quality as copy } from "../content/quality.ts";
 import { stock } from "../content/stock.ts";
 import { useAccess } from "../lib/access.ts";
+import { useHeadingAfter } from "../lib/heading-after.ts";
 import { FormActions } from "@maneman/ui/FormActions";
 import { RowHead } from "@maneman/ui/RowHead";
 import { qualityApi } from "./quality-api.ts";
@@ -188,9 +190,12 @@ function Whereabouts({ recall, onClosed }: { recall: Detail; onClosed: OnRecall 
 export function OpenRecall({ id, recall, onClosed }: { id: string; recall: Recalled; onClosed: OnRecall }) {
   const load = useCallback(() => qualityApi.recall(recall.id), [recall.id]);
   const [loaded, retry, setDetail] = useLoad(load);
+  const heading = useFocusOnMount<HTMLHeadingElement>();
+  // Its button goes as it closes.
+  const focusHeading = useHeadingAfter(heading);
   const title = `${copy.number(recall.number)} · ${copy.lotLabel(recall.name, recall.lot_code)}`;
   return (
-    <Panel id={id} opened titleId="recall-detail" title={title}>
+    <Panel id={id} headingRef={heading} titleId="recall-detail" title={title}>
       <Note>{recall.reason}</Note>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
@@ -200,6 +205,7 @@ export function OpenRecall({ id, recall, onClosed }: { id: string; recall: Recal
           onClosed={(closed, said) => {
             setDetail(closed);
             onClosed(closed, said);
+            focusHeading(closed.id);
           }}
         />
       )}

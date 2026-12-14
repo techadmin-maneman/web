@@ -157,11 +157,20 @@ test("opens a recall from its row on a phone, in view while it is read, and says
 });
 
 // Said under the list, it was off the screen of whoever had pressed Close at the foot of the recall.
-test("says why a recall could not be closed beneath its button", async ({ page }) => {
+test("says why a recall could not be closed beneath its button, and goes on from its heading once it is", async ({
+  page,
+}) => {
+  let closed_at: string | null = null;
+  let presses = 0;
   await answer(page, {
-    "GET /api/recalls": json(RAISED),
-    "GET /api/recalls/{id}": json(DETAIL),
-    "POST /api/recalls/{id}/close": fails(403, "not_permitted"),
+    "GET /api/recalls": (route) => json({ ...BOOK, recalls: [{ ...RECALL, closed_at }] })(route),
+    "GET /api/recalls/{id}": (route) => json({ ...DETAIL, closed_at })(route),
+    "POST /api/recalls/{id}/close": (route) => {
+      presses += 1;
+      if (presses === 1) return fails(403, "not_permitted")(route);
+      closed_at = "2026-09-22T06:30:00.000Z";
+      return json({ ...DETAIL, closed_at })(route);
+    },
     "GET /api/quality/failures": json(RATES),
     "GET /api/stock/expiry-risk": json(RISK),
   });
@@ -170,6 +179,10 @@ test("says why a recall could not be closed beneath its button", async ({ page }
   const opened = page.getByRole("region", { name: new RegExp(`^${copy.number(1)}`) });
   await opened.getByRole("button", { name: copy.close }).click();
   await expect(opened.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
+  await opened.getByRole("button", { name: copy.close }).click();
+  await expect(page.getByText(copy.closedSaid, { exact: true })).toBeVisible();
+  await expect(opened.getByRole("button", { name: copy.close })).toHaveCount(0);
+  await expect(opened.getByRole("heading", { name: new RegExp(`^${copy.number(1)}`) })).toBeFocused();
 });
 
 // "100%" stood at a line's end on a small phone, "density" alone beneath it.
