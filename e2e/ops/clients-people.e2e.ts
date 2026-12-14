@@ -10,6 +10,7 @@ import { CLIENT, fails, json, NEW_RECORD, RECORD, type Answers, type OpsReply } 
 import { NAME, openClient, READ_RECORD } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
+import { clientAlerts, staffNotes } from "../../apps/ops/src/content/client-notes.ts";
 import { NO_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { dotted } from "../../packages/web-kit/kept-whole.ts";
@@ -217,17 +218,17 @@ test("says nothing of a Care person, and asks for no chats, where the person's a
   });
   await openClient(page, `/clients/${CLIENT.id}/visits`, { "GET /api/whoami": READING_ONLY });
   await expect(page.getByRole("heading", NAME)).toBeVisible();
-  await expect(card(page, words.notes.title)).toBeVisible();
+  await expect(card(page, staffNotes.title)).toBeVisible();
   await expect(page.getByText(/^Care: /)).toHaveCount(0);
   expect(asked).toEqual([]);
 });
 
 test("offers Add on alerts and notes only to those who may write them", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/visits`, { "GET /api/whoami": READING_ONLY });
-  await expect(card(page, words.alerts.title)).toContainText(words.alerts.none);
-  await expect(card(page, words.notes.title)).toContainText(words.notes.none);
-  await expect(page.getByRole("button", { name: words.alerts.add })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: words.notes.add })).toHaveCount(0);
+  await expect(card(page, clientAlerts.title)).toContainText(clientAlerts.none);
+  await expect(card(page, staffNotes.title)).toContainText(staffNotes.none);
+  await expect(page.getByRole("button", { name: clientAlerts.add })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: staffNotes.add })).toHaveCount(0);
 });
 
 test("keeps an alert's drawer open with the reason when it is refused, and says nothing was added", async ({
@@ -236,24 +237,24 @@ test("keeps an alert's drawer open with the reason when it is refused, and says 
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
     "POST /api/clients/{id}/alerts": fails(400, "invalid_request", ["body"]),
   });
-  await page.getByRole("button", { name: words.alerts.add }).click();
-  const drawer = page.getByRole("dialog", { name: words.alerts.formTitle });
-  await drawer.getByRole("button", { name: words.alerts.save }).click();
-  await expect(drawer.getByText(words.alerts.errors.invalid_request).first()).toBeVisible();
+  await page.getByRole("button", { name: clientAlerts.add }).click();
+  const drawer = page.getByRole("dialog", { name: clientAlerts.formTitle });
+  await drawer.getByRole("button", { name: clientAlerts.save }).click();
+  await expect(drawer.getByText(clientAlerts.errors.invalid_request).first()).toBeVisible();
   await expect(drawer).toBeVisible();
-  await expect(page.getByText(words.alerts.added)).toHaveCount(0);
+  await expect(page.getByText(clientAlerts.added)).toHaveCount(0);
 });
 
 test("keeps a note's drawer open with the reason when it is refused, and says nothing was added", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
     "POST /api/clients/{id}/notes": fails(400, "invalid_request", ["body"]),
   });
-  await page.getByRole("button", { name: words.notes.add }).click();
-  const drawer = page.getByRole("dialog", { name: words.notes.formTitle });
-  await drawer.getByRole("button", { name: words.notes.addNote }).click();
-  await expect(drawer.getByText(words.notes.errors.invalid_request).first()).toBeVisible();
+  await page.getByRole("button", { name: staffNotes.add }).click();
+  const drawer = page.getByRole("dialog", { name: staffNotes.formTitle });
+  await drawer.getByRole("button", { name: staffNotes.addNote }).click();
+  await expect(drawer.getByText(staffNotes.errors.invalid_request).first()).toBeVisible();
   await expect(drawer).toBeVisible();
-  await expect(page.getByText(words.notes.added)).toHaveCount(0);
+  await expect(page.getByText(staffNotes.added)).toHaveCount(0);
 });
 
 // A client kept with a stage the page does not know is left out of the strip, not drawn with a blank pill.
@@ -286,12 +287,12 @@ test("says why a note changed in place to nothing is refused, keeping it open", 
     "GET /api/clients/{id}/notes": json({ notes: [note] }),
     "POST /api/clients/{id}/notes": fails(400, "invalid_request", ["body"]),
   });
-  const notes = card(page, words.notes.title);
-  await notes.getByRole("button", { name: words.notes.change }).click();
-  await notes.getByLabel(words.notes.label, { exact: true }).fill("");
-  await notes.getByRole("button", { name: words.notes.save }).click();
-  await expect(notes.getByText(words.notes.errors.body)).toBeVisible();
-  await expect(notes.getByLabel(words.notes.label, { exact: true })).toBeVisible();
+  const notes = card(page, staffNotes.title);
+  await notes.getByRole("button", { name: staffNotes.change }).click();
+  await notes.getByLabel(staffNotes.label, { exact: true }).fill("");
+  await notes.getByRole("button", { name: staffNotes.save }).click();
+  await expect(notes.getByText(staffNotes.errors.body)).toBeVisible();
+  await expect(notes.getByLabel(staffNotes.label, { exact: true })).toBeVisible();
 });
 
 test("marks the client's stage on the journey beneath the head, from lead to active", async ({ page }) => {

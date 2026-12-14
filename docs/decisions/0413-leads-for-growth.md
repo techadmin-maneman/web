@@ -54,4 +54,5 @@ quiet without anyone deciding it should.
 - Zoho CRM goes on getting its copy for a month after this is live, then is dropped.
 - What was logged goes with an erasure, and moves with a merge. The client's data says when we were in touch and what came
   of it, never staff's note.
-- Tests: `test/worker/leads/leads.test.ts`, `test/worker/care/message-alerts.test.ts`, `test/node/policy/leads.test.ts`.
+- Tests: `test/worker/leads/leads.test.ts`, `test/worker/care/message-alerts.test.ts`, `test/node/policy/leads.test.ts`,
+  `test/dom/ops-leads.test.ts`, `e2e/ops/leads.e2e.ts`, `e2e/ops/lead-follow-up.e2e.ts`.

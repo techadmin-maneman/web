@@ -11,28 +11,8 @@
   flex-shrink: 0;
 }
 
-/* On a phone, the search the whole of its line, as the toolbar's end draws one. */
-.phoneToolbar {
-  --search-width: 100%;
-}
-
 .listScroll {
   overflow-x: auto;
-}
-
-.listPages {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-8);
-  margin: var(--sp-16) var(--form-inset) 0;
-}
-
-.listPage {
-  order: -1;
-  margin-right: auto;
-  font-size: var(--fs-14);
-  color: var(--ui-text-muted);
 }
 
 /* The package a client is on, beneath where they stand. */

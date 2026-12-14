@@ -3,9 +3,8 @@
 // answered; tried; else new. Who is a lead is ../clients/leads.ts's.
 
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
-import { REACHED_THEM, type LeadStep } from "../../policy/leads.ts";
+import { REACHED_THEM } from "../../policy/leads.ts";
 import { AUTO_REPLY } from "../care/after-hours.ts";
-import { leadSql } from "../clients/leads.ts";
 
 /** Their visits still to happen, the soonest first. */
 const COMING = (person: string): string => `FROM appointments v WHERE v.person_id = ${person} AND v.deleted_at IS NULL
@@ -66,14 +65,3 @@ export const followUpStandsSql = (f: string): string => `NOT EXISTS (SELECT 1 FR
  */
 export const leftDetailsSql = (person: string): string =>
   `(SELECT MIN(g.created_at) FROM leads g WHERE g.person_id = ${person} AND g.source NOT IN ('whatsapp', 'phone'))`;
-
-/** Whether the person is a lead, and where they stand; null for anyone else. */
-export async function leadStepOf(db: D1Database, personId: string): Promise<LeadStep | null> {
-  return db
-    .prepare(
-      `SELECT ${stepSql("p.id", "pa.lost_reason")} AS step FROM people p
-         LEFT JOIN person_attribution pa ON pa.person_id = p.id WHERE p.id = ?1 AND ${leadSql("p")}`,
-    )
-    .bind(personId)
-    .first<LeadStep>("step");
-}

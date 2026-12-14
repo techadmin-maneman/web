@@ -38,6 +38,7 @@ const ClientScreen = lazyScreen(() => import("./clients/ClientScreen.tsx").then(
 const FindClientScreen = lazyScreen(() =>
   import("./clients/FindClientScreen.tsx").then((module) => module.FindClientScreen),
 );
+const LeadsScreen = lazyScreen(() => import("./leads/LeadsScreen.tsx").then((module) => module.LeadsScreen));
 const TodayScreen = lazyScreen(() => import("./today/TodayScreen.tsx").then((module) => module.TodayScreen));
 const TasksScreen = lazyScreen(() => import("./tasks/TasksScreen.tsx").then((module) => module.TasksScreen));
 const SettingsScreen = lazyScreen(() => import("./SettingsHub.tsx").then((module) => module.SettingsScreen));
@@ -107,6 +108,7 @@ const TechnicianScreen = lazyScreen(() =>
 const SCREENS: Readonly<Record<PlainPage, ComponentType>> = {
   today: TodayScreen,
   tasks: TasksScreen,
+  leads: LeadsScreen,
   dispatch: DispatchScreen,
   messages: MessagesScreen,
   "care-team": CareTeamScreen,

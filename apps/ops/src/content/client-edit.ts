@@ -18,6 +18,7 @@ export const clientEdit = {
     saved: "Name saved.",
     errors: {
       name: "Type their name, in letters only.",
+      city: "Pick a city.",
       invalid_request: "Type their name, in letters only.",
       not_found: changed("Not found."),
       not_permitted: NOT_PERMITTED,
@@ -26,6 +27,7 @@ export const clientEdit = {
       unknown: FAILED,
     },
   },
+  city: { saved: "City saved." },
   second: {
     label: "Second number",
     removed: "Second number removed.",

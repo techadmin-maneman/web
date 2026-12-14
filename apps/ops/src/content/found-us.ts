@@ -39,6 +39,7 @@ export const foundUs = {
     mobile: "Mobile number",
     /** Their city until they give an address (docs/decisions/0307-the-people-rulings.md). */
     pincode: "Pincode (optional)",
+    city: "City (optional)",
     channel: "How they heard of us",
     choose: "Choose",
     save: "Add client",
@@ -75,6 +76,7 @@ export const foundUs = {
     name: "Type their name.",
     mobile: "Type a ten-digit Indian mobile number.",
     pincode: "Check the pincode.",
+    city: "Pick a city.",
     invalid_request: "Check the fields marked.",
     not_found: changed("Not found."),
     not_permitted: NOT_PERMITTED,

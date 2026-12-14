@@ -1,5 +1,5 @@
 // The client beside their chat (docs/decisions/0140-the-client-panel.md): since when someone is a lead, and what made
-// them one; their next and last visit, free service visits, city and Care person; a link to each part of their page where
+// them one; their next and last visit, free service visits, city and who answers them; a link to each part of their page where
 // Care book, move or take payment; and their use of the site and the app (ADR 0366).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
@@ -45,13 +45,15 @@ export function ClientLinks({ personId }: { readonly personId: string }) {
   ));
 }
 
-export function ClientPanel({ personId, carePerson }: { readonly personId: string; readonly carePerson: string }) {
+/** `answers`, who answers them: their Care person, or a lead's owner in Growth, by what they are called. */
+export function ClientPanel(props: { readonly personId: string; readonly answers: readonly [string, string] }) {
+  const { personId, answers } = props;
   const load = useCallback(() => api.client(personId), [personId]);
   const [loaded] = useLoad(load);
   const record = loaded.state === "loaded" && !isErased(loaded.value) ? loaded.value : null;
   const [next] = record?.visits.upcoming ?? [];
   const [last] = record?.visits.past ?? [];
-  // The Care person is the chat's own, so it stands while the client's record is read, or where it cannot be.
+  // Who answers them is the chat's own, so it stands while the client's record is read, or where it cannot be.
   return (
     <dl className={styles.facts} aria-label={copy.title}>
       {record !== null && (
@@ -71,11 +73,11 @@ export function ClientPanel({ personId, carePerson }: { readonly personId: strin
           <dt>{copy.credits}</dt>
           <dd>{record.credits === null ? copy.none : record.credits.visits}</dd>
           <dt>{copy.city}</dt>
-          <dd>{record.address?.city ?? copy.noAddress}</dd>
+          <dd>{record.city.name ?? record.address?.city ?? copy.noCity}</dd>
         </>
       )}
-      <dt>{care.carePerson.label}</dt>
-      <dd>{carePerson}</dd>
+      <dt>{answers[0]}</dt>
+      <dd>{answers[1]}</dd>
     </dl>
   );
 }

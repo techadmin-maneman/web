@@ -109,7 +109,7 @@ interface ShownRow {
 }
 
 /** The last time we and the lead were in touch: a contact logged, a message of theirs, or a reply of ours. */
-export type LastContact =
+type LastContact =
   | { readonly kind: "contact"; readonly at: string; readonly way: ContactWay; readonly outcome: ContactOutcome }
   | { readonly kind: "wrote" | "replied"; readonly at: string };
 

@@ -12,7 +12,7 @@ import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
 
 /** A unit's noun in the plural, its end left out of the groups: one of it is "1 visit", "1 hair patch". */
 const PLURAL =
-  /\b(visit|day|month|hour|minute|period|case|fit|write-off|metre|code|message|rating|time)s\b|\b(patch)es\b/;
+  /\b(visit|day|month|hour|minute|period|case|fit|write-off|metre|code|message|rating|time|call)s\b|\b(patch)es\b/;
 
 /**
  * A rule's figure as a row reads it: rupees as the house writes an amount, a share with its sign, hours that make
@@ -235,6 +235,7 @@ export const settings = {
       reminders: "Reminders and replacements",
       referrals: "Referrals",
       tryon: "Try-on",
+      leads: "Leads",
       cohorts: "Cohorts",
       care: "Customer Care",
       reports: "Reports",
@@ -411,8 +412,10 @@ export const settings = {
         mono: PATCH_NAMES.mono,
         silk: PATCH_NAMES.silk,
         skin: PATCH_NAMES.skin,
-        call_days: "Care call before it ends",
+        call_days: "Growth call before it ends",
       },
+      // Following up leads (docs/decisions/0413-leads-for-growth.md).
+      lead_follow_up: { first_contact: "New lead called within", tries: "Offer Mark lost after" },
       refused_messages: { share: "Tell Care from", least: "Counted from" },
       stock_watch: {
         expiry_warning_days: "Expiry flagged within",

@@ -1,6 +1,6 @@
-// "Edit client", the pencil in the head of a client's page, for Care managers and admins: their name, and beneath it
-// their second numbers, each with Remove, and the way to merge another record of theirs into one (./MergeClients.tsx).
-// One drawer holds each step, so what was typed is there again on the way back
+// "Edit client", the pencil in the head of a client's page: their city, for Care, and Growth for a lead; for Care
+// managers and admins, their name, their second numbers, each with Remove, and the way to merge another record of theirs
+// into one (./MergeClients.tsx). One drawer holds each step, so what was typed is there again on the way back
 // (docs/decisions/0397-merging-two-clients.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
@@ -27,6 +27,7 @@ import { calledOf } from "../lib/called.ts";
 import { useClientsFound } from "../lib/clients-found.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { useSaid } from "../lib/said.ts";
+import { CityField, cityChosen, type City } from "./CityRow.tsx";
 import { clientsApi } from "./clients-api.ts";
 import styles from "./edit-client.module.css";
 import { FindOther, MergeFoot, TwoRecords, useMerge, type Merged } from "./MergeClients.tsx";
@@ -37,33 +38,54 @@ interface Client {
   readonly name: string;
   readonly mobile: string;
   readonly secondNumbers: readonly string[];
+  readonly city: City;
 }
 
 /**
- * Their name, corrected here, in the CRM and in Books. The drawer holds what is typed, and whether it is being saved.
- * Save closes it, so it waits while a number is `taking` off, whose refusal would go unsaid.
+ * Their name, corrected here, in the CRM and in Books, for those who may; and their city, where no address says it. The
+ * drawer holds what is typed, and whether it is being saved. Save closes it, so it waits while a number is `taking` off,
+ * whose refusal would go unsaid.
  */
 function NameForm(props: {
   client: Client;
   name: string;
   onName: (name: string) => void;
+  onCity: (city: City) => void;
   saving: ReturnType<typeof useOneAtATime>;
   taking: boolean;
-  onSaved: (name: string) => void;
+  /** Null where the city alone was changed. */
+  onSaved: (name: string | null) => void;
   onCancel: () => void;
 }) {
-  const { name } = props;
+  const { name, client } = props;
+  const access = useAccess();
+  const mayRename = access.mayCall("POST /api/clients/{id}/name");
+  const asksCity = access.mayCall("POST /api/clients/{id}/city") && !client.city.by_address;
+  const [city, setCity] = useState(cityChosen(client.city));
   const [failed, setFailed] = useState<Failure | null>(null);
   const [busy, once] = props.saving;
+  const renamed = mayRename && (name.trim() !== client.name || name.trim() === "");
   const save = () =>
     once(async () => {
       setFailed(null);
-      // Nothing changed, nothing sent.
-      if (name.trim() === props.client.name && name.trim() !== "") {
+      // Nothing changed, nothing sent. The city first: the name saved closes the drawer.
+      if (asksCity && city !== cityChosen(client.city)) {
+        const answer = await clientsApi.setCity(client.id, city === "" ? null : city);
+        if (!answer.ok) {
+          setFailed(answer);
+          return;
+        }
+        props.onCity(answer.body);
+        if (!renamed) {
+          props.onSaved(null);
+          return;
+        }
+      }
+      if (!renamed) {
         props.onCancel();
         return;
       }
-      const answer = await clientsApi.rename(props.client.id, name.trim());
+      const answer = await clientsApi.rename(client.id, name.trim());
       if (answer.ok) props.onSaved(answer.body.name);
       else setFailed(answer);
     });
@@ -76,13 +98,23 @@ function NameForm(props: {
       }}
     >
       <div className={form.fields}>
-        <TextField
-          label={copy.name.label}
-          error={boxError(copy.name.errors, failed, "name")}
-          maxLength={MOST_NAME_LENGTH}
-          value={name}
-          onChange={props.onName}
-        />
+        {mayRename && (
+          <TextField
+            label={copy.name.label}
+            error={boxError(copy.name.errors, failed, "name")}
+            maxLength={MOST_NAME_LENGTH}
+            value={name}
+            onChange={props.onName}
+          />
+        )}
+        {asksCity && (
+          <CityField
+            city={client.city}
+            value={city}
+            error={boxError(copy.name.errors, failed, "city")}
+            onChange={setCity}
+          />
+        )}
       </div>
       <FormActions>
         <SubmitButton busy={busy} disabled={props.taking}>
@@ -90,7 +122,7 @@ function NameForm(props: {
         </SubmitButton>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
-      <Refused failed={failed} errors={copy.name.errors} boxes={["name"]} />
+      <Refused failed={failed} errors={copy.name.errors} boxes={["name", "city"]} />
     </form>
   );
 }
@@ -179,7 +211,8 @@ function NameStep(
 function EditDrawer(props: {
   client: Client;
   onClose: () => void;
-  onNamed: (name: string) => void;
+  onNamed: (name: string | null) => void;
+  onCity: (city: City) => void;
   onNumbers: (left: readonly string[]) => void;
   onMerged: (merged: Merged) => void;
 }) {
@@ -233,6 +266,7 @@ function EditDrawer(props: {
         onName={setName}
         saving={saving}
         onSaved={props.onNamed}
+        onCity={props.onCity}
         onCancel={onClose}
         onNumbers={props.onNumbers}
         onFind={mayMerge ? to("find") : null}
@@ -241,14 +275,18 @@ function EditDrawer(props: {
   );
 }
 
-/** The head's pencil and its drawer; nothing for whoever may not correct a name. */
+/** The head's pencil and its drawer; nothing for whoever may correct neither a name nor a city. */
 export function EditClient(props: {
   client: Client;
   onNamed: (name: string) => void;
+  onCity: (city: City) => void;
   onNumbers: (left: readonly string[]) => void;
   onMerged: (merged: Merged) => void;
 }) {
-  const mayEdit = useAccess().mayCall("POST /api/clients/{id}/name");
+  const access = useAccess();
+  const mayEdit =
+    access.mayCall("POST /api/clients/{id}/name") ||
+    (access.mayCall("POST /api/clients/{id}/city") && !props.client.city.by_address);
   const [open, setOpen] = useState(false);
   const [said, say] = useSaid();
   const { opener } = useAskFocus(open);
@@ -275,10 +313,11 @@ export function EditClient(props: {
           client={props.client}
           onClose={close}
           onNamed={(name) => {
-            props.onNamed(name);
-            say(copy.name.saved);
+            if (name !== null) props.onNamed(name);
+            say(name === null ? copy.city.saved : copy.name.saved);
             close();
           }}
+          onCity={props.onCity}
           onNumbers={(left) => {
             props.onNumbers(left);
             say(copy.second.removed);

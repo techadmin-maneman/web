@@ -112,6 +112,10 @@ export async function openClient(page: Page, path: string, over: Answers = {}): 
   await page.goto(path);
 }
 
+/** A tab's name, by what its address calls it. */
+export const tabName = (tab: (typeof opsCopy.clients.tabs)[number]["tab"]): string =>
+  opsCopy.clients.tabs.find((each) => each.tab === tab)?.label ?? "";
+
 /** One of the client's tabs, apart from the navigation's section of the same name: its name, and how many it holds. */
 export const clientTab = (page: Page, name: string) =>
   page
@@ -129,7 +133,7 @@ export const invitedBy = (page: Page) =>
 /** A row of the Visits tab's one table, by the day it names. */
 export const visitRow = (page: Page, day: string) =>
   page
-    .getByRole("region", { name: opsCopy.clients.tabs[0].label, exact: true })
+    .getByRole("region", { name: tabName("visits"), exact: true })
     .getByRole("row")
     .filter({ hasText: day });
 

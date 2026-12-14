@@ -1,0 +1,44 @@
+// The city a client is in, as staff set it, and what the list of clients is narrowed by beneath its views
+// (docs/decisions/0413-leads-for-growth.md).
+
+import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+
+export const clientCity = {
+  label: "City",
+  notKnown: "Not known",
+  elsewhere: "Somewhere else",
+  errors: {
+    city: "Pick a city.",
+    not_found: changed("Not found."),
+    not_permitted: NOT_PERMITTED,
+    offline: OFFLINE,
+    unconfirmed: UNCONFIRMED,
+    unknown: FAILED,
+  },
+};
+
+/** A long list's filters, behind a button on a phone. */
+export const listFilters = {
+  open: "Filters",
+  /** The button's name while any of them narrows the list. */
+  on: (count: number) => `Filters, ${String(count)} on`,
+};
+
+export const clientFilters = {
+  city: "City",
+  allCities: "All cities",
+  source: "Source",
+  allSources: "All sources",
+  package: "Package",
+  allPackages: "All packages",
+  carePerson: "Care person",
+  anyone: "Anyone",
+  lastVisit: "Last visit",
+  anyLastVisit: "Any last visit",
+  lastVisits: {
+    within_30: "Last 30 days",
+    within_90: "31 to 90 days ago",
+    over_90: "Over 90 days ago",
+    none: "No visit yet",
+  },
+};

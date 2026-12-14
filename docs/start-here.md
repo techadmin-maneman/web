@@ -226,7 +226,9 @@ Everyone who reached us and was never fitted, whom Growth follow up (docs/decisi
 - **Data** (`src/config/`): `crm`, `pipeline`
 - **Vendor** (`src/providers/`): `crm/`
 - **Jobs** (`src/queues/`): `crm-sync`
-- **Tests:** `test/worker/leads/`, `test/node/policy/leads.test.ts`, `test/worker/vendors/crm-*`
+- **Screens:** `apps/ops/src/leads/`
+- **Tests:** `test/worker/leads/`, `test/node/policy/leads.test.ts`, `test/dom/ops-leads.test.ts`, `e2e/ops/leads.e2e.ts`,
+  `e2e/ops/lead-follow-up.e2e.ts`, `test/worker/vendors/crm-*`
 
 ### Referrals
 

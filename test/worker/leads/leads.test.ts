@@ -1,7 +1,6 @@
 // Leads, whom Growth follow up until their first fit (docs/decisions/0413-leads-for-growth.md): who has each, where each
 // stands, when they are contacted next, a contact logged with what it told us, one lost and tried again, and what Growth
-// may do for a lead and for nobody else. NOW is noon on Monday 21 September 2026 in India. Every name and number here is
-// made up.
+// may do for a lead and for nobody else. NOW is noon on a Monday in India. Every name and number here is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";

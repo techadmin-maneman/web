@@ -12,6 +12,7 @@ import { Suspense, useRef, useState, type ReactNode, type RefObject } from "reac
 import type { BookingWindow, Task } from "../api.ts";
 import { tasks } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { AboutALead } from "./AboutALead.tsx";
 
 /** The booking drawer, loaded when a booking is first opened, so Today's first load leaves the clients' section out. */
 const BookVisit = lazyScreen(() => import("../clients/index.ts").then((module) => module.BookVisit));
@@ -50,20 +51,23 @@ function prefillOf(task: Task): Prefill | null {
 /** Whether the task is done by booking the client a visit. */
 export const booksFrom = (task: Task): boolean => task.person !== null && prefillOf(task) !== null;
 
-export function BookFromTask({
-  task,
-  subject,
-  primary = false,
-  onBooked,
-}: {
-  task: Task;
+interface BookProps {
+  readonly task: Task;
   /** Who the task heads with, which the button names to a screen reader. */
-  subject: string;
+  readonly subject: string;
   /** The drawer's main action, filled; else a row's own, outlined. */
-  primary?: boolean;
+  readonly primary?: boolean;
   /** The visit is booked: the task is done. */
-  onBooked: () => void;
-}) {
+  readonly onBooked: () => void;
+}
+
+export const BookFromTask = (props: BookProps) => (
+  <AboutALead group={props.task.facts.group}>
+    <Book {...props} />
+  </AboutALead>
+);
+
+function Book({ task, subject, primary = false, onBooked }: BookProps) {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const mayBook = useAccess().mayCall("POST /api/visits");

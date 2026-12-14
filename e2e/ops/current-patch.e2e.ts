@@ -1,9 +1,10 @@
 // The patch a client wears that we did not supply (docs/decisions/0407-the-patch-they-wear.md): recorded and changed from
-// the first card at the right of their page until we have fitted them, and Care's call four weeks before it ends, on
+// the first card at the right of their page until we have fitted them, and the call two weeks before it ends, on
 // Tasks.
 
 import type { Locator, Page } from "@playwright/test";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
+import { currentPatch as copy } from "../../apps/ops/src/content/current-patch.ts";
 import { LATEST } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
@@ -13,7 +14,6 @@ import { NEW_RECORD } from "./fixtures/clients.ts";
 import { allBut, signedInLocally } from "./fixtures/whoami.ts";
 import { CLOSABLE, detail, open, row } from "./tasks-fixtures.ts";
 
-const copy = clients.currentPatch;
 const SAVE = `POST ${RECORD_PATH}/current-patch` as const satisfies Call;
 
 type Current = NonNullable<OpsReply<"/api/clients/{id}/current-patch", "post">>;

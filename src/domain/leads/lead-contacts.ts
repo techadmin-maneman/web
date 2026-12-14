@@ -64,13 +64,6 @@ export const contactStatements = (db: D1Database, contact: Contact): D1PreparedS
   ];
 };
 
-/** One lead's next contact, as staff set it; null for none. */
-export const followUpOf = (
-  db: D1Database,
-  personId: string,
-): Promise<{ readonly at: string; readonly why: "contact" | "try_again" } | null> =>
-  db.prepare("SELECT at, why FROM lead_follow_ups WHERE person_id = ?1").bind(personId).first();
-
 /** A lead lost until today is open again, to be contacted this morning, for the cron's batch. */
 export const tryAgainStatements = (
   db: D1Database,

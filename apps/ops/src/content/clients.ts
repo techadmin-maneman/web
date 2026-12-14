@@ -4,7 +4,6 @@ import { quantity } from "@maneman/web-kit/figures";
 import type { DENSITIES } from "@maneman/web-kit/hair-profile";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
 
 export const clients = {
   title: "Clients",
@@ -49,7 +48,6 @@ export const clients = {
     view: "Show",
     /** The list's views, as the prototype writes them. */
     views: {
-      lead: "Leads",
       booked: "Visit booked",
       fitted: "Fitted",
       nothing_booked: "Nothing booked",
@@ -124,6 +122,8 @@ export const clients = {
   noneYet: "None yet",
   /** A client's page's tabs, in the design's order: their visits first, what was done on the record last. */
   tabs: [
+    // A lead's alone (docs/decisions/0413-leads-for-growth.md).
+    { tab: "follow-up", label: "Follow-up" },
     { tab: "visits", label: "Visits" },
     { tab: "pieces", label: "Hair patches" },
     { tab: "payments", label: "Payments" },
@@ -160,87 +160,6 @@ export const clients = {
   openTasks: {
     title: "Open tasks",
   },
-  /** Staff's notes on the client, under the head of their page, each with who wrote it and when. */
-  notes: {
-    title: "Notes",
-    none: "None.",
-    /** Add, in the card's head, named in full to a screen reader; the drawer it opens. */
-    open: "Add",
-    add: "Add a note",
-    formTitle: "Add a note",
-    addNote: "Add note",
-    added: "Note added.",
-    label: "Note",
-    change: "Change",
-    takeOff: "Take off",
-    save: "Save",
-    saving: "Saving…",
-    /** "Priya · 12 Oct 2026" */
-    by: (name: string, date: string) => keptWhole(`${name} · ${date}`),
-    errors: {
-      not_permitted: NOT_PERMITTED,
-      superseded: changed("Someone changed this note first."),
-      invalid_request: "Write the note first.",
-      /** Said on the box an empty note was refused on. */
-      body: "Write the note first.",
-      offline: OFFLINE,
-      unknown: FAILED,
-    },
-  },
-  /** The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md). */
-  currentPatch: {
-    title: "Current patch",
-    none: "Not recorded yet.",
-    change: "Change",
-    kind: "Type",
-    choose: "Choose",
-    kinds: PATCH_NAMES,
-    fitted: "Fitted",
-    ends: "Ends",
-    notKnown: "Not known",
-    call: "Care call",
-    /** In the place of the day Care call. */
-    stopped: "Asked us not to",
-    stop: "They asked us not to call about it",
-    save: "Save",
-    saving: "Saving…",
-    saved: "Current patch saved.",
-    errors: {
-      not_permitted: NOT_PERMITTED,
-      kind: "Choose a type.",
-      fitted_month: "Pick a month.",
-      ends_month: "It can’t end before it was fitted.",
-      /** Either month, only part typed. */
-      part: "Pick a month.",
-      not_found: changed("We’ve fitted them since, or they’re gone."),
-      offline: OFFLINE,
-      unknown: FAILED,
-    },
-  },
-  alerts: {
-    title: "Alerts for technicians",
-    none: "None.",
-    /** Add, in the card's head, named in full to a screen reader; the drawer it opens. */
-    open: "Add",
-    add: "Add an alert",
-    formTitle: "Add an alert for technicians",
-    label: "Alert",
-    takeOff: "Take off",
-    save: "Add alert",
-    saving: "Adding…",
-    added: "Alert added.",
-    /** "Priya · 12 Oct 2026", or "Imran at a visit · 12 Oct 2026" */
-    by: (name: string, date: string) => keptWhole(`${name} · ${date}`),
-    atVisit: (name: string) => keptWhole(`${name} at a visit`),
-    errors: {
-      not_permitted: NOT_PERMITTED,
-      invalid_request: "Write the alert first.",
-      /** Said on the box an empty alert was refused on. */
-      body: "Write the alert first.",
-      offline: OFFLINE,
-      unknown: FAILED,
-    },
-  },
   failed: "Couldn’t load this client.",
   /*
    * Our words, all of them: the board draws a Visits tab and nothing in it. It
@@ -249,6 +168,8 @@ export const clients = {
    * searches for their building and saves it (docs/decisions/0092-task-owners.md).
    */
   visits: {
+    /** The panel's name, as its tab's. */
+    title: "Visits",
     /** The bar that narrows them to a period, named aloud only. */
     narrow: "Narrow the visits",
     /** The client's note to the technician, under the visit it is on. */
@@ -283,34 +204,6 @@ export const clients = {
         unconfirmed: UNCONFIRMED,
         unknown: FAILED,
       },
-    },
-    /** The form a member of staff saves an address a client gives them with, which the app's own save follows. */
-    given: {
-      open: "Add an address",
-      change: "Replace address",
-      title: "Address given by phone",
-      building: {
-        label: "Building",
-        unavailable: "Search is unavailable. Type the address below.",
-        found: (count: number) => keptWhole(count === 1 ? "1 building found" : `${String(count)} buildings found`),
-        // Google asks for their name against suggestions shown without a map.
-        attribution: "Google Maps",
-      },
-      flat: "Flat or house number",
-      floor: "Floor (optional)",
-      tower: "Tower or block (optional)",
-      line1: "Building, society or street",
-      line2: "Street (optional)",
-      landmark: "Landmark (optional)",
-      locality: "Sector or area",
-      city: "City",
-      pincode: "Pincode",
-      accessNotes: "Access notes (optional)",
-      invalid: "Add the flat, building or street, area, city and a 6-digit pincode.",
-      save: "Save address",
-      saving: "Saving…",
-      saved: "Address saved.",
-      failed: FAILED,
     },
     upcoming: "To come",
     /** Visits whose day has passed and nobody has closed: each waits to be closed by hand. */

@@ -239,6 +239,9 @@ export const care = {
     city: "City",
     none: "None",
     noAddress: "No address yet",
+    noCity: "Not known",
+    /** A lead's, in Growth, in the place of a client's Care person. */
+    owner: "Owner",
     leadSince: "Lead since",
     source: "Source",
     /** What made them a lead: the site's form, or what they did instead. */

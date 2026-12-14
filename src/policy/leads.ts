@@ -7,8 +7,6 @@ import { replyBy, type CareHours } from "./care-hours.ts";
 /** Where a lead stands, in order. Each is read from what happened, but for lost, which staff say and why. */
 export const LEAD_STEPS = ["new", "trying", "talking", "booked", "deciding", "lost"] as const;
 export type LeadStep = (typeof LEAD_STEPS)[number];
-/** The steps of a lead still followed up. */
-export const OPEN_STEPS = LEAD_STEPS.filter((step) => step !== "lost");
 
 export const CONTACT_WAYS = ["call", "whatsapp", "met"] as const;
 export type ContactWay = (typeof CONTACT_WAYS)[number];

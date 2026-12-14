@@ -1,16 +1,14 @@
 // Every client in the caller's cities, or the city chosen in the header (ADR 0225), beneath the search: the soonest
 // next visit first, then those with none, newest first (GET /api/clients), each with what waits for them on Tasks.
-// Its view (docs/decisions/0307-the-people-rulings.md) and the page are kept in the address, so a list narrowed one way
-// can be kept as a bookmark and sent to a colleague: "/clients?view=lead".
+// Its view (docs/decisions/0307-the-people-rulings.md), its filters (./ClientFilters.tsx) and the page are kept in the
+// address, so a list narrowed one way can be kept as a bookmark and sent to a colleague: "/clients?view=fitted".
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { Badge } from "@maneman/ui/Badge";
 import { Initials } from "@maneman/ui/Initials";
-import { Button } from "@maneman/ui/Button";
 import { NoValue } from "@maneman/ui/NoValue";
 import { textLinkLook } from "@maneman/ui/TextLink";
-import { Toolbar } from "@maneman/ui/Toolbar";
 import { Panel } from "@maneman/ui/Panel";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { columnWidth, rowRule, type RuleTone, Table } from "@maneman/ui/Table";
@@ -35,35 +33,21 @@ import { clientPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import styles from "./client-list.module.css";
 import { RowHead } from "@maneman/ui/RowHead";
+import { ClientFilters } from "./ClientFilters.tsx";
 import { clientsApi } from "./clients-api.ts";
-import { STAGE_TONES } from "../lib/client-states.ts";
+import { clientQueryOf, keepClientQuery } from "./clients-asked.ts";
+import { isFittedStage, STAGE_TONES } from "../lib/client-states.ts";
+import { filtersOn, ListNarrowing } from "../lib/ListNarrowing.tsx";
+import { ListPages, useListPages } from "../lib/list-pages.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
-import { dotted } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 
 const copy = clients.list;
 
 /** How many the API lists a page (src/domain/clients/client-list.ts). */
 const CLIENTS_PER_PAGE = 50;
-const VIEWS = ["lead", "booked", "fitted", "nothing_booked", "needs"] as const;
-
-/** The list as the address narrows it, from its first page or the page it names; anything it would refuse is left out. */
-function queryOf(search: string, paged = true): ClientListQuery {
-  const asked = new URLSearchParams(search);
-  const view = VIEWS.find((each) => each === asked.get("view"));
-  const cursor = asked.get("cursor") ?? "";
-  return {
-    ...(view === undefined ? {} : { view }),
-    ...(paged && /^[\w-]{1,200}$/.test(cursor) ? { cursor } : {}),
-  };
-}
-
-/** The address of the list narrowed so, kept in this history entry without a reload. */
-function keep(query: ClientListQuery): void {
-  const asked = new URLSearchParams();
-  for (const [name, value] of Object.entries(query)) asked.set(name, value);
-  const search = asked.toString();
-  history.replaceState(history.state, "", search === "" ? location.pathname : `${location.pathname}?${search}`);
-}
+/** Where clients stand; those still leads have a page of their own (../leads/LeadsScreen.tsx). */
+const VIEWS = ["booked", "fitted", "nothing_booked", "needs"] as const;
 
 type Counts = NonNullable<Listed["counts"]>;
 
@@ -77,8 +61,9 @@ function Narrow({
   onQuery: (query: ClientListQuery) => void;
 }) {
   // A narrowing changed starts the list again from its first page.
-  const choose = (value: string) => {
-    onQuery(queryOf(value === "" ? "" : `?${new URLSearchParams({ view: value }).toString()}`));
+  const choose = (view: ClientListQuery["view"]) => {
+    const { view: _, cursor: __, ...rest } = query;
+    onQuery(view === undefined ? rest : { ...rest, view });
   };
   return (
     <div className={styles.listStates} role="radiogroup" aria-label={copy.view}>
@@ -90,7 +75,7 @@ function Narrow({
           pressed={(query.view ?? "") === view}
           count={counts?.[view === "" ? "all" : view] ?? undefined}
           onClick={() => {
-            choose(view);
+            choose(view === "" ? undefined : view);
           }}
         >
           {view === "" ? tasks.filters.views.all : copy.views[view]}
@@ -106,7 +91,7 @@ function nextVisitOf(client: Listed["clients"][number], today: string): ReactNod
   if (client.next_visit === null) return <NoValue />;
   const day = indiaDate(client.next_visit);
   if (day < today) return copy.overdue(shortDate(day));
-  return `${shortDate(day)}, ${indiaClock(client.next_visit)}`;
+  return keptWhole(`${shortDate(day)}, ${indiaClock(client.next_visit)}`);
 }
 
 /** The task waiting longest on a client, by when it falls due, from the board the navigation reads. */
@@ -158,6 +143,10 @@ function endToneOf(rule: RuleTone | undefined, need: Need | undefined): EndTone 
   return need === undefined ? "muted" : "attention";
 }
 
+/** Their page: a lead's opens on their follow-up, a client's on their visits. */
+const pageOf = ({ id, stage }: Listed["clients"][number]): string =>
+  clientPath(id, isFittedStage(stage) ? "visits" : "follow-up");
+
 /** On a phone, a row each: their name over where they stand and their city, and what waits for them or when next. */
 function PhoneRows({ listed, needs }: { listed: Listed; needs: Needs }) {
   const now = new Date(apiNow());
@@ -179,7 +168,7 @@ function PhoneRows({ listed, needs }: { listed: Listed; needs: Needs }) {
             }
             endTone={endToneOf(rule, need)}
             rule={rule}
-            to={clientPath(client.id, "visits")}
+            to={pageOf(client)}
           />
         );
       })}
@@ -229,7 +218,7 @@ function Rows({ listed, needs }: { listed: Listed; needs: Needs }) {
                   meta={hasName(client.name) ? phoneWords(client.mobile) : undefined}
                   mark={<Initials name={client.name} small />}
                 >
-                  <OpsLink className={textLinkLook({ compact: true })} to={clientPath(client.id, "visits")}>
+                  <OpsLink className={textLinkLook({ compact: true })} to={pageOf(client)}>
                     {calledOf(client.name, client.mobile)}
                   </OpsLink>
                 </RowHead>
@@ -262,11 +251,11 @@ function useCounts(given: Counts | null): Counts | null {
   return given ?? kept;
 }
 
-/** "51–100 of 4,603" where the total is known; "Page 2" otherwise. */
-function pageWords(page: number, listed: Listed, total: number | undefined): string {
-  if (total === undefined) return copy.page(page);
-  const first = (page - 1) * CLIENTS_PER_PAGE + 1;
-  return copy.range(first, first + listed.clients.length - 1, total);
+/** What the list may be narrowed to of what is ours to change, kept while it is read again. */
+function useOffered(given: Listed | null): Listed | null {
+  const [kept, setKept] = useState(given);
+  if (given !== null && given !== kept) setKept(given);
+  return given ?? kept;
 }
 
 /** The list asked for in a city: its view, the city, then its page, as the address once had them. */
@@ -291,62 +280,33 @@ export function ClientList(props: ListProps) {
   return <CityList key={city ?? ""} city={city} paged={city === first.current} {...props} />;
 }
 
-/**
- * The views and the search: the views lead and the search sits at the row's end, as the redesign draws them. On a phone
- * the search leads, so it stays put when the views give way to what it found.
- */
-function ListToolbar({ search, views }: { search: ReactNode; views: ReactNode }) {
-  const phone = useIsPhone();
-  if (phone) {
-    return (
-      <Toolbar label={copy.narrow} className={styles.phoneToolbar}>
-        {search}
-        {views}
-      </Toolbar>
-    );
-  }
-  return (
-    <Toolbar label={copy.narrow} end={search}>
-      {views}
-    </Toolbar>
-  );
-}
-
 function CityList({ search, instead, city, paged }: ListProps & { city: string | null; paged: boolean }) {
-  const [query, setQuery] = useState(() => {
-    const opening = queryOf(location.search, paged);
+  const pages = useListPages(() => {
+    const opening = clientQueryOf(location.search, paged);
     // Another city's list starts at its first page, and the address says so.
-    if (!paged) keep(opening);
+    if (!paged) keepClientQuery(opening);
     return opening;
-  });
-  // The pages before this one, by their cursors, for Previous: the first page's is undefined. A list opened at a page
-  // from its address has none, and its Previous goes to the first.
-  const [trail, setTrail] = useState<readonly (string | undefined)[]>([]);
+  }, keepClientQuery);
+  const { query } = pages;
   const asked = inCity(query, city);
   const [loaded, retry] = useLoad(
     useCallback(() => clientsApi.clientList(inCity(query, city)), [query, city]),
     `clients ${JSON.stringify(asked)}`,
   );
   const counts = useCounts(loaded.state === "loaded" ? loaded.value.counts : null);
+  const offered = useOffered(loaded.state === "loaded" ? loaded.value : null);
   const board = useTaskBoard(useAccess().mayCall("GET /api/tasks"));
   const needs = useMemo(() => needsOf(board), [board]);
   useHeaderSub(counts === null ? undefined : copy.sub(counts.all, counts.fitted));
-  const change = (next: ClientListQuery, earlier: readonly (string | undefined)[] = []) => {
-    keep(next);
-    setQuery(next);
-    setTrail(earlier);
-  };
-  const at = (cursor: string | undefined): ClientListQuery => {
-    const { cursor: _, ...first } = query;
-    return cursor === undefined ? first : { ...first, cursor };
-  };
-  const later = query.cursor !== undefined;
-  const page = later && trail.length === 0 ? null : trail.length + 1;
   return (
     <>
-      <ListToolbar
+      <ListNarrowing
+        label={copy.narrow}
+        viewLabel={copy.view}
         search={search}
-        views={instead === null && <Narrow query={query} counts={counts} onQuery={change} />}
+        views={instead === null && <Narrow query={query} counts={counts} onQuery={pages.change} />}
+        filters={instead === null ? <ClientFilters query={query} offered={offered} onQuery={pages.change} /> : null}
+        on={filtersOn(query, "view")}
       />
       <Panel titleId="all-clients" title={clients.title}>
         {instead}
@@ -355,38 +315,15 @@ function CityList({ search, instead, city, paged }: ListProps & { city: string |
         {instead === null && loaded.state === "loaded" && (
           <>
             <Rows listed={loaded.value} needs={needs} />
-            {(later || loaded.value.next_cursor !== null) && (
-              <div className={styles.listPages}>
-                <Button
-                  icon={ACTION_ICONS.chevronLeft}
-                  variant="outline"
-                  size="small"
-                  disabled={!later}
-                  onClick={() => {
-                    change(at(trail.at(-1)), trail.slice(0, -1));
-                  }}
-                >
-                  {copy.previous}
-                </Button>
-                {page !== null && (
-                  <span className={styles.listPage}>
-                    {pageWords(page, loaded.value, counts?.[query.view ?? "all"] ?? undefined)}
-                  </span>
-                )}
-                <Button
-                  icon={ACTION_ICONS.chevronRight}
-                  variant="outline"
-                  size="small"
-                  disabled={loaded.value.next_cursor === null}
-                  onClick={() => {
-                    const next = loaded.value.next_cursor;
-                    if (next !== null) change(at(next), [...trail, query.cursor]);
-                  }}
-                >
-                  {copy.next}
-                </Button>
-              </div>
-            )}
+            <ListPages
+              pages={pages}
+              nextCursor={loaded.value.next_cursor}
+              shown={{
+                rows: loaded.value.clients.length,
+                perPage: CLIENTS_PER_PAGE,
+                total: counts?.[query.view ?? "all"] ?? undefined,
+              }}
+            />
           </>
         )}
       </Panel>

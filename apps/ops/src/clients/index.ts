@@ -2,9 +2,11 @@
 
 export { AtFault } from "./AtFault.tsx";
 export { BookVisit, type Prefill } from "./BookVisit.tsx";
+export { CallLead, CallTakenLine, type CallTaken } from "./CallLead.tsx";
 export { firstChoiceOf } from "./BookOne.tsx";
 export { CancelVisit } from "./CancelVisit.tsx";
 export { CloseVisit } from "./CloseVisit.tsx";
+export { PATCH_BOXES, PatchFields, usePatchAsked, type PatchAsked } from "./PatchFields.tsx";
 export { Reach } from "./Reach.tsx";
 export { RefundPayment } from "./RefundPayment.tsx";
 export { clientsApi, type ClientUsage } from "./clients-api.ts";

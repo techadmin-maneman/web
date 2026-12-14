@@ -21,14 +21,14 @@ import { todayInIndia } from "@maneman/web-kit/dates";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useRef, useState } from "react";
 import { FormRefusal } from "@maneman/ui/Refusal";
-import { clients } from "../content.ts";
+import { staffNotes } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
 
-const copy = clients.notes;
+const copy = staffNotes;
 
 interface Note {
   readonly id: string;

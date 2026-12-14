@@ -8,7 +8,7 @@ import { callDay } from "../../policy/current-patch.ts";
 import { firstContactBy, type LeadRules, type LeadStep } from "../../policy/leads.ts";
 
 export const NEXT_REASONS = ["new", "reply", "follow_up", "try_again", "patch_ending"] as const;
-export type NextReason = (typeof NEXT_REASONS)[number];
+type NextReason = (typeof NEXT_REASONS)[number];
 
 export interface NextContact {
   readonly at: string;

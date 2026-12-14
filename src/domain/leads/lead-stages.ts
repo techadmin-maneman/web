@@ -10,7 +10,7 @@ import { noFollowUp } from "./lead-contacts.ts";
 import { leadLostReasons } from "./lost-words.ts";
 
 /** Why one was lost, in the client's words too, and whether we try again. */
-export interface Lost {
+interface Lost {
   readonly reason: string;
   readonly objection: string | null;
   /** India's day they are tried again, when they are a lead once more; null to let them go. */

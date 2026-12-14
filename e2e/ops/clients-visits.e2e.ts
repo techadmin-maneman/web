@@ -29,9 +29,11 @@ import {
   READ_STOCK_MATCH,
   openClient,
   visitRow,
+  tabName,
 } from "./clients-fixtures.ts";
 import { expectTableFits } from "./table-fits.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { givenAddress } from "../../apps/ops/src/content/given-address.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { stockMatch as matchCopy } from "../../apps/ops/src/content/stock-match.ts";
 import { customOrders as customCopy } from "../../apps/ops/src/content/custom-orders.ts";
@@ -375,7 +377,7 @@ test("lists where visits go, and every visit to come and done", async ({ page })
 
 test("keeps the visits to the page on a narrow screen, their time and technician beneath", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/visits`);
-  const table = page.getByRole("region", { name: opsCopy.clients.tabs[0].label, exact: true }).getByRole("table");
+  const table = page.getByRole("region", { name: tabName("visits"), exact: true }).getByRole("table");
   await expectTableFits(page, table);
   const coming = visitRow(page, "25 Sep");
   await expect(coming.getByText("9 am to 10:30 am").filter({ visible: true })).toHaveCount(1);
@@ -386,7 +388,7 @@ test("keeps the visits to the page on a narrow screen, their time and technician
 test("keeps a visit's time whole on a small phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await openClient(page, `/clients/${CLIENT.id}/visits`);
-  const visits = page.getByRole("region", { name: opsCopy.clients.tabs[0].label, exact: true });
+  const visits = page.getByRole("region", { name: tabName("visits"), exact: true });
   await expect(visits).toContainText("25 Sep");
   expect(await visits.textContent()).toContain("9\u00a0am");
 });
@@ -443,7 +445,7 @@ test("puts a visit past its day and not closed first, ahead of those to come", a
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
     [READ_RECORD]: json({ ...RECORD, visits: { ...RECORD.visits, upcoming: [missed, coming] } }),
   });
-  const rows = page.getByRole("region", { name: opsCopy.clients.tabs[0].label, exact: true }).getByRole("row");
+  const rows = page.getByRole("region", { name: tabName("visits"), exact: true }).getByRole("row");
   await expect(rows.nth(1)).toContainText("20 Sep");
   await expect(rows.nth(2)).toContainText("25 Sep");
 });
@@ -453,7 +455,7 @@ test("says so when there is no address, and that nothing is booked, with the way
   await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json(NEW_RECORD) });
   await expect(page.getByText(opsCopy.clients.visits.noAddress)).toBeVisible();
   await expect(page.getByText(opsCopy.clients.visits.nothingBooked, { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: opsCopy.clients.tabs[0].label, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: tabName("visits"), exact: true })).toHaveCount(0);
 });
 
 // An address a client gives ops on the phone, saved as theirs and marked as given to ops (ADR 0092; open point 62).
@@ -491,24 +493,24 @@ test("records an address the client gives on the phone, with the building found,
       await record.write(route);
     },
   });
-  await page.getByRole("button", { name: opsCopy.clients.visits.given.open }).click();
-  const form = page.getByRole("form", { name: opsCopy.clients.visits.given.title });
-  await form.getByLabel(opsCopy.clients.visits.given.pincode).fill("122018");
-  await form.getByRole("combobox", { name: opsCopy.clients.visits.given.building.label }).fill("Sunrise");
+  await page.getByRole("button", { name: givenAddress.open }).click();
+  const form = page.getByRole("form", { name: givenAddress.title });
+  await form.getByLabel(givenAddress.pincode).fill("122018");
+  await form.getByRole("combobox", { name: givenAddress.building.label }).fill("Sunrise");
   await form.getByRole("option", { name: /Sunrise Greens/ }).click();
   // Buildings are looked for near the pincode typed.
   expect(searched).toEqual([{ q: "Sunrise", session: expect.any(String), pincode: "122018" }]);
-  await form.getByLabel(opsCopy.clients.visits.given.flat).fill("Flat 1203");
-  await form.getByLabel(opsCopy.clients.visits.given.tower).fill("Tower C");
-  await form.getByLabel(opsCopy.clients.visits.given.locality).fill("Sector 65");
-  await form.getByLabel(opsCopy.clients.visits.given.city).fill("Gurgaon");
-  await form.getByLabel(opsCopy.clients.visits.given.pincode).fill("122018");
+  await form.getByLabel(givenAddress.flat).fill("Flat 1203");
+  await form.getByLabel(givenAddress.tower).fill("Tower C");
+  await form.getByLabel(givenAddress.locality).fill("Sector 65");
+  await form.getByLabel(givenAddress.city).fill("Gurgaon");
+  await form.getByLabel(givenAddress.pincode).fill("122018");
   expect(await axeViolations(page)).toEqual([]);
-  await form.getByRole("button", { name: opsCopy.clients.visits.given.save }).click();
+  await form.getByRole("button", { name: givenAddress.save }).click();
 
   await expect(page.getByText("Flat 1203, Tower C, Sunrise Greens, Sector 65, Gurgaon 122018")).toBeVisible();
   await expect(page.getByText("To ops@localhost, 22 Sep 2027")).toBeVisible();
-  await expect(page.getByRole("status")).toContainText(opsCopy.clients.visits.given.saved);
+  await expect(page.getByRole("status")).toContainText(givenAddress.saved);
   expect(saved).toEqual([
     expect.objectContaining({
       line1: "Sunrise Greens",
@@ -530,28 +532,28 @@ test("asks for what an address cannot do without before it sends one", async ({ 
       await fails(400, "invalid_request")(route);
     },
   });
-  await page.getByRole("button", { name: opsCopy.clients.visits.given.open }).click();
-  const form = page.getByRole("form", { name: opsCopy.clients.visits.given.title });
-  await form.getByRole("button", { name: opsCopy.clients.visits.given.save }).click();
+  await page.getByRole("button", { name: givenAddress.open }).click();
+  const form = page.getByRole("form", { name: givenAddress.title });
+  await form.getByRole("button", { name: givenAddress.save }).click();
   await expect(form.getByRole("alert")).toContainText("Add the flat, building or street");
   // The building search is the one building box, and it leads the form, so it takes the keyboard first.
-  const building = form.getByRole("combobox", { name: opsCopy.clients.visits.given.building.label });
+  const building = form.getByRole("combobox", { name: givenAddress.building.label });
   await expect(building).toBeFocused();
   await expect(building).toHaveAttribute("aria-invalid", "true");
-  await expect(form.getByLabel(opsCopy.clients.visits.given.flat)).toHaveAttribute("required", "");
+  await expect(form.getByLabel(givenAddress.flat)).toHaveAttribute("required", "");
   expect(sent).toBe(0);
   await form.getByRole("button", { name: DISMISS.cancel }).click();
-  await expect(page.getByRole("button", { name: opsCopy.clients.visits.given.open })).toBeFocused();
+  await expect(page.getByRole("button", { name: givenAddress.open })).toBeFocused();
 });
 
 // Replace address opened empty, all eleven boxes to retype to fix one, and asked for the building twice.
 test("opens a phone address on the one they have, the building asked once", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/visits`);
-  await page.getByRole("button", { name: opsCopy.clients.visits.given.change }).click();
-  const form = page.getByRole("form", { name: opsCopy.clients.visits.given.title });
-  await expect(form.getByRole("combobox", { name: opsCopy.clients.visits.given.building.label })).not.toHaveValue("");
-  await expect(form.getByLabel(opsCopy.clients.visits.given.pincode)).toHaveValue("122018");
-  await expect(form.getByLabel(opsCopy.clients.visits.given.line1, { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: givenAddress.change }).click();
+  const form = page.getByRole("form", { name: givenAddress.title });
+  await expect(form.getByRole("combobox", { name: givenAddress.building.label })).not.toHaveValue("");
+  await expect(form.getByLabel(givenAddress.pincode)).toHaveValue("122018");
+  await expect(form.getByLabel(givenAddress.line1, { exact: true })).toHaveCount(0);
 });
 
 // The stock the client's profile matches, beneath it (docs/decisions/0173-matching-a-client-to-stock.md).

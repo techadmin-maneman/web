@@ -3,6 +3,7 @@
 
 import type { Locator, Page, Route } from "@playwright/test";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
+import { clientAlerts, staffNotes } from "../../apps/ops/src/content/client-notes.ts";
 import { states } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { glanceFigure, openClient, READ_RECORD, RECORD_PATH, visitRow } from "./clients-fixtures.ts";
@@ -53,8 +54,8 @@ test("shows the alerts as next read, after one was taken off here", async ({ pag
     "GET /api/clients/{id}/alerts": alerts.read,
     "POST /api/clients/{id}/alerts/{alert_id}/take-off": alerts.write,
   });
-  const listed = strip(page, clients.alerts.title);
-  await listed.getByRole("button", { name: clients.alerts.takeOff }).click();
+  const listed = strip(page, clientAlerts.title);
+  await listed.getByRole("button", { name: clientAlerts.takeOff }).click();
   await expect(listed.getByRole("listitem")).toHaveText([/^Allergic to latex\./]);
 });
 
@@ -71,8 +72,8 @@ test("shows the notes as next read, after one was taken off here", async ({ page
     "GET /api/clients/{id}/notes": notes.read,
     "POST /api/clients/{id}/notes/{note_id}/take-off": notes.write,
   });
-  const listed = strip(page, clients.notes.title);
-  await listed.getByRole("button", { name: clients.notes.takeOff }).click();
+  const listed = strip(page, staffNotes.title);
+  await listed.getByRole("button", { name: staffNotes.takeOff }).click();
   await expect(listed.getByRole("listitem")).toHaveText([/^Call before coming\./]);
 });
 
@@ -87,13 +88,13 @@ test("keeps the box a note is being changed in, as typed, once a colleague has c
   const [ours, other] = [note(1, "Prefers mornings."), note(2, "Call before coming.")];
   const theirs = note(3, "Prefers mornings, after ten.");
   const notes = changedBy({ notes: [ours, other] }, { notes: [theirs] }, json({ notes: [ours] }));
-  const { label, change, takeOff, save, errors } = clients.notes;
+  const { label, change, takeOff, save, errors } = staffNotes;
   await openClient(page, `/clients/${CLIENT.id}`, {
     "GET /api/clients/{id}/notes": notes.read,
     "POST /api/clients/{id}/notes/{note_id}/take-off": notes.write,
     "POST /api/clients/{id}/notes": fails(409, "superseded"),
   });
-  const listed = strip(page, clients.notes.title);
+  const listed = strip(page, staffNotes.title);
   const row = (body: string) => listed.getByRole("listitem").filter({ hasText: body });
   await row(ours.body).getByRole("button", { name: change }).click();
   const box = listed.getByLabel(label, { exact: true });
@@ -122,7 +123,7 @@ test("keeps the box a note is being changed in, as typed, where the notes could 
     written_at: "2027-09-18T05:00:00.000Z",
     raised_by: { kind: "technician" as const, name: "Imran" },
   };
-  const { label, change, save, title } = clients.notes;
+  const { label, change, save, title } = staffNotes;
   let down = false;
   await openClient(page, `/clients/${CLIENT.id}`, {
     "GET /api/clients/{id}/notes": (route) => (down ? fails(503, "unavailable") : json({ notes: [note] }))(route),
@@ -137,7 +138,7 @@ test("keeps the box a note is being changed in, as typed, where the notes could 
   await listed.getByRole("button", { name: change }).click();
   const box = listed.getByLabel(label, { exact: true });
   await box.fill("Prefers evenings now.");
-  await strip(page, clients.alerts.title).getByRole("button", { name: clients.alerts.takeOff }).click();
+  await strip(page, clientAlerts.title).getByRole("button", { name: clientAlerts.takeOff }).click();
   await expect(listed.getByRole("alert")).toContainText(states.failed);
   await expect(box).toHaveValue("Prefers evenings now.");
   await listed.getByRole("button", { name: save }).click();
@@ -176,12 +177,12 @@ for (const { by, refusal, boxes } of [
         return json({ alerts: [] })(route);
       },
     });
-    const listed = strip(page, clients.notes.title);
-    await listed.getByRole("button", { name: clients.notes.change }).click();
-    await listed.getByLabel(clients.notes.label, { exact: true }).fill("Prefers evenings now.");
-    await strip(page, clients.alerts.title).getByRole("button", { name: clients.alerts.takeOff }).click();
+    const listed = strip(page, staffNotes.title);
+    await listed.getByRole("button", { name: staffNotes.change }).click();
+    await listed.getByLabel(staffNotes.label, { exact: true }).fill("Prefers evenings now.");
+    await strip(page, clientAlerts.title).getByRole("button", { name: clientAlerts.takeOff }).click();
     await expect(listed.getByRole("alert")).toContainText(states.failed);
-    await expect(listed.getByLabel(clients.notes.label, { exact: true })).toHaveCount(boxes);
+    await expect(listed.getByLabel(staffNotes.label, { exact: true })).toHaveCount(boxes);
     await expect(listed.getByText(note.body)).toHaveCount(0);
   });
 }

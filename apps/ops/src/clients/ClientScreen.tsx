@@ -3,12 +3,9 @@
 // erased client's page keeps only their visits and money (Erase.tsx); that of a record merged into another opens the
 // client it was merged into (docs/decisions/0397-merging-two-clients.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { FoundUs } from "./FoundUs.tsx";
 import { LeadStages } from "./LeadStages.tsx";
 import { SiteUse } from "./SiteUse.tsx";
-import { Button, ButtonLink } from "@maneman/ui/Button";
-import { BRAND_MARKS } from "@maneman/brand/icons";
 import { PageTitle } from "@maneman/ui/PageHeader";
 import { NamedSteps } from "@maneman/ui/Progress";
 import { Stack } from "@maneman/ui/Layout";
@@ -18,25 +15,24 @@ import { focusIfLost } from "@maneman/ui/arrival";
 import { redirect } from "@maneman/ui/router";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
-import { fullDate, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
-import { apiNow } from "@maneman/web-kit/clock";
-import { whatsappChat } from "@maneman/web-kit/whatsapp";
-import { hasNumber } from "@rules/lib/has-number.ts";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, isErased, type ClientRecord } from "../api.ts";
-import { ClientChat, useCarePerson } from "../care/index.ts";
+import { ClientChat } from "../care/index.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { PageActions, PageAside, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
+import { LeadFollowUp } from "../leads/index.ts";
+import { OfALead } from "../lib/access.ts";
+import { PageAside } from "../frame/PageHead.tsx";
 import { clients } from "../content.ts";
 import { clientEdit } from "../content/client-edit.ts";
 import { forgetClient, rememberClient } from "../lib/client-search.ts";
-import { calledOf, markOf } from "../lib/called.ts";
-import { phoneWords } from "../lib/phone.ts";
+import { calledOf } from "../lib/called.ts";
 import { clientPath, type ClientTab } from "../route.ts";
 import shared from "./clients.module.css";
 import styles from "./client-screen.module.css";
 import { useBookVisit, type Booking } from "./BookOne.tsx";
+import { CityRow } from "./CityRow.tsx";
 import { ClientAside } from "./ClientAside.tsx";
+import { ClientHead, WhatsApp } from "./ClientHead.tsx";
 import { ClientPackage } from "./ClientPackage.tsx";
 import { Consents } from "./Consents.tsx";
 import { EditClient } from "./EditClient.tsx";
@@ -51,102 +47,13 @@ import { Photos, usePhotos } from "./Photos.tsx";
 import { Pieces } from "./Pieces.tsx";
 import { withCode } from "./VisitCode.tsx";
 import { Visits } from "./Visits.tsx";
-import { STAGES, STAGE_TONES } from "../lib/client-states.ts";
+import { isFittedStage, STAGES } from "../lib/client-states.ts";
 
 /** What a change answered makes of the record, until it is next read. */
 type Made = (was: ClientRecord) => ClientRecord;
 
-/**
- * The day they first booked, or, until they do, the day they became a lead: their record's first, where nothing else
- * says. Nothing for someone marked not a client.
- */
-function sinceOf(record: ClientRecord): readonly string[] {
-  if (record.not_a_client) return [];
-  if (record.client_since !== null) return [clients.head.since(fullDate(indiaDate(record.client_since)))];
-  return [clients.head.leadSince(fullDate(indiaDate(record.lead?.since ?? record.known_since)))];
-}
-
-/**
- * The head's badges and facts: where they stand, a replacement past its day; their numbers, city, since, package and
- * Care person, once read.
- */
-function headOf(record: ClientRecord, care: string | null): RecordHead {
-  const due = record.history.replacement_due;
-  const mobile = phoneWords(record.mobile);
-  const late = due !== null && due.on < todayInIndia(apiNow());
-  return {
-    badges: [
-      record.not_a_client
-        ? { words: clients.notAClient, tone: "neutral" as const }
-        : { words: clients.stages[record.stage], tone: STAGE_TONES[record.stage] },
-      ...(late ? [{ words: clients.head.replacementLate, tone: "error" as const }] : []),
-    ],
-    facts: [
-      // The number, or that there is none, stands for a name they have not given, so it is not said twice.
-      ...(markOf(record.name) === "" || record.name === mobile ? [] : [mobile]),
-      ...record.second_numbers.map((number) => clients.head.second(phoneWords(number))),
-      ...(record.address === null ? [] : [record.address.city]),
-      ...sinceOf(record),
-      ...(record.package === null ? [] : [record.package.name]),
-      ...(care === null ? [] : [clients.head.care(care)]),
-    ],
-  };
-}
-
-/** A chat with the client in WhatsApp, in a new tab; nothing where their number is someone else's now. */
-function WhatsApp({ record }: { record: ClientRecord }) {
-  if (!hasNumber(record.mobile)) return null;
-  return (
-    <ButtonLink
-      variant="outline"
-      size="small"
-      href={whatsappChat(record.mobile)}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={clients.whatsappLabel(record.name)}
-      icon={BRAND_MARKS.whatsapp}
-    >
-      {clients.whatsapp}
-    </ButtonLink>
-  );
-}
-
-/** The client's name, badges and facts as the page's head, with Edit, Call, WhatsApp and Book a visit at its right. */
-function Head({ record, booking, edit }: { record: ClientRecord; booking: Booking; edit: ReactNode }) {
-  useRecordTitle(record.name);
-  const care = useCarePerson(record.id);
-  useRecordHead(useMemo(() => headOf(record, care), [record, care]));
-  const mobile = phoneWords(record.mobile);
-  return (
-    <PageActions>
-      {edit}
-      {hasNumber(record.mobile) && (
-        <ButtonLink
-          variant="outline"
-          size="small"
-          href={`tel:${record.mobile}`}
-          aria-label={clients.callLabel(record.name, mobile)}
-          icon={ACTION_ICONS.phone}
-        >
-          {clients.head.call}
-        </ButtonLink>
-      )}
-      <WhatsApp record={record} />
-      {booking.mayBook && (
-        <Button
-          icon={ACTION_ICONS.calendarPlus}
-          variant="primary"
-          size="small"
-          onClick={(event) => {
-            booking.open(event.currentTarget);
-          }}
-        >
-          {clients.visits.book.open}
-        </Button>
-      )}
-    </PageActions>
-  );
-}
+/** Whether they are a lead still: never fitted, and not marked not a client (src/domain/clients/leads.ts). */
+const isLead = (record: ClientRecord): boolean => !record.not_a_client && !isFittedStage(record.stage);
 
 /** What a tab draws: from the record the page holds, or what it reads for itself. */
 interface TabProps {
@@ -165,6 +72,21 @@ interface TabProps {
 
 function Tab(props: TabProps) {
   const { clientId, tab, record, onMade } = props;
+  if (tab === "follow-up")
+    return (
+      <LeadFollowUp
+        clientId={clientId}
+        city={
+          <CityRow
+            clientId={clientId}
+            city={record.city}
+            onSaved={(city) => {
+              onMade((was) => ({ ...was, city }));
+            }}
+          />
+        }
+      />
+    );
   if (tab === "visits")
     return (
       <Visits
@@ -231,17 +153,19 @@ function TabBody(props: TabProps) {
     <div className={styles.main}>
       <div className={styles.tabsRoom}>
         <Tabs label={props.record.name} className={styles.tabs}>
-          {clients.tabs.map((each) => (
-            <OpsLink
-              key={each.tab}
-              className={TAB}
-              to={clientPath(props.clientId, each.tab)}
-              current={each.tab === props.tab}
-            >
-              {each.label}
-              {counts[each.tab] !== undefined && <span className={TAB_COUNT}>{counts[each.tab]}</span>}
-            </OpsLink>
-          ))}
+          {clients.tabs
+            .filter((each) => each.tab !== "follow-up" || isLead(props.record))
+            .map((each) => (
+              <OpsLink
+                key={each.tab}
+                className={TAB}
+                to={clientPath(props.clientId, each.tab)}
+                current={each.tab === props.tab}
+              >
+                {each.label}
+                {counts[each.tab] !== undefined && <span className={TAB_COUNT}>{counts[each.tab]}</span>}
+              </OpsLink>
+            ))}
         </Tabs>
       </div>
       <PageTitle.Provider value={label}>
@@ -288,12 +212,18 @@ function ClientPage({
   const record = useNamed(clientId, read);
   return (
     <div className={shared.client}>
-      <Head
+      <ClientHead
         record={record}
         booking={booking}
         edit={
           <EditClient
-            client={{ id: clientId, name: read.name, mobile: read.mobile, secondNumbers: read.second_numbers }}
+            client={{
+              ...{ id: clientId, name: read.name, mobile: read.mobile, secondNumbers: read.second_numbers },
+              city: read.city,
+            }}
+            onCity={(city) => {
+              onMade((was) => ({ ...was, city }));
+            }}
             onNamed={(name) => {
               onMade((was) => ({ ...was, name }));
             }}
@@ -419,22 +349,25 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
               onChanged={retry}
             />
           ) : (
-            <ClientPage
-              clientId={clientId}
-              tab={tab}
-              record={record}
-              onMade={(made) => {
-                setRecord((was) => (isErased(was) ? was : made(was)));
-              }}
-              retry={retry}
-              photos={photos}
-              onErased={() => {
-                // Here too: the page may be closed by the time the erasure is answered.
-                forgetClient(clientId);
-                setErasedId(clientId);
-              }}
-              onMerged={onMerged}
-            />
+            <OfALead value={isLead(record)}>
+              <ClientPage
+                clientId={clientId}
+                // A client has no Follow-up, which a link kept since they were a lead still names.
+                tab={tab === "follow-up" && !isLead(record) ? "visits" : tab}
+                record={record}
+                onMade={(made) => {
+                  setRecord((was) => (isErased(was) ? was : made(was)));
+                }}
+                retry={retry}
+                photos={photos}
+                onErased={() => {
+                  // Here too: the page may be closed by the time the erasure is answered.
+                  forgetClient(clientId);
+                  setErasedId(clientId);
+                }}
+                onMerged={onMerged}
+              />
+            </OfALead>
           ),
       })}
       {said}

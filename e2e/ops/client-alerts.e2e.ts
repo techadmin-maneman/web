@@ -7,9 +7,9 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { CLIENT, fails, json, type OpsReply } from "./fixtures.ts";
 import { openClient } from "./clients-fixtures.ts";
-import { clients } from "../../apps/ops/src/content.ts";
+import { clientAlerts } from "../../apps/ops/src/content/client-notes.ts";
 
-const copy = clients.alerts;
+const copy = clientAlerts;
 
 type Alerts = OpsReply<"/api/clients/{id}/alerts">;
 

@@ -20,14 +20,14 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useRef, useState } from "react";
 import { Refusal } from "@maneman/ui/Refusal";
 import type { components } from "../api-schema.ts";
-import { clients } from "../content.ts";
+import { clientAlerts } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
 
-const copy = clients.alerts;
+const copy = clientAlerts;
 
 type Alert = components["schemas"]["ClientAlert"];
 

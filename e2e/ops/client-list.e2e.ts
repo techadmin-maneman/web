@@ -34,7 +34,7 @@ const KABIR = {
 };
 const LISTED = {
   clients: [ROHIT, KABIR],
-  counts: { all: 62, lead: 60, booked: 1, fitted: 1, nothing_booked: 61, needs: 7 },
+  counts: { all: 62, lead: 0, booked: 1, fitted: 60, nothing_booked: 61, needs: 7 },
   next_cursor: "MQ",
   cities: ["Gurgaon", "Noida"],
   packages: [{ code: "essential", name: "Mane Man Essential" }],
@@ -73,20 +73,20 @@ test("lists every client beneath the search, narrowed to a view and the header's
   await expect(views.getByRole("radio", { name: new RegExp(`^${words.views.needs}`) })).toContainText("7");
   expect(await axeViolations(page)).toEqual([]);
 
-  await views.getByRole("radio", { name: new RegExp(`^${words.views.lead}`) }).click();
-  await expect.poll(() => asked.at(-1)).toBe("?view=lead");
+  await views.getByRole("radio", { name: new RegExp(`^${words.views.fitted}`) }).click();
+  await expect.poll(() => asked.at(-1)).toBe("?view=fitted");
   // The city is the header's, for every page (ADR 0225): the list starts again from its first page.
   await chooseCity(page, "Noida");
-  await expect.poll(() => asked.at(-1)).toBe("?view=lead&city=Noida");
-  expect(new URL(page.url()).search).toBe("?view=lead");
+  await expect.poll(() => asked.at(-1)).toBe("?view=fitted&city=Noida");
+  expect(new URL(page.url()).search).toBe("?view=fitted");
 
   await list.getByRole("button", { name: words.next }).click();
-  await expect.poll(() => asked.at(-1)).toBe("?view=lead&city=Noida&cursor=MQ");
+  await expect.poll(() => asked.at(-1)).toBe("?view=fitted&city=Noida&cursor=MQ");
   await expect(list.getByText("51–52 of 60")).toBeVisible();
 
   // The address opens the list narrowed as it was: a bookmark, or a link sent to a colleague.
   await page.reload();
-  await expect(views.getByRole("radio", { name: new RegExp(`^${words.views.lead}`) })).toBeChecked();
+  await expect(views.getByRole("radio", { name: new RegExp(`^${words.views.fitted}`) })).toBeChecked();
   await expect(page.getByRole("banner").getByRole("button", { name: opsCopy.shell.city.label("Noida") })).toBeVisible();
 });
 

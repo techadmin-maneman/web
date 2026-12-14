@@ -1,0 +1,15 @@
+/* A long list's pages (./list-pages.tsx). */
+.pages {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-8);
+  margin: var(--sp-16) var(--form-inset) 0;
+}
+
+.page {
+  order: -1;
+  margin-right: auto;
+  font-size: var(--fs-14);
+  color: var(--ui-text-muted);
+}

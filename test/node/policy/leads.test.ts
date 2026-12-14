@@ -1,6 +1,6 @@
 // When a lead is contacted next, and why (src/domain/leads/next-contact.ts, src/policy/leads.ts;
-// docs/decisions/0413-leads-for-growth.md). Every time is India's, on Monday 21 September 2026 unless said; Care are on
-// from 9 am to 9 pm.
+// docs/decisions/0413-leads-for-growth.md). Every time is India's, on one Monday unless said; Care are on from 9 am
+// to 9 pm.
 
 import { describe, expect, it } from "vitest";
 import { dueToday, nextContact, type ContactFacts } from "../../../src/domain/leads/next-contact.ts";

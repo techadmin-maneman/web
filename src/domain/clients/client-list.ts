@@ -54,7 +54,7 @@ type ClientCounts = { readonly all: number } & Readonly<Record<ClientView, numbe
 export const LAST_VISITS = ["within_30", "within_90", "over_90", "none"] as const;
 
 /** What else the list is narrowed to, every one of them together; everything left out narrows nothing. */
-export interface ClientNarrowing {
+interface ClientNarrowing {
   /** The channel that brought them; "direct" for one we do not know. */
   readonly source?: ChannelCode | undefined;
   /** A package by its code. */

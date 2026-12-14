@@ -27,7 +27,7 @@ export async function growthTeam(db: D1Database): Promise<GrowthMember[]> {
 }
 
 /** How many leads one run gives an owner. */
-export const GIVEN_PER_RUN = 25;
+const GIVEN_PER_RUN = 25;
 
 /**
  * Gives each lead still without an owner the member of the Growth team with the fewest open, the one who has waited

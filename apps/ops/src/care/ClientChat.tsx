@@ -12,7 +12,7 @@ import { dotted } from "@maneman/web-kit/kept-whole";
 import { hasNumber } from "@rules/lib/has-number.ts";
 import { useCallback, useState, type ReactNode } from "react";
 import { care as copy } from "../content/care.ts";
-import { useAccess } from "../lib/access.ts";
+import { OfALead, useAccess } from "../lib/access.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { careApi, type Conversation } from "./care-api.ts";
 import { Thread } from "./Thread.tsx";
@@ -52,7 +52,11 @@ function useChats(clientId: string, read = true) {
 function Chats({ chats, first }: { readonly chats: readonly Conversation[]; readonly first: Conversation }) {
   const [chosen, setChosen] = useState(first.id);
   const shown = chats.find((chat) => chat.id === chosen) ?? first;
-  const thread = <Thread key={shown.id} conversation={shown} />;
+  const thread = (
+    <OfALead value={shown.lead}>
+      <Thread key={shown.id} conversation={shown} />
+    </OfALead>
+  );
   if (chats.length === 1) return thread;
   return (
     <Stack>

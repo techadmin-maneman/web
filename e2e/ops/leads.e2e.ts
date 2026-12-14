@@ -1,0 +1,258 @@
+// Leads (docs/decisions/0413-leads-for-growth.md): the list, the next to contact first, narrowed and searched; a contact
+// logged with what it told us of them; one lost, and reopened.
+
+import type { Page, Request } from "@playwright/test";
+import { clients } from "../../apps/ops/src/content.ts";
+import { listFilters } from "../../apps/ops/src/content/client-city.ts";
+import { currentPatch } from "../../apps/ops/src/content/current-patch.ts";
+import { leads as copy } from "../../apps/ops/src/content/leads.ts";
+import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
+import { axeViolations } from "../a11y.ts";
+import { expect, test } from "../support.ts";
+import { answer, chooseCity, empty, fails, json, signedInLocally, type Answers } from "./fixtures.ts";
+import {
+  GAURAV,
+  KARAN,
+  LEADS_READ_AT,
+  leadsFound,
+  LOST_LEADS,
+  NEW_LEAD,
+  NO_LEADS,
+  OPEN_LEADS,
+  VIVEK,
+} from "./fixtures/leads.ts";
+import { pageWidth } from "./page-width.ts";
+import { expectTableFits } from "./table-fits.ts";
+
+const FIND = "POST /api/leads/find";
+const LOG = "POST /api/leads/{id}/contacts";
+
+const isFind = (request: Request) => new URL(request.url()).pathname === "/api/leads/find";
+
+/** The page with the leads it lists, and what each read asked for. */
+async function open(page: Page, over: Answers = {}, path = "/leads"): Promise<unknown[]> {
+  const asked: unknown[] = [];
+  page.on("request", (request) => {
+    if (isFind(request)) asked.push(request.postDataJSON());
+  });
+  await page.clock.setFixedTime(LEADS_READ_AT);
+  await answer(page, {
+    "GET /api/whoami": signedInLocally(["Gurgaon", "Delhi"]),
+    [FIND]: json(leadsFound(OPEN_LEADS)),
+    ...over,
+  });
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
+  return asked;
+}
+
+const list = (page: Page) => page.getByRole("region", { name: copy.title, exact: true });
+const row = (page: Page, name: string) => list(page).getByRole("row").filter({ hasText: name });
+const step = (page: Page, name: string) =>
+  page.getByRole("radiogroup", { name: copy.view }).getByRole("radio", { name: new RegExp(`^${name}`) });
+const logButton = (page: Page, name: string) => page.getByRole("button", { name: copy.log.title(name), exact: true });
+const form = (page: Page, name: string) => page.getByRole("dialog", { name: copy.log.title(name) });
+const happened = (page: Page, outcome: keyof typeof copy.log.outcomes) =>
+  page.getByRole("radio", { name: copy.log.outcomes[outcome], exact: true });
+
+test("lists the next to contact first, narrowed by step and filter, the address keeping both", async ({ page }) => {
+  const asked = await open(page);
+  await expect(list(page).getByRole("row")).toHaveCount(OPEN_LEADS.length + 1);
+  for (const words of ["Meta Ads", "Gurgaon hair patch", "3 tries", "Call, no answer", "Today, 11 am", "Neha"])
+    await expect(row(page, KARAN.name)).toContainText(words);
+  await expect(row(page, VIVEK.name)).toContainText(copy.why.patch_ending);
+  // One who gave no name goes by the number, and says what is not known yet.
+  const nameless = row(page, phoneWords(NEW_LEAD.mobile));
+  await expect(nameless).toContainText(copy.never);
+  await expect(nameless).toContainText(copy.filters.patches.not_asked);
+  await expect(page.getByText(copy.sub(6, 3))).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+
+  await page.getByLabel(copy.filters.owner).selectOption({ label: "Pooja" });
+  await page.getByLabel(copy.filters.followUp).selectOption("overdue");
+  await step(page, copy.steps.trying).click();
+  await expect.poll(() => asked.at(-1)).toEqual({ step: "trying", owner: "pooja@maneman.test", follow_up: "overdue" });
+  // One lost has no follow-up to narrow by.
+  await step(page, copy.steps.lost).click();
+  await expect.poll(() => asked.at(-1)).toEqual({ step: "lost", owner: "pooja@maneman.test" });
+  await expect(page.getByLabel(copy.filters.followUp)).toHaveCount(0);
+  // The header's city narrows this list as it does every page.
+  await chooseCity(page, "Delhi");
+  await expect.poll(() => asked.at(-1)).toEqual({ step: "lost", owner: "pooja@maneman.test", city: "Delhi" });
+  await expect(page.getByLabel(copy.filters.city, { exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(step(page, copy.steps.lost)).toBeChecked();
+  await expect(page.getByLabel(copy.filters.owner)).toHaveValue("pooja@maneman.test");
+});
+
+test("searches every page by name or number, the words never in the address", async ({ page }) => {
+  const asked = await open(page, { [FIND]: json(leadsFound(OPEN_LEADS, { next_cursor: "MQ" })) });
+  await list(page).getByRole("button", { name: clients.list.next }).click();
+  await expect.poll(() => asked.at(-1)).toEqual({ cursor: "MQ" });
+  await page.getByRole("main").getByRole("searchbox", { name: copy.search }).fill("karan");
+  await expect.poll(() => asked.at(-1)).toEqual({ text: "karan" });
+  expect(page.url()).not.toContain("karan");
+  await expect(list(page).getByRole("button", { name: clients.list.next })).toHaveCount(0);
+});
+
+test("says there are none yet, none open, and none that match", async ({ page }) => {
+  await open(page, { [FIND]: json(NO_LEADS) });
+  await expect(list(page).getByText(copy.noneYet)).toBeVisible();
+  await page.unrouteAll();
+  const lostAlone = { ...NO_LEADS, counts: { ...NO_LEADS.counts, lost: 3 } };
+  await open(page, { [FIND]: json(lostAlone) });
+  await expect(list(page).getByText(copy.noneOpen)).toBeVisible();
+  await step(page, copy.steps.talking).click();
+  await expect(list(page).getByText(copy.none)).toBeVisible();
+});
+
+test("keeps each table to its panel from a desk down to a tablet", async ({ page }) => {
+  await open(page);
+  await expectTableFits(page, list(page).getByRole("table"));
+  await page.unrouteAll();
+  await open(page, { [FIND]: json(leadsFound(LOST_LEADS)) }, "/leads?step=lost");
+  await expectTableFits(page, list(page).getByRole("table"));
+});
+
+test("lists a phone's rows beneath the step chosen, the filters in a drawer that says they are on", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, { [FIND]: json(leadsFound(LOST_LEADS)) }, "/leads?step=lost");
+  const gaurav = list(page).getByRole("listitem").filter({ hasText: GAURAV.name });
+  await expect(gaurav).toContainText("Sat 12 Dec");
+  // The steps run past the edge, and the one chosen is in sight.
+  await expect(step(page, copy.steps.lost)).toBeInViewport({ ratio: 0.9 });
+  expect(await pageWidth(page)).toBe(390);
+  expect(await axeViolations(page)).toEqual([]);
+
+  await page.getByRole("button", { name: listFilters.open, exact: true }).click();
+  await page.getByLabel(copy.filters.patch).selectOption("wears");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: listFilters.on(1), exact: true })).toBeFocused();
+});
+
+test("logs a call unanswered, and offers to mark lost once ops’ number of tries is reached", async ({ page }) => {
+  const sent: unknown[] = [];
+  await open(page, {
+    [LOG]: (route) => {
+      sent.push(route.request().postDataJSON());
+      return json({ ...KARAN, tries: 4 })(route);
+    },
+  });
+  await logButton(page, KARAN.name).click();
+  const contact = form(page, KARAN.name);
+  const save = contact.getByRole("button", { name: copy.log.save, exact: true });
+  // Nothing is picked for them.
+  await expect(save).toBeDisabled();
+  await happened(page, "later").click();
+  await expect(contact.getByLabel(copy.lost.open)).toHaveCount(0);
+  await happened(page, "no_answer").click();
+  await expect(contact.getByText(copy.log.tried(3))).toBeVisible();
+  await expect(contact.getByLabel(copy.lost.open)).toBeVisible();
+  await contact.getByLabel(copy.log.note).fill("Rings out.");
+  // A day with no time is half an answer.
+  await contact.getByLabel(copy.log.time, { exact: true }).fill("");
+  await save.click();
+  await expect(contact.getByRole("alert")).toHaveText(copy.log.errors.follow_up_at);
+  expect(sent).toEqual([]);
+  await contact.getByLabel(copy.log.time, { exact: true }).fill("18:30");
+  expect(await axeViolations(page)).toEqual([]);
+  await save.click();
+  await expect(contact).toHaveCount(0);
+  expect(sent).toEqual([
+    { way: "call", outcome: "no_answer", note: "Rings out.", follow_up_at: "2026-12-15T13:00:00.000Z" },
+  ]);
+  await expect(page.getByText(copy.log.saved)).toBeVisible();
+  await expect(logButton(page, KARAN.name)).toBeFocused();
+});
+
+test("asks one spoken to for their patch and their city, until each is known", async ({ page }) => {
+  const called = phoneWords(NEW_LEAD.mobile);
+  await open(page, { [LOG]: json(NEW_LEAD) });
+  await logButton(page, VIVEK.name).click();
+  await happened(page, "spoke").click();
+  await expect(form(page, VIVEK.name).getByText(copy.log.wears)).toHaveCount(0);
+  await expect(form(page, VIVEK.name).getByLabel(copy.log.city, { exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await logButton(page, called).click();
+  const contact = form(page, called);
+  await contact.getByText(copy.log.ways.whatsapp, { exact: true }).click();
+  await happened(page, "spoke").click();
+  await contact.getByRole("radio", { name: copy.log.yes }).click();
+  await contact.getByRole("button", { name: copy.log.save, exact: true }).click();
+  // That they wear one, and nothing of which, is not saved as though it were never said.
+  await expect(contact.getByRole("alert")).toHaveText(currentPatch.errors.kind);
+  await contact.getByLabel(currentPatch.kind).selectOption("french_lace");
+  await contact.getByLabel(currentPatch.fitted).fill("2026-10");
+  await expect(contact.getByLabel(currentPatch.ends)).toHaveValue("2027-04");
+  await contact.getByLabel(copy.log.city, { exact: true }).selectOption("Noida");
+  await contact.getByLabel(copy.log.followUp).fill("");
+  await contact.getByLabel(copy.log.time, { exact: true }).fill("");
+  const sent = page.waitForRequest((request) => request.url().endsWith("/contacts"));
+  await contact.getByRole("button", { name: copy.log.save, exact: true }).click();
+  expect((await sent).postDataJSON()).toEqual({
+    way: "whatsapp",
+    outcome: "spoke",
+    patch: { kind: "french_lace", fitted_month: "2026-10", ends_month: "2027-04" },
+    city: "Noida",
+  });
+});
+
+test("asks why of one not interested, and marks the box the API refuses", async ({ page }) => {
+  await open(page, { [LOG]: fails(400, "invalid_request", ["lost.try_on"]) });
+  await logButton(page, KARAN.name).click();
+  const contact = form(page, KARAN.name);
+  const save = contact.getByRole("button", { name: copy.log.save, exact: true });
+  await happened(page, "not_interested").click();
+  await expect(contact.getByLabel(copy.log.followUp)).toHaveCount(0);
+  await expect(save).toBeDisabled();
+  await contact.getByLabel(copy.lost.reason).selectOption("price");
+  await contact.getByLabel(copy.lost.objection).fill("Waiting for my bonus");
+  await contact.getByLabel(copy.lost.again).fill("2027-03-15");
+  const sent = page.waitForRequest((request) => request.url().endsWith("/contacts"));
+  await save.click();
+  expect((await sent).postDataJSON()).toEqual({
+    way: "call",
+    outcome: "not_interested",
+    lost: { reason: "price", objection: "Waiting for my bonus", try_on: "2027-03-15" },
+  });
+  await expect(contact.getByRole("alert")).toHaveText(copy.lost.errors.try_on);
+  // One who asked to be left alone is not tried again.
+  await contact.getByLabel(copy.lost.never).check();
+  await expect(contact.getByLabel(copy.lost.again)).toBeDisabled();
+  // A wrong number says why by itself.
+  await happened(page, "wrong").click();
+  await expect(contact.getByLabel(copy.lost.reason)).toHaveValue("wrong_number");
+  await expect(contact.getByLabel(copy.lost.objection)).toHaveCount(0);
+  await expect(save).toBeEnabled();
+});
+
+test("reopens one lost, and says why one could not be", async ({ page }) => {
+  let now = LOST_LEADS;
+  let taken = false;
+  await open(
+    page,
+    {
+      [FIND]: (route) => json(leadsFound(now))(route),
+      "POST /api/clients/{id}/lost": (route) => {
+        if (!taken) return fails(503, "unavailable")(route);
+        now = LOST_LEADS.filter(({ id }) => id !== GAURAV.id);
+        return empty()(route);
+      },
+    },
+    "/leads?step=lost",
+  );
+  await expect(row(page, GAURAV.name)).toContainText("Waiting for my bonus in March");
+  await expect(row(page, GAURAV.name)).toContainText("Mon 15 Mar");
+  expect(await axeViolations(page)).toEqual([]);
+  const reopen = row(page, GAURAV.name).getByRole("button", { name: copy.lost.reopenLabel(GAURAV.name) });
+  await reopen.click();
+  await expect(row(page, GAURAV.name).getByText(copy.lost.errors.unknown)).toBeVisible();
+  taken = true;
+  await reopen.click();
+  await expect(page.getByText(copy.lost.reopened)).toBeVisible();
+  await expect(row(page, GAURAV.name)).toHaveCount(0);
+  await expect(list(page).getByRole("heading", { name: copy.title })).toBeFocused();
+});
