@@ -3,7 +3,7 @@
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, json, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, fails, json, type OpsReply } from "./fixtures.ts";
 import { quality as copy } from "../../apps/ops/src/content/quality.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
 import { states, tables } from "../../packages/ui/words.ts";
@@ -39,6 +39,10 @@ const DETAIL = {
     },
   ],
 } satisfies OpsReply<"/api/recalls/{id}">;
+
+/** The recall as the list has it. */
+const { held: _held, worn: _worn, ...RECALL } = DETAIL;
+const RAISED = { ...BOOK, recalls: [RECALL] } satisfies OpsReply<"/api/recalls">;
 
 const GROUP = { name: "Essential 8x10", fitted: 8, failed: 1, rate_percent: 12.5 };
 const RATES = {
@@ -92,9 +96,10 @@ test("says why a recall was refused in its drawer, and waits, saying why, with n
 });
 
 test("recalls a lot with why, and shows where it is and who wears it", async ({ page }) => {
+  const recalled = changedBy(BOOK, RAISED, json(DETAIL));
   await answer(page, {
-    "GET /api/recalls": json(BOOK),
-    "POST /api/recalls": json(DETAIL),
+    "GET /api/recalls": recalled.read,
+    "POST /api/recalls": recalled.write,
     "GET /api/recalls/{id}": json(DETAIL),
     "GET /api/quality/failures": json(RATES),
     "GET /api/stock/expiry-risk": json(RISK),
@@ -125,12 +130,11 @@ test("recalls a lot with why, and shows where it is and who wears it", async ({ 
 test("opens a recall from its row on a phone, in view while it is read, and says where it could not be", async ({
   page,
 }) => {
-  const { held: _held, worn: _worn, ...recall } = DETAIL;
   const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
   let reads = 0;
   await page.setViewportSize({ width: 390, height: 844 });
   await answer(page, {
-    "GET /api/recalls": json({ ...BOOK, recalls: [recall] }),
+    "GET /api/recalls": json(RAISED),
     "GET /api/recalls/{id}": async (route) => {
       reads += 1;
       await held;
@@ -154,9 +158,8 @@ test("opens a recall from its row on a phone, in view while it is read, and says
 
 // Said under the list, it was off the screen of whoever had pressed Close at the foot of the recall.
 test("says why a recall could not be closed beneath its button", async ({ page }) => {
-  const { held: _held, worn: _worn, ...recall } = DETAIL;
   await answer(page, {
-    "GET /api/recalls": json({ ...BOOK, recalls: [recall] }),
+    "GET /api/recalls": json(RAISED),
     "GET /api/recalls/{id}": json(DETAIL),
     "POST /api/recalls/{id}/close": fails(403, "not_permitted"),
     "GET /api/quality/failures": json(RATES),
