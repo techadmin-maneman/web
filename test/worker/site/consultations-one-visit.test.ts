@@ -104,6 +104,7 @@ describe("a consultation and fit in one visit", () => {
       invite: "unknown",
       one_visit: true,
       pay_url: null,
+      hold_id: null,
       discount_code: null,
       questions: ALL_QUESTIONS,
       person_key: PERSON_KEY,

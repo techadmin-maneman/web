@@ -85,6 +85,7 @@ describe("an invite the browser remembered", () => {
       invite: "valid",
       one_visit: false,
       pay_url: null,
+      hold_id: null,
       discount_code: null,
       questions: ALL_QUESTIONS,
       person_key: PERSON_KEY,

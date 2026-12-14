@@ -130,7 +130,11 @@ test("offers a client no more whose erasure is answered after their page is left
   await erasing.getByRole("checkbox", { name: opsCopy.clients.erasure.checked }).check();
   await erasing.getByRole("checkbox", { name: opsCopy.clients.erasure.chatDeleted }).check();
   await erasing.getByRole("button", { name: opsCopy.clients.erasure.confirm(CLIENT.name) }).click();
-  await page.getByRole("navigation").getByRole("link", { name: "Clients", exact: true }).first().click();
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: opsCopy.shell.palette.clients, exact: true })
+    .first()
+    .click();
   const recent = page.getByRole("region", { name: opsCopy.clients.find.recent });
   await expect(recent.getByRole("link", { name: new RegExp(CLIENT.name) })).toBeVisible();
 

@@ -14,6 +14,7 @@ import { wordsStart } from "./words-start.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { technicianPay } from "../../apps/ops/src/content/technician-pay.ts";
 
 const change = (scope: Locator, label: string) =>
   scope.getByRole("button", { name: `${EDITING.change} ${label}`, exact: true });
@@ -95,7 +96,7 @@ test.describe("the consultation and the late fees", () => {
   test("changes the service of a patch we did not supply as the consultation is, by its own kind", async ({ page }) => {
     const own = SERVICES.services.slice(0, 1).map((consultation) => ({
       ...consultation,
-      ...{ kind: "service" as const, tier: "own_patch", name: "Service, your own patch", minutes: 60 },
+      ...{ kind: "service" as const, tier: "own_patch", name: settingsCopy.services.ownPatch, minutes: 60 },
       prices: consultation.prices.map((price) => ({
         ...price,
         ...{ item: "service" as const, tier: "own_patch", amount_ex_gst: 101_695, gst_percent: 18, amount: 120_000 },
@@ -113,10 +114,10 @@ test.describe("the consultation and the late fees", () => {
     });
     const copy = settingsCopy.services;
     const ownPatch = panel(page, copy.ownPatch);
-    await expect(shown(ownPatch, copy.rows.name)).toContainText("Service, your own patch");
+    await expect(shown(ownPatch, copy.rows.name)).toContainText(copy.ownPatch);
     await expect(shown(ownPatch, copy.rows.price)).toContainText("Rs. 1,200");
     // The other service visits are a package's, and stay there.
-    await expect(page.getByRole("main")).not.toContainText("Service visit");
+    await expect(page.getByRole("main")).not.toContainText(technicianPay.kinds.service);
     expect(await axeViolations(page)).toEqual([]);
 
     await change(ownPatch, copy.rows.length).click();

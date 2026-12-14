@@ -354,7 +354,7 @@ test("opens on Visits, first, with Book a visit on every tab and the invite on H
 test("lists the pieces in the board’s columns", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/pieces`);
   const piece = page.getByRole("row").filter({ hasText: "MM-STD-4417-B" });
-  await expect(piece).toContainText("Mono");
+  await expect(piece).toContainText(PIECES.pieces[1]?.base ?? "a piece with a base");
   await expect(piece).toContainText("14 Nov");
   await expect(piece).toContainText("L-1109");
   await expect(piece).toContainText("1 Jun 2027");

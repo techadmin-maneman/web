@@ -29,18 +29,6 @@
   min-width: 0;
 }
 
-/* The client's name, which reaches their page: the board draws it as plain text. */
-.subject {
-  font-size: var(--fs-14);
-  font-weight: var(--weight-medium);
-  color: var(--ui-text);
-}
-
-/* As a table reads a row's name: no line until the pointer is on it. */
-a.subject {
-  text-decoration: none;
-}
-
 .sub {
   font-size: var(--fs-14);
   color: var(--ui-text-muted);
