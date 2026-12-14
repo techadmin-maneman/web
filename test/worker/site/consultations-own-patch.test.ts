@@ -3,9 +3,15 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { BOOKING_RULES } from "../../../src/policy/start-times.ts";
+import { PAYMENT_LINKS } from "../../../src/policy/pay-by-link.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
+import { noteFor } from "../../../src/providers/crm/zoho.ts";
+import { syncLead } from "../../../src/queues/crm-sync.ts";
+import { asClient, signedIn } from "../clients.ts";
 import { aVisit } from "../fixtures/index.ts";
 import {
+  captureLogs,
   deliverRazorpay,
   fakeDependencies,
   fakeQueue,
@@ -14,6 +20,7 @@ import {
   provedNumberCode,
   request,
 } from "../helpers.ts";
+import { log, recordingCrm } from "../vendors/crm-sync-fixtures.ts";
 import { ADDRESS, pincode, post, site, VISITOR } from "./consultations-fixtures.ts";
 
 const MORNING = "2026-09-23T04:00:00.000Z";
@@ -64,6 +71,18 @@ interface Answer {
 }
 const answerTo = async (...asked: Parameters<typeof ask>) => (await ask(...asked)).json<Answer>();
 const rows = async <T>(sql: string) => (await env.DB.prepare(sql).all<T>()).results;
+const heldLinks = () => rows("SELECT payment_link_url FROM slot_holds WHERE state = 'held'");
+const told = () => rows<{ kind: string }>("SELECT kind FROM outbound_messages ORDER BY created_at, rowid");
+/** Sets one of ops' rules. */
+const setRule = (name: string, value: object) =>
+  env.DB.prepare("INSERT INTO ops_settings (name, value, set_by, set_at) VALUES (?1, ?2, 'ops', ?3)")
+    .bind(name, JSON.stringify(value), NOW.toISOString())
+    .run();
+/** Lets what is held go, its time with it, its person kept. */
+const letGo = () =>
+  env.DB.batch([env.DB.prepare("DELETE FROM slot_claims"), env.DB.prepare("UPDATE slot_holds SET state = 'released'")]);
+/** 12:30 pm the same day, clear of the morning's visit. */
+const AFTERNOON = { starts_at: "2026-09-23T07:00:00.000Z", window: "afternoon" };
 const person = async () => (await rows<{ id: string }>("SELECT id FROM people"))[0]?.id ?? "";
 
 describe("a service of their own patch from the site", () => {
@@ -83,6 +102,7 @@ describe("a service of their own patch from the site", () => {
     expect(await rows("SELECT id FROM appointments")).toEqual([]);
     expect(await rows("SELECT id FROM leads")).toHaveLength(1);
     expect(payments.made.links).toEqual([expect.objectContaining({ amount: 120_000 })]);
+    expect(await told()).toEqual([{ kind: "payment_link" }]);
   });
 
   it("is booked once its link is paid", async () => {
@@ -122,7 +142,7 @@ describe("a service of their own patch from the site", () => {
     expect(await answerTo()).toMatchObject({ state: "to_pay", pay_url: first.pay_url, starts_at: MORNING });
     expect(payments.made.links).toHaveLength(1);
 
-    const other = await answerTo({ starts_at: "2026-09-23T05:00:00.000Z" });
+    const other = await answerTo(AFTERNOON);
     expect(other.state).toBe("to_pay");
     expect(other.pay_url).not.toBe(first.pay_url);
     expect(payments.made.cancelledLinks).toHaveLength(1);
@@ -135,10 +155,61 @@ describe("a service of their own patch from the site", () => {
     const first = await answerTo();
     payments.cancelPaymentLink = () => Promise.reject(new Error("down"));
     payments.paymentLink = () => Promise.reject(new Error("down"));
-    expect((await ask({ starts_at: "2026-09-23T05:00:00.000Z" })).status).toBe(503);
-    expect(await rows("SELECT payment_link_url FROM slot_holds WHERE state = 'held'")).toEqual([
-      { payment_link_url: first.pay_url },
-    ]);
+    expect((await ask(AFTERNOON)).status).toBe(503);
+    expect(await heldLinks()).toEqual([{ payment_link_url: first.pay_url }]);
+  });
+
+  // The earlier one was let go first, so a time gone meanwhile left them with neither.
+  it("keeps the earlier one where the other time is taken", async () => {
+    const first = await answerTo();
+    // Too near their own visit for the one technician.
+    expect((await ask({ starts_at: "2026-09-23T04:30:00.000Z" })).status).toBe(409);
+    expect(await heldLinks()).toEqual([{ payment_link_url: first.pay_url }]);
+    expect(payments.made.cancelledLinks).toEqual([]);
+  });
+
+  it("makes one link of two presses at the same moment", async () => {
+    await ask();
+    await letGo();
+    const answers = await Promise.all([ask(), ask(AFTERNOON)]);
+    expect(answers.map((answer) => answer.status).sort()).toEqual([201, 409]);
+    expect(await heldLinks()).toHaveLength(1);
+    expect(payments.made.links).toHaveLength(2);
+  });
+
+  it("tells them where the visit goes when they correct the address and ask again", async () => {
+    const first = await answerTo();
+    expect(await answerTo()).toMatchObject({ pay_url: first.pay_url });
+    expect(await told()).toEqual([{ kind: "payment_link" }]);
+    expect(await answerTo({ address: { ...ADDRESS, flat: "Flat 1402" } })).toMatchObject({ pay_url: first.pay_url });
+    expect(await told()).toEqual([{ kind: "payment_link" }, { kind: "address_on_account" }]);
+  });
+
+  it("says nothing of a link open, and leaves it, without a code that proved the number", async () => {
+    const first = await answerTo();
+    const other = await provedNumberCode("+919810000003");
+    const stale = await provedNumberCode("+919810000002", new Date(NOW.getTime() - 31 * 60_000));
+    for (const number_code_id of [undefined, other, stale]) {
+      for (const time of [{}, AFTERNOON]) {
+        const answer = await ask({ ...time, number_code_id });
+        expect(answer.status).toBe(403);
+        expect(JSON.stringify(await answer.json())).not.toContain(first.pay_url);
+      }
+    }
+    expect(await heldLinks()).toEqual([{ payment_link_url: first.pay_url }]);
+    expect([payments.made.cancelledLinks, await told()]).toEqual([[], [{ kind: "payment_link" }]]);
+  });
+
+  it("costs what their own city's does, where the visit goes", async () => {
+    await ask();
+    await letGo();
+    await pincode("400050", "Bandra", "Mumbai", true);
+    await env.DB.prepare(
+      `INSERT INTO city_prices (item, tier, city, amount_ex_gst, gst_percent, amount_paise, valid_from)
+       VALUES ('service', 'own_patch', 'Gurgaon', 200000, 18, 236000, '2026-09-01')`,
+    ).run();
+    expect((await ask({ pincode: "400050", address: { ...ADDRESS, pincode: "400050" } })).status).toBe(201);
+    expect(payments.made.links.at(-1)).toMatchObject({ amount: 236_000 });
   });
 
   it.each([
@@ -149,13 +220,16 @@ describe("a service of their own patch from the site", () => {
   ])("takes no other link for its own: %s", async (_whose, as, state) => {
     await ask();
     await env.DB.prepare(`UPDATE slot_holds SET ${as}`).run();
-    expect((await answerTo({ starts_at: "2026-09-23T06:30:00.000Z", window: "afternoon" })).state).toBe(state);
+    expect((await answerTo(AFTERNOON)).state).toBe(state);
     expect(payments.made.cancelledLinks).toEqual([]);
   });
 
-  it("makes another once the earlier one has closed", async () => {
+  it.each([
+    ["its few minutes' grace still running", "2026-09-21T06:29:00.000Z"],
+    ["its grace over", "2026-09-21T06:00:00.000Z"],
+  ])("makes another once the earlier one has closed, %s", async (_grace, closed) => {
     const first = await answerTo();
-    await env.DB.prepare("UPDATE slot_holds SET expires_at = '2026-09-21T06:00:00.000Z'").run();
+    await env.DB.prepare("UPDATE slot_holds SET expires_at = ?1").bind(closed).run();
     const again = await answerTo();
     expect(again.state).toBe("to_pay");
     expect(again.pay_url).not.toBe(first.pay_url);
@@ -163,7 +237,7 @@ describe("a service of their own patch from the site", () => {
 
   it("is not booked for a client we fitted, who books in the app", async () => {
     await ask();
-    await env.DB.prepare("UPDATE slot_holds SET state = 'released'").run();
+    await letGo();
     await aVisit({ id: "fit-1", person_id: await person(), type: "first_fit", status: "completed" });
     expect(await answerTo()).toMatchObject({ state: "not_booked", reason: "book_in_app" });
     expect(payments.made.links).toHaveLength(1);
@@ -193,10 +267,32 @@ describe("a service of their own patch from the site", () => {
   });
 });
 
+describe("what its lead asked for", () => {
+  // It read only a consultation's holds, so the CRM had no plan and no time, or another visit's of the same day.
+  it("is the service and its time, to the CRM", async () => {
+    await ask();
+    const [lead] = await rows<{ id: string }>("SELECT id FROM leads");
+    const crm = recordingCrm();
+    await syncLead(env.DB, fakeDependencies({ crm }), log, lead?.id ?? "");
+    const [sent] = crm.calls;
+    expect(sent?.lead).toMatchObject({ plan: "own_patch", askedWindow: "morning", askedStart: MORNING });
+    expect(sent === undefined ? "" : noteFor(sent.lead).content).toContain(" Service of their own patch.");
+  });
+
+  it("is no consultation on Home, whose offer it leaves as it was", async () => {
+    const logs = captureLogs();
+    await ask();
+    const home = await (await asClient(await signedIn(await person()), "/api/me")).json<{ consultation: unknown }>();
+    expect(home.consultation).toBeNull();
+    expect(logs.lines()).not.toContainEqual(expect.objectContaining({ event: "consultation_window_unknown" }));
+  });
+});
+
 describe("the days it is offered", () => {
   interface Day {
     readonly date: string;
     readonly price: number | null;
+    readonly windows: Readonly<Record<string, boolean>>;
     readonly starts: readonly { readonly time: string; readonly open: boolean }[];
   }
   const daysOf = async (plan: string, settings: object = {}): Promise<readonly Day[]> => {
@@ -212,20 +308,48 @@ describe("the days it is offered", () => {
     expect(new Set((await daysOf("consultation")).map((day) => day.price))).toEqual(new Set([null]));
   });
 
-  it("offers today only what its link can still be paid before", async () => {
-    const [today] = await daysOf("own_patch");
-    expect(today?.date).toBe("2026-09-21");
-    const [first = ""] = openOn(today);
-    const startsAt = new Date(`2026-09-21T${first}:00+05:30`).toISOString();
-    expect(await answerTo({ date: "2026-09-21", window: "afternoon", starts_at: startsAt })).toMatchObject({
+  // A start was offered, refused as it was booked, and offered again.
+  it.each([
+    ["today, where ops let visits be booked an hour ahead", { lead: 1 }, {}, "2026-09-21", "14:30"],
+    ["any day, where its link closes a day before the visit", {}, { closes_before_hours: 24 }, "2026-09-22", "12:30"],
+  ])("offers only what its link can still be paid before: %s", async (_when, rules, links, date, from) => {
+    await setRule("booking_rules", { ...BOOKING_RULES, ...rules });
+    await setRule("payment_links", { ...PAYMENT_LINKS, ...links });
+    const day = (await daysOf("own_patch")).find((each) => each.date === date);
+    const [first = ""] = openOn(day);
+    expect(first).toBe(from);
+    const startsAt = new Date(`${date}T${first}:00+05:30`).toISOString();
+    expect(await answerTo({ date, window: "afternoon", starts_at: startsAt })).toMatchObject({
       state: "to_pay",
       starts_at: startsAt,
     });
+    // One the consultation may be booked at, and this not.
+    const sooner = (await daysOf("consultation")).find((each) => each.date === date);
+    expect((openOn(sooner)[0] ?? "") < from).toBe(true);
+  });
+
+  it("shuts a window none of whose starts can be paid for in time", async () => {
+    await setRule("payment_links", { ...PAYMENT_LINKS, closes_before_hours: 24 });
+    const tomorrow = (await daysOf("own_patch")).find((each) => each.date === "2026-09-22");
+    expect(tomorrow?.windows).toEqual({ morning: false, afternoon: true, evening: true });
   });
 
   it("offers no day while it cannot be paid for, and says no price", async () => {
     const days = await daysOf("own_patch", { selfServeBooking: false });
     expect(days.flatMap(openOn)).toEqual([]);
     expect(new Set(days.map((day) => day.price))).toEqual(new Set([null]));
+  });
+
+  it("is listed beside the others only where it is sold", async () => {
+    const listed = async (settings: object = {}) => {
+      const asked = "/api/availability/public?pincode=122018&plan=consultation";
+      return (await (await request(site(settings, { payments }), asked)).json<{ own_patch_sold: boolean }>())
+        .own_patch_sold;
+    };
+    expect(await listed()).toBe(true);
+    expect(await listed({ selfServeBooking: false })).toBe(false);
+    expect(await listed({ selfServeConsultations: false })).toBe(false);
+    await env.DB.prepare("UPDATE price_book SET valid_from = '2027-01-01' WHERE tier = 'own_patch'").run();
+    expect(await listed()).toBe(false);
   });
 });

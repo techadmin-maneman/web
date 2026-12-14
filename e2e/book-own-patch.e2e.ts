@@ -17,7 +17,7 @@ import {
 import * as referralCopy from "../site/src/content/referral.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 import { axeViolations } from "./a11y.ts";
-import { analyticsEvents, expect, NUMBER_CODE_ID, test } from "./support.ts";
+import { analyticsEvents, enterNumberCode, expect, NUMBER_CODE_ID, test } from "./support.ts";
 
 const PAY_PAGE = "https://rzp.io/rzp/own-patch";
 const TO_PAY = { ...BOOKED, state: "to_pay", pay_url: PAY_PAGE };
@@ -74,10 +74,13 @@ test("asks afresh when they come back from Razorpay and press again", async ({ p
   await page.getByRole("button", { name: "Pay Rs. 1,200" }).click();
   await expect(page).toHaveURL(PAY_PAGE);
   await page.goBack();
-  // Loaded again rather than kept as it was left, it still books their own patch: the time is chosen once more.
+  // Loaded again rather than kept as it was left, it still books their own patch: the time is chosen once more, and
+  // the button says no price until it is.
   const pay = page.getByRole("button", { name: "Pay Rs. 1,200" });
-  await expect(pay).toBeVisible();
-  await pay.click();
+  const next = page.getByRole("button", { name: siteCopy.booking.next });
+  await expect(next).toBeVisible();
+  await expect(pay).toHaveCount(0);
+  await next.click();
   await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
   await expect(ownPatch(page)).toBeChecked();
   // A tap as the page settles on the times is taken for the second of two, and let go.
@@ -153,7 +156,62 @@ test("can be pressed again where Razorpay's page never opens, and after a refusa
   refuses = false;
   await pay.click();
   await expect(page.getByRole("button", { name: siteCopy.booking.saving })).toBeVisible();
-  await expect(pay).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(referralCopy.referral.errors.other)).toHaveCount(0);
+  // Nothing said the page had not opened.
+  await expect(page.getByText(referralCopy.referral.errors.other)).toBeVisible({ timeout: 15_000 });
+  await expect(pay).toBeVisible();
+});
+
+test("goes on to Razorpay's own page alone", async ({ page }) => {
+  await atTheVisit(page);
+  const elsewhere = "https://rzp.io.example/pay";
+  await page.route("**/api/consultation", (route) =>
+    route.fulfill({ status: 201, json: { ...TO_PAY, pay_url: elsewhere } }),
+  );
+  await ownPatch(page).check();
+  await toAddress(page);
+  await fillAddress(page);
+  await page.getByRole("button", { name: "Pay Rs. 1,200" }).click();
+  await expect(page.getByText(referralCopy.referral.errors.other)).toBeVisible();
+  await expect(page).toHaveURL(/\/book$/);
+});
+
+// A first step gone back to was headed with the service paid for, over words that call the visit free.
+test("heads the first step as it opens, gone back to with their own patch chosen", async ({ page }) => {
+  await atTheVisit(page);
+  await ownPatch(page).check();
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(siteCopy.booking.title);
+  await page.goForward();
+  await expect(ownPatch(page)).toBeChecked();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(siteCopy.booking.titleOwnPatch);
+});
+
+// A number's proof lasts half an hour, and a payment link up to a day.
+test("asks for a new code to pay, in words that say so", async ({ page }) => {
+  await atTheVisit(page);
+  let stale = true;
+  await page.route("**/api/consultation", (route) => {
+    if (!stale) return route.fallback();
+    stale = false;
+    return route.fulfill({ status: 403, json: { error: { code: "number_not_proved", request_id: "r" } } });
+  });
+  await ownPatch(page).check();
+  await toAddress(page);
+  await fillAddress(page);
+  const pay = page.getByRole("button", { name: "Pay Rs. 1,200" });
+  await pay.click();
+  await expect(page.getByText(referralCopy.referral.errors.notProvedToPay)).toBeVisible();
+  await pay.click();
+  await enterNumberCode(page, siteCopy.booking.confirmNumber);
+  await expect(page).toHaveURL(PAY_PAGE);
+});
+
+test("is left out where it is not sold", async ({ page }) => {
+  await atTheVisit(page);
+  await answerOpen(page, priced, { ownPatchSold: false });
+  await page.reload();
+  await expect(plans(page).getByRole("radio")).toHaveCount(2);
 });
 
 // Safari brings the page back as it was left, its button still waiting; the tests' browsers always load it again.
