@@ -28,6 +28,11 @@
     "**/*.{ts,tsx,js,jsx,mjs,sql}"
    ]
   },
+  "lint": {
+   "paths": [
+    "eslint.config.ts"
+   ]
+  },
   "ci": {
    "paths": [
     ".github/**",
@@ -1110,7 +1115,7 @@
     "async"
    ],
    "check": "automated",
-   "text": "a count, a tab that goes at none, or an empty list is drawn only from a read that was answered: one still out, or that failed, is not zero",
+   "text": "a count, a tab that goes at none, or an empty list is drawn only from a read that was answered: one still out, or that failed, is not zero; check each place that says it (the title's line, the tab, the navigation) with each read of the page answered first",
    "source": "fix/pages-follow-their-reads, review of f0c2a6088",
    "added": "2026-12-14",
    "ref": "e2e/ops/tasks-owners.e2e.ts",
@@ -1129,6 +1134,47 @@
    "added": "2026-12-14",
    "ref": "test/dom/ui-hooks.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M184",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "list",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a list whose latest page is read again in place, its older pages kept beneath: a row newer ones push off the latest page is in neither; join them with withOlder (apps/ops/src/lib/older-pages.ts)",
+   "source": "logic review of fix/pages-follow-their-reads, 14 Dec 2026",
+   "added": "2026-12-14",
+   "ref": "test/node/apps/ops/ops-older-pages.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M185",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a panel that leaves its loading to another's on the same page: once Try again, a tab or a fold shows it alone, its loading draws nothing; each panel that can stand alone draws its own",
+   "source": "UI review of fix/pages-follow-their-reads, 14 Dec 2026",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/tasks-owners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M186",
+   "class": "tests",
+   "triggers": [
+    "lint"
+   ],
+   "check": "manual",
+   "text": "a lint rule added or widened: lint every file it covers before the push, not only the changed files; a file nobody touched can break it",
+   "source": "fix/pages-follow-their-reads, 14 Dec 2026: the rule refused a file outside the change",
+   "added": "2026-12-14",
+   "why": "CI lints every file and catches it, but only after the push"
   }
  ]
 }
