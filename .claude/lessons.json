@@ -972,6 +972,45 @@
    "automate": "test"
   },
   {
+   "id": "M173",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a figure said to cover a period, read from a list that is capped or given in pages: every item read, or the report says how many were not",
+   "source": "ci/health-report, code-reviewer FAIL round 1",
+   "added": "2026-12-14",
+   "ref": "test/node/tooling/ci-health.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M174",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a name an outsider can choose (a fork's workflow or job, an issue's title) in anything the repository's own bot writes: forks left out, and the name written as text alone",
+   "source": "ci/health-report, security-reviewer FAIL round 1",
+   "added": "2026-12-14",
+   "ref": "test/node/tooling/ci-health.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M175",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a test's stand-in for an outside service answers as the service does at its limits (the cap on a list, the page after the last, what it calls a timeout), checked against a real call: a warning tested on a kinder stand-in never printed",
+   "source": "ci/health-report, security-reviewer and code-reviewer FAIL round 2",
+   "added": "2026-12-14",
+   "ref": "test/node/tooling/ci-health.test.ts",
+   "automate": "test"
+  },
+  {
    "id": "M176",
    "class": "money",
    "triggers": [

@@ -1,0 +1,46 @@
+# Every Monday, CI's health over the week before: how long each workflow and job takes, median and p90, how often each
+# fails, re-runs, and which jobs flaked (failed, then passed on the same commit). It lands in the run's summary and in
+# one issue titled "CI health", which each week's report replaces (scripts/ci/ci-health.ts).
+name: ci-health
+
+on:
+  schedule:
+    - cron: "41 3 * * 1" # 9:11 am in India, Mondays
+  workflow_dispatch:
+
+# Two at once could each find no issue, and open one.
+concurrency:
+  group: ci-health
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    name: the week's report
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: The report, in the run's summary and the one issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TITLE: CI health
+        run: |
+          node scripts/ci/ci-health.ts --repository "$GITHUB_REPOSITORY" --days 7 > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          # Only an issue a workflow opened: anyone can open one by this title, and whoever opened it can rewrite it.
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --app github-actions --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue edit "$open" --repo "$GITHUB_REPOSITORY" --body-file report.md
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file report.md
+          fi
