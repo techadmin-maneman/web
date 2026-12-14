@@ -175,6 +175,9 @@ export function busiestWeek(visitsByDay: Readonly<Record<string, number>>): numb
   return most;
 }
 
+/** Whose ceilings would tell how many people are on record, or write to us in a week: the release's log is public. */
+const UNSAID: ReadonlySet<string> = new Set(["/api/leads/find", "/api/tasks"]);
+
 const perRequest = ({ requests, rowsRead }: RouteReads): number => rowsRead / requests;
 
 /**
@@ -192,9 +195,10 @@ export function judgeRouteReads(
   }
   const over = judged
     .filter(([route, reads]) => perRequest(reads) > ceilingOf(route))
-    .map(
-      ([route, reads]) =>
-        `${route} read ${perRequest(reads).toFixed(0)} rows a request, past its ${String(ceilingOf(route))}`,
+    .map(([route, reads]) =>
+      UNSAID.has(route)
+        ? `${route} read more rows a request than its ceiling`
+        : `${route} read ${perRequest(reads).toFixed(0)} rows a request, past its ${String(ceilingOf(route))}`,
     );
   if (over.length > 0) return { outcome: "failed", detail: over.join("; ") };
   return { outcome: "passed", detail: `${String(judged.length)} routes each read within their rows a request` };

@@ -1,10 +1,12 @@
 // What the soak (./soak.ts) reads besides Workers analytics. From Workers Logs, the request line each answer logs
 // (src/app.ts): each version's answers by status, and the new version's by route, with d1_rows_read summed and
 // duration_ms at the 95th percentile. Querying Workers Logs needs Workers Observability on the token. From the
-// environment's D1, the visits in each day of the weeks the dispatch board shows, which its read ceiling grows with.
+// environment's D1, what the read ceilings grow with: the visits in each day of the weeks the dispatch board shows, and how
+// many people are on record and left their details of late.
 
 import { z } from "zod";
 import { callCloudflare, describeAnswer, type ApiAnswer } from "./cloudflare-api.ts";
+import { NEW_LEAD_TASK_DAYS } from "../../src/policy/leads.ts";
 import type { InvocationQuery, Invocations, Reading, RouteLatency, RouteReads } from "./soak.ts";
 
 /** The calculations asked of Workers Logs for each route, in this order. */
@@ -195,11 +197,21 @@ export async function readVisitsByDay(query: DatabaseQuery): Promise<VisitsReadi
   return { byDay: Object.fromEntries(answer.rows.map(({ day: on, visits }) => [on, visits])) };
 }
 
-/** How many people are on record in the environment's database, which a look at Leads reads through. */
-export async function readPeople(
-  query: DatabaseQuery,
-): Promise<{ readonly people: number } | { readonly unreadable: string }> {
-  const sql = "SELECT COUNT(*) AS people FROM people WHERE erased_at IS NULL";
-  const answer = await rowsOf(query, { sql, params: [], row: z.object({ people: z.number() }) });
-  return "unreadable" in answer ? answer : { people: answer.rows[0]?.people ?? 0 };
+const PEOPLE = `SELECT COUNT(*) AS people, (SELECT COUNT(*) FROM leads WHERE created_at >= ?1) AS newLeads
+  FROM people WHERE erased_at IS NULL`;
+
+interface People {
+  readonly people: number;
+  readonly newLeads: number;
+}
+
+/**
+ * How many people are on record in the environment's database, whom Leads reads through, and the leads of the last week,
+ * whom Tasks does.
+ */
+export async function readPeople(query: DatabaseQuery): Promise<People | { readonly unreadable: string }> {
+  const from = new Date(query.since.getTime() - NEW_LEAD_TASK_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const row = z.object({ people: z.number(), newLeads: z.number() });
+  const answer = await rowsOf(query, { sql: PEOPLE, params: [from], row });
+  return "unreadable" in answer ? answer : (answer.rows[0] ?? { people: 0, newLeads: 0 });
 }

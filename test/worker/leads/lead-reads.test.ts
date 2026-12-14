@@ -3,9 +3,14 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { LEADS_ROWS_READ_FIXED, LEADS_ROWS_READ_PER_PERSON } from "../../../scripts/lib/usage-budget.ts";
+import {
+  LEADS_ROWS_READ_FIXED,
+  LEADS_ROWS_READ_PER_PERSON,
+  TASKS_ROWS_READ_PER_NEW_LEAD,
+} from "../../../scripts/lib/usage-budget.ts";
+import { LEAD_QUEUES } from "../../../src/domain/leads/lead-tasks.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
-import { appFor, fakeDependencies } from "../helpers.ts";
+import { appFor, fakeDependencies, request } from "../helpers.ts";
 import { AGO, over, rowsReadBy } from "../jobs/cron-reads-fixtures.ts";
 import { post } from "../ops/staff-fixtures.ts";
 import { growthTeamOfTwo } from "./lead-fixtures.ts";
@@ -59,5 +64,39 @@ describe("a look at Leads", () => {
     const perPerson = (hundred - sixty) / 40;
     expect(perPerson).toBeLessThanOrEqual(LEADS_ROWS_READ_PER_PERSON);
     expect(sixty - 60 * perPerson).toBeLessThanOrEqual(LEADS_ROWS_READ_FIXED);
+  });
+
+  it("reads a lead's own page in as many rows however many leads there are", async () => {
+    const id = (await aPerson({ contactable: 1 })).id ?? "";
+    const page = () => request(ops, `/api/leads/${id}`);
+    const toNeha = () =>
+      env.DB.prepare(
+        `INSERT INTO lead_owners (person_id, email, since, assigned_by)
+         SELECT id, 'neha@maneman.test', created_at, 'system' FROM people WHERE TRUE
+         ON CONFLICT (person_id) DO UPDATE SET email = excluded.email`,
+      ).run();
+    await toNeha();
+    await rowsReadBy(page); // the console's settings, read once and kept
+    const alone = await rowsReadBy(page);
+    await leads(1, 60);
+    await toNeha();
+    expect(await rowsReadBy(page)).toBe(alone);
+  });
+});
+
+describe("the board's leads to call", () => {
+  it("are found in no more than their budget for each lead of the week, called or not", async () => {
+    const queue = LEAD_QUEUES.find(({ group }) => group === "lead_to_contact");
+    const read = async () =>
+      (
+        await env.DB.prepare(queue?.sql ?? "")
+          .bind("2026-01-01T00:00:00.000Z")
+          .all()
+      ).meta.rows_read;
+    await leads(1, 20);
+    const twenty = await read();
+    await leads(21, 60);
+    expect(((await read()) - twenty) / 40).toBeLessThanOrEqual(TASKS_ROWS_READ_PER_NEW_LEAD);
+    expect(twenty).toBeLessThanOrEqual(20 * TASKS_ROWS_READ_PER_NEW_LEAD);
   });
 });
