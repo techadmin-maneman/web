@@ -276,10 +276,10 @@ function TaskQueue({ heading, alerts, onOpen, filter, onFilter }: QueueProps) {
  * Which of the two is open. The last alert gone takes its tab with it: the tasks are opened, so an alert raised later
  * does not take them away, and the keyboard goes to their heading where it was left with nothing.
  */
-function useView(alerts: number, tasksHeading: RefObject<HTMLHeadingElement | null>) {
+function useView(alerts: number | null, tasksHeading: RefObject<HTMLHeadingElement | null>) {
   const [view, setView] = useState<"tasks" | "alerts">("tasks");
   useEffect(() => {
-    if (view === "tasks" || alerts > 0) return;
+    if (view === "tasks" || alerts !== 0) return;
     setView("tasks");
     if (document.activeElement === document.body) tasksHeading.current?.focus();
   }, [view, alerts, tasksHeading]);
@@ -288,7 +288,11 @@ function useView(alerts: number, tasksHeading: RefObject<HTMLHeadingElement | nu
 
 /** Tasks and alerts apart: the work people do first, what the system needs a hand with a tab away. */
 export function TasksScreen() {
-  const [alerts, setAlerts] = useState(0);
+  // Null where they could not be read, with none known of: the tab stands without a count, the way to try again in it.
+  const [alerts, setAlerts] = useState<number | null>(0);
+  const counted = useCallback((count: number | null) => {
+    setAlerts((was) => count ?? (was === 0 ? null : was));
+  }, []);
   const [open, setOpen] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [view, setView] = useView(alerts, heading);
@@ -296,7 +300,7 @@ export function TasksScreen() {
   const views = needsAHand.views;
   return (
     <div className={styles.board}>
-      {alerts > 0 && (
+      {alerts !== 0 && (
         <Tabs label={views.label}>
           <TabButton
             current={view === "tasks"}
@@ -318,10 +322,10 @@ export function TasksScreen() {
         </Tabs>
       )}
       <div hidden={view !== "alerts"}>
-        <NeedsAHand onCount={setAlerts} />
+        <NeedsAHand onCount={counted} />
       </div>
       <div className={styles.board} hidden={view === "alerts"}>
-        <TaskQueue heading={heading} alerts={alerts} onOpen={setOpen} filter={filter} onFilter={setFilter} />
+        <TaskQueue heading={heading} alerts={alerts ?? 0} onOpen={setOpen} filter={filter} onFilter={setFilter} />
       </div>
     </div>
   );
