@@ -1,4 +1,4 @@
-// The brand's drawings as everything here draws them, made from the owner's kit (design/brand/kit, as it was given):
+// The brand's drawings as everything here draws them, made from the brand kit (design/brand/kit, as it was given):
 // the mark and the wordmark each as one outline in a box that fits it, and the logo two ways, the mark above the
 // wordmark as the kit has it, and beside it for a header, which the kit leaves to us. No shape is changed: each is
 // the kit's own outline, its points moved to a box a thousand wide and rounded to a whole unit, half a pixel of one
@@ -212,7 +212,7 @@ for (const old of readdirSync(BRAND)) if (old.endsWith(".svg")) rmSync(`${BRAND}
 for (const [name, svg] of Object.entries(files)) writeFileSync(`${BRAND}/${name}`, svg);
 
 const shape = (drawn: Drawn) => `{ viewBox: "0 0 ${String(WIDTH)} ${String(drawn.height)}", d: "${drawn.d}" }`;
-const module = `// Written by scripts/build/make-brand.ts from the owner's kit (design/brand/kit): the brand's drawings as path data. Never
+const module = `// Written by scripts/build/make-brand.ts from the brand kit (design/brand/kit): the brand's drawings as path data. Never
 // edited by hand.
 
 export interface Drawing {

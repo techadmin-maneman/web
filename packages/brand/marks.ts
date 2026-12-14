@@ -1,4 +1,4 @@
-// Written by scripts/build/make-brand.ts from the owner's kit (design/brand/kit): the brand's drawings as path data. Never
+// Written by scripts/build/make-brand.ts from the brand kit (design/brand/kit): the brand's drawings as path data. Never
 // edited by hand.
 
 export interface Drawing {
