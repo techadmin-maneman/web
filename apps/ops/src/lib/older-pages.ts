@@ -1,8 +1,9 @@
 // A list read a page at a time, the latest first, older pages added beneath on asking. Read again, it is read as deep as
 // it is shown, as one answer: a row that moved, changed or was erased since, on any page, is never drawn from before.
 
-import { useLoad, valueOfLoad, type Answered, type Loaded } from "@maneman/ui/useLoad";
+import { isRefused, useLoad, valueOfLoad, type Answered, type Loaded } from "@maneman/ui/useLoad";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { goOnFrom } from "./go-on-from.ts";
 
 /** A page of the list as the API answers it. */
 interface Page {
@@ -20,32 +21,43 @@ export interface Deep<P, Row> {
   readonly pages: number;
 }
 
-/** How many pages the next read asks for, and the failure of the last one, null where it was answered. */
+/** How the next read is made, and how the last one went. */
 interface Depth {
+  /** How many pages it asks for. */
   pages: number;
-  failed: { readonly requestId: string | null } | null;
+  /** Where each page after the first began when last read, and where the one after them all would. */
+  starts: readonly string[];
+  /** The failure of the last, null where it was answered. */
+  failed: { readonly requestId: string | null; readonly refused: boolean } | null;
 }
 
-export const useDepth = (pages = 1): RefObject<Depth> => useRef<Depth>({ pages, failed: null });
+export const useDepth = (pages = 1): RefObject<Depth> => useRef<Depth>({ pages, starts: [], failed: null });
 
+/**
+ * The pages one after another, each from where the one before it ends. Where no row has come or gone since, each begins
+ * where it did, so they are all asked for at once, and only one that begins elsewhere now is asked for again.
+ */
 async function readPages<P extends Page, Row extends { readonly id: string | number }>(
-  pages: number,
+  depth: RefObject<Depth>,
   read: (cursor?: string) => Promise<Answered<P>>,
   rowsOf: (page: P) => readonly Row[],
 ): Promise<Answered<Deep<P, Row>>> {
-  const latest = await read();
+  const { pages } = depth.current;
+  const asked = depth.current.starts.slice(0, pages - 1);
+  const [latest, ...atOnce] = await Promise.all([read(), ...asked.map((start) => read(start))]);
   if (!latest.ok) return latest;
   const rows = new Map(rowsOf(latest.body).map((row) => [row.id, row]));
+  const starts: string[] = [];
   let next = latest.body.next_cursor;
-  let had = 1;
-  while (had < pages && next !== null) {
-    const page = await read(next);
+  for (let at = 0; at < pages - 1 && next !== null; at += 1) {
+    starts.push(next);
+    const page = (asked[at] === next ? atOnce[at] : undefined) ?? (await read(next));
     if (!page.ok) return page;
     for (const row of rowsOf(page.body)) rows.set(row.id, row);
     next = page.body.next_cursor;
-    had += 1;
   }
-  return { ok: true, body: { latest: latest.body, rows: [...rows.values()], next, pages: had } };
+  depth.current.starts = next === null ? starts : [...starts, next];
+  return { ok: true, body: { latest: latest.body, rows: [...rows.values()], next, pages: starts.length + 1 } };
 }
 
 /** The list as deep as `depth` asks, each page from `read` and its rows by `rowsOf`. */
@@ -54,16 +66,35 @@ export async function readDeep<P extends Page, Row extends { readonly id: string
   read: (cursor?: string) => Promise<Answered<P>>,
   rowsOf: (page: P) => readonly Row[],
 ): Promise<Answered<Deep<P, Row>>> {
-  const answer = await readPages(depth.current.pages, read, rowsOf);
-  depth.current.failed = answer.ok ? null : { requestId: answer.requestId };
+  const answer = await readPages(depth, read, rowsOf);
+  depth.current.failed = answer.ok ? null : { requestId: answer.requestId, refused: isRefused(answer.status) };
   return answer;
 }
 
-/** The press for older rows: the list read again a page deeper, which is asked for no more where it does not come. */
+/**
+ * Where the keyboard goes once the button pressed has gone with the last page: the first thing to press in the row now
+ * standing where it stood. Null where the keyboard was not on it.
+ */
+function rowInPlaceOfPressed(): (() => HTMLElement | null) | null {
+  const pressed = document.activeElement;
+  if (pressed === null || pressed === document.body) return null;
+  const rows = () => [...document.querySelectorAll("main li, main tbody tr")];
+  const above = rows().filter(
+    (row) => (row.compareDocumentPosition(pressed) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+  ).length;
+  return () => rows()[above]?.querySelector<HTMLElement>("a[href], button") ?? null;
+}
+
+/**
+ * The press for older rows: the list read again a page deeper, which is asked for no more where it does not come. One a
+ * write lands in the middle of is drawn by the page's own read after it, as deep. `onRefused`: the list is not theirs
+ * to read any more.
+ */
 export function useOlder(
   depth: RefObject<Depth>,
   loaded: Loaded<{ readonly pages: number }>,
   reread: () => Promise<void>,
+  onRefused?: () => void,
 ) {
   const pages = valueOfLoad(loaded)?.pages ?? 1;
   const shown = useRef(pages);
@@ -74,12 +105,19 @@ export function useOlder(
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderFailed, setOlderFailed] = useState<Depth["failed"]>(null);
   const showOlder = async () => {
+    const row = rowInPlaceOfPressed();
     depth.current.pages = shown.current + 1;
     setLoadingOlder(true);
     await reread();
     setLoadingOlder(false);
-    setOlderFailed(depth.current.failed);
+    const { failed } = depth.current;
+    setOlderFailed(failed);
+    if (failed === null) {
+      if (row !== null) goOnFrom(row);
+      return;
+    }
     depth.current.pages = shown.current;
+    if (failed.refused) onRefused?.();
   };
   return { loadingOlder, olderFailed, showOlder };
 }
@@ -91,5 +129,5 @@ export function useLog<P extends Page, Row extends { readonly id: string | numbe
 ) {
   const depth = useDepth();
   const [loaded, retry, , reread] = useLoad(useCallback(() => readDeep(depth, read, rowsOf), [depth, read, rowsOf]));
-  return { loaded, retry, ...useOlder(depth, loaded, reread) };
+  return { loaded, retry, ...useOlder(depth, loaded, reread, retry) };
 }

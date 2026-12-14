@@ -98,11 +98,63 @@ describe("a log with its older rows open beneath", () => {
     expect(shown()).toBe("abc");
   });
 
+  it("asks for its pages at once, and again only for one that begins elsewhere since", async () => {
+    const { press, readAgain, shown } = await opened();
+    await press();
+    await press();
+    expect(shown()).toBe("abcde");
+    // Held until every page is asked for: one asked for after the other would never come.
+    const first = Promise.withResolvers<Answered<Page>>();
+    instead.set(0, first.promise);
+    const again = readAgain();
+    await vi.waitFor(() => {
+      expect(asked).toEqual([0, 2, 4]);
+    });
+    // The latest page has grown to three, so the next begins a row further on.
+    const rows = ["n", "a", "b"].map((id) => ({ id }));
+    standing = "nabcde";
+    first.resolve({ ok: true, body: { rows, next_cursor: "3" } });
+    await again;
+    await answered();
+    expect([asked, shown()]).toEqual([[0, 2, 4, 3, 5], "nabcde"]);
+  });
+
+  it("draws the rows pressed for where a write lands before they come", async () => {
+    const { hook, shown } = await opened();
+    const older = Promise.withResolvers<undefined>();
+    instead.set(
+      2,
+      older.promise.then(() => ({ ok: true, body: { rows: [{ id: "c" }], next_cursor: null } })),
+    );
+    act(() => void hook.current().showOlder());
+    await answered();
+    act(dataChanged);
+    await act(async () => {
+      older.resolve(undefined);
+      await new Promise((resolve) => setTimeout(resolve, 260));
+    });
+    await answered();
+    expect([shown(), hook.current().olderFailed]).toEqual(["abc", null]);
+  });
+
+  it("draws nothing once a press is refused: the list is not theirs to read any more", async () => {
+    const { hook, press, shown } = await opened();
+    const refused: Answered<Page> = { ok: false, status: 403, requestId: "r-1" };
+    instead.set(0, Promise.resolve(refused));
+    instead.set(2, Promise.resolve(refused));
+    await press();
+    await answered();
+    expect([shown(), hook.current().loaded]).toEqual([
+      undefined,
+      { state: "failed", notFound: false, requestId: "r-1" },
+    ]);
+  });
+
   it("says a press was not answered, keeps what is shown, and asks no deeper until pressed again", async () => {
     const { hook, press, readAgain, shown } = await opened();
     instead.set(2, Promise.resolve(NO_ANSWER));
     await press();
-    expect([shown(), hook.current().olderFailed]).toEqual(["ab", { requestId: null }]);
+    expect([shown(), hook.current().olderFailed]).toEqual(["ab", { requestId: null, refused: false }]);
     await readAgain();
     expect(asked).toEqual([0]);
     instead.clear();
@@ -158,24 +210,25 @@ describe("the chats on Messages", () => {
     );
   });
 
-  it("stay as deep as shown where a press fails and the read on the timer beside it does not", async () => {
+  it("stay as they were where a press fails, and the read on the timer beside it, until pressed again", async () => {
     const { hook, shown } = await chatsOpened();
     holding = true;
     act(() => void hook.current().showOlder());
     await settled();
-    held.shift()?.(true);
-    await settled();
     act(hook.current().refresh);
     await settled();
-    // The press's second page does not come; the timer's read then brings both.
+    // The two ask for the same two pages, so the console sends each once.
     expect(held).toHaveLength(2);
-    held.shift()?.(false);
+    const [first, second] = held;
+    first?.(true);
+    second?.(false);
     await settled();
+    expect([shown(), hook.current().loadingOlder]).toEqual(["ab", false]);
     holding = false;
-    held.shift()?.(true);
-    await settled();
-    expect(shown()).toBe("abcd");
     act(hook.current().refresh);
+    await settled();
+    expect(shown()).toBe("ab");
+    act(() => void hook.current().showOlder());
     await settled();
     expect(shown()).toBe("abcd");
   });
