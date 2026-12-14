@@ -187,7 +187,7 @@ describe("a service of their own patch from the site", () => {
     await holdAnother({ id: "second" });
     const letGo: string[] = [];
     const links: FormLinks = {
-      make: () => Promise.resolve("https://rzp.io/i/second"),
+      make: () => Promise.resolve({ url: "https://rzp.io/i/second" }),
       letGo: (holdId) => {
         letGo.push(holdId);
         return Promise.resolve("let_go");
@@ -277,6 +277,25 @@ describe("a service of their own patch from the site", () => {
       payments.findPaymentLink = () => Promise.reject(new Error("down"));
       expect((await ask()).status).toBe(503);
       expect(await heldLinks()).toEqual([{ payment_link_url: null }]);
+    });
+
+    // Let go there, its link stayed open, and the next press made them a second to pay.
+    it("keeps its time while Razorpay answers neither call, and the next press cancels the link it did make", async () => {
+      const answering = { ...payments };
+      payments.createPaymentLink = async (link) => {
+        await answering.createPaymentLink(link);
+        throw new Error("timeout");
+      };
+      payments.findPaymentLink = () => Promise.reject(new Error("down"));
+      expect((await ask()).status).toBe(503);
+      expect(await heldLinks()).toEqual([{ payment_link_url: null }]);
+      expect(payments.made.cancelledLinks).toEqual([]);
+
+      Object.assign(payments, answering);
+      await env.DB.prepare("UPDATE slot_holds SET created_at = '2026-09-21T06:20:00.000Z'").run();
+      expect(await answerTo(AFTERNOON)).toMatchObject({ state: "to_pay" });
+      expect(payments.made.cancelledLinks).toHaveLength(1);
+      expect(await heldLinks()).toHaveLength(1);
     });
 
     it("hides no older one whose link is open", async () => {

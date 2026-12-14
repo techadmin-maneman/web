@@ -56,7 +56,10 @@ function linksOf(c: Context<AppEnv>): FormLinks | null {
   if (!siteBookingOf(c).paysOnline) return null;
   const deps = { payments, log: c.var.log, messagingSettings: settings.messaging };
   return {
-    make: async (held) => (await sendHoldLink(c.env.DB, deps, { ...held, typedName: null }, now()))?.shortUrl ?? null,
+    make: async (held) => {
+      const made = await sendHoldLink(c.env.DB, deps, { ...held, typedName: null }, now());
+      return typeof made === "string" ? made : { url: made.shortUrl };
+    },
     letGo: (holdId, reason) =>
       letHeldBookingGo(c.env.DB, deps, holdId, {
         now: now(),

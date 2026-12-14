@@ -385,7 +385,7 @@ export function registerOpsVisits(app: App): void {
     if (closesAt !== null) {
       const deps = { ...c.var.deps, log: c.var.log, messagingSettings: c.var.config.settings.messaging };
       const made = await sendHoldLink(db, deps, { hold, asked, sale, closesAt, typedName }, now);
-      if (made === null) {
+      if (typeof made === "string") {
         await letGo(c, hold.id, "link_not_made");
         return refuse(c, "unavailable");
       }

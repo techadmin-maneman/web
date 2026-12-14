@@ -9,7 +9,7 @@ import { MINUTE_MS } from "../../lib/durations.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { heldOnLink } from "./hold-stages.ts";
 import type { Hold } from "./hold-slot.ts";
-import { type FormRequest, LINK_NOT_MADE, type Refusal } from "./public-booking.ts";
+import { type FormRequest, LINK_NOT_MADE, LINK_UNKNOWN, type Refusal } from "./public-booking.ts";
 import type { Booked, ConsultationRequest } from "./public-consultation.ts";
 import type { SiteVisit } from "./site-visit.ts";
 import { linkClosesAt, type VisitAsked } from "./visit-booking.ts";
@@ -119,7 +119,8 @@ async function heldBefore(db: D1Database, holdId: string, earlier: string | null
 /**
  * The link its hold waits on, once the lead is on record. The one they asked for before is let go only now that the new
  * time is theirs, and before the new link is made, so they never have two to pay. Refused, the new slot let go, where
- * the earlier one stands, and where Razorpay made no link.
+ * the earlier one stands, and where Razorpay made no link; where it cannot say, the slot is kept for the next press to
+ * find that link by, and cancel it (`ownPatchOnLink`).
  */
 export async function payLinkFor(
   form: FormRequest,
@@ -137,8 +138,7 @@ export async function payLinkFor(
   if (stands !== null) return givenUp(stands, "earlier_one_stands");
   const asked = { ...ownPatchAsked(personId, request), window: hold.window, startsAt: hold.startsAt };
   const sale = { service: { name: visit.name ?? "" }, price: visit.price };
-  const payUrl = (await form.links?.make({ hold, asked, sale, closesAt })) ?? null;
-  return payUrl === null
-    ? givenUp({ ok: false, code: "unavailable" }, LINK_NOT_MADE)
-    : { ok: true, state: "to_pay", payUrl };
+  const made = (await form.links?.make({ hold, asked, sale, closesAt })) ?? "not_made";
+  if (typeof made !== "string") return { ok: true, state: "to_pay", payUrl: made.url };
+  return givenUp({ ok: false, code: "unavailable" }, made === "cannot_say" ? LINK_UNKNOWN : LINK_NOT_MADE);
 }

@@ -77,7 +77,7 @@ import type { Address, AddressPin } from "../clients/profile.ts";
 import type { Refusal as DomainRefusal } from "../../lib/refusal.ts";
 import type { DriveCheck } from "./drive-check.ts";
 import type { LetGo } from "./held-bookings.ts";
-import type { LinkAsked } from "./hold-link.ts";
+import type { LinkAsked, NoLink } from "./hold-link.ts";
 
 /** The codes a submission is refused with; each carries its own status (src/http/errors.ts, ERROR_STATUS). */
 type RefusalCode =
@@ -107,13 +107,16 @@ export type Refusal<Code extends RefusalCode = RefusalCode> = DomainRefusal<Code
 export type Checked =
   { readonly ok: true; readonly mobile: string; readonly ipHash: string | null } | Refusal<FormRefusalCode>;
 
-/** Why a hold is let go where Razorpay was just asked for its link and made none. */
+/** Why a hold is let go where Razorpay was just asked for its link and said it made none. */
 export const LINK_NOT_MADE = "link_not_made";
+
+/** The same where Razorpay could not say: a link is looked for first, and the hold kept while it still cannot. */
+export const LINK_UNKNOWN = "link_unknown";
 
 /** Payment links, as a form asks for them. */
 export interface FormLinks {
-  /** Makes a hold's link and keeps it there (./hold-link.ts): Razorpay's address for it, or null where it made none. */
-  readonly make: (held: Omit<LinkAsked, "typedName">) => Promise<string | null>;
+  /** Makes a hold's link and keeps it there (./hold-link.ts): Razorpay's address for it, or why there is none. */
+  readonly make: (held: Omit<LinkAsked, "typedName">) => Promise<{ readonly url: string } | NoLink>;
   /** Lets a hold go, its link cancelled first where it has one (./held-bookings.ts). */
   readonly letGo: (holdId: string, reason: string) => Promise<LetGo>;
 }

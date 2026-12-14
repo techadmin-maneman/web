@@ -195,7 +195,7 @@ async function linkNow(payments: PaymentsProvider, linkId: string): Promise<"shu
 /**
  * Stops a hold's link taking payment: "shut" once it does not, or with none to stop; "paid" where it was; null where
  * Razorpay will not stop it, or cannot say. A hold may have a link it never kept, made as the press that asked for it
- * was cut off: that one is looked for by its reference, unless it was `asked` for just now.
+ * was cut off: that one is looked for by its reference, unless Razorpay was `asked` for it just now and said there is none.
  */
 async function shutLink(
   deps: { readonly payments: PaymentsProvider; readonly log: Logger },
@@ -222,7 +222,7 @@ async function shutLink(
  * booking lease: Razorpay will not cancel a link once paid, so a cancelled one takes no payment after, and nothing is
  * refunded. A link Razorpay will not cancel because it is cancelled or expired already is let go all the same; one
  * paid, being booked, or whose link Razorpay will not cancel or say of is kept, its link open. `linkAsked`: Razorpay
- * was asked for its link just now and gave none, so it is let go without asking again.
+ * was asked for its link just now and said there is none, so it is let go without asking again.
  */
 export async function letHeldBookingGo(
   db: D1Database,

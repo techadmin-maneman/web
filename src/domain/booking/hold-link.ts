@@ -29,12 +29,15 @@ export interface LinkAsked {
   readonly typedName: NameForBooking | null;
 }
 
-/** The link Razorpay made under the hold, if a try whose answer never came made one; null where none or unknown. */
-async function linkMadeBefore(payments: PaymentsProvider, reference: string): Promise<MadeLink | null> {
+/** Why a hold has no link: Razorpay made none, or none it kept; or it cannot say, so one may be open under the hold. */
+export type NoLink = "not_made" | "cannot_say";
+
+/** The link Razorpay made under the hold, if a try whose answer never came made one. */
+async function linkMadeBefore(payments: PaymentsProvider, reference: string): Promise<MadeLink | NoLink> {
   try {
-    return await payments.findPaymentLink(reference);
+    return (await payments.findPaymentLink(reference)) ?? "not_made";
   } catch {
-    return null;
+    return "cannot_say";
   }
 }
 
@@ -63,16 +66,16 @@ async function holdReference(db: D1Database, holdId: string, now: Date): Promise
 /**
  * Asks Razorpay for the hold's payment link, closing as the hold does, and keeps it on the hold. Razorpay texts it to
  * a client whose number is on the allowlist, which in production is every client; the answer says whether it did, so
- * ops are never told a link went that did not. A name typed for the client is theirs once the link is made. Null when
- * Razorpay made none that can be found, and the hold is then the caller's to let go; or when the hold was let go while
- * it did, as by the client's erasure, and the link is cancelled.
+ * ops are never told a link went that did not. A name typed for the client is theirs once the link is made. With none,
+ * why, and the hold is then the caller's to let go; none is kept either where the hold was let go while Razorpay made
+ * it, as by the client's erasure, and the link is cancelled.
  */
 export async function sendHoldLink(
   db: D1Database,
   deps: { readonly payments: PaymentsProvider; readonly log: Logger; readonly messagingSettings: MessagingSettings },
   held: LinkAsked,
   now: Date,
-): Promise<(MadeLink & { readonly texted: boolean }) | null> {
+): Promise<(MadeLink & { readonly texted: boolean }) | NoLink> {
   const { hold, asked, sale, closesAt, typedName } = held;
   const client = await db
     .prepare("SELECT name, mobile_e164 FROM people WHERE id = ?1")
@@ -81,7 +84,7 @@ export async function sendHoldLink(
   const reference = await holdReference(db, hold.id, now);
   const contact = client?.mobile_e164 ?? "";
   const notify = onAllowlist(deps.messagingSettings, contact);
-  let made: MadeLink | null;
+  let made: MadeLink | NoLink;
   try {
     made = await deps.payments.createPaymentLink({
       amount: sale.price.amount,
@@ -96,7 +99,7 @@ export async function sendHoldLink(
     deps.log.warn("hold_link_failed", { hold_id: hold.id, reason: failureReason(error) });
     made = await linkMadeBefore(deps.payments, reference);
   }
-  if (made === null) return null;
+  if (typeof made === "string") return made;
   if (!notify) deps.log.info("payment_link_not_texted", { hold_id: hold.id });
   // Beside Razorpay's SMS, the link on WhatsApp.
   const [kept] = await db.batch([
@@ -110,7 +113,7 @@ export async function sendHoldLink(
   ]);
   if ((kept?.meta.changes ?? 0) === 0) {
     await cancelUnkept(deps, hold.id, made.id);
-    return null;
+    return "not_made";
   }
   const link = { url: made.shortUrl, amount: sale.price.amount, what: visitPaidFor(asked), openUntil: closesAt };
   await queuePayLink(db, { ...link, personId: asked.personId, subject: { kind: "hold", id: hold.id } }, now, deps.log);
