@@ -36,11 +36,14 @@
     cursor: default;
   }
 
+  /* A press is the label's, which opens it: Safari draws the chooser's own button past this box, over what stands
+     beside it. */
   .file {
     position: absolute;
     width: var(--hairline);
     height: var(--hairline);
     opacity: 0;
+    pointer-events: none;
   }
 
   .tile:has(.file:focus-visible),

@@ -37,7 +37,7 @@ import { clientEdit } from "../content/client-edit.ts";
 import { calledOf, markOf } from "../lib/called.ts";
 import { searchable, type useClientsFound } from "../lib/clients-found.ts";
 import { phoneWords } from "../lib/phone.ts";
-import { STAGE_TONES } from "./client-states.ts";
+import { STAGE_TONES } from "../lib/client-states.ts";
 import { clientsApi, type RecordToMerge } from "./clients-api.ts";
 import styles from "./edit-client.module.css";
 

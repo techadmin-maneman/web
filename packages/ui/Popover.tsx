@@ -189,7 +189,16 @@ export function PopoverChoice({
 }
 
 /** A few controls in the panel under their name, as the theme's three are. */
-export function PopoverGroup({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+export function PopoverGroup({
+  label,
+  note,
+  children,
+}: {
+  readonly label: string;
+  /** A line beneath the controls, running on within the panel's width: why the choice has no effect yet, say. */
+  readonly note?: string | null | undefined;
+  readonly children: ReactNode;
+}) {
   const id = useId();
   return (
     <div className={styles.group} role="group" aria-labelledby={id}>
@@ -197,6 +206,7 @@ export function PopoverGroup({ label, children }: { readonly label: string; read
         {label}
       </span>
       <div className={styles.groupControls}>{children}</div>
+      {typeof note === "string" && <p className={styles.groupNote}>{note}</p>}
     </div>
   );
 }

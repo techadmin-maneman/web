@@ -1,8 +1,7 @@
 // Tasks (ADR 0227): one table of every task the person's access reaches, the longest overdue first, narrowed to their
-// own, nobody's or the overdue, one kind or a client. A task is a row in a queue the database keeps
-// (src/policy/tasks.ts), so it leaves when that row is decided. A row opens its drawer (./TaskDetail.tsx) and ends with
-// its step (./RowStep.tsx); on a phone the rows are a list. Those snoozed are a tab away (./SnoozedTasks.tsx), as the
-// alerts are (./NeedsAHand.tsx).
+// own, nobody's or the overdue, one kind or a client; those snoozed (./SnoozedTasks.tsx) and the alerts a tab away. A
+// task is a row in a queue the database keeps (src/policy/tasks.ts), so it leaves when that row is decided. A row opens
+// its drawer (./TaskDetail.tsx) and ends with its step (./RowStep.tsx); on a phone the rows are a list.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";

@@ -26,8 +26,8 @@ for 30 days, and its session messages take an image by a link to it.
 4. **WhatsApp reads it by a signed link** that lasts an hour, `GET /api/result/chat/{token}`, beneath the one path Access
    lets WhatsApp reach on staging. The link names the photo alone, and one forged, expired or erased answers 404.
 5. **Seeing one is logged as seeing a client's photographs is** ([0031](0031-access-and-audit.md)), once a spell for each
-   member of staff, and only staff who may read the chat can. The console fetches one as it comes near the screen, and
-   never caches it.
+   member of staff, and only staff who may read the chat can. The console fetches one as it comes into view, and never
+   caches it.
 6. **They go with the chat.** Erasing a client deletes the rows, then every file under each of their chats, so one still
    on its way finds no row and keeps no file. One no reply took within a day, and those of a stranger's chat deleted a
    year after it closed, go by the hourly job.

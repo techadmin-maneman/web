@@ -128,6 +128,11 @@ test("takes a picked photo out again, the keyboard in the reply, and refuses a f
 }) => {
   await openChat(page, [wrote(AT, "Can you show me?")]);
   const pick = page.getByLabel(copy.compose.addPhoto);
+  // Safari draws the chooser's own button past its box, over Send: a press there would open the chooser.
+  await expect(pick).toHaveCSS("pointer-events", "none");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByText(copy.compose.addPhoto).first().locator("..").click();
+  await chooser;
   await pick.setInputFiles(FILE);
   await page.getByRole("button", { name: copy.compose.removePhoto }).click();
   await expect(page.getByRole("textbox", { name: copy.compose.label })).toBeFocused();

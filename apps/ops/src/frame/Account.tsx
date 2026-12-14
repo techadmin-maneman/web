@@ -65,10 +65,9 @@ function AlertsChoice() {
   const choice = useAlertsChoice();
   if (choice === null) return null;
   return (
-    <>
-      <PopoverGroup label={shell.account.alerts.label}>{choice.buttons}</PopoverGroup>
-      {choice.note !== null && <PopoverNote>{choice.note}</PopoverNote>}
-    </>
+    <PopoverGroup label={shell.account.alerts.label} note={choice.note}>
+      {choice.buttons}
+    </PopoverGroup>
   );
 }
 

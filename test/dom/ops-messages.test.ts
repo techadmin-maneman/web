@@ -27,7 +27,7 @@ const LEAVE = { id: "7b0c8e3a-4d59-4a6b-8c7d-2e3f4a5b6c7d", from: "2026-10-20", 
 /** Our reply in a chat: sent, read (delivered by then) or not; or refused, with WhatsApp's code. */
 const ourReply = (at: string, text: string, read_at: string | null = null, refused?: string) => ({
   ...{ kind: "out", at, author: "care@maneman.test", text, delivery: refused === undefined ? "sent" : "failed" },
-  ...{ delivered_at: read_at, read_at, refusal: refused === undefined ? null : { code: refused } },
+  ...{ delivered_at: read_at, read_at, refusal: refused === undefined ? null : { code: refused }, photo: null },
 });
 
 const LATE = {

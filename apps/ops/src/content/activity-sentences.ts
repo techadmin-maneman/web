@@ -81,6 +81,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/conversations/{id}/link": "linked a chat to a client",
   "POST /api/conversations/{id}/not-a-client": "changed whether a chat is with a client",
   "POST /api/conversations/{id}/notes": "added a note to a chat",
+  "POST /api/conversations/{id}/photos": "added a photo to a chat",
   "POST /api/conversations/{id}/replies": "replied to a chat",
   "POST /api/conversations/{id}/save": "saved a chat as someone new",
   "POST /api/count-tasks": "started a count",

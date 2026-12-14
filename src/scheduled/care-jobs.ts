@@ -23,9 +23,9 @@ async function chatLeadsJob({ env, deps, config, log }: CronContext): Promise<vo
   if (made > 0) log.info("chat_leads_made", { made });
 }
 
-async function chatPhotosJob({ env, deps, log }: CronContext): Promise<void> {
+async function chatPhotosJob({ env, deps, budget, log }: CronContext): Promise<void> {
   const store = { db: env.DB, bucket: env.CLIENT_PHOTOS };
-  const done = await copyDuePhotos(store, deps.messaging, { now: deps.now(), log });
+  const done = await copyDuePhotos(store, deps.messaging, { now: deps.now(), budget, log });
   if (done.kept + done.lost + done.put_off > 0) log.info("chat_photos_copied", done);
 }
 

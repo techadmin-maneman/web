@@ -55,7 +55,13 @@ function ReplyBox(props: {
 }) {
   const { text, onText } = props;
   return (
-    <Field label={compose.label} labelHidden className={styles.reply} error={props.error}>
+    <Field
+      label={compose.label}
+      labelHidden
+      className={styles.reply}
+      error={props.error}
+      look={{ error: styles.replyError }}
+    >
       {(control) => (
         <TextArea
           {...control}

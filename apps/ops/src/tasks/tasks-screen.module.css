@@ -118,3 +118,25 @@
 .more {
   margin: var(--sp-12) var(--note-inset) 0;
 }
+
+/* The tasks snoozed (./SnoozedTasks.tsx): what and whom as above, when each comes back, who snoozed it, and Unsnooze. */
+.snoozed th:nth-child(1) {
+  width: 36%;
+}
+
+.snoozed th:nth-child(2) {
+  width: 24%;
+}
+
+.snoozed th:nth-child(3) {
+  width: 18%;
+}
+
+.snoozed th:nth-child(4) {
+  width: 14%;
+}
+
+/* A name longer than its column breaks within it, never over when the task comes back. */
+.snoozed td {
+  overflow-wrap: anywhere;
+}

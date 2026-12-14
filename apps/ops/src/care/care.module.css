@@ -188,6 +188,11 @@
   width: 100%;
 }
 
+/* What is wrong with it, in from the box's edge as its words are. */
+.replyError {
+  padding: 0 var(--sp-8) var(--sp-8);
+}
+
 /* The reply as one box: what is written, its own edge gone, over a foot of reply or note and Send. A note's box is
    shaded, as only the team sees it. */
 .composeBox {

@@ -2,6 +2,7 @@
 // chat. One a client sends on WhatsApp is copied from the provider as it comes, and asked for again by the cron where
 // that failed; one staff send is uploaded first, then goes with a reply, WhatsApp reading it by a signed link.
 
+import type { CallBudget } from "../../lib/call-budget.ts";
 import { inspectImage, type ImageType } from "../../lib/image-bytes.ts";
 import { signToken, verifyToken, type SigningSecret } from "../../lib/signed-token.ts";
 import type { Logger } from "../../log.ts";
@@ -54,10 +55,9 @@ async function putOff(db: D1Database, photo: ComingPhoto, now: Date, hopeless: b
   const next = hopeless ? null : nextTryAt(tries, now);
   await db
     .prepare(
-      next === null
-        ? `UPDATE chat_photos SET state = 'lost', source_url = NULL, next_try_at = NULL, tries = ?2
-           WHERE id = ?1 AND state = 'coming' AND ?3 IS NULL`
-        : "UPDATE chat_photos SET tries = ?2, next_try_at = ?3 WHERE id = ?1 AND state = 'coming'",
+      `UPDATE chat_photos SET tries = ?2, next_try_at = ?3, state = CASE WHEN ?3 IS NULL THEN 'lost' ELSE state END,
+         source_url = CASE WHEN ?3 IS NULL THEN NULL ELSE source_url END
+       WHERE id = ?1 AND state = 'coming'`,
     )
     .bind(photo.id, tries, next?.toISOString() ?? null)
     .run();
@@ -115,25 +115,29 @@ export async function copyPhoto(store: PhotoStore, messaging: MessagingProvider,
 /** How many the cron asks for in a run, each one call to the provider. */
 const COPIED_PER_RUN = 5;
 
-/** The photographs still to come whose next try is due, the longest due first. */
+/** The photographs still to come whose next try is due, the longest due first, as far as the run's calls go. */
 export async function copyDuePhotos(
   store: PhotoStore,
   messaging: MessagingProvider,
-  { now, log, limit = COPIED_PER_RUN }: { now: Date; log: Logger; limit?: number },
+  { now, log, budget }: { readonly now: Date; readonly log: Logger; readonly budget: CallBudget },
 ): Promise<{ kept: number; lost: number; put_off: number }> {
   const { results } = await store.db
     .prepare(
       `SELECT ${COMING} FROM chat_photos INDEXED BY chat_photos_coming WHERE state = 'coming' AND next_try_at <= ?1
        ORDER BY next_try_at LIMIT ?2`,
     )
-    .bind(now.toISOString(), limit)
+    .bind(now.toISOString(), COPIED_PER_RUN)
     .all<ComingPhoto>();
   const done = { kept: 0, lost: 0, put_off: 0 };
   for (const photo of results) {
+    if (!budget.spend(1)) break;
     try {
       done[await copyOne(store, messaging, photo, now)] += 1;
     } catch (error) {
+      // Put off as one the provider did not give is, so it never stands before those after it.
       log.warn("chat_photo_not_copied", { photo_id: photo.id, error });
+      await putOff(store.db, photo, now, false);
+      done.put_off += 1;
     }
   }
   return done;

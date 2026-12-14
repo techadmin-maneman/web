@@ -1,5 +1,5 @@
-// A photograph in a chat (docs/decisions/0410-photos-in-the-chat.md): in its message, fetched as it comes near the
-// screen, since its viewing is logged as a client photograph's is, and opened whole at a press; and the one picked for a
+// A photograph in a chat (docs/decisions/0410-photos-in-the-chat.md): in its message, fetched as it comes into
+// view, since its viewing is logged as a client photograph's is, and opened whole at a press; and the one picked for a
 // reply, made small in the browser, over the reply's words until it goes.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";

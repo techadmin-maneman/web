@@ -51,7 +51,7 @@ import { Photos, usePhotos } from "./Photos.tsx";
 import { Pieces } from "./Pieces.tsx";
 import { withCode } from "./VisitCode.tsx";
 import { Visits } from "./Visits.tsx";
-import { STAGES, STAGE_TONES } from "./client-states.ts";
+import { STAGES, STAGE_TONES } from "../lib/client-states.ts";
 
 /** What a change answered makes of the record, until it is next read. */
 type Made = (was: ClientRecord) => ClientRecord;

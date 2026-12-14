@@ -17,9 +17,9 @@ import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { hasName } from "@rules/lib/person-name.ts";
 import { useEffect, useState } from "react";
 import type { ClientsFound } from "../api.ts";
-import { STAGE_TONES } from "../clients/client-states.ts";
 import { clients, tasks } from "../content.ts";
 import { calledOf, markOf } from "../lib/called.ts";
+import { STAGE_TONES } from "../lib/client-states.ts";
 import { searchable, useClientsFound } from "../lib/clients-found.ts";
 import { phoneWords } from "../lib/phone.ts";
 import styles from "./task-actions.module.css";
@@ -33,7 +33,7 @@ export type Found = ClientsFound["clients"][number];
 
 /** "Arjun Mehta · +91 98100 00001", or their number alone where they have given no name. */
 const chosenWords = ({ name, mobile }: Found): string =>
-  hasName(name) ? copy.chosen(name, mobile) : phoneWords(mobile);
+  hasName(name) ? copy.chosen(name, phoneWords(mobile)) : phoneWords(mobile);
 
 /** The client chosen, and Change, which puts the search back. */
 function Chosen(props: { client: Found; busy: boolean; failure: Failure | null; onChange: () => void }) {
@@ -139,7 +139,7 @@ export function ClientChoice(props: {
         {(control) => (
           <TextInput
             {...control}
-            type="search"
+            enterKeyHint="search"
             maxLength={60}
             placeholder={clients.find.label}
             value={text}

@@ -9,6 +9,7 @@ import type { Settings } from "../../../src/config/settings.ts";
 import { copyDuePhotos, deleteLeftPhotos, photoComes } from "../../../src/domain/care/chat-photos.ts";
 import { deleteErasedFiles } from "../../../src/domain/privacy/erasure-files.ts";
 import { createLogger } from "../../../src/log.ts";
+import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../src/lib/durations.ts";
 import type { MessagingProvider, PhotoRead, SendResult } from "../../../src/providers/messaging/index.ts";
 import {
@@ -35,6 +36,8 @@ const PICTURE = syntheticJpeg(640, 480);
 
 const store = { db: env.DB, bucket: env.CLIENT_PHOTOS };
 const log = createLogger();
+/** A run's outside calls: plenty, or as few as given. */
+const calls = (left = 40) => createCallBudget(left);
 const later = (ms: number): Date => new Date(NOW.getTime() + ms);
 
 /** A provider that answers each photograph it is asked for with `read`, and records each one it sends. */
@@ -154,8 +157,12 @@ describe("a client's photograph", () => {
     expect((await thread())[0]).toMatchObject({ text: "Sent a photo: The front", photo: { state: "coming" } });
 
     const now = provider();
-    expect(await copyDuePhotos(store, now.messaging, { now: later(4 * MINUTE_MS), log })).toMatchObject({ kept: 0 });
-    expect(await copyDuePhotos(store, now.messaging, { now: later(5 * MINUTE_MS), log })).toMatchObject({ kept: 1 });
+    expect(
+      await copyDuePhotos(store, now.messaging, { now: later(4 * MINUTE_MS), budget: calls(), log }),
+    ).toMatchObject({ kept: 0 });
+    expect(
+      await copyDuePhotos(store, now.messaging, { now: later(5 * MINUTE_MS), budget: calls(), log }),
+    ).toMatchObject({ kept: 1 });
     expect((await thread())[0]).toMatchObject({ text: "The front", photo: { state: "kept" } });
   });
 
@@ -164,7 +171,7 @@ describe("a client's photograph", () => {
     await sends(down.messaging);
     for (let day = 0; day <= 9; day += 1) {
       for (const hour of [1, 7, 13, 19]) {
-        await copyDuePhotos(store, down.messaging, { now: later(day * DAY_MS + hour * HOUR_MS), log });
+        await copyDuePhotos(store, down.messaging, { now: later(day * DAY_MS + hour * HOUR_MS), budget: calls(), log });
       }
     }
     expect(down.asked.length).toBe(8);
@@ -299,7 +306,7 @@ describe("the photographs of a chat", () => {
         return { ok: true, bytes: PICTURE };
       },
     };
-    await copyDuePhotos(store, meanwhile, { now: later(DAY_MS), log });
+    await copyDuePhotos(store, meanwhile, { now: later(DAY_MS), budget: calls(), log });
     expect(await files()).toEqual([]);
     expect(await rows()).toEqual([]);
   });
@@ -333,7 +340,39 @@ describe("the photographs of a chat", () => {
       ]),
     );
     const { messaging, asked } = provider();
-    expect(await copyDuePhotos(store, messaging, { now: NOW, log })).toEqual({ kept: 5, lost: 0, put_off: 0 });
+    expect(await copyDuePhotos(store, messaging, { now: NOW, budget: calls(), log })).toEqual({
+      kept: 5,
+      lost: 0,
+      put_off: 0,
+    });
     expect(asked).toHaveLength(5);
+    // And none past the calls the run has left for them.
+    expect(await copyDuePhotos(store, messaging, { now: NOW, budget: calls(1), log })).toMatchObject({ kept: 1 });
+    expect(asked).toHaveLength(6);
+  });
+
+  it("are put off where keeping one fails, the next still copied", async () => {
+    await sends(provider({ ok: false, gone: false }).messaging);
+    await sends(provider({ ok: false, gone: false }).messaging, { uuid: "wamid.two" });
+    let first = true;
+    const failing: MessagingProvider = {
+      ...provider().messaging,
+      readPhoto: () => {
+        if (!first) return Promise.resolve({ ok: true, bytes: PICTURE });
+        first = false;
+        return Promise.reject(new Error("the bucket is away"));
+      },
+    };
+    const at = later(5 * MINUTE_MS);
+    expect(await copyDuePhotos(store, failing, { now: at, budget: calls(), log })).toEqual({
+      kept: 1,
+      lost: 0,
+      put_off: 1,
+    });
+    expect(await copyDuePhotos(store, failing, { now: at, budget: calls(), log })).toEqual({
+      kept: 0,
+      lost: 0,
+      put_off: 0,
+    });
   });
 });

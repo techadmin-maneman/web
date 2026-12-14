@@ -36,7 +36,7 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import styles from "./client-list.module.css";
 import { RowHead } from "@maneman/ui/RowHead";
 import { clientsApi } from "./clients-api.ts";
-import { STAGE_TONES } from "./client-states.ts";
+import { STAGE_TONES } from "../lib/client-states.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dotted } from "@maneman/web-kit/kept-whole";
 

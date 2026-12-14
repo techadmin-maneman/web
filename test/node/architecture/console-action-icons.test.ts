@@ -51,8 +51,9 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "dispatch/DayBoard.tsx": 2,
   "dispatch/Grid.tsx": 1,
   "dispatch/PhoneWeek.tsx": 1,
-  // A quick reply's title, and a placeholder put into the reply.
+  // A quick reply's title, and a placeholder put into the reply; a photograph in a chat, pressed to open it whole.
   "care/QuickReplies.tsx": 2,
+  "care/ChatPhoto.tsx": 1,
 };
 
 function filesUnder(directory: string): string[] {
