@@ -118,6 +118,13 @@ function useRememberedInvite(invited: boolean) {
   return { remembered, bookWithoutInvite };
 }
 
+/** The discount code's box, null where none is taken, and the code as it is sent; null for none. */
+function useDiscountCode(taken: boolean, refusedFields: readonly string[]) {
+  const [code, setCode] = useState("");
+  const sent = taken && code.trim() !== "" ? code.trim() : null;
+  return { sent, field: taken ? { code, refused: refusedFields.includes("discount_code"), onCode: setCode } : null };
+}
+
 /** Who asks, for which visit, and what they agree to. */
 const requestOf = (fields: PersonFields, plan: Plan) => ({
   name: fields.name.trim(),
@@ -133,7 +140,6 @@ function workingLabel(waiting: boolean, checking: boolean): string {
   return checking ? numberCodeWords.checking : referral.consultation.sending;
 }
 
-/** Whether a refusal means the strip is out of date: a start taken, or a day closed, since it was drawn. */
 /** What went wrong, above the button: the times that never came, Razorpay's page that never opened, or the form's own. */
 function failureOf(
   plan: Plan,
@@ -144,15 +150,16 @@ function failureOf(
   }: {
     open: Pick<ReturnType<typeof useOpenWindows>, "failed">;
     payLink: Pick<ReturnType<typeof usePayLink>, "unopened">;
-    form: Pick<ReturnType<typeof useTurnstileForm>, "failure" | "sending">;
+    form: Pick<ReturnType<typeof useTurnstileForm>, "failure">;
   },
 ): string | null {
   const { errors } = referral;
   if (open.failed) return errors.network;
-  if (payLink.unopened && !form.sending) return errors.other;
+  if (payLink.unopened) return errors.other;
   return plan === "own_patch" && form.failure === errors.notProved ? errors.notProvedToPay : form.failure;
 }
 
+/** Whether a refusal means the strip is out of date: a start taken, or a day closed, since it was drawn. */
 const outOfDate = (code: Code): boolean => code === "taken" || code === "not_bookable";
 
 /** The days and starts open for the plan chosen, and the start the form shows chosen. */
@@ -181,7 +188,7 @@ function VisitPart(
     days: readonly StripDay[];
     slot: Slot;
     /** The days open, and whether the one visit's fit is paid for in the app before it starts. */
-    open: Pick<ReturnType<typeof useOpenWindows>, "days" | "paysInApp" | "ownPatchSold">;
+    open: Pick<ReturnType<typeof useOpenWindows>, "days" | "paysInApp">;
     price: number | null;
     windows: typeof referral.consultation.windows;
     nothingOpen: boolean;
@@ -211,7 +218,7 @@ function VisitPart(
 
       <PlanChoice
         plan={plan}
-        offersOwnPatch={!props.invited && (props.open.ownPatchSold || plan === "own_patch")}
+        offersOwnPatch={!props.invited && (props.answer.own_patch_sold || plan === "own_patch")}
         paysInApp={props.open.paysInApp}
         price={props.price}
         onPlanChange={props.onPlanChange}
@@ -321,9 +328,8 @@ export function Consultation(props: ConsultationProps) {
   const { person, stage, plan } = props;
   const form = useTurnstileForm(props.turnstileSiteKey, ...formFor(person));
   const numberCode = useNumberCode();
-  const payLink = usePayLink();
+  const payLink = usePayLink(`${stage} ${plan}`);
   const [address, setAddress] = useState<AddressFields>(() => emptyAddress(props.answer.city));
-  const [code, setCode] = useState("");
   const { remembered, bookWithoutInvite } = useRememberedInvite(props.invited);
   const { pincode } = props.answer;
   const { consultation } = referral;
@@ -332,24 +338,26 @@ export function Consultation(props: ConsultationProps) {
   const { paysInApp } = open;
   const times = useTimesFirst(visit, plan, form.element, stage === "address" ? props.onBackToVisit : null);
   // The site's own page takes a discount code for the one visit; an invite's page is the invite's offer.
-  const takesCode = plan === "one_visit" && !props.invited;
-  const sentCode = takesCode && code.trim() !== "" ? code.trim() : null;
-  const codeRefused = takesCode && form.refusedFields.includes("discount_code");
+  const discount = useDiscountCode(plan === "one_visit" && !props.invited, form.refusedFields);
 
   const digits = mobileToSend(form.fields);
   const addressComplete = missingParts(address).length === 0;
   const addressBad = partsToMark(address, form.touched, form.refusedFields);
-  const marked = addressBad.length + form.personBad.length + (codeRefused ? 1 : 0);
+  const marked = addressBad.length + form.personBad.length + (discount.field?.refused === true ? 1 : 0);
   // Booked only for a number its WhatsApp code proved.
   const codeWaiting = numberCode.waitingFor(digits);
 
   function submit(event: Event) {
-    if (times.start !== null && stage !== "visit" && !payLink.going) {
+    if (payLink.going) {
+      event.preventDefault();
+      return;
+    }
+    payLink.forget();
+    if (times.start !== null && stage !== "visit") {
       void bookProved(event, times.start);
       return;
     }
     event.preventDefault();
-    if (payLink.going) return;
     form.clearFailure();
     if (times.start === null) times.wait();
     else props.onNext();
@@ -394,7 +402,7 @@ export function Consultation(props: ConsultationProps) {
     };
     const door = { invited: props.invited, credits: props.credits, remembered, notice: fields.notice };
     const { onInvite, onBook: onSite } = byDoor(request, door);
-    const onBook = { ...onSite, ...(sentCode === null ? {} : { discount_code: sentCode }) };
+    const onBook = { ...onSite, ...(discount.sent === null ? {} : { discount_code: discount.sent }) };
     const send = (token: string, keyFor: (request: unknown) => string) =>
       props.invited
         ? bookConsultation(codeInPath(), { ...onInvite, turnstile_token: token }, keyFor(onInvite))
@@ -415,7 +423,7 @@ export function Consultation(props: ConsultationProps) {
         const page = leadSent(door);
         trackBooked(booked, page);
         if (booked.state === "to_pay" && booked.pay_url !== null) payLink.go(booked.pay_url);
-        else props.onBooked({ plan, result: booked, paysInApp, mobile: fields.mobile, code: sentCode });
+        else props.onBooked({ plan, result: booked, paysInApp, mobile: fields.mobile, code: discount.sent });
       },
       addressComplete,
     );
@@ -443,7 +451,7 @@ export function Consultation(props: ConsultationProps) {
           address={address}
           addressBad={addressBad}
           onAddress={setAddress}
-          discount={takesCode ? { code, refused: codeRefused, onCode: setCode } : null}
+          discount={discount.field}
           remembered={remembered}
           onWithout={bookWithoutInvite}
           numberCode={codeWaiting ? numberCode : null}
