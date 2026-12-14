@@ -35,6 +35,7 @@ import { overdueChats } from "../care/chat-tasks.ts";
 import { reachBinding } from "../clients/places.ts";
 import { EVERYWHERE, type PlacesReached } from "../../policy/access.ts";
 import { LOST_AFTER_DAYS, lostIfDoneBy } from "../../policy/client-standing.ts";
+import { PATCH_RULE } from "../../policy/current-patch.ts";
 import { factsOf, type TaskFacts } from "./task-facts.ts";
 import { taskWithinReach } from "./task-reach.ts";
 import { isWrittenTask } from "../../policy/tasks.ts";
@@ -57,8 +58,8 @@ export interface Task {
   /**
    * Whose it is; null for an erased client, whose record is gone, but for a payment to refund, which names them as
    * "Erased" and opens the record kept of their money, and an erasure to finish in the CRM, which names them so too.
-   * The mobile is there on a move the client has not heard of, for the call, and for somebody with no name yet, whom it
-   * stands for.
+   * The mobile is there on a move the client has not heard of and a patch ending soon, for the call, and for somebody
+   * with no name yet, whom it stands for.
    */
   readonly person: { readonly id: string; readonly name: string; readonly mobile: string | null } | null;
   /** The visit the dispatch board settles the task on: a move's, a job on leave's. Null for every other group. */
@@ -94,7 +95,8 @@ export const READ_CAP = 2000;
 /**
  * The visit a task settled on the dispatch board is about, so the task links to it there: a move's visit, found by
  * the move, a technician's ask to move one, found by the ask, and a job on leave, which is the task's own row. A move
- * also carries its client's mobile, for the call, and a task about someone with no name theirs, to name them by.
+ * also carries its client's mobile, for the call, as a patch ending soon does, and a task about someone with no name
+ * theirs, to name them by.
  */
 const BOARD_VISIT = `
   LEFT JOIN dispatch_moves m ON t."group" = 'untold_move' AND m.id = t.id
@@ -102,7 +104,7 @@ const BOARD_VISIT = `
   LEFT JOIN appointments v ON v.id = COALESCE(m.appointment_id, rr.appointment_id,
     CASE WHEN t."group" IN ('leave_conflict', 'move_unanswered', 'unassigned_visit', 'visit_left_open', 'visit_not_begun') THEN t.id END)
   LEFT JOIN people caller ON caller.id = CASE WHEN m.id IS NOT NULL OR t."group" = 'move_unanswered' THEN v.person_id
-    WHEN t.person_name = '' THEN t.person_id END`;
+    WHEN t.person_name = '' OR t."group" = 'patch_ending' THEN t.person_id END`;
 
 /**
  * One statement's arms, the tasks `kept` keeps, each with the member of staff ops made it theirs, the longest wait
@@ -210,6 +212,8 @@ interface BoardScope {
   readonly hours?: CareHours;
   /** The days lapsed before a client counts as lost, and leaves At-risk client (src/policy/client-standing.ts). */
   readonly lostAfter?: number;
+  /** Days before a patch we did not supply ends that Care call (src/policy/current-patch.ts). */
+  readonly patchCallDays?: number;
   /** The arrival window's minutes after a visit's start, past which a visit not begun is a task. */
   readonly arrival?: number;
   /** The days after which a task lapses off the board (src/policy/tasks.ts), which some queues read no further back than. */
@@ -269,8 +273,10 @@ function readAt(
     every,
     arrival,
     lapseDays,
+    patchCallDays,
   }: {
     lostAfter: number;
+    patchCallDays: number;
     every: { readonly least: number; readonly most: number };
     arrival: number;
     lapseDays: number;
@@ -287,6 +293,7 @@ function readAt(
     now: now.toISOString(),
     days,
     lostAfter,
+    patchCallDays,
     atRiskBefore: after(atRiskIfDoneBy(today, days, every.least)),
     notLostFrom: after(lostIfDoneBy(today, standing)),
     toBookBefore: after(firstFitToBookIfConsultedBy(today, days)),
@@ -306,13 +313,14 @@ export async function outstandingTasks(
   const { days = NEXT_VISIT_DAYS, hours = CARE_HOURS, lostAfter = LOST_AFTER_DAYS } = scope;
   const arrival = scope.arrival ?? BOOKING_RULES.arrival;
   const lapseDays = scope.lapseDays ?? TASK_LAPSE_DAYS;
+  const patchCallDays = scope.patchCallDays ?? PATCH_RULE.call_days;
   // What the queues do not depend on is read with the cadence they do, so the board waits on two round trips.
   const [every, schedule, asleep] = await Promise.all([
     cadenceRange(db),
     loadSlotSchedule(db),
     scope.awake === true ? snoozedNow(db, now) : null,
   ]);
-  const at = readAt(now, days, { lostAfter, every, arrival, lapseDays });
+  const at = readAt(now, days, { lostAfter, every, arrival, lapseDays, patchCallDays });
   const answers = await db.batch<Row>(QUEUES.map((queue) => statementOf(db, queue, { at, scope, read: withOwners })));
   const truncated = answers.some((answer) => answer.results.length >= READ_CAP);
   // Each queue sorted its own rows; the board wants one list, so they are merged on the same column.

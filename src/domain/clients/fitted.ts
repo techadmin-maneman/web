@@ -7,7 +7,7 @@ import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 const OWN_PATCH = `(a.type = 'service' AND a.tier IS '${OWN_PATCH_TIER}')`;
 
 /** Whether the client `person` names has been fitted: a first fit, or any visit after one, has been done. As SQL. */
-const fittedSql = (person: string): string => `EXISTS (SELECT 1 FROM appointments a
+export const fittedSql = (person: string): string => `EXISTS (SELECT 1 FROM appointments a
   WHERE a.person_id = ${person} AND a.deleted_at IS NULL
   AND a.window_start IS NOT NULL AND a.window_end IS NOT NULL AND a.status = 'completed'
   AND a.type IN ('first_fit', 'service', 'replacement') AND NOT ${OWN_PATCH})`;

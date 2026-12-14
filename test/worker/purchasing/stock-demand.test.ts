@@ -9,6 +9,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { refreshStockRisks } from "../../../src/domain/inventory/stock-risks.ts";
 import { NOW, markDatabase, request } from "../helpers.ts";
+import { aHairProfile } from "../fixtures/index.ts";
 import { IMRAN, working, type Working } from "../job-fixtures.ts";
 import { STOCK_WATCH } from "../../../src/policy/stock.ts";
 
@@ -208,6 +209,8 @@ describe("stock at risk", () => {
       .bind("44444444-4444-4444-8444-444444444441", NOW.toISOString())
       .run();
     await fitBooked("fit-2", "44444444-4444-4444-8444-444444444442");
+    // Measured, in a colour no hair system is made in.
+    await aHairProfile("44444444-4444-4444-8444-444444444442", { colour: "613" });
 
     for (let run = 0; run < 2; run += 1) await refreshStockRisks(env.DB, "2026-09-21", NOW, STOCK_WATCH.demand_days);
     expect(await tasks()).toEqual([

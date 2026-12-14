@@ -1,5 +1,5 @@
-// A task's one action on its row on Tasks: the way to where it is decided, the booking that does it, Mark done for one
-// written by hand, or else taking it while nobody has it. What else is done on a task is in its drawer (./TaskDetail.tsx).
+// A task's one action on its row on Tasks: the way to where it is decided, the booking or the call that does it, Mark
+// done for one written by hand, or else taking it while nobody has it. What else is done on a task is in its drawer (./TaskDetail.tsx).
 
 import { isWrittenTask } from "@rules/policy/tasks.ts";
 import { StaffTaskDone } from "./StaffTaskDone.tsx";
@@ -8,12 +8,13 @@ import { useAccess, useMayCall } from "../lib/access.ts";
 import { decidedAt } from "../lib/task-links.ts";
 import { mayFollow } from "../route.ts";
 import { BookFromTask, booksFrom } from "./BookFromTask.tsx";
+import { CallClient, callsFrom } from "./CallClient.tsx";
 import { TakeButton } from "./TaskActions.tsx";
 import { DecideLink } from "./DecideLink.tsx";
 import type { Acting } from "./TaskDetail.tsx";
 import type { Row } from "./task-views.ts";
 
-/** The row's one action: the way to where it is decided, the booking that does it, or else taking it. */
+/** The row's one action: the way to where it is decided, the booking or the call that does it, or else taking it. */
 export function RowStep({
   row,
   subject,
@@ -50,5 +51,6 @@ export function RowStep({
         }}
       />
     );
+  if (callsFrom(task) !== null) return <CallClient task={task} subject={subject} />;
   return <TakeButton group={group} task={task} subject={subject} {...acting} />;
 }

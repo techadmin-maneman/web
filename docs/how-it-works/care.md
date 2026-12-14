@@ -28,6 +28,8 @@ Someone new who writes, with no visit or payment yet, is answered at once where 
 
 What ops still have to do is read from the queues themselves, never kept as a table (`src/domain/ops/tasks.ts`, `src/domain/ops/task-queues.ts`). Each statement keeps to the caller's cities, so one city's queues never crowd out another's, and every count is the whole queue (`src/domain/ops/task-reach.ts`). Each group's allowance is in Settings · Rules (`task_sla_hours`). A task leaves when its thing is done; a visit left partly done, an at-risk client and a City matter may be closed with why (`src/policy/tasks.ts`). An at-risk client leaves by itself once they count as lost (`lost_after_days`).
 
+Someone who wears a patch we did not supply is called before it ends: its type and the month it was fitted are recorded on their page or by a technician (`src/domain/clients/current-patch.ts`), and "Patch ending soon" comes up the days before its month that ops set (`patch_wear`, Settings · Reminders). It stops for anyone who asks, and once we have fitted them.
+
 ## Decisions still worth reading
 
 - [0129, the Care inbox](../decisions/0129-the-care-inbox.md) and [0130, replies](../decisions/0130-replies-from-the-care-inbox.md).
@@ -36,4 +38,5 @@ What ops still have to do is read from the queues themselves, never kept as a ta
 - [0143, remedies](../decisions/0143-remedies.md).
 - [0375, the WhatsApp menu](../decisions/0375-the-whatsapp-menu.md).
 - [0388, every message in the chat, and its alert](../decisions/0388-every-message-in-the-chat.md).
+- [0407, the patch they wear](../decisions/0407-the-patch-they-wear.md).
 - [0092, task owners](../decisions/0092-task-owners.md), for whose each task is and which close.

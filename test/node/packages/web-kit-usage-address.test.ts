@@ -81,6 +81,18 @@ describe("cleanUsageEvent", () => {
     expect(cleanUsageEvent(event, SITE).properties.$snapshot_data).toEqual([moved(drawn), scrolled, moved(drawn)]);
   });
 
+  it("leaves out what was searched for, in the event, the session and the visitor", () => {
+    const searched = { $search_engine: "bing", ph_keyword: "alopecia", $session_entry_ph_keyword: "alopecia" };
+    const event = {
+      properties: searched,
+      $set_once: { $initial_ph_keyword: "alopecia", $initial_search_engine: "bing" },
+    };
+    expect(cleanUsageEvent(event, "https://maneman.in")).toEqual({
+      properties: { $search_engine: "bing" },
+      $set_once: { $initial_search_engine: "bing" },
+    });
+  });
+
   it("leaves what is not an address as it was", () => {
     const event = { event: "booking_step", properties: { step: "form", served: true, page: "book", count: 2 } };
     expect(cleanUsageEvent(event, SITE)).toEqual(event);

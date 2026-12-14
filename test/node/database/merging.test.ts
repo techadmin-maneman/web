@@ -103,6 +103,7 @@ const SETTLED = [
   "consultation_requests (person_id, requested_date, requested_window)",
   "credit_ledger (person_id, source_kind, source_id) where kind = 'grant'",
   "crm_contact_updates (person_id)",
+  "current_patches (person_id) where replaced_at IS NULL",
   "erasure_follow_ups (person_id)",
   "first_fit_requests (person_id)",
   "last_visits (person_id)",

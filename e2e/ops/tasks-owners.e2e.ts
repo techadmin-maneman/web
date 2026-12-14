@@ -484,6 +484,23 @@ test("keeps Alerts where they could not be read again, saying so there, with a w
   await expect(page.getByRole("button", { name: `${opsCopy.needsAHand.done} · Stock low` })).toBeVisible();
 });
 
+// With no tab, nobody knew there were alerts they could not see.
+test("keeps the Alerts tab where they were never read, with no count, until they are", async ({ page }) => {
+  let down = true;
+  await open(page, TASKS, undefined, {
+    "GET /api/alerts": (route) => (down ? fails(503, "unavailable") : json(oneAlert(1)))(route),
+  });
+  const views = opsCopy.needsAHand.views;
+  const tab = page.getByRole("button", { name: views.alerts(null), exact: true });
+  await tab.click();
+  await expect(page.getByRole("alert").filter({ hasText: opsCopy.states.failed })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  down = false;
+  await page.getByRole("button", { name: opsCopy.states.retry }).click();
+  await expect(page.getByRole("button", { name: views.alerts(1) })).toBeVisible();
+  await expect(page.getByRole("button", { name: `${opsCopy.needsAHand.done} · Stock low` })).toBeVisible();
+});
+
 /** The board with this many open in one kind, its rows as the fixture's. */
 const boardOf = (count: number) => {
   const [first] = TASKS.groups;

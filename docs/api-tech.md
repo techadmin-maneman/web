@@ -10089,6 +10089,17 @@ One of the client's try-on looks, under the card's own unlock, never cached
       },
       "description": "The client's alerts still on, newest first."
     },
+    "current_patch": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/PatchSeen"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The patch the client wears that we did not supply, as last recorded, for the close to start from (docs/decisions/0407-the-patch-they-wear.md). Null until it is, once we have fitted them, and until the day before the visit."
+    },
     "handoff": {
       "$ref": "#/components/schemas/Handoff"
     },
@@ -10268,6 +10279,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "client_choice",
     "profile",
     "client_alerts",
+    "current_patch",
     "handoff",
     "client_visits",
     "reschedule_asked",
@@ -11215,6 +11227,53 @@ One of the client's try-on looks, under the card's own unlock, never cached
   ],
   "additionalProperties": false,
   "description": "Read before starting: \"Allergic to latex\"."
+}
+```
+
+### PatchSeen
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kind": {
+      "$ref": "#/components/schemas/PatchKind"
+    },
+    "fitted_month": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The month it was fitted, as 2026-09; null where they do not know."
+    }
+  },
+  "required": [
+    "kind",
+    "fitted_month"
+  ],
+  "additionalProperties": false
+}
+```
+
+### PatchKind
+
+```json
+{
+  "type": "string",
+  "enum": [
+    "none",
+    "french_lace",
+    "mono",
+    "silk",
+    "skin",
+    "not_known"
+  ],
+  "description": "Its type; none for someone who wears none."
 }
 ```
 
@@ -12849,6 +12908,16 @@ One of the client's try-on looks, under the card's own unlock, never cached
           "minLength": 1,
           "maxLength": 200,
           "description": "An alert every technician reads before they start, kept on the client until ops take it off."
+        },
+        "current_patch": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/PatchSeen"
+            },
+            {
+              "description": "The patch the client wears that we did not supply, as they told the technician: at a consultation they are not going ahead after, or a service of it (docs/decisions/0407-the-patch-they-wear.md). Its end is worked out."
+            }
+          ]
         }
       },
       "required": [
@@ -12902,6 +12971,16 @@ One of the client's try-on looks, under the card's own unlock, never cached
           "minLength": 1,
           "maxLength": 200,
           "description": "An alert every technician reads before they start, kept on the client until ops take it off."
+        },
+        "current_patch": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/PatchSeen"
+            },
+            {
+              "description": "The patch the client wears that we did not supply, as they told the technician: at a consultation they are not going ahead after, or a service of it (docs/decisions/0407-the-patch-they-wear.md). Its end is worked out."
+            }
+          ]
         }
       },
       "required": [

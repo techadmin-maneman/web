@@ -3,6 +3,7 @@ import { fetchOpenWindows, type OpenWindows } from "../../lib/api.ts";
 import { withoutRefused, type OpenDays, type Slot } from "../../lib/open-windows.ts";
 import { focusInSight, type FormRef } from "../useInvalidFocus.ts";
 import { useLatest } from "../useLatest.ts";
+import { keptLink } from "./history.ts";
 
 type Plan = OpenWindows["plan"];
 
@@ -14,7 +15,8 @@ export const NONE_OPEN = "none-open";
  * it could not. `refresh` asks again past the browser's cache: after a failure, or once booking has found a start
  * taken, shutting the start booking was refused at, which the next answer, planned on the estimate of the drives,
  * would offer again. `paysInApp`: the one visit's fit is paid for in the client's app before it starts
- * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
+ * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). `linkWaits`: back from Razorpay unpaid, the link this tab
+ * was sent on to still takes payment, as the days last answered had it.
  */
 export function useOpenWindows(pincode: string, plan: Plan) {
   const [answers, setAnswers] = useState<Partial<Record<Plan, OpenDays>>>({});
@@ -23,13 +25,15 @@ export function useOpenWindows(pincode: string, plan: Plan) {
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   // As production takes it, until the API answers.
   const [paysInApp, setPaysInApp] = useState(true);
+  const [linkWaits, setLinkWaits] = useState(false);
 
   const load = useCallback(
     async (fresh: boolean) => {
       const asking = Symbol(plan);
       lastAsked.current[plan] = asking;
       setFailures((known) => ({ ...known, [plan]: false }));
-      const answer = await fetchOpenWindows(pincode, plan, fresh);
+      const hold = plan === "own_patch" ? keptLink() : null;
+      const answer = await fetchOpenWindows(pincode, plan, { fresh, hold });
       if (!answer.ok) {
         // An earlier asking's failure says nothing of one still under way.
         if (lastAsked.current[plan] === asking) setFailures((known) => ({ ...known, [plan]: true }));
@@ -38,6 +42,7 @@ export function useOpenWindows(pincode: string, plan: Plan) {
       const { body } = answer;
       setAnswers((known) => ({ ...known, [body.plan]: body.days }));
       setPaysInApp(body.pays_in_app);
+      if (body.plan === "own_patch") setLinkWaits(body.link_waits);
     },
     [pincode, plan],
   );
@@ -46,12 +51,25 @@ export function useOpenWindows(pincode: string, plan: Plan) {
     void load(false);
   }, [load]);
 
+  // The line sends them to WhatsApp, where they may pay: back on this tab, it is asked again.
+  useEffect(() => {
+    if (!linkWaits || plan !== "own_patch") return;
+    const back = () => {
+      if (document.visibilityState === "visible") void load(true);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, [linkWaits, plan, load]);
+
   const days = withoutRefused(answers[plan] ?? null, refused);
   return {
     days,
     /** The days could not be had, and nothing is asking for them now. */
     failed: days === null && failures[plan] === true,
     paysInApp,
+    linkWaits,
     refresh: (refusedAt: string | null = null) => {
       if (refusedAt !== null) setRefused((was) => new Set([...was, refusedAt]));
       return load(true);

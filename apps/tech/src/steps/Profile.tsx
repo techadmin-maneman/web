@@ -45,6 +45,7 @@ import { Chips, Figure, type Option } from "./ProfileFields.tsx";
 import { useDraft, type Draft as DraftOf } from "./drafts.ts";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
+import { stoppedOf } from "./stopped.ts";
 import shared from "./steps.module.css";
 import styles from "./profile.module.css";
 import { SectionHead } from "@maneman/ui/SectionHead";
@@ -333,7 +334,7 @@ function ProfileForm({
   const { page, setPage, fit, setFit, history, setHistory } = typed;
   const spec = fitOf(fit);
   const said = historyOf(history, yearNow());
-  const notice = refused === null ? null : stepsCopy.corrected.other;
+  const notice = stoppedOf(refused, stepsCopy.corrected.other);
 
   if (page === "ask") {
     const holding = askUnfinished(fit, history);

@@ -43,6 +43,7 @@ import { isLabel } from "./label.ts";
 import { pieceSent, type PieceSent } from "./sent-before.ts";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
+import { stoppedOf } from "./stopped.ts";
 import styles from "./piece-scan.module.css";
 
 /** How the step ends: the piece step sent, or the fit closed with "Can't fit today", with why where it was asked. */
@@ -325,7 +326,7 @@ function Fitting({
       job={job}
       title={copy.titles.piece}
       {...actionOf(ask, { paid, missing, nothingToday: fitsNothingToday(form, job) })}
-      notice={refused === null ? null : noticeFor(refused.fields, refused.body, freeToPick(choice))}
+      notice={refused === null ? null : stoppedOf(refused, noticeFor(refused.fields, refused.body, freeToPick(choice)))}
       onBack={onBack}
       onAction={() => (ask.sends ? ask.send() : onFinish({ piece: pieceBody(form, job) }))}
     >

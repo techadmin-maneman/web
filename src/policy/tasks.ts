@@ -91,9 +91,11 @@ export const TASK_GROUPS = [
   "remedy_approval",
   "leave_conflict",
   "leave_request",
+  "fit_details_missing",
   "address_to_confirm",
   "consultation_request",
   "first_fit_to_book",
+  "patch_ending",
   "heard_from_missing",
   "replacement_order",
   "made_to_order_ask",
@@ -194,11 +196,17 @@ export const TASK_SLA_HOURS: Slas = {
   remedy_approval: 24,
   // A technician waits on Operations to plan around the days they asked for: within the day.
   leave_request: 24,
+  // A fit paid for that no hair patch can be matched to: Care ask the client the same day, while one can still be moved
+  // or ordered, and never later than the visit (docs/decisions/0408-hair-details-missing.md).
+  fit_details_missing: 4,
   // These two are never later than the visit itself (src/domain/ops/tasks.ts).
   leave_conflict: 48,
   address_to_confirm: 48,
   consultation_request: 48,
   first_fit_to_book: 48,
+  // A patch we did not supply, near its end: Care call within the two days
+  // (docs/decisions/0407-the-patch-they-wear.md).
+  patch_ending: 48,
   // How a client heard of us, asked at their consultation: kept within two days, while they remember (ADR 0288).
   heard_from_missing: 48,
   replacement_order: 48,
@@ -264,7 +272,7 @@ export const dueAt = (since: Date, group: TaskGroup, sla: Slas = TASK_SLA_HOURS)
 
 /**
  * The groups ops close with a reason: a visit left partly done, whose follow-up the client may never want; an at-risk
- * client, a fit closed without the client's sign-off, a fit guarantee claim and a low rating, each closed with what
+ * client, a patch of somebody else's ending soon, a fit closed without the client's sign-off, a fit guarantee claim and a low rating, each closed with what
  * came of the call; a City matter, closed with what was done; consumables short of what a job expects, closed once
  * checked against the kit; a technician's ask to move a visit, a client's ask for a hair system
  * made to order, and a message WhatsApp refused, closed with what was done; and an erasure finished in the CRM, closed
@@ -278,6 +286,7 @@ export const CLOSABLE_TASK_GROUPS = [
   "fit_guarantee_claim",
   "low_rating",
   "at_risk_client",
+  "patch_ending",
   "city_matter",
   "reschedule_request",
   "made_to_order_ask",

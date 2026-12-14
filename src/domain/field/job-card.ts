@@ -18,6 +18,7 @@ import { offeredProducts } from "../booking/services.ts";
 import { type PhoneClock, earliestCheckIn } from "../../policy/phone-clock.ts";
 import { latestProfile, profileTakenAt, type HairProfile } from "../clients/hair-profiles.ts";
 import { alertsForTechnician, type TechnicianAlert } from "../clients/client-alerts.ts";
+import { currentPatchOf, patchSeen, type PatchSeen } from "../clients/current-patch.ts";
 import { handoffFor, type Handoff } from "../clients/handoff-notes.ts";
 import { sentBackOf, type SentBack } from "./step-send-backs.ts";
 import { afterPhotosOf, historyCountOf, type HistoryCount, type HistoryPhoto } from "./client-history.ts";
@@ -115,6 +116,8 @@ interface JobDetail extends JobSummary {
   readonly profile: HairProfile | null;
   /** The client's alerts, which every technician reads before they start; none while the job is locked. */
   readonly client_alerts: TechnicianAlert[];
+  /** The patch they wear that is not ours, as last recorded; null until it is, once we have fitted them, or while locked. */
+  readonly current_patch: PatchSeen | null;
   /** The note the last technician left for this visit's; null while the job is locked, or where none was left. */
   readonly handoff: (Handoff & { readonly photos: HistoryPhoto[] }) | null;
   /** How many of the client's visits closed before this one, and when the first was; null while the job is locked. */
@@ -258,6 +261,7 @@ export async function jobDetail(
     sent_back: sentBack,
     reschedule_asked: await rescheduleAskedOf(db, row.id),
     booked_via: null,
+    current_patch: null,
     ...(await stepsOf(db, { id: row.id, type, oneVisit }, options.clientSignOff)),
   };
   if (unlockedParts === null) return locked;
@@ -303,11 +307,19 @@ async function unlockedPartsOf(
 ): Promise<
   Pick<
     JobDetail,
-    "pieces" | "last_visit" | "reminder" | "profile" | "client_alerts" | "handoff" | "client_visits" | "booked_via"
+    | "pieces"
+    | "last_visit"
+    | "reminder"
+    | "profile"
+    | "client_alerts"
+    | "handoff"
+    | "client_visits"
+    | "booked_via"
+    | "current_patch"
   >
 > {
   const job = { personId: row.person_id, id: row.id, startsAt: row.window_start };
-  const [pieces, lastVisit, reminder, profile, alerts, handoff, visits, bookedVia] = await Promise.all([
+  const [pieces, lastVisit, reminder, profile, alerts, handoff, visits, bookedVia, current] = await Promise.all([
     piecesOf(db, row.person_id),
     lastVisitOf(db, row),
     reminderOf(db, row.id),
@@ -316,6 +328,7 @@ async function unlockedPartsOf(
     handoffFor(db, job),
     historyCountOf(db, job),
     bookedViaOf(db, row.id),
+    currentPatchOf(db, row.person_id),
   ]);
   return {
     pieces: pieces.map(cardPiece),
@@ -326,6 +339,7 @@ async function unlockedPartsOf(
     handoff: handoff === null ? null : { ...handoff, photos: await afterPhotosOf(db, row.id, handoff.visit_id) },
     client_visits: visits,
     booked_via: bookedVia,
+    current_patch: patchSeen(current),
   };
 }
 

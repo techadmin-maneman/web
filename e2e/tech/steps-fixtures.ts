@@ -2,7 +2,7 @@
 // writes it sent, the checklist's lines and what is drawn in gold.
 
 import { expect, type Page } from "@playwright/test";
-import { capture, visit } from "../../apps/tech/src/content.ts";
+import { capture, steps as stepWords, visit } from "../../apps/tech/src/content.ts";
 import { type Step } from "./fixtures.ts";
 import { type Fake } from "./fake-tech.ts";
 
@@ -43,6 +43,13 @@ export async function throughTheTasks(page: Page): Promise<void> {
     await page.getByRole("button", { name: visit.nextTask }).click();
   }
   await expect(count).toHaveText(visit.task(total, total));
+}
+
+/** Says the client wears no patch, which the close of one not going ahead waits for, and what it then sends. */
+export async function wearsNone(page: Page): Promise<object> {
+  await expect(stepAction(page)).toBeDisabled();
+  await page.getByRole("button", { name: stepWords.currentPatch.kinds.none, exact: true }).click();
+  return { current_patch: { kind: "none", fitted_month: null } };
 }
 
 /** How many things are marked in brass, the one mark a screen of the new look has: the step under way in the bar. */

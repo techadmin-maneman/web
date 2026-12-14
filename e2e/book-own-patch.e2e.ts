@@ -21,7 +21,8 @@ import { axeViolations } from "./a11y.ts";
 import { analyticsEvents, enterNumberCode, expect, NUMBER_CODE_ID, test } from "./support.ts";
 
 const PAY_PAGE = "https://rzp.io/rzp/own-patch";
-const TO_PAY = { ...BOOKED, state: "to_pay", pay_url: PAY_PAGE };
+const HOLD_ID = "5b0a3f52-3c0b-4a47-9f0e-2f1f6a1d9c11";
+const TO_PAY = { ...BOOKED, state: "to_pay", pay_url: PAY_PAGE, hold_id: HOLD_ID };
 const { consultation } = referralCopy.referral;
 
 const priced = (plan: string) => openDays().map((day) => ({ ...day, price: plan === "own_patch" ? 120_000 : null }));
@@ -53,6 +54,115 @@ test("books a service of their own patch, and goes on to pay for it", async ({ p
   const sent = requests[0]?.postDataJSON() as Record<string, unknown>;
   expect(sent).toMatchObject({ own_patch: true, window: "morning", number_code_id: NUMBER_CODE_ID });
   expect(sent).not.toHaveProperty("one_visit");
+});
+
+/** Every day's price known, and the first start of the first day held, as theirs is while its link is open. */
+const withTheirsHeld = (plan: string) =>
+  priced(plan).map((day, at) => ({
+    ...day,
+    starts: day.starts.map((start, nth) => ({ ...start, open: !(at === 0 && nth === 0) })),
+  }));
+
+/** Sent on to Razorpay's page for their own patch, and back, with nothing paid on this page's word. */
+async function thereAndBack(page: Page, answered: () => Promise<URL[]>) {
+  await ownPatch(page).check();
+  await toAddress(page);
+  await fillAddress(page);
+  await page.getByRole("button", { name: "Pay Rs. 1,200" }).click();
+  await expect(page).toHaveURL(PAY_PAGE);
+  const asked = await answered();
+  await page.goBack();
+  // Pressed again, as anyone would, where the first press came as the page was only just back.
+  await expect(async () => {
+    await page.getByRole("button", { name: siteCopy.booking.next }).click({ timeout: 1_000 });
+    await expect(plans(page)).toBeVisible({ timeout: 3_000 });
+  }).toPass();
+  return asked;
+}
+
+// Their own time was struck out, and nothing said whose it was.
+test("says where their link is when they come back from Razorpay, while it can be paid", async ({ page }) => {
+  await atTheVisit(page);
+  const line = page.getByText(consultation.plan.ownPatchLink);
+  const asked = await thereAndBack(page, () => answerOpen(page, withTheirsHeld, false, true));
+  await expect(line).toBeVisible();
+  expect(asked.map((url) => url.searchParams.get("hold"))).toContain(HOLD_ID);
+  await expect(startTimes(page).getByRole("radio", { name: /^9 am/ })).toBeDisabled();
+  expect(await axeViolations(page)).toEqual([]);
+  // It is of their own patch alone.
+  await plans(page)
+    .getByRole("radio", { name: /^Consultation and fit/ })
+    .check();
+  await expect(line).toHaveCount(0);
+  await ownPatch(page).check();
+  await expect(line).toBeVisible();
+
+  // The link has closed unpaid, and the time is anyone's again.
+  await answerOpen(page, priced);
+  await page.reload();
+  await expect(ownPatch(page)).toBeChecked();
+  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeEnabled();
+  await expect(line).toHaveCount(0);
+});
+
+// The time reads as taken in each: a line of a link to pay was shown to someone who had paid it, and to someone whose link
+// had closed and whose time another had booked.
+test("says nothing of a link paid or closed, though their time is taken", async ({ page }) => {
+  await atTheVisit(page);
+  const asked = await thereAndBack(page, () => answerOpen(page, withTheirsHeld));
+  await expect(startTimes(page).getByRole("radio", { name: /^9 am/ })).toBeDisabled();
+  await expect(page.getByText(/Rs\.\s1,200, paid online/)).toBeVisible();
+  await expect(page.getByText(consultation.plan.ownPatchLink)).toHaveCount(0);
+  expect(asked.map((url) => url.searchParams.get("hold"))).toContain(HOLD_ID);
+});
+
+// The line sends them to WhatsApp to pay, and the tab they came back to still sent them there.
+test("takes the line of their link away once they have paid it elsewhere and come back to the tab", async ({
+  page,
+}) => {
+  await atTheVisit(page);
+  const line = page.getByText(consultation.plan.ownPatchLink);
+  await thereAndBack(page, () => answerOpen(page, withTheirsHeld, false, true));
+  await expect(line).toBeVisible();
+  const show = (state: DocumentVisibilityState) =>
+    page.evaluate((now) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => now });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await show("hidden");
+  await answerOpen(page, withTheirsHeld);
+  await expect(line).toBeVisible();
+  await show("visible");
+  await expect(line).toHaveCount(0);
+});
+
+test("keeps the room of the line of their link until it is known to wait", async ({ page }) => {
+  await atTheVisit(page);
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  const line = page.getByText(consultation.plan.ownPatchLink);
+  /** How far what follows the plans is below their top: both read at once, as the page may be scrolling. */
+  const below = () =>
+    plans(page).evaluate(
+      (choice) => (choice.nextElementSibling?.getBoundingClientRect().top ?? 0) - choice.getBoundingClientRect().top,
+    );
+  await thereAndBack(page, () => answerOpen(page, withTheirsHeld, false, true));
+  await expect(line).toBeVisible();
+  await page.route(OPEN_WINDOWS, async (route) => {
+    await held;
+    return route.fallback();
+  });
+  await page.reload();
+  await expect(ownPatch(page)).toBeChecked();
+  await expect(line).toBeHidden();
+  // In the page's own type, which takes the place of the first drawn.
+  await expect
+    .poll(() => page.evaluate(() => [...document.fonts].some(({ status }) => status === "loaded")))
+    .toBe(true);
+  await page.evaluate(() => document.fonts.ready);
+  const before = await below();
+  letGo(undefined);
+  await expect(line).toBeVisible();
+  expect(await below()).toBe(before);
 });
 
 test("counts nothing as booked before it is paid", async ({ page }) => {

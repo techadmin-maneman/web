@@ -6480,6 +6480,8 @@ export interface components {
             profile: components["schemas"]["HairProfile"] | null;
             /** @description The client's alerts still on, newest first. */
             client_alerts: components["schemas"]["TechnicianClientAlert"][];
+            /** @description The patch the client wears that we did not supply, as last recorded, for the close to start from (docs/decisions/0407-the-patch-they-wear.md). Null until it is, once we have fitted them, and until the day before the visit. */
+            current_patch: components["schemas"]["PatchSeen"] | null;
             handoff: components["schemas"]["Handoff"];
             /** @description How many of the client's visits closed before this one, as Client history lists them, and when the first was. Null until the day before the visit. */
             client_visits: {
@@ -6707,6 +6709,16 @@ export interface components {
                 name: string;
             };
         };
+        PatchSeen: {
+            kind: components["schemas"]["PatchKind"];
+            /** @description The month it was fitted, as 2026-09; null where they do not know. */
+            fitted_month: string | null;
+        };
+        /**
+         * @description Its type; none for someone who wears none.
+         * @enum {string}
+         */
+        PatchKind: "none" | "french_lace" | "mono" | "silk" | "skin" | "not_known";
         /** @description The note the last technician left for this visit's; null for none. */
         Handoff: {
             note: string;
@@ -7089,6 +7101,7 @@ export interface components {
             handoff_note?: string;
             /** @description An alert every technician reads before they start, kept on the client until ops take it off. */
             client_alert?: string;
+            current_patch?: components["schemas"]["PatchSeen"] & unknown;
         } | {
             /** @enum {string} */
             outcome: "partial";
@@ -7110,6 +7123,7 @@ export interface components {
             handoff_note?: string;
             /** @description An alert every technician reads before they start, kept on the client until ops take it off. */
             client_alert?: string;
+            current_patch?: components["schemas"]["PatchSeen"] & unknown;
         };
         TechnicianUpdate: {
             /** @enum {string} */

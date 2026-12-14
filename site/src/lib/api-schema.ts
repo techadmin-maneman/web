@@ -436,6 +436,8 @@ export interface paths {
                     pincode: string;
                     /** @description The consultation alone, the consultation and fit in one visit, or a service of the visitor's own patch. */
                     plan: "consultation" | "one_visit" | "own_patch";
+                    /** @description A booking's hold_id, to be told whether its payment link still waits. The answer is then not kept. */
+                    hold?: string;
                 };
                 header?: never;
                 path?: never;
@@ -4582,6 +4584,8 @@ export interface components {
             }[];
             /** @description A consultation and fit in one visit is approved and paid for in the client's app before the fit, not by a link once fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). */
             pays_in_app: boolean;
+            /** @description Whether the hold asked about still waits to be paid by its link; false with none asked about. */
+            link_waits: boolean;
         };
         /** @description The window's hours on its day, India's clock, as ops set them (ADR 0102). */
         WindowHours: {
@@ -4604,6 +4608,8 @@ export interface components {
             state: "booked" | "requested" | "to_pay";
             /** @description Razorpay's payment link, for to_pay; null otherwise. */
             pay_url: string | null;
+            /** @description What GET /api/availability/public is asked about, as hold, to say whether the link still waits to be paid; null otherwise. */
+            hold_id: string | null;
             /** Format: date */
             date: string;
             /** @enum {string} */

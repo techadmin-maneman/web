@@ -68,6 +68,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "client.rename": "Name changed",
   "client.merge": "Records merged",
   "client.number_remove": "Second number removed",
+  "client.current_patch": "Current patch recorded",
   "client.lost": "Lead lost",
   "client.lost_taken_back": "Lead no longer lost",
   "client.sharing_stop": "Sharing with Google and Meta stopped",

@@ -6,6 +6,7 @@ import { SignOffSchema } from "../schemas/sign-off.ts";
 import { RescheduleAskedSchema } from "../schemas/reschedule.ts";
 import { z } from "@hono/zod-openapi";
 import { ANGLES, PHASES } from "../../domain/field/visit-photos.ts";
+import { PatchSeenSchema } from "../../domain/field/job-event-bodies.ts";
 import { BOOKED_VIA, REMINDER_STATES } from "../../domain/field/job-card.ts";
 import { CARD_STEPS, SENT_BACK_KINDS } from "../../policy/in-job-steps.ts";
 import { BasedOnSchema, FitSpecWriteSchema, HairProfileSchema, HistorySchema } from "../schemas/hair-profile.ts";
@@ -253,6 +254,12 @@ export const JobDetailSchema = JobSummarySchema.extend({
       "the day before the visit, or before one is recorded.",
   }),
   client_alerts: TechnicianAlertsSchema,
+  current_patch: z.union([PatchSeenSchema, z.null()]).openapi({
+    description:
+      "The patch the client wears that we did not supply, as last recorded, for the close to start from " +
+      "(docs/decisions/0407-the-patch-they-wear.md). Null until it is, once we have fitted them, and until the day " +
+      "before the visit.",
+  }),
   handoff: HandoffSchema,
   client_visits: z
     .union([

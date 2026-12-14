@@ -1616,6 +1616,121 @@
    "added": "2026-12-14",
    "ref": "test/dom/web-kit-usage-first-view.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M219",
+   "class": "access",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "a new task group: its city is read from the record its queue's id names, not from the person it is about, or the task is gone for city-limited staff and under a chosen city",
+   "source": "feat/current-patch, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/node/policy/task-reach.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M220",
+   "class": "replay",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a phone's write sent again after someone changed what it wrote: it must not write over the newer word, nor on a person erased meanwhile",
+   "source": "feat/current-patch, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/field/client-record.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M221",
+   "class": "privacy",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "an audit entry's detail outlives an erasure: it names the row written, never what the person said, wears or chose",
+   "source": "feat/current-patch, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/ops/current-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M222",
+   "class": "state",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a line on a page about something the server holds (a link to pay, a time kept) read off another sign, such as the time being taken: ask the server of that very record, for it paid, closed and let go too",
+   "source": "feat/current-patch, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M223",
+   "class": "vendor",
+   "triggers": [
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a vendor's 'cannot say' kept as its own answer: follow it through every caller, the next press within the minute and the job that catches up, not only the one it was added for",
+   "source": "feat/current-patch, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/money/razorpay-catch-up.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M224",
+   "class": "evidence",
+   "triggers": [
+    "ui"
+   ],
+   "check": "manual",
+   "text": "a picture or test of a write refused because the record has changed: the read after it must answer as changed, or it shows a page that never happens",
+   "source": "feat/current-patch, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "why": "only a fake's author knows which read the refusal changes"
+  },
+  {
+   "id": "M225",
+   "class": "state",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a record a fix now keeps where it was let go before: every screen that must show or free it, what the next try meets, and what lets it go if nobody tries again",
+   "source": "feat/current-patch, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/ops/ops-visits-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M226",
+   "class": "focus",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a rule that moves the keyboard for the whole frame: tried with it in the search box and the navigation, not only with it lost",
+   "source": "feat/current-patch, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/current-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M227",
+   "class": "ci",
+   "triggers": [
+    "tests"
+   ],
+   "check": "manual",
+   "text": "an answer's field added, a question added to a step, a class no longer drawn, an e2e file touched: run by name every test that names the field beside it, every e2e that closes that step, css-module-classes and e2e-copy (read past its lines on untracked scratch files, which hide the real ones)",
+   "source": "PR #1114, CI (14 Dec 2026): ten tests failed after the review had passed",
+   "added": "2026-12-14",
+   "why": "the guards are in CI already; what escaped is which of them to run, and reading their output where scratch files drown it"
   }
  ]
 }

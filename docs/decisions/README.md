@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0407. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0409. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -438,6 +438,8 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0397](0397-merging-two-clients.md) Merging two records of one client, and editing a name
 - [0401](0401-what-was-fitted-is-asked.md) What was fitted is asked when a visit is closed by hand
 - [0405](0405-a-write-holds-its-drawer.md) A write is sent once, and its drawer waits for the answer
+- [0407](0407-the-patch-they-wear.md) The patch they wear that isn't ours
+- [0408](0408-hair-details-missing.md) Hair details missing before a fit
 
 ## Every decision, oldest first
 
@@ -618,7 +620,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0175](0175-custom-pieces-reserved.md) | Custom pieces reserved | 2026-10-12 | accepted |  |
 | [0176](0176-custom-order-refunds.md) | Custom order refunds | 2026-10-12 | accepted |  |
 | [0177](0177-custom-orders-in-the-app.md) | Custom orders in the app | 2026-10-12 | accepted |  |
-| [0178](0178-stock-at-risk.md) | Stock at risk | 2026-10-12 | accepted |  |
+| [0178](0178-stock-at-risk.md) | Stock at risk | 2026-10-12 | accepted | [0408](0408-hair-details-missing.md) |
 | [0179](0179-demand-forecast.md) | Demand forecast | 2026-10-12 | accepted |  |
 | [0180](0180-supply-plan.md) | Supply plan | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0181](0181-tomorrows-kits.md) | Tomorrow's kits | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
@@ -708,7 +710,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0265](0265-book-and-try-on-the-client-apps-look.md) | `/book` and `/try` on the client app's look | 2026-11-17 | accepted | [0269](0269-the-one-visits-note-on-book.md), [0371](0371-the-try-on-opens-on-one-screen.md) |
 | [0266](0266-the-sites-header-book-and-focus-ring.md) | The site's header Book and focus ring | 2026-11-17 | accepted |  |
 | [0267](0267-the-technician-design-check.md) | The technician app's design check | 2026-11-17 | accepted | [0268](0268-the-visits-design-check.md), [0270](0270-the-design-checks-api-side.md) |
-| [0268](0268-the-visits-design-check.md) | The visit's design check | 2026-11-17 | accepted |  |
+| [0268](0268-the-visits-design-check.md) | The visit's design check | 2026-11-17 | accepted | [0407](0407-the-patch-they-wear.md) |
 | [0269](0269-the-one-visits-note-on-book.md) | The one visit's note on `/book` | 2026-11-17 | accepted | [0272](0272-the-one-visit-is-paid-through-razorpay-only.md) |
 | [0270](0270-the-design-checks-api-side.md) | The design check's API side | 2026-11-17 | accepted | [0271](0271-the-technician-follow-ups.md), [0273](0273-why-a-hair-system-failed.md) |
 | [0271](0271-the-technician-follow-ups.md) | The technician follow-ups | 2026-11-17 | accepted |  |
@@ -846,3 +848,5 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0404](0404-two-profile-pages-and-a-silent-store.md) | The hair profile in two pages, and a phone whose store stops answering | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
 | [0405](0405-a-write-holds-its-drawer.md) | A write is sent once, and its drawer waits for the answer | 2026-12-13 | accepted |  |
 | [0406](0406-service-your-own-patch.md) | Service your own patch | 2026-12-14 | accepted, on the owner's rulings and approval of 13 December 2026 |  |
+| [0407](0407-the-patch-they-wear.md) | The patch they wear that isn't ours | 2026-12-14 | accepted, on the owner's approval of the drawings on 13 December 2026 |  |
+| [0408](0408-hair-details-missing.md) | Hair details missing before a fit | 2026-12-14 | accepted, on the owner's rulings of 13 and 14 December 2026 |  |

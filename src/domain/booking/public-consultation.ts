@@ -117,6 +117,12 @@ export interface ConsultationRequest {
   readonly numberCodeId: string | null;
 }
 
+/** The payment link a visit waits on: the hold it is for, and Razorpay's address for it. */
+export interface PayLink {
+  readonly holdId: string;
+  readonly url: string;
+}
+
 export interface Booked {
   readonly ok: true;
   /** Whom the visit is booked for. */
@@ -128,8 +134,8 @@ export interface Booked {
    * "to_pay" holds the slot until its payment link closes, and books it once the link is paid.
    */
   readonly state: "booked" | "requested" | "to_pay";
-  /** Razorpay's address for the link a "to_pay" visit waits on; null for any other. */
-  readonly payUrl: string | null;
+  /** What a "to_pay" visit waits on; null for any other. */
+  readonly payLink: PayLink | null;
   readonly date: string;
   readonly window: BookingWindow;
   /** When a booked visit starts; null for a request ops fix the hour of. */
@@ -343,11 +349,11 @@ async function madeGood(
   { hold, closesAt, earlier }: Placed & { readonly earlier: string | null },
   booking: { readonly request: ConsultationRequest; readonly personId: string; readonly visit: SiteVisit | null },
 ) {
-  if (hold === null) return { ok: true, state: "requested", payUrl: null } as const;
+  if (hold === null) return { ok: true, state: "requested", payLink: null } as const;
   const { visit, ...asked } = booking;
   if (closesAt !== null && visit !== null) return payLinkFor(form, { hold, closesAt, earlier }, { ...asked, visit });
   await form.bookHold(hold.id);
-  return { ok: true, state: "booked", payUrl: null } as const;
+  return { ok: true, state: "booked", payLink: null } as const;
 }
 
 /** The invite the booking came with, on record against the consultation it produced. */

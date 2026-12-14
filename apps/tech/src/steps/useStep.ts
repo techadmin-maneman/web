@@ -19,9 +19,9 @@ const LOADING: KeptLoad<Job> = { state: "loading" };
 /** The step's own event; none for the sign-off's step, whose ask and decline are writes of their own. */
 type WrittenAs<K extends InJobStep> = Extract<K, EventKind>;
 
-/** A close without the note for the next technician and the alert, which only the API keeps. */
+/** A close without the note for the next technician, the alert and the client's patch, which only the API keeps. */
 function decidedOf(body: OutcomeRequest): OutcomeRequest {
-  const { handoff_note: _note, client_alert: _alert, ...decided } = body;
+  const { handoff_note: _note, client_alert: _alert, current_patch: _patch, ...decided } = body;
   return decided;
 }
 

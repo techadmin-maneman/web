@@ -95,6 +95,20 @@ function ownWays(db: D1Database, pair: Pair): D1PreparedStatement[] {
          SELECT 1 FROM own_patch_acceptances first WHERE first.person_id = ?1 AND first.accepted_at IS NOT NULL
            AND first.accepted_at < COALESCE(own_patch_acceptances.accepted_at, '9999'))`,
     ),
+    // They wear one patch: the one recorded last, not to be called about where either record says so.
+    ofPair(
+      `UPDATE current_patches SET calls_stopped_at = (SELECT MIN(one.calls_stopped_at) FROM current_patches one
+         WHERE one.person_id IN (?1, ?2) AND one.replaced_at IS NULL)
+       WHERE person_id IN (?1, ?2) AND replaced_at IS NULL`,
+    ),
+    ofPair(
+      `UPDATE current_patches SET replaced_at = (SELECT MAX(last.recorded_at) FROM current_patches last
+         WHERE last.person_id IN (?1, ?2) AND last.replaced_at IS NULL)
+       WHERE person_id IN (?1, ?2) AND replaced_at IS NULL AND EXISTS (SELECT 1 FROM current_patches later
+         WHERE later.person_id IN (?1, ?2) AND later.replaced_at IS NULL
+           AND (later.recorded_at, later.id) > (current_patches.recorded_at, current_patches.id))`,
+    ),
+    ofPair("UPDATE current_patches SET person_id = ?2 WHERE person_id = ?1"),
     ofPair(
       `DELETE FROM made_to_order_asks WHERE person_id = ?1 AND settled_at IS NULL AND EXISTS (
          SELECT 1 FROM made_to_order_asks own WHERE own.person_id = ?2 AND own.settled_at IS NULL
@@ -179,6 +193,7 @@ const ALSO_LATE = [
   ["credit_ledger", "person_id"],
   ["made_to_order_asks", "person_id"],
   ["person_attribution", "person_id"],
+  ["current_patches", "person_id"],
   ["last_visits", "person_id"],
   ["usage_cohort_members", "person_id"],
   ["referral_attributions", "referred_person_id"],

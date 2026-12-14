@@ -47,6 +47,7 @@ export const BOOKED_MORNING = {
   invite: "unknown",
   one_visit: false,
   pay_url: null,
+  hold_id: null,
   discount_code: null,
   questions: ALL_QUESTIONS,
   person_key: PERSON_KEY,

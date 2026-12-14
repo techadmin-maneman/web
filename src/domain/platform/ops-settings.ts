@@ -52,6 +52,7 @@ import { auditStatement, type AuditActor } from "./audit.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import type { Logger } from "../../log.ts";
 import type { CheckInDays } from "../../policy/follow-ups.ts";
+import type { PatchRule } from "../../policy/current-patch.ts";
 
 /** How long an isolate holds the store before reading it again. The staleness window. */
 export const SETTINGS_TTL_MS = MINUTE_MS;
@@ -132,6 +133,8 @@ export interface OpsInputs {
   readonly creditReminderDays: CreditReminderDays;
   /** Days after a fit that the client's check-ins go (src/policy/follow-ups.ts). */
   readonly checkInDays: CheckInDays;
+  /** How long a patch we did not supply is worn, and when Care call before it ends (src/policy/current-patch.ts). */
+  readonly patchWear: PatchRule;
   /** Fits a month before a referrer's next grant is held (src/policy/fraud-holds.ts). */
   readonly referralMonthlyCap: number;
   /** Days between one number's try-on looks (src/policy/tryon-delivery.ts). */
@@ -208,6 +211,7 @@ function shape(values: OpsValues): OpsInputs {
     ratings: values.ratings,
     creditReminderDays: values.credit_reminder_days,
     checkInDays: values.check_in_days,
+    patchWear: values.patch_wear,
     referralMonthlyCap: values.referral_monthly_cap,
     tryonLookDays: values.tryon_look_days,
     cohortMessageDays: values.cohort_message_days,

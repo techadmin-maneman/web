@@ -5,12 +5,12 @@
 import type { BookingWindow } from "../../config/scheduling.ts";
 import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import { linkOpenUntil } from "../../policy/pay-by-link.ts";
-import { MINUTE_MS } from "../../lib/durations.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
+import { LINK_MADE_WITHIN_MS, LINK_NOT_MADE, LINK_UNKNOWN } from "./held-bookings.ts";
 import { heldOnLink } from "./hold-stages.ts";
 import type { Hold } from "./hold-slot.ts";
-import { type FormRequest, LINK_NOT_MADE, type Refusal } from "./public-booking.ts";
-import type { Booked, ConsultationRequest } from "./public-consultation.ts";
+import type { FormRequest, Refusal } from "./public-booking.ts";
+import type { Booked, ConsultationRequest, PayLink } from "./public-consultation.ts";
 import type { SiteVisit } from "./site-visit.ts";
 import { linkClosesAt, type VisitAsked } from "./visit-booking.ts";
 
@@ -48,14 +48,13 @@ export async function heldFor(
   return { closesAt, holdSeconds, graceSeconds: inputs.paymentHold.grace * 60 };
 }
 
-/** How long a press may take to make its link; a hold with none by then was left by one cut off before it did. */
-const LINK_MADE_WITHIN_MS = 2 * MINUTE_MS;
-
 /** A service the person booked and has not paid for, its slot still held. */
 export interface WaitingOnLink {
   readonly id: string;
   /** Its link while it still takes payment; null once closed, for its few minutes' grace, or where none was made. */
   readonly url: string | null;
+  /** Whether a press of a moment ago may still be making it. */
+  readonly beingMade: boolean;
   readonly date: string;
   readonly window: BookingWindow;
   readonly startsAt: Date;
@@ -63,31 +62,47 @@ export interface WaitingOnLink {
 
 /**
  * The service held for them on its link, so one person is never sent two links: the form sends them back to it for the
- * same time, and lets it go for another. Null with none held, or while its link is being made.
+ * same time, and lets it go for another. Null with none held.
  */
 export async function ownPatchOnLink(db: D1Database, personId: string, now: Date): Promise<WaitingOnLink | null> {
   const held = await db
     .prepare(
-      `SELECT id, CASE WHEN expires_at > ?3 THEN payment_link_url END AS url, date, window_label AS window, starts_at
+      `SELECT id, CASE WHEN expires_at > ?3 THEN payment_link_url END AS url, date, window_label AS window, starts_at,
+         payment_link_url IS NULL AND created_at > ?4 AS being_made
        FROM slot_holds
-       WHERE person_id = ?1 AND tier = ?2 AND confirmed_at IS NULL
-         AND (payment_link_url IS NOT NULL OR created_at <= ?4) AND starts_at IS NOT NULL AND ${heldOnLink("slot_holds", "?3")}
+       WHERE person_id = ?1 AND tier = ?2 AND confirmed_at IS NULL AND starts_at IS NOT NULL
+         AND ${heldOnLink("slot_holds", "?3")}
        ORDER BY created_at DESC LIMIT 1`,
     )
     .bind(personId, OWN_PATCH_TIER, now.toISOString(), new Date(now.getTime() - LINK_MADE_WITHIN_MS).toISOString())
-    .first<Omit<WaitingOnLink, "startsAt"> & { readonly starts_at: string }>();
+    .first<
+      Omit<WaitingOnLink, "startsAt" | "beingMade"> & { readonly starts_at: string; readonly being_made: number }
+    >();
   if (held === null) return null;
-  const { starts_at, ...rest } = held;
-  return { ...rest, startsAt: new Date(starts_at) };
+  const { starts_at, being_made, ...rest } = held;
+  return { ...rest, startsAt: new Date(starts_at), beingMade: being_made === 1 };
+}
+
+/** Whether the service a hold keeps still waits to be paid for by its link: neither paid, nor closed, nor let go. */
+export async function waitsOnLink(db: D1Database, holdId: string, now: Date): Promise<boolean> {
+  const waiting = await db
+    .prepare(
+      `SELECT 1 FROM slot_holds WHERE id = ?1 AND tier = ?2 AND pay_by_link = 1 AND state = 'held'
+         AND confirmed_at IS NULL AND razorpay_order_id IS NULL AND payment_link_url IS NOT NULL AND expires_at > ?3`,
+    )
+    .bind(holdId, OWN_PATCH_TIER, now.toISOString())
+    .first();
+  return waiting !== null;
 }
 
 /** The service they asked for before, to pay for where it is, by its link still open: asked for at the same time. */
 export function sameAgain(
-  { date, window, startsAt }: WaitingOnLink,
-  known: { readonly personId: string; readonly area: string; readonly payUrl: string },
+  { id, url, date, window, startsAt }: WaitingOnLink & { readonly url: string },
+  known: { readonly personId: string; readonly area: string },
 ): Booked {
   const nothingElse = { credits: false, invite: "unknown", discountCode: null } as const;
-  return { ok: true, ...known, state: "to_pay", date, window, startsAt, plan: "own_patch", ...nothingElse };
+  const toPay = { state: "to_pay", payLink: { holdId: id, url } } as const;
+  return { ok: true, ...known, ...toPay, date, window, startsAt, plan: "own_patch", ...nothingElse };
 }
 
 /**
@@ -119,13 +134,14 @@ async function heldBefore(db: D1Database, holdId: string, earlier: string | null
 /**
  * The link its hold waits on, once the lead is on record. The one they asked for before is let go only now that the new
  * time is theirs, and before the new link is made, so they never have two to pay. Refused, the new slot let go, where
- * the earlier one stands, and where Razorpay made no link.
+ * the earlier one stands, and where Razorpay made no link; where it cannot say, the slot is kept for the next press to
+ * find that link by, and cancel it (`ownPatchOnLink`).
  */
 export async function payLinkFor(
   form: FormRequest,
   held: { readonly hold: Hold; readonly closesAt: Date; readonly earlier: string | null },
   booking: { readonly request: ConsultationRequest; readonly personId: string; readonly visit: SiteVisit },
-): Promise<{ readonly ok: true; readonly state: "to_pay"; readonly payUrl: string } | Refusal> {
+): Promise<{ readonly ok: true; readonly state: "to_pay"; readonly payLink: PayLink } | Refusal> {
   const { hold, closesAt, earlier } = held;
   const { request, personId, visit } = booking;
   const givenUp = async (refusal: Refusal, why: string): Promise<Refusal> => {
@@ -137,8 +153,7 @@ export async function payLinkFor(
   if (stands !== null) return givenUp(stands, "earlier_one_stands");
   const asked = { ...ownPatchAsked(personId, request), window: hold.window, startsAt: hold.startsAt };
   const sale = { service: { name: visit.name ?? "" }, price: visit.price };
-  const payUrl = (await form.links?.make({ hold, asked, sale, closesAt })) ?? null;
-  return payUrl === null
-    ? givenUp({ ok: false, code: "unavailable" }, LINK_NOT_MADE)
-    : { ok: true, state: "to_pay", payUrl };
+  const made = (await form.links?.make({ hold, asked, sale, closesAt })) ?? "not_made";
+  if (typeof made !== "string") return { ok: true, state: "to_pay", payLink: { holdId: hold.id, url: made.url } };
+  return givenUp({ ok: false, code: "unavailable" }, made === "cannot_say" ? LINK_UNKNOWN : LINK_NOT_MADE);
 }

@@ -246,6 +246,76 @@ describe("a hold ops sent a payment link for, paid without its webhook", () => {
   });
 });
 
+// Razorpay made it and its answer never came, so the hold has none: nobody asked about it, and its client may have paid.
+describe("a payment link Razorpay could not say it had made", () => {
+  /** A hold at NOW for a day, waiting on a link we never heard of. */
+  async function heldUnsure() {
+    const { holdId } = await heldAndOrdered();
+    await env.DB.prepare(
+      `UPDATE slot_holds SET pay_by_link = 1, razorpay_order_id = NULL, expires_at = ?2, reference_year = 2026,
+         reference_number = 9001, reference = 'MM-UNSURE' WHERE id = ?1`,
+    )
+      .bind(holdId, at(24 * HOUR).toISOString())
+      .run();
+    const found = { id: "plink_unheard", shortUrl: "https://rzp.io/i/unheard" };
+    payments.findPaymentLink = (reference) => Promise.resolve(reference === "MM-UNSURE" ? found : null);
+    return holdId;
+  }
+  const linkOf = (id: string) =>
+    env.DB.prepare("SELECT payment_link_id, payment_link_url FROM slot_holds WHERE id = ?1").bind(id).first();
+
+  it("is looked for by its reference, and its payment recorded", async () => {
+    const holdId = await heldUnsure();
+    payments.linksNow.set("plink_unheard", { id: "plink_unheard", status: "paid", order_id: "order_unheard" });
+    payments.paymentsOn.set("order_unheard", [captured("pay_link", "order_unheard", 30 * MINUTE)]);
+    const deps = dependencies(HOUR);
+    await runAt(deps);
+    expect((await holdRow(holdId))?.state).toBe("booked");
+    expect(deps.alerts).toHaveLength(1);
+  });
+
+  it("is kept on its hold where it is unpaid, for its client's next press; with none there, the time goes back", async () => {
+    const holdId = await heldUnsure();
+    payments.linksNow.set("plink_unheard", { id: "plink_unheard", status: "created", order_id: null });
+    await runAt(dependencies(HOUR));
+    const kept = { payment_link_id: "plink_unheard", payment_link_url: "https://rzp.io/i/unheard" };
+    expect(await linkOf(holdId)).toEqual(kept);
+
+    await env.DB.prepare("UPDATE slot_holds SET payment_link_id = NULL, payment_link_url = NULL").run();
+    payments.findPaymentLink = () => Promise.resolve(null);
+    linksRead = [];
+    expect(await runAt(dependencies(2 * HOUR))).toEqual([{ job: "razorpay_catch_up", ok: true }]);
+    expect(await linkOf(holdId)).toEqual({ payment_link_id: null, payment_link_url: null });
+    expect(linksRead).toEqual([]);
+    expect((await holdRow(holdId))?.state).toBe("released");
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM slot_claims WHERE hold_id = ?1").bind(holdId).first(),
+    ).toEqual({ n: 0 });
+  });
+
+  // Their erasure cancelled the links it knew of, and this one went on asking them to pay.
+  it("is cancelled where its hold has been let go since, once", async () => {
+    const holdId = await heldUnsure();
+    await env.DB.prepare("UPDATE slot_holds SET state = 'released' WHERE id = ?1").bind(holdId).run();
+    payments.linksNow.set("plink_unheard", { id: "plink_unheard", status: "created", order_id: null });
+    await runAt(dependencies(HOUR));
+    expect(payments.made.cancelledLinks).toEqual(["plink_unheard"]);
+    payments.linksNow.set("plink_unheard", { id: "plink_unheard", status: "cancelled", order_id: null });
+    const deps = dependencies(2 * HOUR);
+    await runAt(deps);
+    expect([payments.made.cancelledLinks.length, deps.alerts]).toEqual([1, []]);
+  });
+
+  it("is not cancelled a second time where a press found it first and let its hold go", async () => {
+    const holdId = await heldUnsure();
+    await env.DB.prepare("UPDATE slot_holds SET state = 'released' WHERE id = ?1").bind(holdId).run();
+    payments.linksNow.set("plink_unheard", { id: "plink_unheard", status: "cancelled", order_id: null });
+    await runAt(dependencies(HOUR));
+    expect(linksRead).toContain("plink_unheard");
+    expect(payments.made.cancelledLinks).toEqual([]);
+  });
+});
+
 describe("a one visit's payment link, paid without its webhook", () => {
   /** A one visit fitted at NOW, and its link, sent at once. */
   async function linkSent() {

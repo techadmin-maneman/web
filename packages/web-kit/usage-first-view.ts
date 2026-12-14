@@ -17,14 +17,18 @@ import {
   getPersonInfo,
   getPersonPropsFromInfo,
   getReferrerInfo,
+  getSearchInfo,
 } from "@posthog/browser-common/utils/event-utils";
 import { uuidv7 } from "@posthog/browser-common/utils/uuidv7";
-import { cleanUsageEvent } from "./usage-address.ts";
+import { cleanUsageEvent, withoutSearched } from "./usage-address.ts";
 import type { UsageProject } from "./usage-ids.ts";
 
 /** A session ends after half an hour with nothing done, or a day, as the library's does. */
 const SESSION_IDLE_MS = 30 * 60_000;
 const SESSION_MOST_MS = 24 * 60 * 60_000;
+
+/** How long a try may take: longer than mm-api waits on PostHog (src/routes/public/usage-forward.ts). */
+const SENT_WITHIN_MS = 15_000;
 
 /** How long after each try that did not arrive it is sent again, doubling as the library's own queue does. */
 const AGAIN_AFTER_MS = [3_000, 6_000, 12_000, 24_000, 48_000];
@@ -68,24 +72,26 @@ function sessionOf(kept: Kept, now: number): { readonly id: string; readonly beg
 const given = (properties: Properties): Properties =>
   Object.fromEntries(Object.entries(properties).filter(([, value]) => Boolean(value)));
 
-/** The ad and the site that brought this tab, kept for its next pages: this page's ad over an earlier one's. */
+/** What the library keeps of what brought a tab: the ad, the first site, and the search engine. */
+const BROUGHT_BY = [...CAMPAIGN_PARAMS, "$referrer", "$referring_domain", "$search_engine"];
+
+/** What brought this tab, kept for its next pages: this page's ad or search engine over an earlier one's. */
 function broughtTab(key: string): Properties {
   const before = (JSON.parse(sessionStorage.getItem(key) ?? "null") ?? {}) as Properties;
   const ad = getCampaignParams(undefined, true);
-  const kept: Properties = { ...getReferrerInfo(), ...before, ...(Object.values(ad).some(Boolean) ? ad : {}) };
+  const kept: Properties = {
+    ...getReferrerInfo(),
+    ...before,
+    ...withoutSearched(getSearchInfo()),
+    ...(Object.values(ad).some(Boolean) ? ad : {}),
+  };
   sessionStorage.setItem(key, JSON.stringify(kept));
-  return given(
-    Object.fromEntries([...CAMPAIGN_PARAMS, "$referrer", "$referring_domain"].map((name) => [name, kept[name]])),
-  );
+  return given(Object.fromEntries(BROUGHT_BY.map((name) => [name, kept[name]])));
 }
 
-/** How the session began, as the library names it; never what was searched for. */
+/** How the session began, as the library names it. */
 function sessionEntry(cameBy: CameBy): Properties {
-  const {
-    $current_url: url,
-    ph_keyword: _searched,
-    ...rest
-  } = getPersonPropsFromInfo(cameBy, true, true) as Properties;
+  const { $current_url: url, ...rest } = getPersonPropsFromInfo(cameBy, true, true) as Properties;
   return Object.fromEntries(
     Object.entries(given({ url, ...rest })).map(([name, value]) => [
       `$session_entry_${name.replace(/^\$/, "")}`,
@@ -123,23 +129,42 @@ function visitorNow(token: string, now: number): Visitor | null {
 
 /** Whether PostHog has the batch, or refuses it for good: one it could not take now is sent again, as a lost one is. */
 async function settled(url: string, batch: object): Promise<boolean> {
+  const giveUp = new AbortController();
+  const late = setTimeout(() => {
+    giveUp.abort();
+  }, SENT_WITHIN_MS);
   try {
     // When it is sent as well as when it was made, by which PostHog puts a wrong clock right.
     const body = JSON.stringify({ ...batch, sent_at: new Date().toISOString() });
     const headers = { "Content-Type": "application/json" };
-    const answer = await fetch(url, { method: "POST", headers, body, keepalive: true });
+    const answer = await fetch(url, { method: "POST", headers, body, keepalive: true, signal: giveUp.signal });
     // Read to its end: one left unread keeps the request open, and Lighthouse then waits on into PostHog's own start.
     await answer.text();
     return answer.status < 500 && answer.status !== 429;
   } catch {
     return false;
+  } finally {
+    clearTimeout(late);
   }
+}
+
+/** The time to the next try, cut short as the page goes: what waits then is sent at once, or never. */
+function untilNext(ms: number): Promise<void> {
+  return new Promise((due) => {
+    const next = () => {
+      clearTimeout(timer);
+      removeEventListener("pagehide", next);
+      due();
+    };
+    const timer = setTimeout(next, ms);
+    addEventListener("pagehide", next);
+  });
 }
 
 async function send(url: string, batch: object, stillTold: () => boolean): Promise<void> {
   for (const again of [...AGAIN_AFTER_MS, null]) {
     if ((await settled(url, batch)) || again === null) return;
-    await new Promise((due) => setTimeout(due, again));
+    await untilNext(again);
     if (!stillTold()) return;
   }
 }

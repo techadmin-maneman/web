@@ -8,6 +8,7 @@ import type { VisitType } from "../../config/visit-types.ts";
 import { failureReason, type Logger } from "../../log.ts";
 import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
+import { MINUTE_MS } from "../../lib/durations.ts";
 import { liveVisitOf, type LiveVisit } from "./availability.ts";
 import { BOOKING_LEASE_MS } from "./bookings.ts";
 import { giveBack } from "./give-back.ts";
@@ -159,6 +160,15 @@ export async function resendHeldLink(
   return "resent";
 }
 
+/** How long a press may take to make its link; a hold with none by then was left by one cut off before it did. */
+export const LINK_MADE_WITHIN_MS = 2 * MINUTE_MS;
+
+/** Why a hold is let go where Razorpay was just asked for its link and said it made none. */
+export const LINK_NOT_MADE = "link_not_made";
+
+/** The same where Razorpay could not say: a link is looked for first, and the hold kept while it still cannot. */
+export const LINK_UNKNOWN = "link_unknown";
+
 /** What letting a held booking go came to. */
 export type LetGo = "let_go" | "not_found" | "closed" | "unavailable";
 
@@ -182,7 +192,7 @@ async function leaseToLetGo(db: D1Database, holdId: string, now: Date): Promise<
  * Where Razorpay would not cancel a link, what it holds it as now: shut (cancelled, as when a cancel went through but
  * its answer was lost, or expired), so it takes no payment; or paid. Null where it cannot say.
  */
-async function linkNow(payments: PaymentsProvider, linkId: string): Promise<"shut" | "paid" | null> {
+export async function linkNow(payments: PaymentsProvider, linkId: string): Promise<"shut" | "paid" | null> {
   try {
     const { status } = await payments.paymentLink(linkId);
     if (status === "paid") return "paid";
@@ -195,7 +205,7 @@ async function linkNow(payments: PaymentsProvider, linkId: string): Promise<"shu
 /**
  * Stops a hold's link taking payment: "shut" once it does not, or with none to stop; "paid" where it was; null where
  * Razorpay will not stop it, or cannot say. A hold may have a link it never kept, made as the press that asked for it
- * was cut off: that one is looked for by its reference, unless it was `asked` for just now.
+ * was cut off: that one is looked for by its reference, unless Razorpay was `asked` for it just now and said there is none.
  */
 async function shutLink(
   deps: { readonly payments: PaymentsProvider; readonly log: Logger },
@@ -222,7 +232,7 @@ async function shutLink(
  * booking lease: Razorpay will not cancel a link once paid, so a cancelled one takes no payment after, and nothing is
  * refunded. A link Razorpay will not cancel because it is cancelled or expired already is let go all the same; one
  * paid, being booked, or whose link Razorpay will not cancel or say of is kept, its link open. `linkAsked`: Razorpay
- * was asked for its link just now and gave none, so it is let go without asking again.
+ * was asked for its link just now and said there is none, so it is let go without asking again.
  */
 export async function letHeldBookingGo(
   db: D1Database,
@@ -252,4 +262,42 @@ export async function letHeldBookingGo(
   } finally {
     await db.prepare("UPDATE slot_holds SET booking_until = NULL WHERE id = ?1").bind(holdId).run();
   }
+}
+
+/**
+ * Lets go each booking of the client's left with no link, Razorpay having been unable to say whether it made one: the
+ * link is looked for again, and cancelled, so a booking tried again leaves them one to pay. "waits" while the link of
+ * one of the kind being booked may still be being made, or Razorpay still cannot say; "closed" where that one is paid,
+ * or being booked or let go this moment; "gone" otherwise. Another kind's stands in the way of nothing, so it is let go
+ * where it can be, and left where it cannot.
+ */
+export async function letUnlinkedGo(
+  db: D1Database,
+  deps: { readonly payments: PaymentsProvider; readonly log: Logger },
+  personId: string,
+  written: {
+    readonly now: Date;
+    readonly reason: string;
+    readonly kind: VisitType;
+    readonly alongside: (holdId: string) => readonly D1PreparedStatement[];
+  },
+): Promise<"gone" | "waits" | "closed"> {
+  const { now, reason, kind } = written;
+  const { results } = await db
+    .prepare(
+      `SELECT h.id, h.type, h.created_at > ?3 AS being_made FROM slot_holds h
+       WHERE h.person_id = ?1 AND h.payment_link_id IS NULL AND h.confirmed_at IS NULL AND ${heldOnLink("h", "?2")}`,
+    )
+    .bind(personId, now.toISOString(), new Date(now.getTime() - LINK_MADE_WITHIN_MS).toISOString())
+    .all<{ id: string; type: VisitType; being_made: number }>();
+  for (const { id, type, being_made: beingMade } of results) {
+    const left =
+      beingMade === 1
+        ? "unavailable"
+        : await letHeldBookingGo(db, deps, id, { now, reason, alongside: written.alongside(id) });
+    if (type !== kind) continue;
+    if (left === "unavailable") return "waits";
+    if (left === "closed") return "closed";
+  }
+  return "gone";
 }

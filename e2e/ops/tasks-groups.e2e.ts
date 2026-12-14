@@ -146,6 +146,42 @@ test("names an At-risk client’s weeks since the last visit, a first fit to boo
   expect(await axeViolations(page)).toEqual([]);
 });
 
+// docs/decisions/0408-hair-details-missing.md: a fit paid for that no hair patch can be matched to.
+test("says what of a client's hair details is blank before their fit, and opens their profile", async ({ page }) => {
+  const VIKRAM = { id: "22000000-0000-4000-8000-000000000031", name: "Vikram Sethi" };
+  await open(page, {
+    ...{ overdue: 0, truncated: false, low_stock_places: 0, lapsed: 0, staff: [] },
+    groups: [
+      {
+        group: "fit_details_missing",
+        count: 1,
+        ...PLAIN,
+        tasks: [
+          {
+            id: "96000000-0000-4000-8000-000000000031",
+            person: VIKRAM,
+            facts: {
+              ...{ group: "fit_details_missing", kind: "first_fit", starts_at: "2027-09-25T03:30:00.000Z" },
+              missing: { size: true, colour: false, density: true },
+            },
+            detail: "first_fit",
+            since: "2027-09-21T06:00:00.000Z",
+            due: "2027-09-21T10:00:00.000Z",
+            owner: null,
+          },
+        ],
+      },
+    ],
+  });
+  const task = row(page, VIKRAM.name);
+  await expect(task).toContainText(opsCopy.tasks.groups.fit_details_missing);
+  await expect(task).toContainText("First fit Sat 25 Sep, 9 am · size, density");
+  await expect(
+    task.getByRole("link", { name: `${opsCopy.tasks.decide.fit_details_missing ?? ""} · ${VIKRAM.name}` }),
+  ).toHaveAttribute("href", `/clients/${VIKRAM.id}/pieces`);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
 // Another group the board does not draw (docs/decisions/0067-alerts-and-silent-failures.md).
 test("names a draft invoice’s visit", async ({ page }) => {
   await open(page, {

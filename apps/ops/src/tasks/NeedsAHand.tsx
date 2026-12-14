@@ -3,6 +3,7 @@
 // mark one done, or send again the message, lead or CRM erasure it gave up on. Each person sees their departments' kinds.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { classes } from "@maneman/ui/classes";
 import { Disclosure } from "@maneman/ui/Disclosure";
 import { Refusal } from "@maneman/ui/Refusal";
 import { TextButton } from "@maneman/ui/TextLink";
@@ -52,17 +53,18 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
 
   return (
     <li className={shared.alert}>
-      <div className={shared.what}>
-        <span className={shared.subject}>{alertDrawn(title)}</span>
-        <span className={shared.sub}>{alertDrawn(headlineOf(alert.message))}</span>
+      <div className={classes(shared.what, styles.what)}>
+        <span className={styles.message}>{alertDrawn(headlineOf(alert.message))}</span>
         {alert.about !== null && <span className={shared.sub}>{alertDrawn(alert.about)}</span>}
         {headlineOf(alert.message) !== alert.message && (
           <Disclosure summary={copy.details}>
             <span className={shared.sub}>{alertDrawn(alert.message)}</span>
           </Disclosure>
         )}
-
-        <span className={shared.acts}>
+      </div>
+      <span className={styles.sla}>{copy.seen(alert.count, shortDate(indiaDate(alert.told_at)))}</span>
+      <div className={styles.foot}>
+        <span className={classes(shared.acts, styles.acts)}>
           {alert.link !== null && (
             <OpsLink className={shared.decide} to={alert.link}>
               {copy.open}
@@ -90,12 +92,11 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
         </span>
         {failed !== null && <Refusal inline said={errorText(copy.errors, { code: failed })} />}
       </div>
-      <span className={styles.sla}>{copy.seen(alert.count, shortDate(indiaDate(alert.told_at)))}</span>
     </li>
   );
 }
 
-function AlertList({ access, onCount }: { access: Access; onCount: (count: number) => void }) {
+function AlertList({ access, onCount }: { access: Access; onCount: (count: number | null) => void }) {
   const [loaded, retry, setWaiting] = useLoad(tasksApi.alerts);
   const waiting = valueOfLoad(loaded);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -104,6 +105,10 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
     // Unread, they are not none: the tab, and the way to try again in it, stay.
     if (count !== null) onCount(count);
   }, [count, onCount]);
+  const unread = loaded.state === "failed" && count === null;
+  useEffect(() => {
+    if (unread) onCount(null);
+  }, [unread, onCount]);
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
@@ -146,7 +151,7 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
 }
 
 /** Nothing for a person whose access does not reach any alert, and nothing while none is open. */
-export function NeedsAHand({ onCount }: { onCount: (count: number) => void }) {
+export function NeedsAHand({ onCount }: { onCount: (count: number | null) => void }) {
   const access = useAccess();
   if (!access.mayCall("GET /api/alerts")) return null;
   return <AlertList access={access} onCount={onCount} />;

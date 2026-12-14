@@ -99,7 +99,7 @@ test("a Continue pressed while the times load waits for them, and times that nev
   await page.getByRole("radio", { name: "Consultation and fit" }).check();
   await expect(page.getByText(referral.consultation.plan.oneVisitInAppNote)).toBeVisible();
   await expect(page.getByText(referral.errors.network)).toHaveCount(0);
-  expect(asked).toBe(2);
+  await expect.poll(() => asked).toBe(2);
 });
 
 // The tap meant for the wait went on past the times as they came, with the day's first one chosen.

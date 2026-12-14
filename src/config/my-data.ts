@@ -4,8 +4,9 @@
 import { code, day, money, named, text, time, words, yesNo, type Part } from "./my-data-fields.ts";
 import { CONSENTS_PART, TERMS_PARTS, USAGE_PARTS } from "./my-data-agreements.ts";
 import { CUSTOM_ORDERS_PART, MADE_TO_ORDER_PART } from "./my-data-orders.ts";
+import { CURRENT_PATCH_PART } from "./my-data-patch.ts";
 import { ATTRIBUTION_PARTS, COOKIE_ANSWERS } from "./my-data-attribution.ts";
-import { REPORTS_PART } from "./my-data-reports.ts";
+import { CONCERNS_PART, REPORTS_PART } from "./my-data-reports.ts";
 import { RATINGS_PART, SIGN_OFFS_PART } from "./my-data-sign-offs.ts";
 import { CODE_WORDS, PURPOSE_WORDS } from "./my-data-words.ts";
 
@@ -353,16 +354,8 @@ export const MY_DATA = {
         read_at: time("Read"),
       },
     },
-    grievances: {
-      title: "Concerns you raised",
-      fields: {
-        text: text("Your words"),
-        state: words("Status"),
-        response: text("Our answer"),
-        resolved_at: time("Answered"),
-        created_at: time("Raised"),
-      },
-    },
+    current_patches: CURRENT_PATCH_PART,
+    grievances: CONCERNS_PART,
     number_changes: {
       title: "Changes of number",
       fields: {

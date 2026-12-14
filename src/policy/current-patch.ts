@@ -1,0 +1,40 @@
+// The hair patch a person wears that we did not supply (docs/decisions/0407-the-patch-they-wear.md): how long each type
+// lasts, and when Care call before it ends. The types are src/config/patch-kinds.ts's.
+
+import type { PatchKind } from "../config/patch-kinds.ts";
+import { addDays, addMonths } from "../lib/india-time.ts";
+
+/** A month, "2026-09". */
+export const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
+
+/** The types with a length of their own, worn as our own are; none is said for one nobody can name. */
+const WORN_KINDS = ["french_lace", "mono", "silk", "skin"] as const;
+export const PATCH_RULE_KEYS = [...WORN_KINDS, "call_days"] as const;
+/** How many months each type is worn, and how many days before the month one ends Care call. Ops set them in Settings. */
+export type PatchRule = Readonly<Record<(typeof PATCH_RULE_KEYS)[number], number>>;
+/** The months alone, as the console works out an end before it is saved. */
+export type MonthsWorn = Pick<PatchRule, (typeof WORN_KINDS)[number]>;
+
+export const PATCH_RULE: PatchRule = { french_lace: 6, mono: 8, silk: 6, skin: 4, call_days: 28 };
+
+export const monthsWorn = ({ french_lace, mono, silk, skin }: PatchRule): MonthsWorn => ({
+  french_lace,
+  mono,
+  silk,
+  skin,
+});
+
+/**
+ * The month a patch ends, "2027-03", from its type and the month it was fitted; null where either is not
+ * known, or the month is only part typed.
+ */
+export function endsMonth(kind: PatchKind, fittedMonth: string | null, worn: MonthsWorn): string | null {
+  if (fittedMonth === null || !MONTH.test(fittedMonth) || kind === "none" || kind === "not_known") return null;
+  return addMonths(fittedMonth, worn[kind]);
+}
+
+/** India's day Care call about a patch that ends in a month: "2027-02-01" for March 2027, at 28 days. */
+export const callDay = (endsIn: string, callDays: number): string => addDays(`${endsIn}-01`, -callDays);
+
+/** The last month a patch can end in for its call to be due on a day. */
+export const endsForCallOn = (day: string, callDays: number): string => addDays(day, callDays).slice(0, 7);

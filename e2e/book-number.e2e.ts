@@ -446,3 +446,30 @@ test("shows the try-on's name and number in its fields as soon as the page is dr
   await expect(page.getByLabel(siteCopy.tryOn.gate.name)).toHaveValue("Test Visitor");
   await expect(page.getByLabel(siteCopy.tryOn.gate.mobile)).toHaveValue("98100 00000");
 });
+
+// The browser sent the form itself, and the page loaded again at its first step: a press as they came back from
+// Razorpay's page, before ours had woken, lost them the step they had left.
+test("loads nothing again for a press before the page has woken", async ({ page }) => {
+  let wake: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    wake = resolve;
+  });
+  await page.route("**/_astro/Book.*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/book");
+  const loads: string[] = [];
+  page.on("request", (request) => {
+    if (request.isNavigationRequest()) loads.push(request.url());
+  });
+  const name = page.getByLabel(siteCopy.tryOn.gate.name);
+  await name.fill("Rohan Mehta");
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+  await expect(name).toHaveValue("Rohan Mehta");
+  wake();
+  await page.waitForFunction(() => document.querySelectorAll("astro-island[ssr]").length === 0);
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+  await expect(page.getByText(siteCopy.tryOn.gate.mobileError)).toBeVisible();
+  expect(loads).toEqual([]);
+});

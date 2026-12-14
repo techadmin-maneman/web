@@ -15,6 +15,7 @@ const VISIT_ID = "33000000-0000-4000-8000-000000000001";
 
 export const RECORD = {
   ...CLIENT,
+  current_patch: null,
   stage: "active",
   second_numbers: [],
   client_since: "2026-11-03T06:00:00.000Z",
@@ -215,6 +216,12 @@ export const RECORD = {
 /** The same client before any of it: no visit done, no piece in wear, nothing paid. */
 export const NEW_RECORD = {
   ...RECORD,
+  current_patch: {
+    patch: null,
+    calls_stopped: false,
+    call_on: null,
+    months_worn: { french_lace: 6, mono: 8, silk: 6, skin: 4 },
+  },
   stage: "lead",
   client_since: null,
   address: null,

@@ -6,6 +6,7 @@ import type { LinkState } from "../tasks/payment-link.ts";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
 import { DEPARTMENT_NAMES } from "./shell.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { PATCH_NAMES, type PatchKind } from "@rules/config/patch-kinds.ts";
 
 /** A task group as the API names it, from the generated schema, which the Worker-typed tests can read too. */
 type Group = components["schemas"]["Tasks"]["groups"][number]["group"];
@@ -45,6 +46,7 @@ const DECIDE: Readonly<Partial<Record<Group, string>>> = {
   erasure_request: "Decide in Deletion requests",
   grievance: "Answer in Concerns",
   fit_guarantee_claim: "Open the chat",
+  fit_details_missing: "Open their hair profile",
   custom_order_to_send: "Send in Purchasing",
   items_missing: "Settle in Technicians",
   kit_to_issue: "Issue in Technicians",
@@ -121,9 +123,11 @@ export const tasks = {
     leave_conflict: "Visit on a day off",
     leave_request: "Leave asked for",
     address_to_confirm: "Address to confirm",
+    fit_details_missing: "Hair details missing",
     consultation_request: "Consultation request",
     // A group the board does not draw (docs/decisions/0086-the-next-visit-is-offered.md).
     first_fit_to_book: "First fit to book",
+    patch_ending: "Patch ending soon",
     heard_from_missing: "How they heard of us",
     replacement_order: "Replacement order",
     made_to_order_ask: "Made to order",
@@ -185,8 +189,10 @@ export const tasks = {
     leave_conflict: "A visit on a technician’s leave",
     leave_request: "A technician asked for leave",
     address_to_confirm: "Before it unlocks for the technician",
+    fit_details_missing: "Paid for a fit, no patch can be matched",
     consultation_request: "Asked for a consultation, none booked",
     first_fit_to_book: "Consulted, no first fit booked",
+    patch_ending: "Another’s patch, near its end",
     heard_from_missing: "After a consultation",
     replacement_order: "Order before the replace-by date",
     made_to_order_ask: "Asked for a made-to-order piece",
@@ -346,6 +352,9 @@ export const tasks = {
      * or gives it to ops on the phone, who record it on their page; the task goes when either does (ADR 0092).
      */
     address_to_confirm: (when: string) => keptWhole(`Visit ${when} · no address`),
+    /** "First fit Sat 19 Dec, 9:00 am · size, density": what of their hair profile is blank. */
+    fit_details_missing: (visit: string, when: string, missing: readonly ("size" | "colour" | "density")[]) =>
+      keptWhole(`${visit} ${when} · ${missing.join(", ")}`),
     /** "Consulted Tue 22 Sep · not asked": kept on the client's page, under How they found us. */
     heard_from_missing: (consulted: string) => keptWhole(`Consulted ${consulted} · not asked`),
     /** "Asked for 23 Sep 2026, morning": the day nobody could book for them, self-serve booking being off. */
@@ -387,6 +396,8 @@ export const tasks = {
     /** "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 100% density · none in their city", or the profile that matches none yet. */
     stock_at_risk: (hairSystem: string) =>
       keptWhole(hairSystem === "" ? "No hair patch matched to their profile" : `${hairSystem} · none in their city`),
+    /** "French lace, ends Jan 2027" */
+    patch_ending: (kind: PatchKind, ends: string) => `${PATCH_NAMES[kind]}, ${keptWhole(`ends ${ends}`)}`,
     /**
      * "9 weeks since the last visit · due Sat 19 Sep", as the Tasks design writes "9 weeks since service": the day the next
      * service fell due, from the cadence ops set. The task goes when the client books.
@@ -581,6 +592,8 @@ export const tasks = {
     cityMatter: { open: "Mark done", label: "What was done" },
     /** An at-risk client closes with what came of the call. */
     atRisk: { open: "Close", label: "What came of the call" },
+    /** A patch ending soon closes once Care have called, with what came of it. */
+    patchEnding: { open: "Called", label: "What came of the call" },
     /** Consumables short close once checked against the kit. */
     consumablesShort: { open: "Checked", label: "What the kit showed" },
     /** A fit closed without sign-off closes once Care have called the client. */
@@ -668,7 +681,7 @@ export const needsAHand = {
     /** What is left of the count's room on the tab, two figures wide, unseen. */
     room: (count: number | null) =>
       count === null ? keptWhole(" · 00") : "0".repeat(Math.max(0, 2 - String(count).length)),
-    alerts: (count: number) => keptWhole(`Alerts · ${String(count)}`),
+    alerts: (count: number | null) => (count === null ? "Alerts" : keptWhole(`Alerts · ${String(count)}`)),
   },
   /** A kind's alerts together: "Stock low · 7". */
   group: (title: string, count: number) => keptWhole(count === 1 ? title : `${title} · ${String(count)}`),

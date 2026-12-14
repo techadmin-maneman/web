@@ -14,6 +14,7 @@ import { wordsStart } from "./words-start.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { technicianPay } from "../../apps/ops/src/content/technician-pay.ts";
 
 const change = (scope: Locator, label: string) =>
   scope.getByRole("button", { name: `${EDITING.change} ${label}`, exact: true });
@@ -89,6 +90,47 @@ test.describe("the consultation and the late fees", () => {
     await dialogBox(page, settingsCopy.services.rows.name).press("Enter");
     expect((await request).postDataJSON()).toEqual({ name: "Home consultation" });
     await expect(shown(consultation, settingsCopy.services.rows.name)).toContainText("Home consultation");
+  });
+
+  // docs/decisions/0406-service-your-own-patch.md: its price stood in the price book with nowhere to change it.
+  test("changes the service of a patch we did not supply as the consultation is, by its own kind", async ({ page }) => {
+    const own = SERVICES.services.slice(0, 1).map((consultation) => ({
+      ...consultation,
+      ...{ kind: "service" as const, tier: "own_patch", name: settingsCopy.services.ownPatch, minutes: 60 },
+      prices: consultation.prices.map((price) => ({
+        ...price,
+        ...{ item: "service" as const, tier: "own_patch", amount_ex_gst: 101_695, gst_percent: 18, amount: 120_000 },
+      })),
+    }));
+    const withOwn = (minutes: number) => ({
+      ...SERVICES,
+      services: [...SERVICES.services, ...own.map((each) => ({ ...each, minutes }))],
+    });
+    const lengthening = changedBy(withOwn(60), withOwn(75));
+    await open(page, "/settings/services", {
+      "GET /api/services": lengthening.read,
+      "POST /api/services/service/own_patch/length": lengthening.write,
+      "POST /api/prices": json({ prices: PRICE_ROWS }),
+    });
+    const copy = settingsCopy.services;
+    const ownPatch = panel(page, copy.ownPatch);
+    await expect(shown(ownPatch, copy.rows.name)).toContainText(copy.ownPatch);
+    await expect(shown(ownPatch, copy.rows.price)).toContainText("Rs. 1,200");
+    // The other service visits are a package's, and stay there.
+    await expect(page.getByRole("main")).not.toContainText(technicianPay.kinds.service);
+    expect(await axeViolations(page)).toEqual([]);
+
+    await change(ownPatch, copy.rows.length).click();
+    await dialogBox(page, copy.rows.length).fill("75");
+    const length = posted(page, "/api/services/service/own_patch/length");
+    await dialogBox(page, copy.rows.length).press("Enter");
+    expect((await length).postDataJSON()).toEqual({ minutes: 75 });
+    await expect(shown(ownPatch, copy.rows.length)).toContainText("75 min");
+
+    await change(ownPatch, copy.rows.price).click();
+    const price = posted(page, "/api/prices");
+    await ownPatch.getByRole("button", { name: EDITING.save }).click();
+    expect((await price).postDataJSON()).toMatchObject({ item: "service", tier: "own_patch", gst_percent: 18 });
   });
 });
 

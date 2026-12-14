@@ -288,6 +288,8 @@ export const referral = {
       /** A service of their own patch (docs/decisions/0406-service-your-own-patch.md), then its price the day chosen. */
       ownPatchNote: `${capitalised(visitLength.service)} at home.`,
       ownPatchPrice: (price: string) => `${price}, paid online when you book.`,
+      /** Back from Razorpay without paying, their own time held. */
+      ownPatchLink: "Your payment link is on WhatsApp. Pick another time only to change it.",
     },
     /**
      * A discount code for the consultation and fit in one visit, on /book only

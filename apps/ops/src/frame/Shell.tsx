@@ -4,6 +4,7 @@
 // head carries the search and the person signed in.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { focusIfLost } from "@maneman/ui/arrival";
 import { Breadcrumbs, type Crumb } from "@maneman/ui/Breadcrumbs";
 import { Button } from "@maneman/ui/Button";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
@@ -140,9 +141,15 @@ function useMenu(): { open: boolean; toggle: () => void } {
 /**
  * Moves the focus to the heading when another page opens, so the keyboard starts at the new page and a screen reader
  * names it. The first page of a load leaves the focus where the browser put it, as does a redirect, which shows the
- * page already open under its own address, and a page that has put the focus somewhere of its own keeps it there.
+ * page already open under its own address, and a page that has put the focus somewhere of its own keeps it there. A page
+ * read again in place, as `round` counts, is drawn anew too: the heading takes a focus that went with it, and never one
+ * that is elsewhere in the frame, as in the search.
  */
-function useFocusOnArrival(heading: RefObject<HTMLHeadingElement | null>, page: RefObject<HTMLElement | null>): void {
+function useFocusOnArrival(
+  heading: RefObject<HTMLHeadingElement | null>,
+  page: RefObject<HTMLElement | null>,
+  round: number,
+): void {
   const path = usePath();
   const shown = useRef<string | null>(null);
   useEffect(() => {
@@ -150,6 +157,9 @@ function useFocusOnArrival(heading: RefObject<HTMLHeadingElement | null>, page: 
     shown.current = path;
     if (arrived && page.current?.contains(document.activeElement) !== true) heading.current?.focus();
   }, [heading, page, path]);
+  useEffect(() => {
+    if (round > 0) focusIfLost(heading.current);
+  }, [heading, round]);
 }
 
 /**
@@ -270,10 +280,12 @@ interface Props {
   readonly flush?: boolean;
   /** Why the page was just read again, said above it (lib/refresh.ts). */
   readonly note?: string | null;
+  /** How many times it has been, since it opened. */
+  readonly round?: number;
   readonly children: ReactNode;
 }
 
-export function Shell({ route, flush = false, note = null, children }: Props) {
+export function Shell({ route, flush = false, note = null, round = 0, children }: Props) {
   const lapsed = useLapsed();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -282,7 +294,7 @@ export function Shell({ route, flush = false, note = null, children }: Props) {
   const [aside, setAside] = useState<HTMLElement | null>(null);
   const menu = useMenu();
   const phone = useIsPhone();
-  useFocusOnArrival(headingRef, main);
+  useFocusOnArrival(headingRef, main, round);
   const crumbs = crumbsOf(route, record, useMayCall());
   const title = pageTitleOf(route, record);
   return (

@@ -2,7 +2,8 @@
 // /stop's token in its fragment, a pincode in /book's query, a visit's or an issue's ID in the app's paths. PostHog
 // is told each of our own addresses without them, and of another site's only its origin, as a search page's address
 // holds what was searched for. Every address an event carries is cleaned, the session recording's included; and a
-// recording keeps no place the pointer was over something it leaves out, which would say what was chosen there.
+// recording keeps no place the pointer was over something it leaves out, which would say what was chosen there. Nor is
+// it told what was searched for, which a search page's address may say and PostHog reads out of it.
 
 /**
  * Query parameters an address may keep: the campaign tags. Google's own (gad_*, _gl, dclid) stay for gtag to read on
@@ -45,9 +46,15 @@ export function usageAddress(address: string, ownOrigin: string): string {
 
 type Properties = Record<string, unknown>;
 
+/** What was searched for, where a search page says: "ph_keyword", and as each event says of the session and the visitor. */
+const SEARCHED = "ph_keyword";
+
+export const withoutSearched = (properties: object): Properties =>
+  Object.fromEntries(Object.entries(properties).filter(([key]) => !key.endsWith(SEARCHED)));
+
 function cleanStrings(properties: Properties, ownOrigin: string): Properties {
   return Object.fromEntries(
-    Object.entries(properties).map(([key, value]) => [
+    Object.entries(withoutSearched(properties)).map(([key, value]) => [
       key,
       typeof value === "string" && ADDRESS.test(value) ? usageAddress(value, ownOrigin) : value,
     ]),

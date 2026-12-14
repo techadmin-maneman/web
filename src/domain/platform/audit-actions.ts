@@ -79,6 +79,9 @@ export const AUDIT_ACTIONS = [
   "client.merge",
   "client.number_remove",
   "client.sharing_stop",
+  // The patch a client wears that we did not supply, and whether they may be called about it
+  // (docs/decisions/0407-the-patch-they-wear.md).
+  "client.current_patch",
   // A lead recorded as lost, or taken back (docs/decisions/0320-lead-stages.md).
   "client.lost",
   "client.lost_taken_back",

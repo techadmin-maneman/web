@@ -17,6 +17,7 @@ import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { BookFromTask } from "./BookFromTask.tsx";
 import { DecideLink } from "./DecideLink.tsx";
 import { CallAboutMove } from "./CallAboutMove.tsx";
+import { CallClient } from "./CallClient.tsx";
 import { LeaveDecision } from "./LeaveDecision.tsx";
 import { RemedyDecision } from "./RemedyDecision.tsx";
 import { PaymentLinkActions } from "./PaymentLinkActions.tsx";
@@ -134,6 +135,7 @@ export function TaskDrawer({ group, task, subject, now, acting, onDismiss }: Pro
             {isWrittenTask(group) && acting.mayOwn && <StaffTaskDone task={task} onDone={done} primary />}
             <DecideLink group={group} task={task} subject={subject} primary />
             <BookFromTask task={task} subject={subject} primary onBooked={done} />
+            <CallClient task={task} subject={subject} primary />
           </div>
         </div>
       }

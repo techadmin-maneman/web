@@ -145,6 +145,48 @@ describe("the address their visits go to", () => {
   });
 });
 
+describe("the patch they wear that we did not supply", () => {
+  const worn = (id: string, person: string, kind: string, at: string, stopped: string | null = null) =>
+    writeRow(
+      "current_patches",
+      {
+        id,
+        person_id: person,
+        kind,
+        fitted_month: "2026-04",
+        ends_month: "2026-10",
+        calls_stopped_at: stopped,
+        recorded_at: at,
+      },
+      {},
+    );
+  const standing = () =>
+    rows("SELECT id, person_id, calls_stopped_at AS stopped FROM current_patches WHERE replaced_at IS NULL");
+
+  it("is the one recorded last, on either record, the other kept as one they wore before", async () => {
+    await worn("later", MERGED, "silk", "2026-09-02T05:00:00.000Z");
+    await worn("earlier", KEPT, "mono", "2026-09-01T05:00:00.000Z");
+    await merge();
+    expect(await standing()).toEqual([{ id: "later", person_id: KEPT, stopped: null }]);
+    expect(await rows("SELECT id, person_id, replaced_at FROM current_patches WHERE replaced_at IS NOT NULL")).toEqual([
+      { id: "earlier", person_id: KEPT, replaced_at: "2026-09-02T05:00:00.000Z" },
+    ]);
+  });
+
+  it("is not called about where they asked so on the record whose patch does not stand", async () => {
+    await worn("later", KEPT, "silk", "2026-09-02T05:00:00.000Z");
+    await worn("earlier", MERGED, "mono", "2026-09-01T05:00:00.000Z", "2026-09-01T06:00:00.000Z");
+    await merge();
+    expect(await standing()).toEqual([{ id: "later", person_id: KEPT, stopped: "2026-09-01T06:00:00.000Z" }]);
+  });
+
+  it("is the one there is, where the other record has none", async () => {
+    await worn("only", MERGED, "silk", "2026-09-02T05:00:00.000Z");
+    await merge();
+    expect(await standing()).toEqual([{ id: "only", person_id: KEPT, stopped: null }]);
+  });
+});
+
 describe("the patch they wear", () => {
   const aPiece = (row: RowOf<"pieces">) =>
     writeRow("pieces", { id: row.piece_code ?? "", fsm_id: row.piece_code ?? "", synced_at: AT }, row);
