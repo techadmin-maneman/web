@@ -1,11 +1,12 @@
 // The usage module (packages/web-kit/usage.ts): PostHog loads once the page has settled, as its own chunk, and what the
 // page asked of it before then is kept, in order, up to a limit. A chunk that never comes (an ad blocker, a dropped
 // connection) costs the page nothing: no error, no unhandled rejection. A Decline before the chunk arrives starts it
-// already stopped. The options it starts with are ./web-kit-usage-options.test.ts's.
+// already stopped. The page's first view is told before then, so a visitor who leaves sooner is counted; what it holds
+// is ./web-kit-usage-first-view.test.ts's, and the options PostHog starts with ./web-kit-usage-options.test.ts's.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LibraryStart, UsageLibrary } from "../../packages/web-kit/usage-library.ts";
-import { USAGE_SETTLE_MS } from "../../packages/web-kit/usage.ts";
+import { FIRST_VIEW_SETTLE_MS, USAGE_SETTLE_MS } from "../../packages/web-kit/usage.ts";
 
 const LIBRARY = "../../packages/web-kit/usage-library.ts";
 const RECORDER = "../../packages/web-kit/usage-recorder.ts";
@@ -20,8 +21,11 @@ interface Loaded {
   recorder: ReturnType<typeof vi.fn>;
 }
 
-/** A fresh usage module, its chunk faked: loaded, or refused as an ad blocker refuses it. */
-async function load(refused = false): Promise<Loaded> {
+/** Which chunks never arrive, as an ad blocker or a lost connection leaves them. */
+type Refused = "library" | "recorder" | null;
+
+/** A fresh usage module, its chunks faked: loaded, or refused. */
+async function load(refused: Refused = null): Promise<Loaded> {
   vi.resetModules();
   const asked: string[] = [];
   const library = {
@@ -34,10 +38,11 @@ async function load(refused = false): Promise<Loaded> {
   const startLibrary = vi.fn((_start: LibraryStart): UsageLibrary => library);
   const recorder = vi.fn();
   vi.doMock(LIBRARY, () => {
-    if (refused) throw new Error("blocked");
+    if (refused === "library") throw new Error("blocked");
     return { startLibrary };
   });
   vi.doMock(RECORDER, () => {
+    if (refused === "recorder") throw new Error("blocked");
     recorder();
     return {};
   });
@@ -114,7 +119,7 @@ describe("startUsage", () => {
   it("goes quietly when the chunk never comes", async () => {
     const unhandled = vi.fn();
     window.addEventListener("unhandledrejection", unhandled);
-    const { usage } = await load(true);
+    const { usage } = await load("library");
     expect(() => {
       usage.startUsage({ project: PROJECT, maskAllText: false });
     }).not.toThrow();
@@ -186,6 +191,18 @@ describe("startUsage", () => {
     expect(startLibrary.mock.calls[0]?.[0]).toMatchObject({ record: true });
   });
 
+  it("measures a visitor whose recorder never comes, unrecorded", async () => {
+    const { usage, library, startLibrary } = await load("recorder");
+    usage.startUsage({ project: PROJECT, maskAllText: false });
+    usage.captureUsage("whatsapp_click");
+    await settle();
+    await vi.waitFor(() => {
+      expect(startLibrary).toHaveBeenCalled();
+    });
+    expect(startLibrary.mock.calls[0]?.[0]).toMatchObject({ record: false });
+    expect(library.capture).toHaveBeenCalledWith("whatsapp_click", undefined);
+  });
+
   it("forgets this browser's PostHog person before the chunk arrives", async () => {
     localStorage.setItem("ph_phc_not_sent_posthog", '{"distinct_id":"someone"}');
     localStorage.setItem("mm-ad-consent", "granted");
@@ -210,5 +227,86 @@ describe("startUsage", () => {
     expect(library.resume).toHaveBeenCalledTimes(1);
     expect(library.forget).toHaveBeenCalledTimes(1);
     expect(library.capture).not.toHaveBeenCalledWith("while_stopped", undefined);
+  });
+});
+
+describe("the page's first view", () => {
+  const told = vi.fn(() => "/areas/gurgaon");
+  const firstView = () => Promise.resolve({ tellFirstView: told });
+  const viewing = { project: PROJECT, maskAllText: false, firstView };
+  const firstSettle = () => vi.advanceTimersByTimeAsync(FIRST_VIEW_SETTLE_MS);
+
+  beforeEach(() => {
+    told.mockClear();
+  });
+
+  // Production, 11 to 14 December 2026: 85 visitors from Meta's ads, 34 of them in PostHog, which started 6.7 seconds
+  // at the soonest after the page opened.
+  it("is told a second after the load, so a visitor gone before PostHog arrives is counted", async () => {
+    const { usage, startLibrary } = await load();
+    usage.startUsage(viewing);
+    expect(told).not.toHaveBeenCalled();
+    await firstSettle();
+    expect(told).toHaveBeenCalledExactlyOnceWith(PROJECT, location.origin);
+    expect(startLibrary).not.toHaveBeenCalled();
+  });
+
+  it("is told though the page's load never ends, held up by a slow tag", async () => {
+    const loading = vi.spyOn(document, "readyState", "get").mockReturnValue("interactive");
+    const { usage } = await load();
+    usage.startUsage(viewing);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(told).not.toHaveBeenCalled();
+    await firstSettle();
+    expect(told).toHaveBeenCalledTimes(1);
+    loading.mockRestore();
+  });
+
+  it("is left out of PostHog's own once it arrives", async () => {
+    const { usage, startLibrary } = await load();
+    usage.startUsage(viewing);
+    await settle();
+    await vi.waitFor(() => {
+      expect(startLibrary).toHaveBeenCalled();
+    });
+    expect(startLibrary.mock.calls[0]?.[0]).toMatchObject({ viewed: "/areas/gurgaon" });
+  });
+
+  it("is PostHog's to tell where the app asks for none, and where this browser's person was forgotten since", async () => {
+    const app = await load();
+    app.usage.startUsage({ project: PROJECT, maskAllText: true });
+    await settle();
+    await vi.waitFor(() => {
+      expect(app.startLibrary).toHaveBeenCalled();
+    });
+    expect(app.startLibrary.mock.calls[0]?.[0]).toMatchObject({ viewed: null });
+
+    const site = await load();
+    site.usage.startUsage(viewing);
+    await firstSettle();
+    site.usage.forgetUsage();
+    await settle();
+    await vi.waitFor(() => {
+      expect(site.startLibrary).toHaveBeenCalled();
+    });
+    expect(site.startLibrary.mock.calls[0]?.[0]).toMatchObject({ viewed: null });
+  });
+
+  it("is never told of a visitor who declined first", async () => {
+    const { usage } = await load();
+    usage.startUsage(viewing);
+    usage.stopUsage();
+    await firstSettle();
+    expect(told).not.toHaveBeenCalled();
+  });
+
+  it("costs the page nothing where its chunk never comes", async () => {
+    const { usage, startLibrary } = await load();
+    usage.startUsage({ ...viewing, firstView: () => Promise.reject(new Error("blocked")) });
+    await settle();
+    await vi.waitFor(() => {
+      expect(startLibrary).toHaveBeenCalled();
+    });
+    expect(startLibrary.mock.calls[0]?.[0]).toMatchObject({ viewed: null });
   });
 });

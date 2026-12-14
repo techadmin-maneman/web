@@ -120,6 +120,11 @@ Anti-goals (would make this a failure even if it works):
 - **Loaded once the page has settled** (5 s after the load event, then on idle), as its own chunk from our own origin:
   begun at the first idle moment, its parse, start and first recorded copy of the page were 180–230 ms of Lighthouse's
   blocking time on a slowed phone (Task 5).
+- **The site tells the page's first view sooner** (14 December 2026), a second after the load, from a chunk of 7.5 KB
+  (`packages/web-kit/usage-first-view.ts`). Of 85 visitors Meta's ads brought from 11 to 14 December, PostHog had 34,
+  and it had started on none of them sooner than 6.7 seconds after the page opened. The event is PostHog's own
+  `$pageview`, marked `told_before_library`, under a visitor and session kept where PostHog keeps them, so it goes on
+  under both and leaves out its own first view. The app, whose visitors are clients, waits for PostHog as before.
   **Budgets (owner):** the site's 60 KB home page check keeps measuring our code, and the PostHog chunk gets its own
   limit, its measured size plus 10%, so an update that grows it fails the check. In the app, the chunk is **left out
   of what the service worker keeps for offline**: the 200 KB first load and the 260 KB offline ceiling (ADR 0284)

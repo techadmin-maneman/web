@@ -24,6 +24,7 @@ const start = (optedOut: boolean): LibraryStart => ({
   ownOrigin: "https://app.maneman.test",
   record: false,
   optedOut,
+  viewed: null,
 });
 
 /** Whether an event captured now reaches PostHog's sending. */

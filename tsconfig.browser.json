@@ -28,6 +28,7 @@
     "packages/web-kit/sw-update.ts",
     "packages/web-kit/turnstile.ts",
     "packages/web-kit/usage.ts",
+    "packages/web-kit/usage-first-view.ts",
     "packages/web-kit/usage-library.ts",
     "packages/web-kit/usage-recorder.ts",
     "playwright.config.ts",
