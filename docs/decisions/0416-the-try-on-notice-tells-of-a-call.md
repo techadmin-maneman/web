@@ -23,5 +23,6 @@ reaches and that we may show them our ads.
 
 ## Consequences
 
-- A page open from before records the version it showed.
+- Only the version in force is recorded, as at every change of a notice: a page open from before it is refused its photo or
+  its number, as any send that fails is, until it is loaded again.
 - Tests: `test/worker/privacy/notices.test.ts`, `e2e/try-flow.e2e.ts`.

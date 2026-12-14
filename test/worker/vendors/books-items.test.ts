@@ -189,6 +189,17 @@ describe("each service's Books item", () => {
     expect(books.made.itemUpdates).toEqual([]);
   });
 
+  it("with the push off, tells ops of an item under another code", async () => {
+    const held = AGREEING.map((item) => ({ ...item, gstCode: item.id === "item-first-fit" ? "67042090" : "999721" }));
+    const checked = await check(createStubBooks({ items: held }), { gst: REGISTERED });
+    expect(checked).toEqual({ differs: ["replacement/standard"], written: 0 });
+    expect(alerted).toEqual([
+      expect.stringContaining(
+        'item-replacement ("Replacement") is not under HSN or SAC code 67042090. Set it in Books',
+      ),
+    ]);
+  });
+
   it("closes what ops were told of a service no longer offered", async () => {
     const books = createStubBooks({ items: AGREEING.filter((item) => item.id !== "item-service") });
     await check(books);
