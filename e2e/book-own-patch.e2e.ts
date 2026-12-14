@@ -163,7 +163,9 @@ test("can be pressed at once when the browser kept the page as it was left", asy
   await ownPatch(page).check();
   await toAddress(page);
   await fillAddress(page);
+  const sentOn = page.waitForRequest(PAY_PAGE);
   await page.getByRole("button", { name: "Pay Rs. 1,200" }).click();
+  await sentOn;
   await expect(page.getByRole("button", { name: siteCopy.booking.saving })).toBeVisible();
   await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
   // Well before the button gives up waiting on its own.
