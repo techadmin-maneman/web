@@ -1,7 +1,8 @@
 // A price on a line of its own, changed where it reads (@maneman/ui/EditableRow): the price in force, those to come
 // beneath it. A new one asks its figure, GST and day, each box named; it opens on the price in force, so no change of
-// rate slips through unseen (docs/decisions/0071-what-ops-see-before-a-setting-changes.md), and a first one at 18%
-// (docs/decisions/0274-gst-on.md). Its day: tomorrow where one applies already, today for a first (src/policy/prices.ts).
+// rate slips through unseen (docs/decisions/0071-what-ops-see-before-a-setting-changes.md), and a first one at what its
+// kind carries (docs/decisions/0415-gst-by-what-is-sold.md). Its day: tomorrow where one applies already, today for a
+// first (src/policy/prices.ts).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { TextButton } from "@maneman/ui/TextLink";

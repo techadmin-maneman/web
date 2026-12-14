@@ -92,6 +92,30 @@ test.describe("the consultation and the late fees", () => {
     await expect(shown(consultation, settingsCopy.services.rows.name)).toContainText("Home consultation");
   });
 
+  // docs/decisions/0415-gst-by-what-is-sold.md: every first price opened at 18%, a service's among them.
+  test("opens a first price on its kind's GST: 5% for a service alone, 18% for a fit's late fee", async ({ page }) => {
+    const unpriced = {
+      ...SERVICES,
+      services: SERVICES.services.slice(0, 1).flatMap((consultation) => {
+        const bare = { ...consultation, prices: [] };
+        return [bare, { ...bare, kind: "service" as const, tier: "own_patch" }];
+      }),
+      late_fees: SERVICES.late_fees.map((fee) => ({ ...fee, prices: [] })),
+    };
+    await open(page, "/settings/services", { "GET /api/services": json(unpriced) });
+    const copy = settingsCopy.services;
+    for (const [name, label, gst] of [
+      [copy.consultation, copy.rows.price, "5"],
+      [copy.ownPatch, copy.rows.price, "5"],
+      [copy.lateFees, copy.lateFeeNames.late_fee_replacement, "18"],
+    ] as const) {
+      await change(panel(page, name), label).click();
+      await expect(dialogBox(page, packagesCopy.price.gst), name).toHaveValue(gst);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+  });
+
   // docs/decisions/0406-service-your-own-patch.md: its price stood in the price book with nowhere to change it.
   test("changes the service of a patch we did not supply as the consultation is, by its own kind", async ({ page }) => {
     const own = SERVICES.services.slice(0, 1).map((consultation) => ({
