@@ -145,6 +145,19 @@ describe("a log with its older rows open beneath", () => {
     expect([shown(), hook.current().olderFailed]).toEqual(["abc", null]);
   });
 
+  it("keeps the list where a press that fails comes while a write has it read again", async () => {
+    const { hook, shown } = await opened();
+    const latest = Promise.withResolvers<Answered<Page>>();
+    instead.set(0, latest.promise);
+    instead.set(2, Promise.resolve(NO_ANSWER));
+    act(dataChanged);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 260)));
+    act(() => void hook.current().showOlder());
+    latest.resolve({ ok: true, body: { rows: [{ id: "a" }, { id: "b" }], next_cursor: "2" } });
+    await answered();
+    expect([shown(), hook.current().olderFailed]).toEqual(["ab", { requestId: null, refused: false }]);
+  });
+
   it("draws nothing once a press is refused: the list is not theirs to read any more", async () => {
     const { hook, press, shown } = await opened();
     const refused: Answered<Page> = { ok: false, status: 403, requestId: "r-1" };

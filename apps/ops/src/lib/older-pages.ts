@@ -43,12 +43,14 @@ async function readPages<P extends Page, Row extends { readonly id: string | num
   read: (cursor?: string) => Promise<Answered<P>>,
   rowsOf: (page: P) => readonly Row[],
 ): Promise<Answered<Deep<P, Row>>> {
+  // As deep as it was asked for: a press while it is out is another read's.
+  const { pages } = depth.current;
   const latest = await read();
   if (!latest.ok) return latest;
   const rows = new Map(rowsOf(latest.body).map((row) => [row.id, row]));
   const starts: string[] = [];
   let next = latest.body.next_cursor;
-  const { pages, starts: before } = depth.current;
+  const { starts: before } = depth.current;
   const asked = next !== null && next === before[0] ? before.slice(0, pages - 1) : [];
   const atOnce = await Promise.all(asked.map((start) => read(start)));
   for (let at = 0; at < pages - 1 && next !== null; at += 1) {
