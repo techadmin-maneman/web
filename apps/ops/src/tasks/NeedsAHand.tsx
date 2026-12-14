@@ -18,7 +18,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { needsAHand as copy } from "../content.ts";
 import { alertNeed, markDoneNeed, useAccess, type Access } from "../lib/access.ts";
 import { alertTitle } from "../lib/alert-title.ts";
-import { PanelFailed } from "@maneman/ui/States";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import shared from "./tasks.module.css";
 import styles from "./needs-ahand.module.css";
 import { alertDrawn, headlineOf } from "./alert-headline.ts";
@@ -105,7 +105,7 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
     if (count !== null) onCount(count);
   }, [count, onCount]);
 
-  // The task list below says it is loading; one spinner is enough.
+  if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   if (waiting === null || waiting.count === 0) return null;
 

@@ -129,6 +129,9 @@ function MoreRows({ found, all, onToggle }: { found: number; all: boolean; onTog
   );
 }
 
+/** The title's line of figures with none to say yet, which holds its place. */
+const NOT_READ = "\u00a0";
+
 /**
  * How many are open and how many of those overdue, beside the page's title; told to the page for its Tasks tab. Neither
  * says none of a board not read.
@@ -139,7 +142,7 @@ function useOpenCount(
   onOpen: (count: number) => void,
 ) {
   const open = counts?.open ?? null;
-  useHeaderSub(counts === null ? undefined : tasks.openWithAlerts(counts.open, counts.overdue, alerts));
+  useHeaderSub(counts === null ? NOT_READ : tasks.openWithAlerts(counts.open, counts.overdue, alerts));
   useEffect(() => {
     if (open !== null) onOpen(open);
   }, [open, onOpen]);
@@ -286,7 +289,7 @@ function useView(alerts: number, tasksHeading: RefObject<HTMLHeadingElement | nu
 /** Tasks and alerts apart: the work people do first, what the system needs a hand with a tab away. */
 export function TasksScreen() {
   const [alerts, setAlerts] = useState(0);
-  const [open, setOpen] = useState(0);
+  const [open, setOpen] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [view, setView] = useView(alerts, heading);
   const [filter, setFilter] = useState<TaskFilter>(() => filterOf(window.location.search, Object.keys(tasks.groups)));

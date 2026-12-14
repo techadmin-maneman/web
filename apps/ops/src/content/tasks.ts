@@ -661,10 +661,10 @@ export const tasks = {
  */
 export const needsAHand = {
   title: "Alerts",
-  /** Tasks' two views: the work people do, and what the system needs a hand with, each with its count. */
+  /** Tasks' two views: the work people do, and what the system needs a hand with, each with its count once read. */
   views: {
     label: "Tasks or alerts",
-    tasks: (count: number) => keptWhole(`Tasks · ${String(count)}`),
+    tasks: (count: number | null) => (count === null ? "Tasks" : keptWhole(`Tasks · ${String(count)}`)),
     alerts: (count: number) => keptWhole(`Alerts · ${String(count)}`),
   },
   /** A kind's alerts together: "Stock low · 7". */

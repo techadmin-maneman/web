@@ -453,9 +453,15 @@ test("opens the tasks once the last alert is done, and leaves them open when ano
 // Read as none, they took their tab with them, and whoever was working through them to the tasks.
 test("keeps Alerts where they could not be read again, saying so there, with a way to try", async ({ page }) => {
   const board = keptBoard(TASKS);
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
   let down = false;
+  let failures = 0;
   await open(page, TASKS, undefined, {
-    "GET /api/alerts": (route) => (down ? fails(503, "unavailable") : json(oneAlert(1)))(route),
+    "GET /api/alerts": async (route) => {
+      if (down) failures += 1;
+      else if (failures > 0) await held;
+      await (down ? fails(503, "unavailable") : json(oneAlert(1)))(route);
+    },
     "GET /api/tasks": board.read,
     "PUT /api/tasks/{group}/{id}/owner": (route) => {
       down = true;
@@ -471,8 +477,38 @@ test("keeps Alerts where they could not be read again, saying so there, with a w
   await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(1) }).click();
   await expect(page.getByRole("alert").filter({ hasText: opsCopy.states.failed })).toBeVisible();
   down = false;
+  // Nothing stood there while they were read again.
   await page.getByRole("button", { name: opsCopy.states.retry }).click();
+  await expect(page.getByText(opsCopy.states.loading).filter({ visible: true })).toBeAttached();
+  letGo(undefined);
   await expect(page.getByRole("button", { name: `${opsCopy.needsAHand.done} · Stock low` })).toBeVisible();
+});
+
+test("counts no tasks on their tab until they are read, and moves nothing as they come", async ({ page }) => {
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  let reads = 0;
+  await page.clock.setFixedTime(TASKS_READ_ON);
+  await answer(page, {
+    "GET /api/alerts": json(oneAlert(1)),
+    "GET /api/tasks": async (route) => {
+      reads += 1;
+      await held;
+      await (reads === 1 ? fails(503, "unavailable") : json(TASKS))(route);
+    },
+  });
+  await page.goto("/tasks");
+  const { views } = opsCopy.needsAHand;
+  const title = page.getByRole("heading", { level: 1, name: opsCopy.tasks.title });
+  const uncounted = page.getByRole("button", { name: views.tasks(null), exact: true });
+  await expect(uncounted).toBeVisible();
+  const before = await title.boundingBox();
+  letGo(undefined);
+  const retry = page.getByRole("button", { name: opsCopy.states.retry }).filter({ visible: true });
+  await expect(retry).toBeVisible();
+  await expect(uncounted).toBeVisible();
+  await retry.click();
+  await expect(page.getByRole("button", { name: /^Tasks · [1-9]/ })).toBeVisible();
+  expect(await title.boundingBox()).toEqual(before);
 });
 
 // "It is not / invoiced" reads as invoiced to an eye that has the second line first.
