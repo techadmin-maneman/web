@@ -87,7 +87,7 @@ export async function ownPatchOnLink(db: D1Database, personId: string, now: Date
   const held = await db
     .prepare(
       `SELECT id, payment_link_url AS url, date, window_label AS window, starts_at FROM slot_holds
-       WHERE person_id = ?1 AND type = 'service' AND tier = ?2 AND confirmed_at IS NULL AND payment_link_url IS NOT NULL
+       WHERE person_id = ?1 AND tier = ?2 AND confirmed_at IS NULL AND payment_link_url IS NOT NULL
          AND starts_at IS NOT NULL AND ${heldOnLink("slot_holds", "?3")}
        ORDER BY created_at DESC LIMIT 1`,
     )

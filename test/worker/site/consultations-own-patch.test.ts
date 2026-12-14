@@ -141,6 +141,26 @@ describe("a service of their own patch from the site", () => {
     ]);
   });
 
+  it.each([
+    ["a first fit's", "type = 'first_fit', tier = 'standard'", "to_pay"],
+    ["one paid a moment ago", "confirmed_at = created_at", "not_booked"],
+    ["one still being made", "payment_link_url = NULL", "not_booked"],
+    ["one of a window alone", "starts_at = NULL", "not_booked"],
+  ])("takes no other link for its own: %s", async (_whose, as, state) => {
+    await ask();
+    await env.DB.prepare(`UPDATE slot_holds SET ${as}`).run();
+    expect((await answerTo({ starts_at: "2026-09-23T06:30:00.000Z", window: "afternoon" })).state).toBe(state);
+    expect(payments.made.cancelledLinks).toEqual([]);
+  });
+
+  it("makes another once the earlier one has closed", async () => {
+    const first = await answerTo();
+    await env.DB.prepare("UPDATE slot_holds SET expires_at = '2026-09-21T06:00:00.000Z'").run();
+    const again = await answerTo();
+    expect(again.state).toBe("to_pay");
+    expect(again.pay_url).not.toBe(first.pay_url);
+  });
+
   it("is not booked for a client we fitted, who books in the app", async () => {
     await ask();
     await env.DB.prepare("UPDATE slot_holds SET state = 'released'").run();

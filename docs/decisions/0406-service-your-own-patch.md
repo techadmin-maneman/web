@@ -8,6 +8,7 @@
 - Amends [0105](0105-a-consultation-and-fit-in-one-visit.md) and [0376](0376-booking-inside-whatsapp.md): the forms book one
   visit that is paid for before it is booked
 - Amends [0375](0375-the-whatsapp-menu.md): the menu's Book consultation is now Book a visit; the old words still open it
+- Amends [0204](0204-the-sites-price-pipeline-removed.md): /book says this one service's price, read from the price book
 
 ## Context
 
