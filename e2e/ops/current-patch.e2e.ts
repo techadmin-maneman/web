@@ -20,6 +20,7 @@ type Current = NonNullable<OpsReply<"/api/clients/{id}/current-patch", "post">>;
 const WORN: Current = {
   patch: { kind: "french_lace", fitted_month: "2027-09", ends_month: "2028-03" },
   calls_stopped: false,
+  no_contact: false,
   call_on: "2028-02-02",
   months_worn: NEW_RECORD.current_patch.months_worn,
 };
@@ -133,6 +134,21 @@ test("stops the calls for someone who asks, and says so in the day's place", asy
   await save(page).click();
   await expect(card(page)).toContainText(`${copy.call}${copy.stopped}`);
   await expect(card(page)).not.toContainText("2 Feb 2028");
+});
+
+test("holds the ask of someone who asked us not to contact them at all, which is not the patch’s to take back", async ({
+  page,
+}) => {
+  const asked = { ...WORN, no_contact: true, call_on: null };
+  await openToSave(page, asked, asked);
+  await expect(card(page)).toContainText(`${copy.call}${copy.stopped}`);
+  await change(page).click();
+  const stop = drawer(page).getByRole("checkbox", { name: copy.stop });
+  await expect(stop).toBeChecked();
+  await expect(stop).toBeDisabled();
+  const sent = page.waitForRequest((request) => request.url().endsWith("/current-patch"));
+  await save(page).click();
+  expect((await sent).postDataJSON()).toEqual({ ...WORN.patch, calls_stopped: false });
 });
 
 test("says beside its box what could not be saved, and keeps what was picked", async ({ page }) => {

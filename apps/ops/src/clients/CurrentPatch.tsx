@@ -29,7 +29,8 @@ import { PATCH_BOXES, PatchFields, usePatchAsked } from "./PatchFields.tsx";
 type Current = NonNullable<ClientRecord["current_patch"]>;
 
 /** Its rows: the months only where one is worn, and the day we call, or that they asked us not to. */
-function rowsOf({ patch, call_on: callOn, calls_stopped: stopped }: Current) {
+function rowsOf({ patch, call_on: callOn, calls_stopped: aboutIt, no_contact: atAll }: Current) {
+  const stopped = aboutIt || atAll;
   if (patch === null) return [];
   const month = (value: string | null) => (value === null ? copy.notKnown : shortMonth(value));
   return [
@@ -82,8 +83,9 @@ function PatchForm(props: {
           <div className={form.wide}>
             <Checkbox
               label={copy.stop}
-              checked={stopped}
-              disabled={busy}
+              // Asked of every contact, it is not this patch's to take back.
+              checked={stopped || props.current.no_contact}
+              disabled={busy || props.current.no_contact}
               onChange={({ target }) => {
                 setStopped(target.checked);
               }}

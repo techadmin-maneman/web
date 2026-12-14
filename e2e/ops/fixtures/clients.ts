@@ -221,6 +221,7 @@ export const NEW_RECORD = {
   current_patch: {
     patch: null,
     calls_stopped: false,
+    no_contact: false,
     call_on: null,
     months_worn: { french_lace: 6, mono: 8, silk: 6, skin: 4 },
   },
