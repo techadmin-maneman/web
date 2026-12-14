@@ -977,7 +977,7 @@
    "automate": "test"
   },
   {
-   "id": "M173",
+   "id": "M191",
    "class": "data",
    "triggers": [
     "ui",
@@ -991,7 +991,7 @@
    "automate": "lint"
   },
   {
-   "id": "M174",
+   "id": "M192",
    "class": "concurrency",
    "triggers": [
     "ui",
@@ -1006,7 +1006,7 @@
    "automate": "test"
   },
   {
-   "id": "M175",
+   "id": "M193",
    "class": "ui",
    "triggers": [
     "ui",
@@ -1020,7 +1020,7 @@
    "automate": "test"
   },
   {
-   "id": "M176",
+   "id": "M194",
    "class": "tests",
    "triggers": [
     "tests"
@@ -1032,7 +1032,7 @@
    "why": "a fake that forgets its write passes while the read after it is 250 ms away; only a build that reads again at once shows it, and that is one build, not a rule"
   },
   {
-   "id": "M177",
+   "id": "M195",
    "class": "data",
    "triggers": [
     "ui",
@@ -1047,7 +1047,7 @@
    "automate": "test"
   },
   {
-   "id": "M178",
+   "id": "M196",
    "class": "concurrency",
    "triggers": [
     "ui",
@@ -1062,7 +1062,7 @@
    "automate": "test"
   },
   {
-   "id": "M179",
+   "id": "M197",
    "class": "concurrency",
    "triggers": [
     "api",
@@ -1077,7 +1077,7 @@
    "automate": "test"
   },
   {
-   "id": "M180",
+   "id": "M198",
    "class": "concurrency",
    "triggers": [
     "ui",
@@ -1092,7 +1092,7 @@
    "automate": "test"
   },
   {
-   "id": "M181",
+   "id": "M199",
    "class": "concurrency",
    "triggers": [
     "ui",
@@ -1107,7 +1107,7 @@
    "automate": "test"
   },
   {
-   "id": "M182",
+   "id": "M200",
    "class": "ui",
    "triggers": [
     "ui",
@@ -1122,7 +1122,7 @@
    "automate": "test"
   },
   {
-   "id": "M183",
+   "id": "M201",
    "class": "concurrency",
    "triggers": [
     "ui",
@@ -1136,7 +1136,7 @@
    "automate": "test"
   },
   {
-   "id": "M184",
+   "id": "M202",
    "class": "async",
    "triggers": [
     "ui",
@@ -1144,14 +1144,14 @@
     "async"
    ],
    "check": "automated",
-   "text": "a list whose latest page is read again in place, its older pages kept beneath: a row newer ones push off the latest page is in neither; join them with withOlder (apps/ops/src/lib/older-pages.ts)",
+   "text": "a list read a page at a time that is read again, on a timer or after a write: read it as deep as it is shown, as one answer (readDeep, apps/ops/src/lib/older-pages.ts). Older pages kept from the press and drawn beneath lose a row newer ones push off the latest page, and bring back one erased, closed or changed since, a client's name with it",
    "source": "logic review of fix/pages-follow-their-reads, 14 Dec 2026",
    "added": "2026-12-14",
-   "ref": "test/node/apps/ops/ops-older-pages.test.ts",
+   "ref": "test/dom/ops-older-pages.test.ts",
    "automate": "test"
   },
   {
-   "id": "M185",
+   "id": "M203",
    "class": "ui",
    "triggers": [
     "ui",
@@ -1165,7 +1165,7 @@
    "automate": "test"
   },
   {
-   "id": "M186",
+   "id": "M204",
    "class": "tests",
    "triggers": [
     "lint"
