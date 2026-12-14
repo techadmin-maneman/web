@@ -46,6 +46,16 @@ describe("where a visit stands on its day", () => {
     expect(liveStateOf(at({ stage: "closing", fit_approval: approval("asked") }))).toBe("closing");
   });
 
+  it("waits on the client for the line on a patch we did not supply, once its service is under way", () => {
+    const service = { type: "service" } as const;
+    expect(liveStateOf(at({ ...service, stage: "in_progress" }), true)).toBe("own_patch");
+    expect(liveStateOf(at({ ...service, stage: "in_progress" }), false)).toBe("in_progress");
+    expect(liveStateOf(at({ ...service, stage: "arrived" }), true)).toBe("arrived");
+    expect(liveStateOf(at({ ...service, stage: "closing" }), true)).toBe("closing");
+    // The line is another visit's: a fit under way goes on.
+    expect(liveStateOf(at({ type: "first_fit", stage: "in_progress" }), true)).toBe("in_progress");
+  });
+
   it("is a move ops asked for until the client answers it, unless the technician has said something since", () => {
     const proposed = at({ proposed_move: {} as Visit["proposed_move"] });
     expect(liveStateOf(proposed)).toBe("proposal");

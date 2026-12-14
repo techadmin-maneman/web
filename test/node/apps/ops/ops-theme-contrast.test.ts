@@ -107,6 +107,11 @@ describe.each([
       expect(ratio(hexOf(theme, edge), hexOf(theme, ground))).toBeGreaterThanOrEqual(3);
     },
   );
+
+  // Both stand in one form, Book a visit, and go grey together as it is sent.
+  it("greys a day and a choice that cannot be picked on one ground", () => {
+    expect(hexOf(theme, "--strip-off-ground")).toBe(hexOf(theme, "--choice-off"));
+  });
 });
 
 describe("the dark theme", () => {

@@ -159,6 +159,18 @@ export function durationOf(times: VisitTimes): number | null {
   return minutesBetween(times.startedAt, times.endedAt);
 }
 
+/** How the visit closed, as its record holds it, and whether as a patch too worn to service; null while it has not. */
+export async function closedAs(
+  db: D1Database,
+  appointmentId: string,
+): Promise<{ readonly outcome: VisitOutcome; readonly unserviced: boolean } | null> {
+  const row = await db
+    .prepare("SELECT outcome, partial_reason FROM visit_outcomes WHERE appointment_id = ?1")
+    .bind(appointmentId)
+    .first<{ outcome: VisitOutcome; partial_reason: string | null }>();
+  return row === null ? null : { outcome: row.outcome, unserviced: row.partial_reason === CANNOT_SERVICE };
+}
+
 /** A visit closed before its outcome: why a fit was not fitted, by its code, or a patch too worn to service. */
 export interface EarlyClose {
   readonly notFitted: string | null;

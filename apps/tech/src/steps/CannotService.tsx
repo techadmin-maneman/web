@@ -1,21 +1,22 @@
 // "Can't be serviced" (docs/decisions/0406-service-your-own-patch.md): a client's own patch too worn to work on. A link
-// beneath the first task, then a light sheet that asks for a photograph of the patch; the visit closes from it, and what
-// the client paid goes back in full. The photograph goes up as the visit's after photograph of the hair patch, and one
-// the API refused is asked for again.
+// beneath the first task, and beneath the wait for the client to accept, then a light sheet that asks for a photograph of
+// the patch; the visit closes from it, and what the client paid goes back in full. The photograph goes up as the visit's
+// after photograph of the hair patch. A close the API refused opens the sheet again, saying what stopped it.
 
 import { Button } from "@maneman/ui/Button";
+import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { StepMark } from "@maneman/ui/StepMark";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useId, useState } from "react";
 import type { EventBody, Job } from "../api.ts";
 import { OnePhoto } from "../camera/index.ts";
-import { steps } from "../content.ts";
+import { steps, visit, whatStopped } from "../content.ts";
 import { buzz } from "../lib/haptics.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { clock } from "../lib/when.ts";
-import { dropFrame, keepFrame } from "../store/outbox.ts";
+import { dropFrame, keepFrame, type Queued } from "../store/outbox.ts";
 import styles from "./cannot-service.module.css";
 
 const copy = steps.cannotService;
@@ -42,13 +43,15 @@ export const dropPatchPhoto = (jobId: string): Promise<void> =>
 function CannotServiceSheet(props: {
   /** When the photograph was taken, as the row says it; null before. */
   readonly takenAt: string | null;
+  /** What stopped the close when it was last sent; null where it was not. */
+  readonly problem: string | null;
   readonly onTake: () => void;
   readonly onClose: () => Promise<void>;
   readonly onCancel: () => void;
 }) {
   const titleId = useId();
   const [busy, keep] = useSheetKeeps(props.onCancel);
-  const { takenAt } = props;
+  const { takenAt, problem } = props;
   return (
     <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onCancel}>
       <SheetClose onClose={props.onCancel}>{copy.dismiss}</SheetClose>
@@ -56,6 +59,7 @@ function CannotServiceSheet(props: {
         <h2 className={styles.title} id={titleId}>
           {copy.title}
         </h2>
+        {problem !== null && <ProblemCard title={visit.refused}>{problem}</ProblemCard>}
         <div className={styles.photo}>
           <StepMark state={takenAt === null ? "todo" : "done"} />
           <span className={styles.words}>
@@ -84,29 +88,44 @@ function CannotServiceSheet(props: {
   );
 }
 
-/** The link, the sheet it opens, and the camera in the sheet's place while the photograph is taken. */
+/**
+ * The link, the sheet it opens, and the camera in the sheet's place while the photograph is taken. It stands through the
+ * whole step, so what is open stays open as the client accepts, and one put away is not opened again.
+ */
 export function CannotService({
   job,
+  offered,
+  refused,
   onClose,
 }: {
   readonly job: Job;
+  /** Whether the link is drawn: before the first task is passed. */
+  readonly offered: boolean;
+  /** The close as it was sent and refused. */
+  readonly refused: Queued | null;
   readonly onClose: (outcome: EventBody<"outcome">) => Promise<void>;
 }) {
-  const [showing, setShowing] = useState<"sheet" | "camera" | null>(null);
+  const [problem, setProblem] = useState(() =>
+    refused === null ? null : whatStopped({ ...refused, unserviced: true }),
+  );
+  const [showing, setShowing] = useState<"sheet" | "camera" | null>(problem === null ? null : "sheet");
   const photo = usePatchPhoto(job.id);
   return (
     <>
-      <TextButton
-        className={styles.action}
-        onClick={() => {
-          setShowing("sheet");
-        }}
-      >
-        {copy.action}
-      </TextButton>
+      {offered && (
+        <TextButton
+          className={styles.action}
+          onClick={() => {
+            setShowing("sheet");
+          }}
+        >
+          {copy.action}
+        </TextButton>
+      )}
       {showing === "sheet" && (
         <CannotServiceSheet
           takenAt={photo === undefined ? null : clock(new Date(photo.kept_at).toISOString())}
+          problem={problem}
           onTake={() => {
             setShowing("camera");
           }}
@@ -122,6 +141,8 @@ export function CannotService({
           onTaken={async (taken) => {
             await keepFrame({ jobId: job.id, ...OF_THE_PATCH, frame: taken.photo.blob, small: taken.small.blob });
             buzz();
+            // What stopped it was of the close before this photograph.
+            setProblem(null);
             setShowing("sheet");
           }}
           onCancel={() => {

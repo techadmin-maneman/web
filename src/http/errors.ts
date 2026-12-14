@@ -65,7 +65,8 @@ export const ERROR_CODES = [
   "address_required",
   // An address in a pincode we do not come to: no visit is booked there, and the app saves no such address.
   "not_served",
-  // Ops booking a consultation or first fit for a client who has one still to come, or a payment link open for one.
+  // Ops booking a visit a client has one at a time of (a consultation, a first fit, a service of their own patch) while
+  // one is still to come, or a payment link is open for one.
   "already_booked",
   // Moving or cancelling a visit (docs/decisions/0046-moving-and-cancelling.md): it has started, passed or gone;
   // or the 24 hours ran out between showing the terms and confirming them.

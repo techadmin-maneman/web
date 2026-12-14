@@ -1,7 +1,8 @@
 // The visit day on Home's card (design/client-redesign, the live card): from the morning of the visit to its end, where
 // it stands, as the technician's app moves it on: a move ops asked for; their word on the way, running late or at the
-// gate; at the door and how long they wait; the step under way; the hair system to approve and pay for; the client's
-// sign-off of a fit; done, being closed, or missed. Home is read again every 30 seconds while it is live, and its title is announced as it changes.
+// gate; at the door and how long they wait; the step under way; the line to accept on a patch we did not supply; the
+// hair system to approve and pay for; the client's sign-off of a fit; done, being closed, or missed. Home is read again
+// every 30 seconds while it is live, and its title is announced as it changes.
 
 import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
 import { ButtonLink, buttonLook } from "@maneman/ui/Button";
@@ -11,12 +12,14 @@ import { indiaClock, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { VisitSummary } from "../api.ts";
-import { live, note } from "../content.ts";
+import { home as homeCopy, live, note } from "../content.ts";
 import { payAtVisitLine } from "./paid-line.ts";
 import { AppLink } from "../frame/Shell.tsx";
 import { oneVisitOf, summaryName } from "../lib/visit.ts";
 import { useSession } from "../session.ts";
 import { liveStateOf, MOVING, SETTLED, TRACK_AT, type LiveState } from "./live-state.ts";
+import type { OwnPatchAsk } from "./own-patch-ask.ts";
+import { OwnPatchPanel } from "./OwnPatchCard.tsx";
 import { ProposedMove } from "./ProposedMove.tsx";
 import { SignOffPanel, signedLine } from "./SignOffPanel.tsx";
 import { chosenLine, FitApprovalPanel } from "./FitApprovalPanel.tsx";
@@ -74,6 +77,8 @@ function headOf(visit: VisitSummary, state: LiveState, technician: string): { ti
         line: step === null ? null : live.step(step.index, step.of, live.steps[step.name]),
       };
     }
+    case "own_patch":
+      return { title: homeCopy.ownPatch.title, line: null };
     case "fit_approval":
       return { title: live.fitApproval.title, line: chosenLine(visit, technician) };
     case "sign_off":
@@ -175,7 +180,17 @@ function fitStarting(visit: VisitSummary, technician: string): string | null {
   return approval.state === "paid" && !approval.refunded ? live.fitApproval.paid(technician) : null;
 }
 
-function Body({ visit, state, technician }: { visit: VisitSummary; state: LiveState; technician: string }): ReactNode {
+function Body({
+  visit,
+  state,
+  technician,
+  ownPatch,
+}: {
+  visit: VisitSummary;
+  state: LiveState;
+  technician: string;
+  ownPatch: OwnPatchAsk | null;
+}): ReactNode {
   switch (state) {
     case "today":
       return <p className={styles.line}>{live.setsOff(technician)}</p>;
@@ -198,6 +213,8 @@ function Body({ visit, state, technician }: { visit: VisitSummary; state: LiveSt
       const starting = fitStarting(visit, technician);
       return starting === null ? null : <p className={styles.line}>{starting}</p>;
     }
+    case "own_patch":
+      return ownPatch === null ? null : <OwnPatchPanel ask={ownPatch} />;
     case "fit_approval":
       return <FitApprovalPanel key={visit.fit_approval?.asks ?? 0} visit={visit} technician={technician} />;
     case "sign_off":
@@ -226,8 +243,16 @@ const ON_THE_WAY: ReadonlySet<LiveState> = new Set(["on_the_way", "running_late"
 /** Who is coming, while that still helps. */
 const NAMED: ReadonlySet<LiveState> = new Set(["today", "on_the_way", "running_late", "at_the_gate", "arrived"]);
 
-export function LiveCard({ visit, label }: { visit: VisitSummary; label: { readonly id: string } }) {
-  const state = liveStateOf(visit);
+export function LiveCard({
+  visit,
+  label,
+  ownPatch,
+}: {
+  visit: VisitSummary;
+  label: { readonly id: string };
+  ownPatch: OwnPatchAsk | null;
+}) {
+  const state = liveStateOf(visit, ownPatch !== null);
   const today = todayInIndia(apiNow());
   useReadAgain(!SETTLED.has(state) && visit.date === today);
   // A note just saved, shown before the visit is read again.
@@ -248,7 +273,7 @@ export function LiveCard({ visit, label }: { visit: VisitSummary; label: { reado
         {line !== null && <p className={home.away}>{line}</p>}
       </div>
       {track !== null && <Track at={track} />}
-      <Body visit={visit} state={state} technician={technician} />
+      <Body visit={visit} state={state} technician={technician} ownPatch={ownPatch} />
       {BEFORE.has(state) && <Kept visit={visit} clientNote={clientNote} />}
       {NAMED.has(state) && visit.technician !== null && <Technician technician={visit.technician} />}
       {ON_THE_WAY.has(state) && (
@@ -271,3 +296,7 @@ export function LiveCard({ visit, label }: { visit: VisitSummary; label: { reado
 /** Whether Home's card is the visit day's: on its day in India, or once the visit has begun. */
 export const isLive = (visit: VisitSummary, today: string): boolean =>
   visit.date === today || (visit.stage !== null && visit.stage !== "booked");
+
+/** Whether the live card leads with the line to accept on a patch we did not supply, so Home asks it nowhere else. */
+export const leadsWithOwnPatch = (visit: VisitSummary | null): boolean =>
+  visit !== null && liveStateOf(visit, true) === "own_patch";

@@ -158,6 +158,59 @@ describe("a patch that can't be serviced", () => {
     expect((await back.all()).results).toEqual([{ visits: 1 }]);
   });
 
+  it("gives back what is left beside a part ops asked for that Razorpay has yet to make", async () => {
+    const { job, payments } = await atTheChecklist(true);
+    await env.DB.prepare(
+      `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at)
+       SELECT 'r-ops', id, 'rfnd_ops', 20000, 'created', ?1, ?1 FROM payments`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    await photographed();
+    expect((await job.post(path("outcome"), CLOSE, "event-outcome-01")).status).toBe(202);
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_own_1", amount: 100_000 }]);
+  });
+
+  it("tells the client where the close is sent again because their word was never queued", async () => {
+    const { job, payments } = await atTheChecklist(true);
+    await photographed();
+    expect((await job.post(path("outcome"), CLOSE, "event-outcome-01")).status).toBe(202);
+    // Razorpay's word of the refund came first.
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM outbound_messages"),
+      env.DB.prepare("UPDATE refunds SET status = 'processed'"),
+      env.DB.prepare("UPDATE payments SET status = 'refunded', refunded_amount = amount"),
+    ]);
+    expect((await job.post(path("outcome"), CLOSE, "event-outcome-01")).status).toBe(202);
+    expect(payments.made.refunds).toHaveLength(1);
+    const told = env.DB.prepare("SELECT COUNT(*) AS n FROM outbound_messages WHERE kind = 'fit_refunded'");
+    expect(await told.first("n")).toBe(1);
+  });
+
+  it("gives nothing back under the ID of a step that landed before, or of a close that was no such one", async () => {
+    const { job, payments } = await atTheChecklist(true);
+    await env.DB.prepare("DELETE FROM payments").run();
+    await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "ops-1", now: NOW }).run();
+    await aCreditSpent(PERSON, JOB);
+    await aPayment({ razorpay_payment_id: "pay_own_2", person_id: PERSON, appointment_id: JOB, amount: 120_000 });
+    await photographed();
+    const restored = env.DB.prepare("SELECT COUNT(*) AS n FROM credit_ledger WHERE kind = 'restore'");
+    // Answered as the start was, the visit still open.
+    expect((await job.post(path("outcome"), CLOSE, "event-start-01")).status).toBe(202);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM visit_outcomes").first("n")).toBe(0);
+    expect([payments.made.refunds, await restored.first("n")]).toEqual([[], 0]);
+
+    // A visit ops closed partly done, its close answered as it was.
+    await env.DB.prepare(
+      `INSERT INTO visit_outcomes (id, appointment_id, outcome, partial_reason, updated_at)
+       VALUES ('o1', ?1, 'partial', 'client_unwell', ?2)`,
+    )
+      .bind(JOB, NOW.toISOString())
+      .run();
+    expect((await job.post(path("outcome"), CLOSE, "event-start-01")).status).toBe(202);
+    expect([payments.made.refunds, await restored.first("n")]).toEqual([[], 0]);
+  });
+
   it("is no way to close a visit whose tasks are done, so nothing is given back for one serviced", async () => {
     const { job, payments } = await atTheChecklist(true);
     expect((await job.post(path("checklist"), { done: [] }, "event-checklist-01")).status).toBe(202);

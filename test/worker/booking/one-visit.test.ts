@@ -16,7 +16,7 @@ import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
 import type { Settings } from "../../../src/config/settings.ts";
 import { A_REFERENCE, captureLogs, LOCAL_CONFIG, LOCAL_SETTINGS, markDatabase, NOW } from "../helpers.ts";
-import { IMRAN, JOB, PERSON, working, type Working } from "../job-fixtures.ts";
+import { clientSignsOff, IMRAN, JOB, PERSON, working, type Working } from "../job-fixtures.ts";
 import {
   NATURAL,
   TWO_WEEKS_ON,
@@ -368,6 +368,17 @@ describe("closing a one visit the client was fitted at", () => {
     expect((await closeAsDone(job)).status).toBe(202);
     expect(job.deps.alerts).toHaveLength(1);
     expect(job.deps.alerts[0]).toContain("Price Mane Man Natural in the price book");
+  });
+
+  it("sends nothing for a close under the ID of a step that landed before, the visit still open", async () => {
+    const job = await oneVisit();
+    await job.workTo("piece");
+    await job.post(path("piece"), { ...A_PIECE, product: NATURAL.tier }, "event-piece-01");
+    await clientSignsOff(JOB);
+    expect((await closeAsDone(job, "event-piece-01")).status).toBe(202);
+    expect(await linkRow()).toBeNull();
+    const visit = env.DB.prepare("SELECT one_visit FROM appointments WHERE id = ?1").bind(JOB);
+    expect(await visit.first("one_visit")).toBe("booked");
   });
 
   it("sends nothing for a visit closed partly done, which stays to be decided", async () => {

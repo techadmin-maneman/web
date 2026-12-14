@@ -128,8 +128,9 @@ const bookRoute = opsRoute({
     ),
     404: errorResponse("not_found: no such client in the caller's cities, or one who has been erased"),
     409: errorResponse(
-      "taken: nobody chosen is free in that window now, or the technician chosen is not in the caller's cities; already_booked: a consultation or first fit is still to " +
-        "come, or a payment link for one is open; " +
+      "taken: nobody chosen is free in that window now, or the technician chosen is not in the caller's cities; " +
+        "already_booked: a consultation, a first fit or a service of their own patch is still to come, or a payment " +
+        "link for one is open; " +
         "terms_changed: the client's last credit went on another booking a moment before",
     ),
     422: errorResponse(

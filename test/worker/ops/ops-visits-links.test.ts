@@ -527,6 +527,35 @@ describe("a booking held on its payment link", () => {
     expect((await book({ ...firstFit, date: "2026-09-26" })).status).toBe(201);
   });
 
+  it("stands in the way of a second service of a patch we did not supply, as the visit does once it is booked", async () => {
+    await rohit("consulted");
+    await env.DB.prepare("UPDATE price_book SET valid_from = '2026-01-01' WHERE tier = 'own_patch'").run();
+    const service = { client: ROHIT, kind: "service", date: "2026-09-25", window: "morning" };
+    const first = await (await book(service)).json<{ hold_id: string; service: { tier: string } }>();
+    expect(first.service.tier).toBe("own_patch");
+    const another = async () => {
+      const refused = await book({ ...service, date: "2026-09-26" });
+      expect([refused.status, await refused.json()]).toMatchObject([409, { error: { code: "already_booked" } }]);
+      const way = await call(`/api/clients/${ROHIT}/held-bookings?kind=service`);
+      return way.json<{ visit: { date: string } | null; held: { hold_id: string }[] }>();
+    };
+    expect(await another()).toMatchObject({ visit: null, held: [{ hold_id: first.hold_id }] });
+    expect(payments.made.links).toHaveLength(1);
+
+    expect((await call(`/api/holds/${first.hold_id}/let-go`, "POST")).status).toBe(204);
+    const booked = await visit(ROHIT, "service", "scheduled", "2026-09-28T03:30:00.000Z", IMRAN);
+    await env.DB.prepare("UPDATE appointments SET tier = 'own_patch' WHERE id = ?1").bind(booked).run();
+    expect(await another()).toMatchObject({ visit: { kind: "service", date: "2026-09-28" }, held: [] });
+    expect((await book({ ...service, kind: "first_fit", tier: NATURAL.tier })).status).toBe(201);
+  });
+
+  it("stands in the way of no other service of a client we have fitted", async () => {
+    await rohit("fitted");
+    const service = { client: ROHIT, kind: "service", date: "2026-09-25", window: "morning" };
+    expect((await book(service)).status).toBe(201);
+    expect((await book({ ...service, date: "2026-09-26" })).status).toBe(201);
+  });
+
   it("is never let go once paid, while being booked, or while Razorpay will not cancel its link", async () => {
     await rohit("consulted");
     const first = await (await book(firstFit)).json<{ hold_id: string }>();

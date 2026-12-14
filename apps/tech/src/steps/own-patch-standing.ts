@@ -4,6 +4,7 @@
 import type { Job } from "../api.ts";
 import { done, sentBackFor, stepsOf } from "../lib/progress.ts";
 import type { Queued } from "../store/outbox.ts";
+import { closesUnserviced } from "../store/replay.ts";
 
 /** Their acceptance on the card; null for any other visit, and on a card the phone kept before it was on one. */
 export const ownPatchOf = (job: Job): Job["own_patch"] => job.own_patch ?? null;
@@ -13,6 +14,10 @@ export function waitsToAccept(job: Job): boolean {
   const ownPatch = ownPatchOf(job);
   return ownPatch !== null && ownPatch.accepted_at === null;
 }
+
+/** The close as "Can't be serviced" the API refused, to be sent again or gone on without; null where none stands. */
+export const refusedClose = (job: Job, queued: readonly Queued[]): Queued | null =>
+  queued.find((event) => event.job_id === job.id && event.state === "refused" && closesUnserviced(event)) ?? null;
 
 /**
  * Whether the visit may still close as "Can't be serviced": neither its tasks nor a step after them has been done. The

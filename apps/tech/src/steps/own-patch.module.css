@@ -2,7 +2,7 @@
    and what they accept, at the step's gutter as the sign-off's (./sign-off.module.css). */
 
 .content {
-  padding: var(--sp-20) var(--screen-gutter) 0;
+  padding: var(--sp-20) var(--screen-gutter) var(--sp-16);
 }
 
 .again {

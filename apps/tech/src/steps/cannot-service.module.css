@@ -3,6 +3,7 @@
 
 .action {
   min-height: var(--tech-min);
+  margin-inline: var(--screen-gutter);
   font-size: var(--fs-15);
   font-weight: var(--weight-semibold);
 }

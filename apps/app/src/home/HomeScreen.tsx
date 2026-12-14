@@ -7,7 +7,8 @@
 // steps to expect;
 // one booked on /book shows as booked before it is a visit, as the site's consultation does.
 //
-// Beneath the card, the line to accept before we service a patch we did not supply (ADR 0406), a one visit's payment
+// Beneath the card, the line to accept before we service a patch we did not supply (ADR 0406; the card leads with it
+// once the visit is under way), a one visit's payment
 // while the client owes it, the credit tile while there is a balance, its one prompt, and an invoice just issued as a
 // row beneath that (src/domain/clients/home-prompt.ts). Where the prompt offers the next visit, it is Home's one way to
 // book it, with the sheet opened on its day and window; a replacement is booked here like any other visit.
@@ -46,11 +47,13 @@ import { InvoiceLine } from "./InvoiceLine.tsx";
 import { HeldBookingCard } from "./HeldBookingCard.tsx";
 import { RemakeCard } from "./RemakeCard.tsx";
 import { Missed, PaymentOwed } from "./HomeNotes.tsx";
+import { useOwnPatchAsk, type OwnPatchAsk } from "./own-patch-ask.ts";
 import { OwnPatchCard } from "./OwnPatchCard.tsx";
 import { HairSystemBlock } from "./HairSystemBlock.tsx";
 import { HomeRows } from "./HomeRows.tsx";
 import { QuestionsRow } from "./QuestionsRow.tsx";
-import { isLive, LiveCard } from "./LiveCard.tsx";
+import { ServiceOwnPatch } from "./ServiceOwnPatch.tsx";
+import { isLive, leadsWithOwnPatch, LiveCard } from "./LiveCard.tsx";
 import styles from "./home.module.css";
 
 import { firstNameOf } from "@rules/lib/names.ts";
@@ -68,14 +71,15 @@ export function HomeScreen() {
   const next = me.next_visit;
   const fitBooked = next !== null && (next.type === "first_fit" || next.type === "replacement");
   const recallFirst = me.remake?.why === "recall" && booked ? me.remake : null;
+  const ownPatch = useOwnPatchAsk();
   return (
     <Shell header={{ kind: "home" }} tab="/" kept>
       <div className={styles.home}>
         <h1 className={styles.greeting}>{home.greeting(hourInIndia(apiNow()), me.first_name)}</h1>
         {recallFirst !== null && <RemakeCard remake={recallFirst} />}
         {me.missed_visit !== null && <Missed missed={me.missed_visit} />}
-        <HomeBody me={me} offline={offline} />
-        {me.own_patch?.accepted === false && <OwnPatchCard />}
+        <HomeBody me={me} offline={offline} ownPatch={ownPatch} />
+        {ownPatch !== null && !leadsWithOwnPatch(next) && <OwnPatchCard ask={ownPatch} />}
         {owed !== null && <PaymentOwed owed={owed} />}
         {me.prompt !== null && <Prompt prompt={me.prompt} />}
         <HeldBookingCard />
@@ -88,14 +92,14 @@ export function HomeScreen() {
   );
 }
 
-function HomeBody({ me, offline }: { me: Me; offline: boolean }) {
+function HomeBody({ me, offline, ownPatch }: { me: Me; offline: boolean; ownPatch: OwnPatchAsk | null }) {
   const visit = me.next_visit;
   // On its day, or once begun, any visit is the live card: a consultation and a one visit too.
   if (visit !== null && isLive(visit, todayInIndia(apiNow()))) {
     return (
       <>
         <section aria-labelledby="next">
-          <LiveCard visit={visit} label={{ id: "next" }} />
+          <LiveCard visit={visit} label={{ id: "next" }} ownPatch={ownPatch} />
         </section>
         <QuestionsRow />
       </>
@@ -406,6 +410,7 @@ function NothingNext({ promptBooks }: { promptBooks: boolean }) {
       </h2>
       <p>{home.next.none}</p>
       {!promptBooks && <BookNext className={styles.book} offerOther={false} />}
+      <ServiceOwnPatch />
     </section>
   );
 }
@@ -432,13 +437,14 @@ function Consulted({
       <p className={styles.consultedWhen}>{copy.when(shortDate(consulted.date), technician)}</p>
       {product !== undefined && <p>{copy.recommends(technician, product.name)}</p>}
       <BookNext className={styles.book} offerOther={false} />
+      <ServiceOwnPatch />
     </section>
   );
 }
 
 /**
- * Nothing booked yet: a consultation, in the app where the client books one themselves, else on the public site; or a
- * service of a patch they wear already, which we did not supply.
+ * Nothing booked yet: a consultation, in the app where the client books one themselves, else on the public site; or
+ * their own patch serviced.
  */
 function NothingBooked({ me, offline }: { me: Me; offline: boolean }) {
   return (
@@ -451,15 +457,7 @@ function NothingBooked({ me, offline }: { me: Me; offline: boolean }) {
           {home.nothing.book}
         </ButtonLink>
       )}
-      {me.booking.services.some((service) => service.type === "service") && (
-        <BookButton
-          second
-          type="service"
-          className={styles.book}
-          label={home.nothing.ownPatch}
-          message={messages.bookOwnPatch}
-        />
-      )}
+      <ServiceOwnPatch />
     </section>
   );
 }

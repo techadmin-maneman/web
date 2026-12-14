@@ -348,8 +348,8 @@ const stopped: Readonly<Record<string, string>> = {
   too_early_to_arrive: "Too early for this job. Tap again from the time on its card.",
   already_started: "This job was started, so it can’t close as a no-show.",
   photo_rejected: "The photos wouldn’t upload.",
-  // A close as "Can't be serviced" whose photograph never reached us.
-  photo: "The photos wouldn’t upload.",
+  // A close as "Can't be serviced", whose one photograph was refused or never reached us.
+  photo: "The photo wouldn’t upload.",
   own_patch_not_accepted: "The client hasn’t accepted in their app yet.",
   // Failed at our end after several tries: nothing is wrong with what was done.
   stuck: "This couldn’t reach us after several tries. Send it again.",
@@ -398,6 +398,8 @@ interface Why {
   readonly moved?: Moved | null;
   /** The job's start as the phone held it when the stopped write was queued. */
   readonly startsAt?: string | null;
+  /** A close as "Can't be serviced", which goes with one photograph. */
+  readonly unserviced?: boolean;
 }
 
 /** Whether the card the phone now holds starts at another time than the stopped write was sent with. */
@@ -418,7 +420,8 @@ function whatStoppedEn(why: Why, now: Date = apiDate(), startsNow: string | null
   if (field === "technician" && moved !== null) return movedTo(moved, now);
   // The prompt words a move to another technician; this one, to another time, is ours.
   if (field === "time" && startMoved(why, startsNow)) return `Ops moved this job to ${timeAndDay(startsNow, now)}.`;
-  return stopped[field ?? why.note ?? ""] ?? stopped.unknown ?? "";
+  const note = why.unserviced === true && why.note === "photo_rejected" ? "photo" : why.note;
+  return stopped[field ?? note ?? ""] ?? stopped.unknown ?? "";
 }
 
 /**

@@ -234,6 +234,12 @@ export async function dropFrame(id: string): Promise<void> {
   changed();
 }
 
+/** A refused write the technician went on without, so what they did instead is not held behind it. */
+export async function dropEvent(seq: number): Promise<void> {
+  await remove("outbox", seq);
+  changed();
+}
+
 export const frames = (): Promise<Frame[]> => allOfTheirs("frames");
 
 /** Every job with a write or a photograph that has not reached us: the phone keeps its card until they have. */

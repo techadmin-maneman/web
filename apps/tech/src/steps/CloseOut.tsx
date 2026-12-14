@@ -70,12 +70,15 @@ function earlyOf(outcome: Outcome, said: OutcomeRequest | null): Early | null {
   return said.reason === NO_PIECE ? "not_fitted" : null;
 }
 
+/** "Not serviced" as drawn, its words never parted: broken in two it reads as serviced. */
+const whole = (ending: string): string => ending.replaceAll(" ", "\u00a0");
+
 /**
  * How the job closed, in a word: a one visit done once the client declined is a free consultation, and one whose fit
  * was booked for another day a consultation with the fit to book.
  */
 function closedAs(job: Job, outcome: Outcome, queued: readonly Queued[], early: Early | null): string {
-  if (early !== null) return copy.early[early];
+  if (early !== null) return whole(copy.early[early]);
   if (outcome === "done" && declinedTheFit(job, queued)) return copy.freeConsultation;
   if (outcome === "done" && fitBookedLater(job, queued)) return copy.fitToBook;
   return copy.outcomes[outcome];
@@ -83,7 +86,10 @@ function closedAs(job: Job, outcome: Outcome, queued: readonly Queued[], early: 
 
 /** The heading: a no-show's, one closed before its outcome's, or any other visit's. */
 const titleOf = (outcome: Outcome, early: Early | null): string =>
-  copy.titles[outcome === "no_show" ? "no_show" : (early ?? "closed")];
+  copy.titles[outcome === "no_show" ? "no_show" : (early ?? "closed")].replace(
+    /, (.+)$/,
+    (_, ending: string) => `, ${whole(ending)}`,
+  );
 
 function Row({ name, value }: { name: string; value: string }) {
   return <Fact term={name} details={value} />;

@@ -8,6 +8,7 @@ import { paidNotBooked } from "./hold-stages.ts";
 import { remakesOwed } from "./remakes.ts";
 import { windowsFitting, type BookingWindow } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
+import { isOwnPatch, OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import { unitsFor } from "../../policy/visit-length.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
 import { startOffers, type StartOffer } from "./start-offers.ts";
@@ -66,9 +67,10 @@ interface StageRow {
 
 /**
  * The types a client may book: a consultation first, then a first fit, then service visits and replacements.
- * A consultation or a first fit is booked once at a time: not while one is still to happen (liveVisitOf). A
- * replacement only from the first day of the month the hair system in wear falls due, within how far ahead a visit may
- * be booked, and not while one is booked (ADR 0253). One owed free, by a remake or a recall, is ops' to book.
+ * A consultation, a first fit or a service of their own patch is booked once at a time: not while one is still to
+ * happen (liveVisitOf). A replacement only from the first day of the month the hair system in wear falls due, within how
+ * far ahead a visit may be booked, and not while one is booked (ADR 0253). One owed free, by a remake or a recall, is
+ * ops' to book.
  */
 export async function bookableTypes(
   db: D1Database,
@@ -128,8 +130,18 @@ export async function replacementOpenOn(
   return dueOn !== null && asked.date >= replacementOpensOn(dueOn);
 }
 
-/** The kinds of visit a client has one of at a time. */
-export const ONE_AT_A_TIME: readonly VisitType[] = ["consultation", "first_fit"];
+/** A visit asked about: its kind, and its service where that decides. */
+interface AskedOf {
+  readonly type: VisitType;
+  readonly tier?: string | null;
+}
+
+/** Whether a client has one at a time: a consultation, a first fit, or a service of a patch we did not supply. */
+export const oneAtATime = ({ type, tier = null }: AskedOf): boolean =>
+  type === "consultation" || type === "first_fit" || isOwnPatch(type, tier);
+
+/** Of the service visits, only those of a patch we did not supply count there (oneAtATime); `row` is the visit's. */
+export const countsOnce = (row: string): string => `(${row}.type <> 'service' OR ${row}.tier = '${OWN_PATCH_TIER}')`;
 
 export interface LiveVisit {
   readonly date: string;
@@ -140,22 +152,23 @@ export interface LiveVisit {
 
 /**
  * The client's visit of this kind still to happen: booked, or paid for and still to be booked, other than the
- * hold `exceptHoldId`. Null when there is none, and always for a kind a client may have several of. A consultation
+ * hold `exceptHoldId`. Null when there is none, and always for one a client may have several of. A consultation
  * and fit in one visit is the client's consultation still to happen as well as their first fit
  * (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md).
  */
 export async function liveVisitOf(
   db: D1Database,
   personId: string,
-  { type, now }: { readonly type: VisitType; readonly now: Date },
+  { type, tier, now }: AskedOf & { readonly now: Date },
   exceptHoldId: string | null = null,
 ): Promise<LiveVisit | null> {
-  if (!ONE_AT_A_TIME.includes(type)) return null;
+  if (!oneAtATime({ type, tier: tier ?? null })) return null;
   const [booked, paid] = await Promise.all([
     db
       .prepare(
         `SELECT a.window_start FROM appointments a
          WHERE ${STILL_TO_HAPPEN} AND (a.type = ?3 OR (?3 = 'consultation' AND a.one_visit = 'booked'))
+           AND ${countsOnce("a")}
          ORDER BY a.window_start LIMIT 1`,
       )
       .bind(personId, todayStartsOf(now), type)
@@ -164,7 +177,7 @@ export async function liveVisitOf(
       .prepare(
         `SELECT date, window_label, starts_at FROM slot_holds
          WHERE person_id = ?1 AND (type = ?2 OR (?2 = 'consultation' AND one_visit = 1)) AND ${PAID_HOLD}
-           AND id IS NOT ?3 LIMIT 1`,
+           AND ${countsOnce("slot_holds")} AND id IS NOT ?3 LIMIT 1`,
       )
       .bind(personId, type, exceptHoldId)
       .first<{ date: string; window_label: BookingWindow; starts_at: string | null }>(),

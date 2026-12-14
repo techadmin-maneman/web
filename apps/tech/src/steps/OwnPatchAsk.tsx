@@ -1,34 +1,40 @@
-// The wait before a service of a patch we did not supply (docs/decisions/0406-service-your-own-patch.md): the client
-// accepts one line in their own app, and the tasks start once they have. Opening the step asks them, where this visit
-// has not yet; the ask goes through the outbox, and the card is read again while it waits, as ./SignOff.tsx does.
+// The wait before a service of a patch we did not supply (docs/decisions/0406-service-your-own-patch.md), in the place
+// of its tasks (./Checklist.tsx): the client accepts one line in their own app, and the tasks start once they have.
+// Opening the step asks them, where this visit has not yet; the ask goes through the outbox, and the card is read again
+// while it waits, as ./SignOff.tsx does.
 
 import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useEffect, useRef } from "react";
 import type { Job } from "../api.ts";
-import { ownPatch as copy, visit } from "../content.ts";
+import { ownPatch as copy } from "../content.ts";
 import { useSyncWords } from "../frame/SyncLabel.tsx";
 import { queue, replay, type Queued } from "../store/outbox.ts";
 import { AskWaiting } from "./AskWaiting.tsx";
 import { ownPatchOf } from "./own-patch-standing.ts";
-import { StepFrame } from "./StepFrame.tsx";
 import styles from "./own-patch.module.css";
 
 /** How often the card is read again while the client is still to answer. */
 const LISTEN_MS = 5_000;
 
+/**
+ * What there is to upload while the ask is on the phone, on its way or stopped; null once it has gone. One that stopped
+ * is put right where what stopped is (../waiting/WaitingScreen.tsx).
+ */
+export function useUnsentAsk(job: Job, queued: readonly Queued[]): string | null {
+  const sync = useSyncWords(job.id);
+  return queued.some((event) => event.job_id === job.id && event.kind === "own_patch_request") ? sync : null;
+}
+
 export function OwnPatchAsk(props: {
   readonly job: Job;
-  readonly title: string;
-  readonly queued: readonly Queued[];
+  readonly unsent: string | null;
   readonly readAgain: () => void;
-  readonly onBack: () => void;
+  /** Lets a refused close go, which the ask would wait behind. */
+  readonly onAskAgain: () => Promise<void>;
 }) {
-  const { job, queued, readAgain } = props;
-  // Still on the phone, on its way or stopped: it is put right where what stopped is (../waiting/WaitingScreen.tsx).
-  const held = queued.some((event) => event.job_id === job.id && event.kind === "own_patch_request");
-  const sync = useSyncWords(job.id);
-  const unsent = held ? sync : null;
+  const { job, unsent, readAgain, onAskAgain } = props;
+  const held = unsent !== null;
   const [busy, once] = useOneAtATime();
   const { id, starts_at: startsAt } = job;
   const send = useCallback(async () => {
@@ -52,26 +58,20 @@ export function OwnPatchAsk(props: {
     };
   }, [readAgain]);
 
+  const askAgain = async () => {
+    await onAskAgain();
+    await send();
+  };
   return (
-    <StepFrame
-      job={job}
-      title={props.title}
-      action={visit.nextTask}
-      ready={false}
-      unfinished={unsent ?? copy.waiting}
-      onBack={props.onBack}
-      onAction={() => undefined}
-    >
-      <div className={styles.content}>
-        <div role="status">
-          <AskWaiting jobId={job.id} title={copy.waiting} line={copy.waitingLine} unsent={unsent} />
-        </div>
-        <TextButton className={styles.again} disabled={held || busy} onClick={() => void once(send)}>
-          {copy.sendAgain}
-        </TextButton>
-        <h2 className={styles.title}>{copy.accepts}</h2>
-        <p className={styles.line}>{copy.line}</p>
+    <div className={styles.content}>
+      <div role="status">
+        <AskWaiting jobId={job.id} title={copy.waiting} line={copy.waitingLine} unsent={unsent} />
       </div>
-    </StepFrame>
+      <TextButton className={styles.again} disabled={held || busy} onClick={() => void once(askAgain)}>
+        {copy.sendAgain}
+      </TextButton>
+      <h2 className={styles.title}>{copy.accepts}</h2>
+      <p className={styles.line}>{copy.line}</p>
+    </div>
   );
 }

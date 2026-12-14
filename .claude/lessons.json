@@ -970,6 +970,117 @@
    "added": "2026-12-13",
    "ref": "test/worker/platform/restore-carry.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M173",
+   "class": "money",
+   "triggers": [
+    "write",
+    "money",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a side effect of a write sent again (a refund, a payment link, a message) acts on what the database holds, never on the request: an event ID used again carries another body, and the first write's answer stands",
+   "source": "feat/own-patch, round 1, security-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/field/own-patch-visit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M174",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "what is left of a payment to give back leaves out every refund asked for and not failed, not only the ones Razorpay has finished",
+   "source": "feat/own-patch, round 1, code-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/field/own-patch-visit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M175",
+   "class": "data",
+   "triggers": [
+    "write",
+    "data",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a limit on what a person may have at once (one such visit to come): every way to make one keeps it, the app, the console, a payment link and a payment heard of late, not only the screen that stops offering it",
+   "source": "feat/own-patch, round 1, code-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/ops/ops-visits-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M176",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a screen that turns into another by itself as an answer comes in: one frame stands through it, so a sheet open over it, a camera, or a button being held (the SOS) is not lost",
+   "source": "feat/own-patch, round 1, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M177",
+   "class": "jobs",
+   "triggers": [
+    "jobs",
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a write the API refused stays in the phone's queue and holds back all that job sends after it: the way to put it right opens on what stopped it, and going on without it lets it go",
+   "source": "feat/own-patch, round 1, code-reviewer and ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M178",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "something a person at the door is waiting on the client for leads Home's live card; beneath the card it is missed",
+   "source": "feat/own-patch, round 1, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/app/own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M179",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a new way to book: one way to the same visit on a screen (not beside a prompt that offers it), and one on every screen where that client may book it",
+   "source": "feat/own-patch, round 1, ui-reviewer and code-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/app/own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M180",
+   "class": "style",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "controls in one form that go grey together (days, cards, boxes) share one disabled ground in each theme",
+   "source": "feat/own-patch, round 1, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/node/apps/ops/ops-theme-contrast.test.ts",
+   "automate": "test"
   }
  ]
 }

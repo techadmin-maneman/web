@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { captureLogs, leaseRefused, markDatabase, NOW } from "../helpers.ts";
 import { technician } from "../clients.ts";
+import { aVisit } from "../fixtures/index.ts";
 import { BOOKING_RULES } from "../../../src/policy/start-times.ts";
 import {
   PERSON,
@@ -145,6 +146,16 @@ describe("a payment made in time, heard of after its hold was let go", () => {
       .bind(ordered.holdId)
       .first();
     expect(claims).toEqual({ n: 0 });
+  });
+
+  it("is refunded when it was for a patch we did not supply, and another such service is booked since", async () => {
+    const ordered = await heldAndOrdered(PERSON);
+    expect((await otherHolds("2026-09-30", "morning")).status).toBe(201);
+    await env.DB.prepare("UPDATE slot_holds SET tier = 'own_patch' WHERE id = ?1").bind(ordered.holdId).run();
+    await aVisit({ person_id: PERSON, tier: "own_patch", window_start: "2026-09-28T03:30:00.000Z" });
+    const { payments, id } = await heardLate(ordered, "evt_r4", at(750));
+    expect((await holdRow(ordered.holdId))?.state).toBe("released");
+    expect(payments.made.refunds).toEqual([{ paymentId: id, amount: 200000 }]);
   });
 
   it("is refunded when its visit has begun by the time the payment is heard of", async () => {

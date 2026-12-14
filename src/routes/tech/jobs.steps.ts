@@ -31,6 +31,7 @@ import { tellOfLowStock } from "../../domain/inventory/stock.ts";
 import { noShowReadiness, openNoShowCase } from "../../domain/no-shows/no-shows.ts";
 import { refundUnserviced } from "../../domain/money/visit-given-back.ts";
 import { closeOneVisit, decisionAtVisit } from "../../domain/visits/one-visit.ts";
+import { closedAs } from "../../domain/visits/visit-status.ts";
 import { fitsToday } from "../../policy/one-visit.ts";
 import { progressOf } from "../../domain/field/job-card.ts";
 import { type WorkableJob } from "../../domain/field/workable-job.ts";
@@ -397,11 +398,13 @@ function registerProfileAndOutcome(app: App): void {
       async (job, accepted) => {
         await keepCloseNotes(c, job, body, accepted);
         const { deps, log, config } = c.var;
-        if (body.outcome === "partial" && body.cannot_service === true) {
+        // By the close on record, never the request: one under the ID of another step is answered as that step was.
+        const close = await closedAs(c.env.DB, job.id);
+        if (close?.unserviced === true) {
           await refundUnserviced(c.env.DB, deps, job.id, deps.now());
           return;
         }
-        if (job.oneVisit === null || body.outcome !== "done") return;
+        if (job.oneVisit === null || close?.outcome !== "done") return;
         await closeOneVisit(c.env.DB, { ...deps, log, messagingSettings: config.settings.messaging }, job, deps.now());
       },
     );
