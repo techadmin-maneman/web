@@ -4,7 +4,7 @@
 
 import { isLost } from "../attribution/lost-again.ts";
 import { AUTO_REPLY } from "../care/after-hours.ts";
-import { askedNot, askedNotSql } from "../clients/leads.ts";
+import { askedNot, askedNotSql } from "../../lib/asked-not.ts";
 import { notContactable } from "../clients/people.ts";
 import { toldStaffToStop } from "../messages/stop-messages.ts";
 import { auditStatement, type AuditActor, type AuditEntry } from "../platform/audit.ts";
@@ -31,17 +31,11 @@ interface LostChange {
 }
 
 /**
- * What an ask not to be contacted again changes: our WhatsApp messages stop, they are on no list to call, and nobody
- * calls them about a patch. It stands though the loss is taken back, until they agree again.
+ * What an ask not to be contacted again changes: our WhatsApp messages stop, and they are on no list to call, where
+ * askedNotSql is read. It stands though the loss is taken back, until they agree again.
  */
 const neverAgain = (db: D1Database, { personId, actor, requestId, now }: LostChange): D1PreparedStatement[] => [
   notContactable(db, personId),
-  db
-    .prepare(
-      `UPDATE current_patches SET calls_stopped_at = COALESCE(calls_stopped_at, ?2)
-       WHERE person_id = ?1 AND replaced_at IS NULL`,
-    )
-    .bind(personId, now.toISOString()),
   ...toldStaffToStop(db, { personId, staff: actor, requestId, now }),
 ];
 

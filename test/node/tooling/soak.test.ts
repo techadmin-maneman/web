@@ -151,8 +151,10 @@ describe("what each route read from D1 while the new version served", () => {
     const verdict = judgeRouteReads(load, ceilings);
     expect(verdict).toEqual({ outcome: "failed", detail: "/api/tasks read more rows a request than its ceiling" });
     expect(judgeRouteReads(load, routeRowsRead({ boardVisits: 31, people: 200, newLeads: 90 })).outcome).toBe("passed");
-    const leads = judgeRouteReads({ "/api/leads/find": { requests: 60, rowsRead: 60 * 90_000 } }, ceilings);
-    expect(leads.detail).toBe("/api/leads/find read more rows a request than its ceiling");
+    for (const route of ["/api/leads/find", "/api/dispatch"])
+      expect(judgeRouteReads({ [route]: { requests: 60, rowsRead: 60 * 90_000 } }, ceilings).detail).toBe(
+        `${route} read more rows a request than its ceiling`,
+      );
   });
 
   it("does not judge a route on too few requests", () => {

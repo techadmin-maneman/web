@@ -34162,6 +34162,8 @@ export interface components {
             } | null;
             /** @description They asked not to be called about it. */
             calls_stopped: boolean;
+            /** @description They asked us not to contact them at all, and have not agreed to it since: no call either. */
+            no_contact: boolean;
             /** @description India's day we call about it, the days ops set before the month it ends; null with nothing to call for. */
             call_on: string | null;
             /** @description How many months each type is worn, as ops set it, for the end of one picked. */

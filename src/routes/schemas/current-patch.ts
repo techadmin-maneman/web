@@ -37,6 +37,9 @@ export const CurrentPatchSchema = z
   .object({
     patch: z.union([PatchWornSchema.strict(), z.null()]).openapi({ description: "Null until it is recorded." }),
     calls_stopped: z.boolean().openapi({ description: "They asked not to be called about it." }),
+    no_contact: z.boolean().openapi({
+      description: "They asked us not to contact them at all, and have not agreed to it since: no call either.",
+    }),
     call_on: z.union([z.iso.date(), z.null()]).openapi({
       description:
         "India's day we call about it, the days ops set before the month it ends; null with nothing to call for.",

@@ -7,7 +7,7 @@ import { callUpDay, endsMonth, monthsWorn, type MonthsWorn, type PatchRule } fro
 import { indiaDate } from "../../lib/india-time.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { FITTED } from "./fitted.ts";
-import { askedNotSql } from "./leads.ts";
+import { askedNotSql } from "../../lib/asked-not.ts";
 
 /** A patch as it is recorded: its type, and the months it was fitted and ends. */
 interface PatchWorn {
@@ -16,10 +16,12 @@ interface PatchWorn {
   readonly ends_month: string | null;
 }
 
-/** The patch on record, null until one is, and whether they asked not to be called about it, or contacted at all. */
+/** The patch on record, null until one is, and whether they asked not to be called about it. */
 interface CurrentPatch {
   readonly patch: PatchWorn | null;
   readonly calls_stopped: boolean;
+  /** Whether they asked us not to contact them at all, which is no patch's to say. */
+  readonly no_contact: boolean;
   /** When it was recorded; null before one is. */
   readonly recorded_at: string | null;
 }
@@ -34,7 +36,7 @@ export interface PatchForCare extends Omit<CurrentPatch, "recorded_at"> {
 export function patchForCare(current: CurrentPatch | null, rule: PatchRule): PatchForCare | null {
   if (current === null) return null;
   const { recorded_at: recordedAt, ...shown } = current;
-  const ends = shown.calls_stopped ? null : (shown.patch?.ends_month ?? null);
+  const ends = shown.calls_stopped || shown.no_contact ? null : (shown.patch?.ends_month ?? null);
   const recordedOn = recordedAt === null ? "" : indiaDate(new Date(recordedAt));
   const callOn = ends === null ? null : callUpDay(ends, rule.call_days, recordedOn);
   return { ...shown, call_on: callOn, months_worn: monthsWorn(rule) };
@@ -65,12 +67,12 @@ export async function currentPatchOf(db: D1Database, personId: string): Promise<
     db.prepare(`SELECT ${PATCH_ROW} FROM current_patches WHERE person_id = ?1 AND replaced_at IS NULL`).bind(personId),
   ]);
   if (about?.results[0]?.fitted === 1) return null;
-  const askedNot = about?.results[0]?.asked_not === 1;
+  const noContact = about?.results[0]?.asked_not === 1;
   const row = worn?.results[0] as PatchRow | undefined;
-  if (row === undefined) return { patch: null, calls_stopped: askedNot, recorded_at: null };
+  if (row === undefined) return { patch: null, calls_stopped: false, no_contact: noContact, recorded_at: null };
   const { kind, fitted_month, ends_month, recorded_at } = row;
-  const stopped = askedNot || row.calls_stopped_at !== null;
-  return { patch: { kind, fitted_month, ends_month }, calls_stopped: stopped, recorded_at };
+  const stopped = row.calls_stopped_at !== null;
+  return { patch: { kind, fitted_month, ends_month }, calls_stopped: stopped, no_contact: noContact, recorded_at };
 }
 
 /** That the person, ?1, is not erased, and that nothing of it was recorded since ?2; null for whenever it was. */

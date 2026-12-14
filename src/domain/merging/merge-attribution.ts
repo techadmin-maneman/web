@@ -7,7 +7,7 @@
 
 import { audienceLeaveStatement } from "../attribution/audiences.ts";
 import { lostWhoCameBackElsewhere } from "../attribution/lost-again.ts";
-import { askedNotSql } from "../clients/leads.ts";
+import { askedNotSql } from "../../lib/asked-not.ts";
 import type { Pair } from "../clients/merged-people.ts";
 
 /** The answer to "how did you hear of us": the kept record's, else the other's. */

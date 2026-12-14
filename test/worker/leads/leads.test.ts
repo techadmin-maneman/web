@@ -421,9 +421,6 @@ describe("a lead lost", () => {
       { purpose: "whatsapp_launches", granted: 0, source: "told_staff" },
       { purpose: "whatsapp_visits", granted: 0, source: "told_staff" },
     ]);
-    expect(
-      await env.DB.prepare("SELECT calls_stopped_at IS NOT NULL AS stopped FROM current_patches").first("stopped"),
-    ).toBe(1);
     expect(await leadOf(id)).toMatchObject({ lost: { try_on: null }, no_contact: true });
     // Reopened, they are a lead again; what they asked stands until they agree again.
     expect((await post(neha(), `/api/clients/${id}/lost`, { lost_reason: null })).status).toBe(204);

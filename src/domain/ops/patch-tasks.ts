@@ -5,7 +5,7 @@
 
 import { endsForCallOn } from "../../policy/current-patch.ts";
 import { fittedSql } from "../clients/fitted.ts";
-import { askedNotSql } from "../clients/leads.ts";
+import { askedNotSql } from "../../lib/asked-not.ts";
 import { lostSql } from "../leads/lead-tasks.ts";
 import type { Queue } from "./task-queues.ts";
 

@@ -46,12 +46,18 @@ beforeEach(async () => {
 
 describe("the patch a client wears", () => {
   it("is none recorded at first, then as Care record it, with the day they call", async () => {
-    expect(await onPage()).toEqual({ patch: null, calls_stopped: false, call_on: null, months_worn: WORN });
+    expect(await onPage()).toEqual({
+      patch: null,
+      calls_stopped: false,
+      no_contact: false,
+      call_on: null,
+      months_worn: WORN,
+    });
     const saved = await record({ ends_month: "2027-03", fitted_month: "2026-09" });
     expect(saved.status).toBe(200);
     const now = {
       patch: { kind: "french_lace", fitted_month: "2026-09", ends_month: "2027-03" },
-      calls_stopped: false,
+      ...{ calls_stopped: false, no_contact: false },
       call_on: "2027-02-15",
       months_worn: WORN,
     };
@@ -116,7 +122,7 @@ describe("the patch a client wears", () => {
     await seen("skin", null);
     expect(await onPage()).toEqual({
       ...{ patch: { kind: "skin", fitted_month: null, ends_month: null }, calls_stopped: true, call_on: null },
-      months_worn: WORN,
+      ...{ no_contact: false, months_worn: WORN },
     });
     // A phone that closes a visit late, of someone we have fitted meanwhile, records nothing.
     await aVisit({ id: "fitted", person_id: client, type: "first_fit", status: "completed" });
