@@ -166,6 +166,7 @@ export const messages = {
   book: "I’d like to book my next visit",
   bookFirstFit: "I’d like to book my first fit",
   bookReplacement: "I’d like to book my replacement",
+  bookOwnPatch: "I’d like my own patch serviced",
   document: (what: string, reference: string) => `Please send me the ${what.toLowerCase()} for ${reference}.`,
   // A visit's invoice that has not come in the day it should have.
   lateInvoice: (what: string, date: string) => `Please send me the invoice for my ${what.toLowerCase()} on ${date}.`,

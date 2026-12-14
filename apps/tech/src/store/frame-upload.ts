@@ -73,6 +73,6 @@ const linkLapsed = (answer: Refused) => answer.status === 404;
  * copy that was sent, never as the store's own file, which WebKit would lose.
  */
 async function markRefused(frame: SetFrame, file: Blob): Promise<void> {
-  const { id, job_id, angle, phase, kept_at } = frame;
-  await put("frames", { id, job_id, angle, phase, kept_at, frame: file, refused: true } satisfies Frame);
+  const { small: _small, take: _take, ...kept } = frame;
+  await put("frames", { ...kept, frame: file, refused: true } satisfies Frame);
 }

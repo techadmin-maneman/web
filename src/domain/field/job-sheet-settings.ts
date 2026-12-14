@@ -22,6 +22,7 @@ import {
   type JobSheetItem,
 } from "../../config/job-sheet.ts";
 import { VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
+import { CANNOT_SERVICE, NO_PIECE } from "../../policy/in-job-steps.ts";
 import { isPlaceholder } from "../../policy/word-checks.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { freshCode } from "../../lib/slug.ts";
@@ -204,10 +205,14 @@ const listIn = (sheet: JobSheet, which: ListName): JobSheetList => {
 
 type ListSaved = { readonly ok: true; readonly list: JobSheetList } | Refusal<"invalid_request">;
 
+/** Reasons no list of ops' offers: a close by one of these is read apart from a visit left partly done. */
+const THE_APPS_OWN = [NO_PIECE, CANNOT_SERVICE, "no_show"] as const;
+
 /**
  * A new item's code, from its words: "Scalp checked" is scalp_checked, and a
- * second of the same words scalp_checked_2. It never changes after, so a
- * rename keeps what phones and summaries already hold.
+ * second of the same words scalp_checked_2, as is a partial reason worded as
+ * one of the app's own. It never changes after, so a rename keeps what phones
+ * and summaries already hold.
  */
 const codeFor = (label: string, taken: ReadonlySet<string>): string => freshCode(label, 40, "item", taken);
 
@@ -259,7 +264,7 @@ export async function saveList(
   if (fields.length > 0) return refusal("invalid_request", fields);
 
   const at = now.toISOString();
-  const taken = new Set(known);
+  const taken = new Set(which.list === "partial_reason" ? [...known, ...THE_APPS_OWN] : known);
   const kept: JobSheetItem[] = items.map((item) => {
     const code = item.code ?? codeFor(item.label.trim(), taken);
     taken.add(code);

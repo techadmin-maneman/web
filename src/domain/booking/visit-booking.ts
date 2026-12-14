@@ -4,9 +4,10 @@
 // and fit in one visit, is confirmed and booked at once; a paid visit holds its slot while a Razorpay payment link is
 // open, and is booked once the link is paid (src/routes/hooks/razorpay.ts).
 //
-// Ops book within the days a client may book, from tomorrow to the horizon ops set, and a consultation or a first fit
-// only while the client has none still to come. A discount code ops enter comes off the price before GST, as the
-// client's own would at the pay step; on a one visit it waits for the payment link, as the site's does.
+// Ops book within the days a client may book, from tomorrow to the horizon ops set, and a consultation, a first fit or a
+// service of a patch we did not supply only while the client has none still to come. A discount code ops enter comes off
+// the price before GST, as the client's own would at the pay step; on a one visit it waits for the payment link, as the
+// site's does.
 
 import { HOLD_SECONDS, type BookingWindow } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
@@ -15,6 +16,7 @@ import { amountOff, discounted } from "../../policy/discount-codes.ts";
 import { LATE_FEES, type SoldTerms } from "../../policy/moving-a-visit.ts";
 import { lastBookableDay } from "../../policy/next-visit.ts";
 import { ONE_VISIT_TERMS, ONE_VISIT_WINDOWS } from "../../policy/one-visit.ts";
+import { isOwnPatch } from "../../policy/own-patch.ts";
 import { linkOpenUntil, type PaymentLinks } from "../../policy/pay-by-link.ts";
 import { takesCredit } from "../../policy/referral-reward.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
@@ -29,7 +31,7 @@ import { lateFeeOn, type Price } from "../money/price-book.ts";
 import { currentAddress } from "../clients/profile.ts";
 import { heldOnLink } from "./hold-stages.ts";
 import { holdSlot, type Hold } from "./hold-slot.ts";
-import { liveVisitOf, ONE_AT_A_TIME, replacementOpenOn } from "./availability.ts";
+import { countsOnce, liveVisitOf, oneAtATime, replacementOpenOn } from "./availability.ts";
 import { bookableService } from "./bookable-service.ts";
 import { offeredProducts, type PricedService } from "./services.ts";
 import { loadSlotSchedule } from "./slot-times.ts";
@@ -103,30 +105,35 @@ export function bookableRange(now: Date, inputs: Pick<OpsInputs, "nextVisitDays"
 }
 
 /**
- * A payment link ops sent for a consultation or first fit of the client's that can still be paid: until its hold's
- * grace is over, since Razorpay may still be taking the payment.
+ * A payment link ops sent for a visit the client has one of at a time that can still be paid: until its hold's grace is
+ * over, since Razorpay may still be taking the payment.
  */
-export async function linkStillOpen(db: D1Database, personId: string, kind: VisitType, now: Date): Promise<boolean> {
+export async function linkStillOpen(
+  db: D1Database,
+  personId: string,
+  { type, tier, now }: { readonly type: VisitType; readonly tier: string | null; readonly now: Date },
+): Promise<boolean> {
   // A replacement is one at a time too, once due (ADR 0253).
-  if (!ONE_AT_A_TIME.includes(kind) && kind !== "replacement") return false;
+  if (!oneAtATime({ type, tier }) && type !== "replacement") return false;
   const open = await db
     .prepare(
       `SELECT 1 FROM slot_holds
-       WHERE person_id = ?1 AND type = ?2 AND ${heldOnLink("slot_holds", "?3")}
+       WHERE person_id = ?1 AND type = ?2 AND ${countsOnce("slot_holds")} AND ${heldOnLink("slot_holds", "?3")}
        LIMIT 1`,
     )
-    .bind(personId, kind, now.toISOString())
+    .bind(personId, type, now.toISOString())
     .first();
   return open !== null;
 }
 
 /**
- * A consultation or a first fit still to come, or a link open for one or for a replacement, which a second of its kind
- * would double.
+ * A visit the client has one of at a time still to come, or a link open for one or for a replacement, which a second of
+ * its kind would double. `tier`: its service, once found.
  */
-async function alreadyToCome(db: D1Database, asked: VisitAsked, now: Date): Promise<boolean> {
-  if ((await liveVisitOf(db, asked.personId, { type: asked.kind, now })) !== null) return true;
-  if (await linkStillOpen(db, asked.personId, asked.kind, now)) return true;
+async function alreadyToCome(db: D1Database, asked: VisitAsked, tier: string | null, now: Date): Promise<boolean> {
+  const same = { type: asked.kind, tier, now };
+  if ((await liveVisitOf(db, asked.personId, same)) !== null) return true;
+  if (await linkStillOpen(db, asked.personId, same)) return true;
   return asked.oneVisit && (await liveVisitOf(db, asked.personId, { type: "consultation", now })) !== null;
 }
 
@@ -231,13 +238,17 @@ export async function saleFor(
   }
   const { opens, last } = bookableRange(now, inputs);
   if (asked.date < opens || asked.date > last) return refused({ code: "not_bookable" });
-  if (await alreadyToCome(db, asked, now)) return refused({ code: "already_booked" });
+  if (await alreadyToCome(db, asked, null, now)) return refused({ code: "already_booked" });
   if (!(await replacementOpenOn(db, { ...asked, now }))) return refused({ code: "not_bookable" });
 
   const [onPackage, city] = await Promise.all([packageWanted(db, asked), cityOfPerson(db, asked.personId)]);
   const wanted = { kind: asked.kind, tier: asked.tier, on: asked.date, onPackage, city, personId: asked.personId };
   const offered = await bookableService(db, wanted);
   if (offered === null) return refused({ code: await noServiceRefusal(db, asked) });
+  // Only its service says a service visit is of a patch we did not supply.
+  if (isOwnPatch(asked.kind, offered.tier) && (await alreadyToCome(db, asked, offered.tier, now))) {
+    return refused({ code: "already_booked" });
+  }
   const priced = (await pricedFor(db, [offered], { personId: asked.personId, on: asked.date, city }))[0] ?? offered;
   const service = asked.oneVisit ? await asOneVisit(db, priced, asked.date) : priced;
   if (asked.covers !== undefined) {

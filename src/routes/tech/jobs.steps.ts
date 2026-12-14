@@ -13,6 +13,7 @@ import { keepShortfall } from "../../domain/field/consumable-shortfalls.ts";
 import { needsReason, shortfallOf, type Shortfall } from "../../policy/consumable-shortfall.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { profileLanded, recordAtVisit } from "../../domain/clients/hair-profiles.ts";
+import { ownPatchAwaited } from "../../domain/clients/own-patch.ts";
 import { fitSent } from "../schemas/hair-profile.ts";
 import {
   answerBeforeLanding,
@@ -28,7 +29,9 @@ import { recordJobUse } from "../../domain/field/job-use.ts";
 import { recordPieceUse } from "../../domain/inventory/piece-use.ts";
 import { tellOfLowStock } from "../../domain/inventory/stock.ts";
 import { noShowReadiness, openNoShowCase } from "../../domain/no-shows/no-shows.ts";
+import { refundUnserviced } from "../../domain/money/visit-given-back.ts";
 import { closeOneVisit, decisionAtVisit } from "../../domain/visits/one-visit.ts";
+import { closedAs } from "../../domain/visits/visit-status.ts";
 import { fitsToday } from "../../policy/one-visit.ts";
 import { progressOf } from "../../domain/field/job-card.ts";
 import { type WorkableJob } from "../../domain/field/workable-job.ts";
@@ -37,6 +40,7 @@ import { technicianOf } from "../../http/technician-session.ts";
 import { timeOfUuidV7 } from "../../lib/uuidv7.ts";
 import { takesProfile } from "../../policy/hair-profile.ts";
 import { noShowWaitEnds } from "../../policy/no-show.ts";
+import { isOwnPatch } from "../../policy/own-patch.ts";
 import { boundedPhoneTime } from "../../policy/phone-clock.ts";
 import { inputsIn } from "../../domain/cities/city-rules.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
@@ -169,8 +173,7 @@ function registerNoShow(app: App): void {
   // A job that changed under the phone is refused before its wait is read. The wait runs from the job's technician's
   // own check-in, so one given the job after another arrived must arrive themselves.
   app.openapi(noShowRoute, async (c) => {
-    const { deps } = c.var;
-    const now = deps.now();
+    const now = c.var.deps.now();
     const job = await namedJob(c, c.req.valid("param").id);
     if (job === null) return refuse(c, "not_found");
     const write = await writeOf({ c, job, kind: "outcome", body: { outcome: "no_show" } });
@@ -187,6 +190,8 @@ function registerNoShow(app: App): void {
     const landing = answered ?? (await landInOrder(c.env.DB, { ...write, records: await recordsOf(c, write) }));
     const landed = await resultOf(c, write, landing);
     if (!landed.ok) return c.json(refusalOf(c, landed), 409);
+    // Sent under the ID of another step, it is answered as that step was, and closed nothing.
+    if ((await closedAs(c.env.DB, job.id))?.outcome !== "no_show") return refuse(c, "out_of_order");
     const caseId = await openNoShowCase(c.env.DB, {
       appointmentId: job.id,
       checkIn: readiness.checkIn,
@@ -249,6 +254,7 @@ function registerSteps(app: App): void {
   app.openapi(checklistRoute, (c) => {
     const { done } = c.req.valid("json");
     return step(c, "checklist", async (job) => {
+      if (await ownPatchAwaited(c.env.DB, job)) return { refused: "own_patch_not_accepted" };
       const list = checklistOf(await jobSheet(c.env.DB), { type: job.type, oneVisit: job.oneVisit !== null });
       const known = knownCodes(list);
       const unknown = done.filter((item) => !known.has(item));
@@ -393,8 +399,14 @@ function registerProfileAndOutcome(app: App): void {
       (job) => outcomeBody(c, job, body),
       async (job, accepted) => {
         await keepCloseNotes(c, job, body, accepted);
-        if (job.oneVisit === null || body.outcome !== "done") return;
         const { deps, log, config } = c.var;
+        // By the close on record, never the request: one under the ID of another step is answered as that step was.
+        const close = await closedAs(c.env.DB, job.id);
+        if (close?.unserviced === true && isOwnPatch(job.type, job.tier)) {
+          await refundUnserviced(c.env.DB, deps, job.id, deps.now());
+          return;
+        }
+        if (job.oneVisit === null || close?.outcome !== "done") return;
         await closeOneVisit(c.env.DB, { ...deps, log, messagingSettings: config.settings.messaging }, job, deps.now());
       },
     );

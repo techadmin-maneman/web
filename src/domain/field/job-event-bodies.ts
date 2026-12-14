@@ -198,6 +198,16 @@ export const OutcomeRequestSchema = z
               "Can't fit today: a fit closed from its piece step with no piece of the client's spec to fit, its reason " +
               "`no_piece`. It follows the step before the piece, and ops are given the refit to book.",
           }),
+        cannot_service: z
+          .literal(true)
+          .optional()
+          .openapi({
+            description:
+              "Can't be serviced: a service of a patch we did not supply, too worn to work on, closed from its " +
+              "checklist, its tasks not done, with a photograph of the patch, its after photograph `hair` (ADR 0406). " +
+              "Its reason is `cannot_service`, it follows the step before the checklist, and what the client paid is " +
+              "given back.",
+          }),
         not_fitted_reason: z
           .string()
           .min(1)

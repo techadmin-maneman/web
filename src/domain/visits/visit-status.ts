@@ -3,6 +3,7 @@
 
 import { VISIT_LIVE, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { minutesBetween } from "../../lib/durations.ts";
+import { CANNOT_SERVICE } from "../../policy/in-job-steps.ts";
 import { piecesLanded } from "./visit-begun.ts";
 
 /** The six statuses a visit may be in, under the names FSM gave them, which the rows and the apps still hold. */
@@ -156,4 +157,41 @@ export function closeVisit({
 export function durationOf(times: VisitTimes): number | null {
   if (times.startedAt === null || times.endedAt === null) return null;
   return minutesBetween(times.startedAt, times.endedAt);
+}
+
+/** How the visit closed, as its record holds it, and whether as a patch too worn to service; null while it has not. */
+export async function closedAs(
+  db: D1Database,
+  appointmentId: string,
+): Promise<{ readonly outcome: VisitOutcome; readonly unserviced: boolean } | null> {
+  const row = await db
+    .prepare("SELECT outcome, partial_reason FROM visit_outcomes WHERE appointment_id = ?1")
+    .bind(appointmentId)
+    .first<{ outcome: VisitOutcome; partial_reason: string | null }>();
+  return row === null ? null : { outcome: row.outcome, unserviced: row.partial_reason === CANNOT_SERVICE };
+}
+
+/** A visit closed before its outcome: why a fit was not fitted, by its code, or a patch too worn to service. */
+export interface EarlyClose {
+  readonly notFitted: string | null;
+  readonly unserviced: boolean;
+}
+
+/** How each of these visits closed early did, where the phone said. */
+export async function earlyClosesOf(
+  db: D1Database,
+  appointmentIds: readonly string[],
+): Promise<Map<string, EarlyClose>> {
+  if (appointmentIds.length === 0) return new Map();
+  const { results } = await db
+    .prepare(
+      `SELECT appointment_id, not_fitted_reason, partial_reason IS '${CANNOT_SERVICE}' AS unserviced FROM visit_outcomes
+       WHERE (not_fitted_reason IS NOT NULL OR partial_reason = '${CANNOT_SERVICE}')
+         AND appointment_id IN (SELECT value FROM json_each(?1))`,
+    )
+    .bind(JSON.stringify(appointmentIds))
+    .all<{ appointment_id: string; not_fitted_reason: string | null; unserviced: number }>();
+  return new Map(
+    results.map((row) => [row.appointment_id, { notFitted: row.not_fitted_reason, unserviced: row.unserviced === 1 }]),
+  );
 }

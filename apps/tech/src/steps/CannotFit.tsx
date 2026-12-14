@@ -42,6 +42,7 @@ function CannotFitSheet(props: {
                 <ToggleButton
                   key={each.id}
                   filled
+                  disabled={busy}
                   pressed={reason === each.id}
                   onClick={() => {
                     setReason(each.id);

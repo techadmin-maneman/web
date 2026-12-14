@@ -63,6 +63,7 @@ checkout: a database, an org, Cloudflare or GitHub. A script that reads a secret
 | `check-open-points.ts`      | `docs/open-points.md` and every citation of a point                                                                                | `npm run check:open-points`      | no     |
 | `check-wrangler-config.ts`  | every environment redeclares its bindings, within the limits                                                                       | `npm run check:config`, `ci.yml` | no     |
 | `ci-gate.ts`                | fails the gate job unless every job it waits on passed                                                                             | `ci.yml`                         | no     |
+| `ci-health.ts`              | how long CI took over the last days, how often it ended red, and which jobs are flaky                                              | `ci-health.yml`                  | no     |
 | `lighthouse.ts`             | Lighthouse on the built site and the client app                                                                                    | `npm run lighthouse`, CI         | no     |
 | `lint.ts`                   | ESLint in six runs, so that none holds more types than CI's 4 GB                                                                   | `npm run lint`, CI               | no     |
 | `old-code-on-new-schema.ts` | the deployed code's Worker tests against the new migrations                                                                        | `ci.yml`                         | no     |

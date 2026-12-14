@@ -33,7 +33,7 @@ import {
   keepWhatLanded,
 } from "../../../apps/tech/src/store/jobs.ts";
 import { dropOtherAsk } from "../../../apps/tech/src/store/fit-asks.ts";
-import { queue } from "../../../apps/tech/src/store/outbox.ts";
+import { frames, keepFrame, queue } from "../../../apps/tech/src/store/outbox.ts";
 import { askToKeep } from "../../../apps/tech/src/store/persist.ts";
 import {
   eighthRelease,
@@ -142,6 +142,7 @@ const card = (id: string, date: string) =>
     sign_off: null,
     pay_before_fit: false,
     fit_approval: null,
+    own_patch: null,
     client_visits: { count: 0, first: null },
     booked_via: null,
   }) as Job;
@@ -205,6 +206,18 @@ describe("what the phone lets go of", () => {
     expect(await keptArrival("old")).toBeNull();
     expect(await keptClosed("old")).toBeNull();
     expect((await keptNames()).has("old")).toBe(false);
+  });
+
+  it("lets a photograph of a patch go with its card, and no other photograph", async () => {
+    await keepDay(TODAY, [summary("a", TODAY)]);
+    for (const jobId of ["a", "old"]) {
+      await keepFrame({ jobId, angle: "hair", phase: "after", frame: new Blob(["patch"]), of_patch: true });
+    }
+    await keepFrame({ jobId: "old", angle: "front", phase: "before", frame: new Blob(["front"]) });
+
+    await forgetOld(TODAY, new Set());
+
+    expect((await frames()).map((frame) => frame.id).sort()).toEqual(["a:after:hair", "old:before:front"]);
   });
 
   it("keeps a job whose work has not reached us, whatever day it was", async () => {

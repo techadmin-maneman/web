@@ -4235,6 +4235,48 @@ Request body:
 }
 ```
 
+### POST /api/me/own-patch/accept
+
+Accept the service of a patch we did not supply
+
+**204**: Accepted, now or before
+
+**401**: session_required
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/visits/{id}/fit-approval/pay
 
 Approve the hair system the technician chose and pay for it: what Checkout opens with
@@ -9729,6 +9771,7 @@ Request body:
             "not_consulted",
             "not_fitted",
             "not_paid",
+            "own_patch_not_accepted",
             "device_revoked",
             "sign_in_stopped",
             "superseded",
@@ -10285,6 +10328,26 @@ Request body:
         }
       ],
       "description": "The next visit that has not happened: a consultation for a lead."
+    },
+    "own_patch": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "accepted": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "accepted"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "While a service of a patch we did not supply is booked or under way: whether they have accepted that we cannot guarantee it, as Home asks. Null for anyone with none."
     },
     "questions": {
       "anyOf": [
@@ -10933,6 +10996,7 @@ Request body:
     "initials",
     "consultation",
     "next_visit",
+    "own_patch",
     "questions",
     "consulted",
     "being_booked",
@@ -14330,9 +14394,10 @@ Request body:
         "second_check_in",
         "hair_questions",
         "sign_off_asked",
-        "fit_approval_asked"
+        "fit_approval_asked",
+        "own_patch_asked"
       ],
-      "description": "The message it stands beside, by its kind; hair_questions: the day-before reminder, while the client has questions left to answer before the visit; sign_off_asked: the technician asks for a sign-off; fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen."
+      "description": "The message it stands beside, by its kind; hair_questions: the day-before reminder, while the client has questions left to answer before the visit; sign_off_asked: the technician asks for a sign-off; fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen; own_patch_asked: the technician asks the client to accept the line on a patch we did not supply."
     },
     "visit_id": {
       "anyOf": [

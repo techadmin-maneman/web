@@ -235,6 +235,7 @@ export const clients = {
     /** "Closed without a follow-up by priya@maneman.in, 28 Sep 2026", and ops' reason after it. */
     closedWithout: (who: string, when: string) => keptWhole(`Closed without follow-up by ${who}, ${when}`),
     notFitted: (reason: string) => keptWhole(`Not fitted · ${reason}`),
+    cannotService: "Can’t be serviced",
     /** Why the client is not going ahead after a closed consultation (docs/decisions/0149-lost-reasons.md). */
     lostReason: {
       label: "Why not going ahead",

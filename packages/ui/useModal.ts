@@ -1,5 +1,8 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
+/** The dialog on top: each is drawn in the page after the one it was opened over. */
+export const topmost = () => [...document.querySelectorAll("dialog[open]")].at(-1);
+
 /**
  * Keeps a <dialog> open as a modal for as long as it is drawn: the page behind
  * it is inert and the keyboard stays inside. As it leaves the page it is closed

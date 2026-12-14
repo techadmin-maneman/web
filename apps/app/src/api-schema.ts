@@ -3261,6 +3261,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/own-patch/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept the service of a patch we did not supply */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted, now or before */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description session_required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/visits/{id}/fit-approval/pay": {
         parameters: {
             query?: never;
@@ -7123,7 +7175,7 @@ export interface components {
         ErrorResponse: {
             error: {
                 /** @enum {string} */
-                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "device_revoked" | "sign_in_stopped" | "superseded" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "figures_conflict" | "transfer_settled" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
+                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "own_patch_not_accepted" | "device_revoked" | "sign_in_stopped" | "superseded" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "figures_conflict" | "transfer_settled" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
                 request_id: string;
                 /** @description invalid_request: the fields that failed validation, never their values; superseded: what changed under the caller. */
                 fields?: string[];
@@ -7259,6 +7311,10 @@ export interface components {
             } | null;
             /** @description The next visit that has not happened: a consultation for a lead. */
             next_visit: components["schemas"]["VisitSummary"] | null;
+            /** @description While a service of a patch we did not supply is booked or under way: whether they have accepted that we cannot guarantee it, as Home asks. Null for anyone with none. */
+            own_patch: {
+                accepted: boolean;
+            } | null;
             /** @description Which of the questions before a visit to ask: from the booking of a consultation or a first fit until it starts, each only where we do not have the answer. Null for none. */
             questions: {
                 /** @description Their hair loss stage. */
@@ -8205,10 +8261,10 @@ export interface components {
         ClientAlert: {
             id: string;
             /**
-             * @description The message it stands beside, by its kind; hair_questions: the day-before reminder, while the client has questions left to answer before the visit; sign_off_asked: the technician asks for a sign-off; fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen.
+             * @description The message it stands beside, by its kind; hair_questions: the day-before reminder, while the client has questions left to answer before the visit; sign_off_asked: the technician asks for a sign-off; fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen; own_patch_asked: the technician asks the client to accept the line on a patch we did not supply.
              * @enum {string}
              */
-            kind: "tryon_result" | "consultation_confirmation" | "visit_reminder" | "payment_receipt" | "nothing_to_pay" | "link_paid" | "fit_refunded" | "upi_received" | "reschedule_confirmation" | "cancel_confirmation" | "visit_cancelled" | "visit_moved" | "move_proposed" | "arrival_notice" | "technician_update" | "no_show_decided" | "no_show_dispute_ruled" | "booking_refunded" | "next_service_reminder" | "friend_fitted" | "friend_credited" | "referral_rejected" | "credits_expiring" | "launch_alert" | "deletion_rejected" | "concern_received" | "concern_answered" | "recall_notice" | "consultation_follow_up" | "fit_aftercare" | "first_check_in" | "second_check_in" | "hair_questions" | "sign_off_asked" | "fit_approval_asked";
+            kind: "tryon_result" | "consultation_confirmation" | "visit_reminder" | "payment_receipt" | "nothing_to_pay" | "link_paid" | "fit_refunded" | "upi_received" | "reschedule_confirmation" | "cancel_confirmation" | "visit_cancelled" | "visit_moved" | "move_proposed" | "arrival_notice" | "technician_update" | "no_show_decided" | "no_show_dispute_ruled" | "booking_refunded" | "next_service_reminder" | "friend_fitted" | "friend_credited" | "referral_rejected" | "credits_expiring" | "launch_alert" | "deletion_rejected" | "concern_received" | "concern_answered" | "recall_notice" | "consultation_follow_up" | "fit_aftercare" | "first_check_in" | "second_check_in" | "hair_questions" | "sign_off_asked" | "fit_approval_asked" | "own_patch_asked";
             /** @description The visit it is about, where it is about one. */
             visit_id: string | null;
             /** @description A technician's word: on the way, running late or at the gate, with their minutes. */

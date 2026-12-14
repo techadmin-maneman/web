@@ -8,7 +8,7 @@ import { Icon } from "@maneman/ui/Icon";
 import { Link } from "@maneman/ui/router";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { given } from "@maneman/web-kit/address";
-import { formLine } from "@maneman/web-kit/kept-whole";
+import { dotsKept, dotted, formLine } from "@maneman/web-kit/kept-whole";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { useCallback, useState } from "react";
 import type { Job, JobSummary } from "../api.ts";
@@ -132,12 +132,10 @@ export function NextJob(props: {
           {job.minutes !== null && <span className={styles.nextLength}>{jobCopy.minutes(job.minutes)}</span>}
         </span>
         <span className={styles.nextWho}>{client ?? kindName(job)}</span>
-        <span className={styles.nextWhat}>{formLine([kindName(job), badgesLower[job.badge]].join(" · "))}</span>
-        {where !== null && (
-          <span className={styles.nextWhere}>{formLine([where, drive].filter(given).join(" · "))}</span>
-        )}
+        <span className={styles.nextWhat}>{formLine(dotted(kindName(job), badgesLower[job.badge]))}</span>
+        {where !== null && <span className={styles.nextWhere}>{formLine(dotted(where, drive))}</span>}
       </Link>
-      {over !== null && <p className={styles.nextOver}>{formLine(over)}</p>}
+      {over !== null && <p className={styles.nextOver}>{formLine(dotsKept(over))}</p>}
       <NextActions job={job} first={first} cards={props.cards} />
     </section>
   );

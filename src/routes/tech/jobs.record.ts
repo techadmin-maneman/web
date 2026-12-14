@@ -45,10 +45,14 @@ export async function namedJob(c: Ctx, id: string): Promise<WorkableJob | null> 
 
 /**
  * What a step's handler returns: the event's body, the fields that were wrong, the piece label already on record, by
- * its field, or a one visit's fit before the client has approved and paid for its hair system.
+ * its field, or what the client has still to do first: approve and pay for a one visit's hair system, or accept the line
+ * on a patch we did not supply.
  */
 export type StepBody =
-  Record<string, unknown> | { invalid: string[] } | { labelTaken: PieceField } | { refused: "not_paid" };
+  | Record<string, unknown>
+  | { invalid: string[] }
+  | { labelTaken: PieceField }
+  | { refused: "not_paid" | "own_patch_not_accepted" };
 
 /**
  * One in-job step: check it, land it once, and record what it does with the event.
@@ -70,7 +74,9 @@ export async function step(
   if ("labelTaken" in built && typeof built.labelTaken === "string") {
     return refuse(c, "piece_code", [built.labelTaken]);
   }
-  if ("refused" in built && built.refused === "not_paid") return refuse(c, "not_paid");
+  if ("refused" in built && (built.refused === "not_paid" || built.refused === "own_patch_not_accepted")) {
+    return refuse(c, built.refused);
+  }
   const landing = await recordStep(c, job, kind, built);
   if (!landing.ok) return c.json(refusalOf(c, landing), 409);
   if (afterRecorded !== undefined) await afterRecorded(job, landing.accepted);

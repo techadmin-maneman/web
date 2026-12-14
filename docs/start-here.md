@@ -161,7 +161,8 @@ this map, or when the map names something that no longer exists.
   (Razorpay's payouts to the bank), `custom-order-links`,
   `custom-order-refunds`, `payment-refunds`, `upi-payments` (a visit paid by UPI at the visit, recorded by ops),
   `pay-links` (a payment link sent on WhatsApp under a token of ours, ADR 0300), `fit-approvals` (a one visit's hair
-  system approved and paid for in the client's app before the fit, ADR 0358)
+  system approved and paid for in the client's app before the fit, ADR 0358), `visit-given-back` (what a visit closed
+  with nothing done gives back)
 - **Rules** (`src/policy/`): `prices`, `prepayment`, `pay-by-link`, `discount-codes`, `credit-reminders`,
   `fraud-holds`
 - **Data** (`src/config/`): `gst`
@@ -180,7 +181,7 @@ this map, or when the map names something that no longer exists.
 
 ### Clients
 
-- **Database work** (`src/domain/clients/`): `people`, `contact-updates` (what a CRM lead is still owed), `client-list`, `client-names` (whether a client has a name yet, and one corrected), `find-clients` (part of a name or a number, as staff type it), `lead-since` (since when someone is a lead, and where from), `not-a-client` (who wrote to us and is no client to be), `merged-people` (the two rows of a client merged from two records), `merged-outside` (what each had in the CRM and Books), `merged-address` (which of their two addresses is theirs), `client-stage` (how far along a client is: lead, consulted, fitted or active), `active-clients` (each city's, package's and pincode's active clients, for Settings' tables), `client-documents` (their invoices and receipts, kept once viewed), `profile`, `fitted`, `hair-profiles`, `client-package` (the package a client is on), `worn-hair-system` (the hair system a client wears, and when its replacement opens), `client-notes`, `staff-notes` (staff's notes on a client), `client-alerts` (what every technician reads before they start), `app-alerts` (the client's own alerts in their app, and the pushes telling it), `handoff-notes` (the note left for the next technician),
+- **Database work** (`src/domain/clients/`): `people`, `contact-updates` (what a CRM lead is still owed), `client-list`, `client-names` (whether a client has a name yet, and one corrected), `find-clients` (part of a name or a number, as staff type it), `lead-since` (since when someone is a lead, and where from), `not-a-client` (who wrote to us and is no client to be), `merged-people` (the two rows of a client merged from two records), `merged-outside` (what each had in the CRM and Books), `merged-address` (which of their two addresses is theirs), `client-stage` (how far along a client is: lead, consulted, fitted or active), `active-clients` (each city's, package's and pincode's active clients, for Settings' tables), `client-documents` (their invoices and receipts, kept once viewed), `profile`, `fitted`, `hair-profiles`, `client-package` (the package a client is on), `worn-hair-system` (the hair system a client wears, and when its replacement opens), `own-patch` (what a client accepts before we service a patch we did not supply), `client-notes`, `staff-notes` (staff's notes on a client), `client-alerts` (what every technician reads before they start), `app-alerts` (the client's own alerts in their app, and the pushes telling it), `handoff-notes` (the note left for the next technician),
   `address-change`, `number-change`, `number-codes`, `home-prompt`, `places`, `area-names`, `service-area`, `pincode-delete` (a pincode added by mistake, deleted while nothing names it),
   `pincode-directory` (India Post's pincodes, which ops open a city from), `pincode-launches` (launches scheduled for
   a later day), `launch-runs` (those due, served by the cron on the day), `city-off` (a city switched off in Cities,
@@ -190,7 +191,7 @@ this map, or when the map names something that no longer exists.
 - **Rules** (`src/policy/`): `hair-profile`, `address-change`, `number-proof`, `client-notes`, `staff-notes`, `client-record` (the limits on alerts and handoff notes), `home-prompt`,
   `area-names` (what an area may be called, and the name a post office gives it)
 - **Vendor** (`src/providers/`): `geocode/`
-- **Routes** (`src/routes/`): `client/me`, `client/profile`, `client/notes`, `client/hair-questions`, `public/hair-questions`, `ops/clients`, `ops/client-record`,
+- **Routes** (`src/routes/`): `client/me`, `client/profile`, `client/notes`, `client/hair-questions`, `client/own-patch`, `public/hair-questions`, `ops/clients`, `ops/client-record`,
   `ops/client-photos`, `ops/client-consents`, `ops/client-address`, `ops/service-area`, `ops/pincode-directory`, `ops/pincode-launches`, `ops/pincode-reach`, `ops/pincode-demand`, `ops/hair-profile`, `ops/staff-notes`, `ops/client-alerts`, `ops/profile`,
   `public/number-codes`
 - **Screens:** `apps/app/src/home/`, `apps/app/src/profile/`, `apps/app/src/questions/`, `apps/ops/src/clients/`,

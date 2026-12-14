@@ -1,6 +1,7 @@
 // Ask ops to reschedule, from the job (docs/prompts/tech-redesign.md, "Job"; docs/decisions/0249-schedule-kit-and-me.md):
 // a sheet with why, sent straight with signal; once asked, the card says when and why until ops settle it. A visit
-// closed, called off or given away since says so, rather than asking again.
+// closed, called off or given away since says so, rather than asking again. The sheet may be left while it sends, since
+// Safety is behind it and the card says what came of it.
 
 import { Button } from "@maneman/ui/Button";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
@@ -42,23 +43,18 @@ function problemOf(status: number, requestId: string | null): Problem {
 }
 
 function RescheduleSheet(props: {
-  readonly jobId: string;
-  readonly onAsked: (asked: Asked) => void;
+  readonly reason: Reason | null;
+  readonly problem: Problem | null;
+  readonly busy: boolean;
+  readonly onReason: (reason: Reason) => void;
+  readonly onSend: (reason: Reason) => void;
   readonly onClose: () => void;
 }) {
+  const { reason, problem, busy } = props;
   const { offline } = useSession();
   const titleId = useId();
-  const [reason, setReason] = useState<Reason | null>(null);
-  const [problem, setProblem] = useState<Problem | null>(null);
-  const [busy, once] = useOneAtATime();
-  const send = (chosen: Reason) =>
-    once(async () => {
-      const answer = await api.reschedule(props.jobId, chosen);
-      if (answer.ok) props.onAsked(answer.body);
-      else setProblem(problemOf(answer.status, answer.requestId));
-    });
   return (
-    <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onClose}>
+    <Sheet labelledBy={titleId} rises={false} onClose={props.onClose}>
       <SheetClose onClose={props.onClose}>{copy.close}</SheetClose>
       <SheetPanel className={styles.panel}>
         <h2 className={styles.title} id={titleId}>
@@ -69,9 +65,10 @@ function RescheduleSheet(props: {
             <ToggleButton
               key={each}
               filled
+              disabled={busy}
               pressed={reason === each}
               onClick={() => {
-                setReason(each);
+                props.onReason(each);
               }}
             >
               {copy.reasons[each]}
@@ -90,7 +87,7 @@ function RescheduleSheet(props: {
           busy={busy}
           disabled={offline || reason === null}
           onClick={() => {
-            if (reason !== null) void send(reason);
+            if (reason !== null) props.onSend(reason);
           }}
         >
           {offline ? copy.needsSignal : copy.send}
@@ -100,11 +97,26 @@ function RescheduleSheet(props: {
   );
 }
 
-/** The way to ask, on a visit not yet closed; or, once asked, when and why, as the card last said or as just sent. */
+/**
+ * The way to ask, on a visit not yet closed; or, once asked, when and why, as the card last said or as just sent. An ask
+ * refused once its sheet was left says why beneath the way to ask again.
+ */
 export function Reschedule({ job }: { readonly job: Job }) {
   const onCard = job.reschedule_asked;
   const [sent, setSent] = useState<Asked | null>(null);
   const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<Reason | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [busy, once] = useOneAtATime();
+  const send = (chosen: Reason) =>
+    once(async () => {
+      setProblem(null);
+      const answer = await api.reschedule(job.id, chosen);
+      if (answer.ok) {
+        setSent(answer.body);
+        setOpen(false);
+      } else setProblem(problemOf(answer.status, answer.requestId));
+    });
   // A fresher card says where the ask stands: open still, or settled by ops.
   useEffect(() => {
     setSent(null);
@@ -128,15 +140,23 @@ export function Reschedule({ job }: { readonly job: Job }) {
       >
         {copy.open}
       </TextButton>
+      {!open && problem !== null && (
+        <div role="alert">
+          <Refused problem={problem} />
+        </div>
+      )}
       {open && (
         <RescheduleSheet
-          jobId={job.id}
-          onAsked={(each) => {
-            setSent(each);
-            setOpen(false);
-          }}
+          reason={reason}
+          problem={problem}
+          busy={busy}
+          onReason={setReason}
+          onSend={(chosen) => void send(chosen)}
           onClose={() => {
             setOpen(false);
+            setProblem(null);
+            // Opened again while it sends, it shows what is on its way.
+            if (!busy) setReason(null);
           }}
         />
       )}

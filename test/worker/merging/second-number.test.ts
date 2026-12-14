@@ -6,7 +6,6 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { messageInChat } from "../../../src/domain/care/automatic-messages.ts";
 import { personWithMobile } from "../../../src/domain/booking/form-person.ts";
-import { decideNumberChange } from "../../../src/domain/clients/number-change.ts";
 import { recordsToMerge } from "../../../src/domain/merging/merge.ts";
 import { removeSecondNumber } from "../../../src/domain/merging/second-number.ts";
 import { findEligiblePerson } from "../../../src/domain/sign-in/login.ts";
@@ -16,7 +15,7 @@ import { AT, writeRow } from "../fixtures/rows.ts";
 import { WRITER, writes } from "../care/whatsapp-writer.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request, withProof } from "../helpers.ts";
 import { ADDRESS, pincode, post, site, VISITOR } from "../site/consultations-fixtures.ts";
-import { FIRST, KEPT, merge, MERGED, rows, SECOND, twoRecords } from "./merged.ts";
+import { askToChange, confirmChange, FIRST, KEPT, merge, MERGED, rows, SECOND, twoRecords } from "./merged.ts";
 
 beforeEach(async () => {
   captureLogs();
@@ -196,33 +195,8 @@ describe("taken off its client", () => {
 });
 
 describe("a change of number", () => {
-  const ask = (personId: string, to: string) =>
-    writeRow(
-      "number_change_requests",
-      {
-        id: "n1",
-        person_id: personId,
-        new_mobile_e164: to,
-        state: "awaiting_ops",
-        created_at: NOW.toISOString(),
-      },
-      {},
-    );
-  const confirm = () =>
-    decideNumberChange(env.DB, {
-      id: "n1",
-      decision: "confirm",
-      staff: "asha@maneman.test",
-      reason: null,
-      audit: {
-        surface: "ops",
-        actor: { kind: "staff", id: "asha@maneman.test" },
-        action: "number_change.decide",
-        requestId: null,
-      },
-      alongside: () => [],
-      now: NOW,
-    });
+  const ask = (personId: string, to: string) => askToChange("n1", personId, to);
+  const confirm = () => confirmChange("n1");
 
   it("to it makes it the one they sign in with, and theirs once", async () => {
     await merge();
@@ -240,8 +214,11 @@ describe("a change of number", () => {
     expect(await personWithMobile(env.DB, SECOND)).toBe(KEPT);
   });
 
-  it("that takes the number a lead signs in with leaves them signing in with it, and a lead still", async () => {
+  // What was last said on the number given up came from whoever has it now, as for a record with no second number.
+  it("that takes the number a lead signs in with leaves them signing in with it, a lead still, its chat let go", async () => {
     await aLead(KEPT, { source: "whatsapp" });
+    await writes("Hello", { from: FIRST });
+    await writes("Hello, my other phone", { from: SECOND });
     await merge();
     const { id: other = "" } = await aPerson({ name: "Kabir" });
     await ask(other, FIRST);
@@ -250,7 +227,11 @@ describe("a change of number", () => {
       { mobile_e164: SECOND, not_client_at: null },
     ]);
     expect(await rows("SELECT mobile_e164 FROM second_numbers")).toEqual([]);
-    expect(await rows("SELECT person_id FROM leads")).toEqual([{ person_id: KEPT }]);
+    expect(await rows("SELECT DISTINCT person_id FROM leads")).toEqual([{ person_id: KEPT }]);
+    expect(await chats()).toEqual([
+      { mobile_e164: FIRST, person_id: other },
+      { mobile_e164: SECOND, person_id: KEPT },
+    ]);
   });
 
   it("asked for on the record let go is withdrawn", async () => {

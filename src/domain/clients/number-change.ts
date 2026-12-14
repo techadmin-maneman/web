@@ -346,13 +346,17 @@ export async function decideNumberChange(
     await db.batch([
       ...released,
       decide,
-      // Read before the next statement moves the person off it.
+      // Read before the next statements move the person off the one, and make the other second no more.
       db
         .prepare(
-          "UPDATE number_change_requests SET replaced_mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?2) WHERE id = ?1",
+          `UPDATE number_change_requests SET replaced_mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?2),
+             was_second = EXISTS (SELECT 1 FROM second_numbers s WHERE s.person_id = ?2 AND s.mobile_e164 = new_mobile_e164)
+           WHERE id = ?1`,
         )
         .bind(change.id, change.personId),
       ...options.alongside(change),
+      // After the chats, which go by the mark left on the record that gave the number up.
+      ...(holder === null ? [] : signInWithSecond(db, holder.id)),
       // None where they were erased or merged meanwhile: their number is gone, and the one asked for is not written back.
       db
         .prepare("UPDATE people SET mobile_e164 = ?2 WHERE id = ?1 AND erased_at IS NULL")
@@ -381,8 +385,9 @@ interface Holder {
 
 /**
  * The number taken from a record that never became a client, in the batch that gives it to the client: written over
- * with a mark of its own, which no message is sent to, or with a second number of theirs, and the record signed out. Written only while it is still no
- * client's, so a record that became one meanwhile keeps its number, and the client's change fails as in use.
+ * with a mark of its own, which no message is sent to, and the record signed out. One with a second number signs in with
+ * that later in the batch. Written only while it is still no client's, so a record that became one meanwhile keeps its
+ * number, and the client's change fails as in use.
  */
 function releaseNumber(
   db: D1Database,
@@ -394,7 +399,6 @@ function releaseNumber(
     db
       .prepare(`UPDATE people SET mobile_e164 = ${goneNumberSql("released")} WHERE id = ?1 AND client_since IS NULL`)
       .bind(personId),
-    ...signInWithSecond(db, personId),
     revokeOthersStatement(db, { kind: "client", id: personId }, null, now),
     // Off their CRM record too, which the sweeper sends.
     oweContactUpdate(db, { personId, inviteAttached: false, now }),

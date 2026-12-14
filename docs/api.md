@@ -5927,6 +5927,7 @@ Frappe HR's webhook: employees and leave
             "not_consulted",
             "not_fitted",
             "not_paid",
+            "own_patch_not_accepted",
             "device_revoked",
             "sign_in_stopped",
             "superseded",

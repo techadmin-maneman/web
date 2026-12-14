@@ -119,4 +119,14 @@ describe("a sheet with its answer on its way", () => {
     draw(false);
     expect(escape()).toBe(true);
   });
+
+  it("leaves a dialog opened over it its own Escape", () => {
+    draw(true);
+    const over = document.createElement("dialog");
+    page.append(over);
+    over.showModal();
+    expect(document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }))).toBe(true);
+    over.close();
+    expect(document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }))).toBe(false);
+  });
 });

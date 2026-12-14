@@ -19,6 +19,7 @@ import {
 } from "../api.ts";
 import { addUnless, firstIn, get, put, remove, sameHands, STEP_INDEX, update } from "./db.ts";
 import {
+  forgetClosed,
   forgetMarks,
   forgetStartAtCheckIn,
   keepArrival,
@@ -28,9 +29,10 @@ import {
   keptStartAtCheckIn,
 } from "./jobs.ts";
 import { fileOf, uploadFrame } from "./frame-upload.ts";
-import { isSetFrame, type DoorFrame, type Frame } from "./records.ts";
+import { isOfPatch, isSetFrame, type DoorFrame, type Frame } from "./records.ts";
 import {
   account,
+  closesUnserviced,
   MOST_TRIES,
   nextToSend,
   nextTryAt,
@@ -47,10 +49,13 @@ import { sendFinishAsks } from "./finish-asks.ts";
 import { classify, classifyUpload, type Verdict } from "./verdict.ts";
 
 export type { EventKind, Frame, JobAccount, Queued };
-export { account, checkInRefusedAsEarly, refusedAsEarly } from "./replay.ts";
+export { account, checkInRefusedAsEarly, putRightOn, refusedAsEarly } from "./replay.ts";
 
 /** The note of a write the API kept failing at its end until it stopped: sent again from the Waiting screen. */
 export const STUCK = "stuck";
+
+/** A stopped write sent again: nothing stopped it, and its tries are counted afresh. */
+const AFRESH = { state: "waiting", note: null, fields: [], request_id: null, attempts: 0, next_at: null } as const;
 
 /** Why a replay stopped short, so the screen can say it plainly. */
 type Stopped = "offline" | "signed-out" | null;
@@ -160,14 +165,15 @@ async function startSentWith({
 /**
  * A step the API refused, sent again as the technician corrected it. It keeps
  * its place in the queue, so the steps queued behind it follow it, and it goes
- * under a new event ID, since the API recorded nothing of the refused one.
+ * under a new event ID, since the API recorded nothing of the refused one. One
+ * stuck got no answer, so it may be recorded: as it was, it keeps its event ID.
  */
 export async function correct(seq: number, body: EventBody<EventKind>): Promise<void> {
-  await update("outbox", seq, (refused) =>
-    refused === null
-      ? null
-      : { ...refused, id: uuidv7(), body, state: "waiting", note: null, fields: [], request_id: null },
-  );
+  await update("outbox", seq, (refused) => {
+    if (refused === null) return null;
+    const asItWas = refused.note === STUCK && JSON.stringify(refused.body) === JSON.stringify(body);
+    return { ...refused, ...AFRESH, id: asItWas ? refused.id : uuidv7(), body };
+  });
   changed();
 }
 
@@ -182,25 +188,22 @@ export async function correct(seq: number, body: EventBody<EventKind>): Promise<
  */
 export async function keepFrame({
   jobId,
-  angle,
-  phase,
-  frame,
   small,
+  ...taken
 }: {
   jobId: string;
   angle: Angle;
   phase: Phase;
   frame: Blob;
   small?: Blob;
+  of_patch?: true;
 }): Promise<string> {
   const theirs = sameHands();
-  const id = `${jobId}:${phase}:${angle}`;
+  const id = `${jobId}:${taken.phase}:${taken.angle}`;
   const kept: Frame = {
     id,
     job_id: jobId,
-    angle,
-    phase,
-    frame,
+    ...taken,
     kept_at: Date.now(),
     ...(small === undefined ? {} : { small }),
   };
@@ -233,12 +236,23 @@ export async function dropFrame(id: string): Promise<void> {
   changed();
 }
 
+/**
+ * A refused close the technician went on without: what they did instead is not held behind it, and the phone no longer
+ * says the visit closed.
+ */
+export async function dropClose({ seq, job_id }: Queued): Promise<void> {
+  await remove("outbox", seq);
+  await forgetClosed(job_id);
+  changed();
+}
+
 export const frames = (): Promise<Frame[]> => allOfTheirs("frames");
 
 /** Every job with a write or a photograph that has not reached us: the phone keeps its card until they have. */
 export async function unsentJobs(read = allOfTheirs): Promise<Set<string>> {
   const unsent = (await read("outbox")).filter((event) => event.state !== "early");
-  return new Set([...unsent, ...(await read("frames"))].map((each) => each.job_id));
+  const held = (await read("frames")).filter((frame) => !isOfPatch(frame));
+  return new Set([...unsent, ...held].map((each) => each.job_id));
 }
 
 /** After the technician has read what changed: the job's stopped events go, and its queue can run again. */
@@ -340,8 +354,7 @@ async function waitOrStick(event: Queued, answer: Refusal["answer"]): Promise<vo
 export async function sendAgain(jobId: string): Promise<void> {
   for (const event of await events()) {
     if (event.job_id !== jobId || event.note !== STUCK) continue;
-    const afresh = { state: "waiting", note: null, fields: [], request_id: null, attempts: 0, next_at: null } as const;
-    await update("outbox", event.seq, (current) => (current === null ? null : { ...current, ...afresh }));
+    await update("outbox", event.seq, (current) => (current === null ? null : { ...current, ...AFRESH }));
   }
   changed();
   await replay();
@@ -436,10 +449,13 @@ async function landed(event: Queued, body: unknown): Promise<void> {
   await dropEarlier(event);
 }
 
-function phaseOf(kind: EventKind): Phase | null {
-  if (kind === "before_photos") return "before";
-  if (kind === "after_photos") return "after";
-  return null;
+/**
+ * Which of a visit's photographs a write goes with: a set's, or the one of a patch that can't be serviced, which is the
+ * visit's after photograph (docs/decisions/0406-service-your-own-patch.md).
+ */
+function phaseOf(event: Queued): Phase | null {
+  if (event.kind === "before_photos") return "before";
+  return event.kind === "after_photos" || closesUnserviced(event) ? "after" : null;
 }
 
 /**
@@ -476,7 +492,7 @@ async function withDoorPhoto(event: Queued, theirs: () => boolean): Promise<{ re
  * Where they signed out meanwhile, what it was answered is not put back on a phone that has been cleared.
  */
 async function send(event: Queued, theirs: () => boolean): Promise<Verdict | null> {
-  const phase = phaseOf(event.kind);
+  const phase = phaseOf(event);
   if (phase !== null) {
     const trouble = await uploadFrames(event, phase, theirs);
     // A photograph the API would not take is the set's refusal, whatever its code for the file.

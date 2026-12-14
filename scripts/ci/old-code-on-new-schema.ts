@@ -58,6 +58,8 @@ console.log(`${base}'s code, with this branch's migrations, in ${deployed}`);
 // the seed's timestamps for due days, which the code never writes, so Tasks lists them outside its documented reply.
 // Those that take a member of staff off the list clear their grant rows, a table a newer schema drops before production
 // holds anyone (docs/decisions/0342-grants-dropped-before-launch.md); one sets the switch's column it drops, by hand.
+// Seven name every service, price, Books item or use of the kit that a service visit has, and a newer schema sells one
+// more (docs/decisions/0406-service-your-own-patch.md): the deployed code lists it for ops, and offers it to no client.
 const NEWER_SCHEMA_TESTS = [
   "restoring the whole database",
   "starts from a row in every table",
@@ -73,6 +75,13 @@ const NEWER_SCHEMA_TESTS = [
   "is audited with each role they held, by role and place",
   "goes with a member of staff taken off the list",
   "lists a reader the rules of their own areas",
+  "corrects no price still to come, taking none back and setting none",
+  "are the four the console starts with, each kind's standard, with its name and prices",
+  "takes the row out of the book, so the price before it goes on applying",
+  "marks the one row that applies today, and leaves the rest past or still to come",
+  "is found by its name, whatever its case, and kept, so the invoice pass bills on it",
+  "follows a service the console holds, retired or not, and refuses a pair it does not, whatever the book prices",
+  "lists every service the price book prices that uses the kit: no consultation, which uses nothing",
 ];
 const skipNewerSchemaTests = `^(?!.*(${NEWER_SCHEMA_TESTS.join("|")})).*$`;
 

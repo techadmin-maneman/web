@@ -35,6 +35,31 @@ function recommendationOf(me: Me): Recommended | undefined {
   return { tier, by: technician === null ? null : firstNameOf(technician.name) };
 }
 
+/** The screen's primary action, the other of its two, or a quiet way on. */
+type Look = "primary" | "outline" | "quiet";
+
+function WayIn(props: {
+  look: Look;
+  label: string;
+  className: string | undefined;
+  disabled?: boolean;
+  onClick?: () => void;
+}) {
+  const { look, label, ...rest } = props;
+  if (look === "quiet") {
+    return (
+      <TextButton tone="brass" tight {...rest}>
+        {label}
+      </TextButton>
+    );
+  }
+  return (
+    <Button variant={look} size="action" {...rest}>
+      {label}
+    </Button>
+  );
+}
+
 /**
  * A visit booked with ops: Ask for a time, from the first day it may be booked, whose pick opens WhatsApp to them with
  * the service named, and a toast that it is opening. Beneath it, what the visit costs; ops say how to pay it.
@@ -48,7 +73,7 @@ function WithOps(props: {
   tier: string | null | undefined;
   offer: Offered | undefined;
   from: string | undefined;
-  quiet: boolean;
+  look: Look;
 }) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(0);
@@ -60,16 +85,8 @@ function WithOps(props: {
   };
   return (
     <>
-      {props.quiet ? (
-        <TextButton tone="brass" tight className={props.className} onClick={onClick}>
-          {props.label}
-        </TextButton>
-      ) : (
-        <Button variant="primary" size="action" className={props.className} onClick={onClick}>
-          {props.label}
-        </Button>
-      )}
-      {!props.quiet && service !== undefined && <p>{booking.withOps(rupees(service.price.amount))}</p>}
+      <WayIn look={props.look} label={props.label} className={props.className} onClick={onClick} />
+      {props.look !== "quiet" && service !== undefined && <p>{booking.withOps(rupees(service.price.amount))}</p>}
       {open && (
         <RequestSheet
           message={props.message}
@@ -102,6 +119,7 @@ export function BookButton({
   offer,
   from,
   quiet = false,
+  second = false,
 }: {
   label: string;
   message: string;
@@ -116,9 +134,13 @@ export function BookButton({
   from?: string;
   /** Drawn as a quiet way on, as Home's prompt draws one, rather than as the screen's primary action. */
   quiet?: boolean;
+  /** Drawn as the other of the screen's two actions, beneath the primary one. */
+  second?: boolean;
 }) {
   const { me, offline, refresh } = useSession();
   const [open, setOpen] = useState(false);
+  const button: Look = second ? "outline" : "primary";
+  const look = quiet ? "quiet" : button;
   const kind = type ?? me.booking.types[0];
   const offered =
     type === undefined ? me.booking.services : me.booking.services.filter((service) => service.type === type);
@@ -132,35 +154,19 @@ export function BookButton({
   }
   // A sheet already open stays open when the connection drops, with its hold and any payment under way.
   if (offline && !open) {
-    return quiet ? (
-      <TextButton tone="brass" tight className={className} disabled>
-        {label}
-      </TextButton>
-    ) : (
-      <Button variant="primary" size="action" className={className} disabled>
-        {label}
-      </Button>
-    );
+    return <WayIn {...{ look, label, className }} disabled />;
   }
   // A kind the client may not book themselves goes to ops on WhatsApp: every paid visit, while online payment is off.
   if (kind === undefined || !me.booking.self_serve_kinds.includes(kind)) {
     const first = requestFrom(kind, from, wornOf(me));
-    return <WithOps {...{ label, className, message, kind, services, offer, quiet }} tier={chosen} from={first} />;
+    return <WithOps {...{ label, className, message, kind, services, offer, look }} tier={chosen} from={first} />;
   }
   const onClick = () => {
     setOpen(true);
   };
   return (
     <>
-      {quiet ? (
-        <TextButton tone="brass" tight className={className} onClick={onClick}>
-          {label}
-        </TextButton>
-      ) : (
-        <Button variant="primary" size="action" className={className} onClick={onClick}>
-          {label}
-        </Button>
-      )}
+      <WayIn {...{ look, label, className, onClick }} />
       {open && (
         <BookingSheet
           type={kind}

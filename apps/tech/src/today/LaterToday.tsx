@@ -13,7 +13,7 @@ import { kindName } from "../lib/kind.ts";
 import type { RowState } from "../lib/progress.ts";
 import type { Queued } from "../store/outbox.ts";
 import type { Heard } from "../store/jobs.ts";
-import { formLine, keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotsKept, dotted, formLine, keptWhole } from "@maneman/web-kit/kept-whole";
 import { howClosed } from "../lib/today.ts";
 import { apiDate, clock, dayAfter, runsOver, todayInIndia } from "../lib/when.ts";
 import styles from "./today.module.css";
@@ -49,8 +49,8 @@ function Row(props: {
   const how = closed ? howClosed(job, props.ahead.queued, props.ahead.heard) : null;
   const what =
     how === null
-      ? [kindName(job), job.sector, badgesLower[job.badge]].filter((part) => part !== null).join(" · ")
-      : `${kindName(job)} · ${copy.closedAfter[how]}`;
+      ? dotted(kindName(job), job.sector, badgesLower[job.badge])
+      : dotted(kindName(job), copy.closedAfter[how]);
   const last = how === null ? lastLine(job, state, props.ahead) : null;
   return (
     <ListRow
@@ -71,7 +71,7 @@ function Row(props: {
       meta={
         <>
           <span className={styles.rowLine}>{formLine(what)}</span>
-          {last !== null && <span className={styles.rowLine}>{formLine(last)}</span>}
+          {last !== null && <span className={styles.rowLine}>{formLine(dotsKept(last))}</span>}
         </>
       }
       end={<Chevron />}

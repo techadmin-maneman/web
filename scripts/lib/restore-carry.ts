@@ -42,7 +42,8 @@ export interface ForeignKey {
 }
 
 export interface UniqueKey {
-  readonly columns: readonly { readonly name: string; readonly notNull: 0 | 1 }[];
+  /** Each with how the index compares it: NOCASE holds two names in other capitals to be one. */
+  readonly columns: readonly { readonly name: string; readonly notNull: 0 | 1; readonly collation: string }[];
   /** The index's own WHERE, which only some rows meet; null where every row is in it. */
   readonly where: string | null;
 }
@@ -52,14 +53,14 @@ export interface TableKeys {
   /** The primary key's columns, in order; none for a table keyed only by its rowid. */
   readonly primaryKey: readonly string[];
   readonly foreignKeys: readonly ForeignKey[];
-  /** The others it is unique by, but not one worked out from its columns (`lower(name)`). */
+  /** The others it is unique by, but not one worked out from its columns (`lower(name)`, see letGo). */
   readonly uniqueKeys: readonly UniqueKey[];
 }
 
 /** The unique keys of the table ?1, for uniqueKeyOf. */
 export const UNIQUE_KEYS = `SELECT
-    (SELECT json_group_array(json_object('name', c.name, 'notNull', c."notnull"))
-       FROM pragma_index_info(k.name) i JOIN pragma_table_info(?1) c ON c.cid = i.cid) AS columns,
+    (SELECT json_group_array(json_object('name', c.name, 'notNull', c."notnull", 'collation', i.coll))
+       FROM pragma_index_xinfo(k.name) i JOIN pragma_table_info(?1) c ON c.cid = i.cid WHERE i.key = 1) AS columns,
     (SELECT sql FROM sqlite_master WHERE name = k.name) AS sql
   FROM pragma_index_list(?1) k WHERE k."unique" = 1 AND k.origin <> 'pk'
     AND NOT EXISTS (SELECT 1 FROM pragma_index_info(k.name) WHERE name IS NULL)`;
@@ -208,26 +209,29 @@ function standIn({ columns }: UniqueKey, { primaryKey, foreignKeys }: TableKeys)
 /**
  * The rows that hold a unique key the export has on another row, made to let go of it: SQLite checks the key as it
  * changes each row, in an order of its own. Where no table points at this one they are deleted, to be added again with
- * those it lacks.
+ * those it lacks, and so first are the rows gone since <T>, whose keys include any worked out from their columns.
  */
-function letGo(table: string, keys: TableKeys, pointedAt: boolean): string[] {
-  if (keys.primaryKey.length === 0) return [];
-  return keys.uniqueKeys.flatMap((unique) => {
+function letGo(table: string, columns: readonly string[], keys: TableKeys, pointedAt: boolean): string[] {
+  const gone = pointedAt ? [] : [deleteGone(table, columns, keys.primaryKey)];
+  if (keys.primaryKey.length === 0) return gone;
+  const passed = keys.uniqueKeys.flatMap((unique) => {
     const names = quoted(unique.columns.map(({ name }) => name));
+    const compared = unique.columns.map(({ name, collation }) => `"${name}" COLLATE ${collation}`);
     const inKey = [
       ...(unique.where === null ? [] : [`(${unique.where})`]),
       ...names.map((name) => `${name} IS NOT NULL`),
     ];
     const copied = (columns: readonly string[]) =>
       `(SELECT ${columns.join(", ")} FROM ${copyOf(table)} WHERE ${inKey.join(" AND ")})`;
-    const row = [...quoted(keys.primaryKey), ...names];
+    const key = quoted(keys.primaryKey);
     const passedOn =
-      `WHERE ${inKey.join(" AND ")} AND (${names.join(", ")}) IN ${copied(names)} ` +
-      `AND (${row.join(", ")}) NOT IN ${copied(row)};`;
+      `WHERE ${inKey.join(" AND ")} AND (${compared.join(", ")}) IN ${copied(names)} ` +
+      `AND (${[...key, ...compared].join(", ")}) NOT IN ${copied([...key, ...names])};`;
     if (!pointedAt) return [`DELETE FROM "${table}" ${passedOn}`];
     const held = standIn(unique, keys);
     return held === null ? [] : [`UPDATE "${table}" SET ${held} ${passedOn}`];
   });
+  return [...gone, ...passed];
 }
 
 /**
@@ -300,7 +304,7 @@ export function carryBack(
   const match = (table: string) => {
     const columns = columnsOf.get(table);
     if (columns === undefined) return [];
-    const passed = refusingDelete.has(table) ? [] : letGo(table, keysOf(table), pointedAt.has(table));
+    const passed = refusingDelete.has(table) ? [] : letGo(table, columns, keysOf(table), pointedAt.has(table));
     return [...passed, ...matchRows(table, columns, keysOf(table))];
   };
   const gone = (table: string) => [deleteGone(table, columnsOf.get(table), keysOf(table).primaryKey)];

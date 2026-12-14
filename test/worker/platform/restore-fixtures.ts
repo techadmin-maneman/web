@@ -258,6 +258,8 @@ export const ROWS_AT_T: readonly string[] = [
   // A kit template, and what it filled for a technician (docs/decisions/0378-tools-and-kits.md).
   `INSERT INTO kit_templates (id, name, created_at, updated_at) VALUES ('kt1', 'Standard', '${AT}', '${AT}')`,
   `INSERT INTO kit_template_lines (template_id, consumable_code, quantity) VALUES ('kt1', 'strip', 10)`,
+  // One deleted since, and another made under its name in other capitals.
+  `INSERT INTO kit_templates (id, name, created_at, updated_at) VALUES ('kt2', 'Starter kit', '${AT}', '${AT}')`,
   `INSERT INTO kit_deliveries (id, technician_id, kind, template_id, template_name, from_place, sent_by, sent_at, token)
      VALUES ('kd1', 't1', 'kit', 'kt1', 'Standard', 'central', 'ops@example.com', '${AT}', 'token-1')`,
   `INSERT INTO stock_transfers
@@ -289,6 +291,8 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('ap1', 'signed', '{"hairline":true,"blend":true,"secure":true}', '${AT}', 1, '${AT}', 't1', '${AT}')`,
   `INSERT INTO fit_approvals (appointment_id, tier, state, asks, asked_at, paid_at, razorpay_payment_id, updated_at)
      VALUES ('ap1', 'standard', 'paid', 1, '${AT}', '${AT}', 'pay_fa1', '${AT}')`,
+  `INSERT INTO own_patch_acceptances (person_id, terms_version, accepted_at, asked_at, asks, asked_for, ask_event_id)
+     VALUES ('p1', '2026-12-14', '${AT}', '${AT}', 1, 'ap1', 'event-ask-1')`,
   `INSERT INTO visit_ratings (appointment_id, person_id, technician_id, stars, low, created_at)
      VALUES ('ap1', 'p1', 't1', 2, 1, '${AT}')`,
   `INSERT INTO made_to_order_asks (id, person_id, kind, tier, requested_at)
@@ -475,5 +479,14 @@ export const WRITTEN_SINCE_T: readonly string[] = [
   `INSERT INTO staff (email, active, added_by, added_at) VALUES ('care@example.com', 1, 'owner@example.com', '${SINCE}')`,
   `INSERT INTO staff_roles (id, email, role, geography, place, given_by, given_at)
      VALUES (2, 'care@example.com', 'care_agent', 'national', NULL, 'owner@example.com', '${SINCE}')`,
+  // Each in place of one gone: a role taken back and given again, a pay rate put right, a kit template made again.
+  `DELETE FROM staff_roles WHERE id = 1`,
+  `INSERT INTO staff_roles (id, email, role, geography, place, given_by, given_at)
+     VALUES (3, 'ops@example.com', 'rl1', 'city', 'Gurgaon', 'owner@example.com', '${SINCE}')`,
+  `DELETE FROM visit_pay_rates WHERE id = 'vr1'`,
+  `INSERT INTO visit_pay_rates (id, grade_id, city, visit_kind, amount, effective_from, set_by, set_at)
+     VALUES ('vr2', 'pg1', NULL, 'service', 32000, '2026-09-01', 'finance@maneman.in', '${SINCE}')`,
+  `DELETE FROM kit_templates WHERE id = 'kt2'`,
+  `INSERT INTO kit_templates (id, name, created_at, updated_at) VALUES ('kt3', 'starter kit', '${SINCE}', '${SINCE}')`,
   ...EVERY_VISIT_UPKEEP,
 ];

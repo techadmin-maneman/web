@@ -77,14 +77,13 @@ function StateBadge({ visit, paid = false }: { visit: ClientVisit; /** Says it i
 
 /**
  * The visit's type and service; the service alone where it records no type, or its name says the type already, as
- * "Classic service visit" does; null where it records neither.
+ * "Classic service visit" and "Service, your own patch" do; null where it records neither.
  */
 function whatOf(visit: ClientVisit): string | null {
   if (visit.type === null) return visit.service;
   const type = copy.types[visit.type];
-  return visit.service?.toLowerCase().includes(type.toLowerCase()) === true
-    ? visit.service
-    : copy.what(type, visit.service);
+  const [said = type] = type.toLowerCase().split(" ");
+  return visit.service?.toLowerCase().includes(said) === true ? visit.service : copy.what(type, visit.service);
 }
 
 /** Ops closing a visit left partly done without a follow-up: who, when and why (docs/decisions/0092-task-owners.md). */
@@ -99,8 +98,12 @@ function ClosedWithoutFollowUp({ visit }: { visit: ClientVisit }) {
   );
 }
 
-/** A fit closed with "Can't fit today": why the technician said it was not fitted (docs/decisions/0270-the-design-checks-api-side.md). */
-function NotFittedLine({ visit }: { visit: ClientVisit }) {
+/**
+ * A visit the technician closed early: why a fit was not fitted (docs/decisions/0270-the-design-checks-api-side.md), or
+ * a patch we did not supply too worn to service (docs/decisions/0406-service-your-own-patch.md).
+ */
+function ClosedEarlyLine({ visit }: { visit: ClientVisit }) {
+  if (visit.cannot_service) return <span className={styles.closedLine}>{copy.cannotService}</span>;
   if (visit.not_fitted_reason === null) return null;
   return <span className={styles.closedLine}>{copy.notFitted(visit.not_fitted_reason.label)}</span>;
 }
@@ -222,7 +225,7 @@ function VisitRow(props: RowProps) {
           {isGoingAhead(visit) && <CellDetail>{copy.lostReason.goingAhead}</CellDetail>}
         </div>
         <ClosedWithoutFollowUp visit={visit} />
-        <NotFittedLine visit={visit} />
+        <ClosedEarlyLine visit={visit} />
         {!isGoingAhead(visit) && <LostReasonLine visit={visit} />}
       </td>
       <td className={ACTIONS}>
@@ -253,7 +256,7 @@ function VisitLine(props: RowProps) {
             <span className={styles.closedLine}>{copy.clientNote(visit.client_note)}</span>
           )}
           <ClosedWithoutFollowUp visit={visit} />
-          <NotFittedLine visit={visit} />
+          <ClosedEarlyLine visit={visit} />
           <LostReasonLine visit={visit} />
         </>
       }

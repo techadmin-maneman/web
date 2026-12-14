@@ -14,6 +14,7 @@ import { auditFailsFor } from "../audit-fails.ts";
 import { asClient, client, fittedInAugust, signedIn } from "../clients.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { askToChange, confirmChange } from "../merging/merged.ts";
 import { syntheticJpeg } from "../tryon-fixtures.ts";
 
 const ROHIT = "p-rohit";
@@ -364,19 +365,33 @@ describe("the issue log", () => {
       await says("It lifts at the side too.", 10);
       await mergeClients(env.DB, { kept: ROHIT, merged: PRIYA, ...by, now: after(15) });
       await says("And at the back.", 20);
-      expect(await said()).toEqual(["The front lifts.", "It lifts at the side too.", "And at the back."]);
+      const words = ["The front lifts.", "It lifts at the side too.", "And at the back."];
+      expect(await said()).toEqual(words);
       if (how === "taken off them") {
         await removeSecondNumber(env.DB, { personId: ROHIT, mobileE164: second, ...by, now: after(30) });
       } else {
-        await env.DB.prepare("DELETE FROM second_numbers WHERE mobile_e164 = ?1").bind(second).run();
-        await changeNumber("nc-1", "+919810000001", second, 30);
+        await askToChange("nc-1", ROHIT, second, after(25));
+        await confirmChange("nc-1", after(30));
+        cookie = await signedIn(ROHIT);
+        // Signed in with, what they said on it before goes on being theirs.
+        expect(await said()).toEqual(words);
         await changeNumber("nc-2", second, "+919810000077", 40);
       }
       await says("Not mine at all.", 50);
-      expect(await said()).toContain("The front lifts.");
-      expect(await said()).not.toContain("Not mine at all.");
+      expect(await said()).toEqual(how === "taken off them" ? ["The front lifts."] : words);
     },
   );
+
+  it("takes none of the next holder's words on a number the client, never fitted, gave up to them", async () => {
+    await changesNumber(0);
+    await report({ about: "edges_lifting", text: "The front lifts." }, cookie, 5);
+    await askToChange("nc-priya", PRIYA, NEW_NUMBER, after(15));
+    expect(await confirmChange("nc-priya", after(20))).toEqual({ personId: PRIYA });
+    cookie = await signedIn(ROHIT);
+    const words = { text: "Not theirs at all.", providerMessageId: null, at: after(30) };
+    await fileInbound(env.DB, { mobileE164: NEW_NUMBER, ...words });
+    expect((await log())[0]?.events.map((event) => event.text)).toEqual(["The front lifts."]);
+  });
 
   it("counts the after-hours answer as no reply from Care", async () => {
     await report({ about: "shedding", text: "Hair on the pillow." });

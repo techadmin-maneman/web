@@ -22,8 +22,8 @@ import { lostReasonsOf } from "../../domain/visits/lost-reasons.ts";
 import { clientInviteOf } from "../../domain/referrals/referrals.ts";
 import { clientHistory, hairSystemInWear } from "../../domain/visits/client-history.ts";
 import { CLIENT_STAGES, clientStage } from "../../domain/clients/client-stage.ts";
-import { listVisits, notFittedReasonsOf, visitOutcomes } from "../../domain/visits/client-visits.ts";
-import { VISIT_OUTCOMES } from "../../domain/visits/visit-status.ts";
+import { listVisits, visitOutcomes } from "../../domain/visits/client-visits.ts";
+import { earlyClosesOf, VISIT_OUTCOMES } from "../../domain/visits/visit-status.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
@@ -47,6 +47,7 @@ const ClientVisitSchema = VisitSummarySchema.extend({
       "On a fit closed with \"Can't fit today\", why it was not fitted, in the job sheet's words; null where none " +
       "is kept (ADR 0270).",
   }),
+  cannot_service: z.boolean().openapi({ description: "Whether their own patch was too worn to service (ADR 0406)." }),
   going_ahead: z.union([z.boolean(), z.null()]).openapi({
     description:
       "On a closed consultation, whether the client told the technician they are going ahead; null where not asked.",
@@ -293,28 +294,27 @@ const ErasedClientRecordSchema = z
 async function recordVisits(db: D1Database, personId: string, now: Date, sheet: Promise<JobSheet>) {
   const visits = await listVisits(db, personId, now, { staff: true });
   const visitIds = [...visits.upcoming, ...visits.past].map((visit) => visit.id);
-  const [outcomes, closings, codes, lost, notFitted, { lostReasons, notFittedReasons }] = await Promise.all([
+  const [outcomes, closings, codes, lost, early, { lostReasons, notFittedReasons }] = await Promise.all([
     visitOutcomes(db, visitIds),
     partialVisitsClosed(db, visitIds),
     clientVisitCodes(db, personId),
     lostReasonsOf(db, visitIds),
-    notFittedReasonsOf(db, visitIds),
+    earlyClosesOf(db, visitIds),
     sheet,
   ]);
   const wordsOf = (list: JobSheetList) =>
     new Map([...list.retired, ...list.items].map((item) => [item.id, item.label]));
-  const reasonOf = (codes: ReadonlyMap<string, string>, words: ReadonlyMap<string, string>, id: string) => {
-    const code = codes.get(id);
-    return code === undefined ? null : { code, label: words.get(code) ?? code };
-  };
+  const reasonOf = (code: string | null | undefined, words: ReadonlyMap<string, string>) =>
+    typeof code === "string" ? { code, label: words.get(code) ?? code } : null;
   const [lostWords, notFittedWords] = [wordsOf(lostReasons), wordsOf(notFittedReasons)];
   const withOutcome = (list: typeof visits.upcoming) =>
     list.map((visit) => ({
       ...visit,
       outcome: outcomes.get(visit.id) ?? null,
       closed_without_follow_up: closings.get(visit.id) ?? null,
-      lost_reason: reasonOf(lost.lost, lostWords, visit.id),
-      not_fitted_reason: reasonOf(notFitted, notFittedWords, visit.id),
+      lost_reason: reasonOf(lost.lost.get(visit.id), lostWords),
+      not_fitted_reason: reasonOf(early.get(visit.id)?.notFitted, notFittedWords),
+      cannot_service: early.get(visit.id)?.unserviced ?? false,
       going_ahead: lost.said.get(visit.id) ?? null,
       discount_code: codes.get(visit.id)?.code ?? null,
       price_open: codes.get(visit.id)?.open ?? false,

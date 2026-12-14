@@ -7,9 +7,12 @@ import { offeredProducts } from "../../domain/booking/services.ts";
 import { OutcomeRequestSchema } from "../../domain/field/job-event-bodies.ts";
 import { jobSheet, knownCodes } from "../../domain/field/job-sheet-settings.ts";
 import { type WorkableJob } from "../../domain/field/workable-job.ts";
+import { kindsLanded } from "../../domain/field/job-events.ts";
+import { anglesHeld } from "../../domain/field/tech-photos.ts";
 import { decisionAtVisit } from "../../domain/visits/one-visit.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import { NO_PIECE, takesStep } from "../../policy/in-job-steps.ts";
+import { CANNOT_SERVICE, NO_PIECE, takesStep } from "../../policy/in-job-steps.ts";
+import { isOwnPatch } from "../../policy/own-patch.ts";
 import { fitsToday } from "../../policy/one-visit.ts";
 import { closesFit, needsSignOff } from "../../policy/sign-off.ts";
 import { signOffOf } from "../../domain/field/sign-offs.ts";
@@ -105,15 +108,31 @@ async function cannotFitBody(
     : { invalid: ["not_fitted_reason"] };
 }
 
+/**
+ * "Can't be serviced": a service of their own patch closed at its checklist, before its tasks are done, once its
+ * photograph has reached us.
+ */
+async function cannotServiceBody(c: Ctx, job: WorkableJob, reason: string): Promise<StepBody> {
+  const serviced = async () => (await kindsLanded(c.env.DB, job.id)).has("checklist");
+  if (reason !== CANNOT_SERVICE || !isOwnPatch(job.type, job.tier) || (await serviced())) {
+    return { invalid: ["cannot_service"] };
+  }
+  const photographed = (await anglesHeld(c.env.DB, job.id, "after")).includes("hair");
+  return photographed ? { outcome: "partial", reason: CANNOT_SERVICE, cannot_service: true } : { invalid: ["photo"] };
+}
+
 /** The close as it is kept, or the fields refused: `sign_off` for a fit closed done before its sign-off. */
 export async function outcomeBody(c: Ctx, job: WorkableJob, body: OutcomeBody): Promise<StepBody> {
   if (body.outcome === "done") {
     return (await signOffLetsClose(c, job)) ? doneBody(c, job, body) : { invalid: ["sign_off"] };
   }
   if (body.cannot_fit === true) return cannotFitBody(c, job, body);
+  if (body.cannot_service === true) return cannotServiceBody(c, job, body.reason);
   if (body.not_fitted_reason !== undefined) return { invalid: ["not_fitted_reason"] };
   // A consultation closes done, going ahead or not (docs/decisions/0268-the-visits-design-check.md).
   if (job.type === "consultation" && job.oneVisit === null) return { invalid: ["outcome"] };
+  // An ops reason coded as "Can't be serviced" is none: that close gives the money back, on its own terms above.
   const known = knownCodes((await jobSheet(c.env.DB)).partialReasons);
-  return known.has(body.reason) ? { outcome: "partial", reason: body.reason } : { invalid: ["reason"] };
+  if (body.reason === CANNOT_SERVICE || !known.has(body.reason)) return { invalid: ["reason"] };
+  return { outcome: "partial", reason: body.reason };
 }

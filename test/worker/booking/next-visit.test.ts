@@ -3,12 +3,12 @@
 // time and the horizon a visit may be booked within, and the WhatsApp reminder of the next service. NOW is Monday
 // 21 September 2026, 12 noon in India, so tomorrow is Tuesday the 22nd. Every name and number here is made up.
 
-import { aGenericFirstFit, aPackage } from "../fixtures/index.ts";
+import { aGenericFirstFit, aHold, aPackage } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { renderMessage } from "../../../src/config/message-templates.ts";
 import type { Settings } from "../../../src/config/settings.ts";
-import { queueNextServiceReminders } from "../../../src/domain/visits/next-visit.ts";
+import { composeNextServiceReminder, queueNextServiceReminders } from "../../../src/domain/visits/next-visit.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import type { StaticConfig } from "../../../src/guard.ts";
 import type { App } from "../../../src/http/context.ts";
@@ -422,6 +422,28 @@ describe("the reminder of the next service", () => {
     await paidHold();
     expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toEqual([]);
     expect((await reminders()).results).toEqual([]);
+  });
+
+  it("is neither written nor sent for a client's own patch while ops' payment link for the next is open", async () => {
+    const done = await visit("service", "2026-08-29T04:30:00.000Z");
+    await env.DB.prepare("UPDATE appointments SET tier = 'own_patch' WHERE id = ?1").bind(done).run();
+    await consent(true);
+    const [id = ""] = await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS);
+    await aHold({
+      person_id: PERSON,
+      technician_id: "t1",
+      tier: "own_patch",
+      pay_by_link: 1,
+      amount: 120_000,
+      expires_at: "2026-09-22T12:30:00.000Z",
+    });
+    expect(await composeNextServiceReminder(env.DB, done, PERSON, EVENING)).toEqual({ skip: "a visit is booked" });
+    await env.DB.prepare("DELETE FROM outbound_messages WHERE id = ?1").bind(id).run();
+    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toEqual([]);
+
+    // Closed unpaid, it holds the reminder back no more.
+    await env.DB.prepare("UPDATE slot_holds SET expires_at = '2026-09-01T00:00:00.000Z'").run();
+    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
   });
 
   it("is written from the hour ops set for reminders, not before it", async () => {

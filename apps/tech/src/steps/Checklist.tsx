@@ -7,20 +7,25 @@
 // the list is for: the board titles a service visit's. A consultation and fit in
 // one visit runs the consultation's list and the fit's, which the API gives as
 // one, or the consultation's alone once the client decided against the fit at
-// the piece step before it.
+// the piece step before it. A service of a patch we did not supply waits here,
+// in the tasks' place, until its client has accepted (./OwnPatchAsk.tsx).
 
+import { focusIfLost } from "@maneman/ui/arrival";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { useEffect, useState } from "react";
 import type { EventBody, Job } from "../api.ts";
-import { clientRecord, oneVisit, steps as copy, visit } from "../content.ts";
+import { clientRecord, oneVisit, ownPatch, steps as copy, visit } from "../content.ts";
 import { fitsNothingToday } from "../lib/progress.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
 import { put, remove } from "../store/db.ts";
 import { taskFor } from "../visit/index.ts";
 import { TaskGuide } from "./TaskGuide.tsx";
-import type { Queued } from "../store/outbox.ts";
+import { dropClose, type Queued } from "../store/outbox.ts";
 import { useDraft, type Draft } from "./drafts.ts";
+import { CannotService, dropPatchPhoto } from "./CannotService.tsx";
+import { mayCloseUnserviced, refusedClose, waitsToAccept } from "./own-patch-standing.ts";
+import { OwnPatchAsk, useUnsentAsk } from "./OwnPatchAsk.tsx";
 import { checklistSent } from "./sent-before.ts";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
@@ -33,47 +38,71 @@ function titleOf(job: Job, declined: boolean): string {
   return job.type === null ? copy.titles.checklist : copy.checklistTitles[job.type];
 }
 
+/** The task the list opens on: where it stood as it was sent and refused, or the one the technician was on. */
+function opensAt(items: Job["checklist"], refused: Queued | null, draft: Draft<"checklist_draft"> | null): number {
+  const listed = items.map((item) => item.id);
+  const passed =
+    refused === null && draft !== null
+      ? draft.done.filter((id) => listed.includes(id)).length
+      : checklistSent(refused, listed).length;
+  return Math.min(passed, Math.max(0, items.length - 1));
+}
+
 /**
  * The tasks once the job is in hand, one a screen, worked through by Next task; the last lands the list with every item
  * done (docs/decisions/0258-the-technician-design-pass.md). A list sent before and refused opens where it stood, and
- * one the phone kept opens on the task the technician was on.
+ * one the phone kept opens on the task the technician was on. One frame stands while the client is to accept and after,
+ * so what is open over it as they do, Safety or the close's sheet, stays.
  */
 function Tasks({
   job,
   declined,
   refused,
+  queued,
   draft,
+  readAgain,
   onFinish,
+  onClose,
   onBack,
 }: {
   job: Job;
   /** Nothing fitted today, the fit declined or booked for later: the consultation's list alone. */
   declined: boolean;
   refused: Queued | null;
+  queued: readonly Queued[];
   draft: Draft<"checklist_draft"> | null;
+  readAgain: () => void;
   onFinish: (body: EventBody<"checklist">) => Promise<void>;
+  onClose: (outcome: EventBody<"outcome">) => Promise<void>;
   onBack: () => void;
 }) {
+  const waits = waitsToAccept(job);
+  const unsentAsk = useUnsentAsk(job, queued);
+  const mayClose = mayCloseUnserviced(job, queued);
+  const close = refusedClose(job, queued);
+  const letCloseGo = async () => {
+    if (close !== null) await dropClose(close);
+  };
   // The list it opened with, while it is open, but for the client's no heard since, which only shortens it: the choice
   // is made at the piece step, before it, so the moment between that step leaving the phone and the card being read
   // again never draws the other list for long (docs/decisions/0273-why-a-hair-system-failed.md).
   const [shownDeclined, showDeclined] = useState(declined);
   if (declined && !shownDeclined) showDeclined(true);
   const items = shownDeclined ? job.checklist_if_declined : job.checklist;
-  const [at, setAt] = useState(() => {
-    const listed = items.map((item) => item.id);
-    const passed =
-      refused === null && draft !== null
-        ? draft.done.filter((id) => listed.includes(id)).length
-        : checklistSent(refused, listed).length;
-    return Math.min(passed, Math.max(0, items.length - 1));
-  });
+  // A close to put right opens where it was made.
+  const [at, setAt] = useState(() => (close === null ? opensAt(items, refused, draft) : 0));
 
   // Kept as the tasks passed: a phone closed mid-way opens on the task it was on.
   useEffect(() => {
+    if (waits) return;
     const passed = items.slice(0, at).map((item) => item.id);
     put("device", { key: "checklist_draft", job_id: job.id, done: passed }).catch(() => undefined);
-  }, [job.id, items, at]);
+  }, [job.id, items, at, waits]);
+
+  // What the focus was on may have gone with the wait.
+  useEffect(() => {
+    if (!waits) focusIfLost(document.querySelector("h1"), { preventScroll: true });
+  }, [waits]);
 
   const item = items[Math.min(at, items.length - 1)];
   const last = at >= items.length - 1;
@@ -81,10 +110,11 @@ function Tasks({
     <StepFrame
       job={job}
       title={titleOf(job, shownDeclined)}
-      page={at}
-      action={last ? undefined : visit.nextTask}
-      ready
-      notice={refused === null ? null : copy.corrected.other}
+      page={waits ? "waits" : at}
+      action={last && !waits ? undefined : visit.nextTask}
+      ready={!waits}
+      unfinished={unsentAsk ?? ownPatch.waiting}
+      notice={refused === null || waits ? null : copy.corrected.other}
       onBack={() => {
         if (at > 0) setAt(at - 1);
         else onBack();
@@ -95,10 +125,16 @@ function Tasks({
           return;
         }
         remove("device", "checklist_draft").catch(() => undefined);
+        if (mayClose) {
+          await letCloseGo();
+          await dropPatchPhoto(job.id);
+        }
         await onFinish({ done: items.map((each) => each.id) });
       }}
     >
-      {item !== undefined && <Task job={job} item={item} at={at} total={items.length} />}
+      {waits && <OwnPatchAsk job={job} unsent={unsentAsk} readAgain={readAgain} onAskAgain={letCloseGo} />}
+      {!waits && item !== undefined && <Task job={job} item={item} at={at} total={items.length} />}
+      {mayClose && <CannotService job={job} offered={at === 0} refused={close} onClose={onClose} />}
     </StepFrame>
   );
 }
@@ -113,7 +149,7 @@ function Alerts({ job }: { job: Job }) {
   );
 }
 
-/** One guided task: how far through, its name, the client's alerts, and its words from the training lead's file. */
+/** One guided task: how far through, its name, the client's alerts and the training lead's words on it. */
 function Task(props: { job: Job; item: { readonly id: string; readonly label: string }; at: number; total: number }) {
   const words = taskFor(props.item);
   return (
@@ -129,7 +165,7 @@ function Task(props: { job: Job; item: { readonly id: string; readonly label: st
 }
 
 export function Checklist({ id }: { id: string }) {
-  const { loaded, retry, refused, queued, finish, back } = useStep(id, "checklist");
+  const { loaded, retry, readAgain, refused, queued, finish, closeWith, back } = useStep(id, "checklist");
   const kept = useDraft("checklist_draft", id);
 
   if (loaded.state === "loading" || !kept.read) return <ScreenLoading />;
@@ -142,8 +178,11 @@ export function Checklist({ id }: { id: string }) {
       job={job}
       declined={fitsNothingToday(job, queued)}
       refused={refused}
+      queued={queued}
       draft={kept.draft}
+      readAgain={readAgain}
       onFinish={finish}
+      onClose={closeWith}
       onBack={back}
     />
   );

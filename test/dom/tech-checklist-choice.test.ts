@@ -49,7 +49,8 @@ vi.mock("../../apps/tech/src/steps/useStep.ts", () => ({
   }),
 }));
 vi.mock("../../apps/tech/src/steps/drafts.ts", () => ({ useDraft: () => ({ read: true, draft: null }) }));
-vi.mock("../../apps/tech/src/store/db.ts", () => ({
+vi.mock("../../apps/tech/src/store/db.ts", async (original) => ({
+  ...(await original<typeof import("../../apps/tech/src/store/db.ts")>()),
   put: () => Promise.resolve(),
   remove: () => Promise.resolve(),
 }));
@@ -61,6 +62,8 @@ vi.mock("../../apps/tech/src/steps/StepFrame.tsx", async () => {
   };
 });
 vi.mock("../../apps/tech/src/steps/TaskGuide.tsx", () => ({ TaskGuide: () => null }));
+// What is still to upload is the signed-in app's, and said only of a patch we did not supply.
+vi.mock("../../apps/tech/src/frame/SyncLabel.tsx", () => ({ useSyncWords: () => "" }));
 
 const { Checklist } = await import("../../apps/tech/src/steps/Checklist.tsx");
 

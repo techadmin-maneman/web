@@ -150,13 +150,32 @@ describe("the carry-back file", () => {
     expect(carryBack(moreTriggers).writtenByTriggers).toEqual(["stock", "balances", "notes"]);
   });
 
+  /** The carry-back run on these rows as they were at <T>, beside the rows it should leave: both by table. */
+  function restoredAndNow(
+    { create, index }: { readonly create: readonly string[]; readonly index: readonly string[] },
+    { then, now }: { readonly then: readonly string[]; readonly now: readonly string[] },
+    tables: readonly string[],
+  ) {
+    const loaded = (inserted: readonly string[]) => {
+      const db = new DatabaseSync(":memory:");
+      for (const statement of [...create, ...index, ...inserted]) db.exec(statement);
+      return db;
+    };
+    const held = (db: DatabaseSync) => tables.map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY id`).all());
+    const restored = loaded(then);
+    for (const statement of carryBack(lines(...create, ...now, ...index)).statements) restored.exec(statement);
+    return { restored: held(restored), now: held(loaded(now)) };
+  }
+
   // SQLite checks a unique key as each row changes, so a value two rows passed between them must be let go of first.
   it("puts back unique values that passed from row to row, two rows' own swapped included", () => {
-    const schema = [
-      "CREATE TABLE people (id TEXT PRIMARY KEY, mobile TEXT NOT NULL UNIQUE, customer TEXT, left_at TEXT);",
-      "CREATE TABLE invites (id TEXT PRIMARY KEY, person_id TEXT NOT NULL UNIQUE REFERENCES people (id));",
-      "CREATE UNIQUE INDEX people_by_customer ON people (customer) WHERE left_at IS NULL;",
-    ];
+    const schema = {
+      create: [
+        "CREATE TABLE people (id TEXT PRIMARY KEY, mobile TEXT NOT NULL UNIQUE, customer TEXT, left_at TEXT);",
+        "CREATE TABLE invites (id TEXT PRIMARY KEY, person_id TEXT NOT NULL UNIQUE REFERENCES people (id));",
+      ],
+      index: ["CREATE UNIQUE INDEX people_by_customer ON people (customer) WHERE left_at IS NULL;"],
+    };
     const rows = (people: readonly string[], invites: readonly string[]) => [
       ...people.map((row) => `INSERT INTO "people" ("id","mobile","customer","left_at") VALUES(${row});`),
       ...invites.map((row) => `INSERT INTO "invites" ("id","person_id") VALUES(${row});`),
@@ -171,18 +190,30 @@ describe("the carry-back file", () => {
       ["'p1','+2','C1',NULL", "'p2','+1',NULL,NULL", "'p3','+3','C3','2026-10-02'", "'p4','+4','C3',NULL"],
       ["'i2','p1'", "'i3','p4'", "'i4','p3'"],
     );
-    const loaded = (inserted: readonly string[]) => {
-      const db = new DatabaseSync(":memory:");
-      for (const statement of [...schema, ...inserted]) db.exec(statement);
-      return db;
-    };
-    const held = (db: DatabaseSync) =>
-      ["people", "invites"].map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY id`).all());
+    const carried = restoredAndNow(schema, { then, now }, ["people", "invites"]);
+    expect(carried.restored).toEqual(carried.now);
+  });
 
-    const restored = loaded(then);
-    for (const statement of carryBack(lines(...schema.slice(0, 2), ...now, ...schema.slice(2))).statements)
-      restored.exec(statement);
-    expect(held(restored)).toEqual(held(loaded(now)));
+  it("puts back a row made in place of one gone, under a name in other capitals or a key worked out from columns", () => {
+    const schema = {
+      create: [
+        "CREATE TABLE templates (id TEXT PRIMARY KEY, name TEXT NOT NULL);",
+        "CREATE TABLE lines (id TEXT PRIMARY KEY, template_id TEXT NOT NULL REFERENCES templates (id));",
+        "CREATE TABLE rates (id TEXT PRIMARY KEY, city TEXT, starts_on TEXT NOT NULL);",
+      ],
+      index: [
+        "CREATE UNIQUE INDEX templates_name ON templates (name COLLATE NOCASE);",
+        "CREATE UNIQUE INDEX rates_one_a_day ON rates (coalesce(city, ''), starts_on);",
+      ],
+    };
+    const rows = (id: string, name: string) => [
+      `INSERT INTO "templates" ("id","name") VALUES('t${id}','${name}');`,
+      `INSERT INTO "lines" ("id","template_id") VALUES('l${id}','t${id}');`,
+      `INSERT INTO "rates" ("id","city","starts_on") VALUES('r${id}',NULL,'2026-09-01');`,
+    ];
+    const held = { then: rows("1", "Starter kit"), now: rows("2", "starter kit") };
+    const carried = restoredAndNow(schema, held, ["templates", "lines", "rates"]);
+    expect(carried.restored).toEqual(carried.now);
   });
 
   it("refuses a trigger it cannot read rather than guess", () => {

@@ -89,13 +89,14 @@ beforeEach(async () => {
 });
 
 describe("the services, before anybody changes one", () => {
-  it("are the four the console starts with, each kind's standard, with its name and prices", async () => {
+  it("are each kind's standard and the service of a client's own patch, with their names and prices", async () => {
     const body = await services();
 
     expect(body.services.map((service) => [service.kind, service.tier, service.name, service.minutes])).toEqual([
       ["consultation", "standard", "Consultation", 60],
       ["first_fit", "standard", "First fit", 180],
       ["service", "standard", "Service visit", 90],
+      ["service", "own_patch", "Service, your own patch", 60],
       ["replacement", "standard", "Replacement", 135],
     ]);
     // Migrations 0016 and 0018: from January, and from the 22nd, which is still to come.

@@ -1046,6 +1046,7 @@ export interface Rows {
     readonly reason: string | null;
     readonly replaced_mobile_e164: string | null;
     readonly session_id: string | null;
+    readonly was_second: number;
   };
   readonly number_codes: {
     readonly id: string;
@@ -1104,6 +1105,15 @@ export interface Rows {
     readonly due_at: string | null;
     readonly text: string | null;
     readonly buttons: string | null;
+  };
+  readonly own_patch_acceptances: {
+    readonly person_id: string;
+    readonly terms_version: string | null;
+    readonly accepted_at: string | null;
+    readonly asked_at: string | null;
+    readonly asks: number;
+    readonly asked_for: string | null;
+    readonly ask_event_id: string | null;
   };
   readonly packages: {
     readonly code: string;

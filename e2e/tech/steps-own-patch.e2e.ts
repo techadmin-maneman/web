@@ -1,0 +1,392 @@
+// The service of a patch we did not supply (docs/decisions/0406-service-your-own-patch.md): its tasks wait until the
+// client has accepted one line in their app, and a patch too worn to work on closes the visit with its photograph, what
+// was paid on its way back.
+
+import type { Page } from "@playwright/test";
+import {
+  atRisk,
+  capture,
+  changed,
+  closeOut,
+  onePhoto,
+  ownPatch,
+  queue,
+  safety,
+  steps,
+  today,
+  visit,
+  whatStopped,
+} from "../../apps/tech/src/content.ts";
+import { axeViolations } from "../a11y.ts";
+import { expect, test } from "../support.ts";
+import { fakeTech, type Fake } from "./fake-tech.ts";
+import { JOB_ID } from "./fixtures.ts";
+import { atTheDoor, heldOnPhone } from "./on-phone.ts";
+import { ago, shots, startedThrough, stepAction, throughTheTasks, writesTo } from "./steps-fixtures.ts";
+
+const copy = steps.cannotService;
+const NOT_ASKED: Fake["ownPatch"] = { accepted_at: null, asked_at: null, asks: 0 };
+const ASKED: Fake["ownPatch"] = { accepted_at: null, asked_at: ago(1), asks: 1 };
+const ACCEPTED: Fake["ownPatch"] = { accepted_at: ago(2 * 24 * 60), asked_at: null, asks: 0 };
+
+async function openTheService(page: Page, fake: Fake, standing: Fake["ownPatch"]): Promise<void> {
+  fake.type = "service";
+  fake.service = { tier: "own_patch", name: "Service, your own patch" };
+  fake.ownPatch = standing;
+  startedThrough(fake, "before_photos");
+  await page.goto(`/jobs/${JOB_ID}/checklist`);
+  await expect(page.getByRole("heading", { level: 1, name: steps.checklistTitles.service })).toBeVisible();
+}
+
+async function onTheService(page: Page, standing: Fake["ownPatch"]): Promise<Fake> {
+  const fake = await fakeTech(page);
+  await openTheService(page, fake, standing);
+  return fake;
+}
+
+const asked = (page: Page) => page.getByRole("status").filter({ hasText: ownPatch.waiting });
+/** The card, read again as the step listens. */
+const cardRead = (page: Page) =>
+  page.waitForResponse((answer) => answer.url().endsWith(`/api/tech/jobs/${JOB_ID}`) && answer.ok());
+const tasks = (page: Page) => page.getByText(/^Task \d+\sof \d+$/);
+
+const sheetOf = (page: Page) => page.getByRole("dialog", { name: copy.title });
+const closeOf = (page: Page) => sheetOf(page).getByRole("button", { name: copy.close.prepaid });
+
+async function takeIt(page: Page): Promise<void> {
+  await sheetOf(page).getByRole("button", { name: copy.take, exact: true }).click();
+  const camera = page.getByRole("dialog", { name: copy.camera.title });
+  await expect(camera.getByText(copy.camera.prompt)).toBeVisible();
+  await camera.getByRole("button", { name: onePhoto.shutter }).click();
+  await expect(sheetOf(page).getByText(/^Taken /)).toBeVisible();
+}
+
+test.describe("waiting for the client to accept", () => {
+  test("asks once as the step opens, holds the tasks, and goes on as the client accepts", async ({ page }) => {
+    const fake = await onTheService(page, NOT_ASKED);
+    await expect(asked(page)).toContainText(ownPatch.waitingLine);
+    await expect(page.getByText(ownPatch.line)).toBeVisible();
+    await expect(stepAction(page)).toBeDisabled();
+    await expect(tasks(page)).toHaveCount(0);
+    await expect.poll(() => writesTo(fake, "own-patch-request").length).toBe(1);
+    // Nor once the phone has let the ask go, before the card has been read again.
+    await cardRead(page);
+    await cardRead(page);
+    expect(writesTo(fake, "own-patch-request")).toHaveLength(1);
+    expect(await axeViolations(page)).toEqual([]);
+
+    await page.getByRole("button", { name: ownPatch.sendAgain }).click();
+    await expect.poll(() => writesTo(fake, "own-patch-request").length).toBe(2);
+
+    const again = page.getByRole("button", { name: ownPatch.sendAgain });
+    await expect(again).toBeEnabled();
+    await again.focus();
+    fake.ownPatch = { accepted_at: new Date().toISOString(), asked_at: ago(0), asks: 2 };
+    await expect(tasks(page)).toHaveText(visit.task(1, 3), { timeout: 10_000 });
+    await expect(stepAction(page)).toBeEnabled();
+    // The button the focus was on went with the wait.
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  });
+
+  test("asks once alone where the API would not take the ask", async ({ page }) => {
+    const fake = await fakeTech(page);
+    const refused: string[] = [];
+    page.on("response", (answer) => {
+      if (answer.url().endsWith("/own-patch-request")) refused.push(String(answer.status()));
+    });
+    fake.closedByOps = true;
+    await openTheService(page, fake, NOT_ASKED);
+    await expect.poll(() => refused).toEqual(["409"]);
+    await cardRead(page);
+    await cardRead(page);
+    expect(refused).toEqual(["409"]);
+  });
+
+  test("asks nobody again by itself, and says with no signal that the ask is still on the phone", async ({
+    page,
+    context,
+  }) => {
+    const fake = await onTheService(page, ASKED);
+    await expect(asked(page)).toBeVisible();
+    expect(writesTo(fake, "own-patch-request")).toEqual([]);
+    fake.online = false;
+    await context.setOffline(true);
+    await page.getByRole("button", { name: ownPatch.sendAgain }).click();
+    await expect(asked(page)).toContainText(today.sync.offline(1));
+    await expect(page.getByRole("button", { name: ownPatch.sendAgain })).toBeDisabled();
+  });
+
+  test("leaves an SOS being held alone as the client accepts", async ({ page }) => {
+    await atTheDoor(page);
+    const fake = await onTheService(page, ASKED);
+    await page.getByRole("button", { name: safety.open }).click();
+    const sheet = page.getByRole("dialog", { name: safety.title });
+    const sos = sheet.getByRole("button", { name: new RegExp(`^${safety.sos}`) });
+    await cardRead(page);
+    // Held from three seconds after a read of the card, so the next, five after it, lands under the finger.
+    await page.waitForTimeout(3_000);
+    await sos.hover();
+    await page.mouse.down();
+    fake.ownPatch = ACCEPTED;
+    await page.waitForTimeout(3_400);
+    await page.mouse.up();
+    await expect(tasks(page)).toHaveText(visit.task(1, 3));
+    await expect(sheet.getByText(safety.sentBody)).toBeVisible();
+    expect(writesTo(fake, "sos")).toHaveLength(1);
+  });
+
+  test("closes a patch that can’t be serviced without it", async ({ page }) => {
+    const fake = await onTheService(page, ASKED);
+    await page.getByRole("button", { name: copy.action }).click();
+    await takeIt(page);
+    await closeOf(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
+    await expect.poll(() => writesTo(fake, "outcome").length).toBe(1);
+  });
+
+  test("keeps the sheet of one that can’t be open as the client accepts", async ({ page }) => {
+    const fake = await onTheService(page, ASKED);
+    await page.getByRole("button", { name: copy.action }).click();
+    await takeIt(page);
+    fake.ownPatch = ACCEPTED;
+    await expect(tasks(page)).toHaveText(visit.task(1, 3), { timeout: 10_000 });
+    await expect(sheetOf(page).getByText(/^Taken /)).toBeVisible();
+  });
+});
+
+test.describe("a patch that can’t be serviced", () => {
+  test("closes with a photograph of the patch, and says the client is refunded", async ({ page }) => {
+    const fake = await onTheService(page, ACCEPTED);
+    await page.getByRole("button", { name: copy.action }).click();
+    await expect(sheetOf(page).getByText(copy.notTaken)).toBeVisible();
+    await expect(sheetOf(page).getByText(copy.photoFirst)).toBeVisible();
+    await expect(closeOf(page)).toBeDisabled();
+    // The sheet's Close sits on the dialog's backdrop, which axe cannot see, as the reschedule sheet's does.
+    expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+
+    await takeIt(page);
+    await expect(sheetOf(page).getByText(copy.photoFirst)).toHaveCount(0);
+    await closeOf(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
+    await expect(page.getByText(closeOut.givenBack.prepaid, { exact: true })).toBeVisible();
+    await expect
+      .poll(() => writesTo(fake, "outcome").at(-1)?.body)
+      .toEqual({
+        outcome: "partial",
+        reason: "cannot_service",
+        cannot_service: true,
+      });
+    expect(fake.photos).toEqual(["after-hair"]);
+  });
+
+  for (const badge of ["credit", "free"] as const) {
+    test(`says nothing of a refund where the visit is ${badge}`, async ({ page }) => {
+      const fake = await fakeTech(page);
+      fake.badge = badge;
+      await openTheService(page, fake, ACCEPTED);
+      await page.getByRole("button", { name: copy.action }).click();
+      await expect(sheetOf(page).getByText(copy.body[badge])).toBeVisible();
+      await takeIt(page);
+      await sheetOf(page).getByRole("button", { name: copy.close[badge] }).click();
+      await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
+      const payment = page.getByText(closeOut.paymentRow, { exact: true });
+      const givenBack = closeOut.givenBack[badge];
+      await expect(payment).toHaveCount(givenBack === null ? 0 : 1);
+      if (givenBack !== null) await expect(page.getByText(givenBack, { exact: true })).toBeVisible();
+    });
+  }
+
+  test("counts a photograph taken and put away as nothing to send", async ({ page }) => {
+    // A phone that promises to keep nothing warns of unsent work, which this is not.
+    await page.addInitScript(() => {
+      const storage = navigator.storage as { persist?: () => Promise<boolean> } | undefined;
+      if (storage !== undefined) storage.persist = () => Promise.resolve(false);
+    });
+    await onTheService(page, ACCEPTED);
+    await page.getByRole("button", { name: copy.action }).click();
+    await takeIt(page);
+    await sheetOf(page).getByRole("button", { name: copy.dismiss, exact: true }).click();
+    expect((await heldOnPhone(page)).frames).toBe(1);
+    await page.goto("/waiting");
+    await expect(page.getByText(queue.nothing)).toBeVisible();
+    await expect(page.getByText(queue.taken(1, 5))).toHaveCount(0);
+    await page.goto("/");
+    await expect(page.getByText(today.sync.synced)).toBeVisible();
+    await expect(page.getByText(atRisk.title)).toHaveCount(0);
+  });
+
+  test("is offered on the first task alone, and lets its photograph go where the service goes ahead", async ({
+    page,
+  }) => {
+    const fake = await onTheService(page, ACCEPTED);
+    await page.getByRole("button", { name: copy.action }).click();
+    await takeIt(page);
+    await sheetOf(page).getByRole("button", { name: copy.dismiss, exact: true }).click();
+    await throughTheTasks(page);
+    await expect(page.getByRole("button", { name: copy.action })).toHaveCount(0);
+    await stepAction(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: steps.titles.consumables })).toBeVisible();
+    await page.goto(`/jobs/${JOB_ID}/after-photos`);
+    await expect(page.getByText(capture.taking(1, "front"), { exact: true })).toBeVisible();
+    expect(fake.photos).toEqual([]);
+  });
+
+  test("is not offered again on tasks opened once they are done", async ({ page }) => {
+    const fake = await onTheService(page, ACCEPTED);
+    await expect(page.getByRole("button", { name: copy.action })).toBeVisible();
+    startedThrough(fake, "checklist");
+    await page.goto(`/jobs/${JOB_ID}/checklist`);
+    await expect(tasks(page)).toHaveText(visit.task(1, 3));
+    await expect(page.getByRole("button", { name: copy.action })).toHaveCount(0);
+  });
+
+  test("keeps the after photographs on the phone where the tasks are gone through again after them", async ({
+    page,
+    context,
+  }) => {
+    const fake = await onTheService(page, ACCEPTED);
+    startedThrough(fake, "checklist", "consumables");
+    await page.goto(`/jobs/${JOB_ID}/after-photos`);
+    const shutter = page.getByRole("button", { name: capture.take });
+    await expect(shutter).toBeEnabled();
+    fake.online = false;
+    await context.setOffline(true);
+    for (let angle = 1; angle <= 5; angle += 1) {
+      await shutter.click();
+      await expect(page.getByText(shots(angle), { exact: true })).toBeVisible();
+    }
+    await page.getByRole("button", { name: capture.finish }).click();
+    await page.getByRole("button", { name: queue.back }).click();
+    await page.getByRole("link", { name: new RegExp(visit.screens.service) }).click();
+    await throughTheTasks(page);
+    await stepAction(page).click();
+    await expect(tasks(page)).toHaveCount(0);
+    expect((await heldOnPhone(page)).frames).toBe(5);
+  });
+});
+
+test.describe("a close whose photograph the API would not take", () => {
+  const REFUSED = whatStopped({ note: "photo_rejected", fields: [], unserviced: true });
+
+  /** Closed, its photograph refused, and opened again from Pending uploads to be put right. */
+  async function putRight(page: Page, standing: Fake["ownPatch"]): Promise<Fake> {
+    const fake = await onTheService(page, standing);
+    fake.refusedPhoto = "after-hair";
+    await page.getByRole("button", { name: copy.action }).click();
+    await takeIt(page);
+    await closeOf(page).click();
+    await page.getByRole("link", { name: changed.open }).click();
+    // Its photograph goes with the close: one thing to put right, and no set of five half taken.
+    await expect(page.getByText(queue.states.failed)).toHaveCount(1);
+    await expect(page.getByText(queue.taken(1, 5))).toHaveCount(0);
+    await expect(page.getByText(REFUSED, { exact: true })).toBeVisible();
+    fake.refusedPhoto = null;
+    await page.getByRole("button", { name: queue.correct }).click();
+    // Opened where it is put right, saying what stopped it.
+    await expect(sheetOf(page)).toContainText(REFUSED);
+    await expect(sheetOf(page).getByText(copy.notTaken)).toBeVisible();
+    return fake;
+  }
+
+  test("closes once it is taken again", async ({ page }) => {
+    const fake = await putRight(page, ACCEPTED);
+    await takeIt(page);
+    // Said of the photograph before, never of this one.
+    await expect(sheetOf(page).getByText(REFUSED)).toHaveCount(0);
+    await closeOf(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
+    await expect.poll(() => writesTo(fake, "outcome").length).toBe(1);
+  });
+
+  test("is put right from the visit’s plan on its tasks, never on the outcome", async ({ page }) => {
+    await putRight(page, ACCEPTED);
+    await page.goto(`/jobs/${JOB_ID}/plan`);
+    const row = (title: string) => page.getByRole("listitem").filter({ hasText: title });
+    await expect(row(visit.screens.service)).toContainText(visit.plan.needsFix);
+    await expect(row(visit.screens.outcome)).not.toContainText(visit.plan.needsFix);
+    await page.getByRole("button", { name: new RegExp(`^${visit.plan.needsFix}`) }).click();
+    await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}/checklist$`));
+    await expect(sheetOf(page)).toContainText(REFUSED);
+  });
+
+  test("is let go where the service goes ahead, and holds back nothing after it", async ({ page }) => {
+    const fake = await putRight(page, ACCEPTED);
+    await sheetOf(page).getByRole("button", { name: copy.dismiss, exact: true }).click();
+    // On to the second task and back to the first, the sheet put away stays away.
+    await stepAction(page).click();
+    await page.getByRole("button", { name: steps.back }).click();
+    await expect(page.getByRole("button", { name: copy.action })).toBeVisible();
+    await expect(sheetOf(page)).toHaveCount(0);
+    await throughTheTasks(page);
+    await stepAction(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: steps.titles.consumables })).toBeVisible();
+    await expect.poll(() => writesTo(fake, "checklist").length).toBe(1);
+    await expect.poll(async () => (await heldOnPhone(page)).outbox).toBe(0);
+    expect(writesTo(fake, "outcome")).toEqual([]);
+    await page.goto(`/jobs/${JOB_ID}/done`);
+    await expect(page.getByText(closeOut.notClosed)).toBeVisible();
+  });
+
+  test("is let go where the client is asked again, so the ask reaches them", async ({ page }) => {
+    const fake = await putRight(page, ASKED);
+    await sheetOf(page).getByRole("button", { name: copy.dismiss, exact: true }).click();
+    await page.getByRole("button", { name: ownPatch.sendAgain }).click();
+    await expect.poll(() => writesTo(fake, "own-patch-request").length).toBe(1);
+    expect(writesTo(fake, "outcome")).toEqual([]);
+    await page.getByRole("button", { name: copy.action }).click();
+    await expect(sheetOf(page).getByText(copy.notTaken)).toBeVisible();
+    await expect(sheetOf(page).getByText(REFUSED)).toHaveCount(0);
+  });
+});
+
+for (const recorded of [false, true]) {
+  test(`a close our end kept failing goes again as it was, its photograph already with us${recorded ? ", recorded or not" : ""}`, async ({
+    page,
+  }) => {
+    const STOPPED = whatStopped({ note: "stuck", fields: [], unserviced: true });
+    await page.clock.install();
+    const fake = await onTheService(page, ACCEPTED);
+    const sent: (string | null)[] = [];
+    const failing = `**/api/tech/jobs/${JOB_ID}/outcome`;
+    await page.route(failing, async (route) => {
+      sent.push(await route.request().headerValue("X-Client-Event-Id"));
+      await route.fulfill({ status: 500, json: { error: { code: "internal_error", request_id: "1a2b", fields: [] } } });
+    });
+    await page.getByRole("button", { name: copy.action }).click();
+    await takeIt(page);
+    await closeOf(page).click();
+    await expect.poll(() => sent.length).toBe(1);
+    // A day on the phone, and it stops.
+    await page.clock.fastForward(25 * 60 * 60_000);
+    await expect.poll(() => sent.length).toBe(2);
+    expect(await heldOnPhone(page)).toMatchObject({ outbox: 1, frames: 0 });
+    // Its answer alone may have been lost, and the card then comes back closed.
+    if (recorded) fake.progress = { ...fake.progress, outcome: "partial" };
+
+    await page.goto(`/jobs/${JOB_ID}/plan`);
+    await page.getByRole("button", { name: new RegExp(`^${visit.plan.needsFix}`) }).click();
+    await expect(sheetOf(page)).toContainText(STOPPED);
+    await expect(sheetOf(page).getByText(copy.taken(null), { exact: true })).toBeVisible();
+    await expect(sheetOf(page).getByRole("button", { name: copy.take, exact: true })).toHaveCount(0);
+    // The Close above the sheet stands on the page dimmed behind it, whose colour axe cannot read.
+    expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+
+    if (recorded) {
+      // Put away, it leaves a visit that has closed for its job, and never for the tasks.
+      await sheetOf(page).getByRole("button", { name: copy.dismiss, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}$`));
+      await page.goto(`/jobs/${JOB_ID}/checklist`);
+    }
+    await page.unroute(failing);
+    // Sent, the sheet stands as it was until the next screen, and never asks for the photograph again.
+    await page.evaluate((words) => {
+      new MutationObserver(() => {
+        if (document.body.textContent.includes(words)) document.documentElement.dataset.asked = "again";
+      }).observe(document.body, { subtree: true, childList: true, characterData: true });
+    }, copy.notTaken);
+    await closeOf(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
+    await expect(page.locator("html")).not.toHaveAttribute("data-asked");
+    await expect.poll(() => writesTo(fake, "outcome").map((write) => write.eventId)).toEqual([sent[0]]);
+  });
+}

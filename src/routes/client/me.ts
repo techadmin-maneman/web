@@ -16,6 +16,7 @@
 // each as one of the services ops offer.
 
 import { lookToShow } from "../../domain/try-on/refused-looks.ts";
+import { ownPatchAsked } from "../../domain/clients/own-patch.ts";
 import { usageMeasured } from "../../domain/analytics/usage-choice.ts";
 import { usageKeyOf } from "../../http/usage-key.ts";
 import { z } from "@hono/zod-openapi";
@@ -61,6 +62,7 @@ import { creditsBody } from "../schemas/credits.ts";
 import { clientPackage } from "../../domain/clients/client-package.ts";
 import { wornHairSystem } from "../../domain/clients/worn-hair-system.ts";
 import { pricedFor } from "../../domain/booking/client-prices.ts";
+import { servicesFor } from "../../policy/own-patch.ts";
 import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { partsOf } from "../../policy/packages.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
@@ -104,17 +106,18 @@ async function beingBookedBody(db: D1Database, underWay: BookingUnderWay | null)
 }
 
 /**
- * What Home calls the client's attention to: the bell's count, Visits' open issues, a refused look to show, and the
- * questions before a visit.
+ * What Home calls the client's attention to: the bell's count, Visits' open issues, a refused look to show, the
+ * questions before a visit, and the line on their own patch.
  */
 async function homeAlerts(c: Context<AppEnv>, personId: string, now: Date) {
-  const [unread, issuesOpen, look, questions] = await Promise.all([
+  const [unread, issuesOpen, look, questions, ownPatch] = await Promise.all([
     unreadClientAlerts(c.env.DB, personId, now),
     openIssueCount(c.env.DB, personId),
     lookToShow(c.env.DB, personId, now),
     hairQuestionsNow(c.env.DB, personId, now),
+    ownPatchAsked(c.env.DB, personId),
   ]);
-  return { alerts_unread: unread, issues_open: issuesOpen, look_to_show: look, questions };
+  return { alerts_unread: unread, issues_open: issuesOpen, look_to_show: look, questions, own_patch: ownPatch };
 }
 
 const meRoute = clientRoute({
@@ -182,9 +185,10 @@ function promisesOf(inputs: OpsInputs) {
 }
 
 /**
- * Their package's service visit, every replacement they may choose among as they book it, a package no longer sold
- * only their own (docs/decisions/0348-a-replacement-is-a-new-hair-system.md), and each first fit priced for the hair
- * system made to them.
+ * Their package's service visit, or the service of their own patch until we have fitted them; every replacement they
+ * may choose among as they book it, a package no longer sold only their own
+ * (docs/decisions/0348-a-replacement-is-a-new-hair-system.md); and each first fit priced for the hair system made to
+ * them.
  */
 async function offeredServices(
   db: D1Database,
@@ -194,9 +198,10 @@ async function offeredServices(
     readonly sold: { readonly city: string | null; readonly services: Awaited<ReturnType<typeof servicesOnDay>> };
     readonly types: VisitType[];
     readonly onPackage: string | null;
+    readonly fitted: boolean;
   },
 ) {
-  const onSale = offeredAmong(of.sold.services, of.tomorrow, of.types);
+  const onSale = servicesFor(offeredAmong(of.sold.services, of.tomorrow, of.types), of.fitted);
   // Every replacement they may choose: those still sold, and their own package's once it is not.
   const services = offeredTo(onSale, retiredPackagesOn(of.sold.services, of.tomorrow), of.onPackage);
   const priced = await pricedFor(db, services, { personId: of.personId, on: of.tomorrow, city: of.sold.city });
@@ -269,7 +274,7 @@ export function registerClientMe(app: App): void {
     // A form's consultation counts as booked while it stands, asked for or held.
     const booked = home.next.booked || upcoming !== null || form.proposal !== null;
     const { remake, offer } = whatHomeOffers(booked, home.prompt, home.next.offer);
-    const offered = await offeredServices(db, { personId, tomorrow, sold, types, onPackage });
+    const offered = await offeredServices(db, { personId, tomorrow, sold, types, onPackage, fitted });
     const { prompt, invoice } = await homePrompts({
       db,
       personId,

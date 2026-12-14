@@ -23,6 +23,7 @@ import {
   PRICE_TIER,
 } from "../../policy/services.ts";
 import { isServiceLength } from "../../policy/visit-length.ts";
+import { servicesFor } from "../../policy/own-patch.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { priceFrom, priceInForce, type Price } from "../money/price-lookup.ts";
 import { priceByParts } from "../../policy/packages.ts";
@@ -148,8 +149,15 @@ export function offeredProducts(db: D1Database, on: string, city: string | null 
 export async function serviceToOffer(
   db: D1Database,
   personId: string,
-  { kind, on, preferred = null }: { kind: VisitType; on: string; preferred?: string | null },
+  wanted: {
+    readonly kind: VisitType;
+    readonly on: string;
+    readonly preferred?: string | null;
+    /** Whether we fitted them, as a service visit is offered by (src/policy/own-patch.ts). */
+    readonly fitted?: boolean;
+  },
 ): Promise<string | null> {
+  const { kind, on, preferred = null, fitted = true } = wanted;
   const [all, theirs, last] = await Promise.all([
     servicesOnDay(db, on),
     // The package their hair system is of, set at their first fit; read here, as client-package.ts reads this module.
@@ -166,7 +174,7 @@ export async function serviceToOffer(
       .first<{ tier: string }>(),
   ]);
   // A replacement among those the client may choose, their own package's first.
-  const onSale = offeredAmong(all, on, [kind]);
+  const onSale = servicesFor(offeredAmong(all, on, [kind]), fitted);
   const offered = kind === "replacement" ? replacementChoices(onSale, retiredPackagesOn(all, on), theirs) : onSale;
   const among = (tier: string | null | undefined) => offered.find((service) => service.tier === tier)?.tier;
   return among(preferred) ?? among(theirs) ?? among(last?.tier) ?? offered[0]?.tier ?? null;
@@ -424,15 +432,19 @@ export async function retireService(
 
   const { results: others } = await db
     .prepare(
-      `SELECT s.retired_date,
+      `SELECT s.tier, s.retired_date,
          EXISTS (SELECT 1 FROM price_book b WHERE b.item = s.kind AND b.tier = s.tier AND b.valid_from <= ?3) AS priced
        FROM services s WHERE s.kind = ?1 AND s.tier != ?2`,
     )
     .bind(kind, tier, from)
-    .all<{ retired_date: string | null; priced: number }>();
+    .all<{ tier: string; retired_date: string | null; priced: number }>();
+  // A service of a patch we did not supply stands in for none: the clients we fitted are never offered it.
   const refusal = retireRefusal(
     kind,
-    others.map((other) => ({ retiredDate: other.retired_date, pricedBy: other.priced === 1 })),
+    servicesFor(
+      others.map((other) => ({ ...other, kind })),
+      true,
+    ).map((other) => ({ retiredDate: other.retired_date, pricedBy: other.priced === 1 })),
   );
   if (refusal !== null) return { refused: refusal };
 

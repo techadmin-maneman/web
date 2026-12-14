@@ -34,19 +34,20 @@ type PaidRow = {
   refunded: number;
 };
 
+/** How much of the payment `p` is refunded or on its way back, in paise (PaidRow's `refunded`), in SQL. */
+export const GIVEN_BACK = `(p.refunded_amount
+    + COALESCE((SELECT SUM(r.amount) FROM refunds r WHERE r.payment_id = p.id AND r.status = 'created'), 0)
+    + COALESCE((SELECT SUM(c.refund_amount) FROM visit_changes c
+                 WHERE c.payment_id = p.id AND c.refund_amount > 0
+                   AND c.razorpay_refund_id IS NULL AND c.refund_settled_at IS NULL), 0)
+    + COALESCE((SELECT SUM(n.amount) FROM no_show_refunds n
+                 WHERE n.appointment_id = p.appointment_id AND p.kind = 'visit' AND n.settled_at IS NULL), 0))`;
+
 /** The client's captured payment, and how much of it is refunded or on its way back. */
 export function capturedPayment(db: D1Database, paymentId: string): Promise<PaidRow | null> {
   return db
     .prepare(
-      `SELECT p.person_id, p.razorpay_payment_id, p.amount,
-         p.refunded_amount + COALESCE((SELECT SUM(r.amount) FROM refunds r
-                                        WHERE r.payment_id = p.id AND r.status = 'created'), 0)
-           + COALESCE((SELECT SUM(c.refund_amount) FROM visit_changes c
-                        WHERE c.payment_id = p.id AND c.refund_amount > 0
-                          AND c.razorpay_refund_id IS NULL AND c.refund_settled_at IS NULL), 0)
-           + COALESCE((SELECT SUM(n.amount) FROM no_show_refunds n
-                        WHERE n.appointment_id = p.appointment_id AND p.kind = 'visit'
-                          AND n.settled_at IS NULL), 0) AS refunded
+      `SELECT p.person_id, p.razorpay_payment_id, p.amount, ${GIVEN_BACK} AS refunded
        FROM payments p WHERE p.id = ?1 AND p.captured_at IS NOT NULL AND p.person_id IS NOT NULL`,
     )
     .bind(paymentId)

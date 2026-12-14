@@ -6,7 +6,7 @@
 
 import type { Angle, Phase } from "../api.ts";
 import type { Frame, Queued } from "../store/outbox.ts";
-import { isSetFrame } from "../store/records.ts";
+import { isOfPatch, isSetFrame } from "../store/records.ts";
 
 /** The five angles of a visit's set, in the order the design guides them. */
 export const ANGLES: readonly Angle[] = ["front", "top", "left", "right", "hair"];
@@ -32,13 +32,17 @@ const PHASE_OF: Readonly<Partial<Record<Queued["kind"], Phase>>> = {
 /** A finished set's own write, which the set's row stands for: never counted again as an action. */
 export const isSetWrite = (event: Queued): boolean => PHASE_OF[event.kind] !== undefined;
 
-/** Every set with a frame on the phone or its write still to send, in the order they were taken. */
+/**
+ * Every set with a frame on the phone or its write still to send, in the order they were taken. The photograph a visit
+ * closes as "Can't be serviced" with is no set, taken or let go of: it goes with that close, counted as the action it is.
+ */
 export function photoSets(frames: readonly Frame[], events: readonly Queued[]): PhotoSet[] {
   const sets = new Map<string, PhotoSet>();
   const setOf = (job: string, phase: Phase) =>
     sets.get(`${job}:${phase}`) ?? { job, phase, held: 0, up: 0, queued: false };
 
-  for (const frame of frames.filter(isSetFrame).sort((a, b) => a.kept_at - b.kept_at)) {
+  const ofASet = frames.filter(isSetFrame).filter((frame) => !isOfPatch(frame));
+  for (const frame of ofASet.sort((a, b) => a.kept_at - b.kept_at)) {
     const set = setOf(frame.job_id, frame.phase);
     const up = frame.take === undefined ? set.up : set.up + 1;
     sets.set(`${frame.job_id}:${frame.phase}`, { ...set, held: set.held + 1, up });

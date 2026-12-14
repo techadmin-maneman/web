@@ -47,7 +47,9 @@ function check(books: StubBooks, options: Partial<BooksItemsOptions> = {}) {
 }
 
 const keptItems = async () => {
-  const { results } = await env.DB.prepare("SELECT kind, books_item_id FROM services ORDER BY kind").all();
+  const { results } = await env.DB.prepare(
+    "SELECT kind, books_item_id FROM services WHERE tier = 'standard' ORDER BY kind",
+  ).all();
   return results;
 };
 

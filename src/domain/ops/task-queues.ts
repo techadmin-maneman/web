@@ -5,6 +5,7 @@ import { everyDaysSql } from "../booking/packages.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { UNTOLD_MOVE, UNTOLD_REASON } from "../dispatch/dispatch-board.ts";
 import { LEAVE_ON_THE_DAY } from "../dispatch/leave.ts";
+import { CANNOT_SERVICE } from "../../policy/in-job-steps.ts";
 import type { NextVisitDays } from "../../policy/next-visit.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { CARE_QUEUES } from "../care/chat-tasks.ts";
@@ -289,7 +290,8 @@ export const QUEUES: readonly Queue[] = [
   // A visit left partly done waits for the one that finishes it: any visit of the client's booked after it,
   // `followed_up`, which the database keeps as their visits are written (migration 0060), or ops closing it without
   // one, with why (docs/decisions/0092-task-owners.md). A no-show is its own outcome and group; one the Worker before
-  // migration 0044 stored as partial is left out too.
+  // migration 0044 stored as partial is left out too, and so is a patch that couldn't be serviced: it is refunded, and
+  // there is nothing to finish (docs/decisions/0406-service-your-own-patch.md).
   {
     group: "partial_visit",
     sql: `SELECT 'partial_visit' AS "group", a.id AS id, a.person_id AS person_id, pe.name AS person_name,
@@ -304,7 +306,8 @@ export const QUEUES: readonly Queue[] = [
            'ask', v.finish_ask) AS facts,
          COALESCE(v.ended_at, a.window_end, v.updated_at) AS since, NULL AS due_by, '' AS episode
     FROM visit_outcomes v JOIN appointments a ON a.id = v.appointment_id JOIN people pe ON pe.id = a.person_id
-   WHERE v.outcome = 'partial' AND v.followed_up = 0 AND COALESCE(v.partial_reason, '') <> 'no_show'
+   WHERE v.outcome = 'partial' AND v.followed_up = 0
+     AND COALESCE(v.partial_reason, '') NOT IN ('no_show', '${CANNOT_SERVICE}')
      AND a.deleted_at IS NULL AND pe.erased_at IS NULL
      AND NOT EXISTS (SELECT 1 FROM task_closures c WHERE c.task_group = 'partial_visit' AND c.subject_id = a.id)`,
   },

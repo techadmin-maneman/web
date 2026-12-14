@@ -41,6 +41,7 @@ const visit = (changes: Partial<ClientVisit>): ClientVisit => ({
   closed_without_follow_up: null,
   lost_reason: null,
   not_fitted_reason: null,
+  cannot_service: false,
   going_ahead: null,
   discount_code: null,
   price_open: false,
