@@ -45,7 +45,8 @@ const routeOf = (usage: UsagePath) =>
     summary: usage.method === "get" ? "PostHog's settings for its project" : "Send PostHog a batch of usage",
     description:
       "Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, " +
-      "and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, at most 1 MiB.",
+      "and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, or the site's first " +
+      "view of a page, sent as JSON; at most 1 MiB.",
     request: { params: usage.method === "get" ? TokenParams : z.object({}) },
     responses: {
       200:
