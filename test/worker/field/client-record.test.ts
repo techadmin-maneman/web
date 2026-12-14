@@ -129,6 +129,22 @@ describe("what a close leaves on the client's record", () => {
     expect(await (await job.get(`/api/tech/jobs/${JOB}`)).json()).toMatchObject({ current_patch: worn });
   });
 
+  it("leaves nothing on the record of a person erased before the close is sent again", async () => {
+    let now = NOW;
+    const job = await working("consultation", { now: () => now });
+    await job.workTo("outcome");
+    const close = { outcome: "done", going_ahead: false, lost_reason: "price" };
+    expect((await outcome(job, close)).status).toBe(202);
+    await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), PERSON).run();
+    now = new Date(NOW.getTime() + 10 * MINUTE_MS);
+    const worn = { kind: "silk", fitted_month: null };
+    const said = { handoff_note: "Use the softer tape.", client_alert: "Allergic to latex.", current_patch: worn };
+    await outcome(job, { ...close, ...said });
+    for (const table of ["handoff_notes", "client_alerts", "current_patches"]) {
+      expect(await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first(), table).toEqual({ n: 0 });
+    }
+  });
+
   // A phone sends a close again where its answer was lost, and put back the patch it had, over what Care had put right.
   it.each([
     ["recorded another", []],

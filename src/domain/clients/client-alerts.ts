@@ -109,7 +109,7 @@ export async function takeOffAlert(
   ]);
 }
 
-/** An alert a technician raised at a visit's close: once however often the phone sends the close. */
+/** An alert a technician raised at a visit's close: once however often the phone sends it, and never once they are erased. */
 export function alertAtClose(
   db: D1Database,
   input: {
@@ -123,7 +123,7 @@ export function alertAtClose(
   return db
     .prepare(
       `INSERT OR IGNORE INTO client_alerts (id, person_id, body, technician_id, appointment_id, written_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
+       SELECT ?1, id, ?3, ?4, ?5, ?6 FROM people WHERE id = ?2 AND erased_at IS NULL`,
     )
     .bind(
       crypto.randomUUID(),
