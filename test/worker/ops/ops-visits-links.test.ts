@@ -230,6 +230,29 @@ describe("POST /api/visits: a paid visit goes out as a payment link", () => {
     expect([await holdsCount(), payments.made.cancelledLinks.length, payments.made.links.length]).toEqual([1, 1, 2]);
   });
 
+  // Razorpay had made the link and texted it, and the client paid before its webhook came: a second went to them.
+  it("sends no second link to a client who has paid the one Razorpay could not say it made", async () => {
+    await rohit("fitted");
+    const payments = createStubPayments();
+    const answering = { ...payments };
+    payments.createPaymentLink = async (link) => {
+      const { id } = await answering.createPaymentLink(link);
+      payments.linksNow.set(id, { id, status: "paid", order_id: "order_paid" });
+      throw new ProviderError(0, "TIMEOUT", "no answer");
+    };
+    payments.findPaymentLink = () => Promise.reject(new Error("down"));
+    const service = { client: ROHIT, kind: "service", date: WEDNESDAY };
+    expect((await book({ ...service, window: "evening" }, { payments })).status).toBe(503);
+    await env.DB.prepare("UPDATE slot_holds SET created_at = '2026-09-21T06:25:00.000Z' WHERE state = 'held'").run();
+    Object.assign(payments, answering, {
+      cancelPaymentLink: () => Promise.reject(new ProviderError(400, "BAD_REQUEST_ERROR", "paid already")),
+    });
+    const again = await book({ ...service, window: "morning" }, { payments });
+    expect(again.status).toBe(409);
+    expect(await again.json()).toMatchObject({ error: { code: "already_booked" } });
+    expect([await holdsCount(), payments.made.links.length]).toEqual([1, 1]);
+  });
+
   it("cancels the link of a client erased while Razorpay made it, and books nothing", async () => {
     await rohit("fitted");
     const cancelled = payments.made.cancelledLinks;

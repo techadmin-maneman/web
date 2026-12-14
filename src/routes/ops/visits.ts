@@ -131,7 +131,7 @@ const bookRoute = opsRoute({
     409: errorResponse(
       "taken: nobody chosen is free in that window now, or the technician chosen is not in the caller's cities; " +
         "already_booked: a consultation, a first fit or a service of their own patch is still to come, or a payment " +
-        "link for one is open; " +
+        "link for one is open, or the client has just paid for an earlier try of this booking; " +
         "terms_changed: the client's last credit went on another booking a moment before",
     ),
     422: errorResponse(
@@ -390,7 +390,8 @@ export function registerOpsVisits(app: App): void {
     const alongside = (holdId: string) => [givenBack(c, holdId, LINK_UNKNOWN, now)];
     const before = { now, reason: LINK_UNKNOWN, alongside };
     const money = { payments: c.var.deps.payments, log: c.var.log };
-    if (closesAt !== null && !(await letUnlinkedGo(db, money, asked.personId, before))) return refuse(c, "unavailable");
+    const earlier = closesAt === null ? "gone" : await letUnlinkedGo(db, money, asked.personId, before);
+    if (earlier !== "gone") return refuse(c, earlier === "waits" ? "unavailable" : "already_booked");
 
     const by = { actor: actorOf(c), requestId: c.var.requestId };
     const typedName = await nameForBooking(db, { personId: asked.personId, name, ...by, now });

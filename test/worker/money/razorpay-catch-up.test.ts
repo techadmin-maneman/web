@@ -305,6 +305,15 @@ describe("a payment link Razorpay could not say it had made", () => {
     await runAt(deps);
     expect([payments.made.cancelledLinks.length, deps.alerts]).toEqual([1, []]);
   });
+
+  it("is not cancelled a second time where a press found it first and let its hold go", async () => {
+    const holdId = await heldUnsure();
+    await env.DB.prepare("UPDATE slot_holds SET state = 'released' WHERE id = ?1").bind(holdId).run();
+    payments.linksNow.set("plink_unheard", { id: "plink_unheard", status: "cancelled", order_id: null });
+    await runAt(dependencies(HOUR));
+    expect(linksRead).toContain("plink_unheard");
+    expect(payments.made.cancelledLinks).toEqual([]);
+  });
 });
 
 describe("a one visit's payment link, paid without its webhook", () => {

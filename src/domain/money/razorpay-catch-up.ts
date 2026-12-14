@@ -29,7 +29,7 @@ import { recordPayment } from "./payments.ts";
 import { catchUpSettlements, readSettlementFees } from "./razorpay-settlements.ts";
 import { ASKS } from "./refunds.ts";
 import { graceEnds } from "../booking/hold-stages.ts";
-import { letHeldBookingGo, LINK_NOT_MADE } from "../booking/held-bookings.ts";
+import { letHeldBookingGo, LINK_NOT_MADE, linkNow } from "../booking/held-bookings.ts";
 import { cancelUnkept, recordHoldLinkPaid } from "../booking/hold-link.ts";
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
@@ -354,7 +354,9 @@ async function askAboutUnheardLink(
     .bind(hold.id, link.id, link.shortUrl)
     .first<string>("state");
   if (await askAboutHoldLink(db, deps, { hold, linkId: link.id }, now)) return true;
-  if (state !== "held") await cancelUnkept(deps, hold.id, link.id);
+  // Let go by a press that found the link first, it is shut already.
+  const open = state !== "held" && (await linkNow(deps.payments, link.id)) !== "shut";
+  if (open) await cancelUnkept(deps, hold.id, link.id);
   return false;
 }
 

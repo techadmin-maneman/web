@@ -192,7 +192,7 @@ async function leaseToLetGo(db: D1Database, holdId: string, now: Date): Promise<
  * Where Razorpay would not cancel a link, what it holds it as now: shut (cancelled, as when a cancel went through but
  * its answer was lost, or expired), so it takes no payment; or paid. Null where it cannot say.
  */
-async function linkNow(payments: PaymentsProvider, linkId: string): Promise<"shut" | "paid" | null> {
+export async function linkNow(payments: PaymentsProvider, linkId: string): Promise<"shut" | "paid" | null> {
   try {
     const { status } = await payments.paymentLink(linkId);
     if (status === "paid") return "paid";
@@ -266,8 +266,9 @@ export async function letHeldBookingGo(
 
 /**
  * Lets go each booking of the client's left with no link, Razorpay having been unable to say whether it made one: the
- * link is looked for again, and cancelled, so a booking tried again leaves them one to pay. Whether all are gone: one
- * whose link may still be being made is not, nor any while Razorpay still cannot say.
+ * link is looked for again, and cancelled, so a booking tried again leaves them one to pay. "gone" once all are; "waits"
+ * while one's link may still be being made, or Razorpay still cannot say; "closed" where one is paid, or being booked
+ * or let go this moment.
  */
 export async function letUnlinkedGo(
   db: D1Database,
@@ -278,7 +279,7 @@ export async function letUnlinkedGo(
     readonly reason: string;
     readonly alongside: (holdId: string) => readonly D1PreparedStatement[];
   },
-): Promise<boolean> {
+): Promise<"gone" | "waits" | "closed"> {
   const { now, reason } = written;
   const { results } = await db
     .prepare(
@@ -288,9 +289,10 @@ export async function letUnlinkedGo(
     .bind(personId, now.toISOString(), new Date(now.getTime() - LINK_MADE_WITHIN_MS).toISOString())
     .all<{ id: string; being_made: number }>();
   for (const { id, being_made: beingMade } of results) {
-    if (beingMade === 1) return false;
+    if (beingMade === 1) return "waits";
     const gone = await letHeldBookingGo(db, deps, id, { now, reason, alongside: written.alongside(id) });
-    if (gone === "unavailable") return false;
+    if (gone === "unavailable") return "waits";
+    if (gone === "closed") return "closed";
   }
-  return true;
+  return "gone";
 }
