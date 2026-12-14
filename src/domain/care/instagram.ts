@@ -153,8 +153,7 @@ async function fileOurs(db: D1Database, message: Waiting): Promise<boolean> {
         `UPDATE chat_messages SET provider_message_id = ?2, delivery = 'sent', failure = NULL
          WHERE id = (SELECT m.id FROM chat_messages m JOIN conversations c ON c.id = m.conversation_id
              WHERE c.mobile_e164 = ?1 AND m.direction = 'out' AND m.failure LIKE '${UNCONFIRMED}%' AND trim(m.text) = ?3
-             ORDER BY m.sent_at LIMIT 1)
-           AND NOT EXISTS (SELECT 1 FROM chat_messages had WHERE had.provider_message_id = ?2)`,
+             ORDER BY m.sent_at LIMIT 1)`,
       )
       .bind(message.key, message.id, message.text),
     db

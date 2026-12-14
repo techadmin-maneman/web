@@ -61,9 +61,17 @@ const WAITING = {
       waiting_since: "2025-09-19T06:20:00.000Z",
       reply_by: "2025-09-19T07:20:00.000Z",
     },
+    // On Instagram, from an account with no name.
+    {
+      ...KUNAL,
+      id: "7c000000-0000-4000-8000-000000000004",
+      ...{ person: null, mobile: "instagram:901000000000001", instagram: "" },
+      ...{ last_line: "Can I swim with it?", reply_by: "2025-09-19T07:50:00.000Z" },
+      waiting_since: "2025-09-19T06:25:00.000Z",
+    },
   ],
   next_cursor: null,
-  counts: { open: 2, mine: 0, waiting: 0 },
+  counts: { open: 3, mine: 0, waiting: 0 },
 } satisfies OpsReply<"/api/conversations">;
 
 /** Who is signed in, with one grant across the country, or in one city. */
@@ -272,7 +280,8 @@ test("opens Customer Care on Care's home: their board under Needs you, and the c
     copy.notes.oldest(60),
   );
   const chats = page.getByRole("region", { name: care.views.open });
-  await expect(chats.getByRole("listitem")).toHaveCount(2);
+  await expect(chats.getByRole("listitem")).toHaveCount(3);
+  await expect(chats).toContainText(care.instagram.unnamed);
   await expect(chats).toContainText(care.overdue("11:30 am"));
   await expect(chats).toContainText("+91 98111 22333");
   // A remedy past the limit is decided on its task, so its tile opens Tasks, not Messages.

@@ -60,10 +60,14 @@ function ChatRow({ conversation, open, onOpen }: RowProps) {
           name
         ) : (
           <span className={styles.named}>
-            <span className={conversation.instagram === null ? undefined : styles.marked}>
+            {conversation.instagram === null ? (
               <span>{name}</span>
-              <InstagramMark chat={conversation} />
-            </span>
+            ) : (
+              <span className={styles.marked}>
+                <span>{name}</span>
+                <InstagramMark chat={conversation} />
+              </span>
+            )}
             <SecondNumber chat={conversation} /> {priority !== null && <Badge tone="error">{copy.why[priority]}</Badge>}
           </span>
         )

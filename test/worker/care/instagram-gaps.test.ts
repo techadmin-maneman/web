@@ -45,6 +45,21 @@ describe("a gap", () => {
     expect(await filed()).toBe(6);
   });
 
+  it("on top of another is gone on with from the newer's page, as far back as the older went, four pages a run", async () => {
+    const { provider, read } = instagram([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 60].map((n) => [other(n, n * 60)]));
+    await take(provider);
+    // Down again for five hours before the rest was read.
+    await env.DB.prepare("UPDATE instagram_reads SET read_at = ?1").bind(ago(290).toISOString()).run();
+    expect(await take(provider)).toMatchObject({ rest: true });
+    expect(await reads()).toEqual({ read_at: NOW.toISOString(), rest_after: "4", rest_since: ago(3010).toISOString() });
+    read.length = 0;
+    expect(await take(provider)).toEqual({ state: "read", filed: 3, rest: true });
+    expect(read).toEqual([null, "4", "5", "6"]);
+    expect(await take(provider)).toEqual({ state: "read", filed: 3, rest: true });
+    expect(await take(provider)).toEqual({ state: "read", filed: 0, rest: false });
+    expect(await filed()).toBe(10);
+  });
+
   it("is gone on with from the latest again where Meta refuses the rest, whose mark may have gone stale", async () => {
     const pages = [1, 2, 3, 4, 5].map((n) => [other(n, n * 60)]);
     const { provider } = instagram(pages);
@@ -100,6 +115,20 @@ describe("a message filed after we replied", () => {
     const answered = message("m3", 4, { ours: true, text: "From Rs. 25,000" });
     await take(instagram([[chatOf([message("m1", 9), asked, answered])]]).provider);
     expect((await thread()).conversation).toMatchObject({ state: "waiting", waiting_since: null });
+  });
+
+  it("waits from when it was sent where the reply went before it, and not at all where one given there came after", async () => {
+    await reply(6);
+    const asked = message("m2", 4, { text: "And what does it cost?" });
+    await take(instagram([[chatOf([message("m1", 9), asked])]]).provider);
+    expect(await waiting()).toBe(ago(4).toISOString());
+    const answered = message("m3", 3, { ours: true, text: "From Rs. 25,000" });
+    await take(instagram([[chatOf([message("m1", 9), asked, answered])]]).provider);
+    expect(await waiting()).toBeNull();
+    // Given late by Instagram, after the answer that followed it there.
+    const late = message("m4", 3.5, { text: "With the fitting?" });
+    await take(instagram([[chatOf([message("m1", 9), asked, late, answered])]]).provider);
+    expect(await waiting()).toBeNull();
   });
 
   it("takes no place from one sent after it, filed before", async () => {

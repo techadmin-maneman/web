@@ -13,6 +13,7 @@ import { Note } from "@maneman/ui/Note";
 import { PanelFailed } from "@maneman/ui/States";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { LIST_TOOLS } from "@maneman/ui/words";
+import { dotted } from "@maneman/web-kit/kept-whole";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { hasName } from "@rules/lib/person-name.ts";
 import { useEffect, useRef, useState } from "react";
@@ -66,8 +67,13 @@ function saidOf(text: string, { state, clients: found }: ReturnType<typeof useCl
   return state === "finding" ? clients.find.finding : clients.find.none(text.trim());
 }
 
-/** The clients the typed words find, a row each: pressed, it is chosen. */
-function Results(props: { text: string; busy: boolean; onChoose: (client: Found) => void }) {
+const stageOf = (client: Found): string => (client.not_a_client ? clients.notAClient : clients.stages[client.stage]);
+
+/**
+ * The clients the typed words find, a row each: pressed, it is chosen. In a column beside a page, too narrow for
+ * initials and a badge beside the name, where they stand follows their number.
+ */
+function Results(props: { text: string; busy: boolean; narrow: boolean; onChoose: (client: Found) => void }) {
   const results = useClientsFound(props.text, true);
   const { clients: found, state, more, retry, requestId } = results;
   const said = saidOf(props.text, results);
@@ -77,19 +83,18 @@ function Results(props: { text: string; busy: boolean; onChoose: (client: Found)
         <ListRows label={clients.find.found} inPanel className={styles.found}>
           {found.map((client) => {
             const called = calledOf(client.name, client.mobile);
+            const number = hasName(client.name) ? phoneWords(client.second_number ?? client.mobile) : undefined;
+            const tone = client.not_a_client ? undefined : STAGE_TONES[client.stage];
+            const wide = {
+              mark: <Initials name={markOf(called)} small />,
+              meta: number,
+              end: <Badge {...(tone === undefined ? {} : { tone })}>{stageOf(client)}</Badge>,
+            };
             return (
               <ListRow
                 key={client.id}
-                mark={<Initials name={markOf(called)} small />}
                 title={called}
-                meta={hasName(client.name) ? phoneWords(client.second_number ?? client.mobile) : undefined}
-                end={
-                  client.not_a_client ? (
-                    <Badge>{clients.notAClient}</Badge>
-                  ) : (
-                    <Badge tone={STAGE_TONES[client.stage]}>{clients.stages[client.stage]}</Badge>
-                  )
-                }
+                {...(props.narrow ? { meta: dotted(number, stageOf(client)) } : wide)}
                 wrap
                 disabled={props.busy}
                 onClick={() => {
@@ -117,7 +122,10 @@ export function ClientChoice(props: {
   busy: boolean;
   failure: Failure | null;
   onChoose: (client: Found | null) => void;
-  /** On a page beside other things, not in a form just opened: the keyboard is left where it is until one is chosen. */
+  /**
+   * In a column beside a page, not in a form just opened: the keyboard is left where it is until one is chosen, and who
+   * is found is listed to its width.
+   */
   inPlace?: boolean;
 }) {
   const [text, setText] = useState("");
@@ -167,7 +175,7 @@ export function ClientChoice(props: {
           />
         )}
       </Field>
-      <Results text={text} busy={props.busy} onChoose={props.onChoose} />
+      <Results text={text} busy={props.busy} narrow={props.inPlace === true} onChoose={props.onChoose} />
     </div>
   );
 }

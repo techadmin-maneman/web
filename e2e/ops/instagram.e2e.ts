@@ -83,6 +83,12 @@ test("takes the keyboard nowhere as it opens, and keeps a long account clear of 
   await open(page, {}, long);
   await expect(side(page).getByLabel(words.name)).toBeVisible();
   await expect(page.getByRole("main").locator(":focus")).toHaveCount(0);
+  // Instagram's mark on the account's own line, which shortens for it.
+  const row = page.getByRole("button", { name: /^venkatanarasimha/ });
+  const [account, mark] = [row.getByText(long.instagram), row.locator("svg")];
+  const [at, beside] = [await account.boundingBox(), await mark.boundingBox()];
+  expect(beside?.y).toBeGreaterThanOrEqual(at?.y ?? Infinity);
+  expect((beside?.y ?? 0) + (beside?.height ?? 0)).toBeLessThanOrEqual((at?.y ?? 0) + (at?.height ?? 0) + 1);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await page.getByRole("button", { name: /^venkatanarasimha/ }).click();
@@ -155,18 +161,60 @@ test("takes the account off a client it was linked to by mistake, and offers to 
   await expect(side(page)).toBeFocused();
 });
 
-test("puts its question away where a colleague links the chat to somebody else meanwhile", async ({ page }) => {
-  await page.clock.install({ time: NOW });
-  const kept = await open(page, {}, THEIRS);
-  await side(page)
-    .getByRole("button", { name: words.unlink.open(CLIENT.name) })
-    .click();
-  await expect(page.getByRole("dialog")).toContainText(words.unlink.note(CLIENT.name));
-  kept.chat = { ...THEIRS, person: { id: "22000000-0000-4000-8000-000000000077", name: "Kunal Mehta" } };
-  await page.clock.fastForward(5 * 60_000);
-  await expect(chat(page, "Kunal Mehta")).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(side(page).getByRole("button", { name: words.unlink.open("Kunal Mehta") })).toBeVisible();
+for (const form of [words.unlink.open(CLIENT.name), copy.remedy.open])
+  test(`puts “${form}” away where a colleague links the chat to somebody else meanwhile`, async ({ page }) => {
+    await page.clock.install({ time: NOW });
+    const kept = await open(page, {}, THEIRS);
+    await side(page).getByRole("button", { name: form, exact: true }).click();
+    await expect(page.getByRole("dialog", { name: form })).toBeVisible();
+    kept.chat = { ...THEIRS, person: { id: "22000000-0000-4000-8000-000000000077", name: "Kunal Mehta" } };
+    await page.clock.fastForward(5 * 60_000);
+    await expect(chat(page, "Kunal Mehta")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(side(page).getByRole("button", { name: words.unlink.open("Kunal Mehta") })).toBeVisible();
+  });
+
+test("says whose the number was where it was a client’s already, and leaves no form to press again", async ({
+  page,
+}) => {
+  let listed: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    listed = resolve;
+  });
+  let linked = false;
+  await open(page, {
+    // The list, as slow as it likes to be read again.
+    "GET /api/conversations": async (route) => {
+      if (linked) await held;
+      await json(chats([linked ? THEIRS : ON_INSTAGRAM], { open: 1, mine: 0, waiting: 0 }))(route);
+    },
+    [LINK]: (route) => {
+      linked = true;
+      return json(threadOf(THEIRS, SAID))(route);
+    },
+  });
+  await side(page).getByLabel(words.name).fill("Rohit");
+  await side(page).getByLabel(words.mobile).fill("98100 04417");
+  await side(page).getByRole("button", { name: words.save, exact: true }).click();
+  await expect(page.getByText(words.known(CLIENT.name))).toBeVisible();
+  await expect(side(page).getByRole("button", { name: words.save, exact: true })).toHaveCount(0);
+  listed();
+  await expect(page.getByRole("button", { name: new RegExp(`^${CLIENT.name}`) })).toBeVisible();
+});
+
+test("says a reply whose answer never came may have gone, beneath it and as it is sent", async ({ page }) => {
+  const unconfirmed = { kind: "out", author: "asha@maneman.test", delivery: "unconfirmed" } as const;
+  await open(page, {
+    "POST /api/conversations/{id}/replies": json(
+      threadOf(ON_INSTAGRAM, [...SAID, { ...wrote("2026-12-14T06:09:00.000Z", "Yes, you can."), ...unconfirmed }]),
+    ),
+  });
+  const thread = chat(page, "rahul.verma");
+  await thread.getByRole("textbox", { name: copy.compose.label }).fill("Yes, you can.");
+  await thread.getByRole("button", { name: copy.compose.send, exact: true }).click();
+  await expect(page.getByText(copy.compose.unconfirmed)).toBeVisible();
+  await expect(thread.getByText(copy.thread.unconfirmed)).toBeVisible();
+  await expect(thread.getByText(copy.thread.notSent, { exact: true })).toHaveCount(0);
 });
 
 test("keeps the drawer open on a refusal to unlink, and offers it to nobody who may not", async ({ page }) => {

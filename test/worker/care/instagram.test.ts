@@ -427,29 +427,36 @@ describe("the account of nobody we know", () => {
     });
   });
 
-  it("is kept a year from when it was unlinked, with a matter sent from it, then goes with its archive", async () => {
+  it.each([
+    ["with its archive file", "archive/chats/x.json"],
+    ["where it had none", null],
+  ])("is kept a year from when it was unlinked, a matter sent from it or not, then goes %s", async (_, archive) => {
     const person = "11111111-1111-4111-8111-111111111111";
     await insertPerson(person, MOBILE);
     await client({ person_id: person });
     const id = await chatId();
     const longAgo = "2025-08-01T06:30:00.000Z";
     await env.DB.batch([
-      env.DB.prepare(
-        "UPDATE conversations SET state = 'closed', last_message_at = ?1, archive_key = 'archive/chats/x.json'",
-      ).bind(longAgo),
+      env.DB.prepare("UPDATE conversations SET state = 'closed', last_message_at = ?1, archive_key = ?2").bind(
+        longAgo,
+        archive,
+      ),
       env.DB.prepare(
         `INSERT INTO city_matters (id, person_id, conversation_id, city, note, raised_by, raised_at)
          VALUES ('cm', ?1, ?2, 'Gurgaon', 'Call them', 'asha@maneman.test', ?3)`,
       ).bind(person, id, longAgo),
     ]);
-    await env.BACKUPS.put("archive/chats/x.json", "[]");
+    if (archive !== null) await env.BACKUPS.put(archive, "[]");
     await posted(`/api/conversations/${id}/client/unlink`, { person_id: person });
     const letGo = async (now: Date) => {
       await dropStrangersArchives(env.DB, env.BACKUPS, now);
       await dropExpired(env.DB, now);
       return [await chatId(), (await env.BACKUPS.head("archive/chats/x.json")) !== null];
     };
-    expect(await letGo(new Date(NOW.getTime() + 300 * DAY_MS))).toEqual([id, true]);
+    expect(await letGo(new Date(NOW.getTime() + 300 * DAY_MS))).toEqual([id, archive !== null]);
+    // Never the row before its file, which nothing would name then.
+    await dropExpired(env.DB, new Date(NOW.getTime() + 370 * DAY_MS));
+    expect(await chatId()).toBe(archive === null ? "" : id);
     expect(await letGo(new Date(NOW.getTime() + 370 * DAY_MS))).toEqual(["", false]);
     // The matter is the client's still.
     expect(await row("SELECT person_id, conversation_id FROM city_matters")).toEqual({

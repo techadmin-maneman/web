@@ -302,8 +302,8 @@ export const care = {
     /** Saved under a number that was a client's already, whose the chat is then. */
     known: (name: string) =>
       hasName(name)
-        ? `That number is ${name}’s. Linked to them.`
-        : "That number is a client’s already. Linked to them.",
+        ? `That number is ${name}’s. Linked to\u00a0them.`
+        : "That number is a client’s already. Linked to\u00a0them.",
     missing: { name: "Type their name.", mobile: "Type their mobile number." },
     /** An account linked to the wrong client, taken off them. */
     unlink: {

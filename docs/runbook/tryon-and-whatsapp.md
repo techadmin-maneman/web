@@ -102,8 +102,10 @@ The sweeper re-enqueues renders whose queue message was lost, and fails a submit
 ## Instagram's messages are not read
 
 The cron reads maneman.official's messages each minute (docs/decisions/0414-instagram-in-the-inbox.md). When Meta refuses
-ten in a row, ops are told with its words (`instagram_unread`). Nothing is lost: the next read that goes well takes all that
-came meanwhile. Until then, answer people in Instagram's own app: those answers reach Chats too.
+ten in a row, ops are told with its words (`instagram_unread`). What came meanwhile is taken once reads go well, the latest
+first, over a few minutes after a long gap (`instagram_more_than_read` in the log until then). One thing is not: Meta gives
+the latest 20 messages of a chat, so of a longer one look in Instagram itself. Until then, answer people in Instagram's own
+app: those answers reach Chats too.
 
 1. `190`, "Error validating access token": the token was revoked, as when the system user's password or the Page's admins
    change. Make another: the system user's token from Meta Business Suite (Settings → Users → System users), then the
