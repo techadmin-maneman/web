@@ -1172,7 +1172,7 @@
     "money"
    ],
    "check": "automated",
-   "text": "a code the app acts on by itself in a list ops write (a reason that refunds): one made from ops' own words can never equal it, and the act checks the record it is for as well as the code",
+   "text": "a code the app acts on by itself in a list ops write (a reason that refunds): one made from ops' own words can never equal it, and the act checks the record it is for as well as the code, which the ordinary way of sending a reason refuses",
    "source": "feat/own-patch, round 2, security-reviewer",
    "added": "2026-12-14",
    "ref": "test/worker/ops/job-sheet-settings.test.ts",
@@ -1191,6 +1191,20 @@
    "source": "feat/own-patch, round 2, code-reviewer",
    "added": "2026-12-14",
    "ref": "test/worker/booking/own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M189",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a write that stopped after its parts had gone up (a close whose photograph is already with us): the screen it is put right on counts those parts as done, its button works, and sent again as it was it keeps its event ID",
+   "source": "feat/own-patch, round 3, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
    "automate": "test"
   }
  ]
