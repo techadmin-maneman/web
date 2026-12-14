@@ -55,7 +55,7 @@ export function LeadSteps({ query, found, onQuery }: NarrowProps) {
   );
 }
 
-/** The owner's filter's value for nobody, which the API takes as an empty one: "" chooses anyone. */
+/** What Nobody yet stands for among the owners: the API takes it as an empty one, which here chooses anyone. */
 const NOBODY = "nobody";
 
 export function LeadFilters({ query, found, onQuery }: NarrowProps) {

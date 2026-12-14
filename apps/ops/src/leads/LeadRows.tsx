@@ -46,8 +46,8 @@ import styles from "./leads.module.css";
 const calledFor = (lead: Lead): string => keptWhole(calledOf(lead.name, lead.mobile));
 
 /**
- * As the table narrows, the city goes beneath the name and the owner beneath the follow-up, then where they came from
- * beneath the name and their patch beneath the step, then the last contact beneath the step.
+ * As the table narrows, the city goes beneath the name and whoever has them beneath the follow-up; then where they came
+ * from beneath the name and their patch beneath the step; then the last contact beneath the step.
  */
 const CITY_AND_OWNER = "early";
 const SOURCE_AND_PATCH = "first";
