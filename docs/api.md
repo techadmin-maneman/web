@@ -644,6 +644,13 @@ Request body:
       "type": "boolean",
       "description": "true: the consultation and the first fit in one visit, three hours, in the morning or the afternoon; the client chooses the product with the technician and pays once fitted, so nothing is paid here. Left out or false, the consultation alone."
     },
+    "own_patch": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "description": "true: a service of the visitor's own patch, paid for by the link the answer gives before it is booked (docs/decisions/0406-service-your-own-patch.md). Never with one_visit or a discount code."
+    },
     "number_code_id": {
       "type": "string",
       "format": "uuid",
@@ -6457,7 +6464,8 @@ Frappe HR's webhook: employees and leave
       "type": "string",
       "enum": [
         "consultation",
-        "one_visit"
+        "one_visit",
+        "own_patch"
       ]
     },
     "days": {
@@ -6517,13 +6525,21 @@ Frappe HR's webhook: employees and leave
               "$ref": "#/components/schemas/FormStart"
             },
             "description": "The day's starts a step apart, each open or taken (docs/decisions/0210-booking-by-start-time.md)."
+          },
+          "price": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "What booking the day costs, in paise, paid online as it is booked: a service of the visitor's own patch. Null where nothing is paid to book, or the day cannot be booked."
           }
         },
         "required": [
           "date",
           "windows",
           "hours",
-          "starts"
+          "starts",
+          "price"
         ],
         "additionalProperties": false
       },
@@ -6605,9 +6621,22 @@ Frappe HR's webhook: employees and leave
       "type": "string",
       "enum": [
         "booked",
-        "requested"
+        "requested",
+        "to_pay"
       ],
-      "description": "A slot is held for a \"booked\" one; a \"requested\" one waits for ops, self-serve booking being off."
+      "description": "A slot is held for a \"booked\" one; a \"requested\" one waits for ops, self-serve booking being off; and one \"to_pay\" is booked once pay_url is paid, its slot held until that link closes."
+    },
+    "pay_url": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Razorpay's payment link, for to_pay; null otherwise."
     },
     "date": {
       "type": "string",
@@ -6731,6 +6760,7 @@ Frappe HR's webhook: employees and leave
   },
   "required": [
     "state",
+    "pay_url",
     "date",
     "window",
     "hours",

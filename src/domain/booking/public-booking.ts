@@ -50,6 +50,10 @@
 // it is kept on the request, for ops to enter on the visit they book, as it
 // stood when typed (src/domain/money/requested-codes.ts).
 //
+// It may book a service of the client's own patch, the one visit it takes payment for: the slot is held while a
+// Razorpay payment link is open, which the form then opens, and the visit is booked once it is paid
+// (docs/decisions/0406-service-your-own-patch.md).
+//
 // The number, the Turnstile token and the day's limits are checked by the
 // route's side (src/http/public-form.ts), which this is handed as checkPerson:
 // after the pincode and the day, so a form refused for those costs neither.
@@ -72,6 +76,8 @@ import { inviteLapsed } from "../../policy/invites.ts";
 import type { Address, AddressPin } from "../clients/profile.ts";
 import type { Refusal as DomainRefusal } from "../../lib/refusal.ts";
 import type { DriveCheck } from "./drive-check.ts";
+import type { LetGo } from "./held-bookings.ts";
+import type { LinkAsked } from "./hold-link.ts";
 
 /** The codes a submission is refused with; each carries its own status (src/http/errors.ts, ERROR_STATUS). */
 type RefusalCode =
@@ -101,6 +107,14 @@ export type Refusal<Code extends RefusalCode = RefusalCode> = DomainRefusal<Code
 export type Checked =
   { readonly ok: true; readonly mobile: string; readonly ipHash: string | null } | Refusal<FormRefusalCode>;
 
+/** Payment links, as a form asks for them. */
+export interface FormLinks {
+  /** Makes a hold's link and keeps it there (./hold-link.ts): Razorpay's address for it, or null where it made none. */
+  readonly make: (held: Omit<LinkAsked, "typedName">) => Promise<string | null>;
+  /** Lets a hold go, its link cancelled first where it has one (./held-bookings.ts). */
+  readonly letGo: (holdId: string, reason: string) => Promise<LetGo>;
+}
+
 /** What booking from a form needs of the request it arrived in. */
 export interface FormRequest {
   readonly db: D1Database;
@@ -120,6 +134,8 @@ export interface FormRequest {
   readonly pinOf: (address: Address, session: string | null) => Promise<AddressPin | null>;
   /** Sends a person's first address on to their Books customer and CRM lead, as saving it in the app does. */
   readonly syncContact: (personId: string) => Promise<void>;
+  /** The payment links a service of their own patch is paid for by; null while nothing is paid online. */
+  readonly links: FormLinks | null;
   /** Books the free hold the form made (src/http/book-hold.ts). It never throws, so the lead is recorded whatever comes of it. */
   readonly bookHold: (holdId: string) => Promise<void>;
   /** Google, to check the drives either side of the start before it is held; null where the routes provider is off. */

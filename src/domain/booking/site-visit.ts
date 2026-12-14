@@ -9,12 +9,15 @@ import type { HeldService } from "./hold-slot.ts";
 import { bookableService } from "./bookable-service.ts";
 import { type PricedService, offeredProducts } from "./services.ts";
 import { cityOfPincode } from "../cities/cities.ts";
+import { ownPatchVisit } from "./own-patch-from-form.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { indiaInstant } from "../../lib/india-time.ts";
 
 /** What the site holds a slot for: the service, what is paid for it now, and the terms it is sold under. */
 export interface SiteVisit {
   readonly service: HeldService;
+  /** The service as its payment link names it; left out where nothing is paid at booking. */
+  readonly name?: string;
   readonly price: Price;
   /** Left out for a consultation, which is sold under the committed terms. */
   readonly terms: SoldTerms | undefined;
@@ -51,8 +54,9 @@ export async function oneVisitOn(
 /**
  * What the site books on a day: the consultation its kind offers, the standard one while it is
  * (docs/decisions/0085-services-ops-can-edit.md), and only while it is free, since a form with no payment cannot
- * book one the price book charges for; or a consultation and fit in one visit (`oneVisitOn`). Null when the day
- * offers neither, and what the person asked for waits for ops.
+ * book one the price book charges for; a consultation and fit in one visit (`oneVisitOn`); or a service of the
+ * client's own patch, at its price (./own-patch-from-form.ts). Null when the day offers none: a consultation asked for
+ * then waits for ops.
  */
 export async function siteVisit(
   db: D1Database,
@@ -62,6 +66,7 @@ export async function siteVisit(
 ): Promise<SiteVisit | null> {
   // The day's prices in the pincode's city, where it sets its own.
   const city = await cityOfPincode(db, pincode);
+  if (plan === "own_patch") return ownPatchVisit(db, { date, city });
   if (plan === "one_visit") {
     const fit = await oneVisitOn(db, { date, city });
     if (fit === null) return null;

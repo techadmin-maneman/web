@@ -247,6 +247,7 @@ describe("the days and starts open", () => {
     windows,
     hours: HOURS,
     starts: startsOf(date, windows),
+    price: null,
   });
   const days: OpenDays = [
     dayOf("2026-10-03", SHUT),

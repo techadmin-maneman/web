@@ -40,8 +40,11 @@ export const closedIfSentBy = (now: Date): Date => new Date(now.getTime() - PAYM
  */
 export const ONE_VISIT_MINUTES = 120;
 
-/** What the site's form books: the consultation alone, or the consultation and the fit in one visit. */
-export const PLANS = ["consultation", "one_visit"] as const;
+/**
+ * What the site's form books: the consultation alone, the consultation and the fit in one visit, or a service of the
+ * client's own patch (docs/decisions/0406-service-your-own-patch.md).
+ */
+export const PLANS = ["consultation", "one_visit", "own_patch"] as const;
 export type Plan = (typeof PLANS)[number];
 
 /**
@@ -51,9 +54,9 @@ export type Plan = (typeof PLANS)[number];
  */
 export const ONE_VISIT_WINDOWS = FIRST_FIT_WINDOWS;
 
-/** Whether a plan's visit can start in a window: the consultation in any, one visit in the morning or the afternoon. */
+/** Whether a plan's visit can start in a window: one visit in the morning or the afternoon, any other in all three. */
 export function planStartsIn(plan: Plan, window: BookingWindow): boolean {
-  if (plan === "consultation") return true;
+  if (plan !== "one_visit") return true;
   return (ONE_VISIT_WINDOWS as readonly BookingWindow[]).includes(window);
 }
 

@@ -34,7 +34,7 @@ import { IdempotencyKeyHeaderSchema } from "../../http/idempotency.ts";
 import { PersonNameSchema } from "../../http/openapi.ts";
 import { visitorOf } from "../../http/visitor.ts";
 import { addressOf } from "../schemas/address.ts";
-import { bookedBody, bookFromForm, joinWaitlistFromForm } from "./forms.ts";
+import { bookedOnInvite, bookFromForm, joinWaitlistFromForm } from "./forms.ts";
 import {
   BOOKED_DESCRIPTION,
   CreditsSchema,
@@ -410,7 +410,7 @@ function registerReferralForms(app: App): void {
         discountCode: null,
         numberCodeId: body.number_code_id ?? null,
       }),
-      bookedBody,
+      bookedOnInvite,
     );
   });
 

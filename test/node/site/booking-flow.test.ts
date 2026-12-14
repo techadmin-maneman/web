@@ -14,6 +14,7 @@ import {
 
 const PERSON = { name: "Karan Bhatia", mobile: "98100 00002", consent: true, terms: true };
 const BOOKING: Booking = {
+  plan: "consultation",
   result: {
     state: "booked",
     date: "2026-10-16",
@@ -168,10 +169,11 @@ describe("the booking pages' flow", () => {
   });
 
   it("resumes a reloaded step with the name and number the tab kept, and keeps its own where the tab has none", () => {
-    expect(after({ type: "resumed", step: "form", person: PERSON })).toMatchObject({ step: "form", kept: PERSON });
+    const chosen = { type: "resumed", step: "form", person: PERSON, plan: "own_patch" } as const;
+    expect(after(chosen)).toMatchObject({ step: "form", kept: PERSON, plan: "own_patch" });
     const kept = after(
       { type: "kept", person: PERSON, answer: SERVED },
-      { type: "resumed", step: "address", person: null },
+      { type: "resumed", step: "address", person: null, plan: "consultation" },
     );
     expect(kept.kept).toEqual(PERSON);
   });

@@ -13,9 +13,21 @@ import type { LinkHold } from "./booked-hold.ts";
 import type { Hold } from "./hold-slot.ts";
 import type { Sale, VisitAsked } from "./visit-booking.ts";
 
+/** What of a sale its link says: the service, and what is paid for it. */
+type LinkSale = { readonly service: Pick<Sale["service"], "name">; readonly price: Sale["price"] };
+
 /** What the client reads on Razorpay's page: "Mane Man Natural · Fri 25 Sep, morning", as Checkout writes it. */
-const linkDescription = (sale: Sale, asked: VisitAsked) =>
+const linkDescription = (sale: LinkSale, asked: VisitAsked) =>
   `${sale.service.name} · ${shortDate(asked.date)}, ${asked.window}`;
+
+/** What a hold's link is asked for with. */
+export interface LinkAsked {
+  readonly hold: Hold;
+  readonly asked: VisitAsked;
+  readonly sale: LinkSale;
+  readonly closesAt: Date;
+  readonly typedName: NameForBooking | null;
+}
 
 /** The link Razorpay made under the hold, if a try whose answer never came made one; null where none or unknown. */
 async function linkMadeBefore(payments: PaymentsProvider, reference: string): Promise<MadeLink | null> {
@@ -58,13 +70,7 @@ async function holdReference(db: D1Database, holdId: string, now: Date): Promise
 export async function sendHoldLink(
   db: D1Database,
   deps: { readonly payments: PaymentsProvider; readonly log: Logger; readonly messagingSettings: MessagingSettings },
-  held: {
-    readonly hold: Hold;
-    readonly asked: VisitAsked;
-    readonly sale: Sale;
-    readonly closesAt: Date;
-    readonly typedName: NameForBooking | null;
-  },
+  held: LinkAsked,
   now: Date,
 ): Promise<(MadeLink & { readonly texted: boolean }) | null> {
   const { hold, asked, sale, closesAt, typedName } = held;

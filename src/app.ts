@@ -62,6 +62,7 @@ import { registerClientMoveProposals } from "./routes/client/move-proposals.ts";
 import { registerClientErrors } from "./routes/client-errors.ts";
 import { registerClientRefer } from "./routes/client/refer.ts";
 import { registerConsultations } from "./routes/public/consultations.ts";
+import { registerOpenWindows } from "./routes/public/open-windows.ts";
 import { registerBuildingSuggestions } from "./routes/public/building-suggestions.ts";
 import { registerLead } from "./routes/public/lead.ts";
 import { registerLeadPincode } from "./routes/public/lead-pincode.ts";
@@ -115,6 +116,7 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     registerSiteWords,
     // A WhatsApp code that proves a number before a booking on the site or /try's gate acts on it.
     registerNumberCodes,
+    registerOpenWindows,
     registerConsultations,
     registerBuildingSuggestions,
     registerLead,

@@ -434,8 +434,8 @@ export interface paths {
                 query: {
                     /** @description A six-digit Indian pincode. */
                     pincode: string;
-                    /** @description The consultation alone, or the consultation and fit in one visit. */
-                    plan: "consultation" | "one_visit";
+                    /** @description The consultation alone, the consultation and fit in one visit, or a service of the visitor's own patch. */
+                    plan: "consultation" | "one_visit" | "own_patch";
                 };
                 header?: never;
                 path?: never;
@@ -551,6 +551,11 @@ export interface paths {
                         address: components["schemas"]["TypedAddress"];
                         /** @description true: the consultation and the first fit in one visit, three hours, in the morning or the afternoon; the client chooses the product with the technician and pays once fitted, so nothing is paid here. Left out or false, the consultation alone. */
                         one_visit?: boolean;
+                        /**
+                         * @description true: a service of the visitor's own patch, paid for by the link the answer gives before it is booked (docs/decisions/0406-service-your-own-patch.md). Never with one_visit or a discount code.
+                         * @enum {boolean}
+                         */
+                        own_patch?: true;
                         /**
                          * Format: uuid
                          * @description The WhatsApp code that proved the number (POST /api/number-code/verify) in the last 30 minutes. Every booking needs it, and is refused number_not_proved without it.
@@ -4553,7 +4558,7 @@ export interface components {
         };
         OpenWindows: {
             /** @enum {string} */
-            plan: "consultation" | "one_visit";
+            plan: "consultation" | "one_visit" | "own_patch";
             /** @description The days the form offers: 14, from today in India where ops let the plan's visit be booked for today (same_day_booking), its starts from the lead time on, else from tomorrow. */
             days: {
                 /** Format: date */
@@ -4572,6 +4577,8 @@ export interface components {
                 };
                 /** @description The day's starts a step apart, each open or taken (docs/decisions/0210-booking-by-start-time.md). */
                 starts: components["schemas"]["FormStart"][];
+                /** @description What booking the day costs, in paise, paid online as it is booked: a service of the visitor's own patch. Null where nothing is paid to book, or the day cannot be booked. */
+                price: number | null;
             }[];
             /** @description A consultation and fit in one visit is approved and paid for in the client's app before the fit, not by a link once fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). */
             pays_in_app: boolean;
@@ -4591,10 +4598,12 @@ export interface components {
         };
         Consultation: {
             /**
-             * @description A slot is held for a "booked" one; a "requested" one waits for ops, self-serve booking being off.
+             * @description A slot is held for a "booked" one; a "requested" one waits for ops, self-serve booking being off; and one "to_pay" is booked once pay_url is paid, its slot held until that link closes.
              * @enum {string}
              */
-            state: "booked" | "requested";
+            state: "booked" | "requested" | "to_pay";
+            /** @description Razorpay's payment link, for to_pay; null otherwise. */
+            pay_url: string | null;
             /** Format: date */
             date: string;
             /** @enum {string} */

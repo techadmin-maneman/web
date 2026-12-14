@@ -31,7 +31,7 @@
 // that, a code we do not have, or one not shaped like a code, is ignored, and the
 // booking goes ahead without an invite (docs/decisions/0089-an-invite-is-not-lost.md).
 
-import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
+import { indiaDate } from "../../lib/india-time.ts";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { App, AppEnv } from "../../http/context.ts";
@@ -41,20 +41,17 @@ import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { NOT_BOOKED_FROM_SITE } from "../../policy/site-booking.ts";
 import { WindowHoursSchema } from "../schemas/booking.ts";
 import { LandingLineSchema, TermsSchema } from "../schemas/terms.ts";
-import { openDays, tellIfFullyBooked } from "../../domain/booking/open-windows.ts";
-import { takesNewClients } from "../../domain/clients/service-area.ts";
-import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { DISCOUNT_KINDS } from "../../policy/discount-codes.ts";
-import { PLANS, type Plan } from "../../policy/one-visit.ts";
+import type { Plan } from "../../policy/one-visit.ts";
 import { CODE_PATTERN } from "../../config/invite-codes.ts";
 import { anyInviteOf, type AnyInvite } from "../../domain/referrals/channels.ts";
-import { errorResponse, refuse } from "../../http/errors.ts";
+import { errorResponse } from "../../http/errors.ts";
 import { IdempotencyKeyHeaderSchema } from "../../http/idempotency.ts";
 import { PersonNameSchema } from "../../http/openapi.ts";
 import { addressOf } from "../schemas/address.ts";
 import { AddressSaveSchema, RequiredFlatSchema } from "../schemas/address.ts";
 import { AttributionSchema } from "../schemas/attribution.ts";
-import { bookedWithCode, bookFromForm, joinWaitlistFromForm } from "./forms.ts";
+import { bookedOnSite, bookFromForm, joinWaitlistFromForm } from "./forms.ts";
 import { FormStartSchema, startOnDate } from "../schemas/booking.ts";
 import { BookedQuestionsSchema } from "../schemas/hair-questions.ts";
 import { PersonKeySchema } from "../schemas/usage.ts";
@@ -140,6 +137,16 @@ export const OneVisitOutcomeSchema = z.boolean().openapi({
 /** The plan a booking asked for, as the domain takes it. */
 export const planOf = (oneVisit: boolean | undefined): Plan => (oneVisit === true ? "one_visit" : "consultation");
 
+/** "Service my own patch": the third of /book's choices. */
+const OwnPatchRequestSchema = z
+  .literal(true)
+  .optional()
+  .openapi({
+    description:
+      "true: a service of the visitor's own patch, paid for by the link the answer gives before it is booked " +
+      "(docs/decisions/0406-service-your-own-patch.md). Never with one_visit or a discount code.",
+  });
+
 const ConsultationRequestSchema = z
   .object({
     ...Person,
@@ -148,6 +155,7 @@ const ConsultationRequestSchema = z
     starts_at: FormStartSchema,
     address: TypedAddressSchema,
     one_visit: OneVisitRequestSchema,
+    own_patch: OwnPatchRequestSchema,
     number_code_id: NumberCodeSchema,
     discount_code: z
       .string()
@@ -166,7 +174,11 @@ const ConsultationRequestSchema = z
     notice: LandingLineSchema,
   })
   .strict()
-  .refine(startOnDate, { message: "the start is on another day", path: ["starts_at"] });
+  .refine(startOnDate, { message: "the start is on another day", path: ["starts_at"] })
+  .refine((body) => body.own_patch !== true || (body.one_visit !== true && body.discount_code === undefined), {
+    message: "a service of their own patch is neither one visit nor takes a code",
+    path: ["own_patch"],
+  });
 
 const WaitlistRequestSchema = z
   .object({
@@ -190,9 +202,14 @@ const StandingCodeSchema = z
 
 const ConsultationSchema = z
   .object({
-    state: z.enum(["booked", "requested"]).openapi({
-      description: 'A slot is held for a "booked" one; a "requested" one waits for ops, self-serve booking being off.',
+    state: z.enum(["booked", "requested", "to_pay"]).openapi({
+      description:
+        'A slot is held for a "booked" one; a "requested" one waits for ops, self-serve booking being off; and one ' +
+        '"to_pay" is booked once pay_url is paid, its slot held until that link closes.',
     }),
+    pay_url: z
+      .union([z.url(), z.null()])
+      .openapi({ description: "Razorpay's payment link, for to_pay; null otherwise." }),
     date: z.iso.date(),
     window: z.enum(BOOKING_WINDOWS),
     hours: WindowHoursSchema,
@@ -270,67 +287,6 @@ export const BOOKED_DESCRIPTION =
   "Booked, or asked for. A number with a consultation still to happen, a client, or an address on the account we do " +
   "not come to books nothing, and is answered not_booked with the reason, which WhatsApp tells its owner too.";
 
-const OpenWindowsSchema = z
-  .object({
-    plan: z.enum(PLANS),
-    days: z
-      .array(
-        z
-          .object({
-            date: z.iso.date(),
-            windows: z
-              .object({ morning: z.boolean(), afternoon: z.boolean(), evening: z.boolean() })
-              .strict()
-              .openapi({ description: "true where booking that window now would be taken; false where it is full." }),
-            hours: z
-              .object({ morning: WindowHoursSchema, afternoon: WindowHoursSchema, evening: WindowHoursSchema })
-              .strict()
-              .openapi({ description: "Each window's hours that day, as ops set them." }),
-            starts: z
-              .array(
-                z
-                  .object({ time: z.string(), starts_at: z.iso.datetime(), open: z.boolean() })
-                  .strict()
-                  .openapi("FormStart"),
-              )
-              .openapi({
-                description:
-                  "The day's starts a step apart, each open or taken (docs/decisions/0210-booking-by-start-time.md).",
-              }),
-          })
-          .strict(),
-      )
-      .openapi({
-        description:
-          "The days the form offers: 14, from today in India where ops let the plan's visit be booked for today " +
-          "(same_day_booking), its starts from the lead time on, else from tomorrow.",
-      }),
-    pays_in_app: z.boolean().openapi({
-      description:
-        "A consultation and fit in one visit is approved and paid for in the client's app before the fit, not by a " +
-        "link once fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).",
-    }),
-  })
-  .strict()
-  .openapi("OpenWindows");
-
-const openWindowsRoute = createRoute({
-  method: "get",
-  path: "/api/availability/public",
-  summary: "The days and windows the booking form can book, open or full. Cacheable for a minute.",
-  request: {
-    query: z.object({
-      pincode: PincodeSchema,
-      plan: z.enum(PLANS).openapi({ description: "The consultation alone, or the consultation and fit in one visit." }),
-    }),
-  },
-  responses: {
-    200: { description: "Each day's three windows", content: { "application/json": { schema: OpenWindowsSchema } } },
-    400: errorResponse("invalid_request: fields names the pincode or the plan"),
-    422: errorResponse("not_bookable: the pincode is not served"),
-  },
-});
-
 const consultationRoute = createRoute({
   method: "post",
   path: "/api/consultation",
@@ -396,20 +352,6 @@ function rememberedInvite(
 }
 
 export function registerConsultations(app: App): void {
-  app.openapi(openWindowsRoute, async (c) => {
-    const { pincode, plan } = c.req.valid("query");
-    if (!(await takesNewClients(c.env.DB, pincode, c.var.deps.now()))) return refuse(c, "not_bookable");
-    const { settings } = c.var.config;
-    const days = await openDays(c.env.DB, { plan, pincode }, settings.selfServeConsultations, c.var.deps.now());
-    await tellIfFullyBooked(c.env.DB, c.var.deps.alertOnce, { plan, pincode, days }, c.var.deps.now());
-    const answered = days.map((day) => ({
-      ...day,
-      starts: day.starts.map((start) => ({ ...start, starts_at: indiaInstant(day.date, start.time).toISOString() })),
-    }));
-    const paysInApp = settings.payBeforeFit && takesPaymentsOnline(c.var.deps.payments);
-    return c.json({ plan, days: answered, pays_in_app: paysInApp }, 200, { "Cache-Control": "public, max-age=60" });
-  });
-
   app.openapi(consultationRoute, (c) => {
     const body = c.req.valid("json");
     const keyed = { route: "POST /api/consultation", key: c.req.valid("header")["idempotency-key"], request: body };
@@ -432,11 +374,11 @@ export function registerConsultations(app: App): void {
         toldNotice: TOLD_NOTICES.book,
         source: "site_booking",
         notice: body.notice ?? null,
-        plan: planOf(body.one_visit),
+        plan: body.own_patch === true ? "own_patch" : planOf(body.one_visit),
         discountCode: body.discount_code ?? null,
         numberCodeId: body.number_code_id ?? null,
       }),
-      bookedWithCode,
+      bookedOnSite,
     );
   });
 

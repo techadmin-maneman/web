@@ -3,6 +3,7 @@
 
 import { expect } from "vitest";
 import { env } from "cloudflare:workers";
+import type { Dependencies } from "../../../src/dependencies.ts";
 import { appFor, fakeDependencies } from "../helpers.ts";
 
 export const VISITOR = {
@@ -45,12 +46,14 @@ export const BOOKED_MORNING = {
   credits: false,
   invite: "unknown",
   one_visit: false,
+  pay_url: null,
   discount_code: null,
   questions: ALL_QUESTIONS,
   person_key: PERSON_KEY,
 };
 
-export const site = (settings = {}) => appFor("local", fakeDependencies(), settings, "public");
+export const site = (settings = {}, dependencies: Partial<Dependencies> = {}) =>
+  appFor("local", fakeDependencies(dependencies), settings, "public");
 
 export const post = (body: unknown) => ({
   method: "POST",

@@ -8,6 +8,7 @@ import { readOpsInputs, type OpsInputs } from "../platform/ops-settings.ts";
 import { addDays, indiaDate, indiaTime } from "../../lib/india-time.ts";
 import { minuteOf, timeOf } from "../../policy/day-plan.ts";
 import { planStartsIn, type Plan } from "../../policy/one-visit.ts";
+import { linkLeadMinutes } from "../../policy/pay-by-link.ts";
 import { siteVisit } from "./site-visit.ts";
 import { availability } from "./availability.ts";
 import { ONE_VISIT_FIT, type Fitting } from "./occupancy.ts";
@@ -24,14 +25,18 @@ interface OpenDay {
   readonly hours: Readonly<Record<BookingWindow, WindowTimes>>;
   /** The day's starts a step apart (docs/decisions/0210-booking-by-start-time.md), each open or taken. */
   readonly starts: readonly GridStart[];
+  /** What booking the day costs, in paise, as its city has it; null where nothing is paid to book. */
+  readonly price: number | null;
 }
 
-/** A plan's kind of visit, as the rule for booking today names it. */
-const typeOfPlan = (plan: Plan): "first_fit" | "consultation" => (plan === "one_visit" ? "first_fit" : "consultation");
+/** A plan's kind of visit, as the rule for booking today and the client's own choices name it. */
+const TYPE_OF_PLAN = { consultation: "consultation", one_visit: "first_fit", own_patch: "service" } as const;
+const typeOfPlan = (plan: Plan) => TYPE_OF_PLAN[plan];
 
 /**
  * The fortnight the form offers, in India: from today where ops let the plan's visit be booked for today, the app's
- * rule (src/domain/booking/start-offers.ts), else from tomorrow. Today's earliest start is the lead time from now.
+ * rule (src/domain/booking/start-offers.ts), else from tomorrow. Today's earliest start is the lead time from now, or,
+ * for a visit paid for by link, the first one its link can close before.
  */
 export function siteDays(
   plan: Plan,
@@ -42,20 +47,42 @@ export function siteDays(
   if (inputs.sameDayBooking[typeOfPlan(plan)] !== "yes") {
     return { first: addDays(today, 1), days: BOOKING_DAYS, earliestToday: null };
   }
-  const earliest = minuteOf(indiaTime(now)) + inputs.bookingRules.lead * 60;
+  const lead = inputs.bookingRules.lead * 60;
+  const ahead = plan === "own_patch" ? Math.max(lead, linkLeadMinutes(inputs.paymentLinks)) : lead;
+  const earliest = minuteOf(indiaTime(now)) + ahead;
   return { first: today, days: BOOKING_DAYS, earliestToday: timeOf(Math.min(earliest, 24 * 60 - 1)) };
 }
 
 /** How a booking on a day is taken: not at all, as a request ops fix the hour of, or as a slot of this length. */
 type DayBooking =
-  { readonly by: "nothing" } | { readonly by: "request" } | { readonly by: "slot"; readonly minutes: number };
+  | { readonly by: "nothing" }
+  | { readonly by: "request" }
+  | { readonly by: "slot"; readonly minutes: number; readonly price: number | null };
 
-/** One visit with no hair system offered is refused; anything else the site cannot hold is asked of ops. */
-async function dayBooking(db: D1Database, plan: Plan, date: string, selfServeBooking: boolean): Promise<DayBooking> {
-  const visit = await siteVisit(db, plan, date);
+/** How the site takes bookings now: whether clients book for themselves, and whether they can pay online. */
+export interface SiteBooking {
+  readonly selfServe: boolean;
+  readonly paysOnline: boolean;
+}
+
+/**
+ * One visit with no hair system offered is refused, and a service of the client's own patch is booked paid or not at
+ * all; a consultation or one visit the site cannot hold is asked of ops.
+ */
+async function dayBooking(
+  db: D1Database,
+  { plan, pincode }: { readonly plan: Plan; readonly pincode: string },
+  date: string,
+  site: SiteBooking,
+): Promise<DayBooking> {
+  // A city may price a service of its own, and what is paid to book is said beside the day.
+  const visit = await siteVisit(db, plan, date, plan === "own_patch" ? pincode : null);
+  if (plan === "own_patch") {
+    if (visit === null || !site.selfServe || !site.paysOnline) return { by: "nothing" };
+  }
   if (visit === null) return plan === "one_visit" ? { by: "nothing" } : { by: "request" };
-  if (!selfServeBooking) return { by: "request" };
-  return { by: "slot", minutes: visit.service.minutes };
+  if (!site.selfServe) return { by: "request" };
+  return { by: "slot", minutes: visit.service.minutes, price: plan === "own_patch" ? visit.price.amount : null };
 }
 
 /** The windows and starts someone is free in, for each length a slot is held for, keyed "minutes/date". */
@@ -65,7 +92,7 @@ async function freeWindows(
     readonly bookings: readonly DayBooking[];
     readonly pincode: string;
     readonly fitting: Fitting | null;
-    readonly type: "first_fit" | "consultation";
+    readonly type: ReturnType<typeof typeOfPlan>;
   },
   range: { readonly first: string; readonly days: number },
   now: Date,
@@ -167,7 +194,7 @@ function startsOfDay(day: {
 export async function openDays(
   db: D1Database,
   asked: { readonly plan: Plan; readonly pincode: string },
-  selfServeBooking: boolean,
+  site: SiteBooking,
   now: Date,
 ): Promise<OpenDay[]> {
   const { plan, pincode } = asked;
@@ -175,7 +202,7 @@ export async function openDays(
   const range = siteDays(plan, inputs, now);
   const dates = Array.from({ length: range.days }, (_, index) => addDays(range.first, index));
   const days = await Promise.all(
-    dates.map(async (date) => ({ date, booking: await dayBooking(db, plan, date, selfServeBooking) })),
+    dates.map(async (date) => ({ date, booking: await dayBooking(db, asked, date, site) })),
   );
   // The one visit fits a hair system, which only a technician trained to fit takes.
   const asking = {
@@ -212,6 +239,7 @@ export async function openDays(
       windows: { morning: isOpen("morning"), afternoon: isOpen("afternoon"), evening: isOpen("evening") },
       hours,
       starts,
+      price: booking.by === "slot" ? booking.price : null,
     };
   });
 }
