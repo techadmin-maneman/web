@@ -279,7 +279,7 @@ test("tells a client’s accounts apart on their page, by name, or as an Instagr
   });
   await page.goto(`/clients/${RECORD.id}/messages`);
   const tabs = page.getByRole("radiogroup", { name: copy.clientChat.numbers }).getByRole("radio");
-  await expect(tabs).toHaveText([/Instagram\s· rahul\.verma/, "Instagram account", phoneWords(RECORD.mobile)]);
+  await expect(tabs).toHaveText([/Instagram\s· rahul\.verma/, words.unnamed, phoneWords(RECORD.mobile)]);
 });
 
 test("says a reply whose answer never came may not have gone, beneath it and as it is sent", async ({ page }) => {
@@ -304,8 +304,7 @@ test("keeps the drawer open on a refusal to unlink, and offers it to nobody who 
   await opener.click();
   await drawer.getByRole("button", { name: words.unlink.go, exact: true }).click();
   await expect(drawer.getByRole("alert")).toHaveText(words.errors.unknown);
-  await answer(page, { "GET /api/whoami": holding("growth") });
-  await page.reload();
+  await open(page, { "GET /api/whoami": holding("growth") }, THEIRS);
   await expect(chat(page, CLIENT.name)).toBeVisible();
   await expect(opener).toHaveCount(0);
 });
