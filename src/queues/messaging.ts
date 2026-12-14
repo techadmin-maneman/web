@@ -51,15 +51,14 @@ import { composeLaunchAlert, composeWaitlistConfirmation } from "../domain/booki
 import { isMessageStale, VISIT_MESSAGE_KINDS, type VisitMessageKind } from "../domain/messages/visit-messages.ts";
 import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message-text.ts";
 import { composeTechnicianUpdate } from "../domain/messages/technician-updates.ts";
+import { alertFailed } from "./message-failed.ts";
 import { resultContent } from "./result-message.ts";
 import { sendContent, type Said } from "./send-content.ts";
 import { messageInChat } from "../domain/care/automatic-messages.ts";
 import { composeMoveProposed } from "../domain/messages/move-proposal-text.ts";
-import { messageFailedKey } from "../policy/alerts.ts";
 import type { ButtonsMessage } from "../providers/messaging/index.ts";
 import { takesPaymentsOnline } from "../providers/payments/index.ts";
 import { scrubString, type Logger } from "../log.ts";
-import { askedNot } from "../lib/asked-not.ts";
 import { MINUTE_MS } from "../lib/durations.ts";
 import { isOneOf } from "../lib/one-of.ts";
 import { MessagingMessageSchema } from "../config/pipeline.ts";
@@ -67,7 +66,6 @@ import { runConsumer, type Settle } from "./consumer.ts";
 import { composeRecallNotice } from "../domain/inventory/recall-notice.ts";
 import { composeFollowUp } from "../domain/visits/follow-ups.ts";
 import { composeNudge } from "../domain/visits/nudges.ts";
-import { ALERT_WORDS } from "../config/alert-words.ts";
 import { hasNumber } from "../lib/has-number.ts";
 import { composeUpiReceived } from "../domain/money/upi-payments.ts";
 import { composePaymentLink } from "../domain/money/pay-links.ts";
@@ -141,25 +139,6 @@ async function failAfterErrors({
     detail,
   });
   return {};
-}
-
-/** Ops are told of a message that failed for good, and may send it again from Tasks. */
-async function alertFailed(
-  db: D1Database,
-  deps: Dependencies,
-  failed: { messageId: string; kind: string; personId: string; attempts: number; detail: string },
-): Promise<void> {
-  await deps.alertOnce({
-    key: messageFailedKey(failed.messageId),
-    message: ALERT_WORDS.message_failed({
-      message: failed.messageId,
-      kind: failed.kind,
-      attempts: failed.attempts,
-      detail: failed.detail,
-      askedNot: await askedNot(db, failed.personId),
-    }),
-    link: `/clients/${failed.personId}`,
-  });
 }
 
 interface MessageRow {
