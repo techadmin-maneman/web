@@ -2096,7 +2096,7 @@
     "vendor"
    ],
    "check": "automated",
-   "text": "a job that files what came: a cap on what one run writes (the 1,000 statements), what is dated by the run's start against what happens while it runs, and a vendor's page mark kept past its run",
+   "text": "a job that files what came: a cap on what one run writes (the 1,000 statements), and fifty that can never be written taking its places each run; what is dated by the run's start against what happens while it runs; and a vendor's page mark kept past its run",
    "source": "feat/instagram-chats review 2 (15 Dec 2026)",
    "added": "2026-12-14",
    "ref": "test/worker/care/instagram-gaps.test.ts",
