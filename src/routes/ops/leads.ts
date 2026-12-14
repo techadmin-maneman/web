@@ -17,7 +17,7 @@ import { isCityToSay, saidCityStatements } from "../../domain/clients/said-city.
 import { contactStatements } from "../../domain/leads/lead-contacts.ts";
 import { LEAD_FOLLOW_UPS, LEAD_PATCHES, LEADS_PER_PAGE, listLeads, oneLead } from "../../domain/leads/lead-list.ts";
 import { LEAD_LOG_LIMIT, leadLog } from "../../domain/leads/lead-log.ts";
-import { growthTeam, moveLead } from "../../domain/leads/lead-owners.ts";
+import { growthEmails, moveLead } from "../../domain/leads/lead-owners.ts";
 import { lostStatements } from "../../domain/leads/lead-stages.ts";
 import { leadLostReasons, type LostReasons } from "../../domain/leads/lost-words.ts";
 import { written } from "../../http/audit.ts";
@@ -116,7 +116,7 @@ const readRoute = opsRoute({
               description: `Whether more than these ${String(LEAD_LOG_LIMIT)} have passed: the rest is in the chat.`,
             }),
             choices: LeadChoicesSchema,
-            team: z.array(z.string()).openapi({ description: "The Growth team, by e-mail, the fewest leads first." }),
+            team: z.array(z.string()).openapi({ description: "The Growth team, by e-mail." }),
           })
           .strict()
           .openapi("LeadRecord"),
@@ -171,7 +171,7 @@ const contactRoute = opsRoute({
     200: { description: "The lead as they now stand", ...json(LeadSchema) },
     400: errorResponse(
       "invalid_request: fields names follow_up_at for a time gone by or over a year off, city for none of ours, " +
-        "lost.reason for a code not offered, lost.try_on for a day gone by",
+        "lost.reason for a code not offered, lost.try_on for a day gone by or for one who asked us not to contact them",
     ),
     404: NotFound,
     409: errorResponse("superseded: marked lost meanwhile, by someone else; reopened, a contact may be logged again"),
@@ -276,14 +276,14 @@ function registerReads(app: App): void {
     const [{ items, more }, choices, team] = await Promise.all([
       leadLog(c.env.DB, id),
       choicesOf(c, reasons),
-      growthTeam(c.env.DB),
+      growthEmails(c.env.DB),
     ]);
     const body = {
       lead: leadBody(lead, reasons),
       log: [...items],
       more,
       choices,
-      team: team.map(({ email }) => email),
+      team,
     };
     return c.json(body, 200);
   });
@@ -301,6 +301,7 @@ export function registerOpsLeads(app: App): void {
     const wrong = await fieldWrong(c, contact, reasons);
     if (wrong !== null) return refuse(c, "invalid_request", [wrong]);
     const { way, outcome, note = null, follow_up_at: followUpAt, patch, city, lost } = contact;
+    if (asked.no_contact && lost?.try_on !== undefined) return refuse(c, "invalid_request", ["lost.try_on"]);
     // A follow-up with one lost would be seen by nobody.
     if (asked.lost !== null && lost === undefined) return refuse(c, "superseded");
     const by = { personId: id, ...written(c) };

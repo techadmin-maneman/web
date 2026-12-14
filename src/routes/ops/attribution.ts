@@ -200,7 +200,9 @@ const lostRoute = opsRoute({
   },
   responses: {
     204: { description: "Kept" },
-    400: errorResponse("invalid_request: fields names lost_reason for a code never listed, try_on for a day gone by"),
+    400: errorResponse(
+      "invalid_request: fields names lost_reason for a code never listed, try_on for a day gone by, or for one who asked us not to contact them",
+    ),
     404: NotFound,
   },
 });
@@ -292,6 +294,7 @@ export function registerOpsAttribution(app: App): void {
     const lost = reason === null ? null : { reason, objection, tryOn, noContact: no === true };
     const set = await setLost(c.env.DB, { ...changeOf(c), personId: id, lost });
     if (set === "unknown_reason") return refuse(c, "invalid_request", ["lost_reason"]);
+    if (set === "asked_not") return refuse(c, "invalid_request", ["try_on"]);
     return c.body(null, 204);
   });
 

@@ -8,6 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { openClient, READ_RECORD, RECORD_PATH } from "./clients-fixtures.ts";
 import { changedBy, empty, fails, json, RECORD, type Answers } from "./fixtures.ts";
+import { chats, LEAD } from "./fixtures/chats.ts";
 import { CLIENT, NEW_RECORD } from "./fixtures/clients.ts";
 import { GAURAV, KARAN, leadRecord, LEADS_READ_AT } from "./fixtures/leads.ts";
 import { holding, signedInLocally } from "./fixtures/whoami.ts";
@@ -143,6 +144,23 @@ test("says a contact was not logged where someone marked them lost first, and sh
   await form.getByRole("button", { name: copy.log.save, exact: true }).click();
   await expect(page.getByText(copy.log.errors.superseded).first()).toBeVisible();
   await expect(standing(page)).toContainText("The price");
+});
+
+test("heads their page with who answers them: their owner in Growth, or Care until they have one", async ({ page }) => {
+  const theirs = {
+    ...LEAD,
+    person: { id: CLIENT.id, name: CLIENT.name },
+    care_person: "neha@maneman.test",
+    care_name: "Neha",
+  };
+  for (const [lead, says] of [
+    [true, clients.head.owner("Neha")],
+    [false, clients.head.care("Neha")],
+  ] as const) {
+    await page.unrouteAll();
+    await openLead(page, { "GET /api/conversations": json(chats([{ ...theirs, lead }])) });
+    await expect(page.getByRole("main").getByText(says)).toBeVisible();
+  }
 });
 
 test("is handed to another of Growth by whoever manages it, and by nobody else", async ({ page }) => {

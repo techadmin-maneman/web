@@ -3,7 +3,7 @@
 // one kept gains what it had none of, and who asked on either record not to be contacted has asked it for good.
 
 import { goneNumberSql, hasNumberSql } from "../../lib/mobile.ts";
-import { noContactSql } from "./leads.ts";
+import { askedNotSql } from "./leads.ts";
 import { signInWithSecond } from "./people.ts";
 
 /** The two records: the one kept, and the one merged into it. */
@@ -30,9 +30,7 @@ export function mergedPeopleStatements(db: D1Database, { kept, merged }: Pair, a
          name_unproved = iif(people.name = '', was.name_unproved, people.name_unproved),
          email = COALESCE(people.email, was.email), pincode = COALESCE(people.pincode, was.pincode),
          package = COALESCE(people.package, was.package), said_city = COALESCE(people.said_city, was.said_city),
-         contactable = iif(EXISTS (SELECT 1 FROM person_attribution asked JOIN people asker ON asker.id = asked.person_id
-             WHERE asked.person_id IN (?1, ?2) AND ${noContactSql("asked", "asker")}),
-           0, MAX(people.contactable, was.contactable)),
+         contactable = iif(${askedNotSql("?1")} OR ${askedNotSql("?2")}, 0, MAX(people.contactable, was.contactable)),
          not_client_at = iif(was.not_client_at IS NULL, NULL, people.not_client_at),
          not_client_by = iif(was.not_client_at IS NULL, NULL, people.not_client_by),
          created_at = MIN(people.created_at, was.created_at),

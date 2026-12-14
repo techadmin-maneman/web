@@ -79,6 +79,8 @@ export const BOARD_ROWS_READ_FIXED = 70;
 export const BOARD_ROWS_READ_PER_VISIT = 18;
 export const BOARD_VERSION_ROWS_READ = 10;
 export const TASKS_ROWS_READ_PER_LOOK = 400;
+/** And for each lead of its last week, called or not: 14 when measured (test/worker/leads/lead-reads.test.ts). */
+export const TASKS_ROWS_READ_PER_NEW_LEAD = 16;
 /**
  * What one look at Leads reads (src/domain/leads/lead-list.ts), which an open page does each minute: the page of fifty it
  * draws, and each person on record, a lead with a full history at 44 rows when measured.
@@ -90,17 +92,20 @@ export const LEADS_ROWS_READ_PER_PERSON = 50;
 const BOARD_READS_MARGIN = 2;
 /**
  * The most rows a request to a route may read, on average while a release soaks, before it is rolled back. The
- * dispatch board's grows with the visits in the busiest week it shows, and Leads' with the people on record. A look at Tasks reads its queues' first pages, however long they are. A route not named has OTHER_ROUTE_ROWS_READ, several times what the busiest of them read when
- * measured.
+ * dispatch board's grows with the visits in the busiest week it shows, and Leads' with the people on record. A look at
+ * Tasks reads its queues' first pages, however long they are, and each lead of the last week. A route not named has
+ * OTHER_ROUTE_ROWS_READ, several times what the busiest of them read when measured.
  */
 export function routeRowsRead(size: {
   readonly boardVisits: number;
   readonly people: number;
+  /** The leads of the last week, as Tasks reads them (NEW_LEAD_TASK_DAYS, src/policy/leads.ts). */
+  readonly newLeads: number;
 }): Readonly<Record<string, number>> {
   return {
     "/api/dispatch": BOARD_READS_MARGIN * (BOARD_ROWS_READ_FIXED + BOARD_ROWS_READ_PER_VISIT * size.boardVisits),
     "/api/leads/find": BOARD_READS_MARGIN * (LEADS_ROWS_READ_FIXED + LEADS_ROWS_READ_PER_PERSON * size.people),
-    "/api/tasks": TASKS_ROWS_READ_PER_LOOK,
+    "/api/tasks": TASKS_ROWS_READ_PER_LOOK + TASKS_ROWS_READ_PER_NEW_LEAD * size.newLeads,
   };
 }
 export const OTHER_ROUTE_ROWS_READ = 300;

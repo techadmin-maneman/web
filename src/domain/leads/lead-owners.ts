@@ -13,6 +13,12 @@ const OPEN_LEADS = (email: string): string => `(SELECT COUNT(*) FROM lead_owners
     LEFT JOIN person_attribution pa ON pa.person_id = o.person_id
    WHERE o.email = ${email} AND pa.lost_reason IS NULL AND ${leadSql("p")})`;
 
+/** The same alone, for a lead to be moved to one of them. */
+export async function growthEmails(db: D1Database): Promise<string[]> {
+  const { results } = await db.prepare(`${GROWTH_TEAM} ORDER BY s.email`).all<{ email: string }>();
+  return results.map(({ email }) => email);
+}
+
 export interface GrowthMember {
   readonly email: string;
   readonly leads: number;
