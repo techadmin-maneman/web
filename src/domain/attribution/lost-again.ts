@@ -1,6 +1,6 @@
 // A lead lost who comes back to us, a lead once more (docs/decisions/0413-leads-for-growth.md). Why one was lost is kept
 // beside their attribution (src/domain/leads/lead-stages.ts). That they asked us not to contact them is left as it is: it
-// stands until they agree again, which makes them contactable (askedNotSql, ../clients/leads.ts). One who leaves
+// stands until they agree again, which makes them contactable (askedNotSql, ../../lib/asked-not.ts). One who leaves
 // their details or books is lost no more by migration 0284's triggers.
 
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";

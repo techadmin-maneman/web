@@ -9,7 +9,8 @@ import { indiaDate } from "../../lib/india-time.ts";
 import type { ChannelCode } from "../../policy/channels.ts";
 import { LEAD_STEPS, type ContactOutcome, type ContactWay, type LeadStep } from "../../policy/leads.ts";
 import { waitsOnUs } from "../care/waiting-chats.ts";
-import { askedNotSql, leadSql } from "../clients/leads.ts";
+import { leadSql } from "../clients/leads.ts";
+import { askedNotSql } from "../../lib/asked-not.ts";
 import { clientCityOf, withinReach } from "../clients/places.ts";
 import {
   followUpStandsSql,

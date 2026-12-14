@@ -9,6 +9,7 @@ import { CANNOT_SERVICE } from "../../policy/in-job-steps.ts";
 import type { NextVisitDays } from "../../policy/next-visit.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { CARE_QUEUES } from "../care/chat-tasks.ts";
+import { askedNotSql } from "../../lib/asked-not.ts";
 import { LEAD_QUEUES, lostSql } from "../leads/lead-tasks.ts";
 import { MADE_TO_ORDER_QUEUES } from "./custom-order-tasks.ts";
 import { FIT_DETAILS_QUEUE } from "./fit-details-tasks.ts";
@@ -432,6 +433,7 @@ export const QUEUES: readonly Queue[] = [
          ${FIRST_FIT_EPISODE} AS episode
     FROM last_visits s JOIN people pe ON pe.id = s.person_id
    WHERE s.consulted_start < ?1 AND ${NOT_FITTED_SINCE_CONSULTED} AND pe.erased_at IS NULL AND NOT ${lostSql("s.person_id")}
+     AND NOT ${askedNotSql("s.person_id")}
      AND NOT EXISTS (
        SELECT 1 FROM appointments live
         WHERE live.person_id = s.person_id AND ${statusIn("live.status", VISIT_LIVE)}

@@ -10,6 +10,7 @@ import { firstContactBy, type LeadRules } from "../../policy/leads.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { waitsOnUs } from "../care/waiting-chats.ts";
 import { growthHasSql, leadSql } from "../clients/leads.ts";
+import { askedNotSql } from "../../lib/asked-not.ts";
 import { followUpStandsSql, owedACallSql } from "./lead-steps.ts";
 
 /** That the person `person` is a lead lost: no task asks for them until they are tried again. */
@@ -46,7 +47,8 @@ const FOLLOW_UPS = `SELECT 'lead_follow_up' AS "group", f.person_id AS id, f.per
 /**
  * A consultation asked for is read only while the client has no consultation booked or done, `booked`, which the
  * database keeps as their consultations are written (migration 0056). One asked for as a consultation and fit in
- * one visit is booked too once ops have booked the client's first fit (migration 0061).
+ * one visit is booked too once ops have booked the client's first fit (migration 0061). Whoever asked us not to contact
+ * them since asks for none, until they ask again.
  */
 const CONSULTATIONS_ASKED = `SELECT 'consultation_request' AS "group", r.id AS id, r.person_id AS person_id, pe.name AS person_name,
          r.requested_date || ' ' || r.requested_window
@@ -62,6 +64,7 @@ const CONSULTATIONS_ASKED = `SELECT 'consultation_request' AS "group", r.id AS i
     FROM consultation_requests r JOIN people pe ON pe.id = r.person_id
     LEFT JOIN first_fit_requests f ON f.person_id = r.person_id
    WHERE r.booked = 0 AND pe.erased_at IS NULL AND NOT ${lostSql("r.person_id")}
+     AND NOT ${askedNotSql("r.person_id")}
      AND NOT (r.one_visit = 1 AND EXISTS (
        SELECT 1 FROM appointments fit
         WHERE fit.person_id = r.person_id AND fit.type = 'first_fit' AND fit.deleted_at IS NULL

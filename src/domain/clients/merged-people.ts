@@ -3,7 +3,7 @@
 // one kept gains what it had none of, and who asked on either record not to be contacted has asked it for good.
 
 import { goneNumberSql, hasNumberSql } from "../../lib/mobile.ts";
-import { askedNotSql } from "./leads.ts";
+import { askedNotSql } from "../../lib/asked-not.ts";
 import { signInWithSecond } from "./people.ts";
 
 /** The two records: the one kept, and the one merged into it. */

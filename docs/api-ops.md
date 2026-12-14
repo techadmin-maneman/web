@@ -47261,6 +47261,10 @@ Request body:
       "type": "boolean",
       "description": "They asked not to be called about it."
     },
+    "no_contact": {
+      "type": "boolean",
+      "description": "They asked us not to contact them at all, and have not agreed to it since: no call either."
+    },
     "call_on": {
       "anyOf": [
         {
@@ -47302,6 +47306,7 @@ Request body:
   "required": [
     "patch",
     "calls_stopped",
+    "no_contact",
     "call_on",
     "months_worn"
   ],

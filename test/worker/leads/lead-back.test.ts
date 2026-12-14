@@ -144,9 +144,13 @@ describe("the call before a patch ends", () => {
     expect(await tasks("patch_ending")).toEqual([]);
     const record = await request(neha(), `/api/clients/${id}`);
     expect((await record.json<{ current_patch: object }>()).current_patch).toMatchObject({
-      calls_stopped: true,
-      call_on: null,
+      ...{ calls_stopped: false, no_contact: true, call_on: null },
     });
+    // It was never the patch's to say: once they agree again, its call comes up.
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(id).run();
+    await env.DB.prepare("UPDATE lead_contacts SET at = ?1").bind(ago(10)).run();
+    expect(await leadOf(id)).toMatchObject({ no_contact: false, next: { why: "patch_ending" } });
+    expect(await tasks("patch_ending")).toEqual(["cp"]);
   });
 
   it("goes from the list once its task is closed", async () => {
@@ -172,6 +176,26 @@ describe("the call before a patch ends", () => {
     expect(await patchTask()).toBeNull();
     expect((await contact(id, { patch: worn })).status).toBe(200);
     expect(await patchTask()).not.toBeNull();
+  });
+});
+
+describe("the board", () => {
+  it("asks nobody to contact one who asked us not to, whatever was owed them before", async () => {
+    const id = await aFormLead(600);
+    const consulted = "2026-09-10T05:30:00.000Z";
+    await aVisit({ person_id: id, type: "consultation", status: "completed", window_start: consulted });
+    const when = { pincode: "122018", requested_date: "2026-09-25", requested_window: "morning" };
+    await writeRow("consultation_requests", { id: "asked", person_id: id, ...when, created_at: ago(550) }, {});
+    await env.DB.prepare("UPDATE consultation_requests SET booked = 0").run();
+    const groups = ["first_fit_to_book", "consultation_request", "heard_from_missing"];
+    const waiting = async () => (await Promise.all(groups.map(tasks))).map((ids) => ids.length);
+    expect(await waiting()).toEqual([1, 1, 1]);
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: null });
+    expect(await leadOf(id)).toMatchObject({ lost: null, no_contact: true });
+    expect(await waiting()).toEqual([0, 0, 0]);
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(id).run();
+    expect(await waiting()).toEqual([1, 1, 1]);
   });
 });
 
