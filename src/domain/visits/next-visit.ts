@@ -33,7 +33,7 @@ import {
   type NextVisitType,
 } from "../../policy/next-visit.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
-import { WORN_DUE_ON } from "../booking/availability.ts";
+import { countsOnce, WORN_DUE_ON } from "../booking/availability.ts";
 import { loadSlotSchedule } from "../booking/slot-times.ts";
 import { consentGiven } from "../privacy/consents.ts";
 import { serviceToOffer } from "../booking/services.ts";
@@ -42,7 +42,7 @@ import { recommendedProduct } from "../clients/hair-profiles.ts";
 import { clientPackage } from "../clients/client-package.ts";
 import { cadenceRange, everyDaysSql } from "../booking/packages.ts";
 import { NO_VISITS_CONSENT, type Composed } from "../messages/visit-message-text.ts";
-import { paidNotBooked } from "../booking/hold-stages.ts";
+import { heldOnLink, paidNotBooked } from "../booking/hold-stages.ts";
 import { statusIn, statusNotIn, VISIT_CALLED_OFF, VISIT_LIVE } from "../../config/statuses.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
@@ -85,12 +85,17 @@ interface NextVisitFacts {
   readonly offer: NextOffer | null;
 }
 
+/** A service of the client's own patch waiting on ops' payment link, which they book no second one beside (bookableTypes). */
+const ownPatchOnLink = (hold: string, now: string): string =>
+  `${hold}.type = 'service' AND ${countsOnce(hold)} AND ${heldOnLink(hold, now)}`;
+
 const FACTS = `SELECT
   (SELECT a.window_start FROM appointments a WHERE a.person_id = ?1 AND ${DONE}
     ORDER BY a.window_start DESC LIMIT 1) AS last_start,
   (SELECT a.window_start FROM appointments a WHERE a.person_id = ?1 AND a.status = 'completed'
      AND a.type = 'consultation' AND a.deleted_at IS NULL ORDER BY a.window_start DESC LIMIT 1) AS consulted_start,
   ${BOOKED} AS booked,
+  EXISTS (SELECT 1 FROM slot_holds h WHERE h.person_id = ?1 AND ${ownPatchOnLink("h", "?2")}) AS own_patch_on_link,
   ${FITTED} AS fitted,
   (SELECT MIN(replacement_due_at) FROM pieces WHERE person_id = ?1 AND deleted_at IS NULL AND failed_at IS NULL
      AND replaced_at IS NULL AND replacement_due_at IS NOT NULL) AS piece_due,
@@ -100,6 +105,7 @@ interface FactsRow {
   last_start: string | null;
   consulted_start: string | null;
   booked: number;
+  own_patch_on_link: number;
   fitted: number;
   piece_due: string | null;
   /** Days from a visit to the service visit after it, by the client's package. */
@@ -120,7 +126,7 @@ export async function nextVisitFacts(
   // The hair system a consultation recommended, which a first fit is offered as while it is offered; read beside the
   // facts, so it costs no trip of its own.
   const [row, recommended] = await Promise.all([
-    db.prepare(FACTS).bind(personId).first<FactsRow>(),
+    db.prepare(FACTS).bind(personId, now.toISOString()).first<FactsRow>(),
     recommendedProduct(db, personId),
   ]);
   if (row === null) return { booked: false, offer: null };
@@ -130,6 +136,7 @@ export async function nextVisitFacts(
   const fitted = row.fitted === 1;
   // A service of their own patch is followed by another, or by the first fit once they have had their consultation.
   if (row.last_start !== null && (fitted || row.consulted_start === null)) {
+    if (!fitted && row.own_patch_on_link === 1) return { booked, offer: null };
     const last = new Date(row.last_start);
     const next = nextVisitAfter(indiaDate(last), row.piece_due, tomorrow, row.every);
     const [tier, schedule] = await Promise.all([
@@ -234,13 +241,16 @@ export async function bookableDays({
 }
 
 /**
- * Something booked since the done visit `a`: a later visit that is not cancelled, any visit still to happen, or one
- * paid for and still to be booked.
+ * Something booked since the done visit `a`: a later visit that is not cancelled, any visit still to happen, one paid
+ * for and still to be booked, or, after a service of their own patch, the next one's payment link open at `now`.
  */
-const BOOKED_SINCE = `(EXISTS (SELECT 1 FROM appointments later WHERE later.person_id = a.person_id
+const bookedSince = (
+  now: string,
+): string => `(EXISTS (SELECT 1 FROM appointments later WHERE later.person_id = a.person_id
       AND later.deleted_at IS NULL AND (${statusIn("later.status", VISIT_LIVE)}
         OR (later.window_start > a.window_start AND ${statusNotIn("later.status", VISIT_CALLED_OFF)})))
-    OR EXISTS (SELECT 1 FROM slot_holds h WHERE h.person_id = a.person_id AND ${paidNotBooked("h")}))`;
+    OR EXISTS (SELECT 1 FROM slot_holds h WHERE h.person_id = a.person_id
+      AND (${paidNotBooked("h")} OR (${countsOnce("a")} AND a.type = 'service' AND ${ownPatchOnLink("h", now)}))))`;
 
 /**
  * Writes the next service's reminder for each client it is due to, once a last visit, from the reminder hour in
@@ -253,7 +263,7 @@ export async function queueNextServiceReminders(
   days: NextVisitDays,
   hour: ReminderHours = DAY_BEFORE_REMINDER_HOUR,
 ): Promise<string[]> {
-  const came = reminderHourCame("a.service_city", 6, hour, now);
+  const came = reminderHourCame("a.service_city", 7, hour, now);
   if (came === null) return [];
   const today = indiaDate(now);
   const { from, to } = remindedIfDoneBetween(today, days, await cadenceRange(db));
@@ -263,7 +273,7 @@ export async function queueNextServiceReminders(
   const { results } = await db
     .prepare(
       `SELECT a.id, a.person_id FROM appointments a JOIN people p ON p.id = a.person_id
-       WHERE ${DONE} AND a.window_start >= ?1 AND a.window_start < ?2 AND p.erased_at IS NULL AND NOT ${BOOKED_SINCE}
+       WHERE ${DONE} AND a.window_start >= ?1 AND a.window_start < ?2 AND p.erased_at IS NULL AND NOT ${bookedSince("?6")}
          AND date(a.window_start, '+330 minutes', '+' || ${everyDaysSql("p.package")} || ' days') BETWEEN ?4 AND ?5
          AND NOT EXISTS (SELECT 1 FROM outbound_messages m WHERE m.subject_id = a.id AND m.kind = 'next_service_reminder')
          AND ${came.sql}
@@ -275,6 +285,7 @@ export async function queueNextServiceReminders(
       REMINDERS_PER_PASS,
       due.from,
       due.to,
+      now.toISOString(),
       ...came.values,
     )
     .all<{ id: string; person_id: string }>();
@@ -316,11 +327,11 @@ export async function composeNextServiceReminder(
       `SELECT a.window_start, p.name,
          (SELECT MIN(replacement_due_at) FROM pieces WHERE person_id = ?1 AND deleted_at IS NULL AND failed_at IS NULL
             AND replaced_at IS NULL AND replacement_due_at IS NOT NULL) AS piece_due,
-         ${BOOKED_SINCE} AS booked, ${everyDaysSql("p.package")} AS every
+         ${bookedSince("?3")} AS booked, ${everyDaysSql("p.package")} AS every
        FROM appointments a JOIN people p ON p.id = a.person_id
        WHERE a.id = ?2 AND a.person_id = ?1 AND ${DONE}`,
     )
-    .bind(personId, visitId)
+    .bind(personId, visitId, now.toISOString())
     .first<{ window_start: string; name: string; piece_due: string | null; booked: number; every: number }>();
   if (row === null) return { skip: "no such visit" };
   if (row.booked === 1) return { skip: "a visit is booked" };

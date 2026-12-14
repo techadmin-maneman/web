@@ -21,9 +21,11 @@ const asked = (who: { cookie: string }, path: string, body?: object) =>
 
 interface Home {
   own_patch: { accepted: boolean } | null;
+  prompt: { kind: string } | null;
   refers: boolean;
   booking: {
     types: string[];
+    next: { type: string; tier: string | null } | null;
     services: { type: string; tier: string; name: string; minutes: number; price: { amount: number } }[];
   };
 }
@@ -105,6 +107,25 @@ describe("once it is done", () => {
     expect(home.booking.types).toEqual(expect.arrayContaining(["consultation", "service"]));
     expect(servicesOf(home).map((each) => each.tier)).toEqual(["own_patch"]);
     expect(home.refers).toBe(true);
+  });
+
+  it("offers the next on Home, but not while a payment link ops sent for one is open", async () => {
+    const lead = await client(true, { withoutAddress: false });
+    await env.DB.prepare("DELETE FROM appointments WHERE person_id = ?1").bind(lead.id).run();
+    // Due today, so Home prompts for it.
+    await ownPatchVisit(lead.id, "completed", "2026-08-21T06:30:00.000Z");
+    const offered = await homeOf(lead);
+    expect(offered.booking.next).toMatchObject({ type: "service", tier: "own_patch" });
+    expect(offered.prompt).not.toBeNull();
+
+    const link = { person_id: lead.id, technician_id: IMRAN, pay_by_link: 1, amount: 120_000 };
+    await aHold({ ...link, id: "on-a-link", tier: "own_patch" });
+    const waiting = await homeOf(lead);
+    expect(waiting).toMatchObject({ prompt: null, booking: { next: null } });
+    expect(servicesOf(waiting)).toEqual([]);
+
+    await env.DB.prepare("UPDATE slot_holds SET expires_at = '2026-09-01T00:00:00.000Z' WHERE id = 'on-a-link'").run();
+    expect(await homeOf(lead)).toMatchObject({ prompt: offered.prompt, booking: { next: offered.booking.next } });
   });
 });
 
