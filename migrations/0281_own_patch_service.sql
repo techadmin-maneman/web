@@ -1,7 +1,7 @@
 -- Migration number: 0281
 -- A client who wears somebody else's hair patch books a service of their own (docs/decisions/0406-service-your-own-patch.md):
 -- Rs. 1,200 with GST, an hour, and one line they accept once in their app before the first. Only new rows, a new table
--- and triggers that write only the client's alerts: the Worker already deployed reads none of them.
+-- and triggers that write only the client's alerts: the Worker already deployed lists the service for ops, for no client.
 
 -- backfill: one service and its price, from India's today.
 INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
