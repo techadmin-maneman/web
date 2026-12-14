@@ -20,7 +20,7 @@ describe("the WhatsApp menu's buttons", () => {
 
   it("are read by their ID, or by their words in either language", () => {
     for (const press of MENU_PRESSES) expect(pressOf({ text: "anything", button: buttonId(press) }, ours)).toBe(press);
-    expect(pressOf({ text: "Book consultation" }, ours)).toBe("book");
+    for (const text of ["Book a visit", "Book consultation"]) expect(pressOf({ text }, ours)).toBe("book");
     expect(pressOf({ text: "हमसे बात करें " }, ours)).toBe("talk");
     expect(pressOf({ text: "LANGUAGE" }, ours)).toBe("language");
     expect(pressOf({ text: "I want to book a consultation", button: null }, ours)).toBeNull();
@@ -67,6 +67,7 @@ describe("what the WhatsApp menu answers", () => {
     ["hi, i'd like to book a consultation.", "book"],
     ["Hi, I’d like to book a consultation. (code M7K2Q9XP)", "book"],
     ["Hi, I’d like to see my new look.", "look"],
+    ["विज़िट बुक करें", "book"],
     ["कंसल्टेशन बुक करें", "book"],
     ["Book consultation (code M7K2Q9XP)", "book"],
     ["Talk to us", null],

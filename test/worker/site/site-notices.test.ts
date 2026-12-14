@@ -119,7 +119,7 @@ describe("a consultation still to happen", () => {
 
   it("is not sent once the consultation has gone", async () => {
     await consentToVisitMessages();
-    expect(await send("consultation_exists")).toEqual({ text: null, skipped: "no consultation still to happen" });
+    expect(await send("consultation_exists")).toEqual({ text: null, skipped: "no such visit still to happen" });
   });
 
   it("is not sent to a number that never agreed to WhatsApp about visits", async () => {

@@ -23,8 +23,8 @@ const PREVIEW_STATES = [
 type PreviewState = (typeof PREVIEW_STATES)[number];
 
 const SAMPLE = {
-  served: { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon" },
-  unserved: { pincode: "400050", served: false, area: "Bandra", city: "Mumbai" },
+  served: { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon", own_patch_sold: true },
+  unserved: { pincode: "400050", served: false, area: "Bandra", city: "Mumbai", own_patch_sold: false },
   mobile: "98100 04417",
   questions: { token: "preview", stage: true, remedies: true, skin: true },
 } satisfies Record<string, PincodeAnswer | BookedQuestions | string>;
@@ -53,7 +53,7 @@ function sampleBooking(state: keyof typeof QUESTIONS_AT): Booking {
     questions: state === "requested" ? null : SAMPLE.questions,
     person_key: null,
   };
-  return { result, mobile: SAMPLE.mobile, code: null, paysInApp: false };
+  return { plan: "consultation", result, mobile: SAMPLE.mobile, code: null, paysInApp: false };
 }
 
 /** Where a preview of the confirmation is with its questions. */

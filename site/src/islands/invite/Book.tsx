@@ -26,10 +26,15 @@ interface Props {
   allowStateSwitch: boolean;
 }
 
-/** The page is headed with what it books: the plan chosen, or the waitlist where we do not come yet. */
-function bookingTitle(answer: PincodeAnswer | null, plan: Plan): string {
+/**
+ * The page is headed with what it books: the plan chosen, or the waitlist where we do not come yet. The first step,
+ * gone back to as well, is headed as it opens, its words being the free consultation's.
+ */
+function bookingTitle(first: boolean, answer: PincodeAnswer | null, plan: Plan): string {
+  if (first) return booking.title;
   if (answer?.served === false) return booking.titleWaitlist;
   if (answer?.served === true && plan === "one_visit") return booking.titleOneVisit;
+  if (answer?.served === true && plan === "own_patch") return booking.titleOwnPatch;
   return booking.title;
 }
 
@@ -59,15 +64,20 @@ function BookPage(props: Props) {
   // A phone heads the first step and the list with the page's title; the steps between say only what they ask, and
   // keep the title for a screen reader, which hears where it is from it.
   const titled = first || answer?.served === false;
+  const ownPatch = !titled && plan === "own_patch";
   return (
-    <Arrival top={<FlowTop onBack={back} />} how="laptop">
+    <Arrival
+      top={<FlowTop onBack={back} {...(ownPatch ? { title: booking.shortOwnPatch } : {})} />}
+      how="laptop"
+      of={ownPatch ? "service" : undefined}
+    >
       <FlowSteps at={bookStepAt(first, answer, step)} onBack={back} />
       <h1
         ref={page.heading}
         tabIndex={-1}
         class={titled ? styles.title : `${styles.title ?? ""} ${hiddenOnPhoneLook ?? ""}`}
       >
-        {bookingTitle(answer, plan)}
+        {bookingTitle(first, answer, plan)}
       </h1>
       {/* The first step's intro, however it is reached; past it the page goes straight to the step. */}
       <div class={first ? styles.offer : `${styles.offer ?? ""} ${styles.offerPast ?? ""}`}>

@@ -15,6 +15,8 @@ import { dayOpen, startsIn, type OpenDays, type Slot } from "../../lib/open-wind
 import { TimeChoice } from "@maneman/ui/TimeChoice";
 import { hiddenOnPhoneLook } from "@maneman/ui/VisuallyHidden";
 import { dayClock } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { rupees } from "@maneman/web-kit/money";
 import { NONE_OPEN } from "./useOpenWindows.ts";
 import shared from "./Invite.module.css";
 import styles from "./consultation-fields.module.css";
@@ -24,17 +26,42 @@ const { consultation } = referral;
 type Plan = OpenWindows["plan"];
 type WindowOption = (typeof consultation.windows)[number];
 
+/** Holds the line's room while there is no price: as wide as the prices ops set, and neither seen nor read. */
+const PRICE_TO_COME = 120_000;
+
+/** A service of their own patch: how long it takes, what it costs on the day chosen, and when that is paid. */
+function OwnPatchNote({ price }: { price: number | null }) {
+  const { ownPatchNote, ownPatchPrice } = consultation.plan;
+  return (
+    <p class={shared.planNote}>
+      {ownPatchNote}{" "}
+      <span class={price === null ? styles.priceToCome : undefined}>
+        {keptWhole(ownPatchPrice(rupees(price ?? PRICE_TO_COME)))}
+      </span>
+    </p>
+  );
+}
+
 /**
- * What to book: the consultation alone, or the consultation and fit in one visit, which the API refuses while ops offer
- * no hair system. The one visit says how it is paid, and on a laptop when it starts.
+ * What to book: the consultation alone, the consultation and fit in one visit, which the API refuses while ops offer
+ * no hair system, or, where `offersOwnPatch`, a service of their own patch
+ * (docs/decisions/0406-service-your-own-patch.md). One paid for says how, and on a laptop the one visit says when it
+ * starts. `price`: what the day chosen costs to book; null for nothing, or before the days load.
  */
-export function PlanChoice(props: { plan: Plan; paysInApp: boolean; onPlanChange: (plan: Plan) => void }) {
+export function PlanChoice(props: {
+  plan: Plan;
+  offersOwnPatch: boolean;
+  paysInApp: boolean;
+  price: number | null;
+  onPlanChange: (plan: Plan) => void;
+}) {
   const { plan, onPlanChange } = props;
   const choices = consultation.plan;
+  const options = choices.options.filter((option) => props.offersOwnPatch || option.id !== "own_patch");
   return (
     <Fieldset legend={<span class={hiddenOnPhoneLook}>{choices.legend}</span>} legendLook="caps">
-      <div class={styles.windows}>
-        {choices.options.map((option) => (
+      <div class={`${styles.windows ?? ""} ${options.length === 3 ? (styles.three ?? "") : ""}`}>
+        {options.map((option) => (
           <ChoiceCard
             key={option.id}
             name="plan"
@@ -55,6 +82,7 @@ export function PlanChoice(props: { plan: Plan; paysInApp: boolean; onPlanChange
           {props.paysInApp ? choices.oneVisitInAppNote : choices.oneVisitNote}
         </p>
       )}
+      {plan === "own_patch" && <OwnPatchNote price={props.price} />}
     </Fieldset>
   );
 }

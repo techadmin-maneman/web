@@ -34,7 +34,9 @@ describe("/book's lengths", () => {
     expect(referral.consultation.plan.options.map((option) => option.label)).toEqual([
       expect.stringContaining(visitLength.consultation),
       "Consultation and fit",
+      "Service my own patch",
     ]);
+    expect(referral.consultation.plan.ownPatchNote).toContain(capitalised(visitLength.service));
     const oneVisit = [referral.booked.ready.oneVisit, referral.booked.ready.oneVisitInApp];
     expect(oneVisit.filter((line) => LENGTH.test(line))).toEqual([]);
   });
@@ -45,7 +47,7 @@ describe("/book's lengths", () => {
   });
 
   it("are never typed into a line of the page, its form or How it works", () => {
-    const lines = [booking, referral.consultation, referral.howItWorks].flatMap(strings);
+    const lines = [booking, referral.consultation, referral.howItWorks, referral.howServiceWorks].flatMap(strings);
     expect(lines.filter((line) => LENGTH.test(typedIn(line)))).toEqual([]);
   });
 });

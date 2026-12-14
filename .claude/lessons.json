@@ -1438,6 +1438,171 @@
    "source": "fix/pages-follow-their-reads, 14 Dec 2026: the rule refused a file outside the change",
    "added": "2026-12-14",
    "why": "CI lints every file and catches it, but only after the push"
+  },
+  {
+   "id": "M206",
+   "class": "logic",
+   "triggers": [
+    "money",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a visit paid for by link: every start offered is one its link can close before, on every day, not only today's lead time",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M207",
+   "class": "async",
+   "triggers": [
+    "money",
+    "write"
+   ],
+   "check": "automated",
+   "text": "replacing something a person holds (a slot, a link): take the new one first and let the old go only once the new is safe, or a refusal leaves them with neither",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M208",
+   "class": "logic",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a short path that answers a repeat (the same link given back) skips what the full path writes: follow each field of the request through it (an address typed again)",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M209",
+   "class": "logic",
+   "triggers": [
+    "query",
+    "vendor",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a new kind of booking or plan: every reader of the old kinds by name (the CRM's window, start and plan, Home's card) reads the new one too",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M210",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a choice that changes a page's heading or words: go back past where it was made, and read the heading and words beside it there",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M211",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a button that now pays: every line and label said beside it (an expired code, confirming a number, a press that did nothing) read for that button",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M212",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "messaging"
+   ],
+   "check": "manual",
+   "text": "every line of a message or form a change words afresh: look for it in every approved drawing of the release first, and use those words",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "why": "words are judged against the approved drawings by eye; no test can know which drawing a line belongs to"
+  },
+  {
+   "id": "M213",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a timer set as the page leaves for another site: a page the browser kept carries on with it, so stop it on pageshow, and wait past its end in the test",
+   "source": "feat/own-patch-site, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M214",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a message kept apart from a form's own failure: it goes at the next press, another step and another choice, and never stands in front of what is wrong now",
+   "source": "feat/own-patch-site, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M215",
+   "class": "vendor",
+   "triggers": [
+    "vendor",
+    "write",
+    "money"
+   ],
+   "check": "automated",
+   "text": "work cut off between two writes (a slot held, then its link asked of a vendor): what the half left behind does to the person's next try",
+   "source": "feat/own-patch-site, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M216",
+   "class": "evidence",
+   "triggers": [
+    "lint"
+   ],
+   "check": "manual",
+   "text": "a check called clean from a command that cut its output: read its exit code and its own result line (errors, warnings, passed), and quote that line in the brief",
+   "source": "feat/own-patch-site, review 3 (14 Dec 2026): check:site had 4 errors, reported as 0",
+   "added": "2026-12-14",
+   "why": "only the person running a check sees what their command cut off"
+  },
+  {
+   "id": "M217",
+   "class": "ci",
+   "triggers": [
+    "code"
+   ],
+   "check": "manual",
+   "text": "a server module added, moved or importing payments, a worker test added, a pinned file or an exported list changed: run by name start-here-map, layers, auto-merge, test-data, front-pinned and every test that names the changed list, before the review",
+   "source": "PR #1112, CI (14 Dec 2026): six guards failed after the review had passed",
+   "added": "2026-12-14",
+   "why": "the guards are in CI already; what escaped is which of them to run before the review"
   }
  ]
 }

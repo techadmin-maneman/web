@@ -1,4 +1,4 @@
-// What the site's booking form tells a number we already know on WhatsApp: that it has a consultation still to happen,
+// What the site's booking form tells a number we already know on WhatsApp: that it has the visit asked for still to happen,
 // that it books in the app, or that we do not come to the address on its account, each of which the page tells it too
 // once the number's code proved it (src/policy/site-booking.ts); or, booked, that the visit goes to the address already
 // on its account, which only WhatsApp says.
@@ -14,7 +14,8 @@ import { bookableTypes, liveVisitOf, type LiveVisit } from "./availability.ts";
 import { loadSlotSchedule } from "./slot-times.ts";
 import { arrivalHours, hoursOfWindow, NO_VISITS_CONSENT, type Composed } from "../messages/visit-message-text.ts";
 import { hindiDate } from "../../policy/hindi-dates.ts";
-import { hindiHours, hindiVisit } from "../../policy/hindi-messages.ts";
+import { HINDI_SERVICE, hindiHours, hindiVisit } from "../../policy/hindi-messages.ts";
+import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import { timeRange } from "../../lib/time-range.ts";
 import { isOneOf } from "../../lib/one-of.ts";
 import { queueMessage, queueMessageOnce } from "../messages/queued-messages.ts";
@@ -74,16 +75,23 @@ async function isOneVisit(db: D1Database, personId: string, consultation: LiveVi
 
 async function consultationExists(db: D1Database, person: Person, now: Date): Promise<Composed> {
   const { personId, firstName } = person;
-  const live = await liveVisitOf(db, personId, { type: "consultation", now });
-  if (live === null) return { skip: "no consultation still to happen" };
+  const [consultation, service] = await Promise.all([
+    liveVisitOf(db, personId, { type: "consultation", now }),
+    liveVisitOf(db, personId, { type: "service", tier: OWN_PATCH_TIER, now }),
+  ]);
+  const live = consultation ?? service;
+  if (live === null) return { skip: "no such visit still to happen" };
   const hours =
     live.startsAt === null
       ? hoursOfWindow(live.date, live.window, await loadSlotSchedule(db))
       : arrivalHours(live.startsAt, (await readOpsInputs(db, now)).bookingRules.arrival);
   const oneVisit = await isOneVisit(db, personId, live, now);
-  const visit = oneVisit ? "consultation and fit" : "consultation";
-  const params = [firstName, visit, shortDate(live.date), timeRange(hours.start, hours.end)];
-  const hindi = { 2: hindiVisit(oneVisit), 3: hindiDate(live.date), 4: hindiHours(hours) };
+  const visit =
+    consultation === null
+      ? { en: "service visit", hi: HINDI_SERVICE }
+      : { en: oneVisit ? "consultation and fit" : "consultation", hi: hindiVisit(oneVisit) };
+  const params = [firstName, visit.en, shortDate(live.date), timeRange(hours.start, hours.end)];
+  const hindi = { 2: visit.hi, 3: hindiDate(live.date), 4: hindiHours(hours) };
   return { template: "consultation_exists_v2", params, hindi };
 }
 

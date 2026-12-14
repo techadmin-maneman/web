@@ -53,11 +53,17 @@ function startAndArrival(startsAt: Date | null, arrivalMinutes: number) {
   return { starts_at: startsAt.toISOString(), arrives_by: arrives.toISOString() };
 }
 
-/** What a booking answers: the day, the window and its hours, the start and the arrival, the area, credits and invite. */
-export function bookedBody(booked: Booked, { hours, arrivalMinutes }: BookedTimes) {
-  const { state, date, window, area, credits, invite, oneVisit, startsAt } = booked;
+/** What every booking answers: the day, the window and its hours, the start and the arrival, the area, credits and invite. */
+function bookedBody(booked: Booked, { hours, arrivalMinutes }: BookedTimes) {
+  const { date, window, area, credits, invite, plan, startsAt } = booked;
   const { starts_at, arrives_by } = startAndArrival(startsAt, arrivalMinutes);
-  return { state, date, window, hours, starts_at, arrives_by, area, credits, invite, one_visit: oneVisit };
+  return { date, window, hours, starts_at, arrives_by, area, credits, invite, one_visit: plan === "one_visit" };
+}
+
+/** What a booking on an invite's page answers, where nothing is paid for before it is booked. */
+export function bookedOnInvite(booked: Booked, times: BookedTimes) {
+  if (booked.state === "to_pay") throw new Error("an invite's page books no visit paid for by link");
+  return { ...bookedBody(booked, times), state: booked.state };
 }
 
 /** What a number we know is answered when nothing is booked: why, with its consultation still to come where it has one. */
@@ -69,9 +75,11 @@ function notBookedBody(known: NotBooked, schedule: SlotSchedule, arrivalMinutes:
   return { state, reason, consultation: { date, window, hours, ...startAndArrival(startsAt, arrivalMinutes) } };
 }
 
-/** What a booking on the site's own page answers: the same, with its discount code as it stands. */
-export const bookedWithCode = (booked: Booked, times: BookedTimes) => ({
+/** What a booking on the site's own page answers: the same, with the link it waits on and its discount code as it stands. */
+export const bookedOnSite = (booked: Booked, times: BookedTimes) => ({
   ...bookedBody(booked, times),
+  state: booked.state,
+  pay_url: booked.payUrl,
   discount_code: standingCodeBody(booked.discountCode),
 });
 

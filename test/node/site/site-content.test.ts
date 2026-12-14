@@ -337,6 +337,7 @@ describe("the second copy round", () => {
     expect(referral.consultation.plan.options.map((option) => plain(option.label))).toEqual([
       "Consultation · 60 minutes",
       "Consultation and fit",
+      "Service my own patch",
     ]);
     expect(referral.booked.ready.oneVisit).toBe(
       "Consultation and fit at home. Paid through a Razorpay link once you’re fitted.",

@@ -1,6 +1,7 @@
 // What the WhatsApp menu answers, and how it says a time (docs/decisions/0375-the-whatsapp-menu.md).
 
 import {
+  BOOK_BEFORE,
   buttonId,
   LANGUAGE_BUTTONS,
   LANGUAGE_OF,
@@ -40,6 +41,7 @@ const PRESS_BY_WORDS: ReadonlyMap<string, MenuPress> = new Map<string, MenuPress
     (["book", "look", "talk"] as const).map((press): [string, MenuPress] => [spoken(buttons[press]), press]),
   ),
   ...Object.values(LOOK_WORDS).map(({ another }): [string, MenuPress] => [spoken(another), "look"]),
+  ...BOOK_BEFORE.map((word): [string, MenuPress] => [spoken(word), "book"]),
   ...LANGUAGE_WORDS.map((word): [string, MenuPress] => [word, "language"]),
 ]);
 

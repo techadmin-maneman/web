@@ -4,8 +4,9 @@
 
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { FORM_EXPIRED } from "../../../src/config/whatsapp-forms.ts";
+import { FORM_EXPIRED, FORM_WORDS } from "../../../src/config/whatsapp-forms.ts";
 import { BOOKING_RULES } from "../../../src/policy/start-times.ts";
+import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { aConsent, aGenericFirstFit, anAddress, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { captureLogs, fakeQueue, markDatabase, NOW } from "../helpers.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
@@ -305,6 +306,8 @@ describe("the form's address", () => {
         when: "Wed 23 Sep, 11:30 am–12 noon",
         where: "B-1204, Palm Grove Heights, Sector 65, Gurgaon 122018",
         book: "Book the consultation",
+        pays: false,
+        to_pay: "",
       },
     });
     expect((await pressed("address", { ...ADDRESS, plan: "one_visit" })).data).toMatchObject({
@@ -319,6 +322,8 @@ describe("the form's address", () => {
       when: "बुध 23 सितंबर, सुबह 11:30 से दोपहर 12",
       where: "B-1204, Palm Grove Heights, Sector 65, गुड़गांव 122018",
       book: "कंसल्टेशन बुक करें",
+      pays: false,
+      to_pay: "",
     });
   });
 
@@ -651,5 +656,75 @@ describe("Tell me when you are, in the form", () => {
     expect(screen).toBe("OFF");
     expect(data.error_message).toBe("That didn’t go through. Try again.");
     await expectNothingWritten();
+  });
+});
+
+// The one visit the form takes payment for (docs/decisions/0406-service-your-own-patch.md).
+describe("a service of their own patch, in the form", () => {
+  const OWN = { ...ADDRESS, plan: "own_patch" };
+  const payments = () => createStubPayments();
+
+  beforeEach(async () => {
+    // Priced from the day the migration ran, which is after these tests' noon.
+    await env.DB.prepare("UPDATE price_book SET valid_from = '2026-01-01' WHERE tier = 'own_patch'").run();
+  });
+
+  it("is the third choice, with what it costs and when that is paid", async () => {
+    const { data } = await pressed("area", AREA);
+    expect((data.plans as object[])[2]).toEqual({
+      id: "own_patch",
+      title: "Service my own patch",
+      description: "60 minutes at home. Rs. 1,200, paid online when you book.",
+    });
+    expect(await timesFor("own_patch")).toContain("11:30");
+    const hindi = await pressed("area", AREA, { language: "hi" });
+    expect((hindi.data.plans as object[])[2]).toEqual({
+      id: "own_patch",
+      title: "मेरे अपने पैच की सर्विस",
+      description: "घर पर 60 मिनट। Rs. 1,200, बुक करते समय ऑनलाइन पेमेंट।",
+    });
+  });
+
+  it("is not offered while nothing is paid online", async () => {
+    const { data } = await pressed("area", AREA, { settings: { selfServeBooking: false } });
+    expect((data.plans as { id: string }[]).map(({ id }) => id)).toEqual(["consultation", "one_visit"]);
+  });
+
+  it("is checked with what there is to pay", async () => {
+    expect((await pressed("address", OWN)).data).toMatchObject({
+      visit: "Service, your own patch · 60 minutes",
+      pays: true,
+      to_pay: "Rs. 1,200",
+      book: "Book and pay",
+    });
+  });
+
+  it("holds the slot, sends the link to pay in the chat, and closes, once however often it is pressed", async () => {
+    const deps = { payments: payments() };
+    expect(await pressed("book", OWN, { deps })).toMatchObject(DONE);
+    expect(await pressed("book", OWN, { deps })).toMatchObject(DONE);
+    expect(await rows("SELECT type, tier, booked_from, confirmed_at FROM slot_holds")).toEqual([
+      { type: "service", tier: "own_patch", booked_from: "whatsapp", confirmed_at: null },
+    ]);
+    expect(await rows("SELECT id FROM appointments")).toEqual([]);
+    expect(await rows("SELECT kind FROM outbound_messages")).toEqual([{ kind: "payment_link" }]);
+    expect(deps.payments.made.links).toHaveLength(1);
+  });
+
+  it("sends a client we fitted to the app", async () => {
+    await aPerson({ id: "p1", mobile_e164: MOBILE, name: "Karan Bhatia" });
+    await aVisit({ person_id: "p1", type: "first_fit", status: "completed", window_start: "2026-09-01T05:30:00.000Z" });
+    const { data } = await pressed("book", OWN, { deps: { payments: payments() } });
+    expect(data.error_message).toBe(FORM_WORDS.en.notBooked.book_in_app);
+    expect(await rows("SELECT id FROM slot_holds")).toEqual([]);
+  });
+
+  it("says so where Razorpay made no link, and books nothing", async () => {
+    const down = payments();
+    down.createPaymentLink = () => Promise.reject(new Error("down"));
+    const { screen, data } = await pressed("book", OWN, { deps: { payments: down } });
+    expect(screen).toBe("CHECK");
+    expect(data.error_message).toBe(FORM_WORDS.en.failed);
+    expect(await rows("SELECT id FROM slot_holds WHERE state <> 'released'")).toEqual([]);
   });
 });

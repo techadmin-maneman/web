@@ -277,12 +277,14 @@ describe("GET /api/pincodes/:pin", () => {
       served: true,
       area: "Gurgaon South City II",
       city: "Gurgaon",
+      own_patch_sold: false,
     });
     expect(await (await request(site(), "/api/pincodes/400050")).json()).toEqual({
       pincode: "400050",
       served: false,
       area: null,
       city: null,
+      own_patch_sold: false,
     });
     expect((await request(site(), "/api/pincodes/12345")).status).toBe(400);
     expect((await request(site(), "/api/pincodes/012345")).status).toBe(400);
@@ -296,6 +298,7 @@ describe("GET /api/pincodes/:pin", () => {
       served: true,
       area: null,
       city: "Gurgaon",
+      own_patch_sold: false,
     });
   });
 });

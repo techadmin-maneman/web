@@ -123,7 +123,7 @@ describe("the look, made", () => {
         buttons: {
           kind: "replies",
           replies: [
-            { id: "menu_book", title: "Book consultation" },
+            { id: "menu_book", title: "Book a visit" },
             { id: "menu_talk", title: "Talk to us" },
           ],
         },
@@ -141,7 +141,7 @@ describe("the look, made", () => {
     expect(inChat).toMatchObject([
       {
         text: "यह रहा आपका नया लुक: क्विफ़।\nयह एक चित्रण है, नतीजे की फ़ोटो नहीं।",
-        buttons: { replies: [{ title: "कंसल्टेशन बुक करें" }, { title: "हमसे बात करें" }] },
+        buttons: { replies: [{ title: "विज़िट बुक करें" }, { title: "हमसे बात करें" }] },
       },
     ]);
   });
@@ -222,9 +222,9 @@ describe("a look that was not made", () => {
   const ANOTHER = [{ id: "menu_look", title: "Try another photo" }];
   const AGAIN_OR_BOOK = [
     { id: "menu_look", title: "See your new look" },
-    { id: "menu_book", title: "Book consultation" },
+    { id: "menu_book", title: "Book a visit" },
   ];
-  const BOOK = [{ id: "menu_book", title: "Book consultation" }];
+  const BOOK = [{ id: "menu_book", title: "Book a visit" }];
 
   /** The render fails, as YouCam says. */
   async function fails(
@@ -291,7 +291,7 @@ describe("a look that was not made", () => {
     await fails({ code: "render_failed", reason: "refused" }, spent);
     const text = "यह फ़ोटो काम नहीं आएगी।\nइस नंबर से आज की कोशिशें पूरी हो चुकी हैं। कल फिर कोशिश करें।";
     const replies = [
-      { id: "menu_book", title: "कंसल्टेशन बुक करें" },
+      { id: "menu_book", title: "विज़िट बुक करें" },
       { id: "menu_talk", title: "हमसे बात करें" },
     ];
     expect(inChat).toEqual([{ text, buttons: { kind: "replies", replies } }]);

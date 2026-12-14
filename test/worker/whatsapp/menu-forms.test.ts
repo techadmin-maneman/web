@@ -73,7 +73,7 @@ const arrives = (fields: object, settings: Partial<Settings> = {}) =>
   );
 
 const pressesBook = (fields: object = {}, settings: Partial<Settings> = {}) =>
-  arrives({ interactive: { button_reply: { id: "menu_book", title: "Book consultation" } }, ...fields }, settings);
+  arrives({ interactive: { button_reply: { id: "menu_book", title: "Book a visit" } }, ...fields }, settings);
 
 const pressesLook = (fields: object = {}, settings: Partial<Settings> = {}) =>
   arrives({ interactive: { button_reply: { id: "menu_look", title: "See your new look" } }, ...fields }, settings);
@@ -103,7 +103,7 @@ const UNCONFIRMED = { ok: false, transient: false, unconfirmed: true, detail: "n
 
 const filed = async () =>
   (await env.DB.prepare("SELECT direction, text, menu, delivery FROM chat_messages").all()).results;
-const LINK = { kind: "link", title: "Book consultation", url: "http://localhost:4321/book" };
+const LINK = { kind: "link", title: "Book a visit", url: "http://localhost:4321/book" };
 const LOOK_LINK = { kind: "link", title: "See your new look", url: "http://localhost:4321/try" };
 
 /** A look this number asked for three days ago. */
@@ -130,10 +130,10 @@ describe("the WhatsApp menu's Book, with a form to book in", () => {
     await pressesBook();
     expect(sent).toEqual([
       {
-        text: "60 minutes at your home, completely free.\nOn a computer? localhost:4321/book",
+        text: "Consultations are free, 60 minutes at your home.\nOn a computer? localhost:4321/book",
         buttons: {
           kind: "form",
-          title: "Book consultation",
+          title: "Book a visit",
           formId: "form-en",
           token: expect.any(String) as string,
           screen: "AREA",
@@ -152,18 +152,18 @@ describe("the WhatsApp menu's Book, with a form to book in", () => {
     await choosesHindi();
     await pressesBook();
     expect(sent.at(-1)).toMatchObject({
-      text: "आपके घर पर 60 मिनट, बिल्कुल मुफ़्त।\nकंप्यूटर पर हैं? localhost:4321/book",
-      buttons: { title: "कंसल्टेशन बुक करें", formId: "form-hi" },
+      text: "कंसल्टेशन मुफ़्त है, आपके घर पर 60 मिनट।\nकंप्यूटर पर हैं? localhost:4321/book",
+      buttons: { title: "विज़िट बुक करें", formId: "form-hi" },
     });
   });
 
   it("keeps it in the chat as the menu's message, for Care to see", async () => {
     await pressesBook();
     expect(await filed()).toEqual([
-      { direction: "in", text: "Book consultation", menu: "book", delivery: null },
+      { direction: "in", text: "Book a visit", menu: "book", delivery: null },
       {
         direction: "out",
-        text: "60 minutes at your home, completely free.\nOn a computer? localhost:4321/book",
+        text: "Consultations are free, 60 minutes at your home.\nOn a computer? localhost:4321/book",
         menu: "book",
         delivery: "sent",
       },
@@ -182,7 +182,7 @@ describe("the WhatsApp menu's Book, with a form to book in", () => {
     insideRefused = REFUSED;
     await pressesBook();
     expect(sent.map(({ buttons }) => buttons.kind)).toEqual(["form", "link"]);
-    expect(sent[1]).toEqual({ text: "60 minutes at your home, completely free.", buttons: LINK });
+    expect(sent[1]).toEqual({ text: "Consultations are free, 60 minutes at your home.", buttons: LINK });
     expect(await filed()).toMatchObject([{ direction: "in" }, { direction: "out", delivery: "sent" }]);
   });
 
@@ -262,11 +262,11 @@ describe("the WhatsApp menu's See your new look, with a form to see it in", () =
   });
 
   const BOOK_AND_TALK = [
-    { id: "menu_book", title: "Book consultation" },
+    { id: "menu_book", title: "Book a visit" },
     { id: "menu_talk", title: "Talk to us" },
   ];
   const IN_HINDI = [
-    { id: "menu_book", title: "कंसल्टेशन बुक करें" },
+    { id: "menu_book", title: "विज़िट बुक करें" },
     { id: "menu_talk", title: "हमसे बात करें" },
   ];
 

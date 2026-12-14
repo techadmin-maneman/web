@@ -382,7 +382,7 @@ test("offers the consultation and fit in one visit, and says what it holds", asy
   await openForm(page);
 
   const plan = page.getByRole("group", { name: referralCopy.referral.consultation.plan.legend });
-  await expect(plan.getByRole("radio")).toHaveCount(2);
+  await expect(plan.getByRole("radio")).toHaveCount(3);
   await plan.getByRole("radio", { name: "Consultation and fit" }).check();
   await expect(plan.getByRole("radio", { name: "Consultation and fit" })).toBeChecked();
   await expect(page.getByText(referralCopy.referral.consultation.plan.oneVisitNote)).toBeVisible();

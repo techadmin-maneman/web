@@ -15,11 +15,15 @@ describe.each(["en", "hi"] as const)("the booking form WhatsApp is given (%s)", 
 
   it("is given words within WhatsApp's limits too", () => {
     const { check, off } = FORM_WORDS[language];
-    for (const label of [check.book, check.bookOneVisit]) expect(label.length).toBeLessThanOrEqual(35);
+    for (const label of [check.book, check.bookOneVisit, check.bookOwnPatch])
+      expect(label.length).toBeLessThanOrEqual(35);
     // The longest area we hold a name for is about 40 characters.
     expect(off.heading.length).toBeLessThanOrEqual(40);
     for (const paysInApp of [true, false]) {
-      for (const { title, description = "" } of planChoices(PLANS, language, paysInApp)) {
+      for (const { title, description = "" } of planChoices(PLANS, language, {
+        paysInApp,
+        ownPatch: 120_000,
+      })) {
         expect(title.length).toBeLessThanOrEqual(30);
         expect(description.length).toBeLessThanOrEqual(300);
       }
