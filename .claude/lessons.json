@@ -972,7 +972,7 @@
    "automate": "test"
   },
   {
-   "id": "M173",
+   "id": "M176",
    "class": "money",
    "triggers": [
     "write",
@@ -987,7 +987,7 @@
    "automate": "test"
   },
   {
-   "id": "M174",
+   "id": "M177",
    "class": "money",
    "triggers": [
     "money"
@@ -1000,7 +1000,7 @@
    "automate": "test"
   },
   {
-   "id": "M175",
+   "id": "M178",
    "class": "data",
    "triggers": [
     "write",
@@ -1015,7 +1015,7 @@
    "automate": "test"
   },
   {
-   "id": "M176",
+   "id": "M179",
    "class": "ui",
    "triggers": [
     "ui",
@@ -1029,7 +1029,7 @@
    "automate": "test"
   },
   {
-   "id": "M177",
+   "id": "M180",
    "class": "jobs",
    "triggers": [
     "jobs",
@@ -1044,7 +1044,7 @@
    "automate": "test"
   },
   {
-   "id": "M178",
+   "id": "M181",
    "class": "ui",
    "triggers": [
     "ui"
@@ -1057,7 +1057,7 @@
    "automate": "test"
   },
   {
-   "id": "M179",
+   "id": "M182",
    "class": "ui",
    "triggers": [
     "ui"
@@ -1070,7 +1070,7 @@
    "automate": "test"
   },
   {
-   "id": "M180",
+   "id": "M183",
    "class": "style",
    "triggers": [
     "style"
@@ -1080,6 +1080,78 @@
    "source": "feat/own-patch, round 1, ui-reviewer",
    "added": "2026-12-14",
    "ref": "test/node/apps/ops/ops-theme-contrast.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M184",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a write put right on another step than its kind names (a close made from the checklist): every screen that lists steps, says what stopped or offers the way back goes by the step it is put right on, never by the kind",
+   "source": "feat/own-patch, round 2, code-reviewer and ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M185",
+   "class": "state",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "what the phone keeps for a write that is let go or never made (the kept close, a photograph, the line saying what stopped it) goes with it: nothing later counts, sends or says it, and a record kept again keeps every mark it had",
+   "source": "feat/own-patch, round 2, code-reviewer and ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M186",
+   "class": "copy",
+   "triggers": [
+    "money",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "words that say what happens to money are keyed by how the visit was paid (paid, free visit, no charge, pays at the visit), before the tap and after it",
+   "source": "feat/own-patch, round 2, code-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M187",
+   "class": "data",
+   "triggers": [
+    "api",
+    "write",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a code the app acts on by itself in a list ops write (a reason that refunds): one made from ops' own words can never equal it, and the act checks the record it is for as well as the code",
+   "source": "feat/own-patch, round 2, security-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/ops/job-sheet-settings.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M188",
+   "class": "data",
+   "triggers": [
+    "write",
+    "api",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a payment link still open counts as the thing it will book in every reader that offers, refuses or lists such a thing, not only where the link is sent",
+   "source": "feat/own-patch, round 2, code-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/booking/own-patch.test.ts",
    "automate": "test"
   }
  ]
