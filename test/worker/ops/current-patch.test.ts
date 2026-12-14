@@ -4,7 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { patchSeenStatements } from "../../../src/domain/clients/current-patch.ts";
+import { patchSeenStatements, setCurrentPatch } from "../../../src/domain/clients/current-patch.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { anAddress, aPerson, aVisit } from "../fixtures/index.ts";
 
@@ -59,7 +59,7 @@ describe("the patch a client wears", () => {
     expect(await onPage()).toEqual(now);
   });
 
-  it("keeps each one recorded, the last standing, and audits it by its type alone", async () => {
+  it("keeps each one recorded, the last standing, and audits only that it was recorded", async () => {
     await record();
     await record({ kind: "silk", ends_month: "2027-01" });
     expect(await rows("SELECT kind, replaced_at IS NULL AS stands FROM current_patches ORDER BY rowid")).toEqual([
@@ -69,10 +69,9 @@ describe("the patch a client wears", () => {
     const entries = await rows<{ detail: string }>(
       "SELECT detail FROM audit_log WHERE action = 'client.current_patch'",
     );
-    expect(entries.map(({ detail }) => JSON.parse(detail) as unknown)).toEqual([
-      { was: null, kind: "french_lace", calls_stopped: false },
-      { was: "french_lace", kind: "silk", calls_stopped: false },
-    ]);
+    // The log outlives an erasure, so it holds nothing of what they wear, nor of whether they may be called.
+    const kept = await rows<{ id: string }>("SELECT id FROM current_patches ORDER BY rowid");
+    expect(entries.map(({ detail }) => JSON.parse(detail) as unknown)).toEqual(kept.map(({ id }) => ({ patch: id })));
   });
 
   it("refuses months with no patch, an end before its fit, and a month that is none", async () => {
@@ -105,6 +104,7 @@ describe("the patch a client wears", () => {
         env.DB.prepare("SELECT 1"),
         ...(await patchSeenStatements(env.DB, {
           ...{ personId: client, appointmentId: "consulted", kind, fittedMonth, worn: WORN, now: NOW },
+          firstSentAt: null,
         })),
       ]);
     await seen("silk", "2026-06");
@@ -159,9 +159,11 @@ describe("Care's call before it ends", () => {
     expect(await onPage()).toMatchObject({ call_on: "2026-09-02" });
   });
 
-  it("waits from when it was recorded, where that is later", async () => {
+  it("waits from when it was recorded, where that is later, as their page says", async () => {
     await record();
     expect((await calls())[0]?.since).toBe(NOW.toISOString());
+    // Their page gave 3 September, weeks gone, for a call that came up today.
+    expect(await onPage()).toMatchObject({ call_on: "2026-09-21" });
   });
 
   it("is closed with what came of it, and comes again for another patch alone", async () => {
@@ -188,6 +190,22 @@ describe("Care's call before it ends", () => {
     await record();
     await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), client).run();
     expect(await calls()).toEqual([]);
+  });
+
+  // The close was on its way as they were erased, and wrote what they wear on a record just emptied.
+  it("is not recorded of an erased person, by Care or a technician's close", async () => {
+    await aVisit({ id: "consulted", person_id: client, type: "consultation", status: "completed" });
+    const worn = { kind: "skin", fittedMonth: "2026-08", worn: WORN, now: NOW } as const;
+    const closing = await patchSeenStatements(env.DB, {
+      ...{ personId: client, appointmentId: "consulted", ...worn, firstSentAt: null },
+    });
+    expect(closing).not.toEqual([]);
+    await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), client).run();
+    await env.DB.batch(closing);
+    const patch = { kind: "skin", fitted_month: "2026-08", ends_month: null } as const;
+    const audit = { surface: "ops", actor: { kind: "service", id: "ci.access" }, requestId: "req-1" } as const;
+    await setCurrentPatch(env.DB, { personId: client, patch, callsStopped: false, audit, now: NOW });
+    expect(await rows("SELECT id FROM current_patches")).toEqual([]);
   });
 
   it("stops where they asked not to be called, for every patch after, until Care say otherwise", async () => {

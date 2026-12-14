@@ -129,6 +129,33 @@ describe("what a close leaves on the client's record", () => {
     expect(await (await job.get(`/api/tech/jobs/${JOB}`)).json()).toMatchObject({ current_patch: worn });
   });
 
+  // A phone sends a close again where its answer was lost, and put back the patch it had, over what Care had put right.
+  it.each([
+    ["recorded another", []],
+    ["recorded the one already there", ["silk"]],
+  ])("leaves Care's correction where a close that %s is sent again", async (_what, before) => {
+    let now = NOW;
+    const job = await working("consultation", { now: () => now });
+    await job.workTo("outcome");
+    const recorded = (kind: string, at: Date) =>
+      env.DB.batch([
+        env.DB.prepare("UPDATE current_patches SET replaced_at = ?1 WHERE replaced_at IS NULL").bind(at.toISOString()),
+        env.DB.prepare(
+          `INSERT INTO current_patches (id, person_id, kind, fitted_month, recorded_at) VALUES (?1, ?2, ?3, NULL, ?4)`,
+        ).bind(`${kind}-${at.toISOString()}`, PERSON, kind, at.toISOString()),
+      ]);
+    for (const kind of before) await recorded(kind, new Date("2026-09-01T06:30:00.000Z"));
+    const worn = { kind: "silk", fitted_month: null };
+    const close = { outcome: "done", going_ahead: false, lost_reason: "price", current_patch: worn };
+    expect((await outcome(job, close)).status).toBe(202);
+
+    await recorded("mono", new Date(NOW.getTime() + 5 * MINUTE_MS));
+    now = new Date(NOW.getTime() + 10 * MINUTE_MS);
+    expect((await outcome(job, close)).status).toBe(202);
+    const stands = await env.DB.prepare("SELECT kind FROM current_patches WHERE replaced_at IS NULL").all();
+    expect(stands.results).toEqual([{ kind: "mono" }]);
+  });
+
   it("refuses a patch of no type with a month, and one it does not know", async () => {
     const job = await working("consultation");
     await job.workTo("outcome");

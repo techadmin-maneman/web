@@ -27,12 +27,13 @@ export async function keepCloseNotes(
   accepted: z.infer<typeof AcceptedSchema>,
 ): Promise<void> {
   const now = c.var.deps.now();
+  let firstSentAt: Date | null = null;
   if (accepted.replayed) {
     const close = await eventByClientId(c.env.DB, job.id, accepted.event_id);
     if (close?.kind !== "outcome" || close.superseded) return;
     // From when the close reached us, as a correction's hour runs: a close held offline is sent again at once.
-    const closed = await closedAt(c.env.DB, job.id);
-    if (closed === null || !closeNotesLand(closed, now)) return;
+    firstSentAt = await closedAt(c.env.DB, job.id);
+    if (firstSentAt === null || !closeNotesLand(firstSentAt, now)) return;
   }
   const { technicianId } = technicianOf(c);
   const kept = { personId: job.personId, appointmentId: job.id, technicianId, now };
@@ -44,7 +45,7 @@ export async function keepCloseNotes(
   if (seen !== undefined) {
     const { kind, fitted_month: fittedMonth } = seen;
     const worn = monthsWorn((await opsInputs(c)).patchWear);
-    writes.push(...(await patchSeenStatements(c.env.DB, { ...kept, kind, fittedMonth, worn })));
+    writes.push(...(await patchSeenStatements(c.env.DB, { ...kept, kind, fittedMonth, worn, firstSentAt })));
   }
   if (writes.length > 0) await c.env.DB.batch(writes);
 }
