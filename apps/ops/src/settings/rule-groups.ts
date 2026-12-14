@@ -56,7 +56,7 @@ export const RULE_GROUPS = [
       "half_day_leave_hours",
     ],
   },
-  { id: "reminders", rules: ["reminder_hour", "credit_reminder_days", "check_in_days"] },
+  { id: "reminders", rules: ["reminder_hour", "credit_reminder_days", "check_in_days", "patch_wear"] },
   { id: "referrals", rules: ["referral_reward", "referral_monthly_cap"] },
   { id: "tryon", rules: ["tryon_look_days"] },
   { id: "cohorts", rules: ["cohort_message_days", "lead_group_days"] },

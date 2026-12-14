@@ -19,6 +19,7 @@ const WORN: Current = {
   patch: { kind: "french_lace", fitted_month: "2027-09", ends_month: "2028-03" },
   calls_stopped: false,
   call_on: "2028-02-02",
+  months_worn: NEW_RECORD.current_patch.months_worn,
 };
 
 const card = (page: Page) => page.getByRole("region", { name: copy.title, exact: true });

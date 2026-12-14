@@ -3,11 +3,12 @@
 // audited. On the ops surface behind Access.
 
 import { z } from "@hono/zod-openapi";
-import { currentPatchOf, setCurrentPatch } from "../../domain/clients/current-patch.ts";
+import { currentPatchOf, patchForCare, setCurrentPatch } from "../../domain/clients/current-patch.ts";
 import { staffMemberOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
+import { opsInputs } from "../../http/ops-inputs.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach } from "../../http/staff-access.ts";
 import { PatchWornSchema, CurrentPatchSchema } from "../schemas/current-patch.ts";
@@ -62,7 +63,7 @@ export function registerOpsCurrentPatch(app: App): void {
       now: c.var.deps.now(),
       audit: { surface: "ops", actor: staff, requestId: c.var.requestId },
     });
-    const saved = await currentPatchOf(c.env.DB, id);
+    const saved = patchForCare(await currentPatchOf(c.env.DB, id), (await opsInputs(c)).patchWear);
     return saved === null ? refuse(c, "not_found") : c.json(saved, 200);
   });
 }

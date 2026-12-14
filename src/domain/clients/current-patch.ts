@@ -3,7 +3,7 @@
 // asked or shown of one once we have fitted them, as they then wear ours.
 
 import type { PatchKind } from "../../config/patch-kinds.ts";
-import { callDay, endsMonth } from "../../policy/current-patch.ts";
+import { callDay, endsMonth, monthsWorn, type MonthsWorn, type PatchRule } from "../../policy/current-patch.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { FITTED } from "./fitted.ts";
 
@@ -14,12 +14,27 @@ export interface PatchWorn {
   readonly ends_month: string | null;
 }
 
-/** What Care see of it, with the day they call about it; `patch` null until it is recorded. */
-export interface CurrentPatch {
+/** The patch on record, null until one is, and whether they asked not to be called about it. */
+interface CurrentPatch {
   readonly patch: PatchWorn | null;
   readonly calls_stopped: boolean;
+}
+
+/** What Care see of it: also the day they call, and how long each type is worn, for the end of another. */
+export interface PatchForCare extends CurrentPatch {
   /** India's day; null with no end to call before, or once they asked not to be called. */
   readonly call_on: string | null;
+  readonly months_worn: MonthsWorn;
+}
+
+export function patchForCare(current: CurrentPatch | null, rule: PatchRule): PatchForCare | null {
+  if (current === null) return null;
+  const ends = current.calls_stopped ? null : (current.patch?.ends_month ?? null);
+  return {
+    ...current,
+    call_on: ends === null ? null : callDay(ends, rule.call_days),
+    months_worn: monthsWorn(rule),
+  };
 }
 
 /** A patch as a technician asks of it: never when it ends, which is worked out, nor whether Care may call. */
@@ -49,14 +64,9 @@ export async function currentPatchOf(db: D1Database, personId: string): Promise<
   ]);
   if (fitted?.results[0]?.fitted === 1) return null;
   const row = worn?.results[0] as PatchRow | undefined;
-  if (row === undefined) return { patch: null, calls_stopped: false, call_on: null };
+  if (row === undefined) return { patch: null, calls_stopped: false };
   const { calls_stopped_at, ...patch } = row;
-  const stopped = calls_stopped_at !== null;
-  return {
-    patch,
-    calls_stopped: stopped,
-    call_on: stopped || patch.ends_month === null ? null : callDay(patch.ends_month),
-  };
+  return { patch, calls_stopped: calls_stopped_at !== null };
 }
 
 /** The row now standing is replaced by one recorded at `?2`, its ask not to be called carried on. */
@@ -139,6 +149,8 @@ export async function patchSeenStatements(
     readonly appointmentId: string;
     readonly kind: PatchKind;
     readonly fittedMonth: string | null;
+    /** How long each type is worn, as ops set it. */
+    readonly worn: MonthsWorn;
     readonly now: Date;
   },
 ): Promise<D1PreparedStatement[]> {
@@ -146,7 +158,7 @@ export async function patchSeenStatements(
   if ((await currentPatchOf(db, personId)) === null) return [];
   const was = await standing(db, personId);
   if (was !== null && was.kind === kind && was.fitted_month === fittedMonth) return [];
-  const patch = { kind, fitted_month: fittedMonth, ends_month: endsMonth(kind, fittedMonth) };
+  const patch = { kind, fitted_month: fittedMonth, ends_month: endsMonth(kind, fittedMonth, seen.worn) };
   const stopped = was?.calls_stopped_at ?? null;
   return replaceStatements(db, personId, patch, { at: seen.now.toISOString(), appointmentId, stopped });
 }

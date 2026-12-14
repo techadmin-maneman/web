@@ -214,6 +214,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `ratings` | Ratings | days | `{"low_below":4,"average_days":90,"shown_from":5,"rate_within_days":30}` |
 | `credit_reminder_days` | Free visit reminders | days | `{"first":30,"last":7}` |
 | `check_in_days` | Follow-ups after a fit | days | `{"first":2,"second":21}` |
+| `patch_wear` | Patches from elsewhere | months | `{"french_lace":6,"mono":8,"silk":6,"skin":4,"call_days":28}` |
 | `referral_monthly_cap` | Hold referral rewards above | fits a month | `5` |
 | `tryon_look_days` | One try-on look per number every | days | `30` |
 | `cohort_message_days` | Same cohort message again after | days | `30` |

@@ -8,9 +8,11 @@ import { dispatch } from "./dispatch.ts";
 import { tasks } from "./tasks.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { CONSUMABLE_BOUNDS } from "@rules/config/consumables.ts";
+import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
 
 /** A unit's noun in the plural, its end left out of the groups: one of it is "1 visit", "1 hair patch". */
-const PLURAL = /\b(visit|day|hour|minute|period|case|fit|write-off|metre|code|message|rating|time)s\b|\b(patch)es\b/;
+const PLURAL =
+  /\b(visit|day|month|hour|minute|period|case|fit|write-off|metre|code|message|rating|time)s\b|\b(patch)es\b/;
 
 /**
  * A rule's figure as a row reads it: rupees as the house writes an amount, a share with its sign, hours that make
@@ -403,6 +405,14 @@ export const settings = {
         rate_within_days: "Rated within",
       },
       check_in_days: { first: "First follow-up", second: "Second follow-up" },
+      // A patch we did not supply (docs/decisions/0407-the-patch-they-wear.md).
+      patch_wear: {
+        french_lace: PATCH_NAMES.french_lace,
+        mono: PATCH_NAMES.mono,
+        silk: PATCH_NAMES.silk,
+        skin: PATCH_NAMES.skin,
+        call_days: "Care call before it ends",
+      },
       refused_messages: { share: "Tell Care from", least: "Counted from" },
       stock_watch: {
         expiry_warning_days: "Expiry flagged within",

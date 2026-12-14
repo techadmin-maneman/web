@@ -22,6 +22,9 @@ const record = (changes: object = {}) => send(`/api/clients/${client}/current-pa
 const onPage = async () =>
   (await (await send(`/api/clients/${client}`)).json<{ current_patch: unknown }>()).current_patch;
 
+/** How many months each type is worn until ops set others. */
+const WORN = { french_lace: 6, mono: 8, silk: 6, skin: 4 };
+
 interface Task {
   readonly id: string;
   readonly facts: object;
@@ -43,13 +46,14 @@ beforeEach(async () => {
 
 describe("the patch a client wears", () => {
   it("is none recorded at first, then as Care record it, with the day they call", async () => {
-    expect(await onPage()).toEqual({ patch: null, calls_stopped: false, call_on: null });
+    expect(await onPage()).toEqual({ patch: null, calls_stopped: false, call_on: null, months_worn: WORN });
     const saved = await record({ ends_month: "2027-03", fitted_month: "2026-09" });
     expect(saved.status).toBe(200);
     const now = {
       patch: { kind: "french_lace", fitted_month: "2026-09", ends_month: "2027-03" },
       calls_stopped: false,
       call_on: "2027-02-01",
+      months_worn: WORN,
     };
     expect(await saved.json()).toEqual(now);
     expect(await onPage()).toEqual(now);
@@ -100,7 +104,7 @@ describe("the patch a client wears", () => {
       env.DB.batch([
         env.DB.prepare("SELECT 1"),
         ...(await patchSeenStatements(env.DB, {
-          ...{ personId: client, appointmentId: "consulted", kind, fittedMonth, now: NOW },
+          ...{ personId: client, appointmentId: "consulted", kind, fittedMonth, worn: WORN, now: NOW },
         })),
       ]);
     await seen("silk", "2026-06");
@@ -112,6 +116,7 @@ describe("the patch a client wears", () => {
     await seen("skin", null);
     expect(await onPage()).toEqual({
       ...{ patch: { kind: "skin", fitted_month: null, ends_month: null }, calls_stopped: true, call_on: null },
+      months_worn: WORN,
     });
   });
 });
@@ -135,6 +140,19 @@ describe("Care's call before it ends", () => {
         since: "2026-09-02T18:30:00.000Z",
       }),
     ]);
+  });
+
+  it("comes the days before that ops set, and is said so on their page", async () => {
+    const rule = JSON.stringify({ ...WORN, call_days: 60 });
+    await env.DB.prepare(
+      "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('patch_wear', ?1, 'ops', '2026-08-01T00:00:00.000Z')",
+    )
+      .bind(rule)
+      .run();
+    await record({ ends_month: "2026-11" });
+    await env.DB.prepare("UPDATE current_patches SET recorded_at = '2026-08-01T06:30:00.000Z'").run();
+    expect(await calls()).toEqual([expect.objectContaining({ since: "2026-09-01T18:30:00.000Z" })]);
+    expect(await onPage()).toMatchObject({ call_on: "2026-09-02" });
   });
 
   it("waits from when it was recorded, where that is later", async () => {

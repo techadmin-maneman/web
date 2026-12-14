@@ -200,7 +200,7 @@ export const TASK_SLA_HOURS: Slas = {
   address_to_confirm: 48,
   consultation_request: 48,
   first_fit_to_book: 48,
-  // A patch we did not supply, four weeks from its end: Care call within the two days
+  // A patch we did not supply, near its end: Care call within the two days
   // (docs/decisions/0407-the-patch-they-wear.md).
   patch_ending: 48,
   // How a client heard of us, asked at their consultation: kept within two days, while they remember (ADR 0288).

@@ -216,7 +216,12 @@ export const RECORD = {
 /** The same client before any of it: no visit done, no piece in wear, nothing paid. */
 export const NEW_RECORD = {
   ...RECORD,
-  current_patch: { patch: null, calls_stopped: false, call_on: null },
+  current_patch: {
+    patch: null,
+    calls_stopped: false,
+    call_on: null,
+    months_worn: { french_lace: 6, mono: 8, silk: 6, skin: 4 },
+  },
   stage: "lead",
   client_since: null,
   address: null,

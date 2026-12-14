@@ -9,12 +9,14 @@ import type { CronContext } from "./cron.ts";
 
 export async function taskSpansJob({ env, deps, log, inputs, config }: CronContext): Promise<void> {
   const now = deps.now();
-  const { taskSlaHours, nextVisitDays, careHours, lostAfterDays, bookingRules, taskLapseDays } = await inputs();
+  const { taskSlaHours, nextVisitDays, careHours, lostAfterDays, bookingRules, taskLapseDays, patchWear } =
+    await inputs();
   const days = boardDays(nextVisitDays, selfServeKinds(config.settings).includes("first_fit"));
   const scope = {
     days,
     hours: careHours,
     lostAfter: lostAfterDays,
+    patchCallDays: patchWear.call_days,
     arrival: bookingRules.arrival,
     lapseDays: taskLapseDays,
   };

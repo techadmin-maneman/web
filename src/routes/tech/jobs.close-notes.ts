@@ -9,8 +9,10 @@ import { noteAtClose } from "../../domain/clients/handoff-notes.ts";
 import { OutcomeRequestSchema } from "../../domain/field/job-event-bodies.ts";
 import { closedAt, eventByClientId } from "../../domain/field/job-events.ts";
 import { type WorkableJob } from "../../domain/field/workable-job.ts";
+import { opsInputs } from "../../http/ops-inputs.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { closeNotesLand } from "../../policy/in-job-steps.ts";
+import { monthsWorn } from "../../policy/current-patch.ts";
 import { type Ctx } from "./jobs.record.ts";
 import { type AcceptedSchema } from "./jobs.schemas.ts";
 
@@ -41,7 +43,8 @@ export async function keepCloseNotes(
   const seen = notes.current_patch;
   if (seen !== undefined) {
     const { kind, fitted_month: fittedMonth } = seen;
-    writes.push(...(await patchSeenStatements(c.env.DB, { ...kept, kind, fittedMonth })));
+    const worn = monthsWorn((await opsInputs(c)).patchWear);
+    writes.push(...(await patchSeenStatements(c.env.DB, { ...kept, kind, fittedMonth, worn })));
   }
   if (writes.length > 0) await c.env.DB.batch(writes);
 }

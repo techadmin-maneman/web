@@ -46001,13 +46001,39 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "India's day Care call about it, four weeks before the month it ends; null with nothing to call for."
+      "description": "India's day Care call about it, the days ops set before the month it ends; null with nothing to call for."
+    },
+    "months_worn": {
+      "type": "object",
+      "properties": {
+        "french_lace": {
+          "type": "integer"
+        },
+        "mono": {
+          "type": "integer"
+        },
+        "silk": {
+          "type": "integer"
+        },
+        "skin": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "french_lace",
+        "mono",
+        "silk",
+        "skin"
+      ],
+      "additionalProperties": false,
+      "description": "How many months each type is worn, as ops set it, for the end of one picked."
     }
   },
   "required": [
     "patch",
     "calls_stopped",
-    "call_on"
+    "call_on",
+    "months_worn"
   ],
   "additionalProperties": false
 }
@@ -67203,6 +67229,7 @@ Request body:
         "ratings",
         "credit_reminder_days",
         "check_in_days",
+        "patch_wear",
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
@@ -67414,6 +67441,7 @@ Request body:
         "ratings",
         "credit_reminder_days",
         "check_in_days",
+        "patch_wear",
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",

@@ -14,14 +14,20 @@ export const PatchWornSchema = z.object({
     .openapi({ description: "The month it ends, as 2027-03; null where nobody can say." }),
 });
 
+const months = z.number().int();
+
 export const CurrentPatchSchema = z
   .object({
     patch: z.union([PatchWornSchema.strict(), z.null()]).openapi({ description: "Null until it is recorded." }),
     calls_stopped: z.boolean().openapi({ description: "They asked not to be called about it." }),
     call_on: z.union([z.iso.date(), z.null()]).openapi({
       description:
-        "India's day Care call about it, four weeks before the month it ends; null with nothing to call for.",
+        "India's day Care call about it, the days ops set before the month it ends; null with nothing to call for.",
     }),
+    months_worn: z
+      .object({ french_lace: months, mono: months, silk: months, skin: months })
+      .strict()
+      .openapi({ description: "How many months each type is worn, as ops set it, for the end of one picked." }),
   })
   .strict()
   .openapi("CurrentPatch");

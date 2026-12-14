@@ -68,6 +68,8 @@ export interface ReadAt {
   readonly notLostFrom: string;
   /** Days lapsed before a client counts as lost (src/policy/client-standing.ts). */
   readonly lostAfter: number;
+  /** Days before a patch we did not supply ends that Care call (src/policy/current-patch.ts). */
+  readonly patchCallDays: number;
   /** The first moment after the last day a first fit to book's consultation can have been done on. */
   readonly toBookBefore: string;
   /** The latest a payment link with no close of its own can have been sent and be closed now. */

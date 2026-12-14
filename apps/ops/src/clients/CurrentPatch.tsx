@@ -62,7 +62,7 @@ function usePatchAsked(current: Current) {
   const [stopped, setStopped] = useState(current.calls_stopped);
   /** The end its type and month give, over any set before for another. */
   const follow = (nextKind: PatchKind | "", nextFitted: string) => {
-    const month = nextKind === "" || nextFitted === "" ? null : endsMonth(nextKind, nextFitted);
+    const month = nextKind === "" || nextFitted === "" ? null : endsMonth(nextKind, nextFitted, current.months_worn);
     setEnds(month ?? "");
   };
   return {

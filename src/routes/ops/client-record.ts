@@ -32,7 +32,7 @@ import { EntrySchema } from "../client/payments.ts";
 import { clientAddressOf, ClientAddressSchema, clientId } from "../schemas/clients.ts";
 import { HISTORY_FIGURES, VisitSummarySchema } from "../schemas/visits.ts";
 import { ClientInviteSchema } from "./client-referral.ts";
-import { currentPatchOf } from "../../domain/clients/current-patch.ts";
+import { currentPatchOf, patchForCare } from "../../domain/clients/current-patch.ts";
 import { AutoRefundSchema, autoRefundOf } from "../schemas/auto-refunds.ts";
 import { CurrentPatchSchema } from "../schemas/current-patch.ts";
 import { CreditOriginsSchema } from "../schemas/credits.ts";
@@ -360,7 +360,7 @@ export function registerOpsClientRecord(app: App): void {
       leadSince(db, id),
       isNotAClient(db, id),
       numbersBeside(db, id),
-      currentPatchOf(db, id),
+      Promise.all([currentPatchOf(db, id), opsInputs(c)]).then(([worn, set]) => patchForCare(worn, set.patchWear)),
     ]);
     const [address, credits, visits, stage, payments, links, invoices, history, invite, refunded] = await Promise.all([
       currentAddress(db, id),

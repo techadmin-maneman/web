@@ -189,7 +189,7 @@ export const tasks = {
     address_to_confirm: "Before it unlocks for the technician",
     consultation_request: "Asked for a consultation, none booked",
     first_fit_to_book: "Consulted, no first fit booked",
-    patch_ending: "Another’s patch, four weeks from its end",
+    patch_ending: "Another’s patch, near its end",
     heard_from_missing: "After a consultation",
     replacement_order: "Order before the replace-by date",
     made_to_order_ask: "Asked for a made-to-order piece",
