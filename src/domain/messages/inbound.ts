@@ -64,6 +64,8 @@ export interface InboundContext extends QuestionsContext {
 
 /** A request carrying more than this many receipts or messages has the rest ignored. */
 const MOST_INBOUND = 50;
+/** The most photographs one request copies, at up to 5 MB each. */
+const COPIED_AT_ONCE = 2;
 
 /**
  * The chat's touch, where the message carries a site visitor's reference or an ad's referral
@@ -114,6 +116,7 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
   let refused = 0;
   let filed = 0;
   let stopped = 0;
+  let copied = 0;
   for (const event of events.slice(0, MOST_INBOUND)) {
     if (event.kind === "receipt") {
       receipts += await recordReceipt(context, event);
@@ -132,7 +135,11 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
     const photo = photoUrl === null ? null : { id: crypto.randomUUID(), url: photoUrl };
     if (!(await fileInbound(context.db, { ...event, at: context.now, press, photo }))) continue;
     filed += 1;
-    if (photo !== null) await context.copyPhoto(photo.id);
+    // Copied as they come, but for the rest of a long list, which the cron asks for: each is held whole in memory.
+    if (photo !== null && copied < COPIED_AT_ONCE) {
+      copied += 1;
+      await context.copyPhoto(photo.id);
+    }
     await chatTouch(context, event);
     if (!stop) await writerKept(context, event);
     if (answerHere !== null) {

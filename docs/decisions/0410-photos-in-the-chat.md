@@ -16,7 +16,7 @@ for 30 days, and its session messages take an image by a link to it.
 1. **A client's photo is copied as it comes.** The hook files the message with the line it always had, "Sent a photo" and
    the caption, keeps the photo's address beside it (`chat_photos`, migration 0283), answers MSG91, then copies the file
    into the client photos bucket under its chat. Our MSG91 key never goes with that call: the address is whatever the
-   webhook gave. Nothing over 5 MB, WhatsApp's own limit, and nothing but a JPEG or a PNG by its bytes, is kept.
+   webhook gave, taken and followed over https alone. Nothing over 5 MB, WhatsApp's own limit, and nothing but a JPEG or a PNG by its bytes, is kept.
 2. **One that does not come is asked for again** by the cron, after 5 minutes, 15, an hour, 6 hours, a day, 2 and 4, then
    said to be lost. Until it is ours, and for good where it is lost, the message reads as it did.
 3. **Care send one with a reply.** The console makes it small in the browser, which leaves out its place, device and
@@ -26,7 +26,8 @@ for 30 days, and its session messages take an image by a link to it.
 4. **WhatsApp reads it by a signed link** that lasts an hour, `GET /api/result/chat/{token}`, beneath the one path Access
    lets WhatsApp reach on staging. The link names the photo alone, and one forged, expired or erased answers 404.
 5. **Seeing one is logged as seeing a client's photographs is** ([0031](0031-access-and-audit.md)), once a spell for each
-   member of staff, and only staff who may read the chat can. The console fetches one as it comes into view, and never
+   member of staff, and only staff who may read the chat can. One in the chat of a number with no record has nobody to be
+   logged under, and is in the log of the call alone. The console fetches one as it comes into view, and never
    caches it.
 6. **They go with the chat.** Erasing a client deletes the rows, then every file under each of their chats, so one still
    on its way finds no row and keeps no file. One no reply took within a day, and those of a stranger's chat deleted a

@@ -333,6 +333,19 @@ test("says no more of a city refused once the task is about a client", async ({ 
   await expect(panel.getByText(copy.errors.city)).toHaveCount(0);
 });
 
+test("names someone marked not a client as that, not as a lead", async ({ page }) => {
+  const [rohit] = FOUND.clients;
+  await open(page, TASKS, undefined, {
+    "POST /api/clients/find": json({ clients: [{ ...rohit, stage: "lead", not_a_client: true }], more: false }),
+  });
+  await page.getByRole("button", { name: copy.open }).click();
+  const panel = page.getByRole("dialog", { name: copy.title });
+  await panel.getByLabel(copy.client, { exact: true }).fill("Rohit");
+  const found = panel.getByRole("button", { name: ROHIT.name });
+  await expect(found).toContainText(opsCopy.clients.notAClient);
+  await expect(found).not.toContainText(opsCopy.clients.stages.lead);
+});
+
 test("searches only once there is enough to find by, and offers another try when the search fails", async ({
   page,
 }) => {

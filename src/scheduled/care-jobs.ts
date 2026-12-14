@@ -31,6 +31,6 @@ async function chatPhotosJob({ env, deps, budget, log }: CronContext): Promise<v
 
 export const CARE_JOBS: readonly CronJob[] = [
   { name: "message_alerts", needs: "nothing", every: 1, at: 0, run: messageAlertsJob },
-  { name: "chat_photos", needs: "nothing", every: 5, at: 2, run: chatPhotosJob },
+  { name: "chat_photos", needs: "nothing", every: 5, at: 4, run: chatPhotosJob },
   { name: "chat_leads", needs: "nothing", every: 15, at: 7, run: chatLeadsJob },
 ];

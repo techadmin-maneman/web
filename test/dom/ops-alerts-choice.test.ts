@@ -107,6 +107,24 @@ describe("message alerts on this device", () => {
     expect(buttonOf(ops.page, said.turnOn)).toBeUndefined();
   });
 
+  it("are said to have stopped where they were turned on and the browser has since let go of them", async () => {
+    browser("default", "granted");
+    await draw();
+    await choose(on);
+    again();
+    browser("default");
+    await draw();
+    expect(buttonOf(ops.page, said.turnOn)).toBeDefined();
+  });
+
+  it("stay off where the page is closed before the API answers", async () => {
+    browser("granted", "granted", { subscribed: true });
+    ops.hangs = true;
+    await draw();
+    await choose(off);
+    expect(localStorage.getItem("mm-ops-alerts")).toBe("off");
+  });
+
   it("are said to be blocked beneath them where the browser blocks them, and once as it is asked", async () => {
     browser("denied");
     await draw();

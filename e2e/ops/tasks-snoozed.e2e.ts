@@ -69,10 +69,26 @@ test("opens a snoozed task in a drawer on a phone, with Unsnooze at its foot", a
 });
 
 test("says so where the task is gone, and stays on the tab with the latest", async ({ page }) => {
-  await openSnoozed(page, fails(404, "not_found"));
+  const { read, write } = changedBy(SNOOZED, { ...SNOOZED, snoozed: [] }, fails(404, "not_found"));
+  await open(page, SNOOZED, undefined, { "GET /api/tasks": read, "POST /api/tasks/{group}/{id}/unsnooze": write });
+  await tab(page, 1).click();
   await panel(page).getByRole("button", { name: copy.unsnooze }).click();
   await expect(page.getByRole("main")).toContainText(copy.errors.not_found);
-  await expect(panel(page).getByRole("row").filter({ hasText: WHO })).toBeVisible();
+  await expect(tab(page, 0)).toBeVisible();
+  await expect(panel(page)).toContainText(copy.none);
+});
+
+test("says a refusal across the table, beneath the row it is about, the button where it was", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await openSnoozed(page, fails(403, "not_permitted"));
+  const button = panel(page).getByRole("button", { name: copy.unsnooze });
+  const before = await button.boundingBox();
+  await button.click();
+  const refusal = panel(page).getByRole("alert");
+  await expect(refusal).toContainText(copy.errors.not_permitted);
+  expect((await refusal.boundingBox())?.height ?? 999).toBeLessThan(40);
+  expect(await button.boundingBox()).toEqual(before);
+  await expect(button).toBeFocused();
 });
 
 test("counts a task on the tab once it is snoozed from its drawer", async ({ page }) => {

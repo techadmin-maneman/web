@@ -9438,7 +9438,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no chat has that id within the caller's cities */
+                /** @description not_found: no chat has that id within the caller's cities, or its client is erased */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -9466,6 +9466,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "photo_invalid_file";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description busy: more photographs were sent in chats today than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
                             } & {
                                 [key: string]: unknown;
                             };

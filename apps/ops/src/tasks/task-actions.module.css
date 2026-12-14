@@ -54,10 +54,6 @@
   margin-top: var(--sp-8);
 }
 
-.said:empty {
-  display: none;
-}
-
 /* The panel's one action, at its foot's right. */
 .footEnd {
   display: flex;

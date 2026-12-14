@@ -1773,6 +1773,94 @@
    "added": "2026-12-14",
    "ref": "test/node/packages/brand-breakpoints.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M231",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a file or a step still being got ready when Send is pressed (a photo made small): Send held, its place shown, and never the words alone",
+   "source": "feat/console-asks review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/chat-photos.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M232",
+   "class": "write",
+   "triggers": [
+    "write",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a refusal worded with changed(), which opens the page afresh, on a form that holds typed words or a picked thing: the words are kept, and the page is not left for another record",
+   "source": "feat/console-asks review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/chat-photos.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M233",
+   "class": "data",
+   "triggers": [
+    "data",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a file stored after its row: an erasure between the two, looked for once the file is written, and a write to an erased client refused",
+   "source": "feat/console-asks review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/care/chat-photos.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M234",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "list",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a refusal beside a button in a table's narrow column, at 1024: it takes a line across the row, the button staying where it is",
+   "source": "feat/console-asks review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/tasks-snoozed.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M235",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "an unseen file box drawn over its button: Safari draws the chooser past its box, over what stands beside it, so it takes no press itself",
+   "source": "feat/console-asks review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/chat-photos.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M236",
+   "class": "copy",
+   "triggers": [
+    "messaging",
+    "ui",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a choice kept in the browser (On) whose effect the browser has since dropped: said again, and kept before the call that may hang",
+   "source": "feat/console-asks review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/dom/ops-alerts-choice.test.ts",
+   "automate": "test"
   }
  ]
 }

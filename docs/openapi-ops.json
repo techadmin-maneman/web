@@ -45984,7 +45984,7 @@
             }
           },
           "404": {
-            "description": "not_found: no chat has that id within the caller's cities",
+            "description": "not_found: no chat has that id within the caller's cities, or its client is erased",
             "content": {
               "application/json": {
                 "schema": {
@@ -46040,6 +46040,44 @@
                               "type": "string",
                               "enum": [
                                 "photo_invalid_file"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "busy: more photographs were sent in chats today than a day's work makes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "busy"
                               ]
                             }
                           },

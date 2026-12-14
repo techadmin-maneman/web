@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { AUTO_REPLY } from "./after-hours.ts";
 import { archivedMessages } from "./chat-archive.ts";
-import { photosByMessage, type PhotoShown } from "./chat-photos.ts";
+import { photosByMessage, photosOfMessages, type PhotoShown } from "./chat-photos.ts";
 import { LOGIN_CODE } from "./automatic-messages.ts";
 import { CHAT_COLUMNS, CHATS, rowOf, type ChatRow, type ConversationRow, type InboxContext } from "./inbox.ts";
 import { openReportsOf } from "./issue-log.ts";
@@ -169,7 +169,8 @@ export async function conversationThread(
     .bind(id, ...visitBounds(context.today))
     .first<ChatRow & { archive_key: string | null; holder_id: string | null }>();
   if (row === null) return null;
-  const { chat, auto } = await readAll(db, {
+  const { chat, auto, photographs } = await readAll(db, {
+    photographs: photosOfMessages(db, id),
     chat: read<ChatMessage & { id: string }>(
       db
         .prepare(
@@ -192,7 +193,7 @@ export async function conversationThread(
         .bind(row.person_id, THREAD_ITEMS),
     ),
   });
-  const photos = await photosByMessage(db, id);
+  const photos = photosByMessage(photographs);
   const inD1 = new Set(chat.map((message) => message.id));
   const archived = (await archivedMessages(archive, row.archive_key))
     .filter((message) => !inD1.has(message.id))

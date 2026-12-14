@@ -102,10 +102,23 @@ function interactiveOf({ text, picture, buttons }: ButtonsMessage): object {
   };
 }
 
-/** A photograph someone sent us, from the address the webhook gave: our key never goes with it. */
-async function readPhoto(deps: VendorFetchDependencies, url: string): Promise<PhotoRead> {
-  const response = await vendorFetch(deps, { vendor: "msg91", step: "read_photo", timeoutMs: READ_TIMEOUT_MS }, url);
+/** The most times a photograph's address may send us on to another. */
+const MOST_REDIRECTS = 3;
+
+/**
+ * A photograph someone sent us, from the address the webhook gave: our key never goes with it, and one that sends us on
+ * is followed over https alone.
+ */
+async function readPhoto(deps: VendorFetchDependencies, url: string, left = MOST_REDIRECTS): Promise<PhotoRead> {
+  const call = { vendor: "msg91", step: "read_photo", timeoutMs: READ_TIMEOUT_MS } as const;
+  const response = await vendorFetch(deps, call, url, { redirect: "manual" });
   if (response instanceof VendorUnreachable) return { ok: false, gone: false };
+  const onTo = response.headers.get("Location");
+  if (response.status >= 300 && response.status < 400 && onTo !== null) {
+    const next = URL.parse(onTo, url);
+    if (next?.protocol !== "https:" || left === 0) return { ok: false, gone: true };
+    return readPhoto(deps, next.href, left - 1);
+  }
   if (!response.ok) return { ok: false, gone: response.status === 404 || response.status === 410 };
   try {
     const bytes = await cappedBody(response, CLIENT_PHOTO_BYTES);

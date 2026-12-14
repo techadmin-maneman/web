@@ -4,6 +4,8 @@
 
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { inspectImage, type ImageType } from "../../lib/image-bytes.ts";
+import { hasNumberSql } from "../../lib/mobile.ts";
+import { read, type Read } from "../../lib/read-all.ts";
 import { signToken, verifyToken, type SigningSecret } from "../../lib/signed-token.ts";
 import type { Logger } from "../../log.ts";
 import { nextTryAt, PHOTO_LINK_MS, UNSENT_PHOTO_MS } from "../../policy/chat-photos.ts";
@@ -15,6 +17,8 @@ const photosOfChat = (conversationId: string): string => `chats/${conversationId
 
 const keyOf = (conversationId: string, photoId: string, type: ImageType): string =>
   `${photosOfChat(conversationId)}${photoId}.${type === "image/png" ? "png" : "jpg"}`;
+
+const IMAGE_TYPES: readonly ImageType[] = ["image/jpeg", "image/png"];
 
 export interface PhotoStore {
   readonly db: D1Database;
@@ -63,6 +67,10 @@ async function putOff(db: D1Database, photo: ComingPhoto, now: Date, hopeless: b
     .run();
 }
 
+/** Whether a photograph's row still stands, once its file is written: an erasure may have taken it meanwhile. */
+const stillHeld = async (db: D1Database, id: string): Promise<boolean> =>
+  (await db.prepare("SELECT 1 FROM chat_photos WHERE id = ?1").bind(id).first()) !== null;
+
 /**
  * Copies a client's photograph from the provider. Its row is written last, and only if it still waits: one erased while
  * its file was on the way keeps no file.
@@ -95,8 +103,7 @@ async function copyOne(
     .run();
   if (kept.meta.changes === 1) return "kept";
   // Copied by another run meanwhile, under the same key, or erased: only an erased one's file goes.
-  const row = await db.prepare("SELECT 1 FROM chat_photos WHERE id = ?1").bind(photo.id).first();
-  if (row !== null) return "kept";
+  if (await stillHeld(db, photo.id)) return "kept";
   await deleteCounted(db, bucket, [key]);
   return "lost";
 }
@@ -115,7 +122,10 @@ export async function copyPhoto(store: PhotoStore, messaging: MessagingProvider,
 /** How many the cron asks for in a run, each one call to the provider. */
 const COPIED_PER_RUN = 5;
 
-/** The photographs still to come whose next try is due, the longest due first, as far as the run's calls go. */
+/**
+ * The photographs still to come whose next try is due, the longest due first, as far as the run's calls go. One the
+ * provider does not give ends the run, as the next would wait as long for nothing.
+ */
 export async function copyDuePhotos(
   store: PhotoStore,
   messaging: MessagingProvider,
@@ -132,7 +142,9 @@ export async function copyDuePhotos(
   for (const photo of results) {
     if (!budget.spend(1)) break;
     try {
-      done[await copyOne(store, messaging, photo, now)] += 1;
+      const came = await copyOne(store, messaging, photo, now);
+      done[came] += 1;
+      if (came === "put_off") break;
     } catch (error) {
       // Put off as one the provider did not give is, so it never stands before those after it.
       log.warn("chat_photo_not_copied", { photo_id: photo.id, error });
@@ -143,19 +155,21 @@ export async function copyDuePhotos(
   return done;
 }
 
-/** The photographs of a chat's messages, by message. */
-export async function photosByMessage(
-  db: D1Database,
-  conversationId: string,
-): Promise<ReadonlyMap<string, PhotoShown>> {
-  const { results } = await db
-    .prepare(
-      "SELECT id, message_id, state, width, height FROM chat_photos WHERE conversation_id = ?1 AND message_id IS NOT NULL",
-    )
-    .bind(conversationId)
-    .all<PhotoShown & { message_id: string }>();
-  return new Map(results.map(({ message_id, ...photo }) => [message_id, photo]));
-}
+type PhotoOfMessage = PhotoShown & { readonly message_id: string };
+
+/** The photographs of a chat's messages, for a thread's batch of reads. */
+export const photosOfMessages = (db: D1Database, conversationId: string): Read<PhotoOfMessage> =>
+  read(
+    db
+      .prepare(
+        "SELECT id, message_id, state, width, height FROM chat_photos WHERE conversation_id = ?1 AND message_id IS NOT NULL",
+      )
+      .bind(conversationId),
+  );
+
+/** The same, by message. */
+export const photosByMessage = (rows: readonly PhotoOfMessage[]): ReadonlyMap<string, PhotoShown> =>
+  new Map(rows.map(({ message_id, ...photo }) => [message_id, photo]));
 
 /** A photograph's file, where the chat named holds it, and whose chat it is. */
 export async function photoInChat(
@@ -172,7 +186,10 @@ export async function photoInChat(
   return row === null ? null : { key: row.object_key, type: row.content_type, personId: row.person_id };
 }
 
-/** Keeps a photograph staff picked for a reply, a JPEG, until it goes with one; null where the chat is not there. */
+/**
+ * Keeps a photograph staff picked for a reply, a JPEG, until it goes with one; "not_found" where the chat is not there,
+ * or nobody's number is in it, its client erased.
+ */
 export async function keepForReply(
   { db, bucket }: PhotoStore,
   photo: { readonly conversationId: string; readonly bytes: Uint8Array; readonly now: Date },
@@ -181,17 +198,20 @@ export async function keepForReply(
   if (image?.type !== "image/jpeg") return "not_a_jpeg";
   const id = crypto.randomUUID();
   const key = keyOf(photo.conversationId, id, image.type);
-  // Its row first, so a file never stands without one: the hourly job deletes both where no reply took it.
+  // Its row first, which the hourly job finds it by where no reply takes it.
   const written = await db
     .prepare(
       `INSERT INTO chat_photos (id, conversation_id, state, object_key, content_type, width, height, created_at)
-       SELECT ?1, id, 'kept', ?3, ?4, ?5, ?6, ?7 FROM conversations WHERE id = ?2`,
+       SELECT ?1, id, 'kept', ?3, ?4, ?5, ?6, ?7 FROM conversations WHERE id = ?2 AND ${hasNumberSql("mobile_e164")}`,
     )
     .bind(id, photo.conversationId, key, image.type, image.width, image.height, photo.now.toISOString())
     .run();
   if (written.meta.changes === 0) return "not_found";
   await putCounted({ db, bucket, key, bytes: photo.bytes, contentType: image.type });
-  return { id };
+  if (await stillHeld(db, id)) return { id };
+  // Its client erased as the file was on its way: it goes with the rest of theirs.
+  await deleteCounted(db, bucket, [key]);
+  return "not_found";
 }
 
 /**
@@ -260,16 +280,17 @@ const LEFT_PER_RUN = 50;
 export async function deleteLeftPhotos({ db, bucket }: PhotoStore, now: Date): Promise<number> {
   const { results } = await db
     .prepare(
-      `SELECT id, object_key FROM chat_photos INDEXED BY chat_photos_unsent WHERE message_id IS NULL AND created_at < ?1
+      `SELECT id, conversation_id FROM chat_photos INDEXED BY chat_photos_unsent WHERE message_id IS NULL AND created_at < ?1
        ORDER BY created_at LIMIT ?2`,
     )
     .bind(new Date(now.getTime() - UNSENT_PHOTO_MS).toISOString(), LEFT_PER_RUN)
-    .all<{ id: string; object_key: string | null }>();
+    .all<{ id: string; conversation_id: string }>();
   if (results.length === 0) return 0;
+  // Under either type's key: a file kept as its row was not says nothing of which it has.
   await deleteCounted(
     db,
     bucket,
-    results.flatMap(({ object_key: key }) => (key === null ? [] : [key])),
+    results.flatMap(({ id, conversation_id: chat }) => IMAGE_TYPES.map((type) => keyOf(chat, id, type))),
   );
   await db
     .prepare("DELETE FROM chat_photos WHERE id IN (SELECT value FROM json_each(?1))")

@@ -69,6 +69,8 @@ export const care = {
     /** A photograph in a message (docs/decisions/0410-photos-in-the-chat.md): pressed, it opens whole in a tab of its own. */
     openPhoto: "Open the photo",
     showPhoto: "Show the photo",
+    photoFailed: "Couldn’t load the photo.",
+    photoUnopened: "The photo didn’t open. Try again.",
     /** Beneath one they sent that is not ours to show yet, or never will be. */
     photo: { coming: "photo on its way", lost: "photo didn’t reach us" },
     close: "Close",
@@ -97,6 +99,8 @@ export const care = {
     addPhoto: "Add a photo",
     removePhoto: "Remove the photo",
     photoUnread: "That photo couldn’t be read. Try another.",
+    /** In the photo's place, while it is made small. */
+    photoComing: "Getting the photo ready…",
     /** WhatsApp's own limit for the words beneath a photo. */
     captionLong: (most: string) => keptWhole(`With a photo, at most ${most} characters.`),
   },
@@ -365,7 +369,9 @@ export const care = {
   },
   errors: {
     text: "Write something first.",
-    photo_id: changed("That photo is gone. Add it again."),
+    // Deleted since it was added, or gone with a reply whose answer never came.
+    photo_id: "That photo has gone already, or was removed. Check the chat before you add it again.",
+    busy: "Too many photos sent in chats today. Try tomorrow.",
     photo_invalid_file: "That photo couldn’t be read. Try another.",
     failure_reason: changed("That reason is no longer listed, or they wear no hair patch now."),
     unavailable: "Replies can’t go from the console yet. Reply on the office WhatsApp.",

@@ -18,8 +18,9 @@ whose phone already rings, had no way to say no, and no way to turn them off aga
    subscription go. Where the API does not hear, the next push finds the address gone, and it is dropped then.
 3. **The choice is kept in the browser** (`mm-ops-alerts`), as the theme is, and a device turned off is not subscribed
    again as the console opens, though the browser still allows it.
-4. **The banner asks until someone has chosen once, On or Off**, then never again on that device. What comes of asking,
-   blocked or not turned on, is still said there.
+4. **The banner asks until someone has chosen once, On or Off**, then never again on that device, unless it was On and
+   the browser has since let go of it, as clearing its permissions does: the alerts they asked for have stopped, so it
+   says so. What comes of asking, blocked or not turned on, is still said there.
 
 ## Consequences
 
