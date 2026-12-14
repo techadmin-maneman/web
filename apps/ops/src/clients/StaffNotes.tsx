@@ -15,7 +15,7 @@ import { Field, TextArea } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
-import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
+import { isRefused, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import type { Failure } from "@maneman/web-kit/refusal";
@@ -207,12 +207,17 @@ function NoteList(props: {
 }
 
 function Strip({ clientId }: { clientId: string }) {
-  const load = useCallback(() => clientsApi.staffNotes(clientId), [clientId]);
+  const [changing, setChanging] = useState<Changing | null>(null);
+  const load = useCallback(async () => {
+    const answer = await clientsApi.staffNotes(clientId);
+    // Refused to them since: no note stays, one being changed neither.
+    if (!answer.ok && isRefused(answer.status)) setChanging(null);
+    return answer;
+  }, [clientId]);
   const [loaded, retry, answered] = useLoad(load);
   const mayWrite = useAccess().mayCall("POST /api/clients/{id}/notes");
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
-  const [changing, setChanging] = useState<Changing | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   // The drawer closed, the keyboard goes back to Add.
   const stop = () => {
@@ -243,7 +248,7 @@ function Strip({ clientId }: { clientId: string }) {
     >
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {/* A box being typed in stays through a read that fails. */}
+      {/* A box being typed in stays through a read that gets no answer. */}
       {(loaded.state === "loaded" || changing !== null) && (
         <NoteList
           clientId={clientId}

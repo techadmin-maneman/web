@@ -145,6 +145,37 @@ test("keeps the box a note is being changed in, as typed, where the notes could 
   await expect(listed.getByRole("listitem")).toHaveText([/^Prefers evenings now\./]);
 });
 
+test("lets a note being changed go with the rest, once the notes are refused to them", async ({ page }) => {
+  const note = {
+    id: "5a000000-0000-4000-8000-000000000001",
+    body: "Prefers mornings.",
+    written_by: "priya@maneman.in",
+    written_at: "2027-09-20T05:00:00.000Z",
+  };
+  const alert = {
+    id: "5b000000-0000-4000-8000-000000000001",
+    body: "Dog at the gate.",
+    written_at: "2027-09-18T05:00:00.000Z",
+    raised_by: { kind: "technician" as const, name: "Imran" },
+  };
+  let refused = false;
+  await openClient(page, `/clients/${CLIENT.id}`, {
+    "GET /api/clients/{id}/notes": (route) => (refused ? fails(403, "not_permitted") : json({ notes: [note] }))(route),
+    "GET /api/clients/{id}/alerts": (route) => json({ alerts: refused ? [] : [alert] })(route),
+    "POST /api/clients/{id}/alerts/{alert_id}/take-off": (route) => {
+      refused = true;
+      return json({ alerts: [] })(route);
+    },
+  });
+  const listed = strip(page, clients.notes.title);
+  await listed.getByRole("button", { name: clients.notes.change }).click();
+  await listed.getByLabel(clients.notes.label, { exact: true }).fill("Prefers evenings now.");
+  await strip(page, clients.alerts.title).getByRole("button", { name: clients.alerts.takeOff }).click();
+  await expect(listed.getByRole("alert")).toContainText(states.failed);
+  await expect(listed.getByLabel(clients.notes.label, { exact: true })).toHaveCount(0);
+  await expect(listed.getByRole("listitem")).toHaveCount(0);
+});
+
 test("shows a visit's discount code as next read, after one was taken off here", async ({ page }) => {
   const [coming] = RECORD.visits.upcoming;
   if (coming === undefined) throw new Error("the record has no visit to come");
