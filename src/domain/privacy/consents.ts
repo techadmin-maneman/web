@@ -98,18 +98,17 @@ export function recordConsent(db: D1Database, answer: ConsentAnswer): ConsentWri
   return { id, statement };
 }
 
-/** The person's latest yes to a purpose since `since`, whatever was said after it: how, where and by whom it was given. */
+/** The person's latest yes to a purpose since `since`, whatever was said after it: under which notice, and where. */
 export const latestYes = (
   db: D1Database,
   asked: { readonly personId: string; readonly purpose: NoticePurpose; readonly since: string },
 ): Promise<{
   readonly notice: string;
   readonly source: ConsentSource | null;
-  readonly ip_hash: string | null;
 } | null> =>
   db
     .prepare(
-      `SELECT notice_version AS notice, source, ip_hash FROM consents
+      `SELECT notice_version AS notice, source FROM consents
        WHERE person_id = ?1 AND purpose = ?2 AND granted = 1 AND created_at > ?3
        ORDER BY created_at DESC, rowid DESC LIMIT 1`,
     )

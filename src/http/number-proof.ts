@@ -7,6 +7,7 @@ import { leadNumberProved } from "../domain/booking/public-lead.ts";
 import { mobileHashOf, numberProved, numberProvedLately } from "../domain/clients/number-codes.ts";
 import { toE164 } from "../lib/mobile.ts";
 import type { AppEnv } from "./context.ts";
+import { visitorOf } from "./visitor.ts";
 
 /** Whether the code `codeId` proved this number, and still does. No code proves nothing. */
 export async function provedNumber(c: Context<AppEnv>, codeId: string | null, mobileE164: string): Promise<boolean> {
@@ -21,7 +22,7 @@ async function markProved(c: Context<AppEnv>, mobileE164: string): Promise<void>
   const mobileHash = await mobileHashOf(c.var.config.settings.ipHashSalt, mobileE164);
   if (!(await numberProvedLately(db, { mobileHash, now }))) return;
   const personId = await personWithMobile(db, mobileE164);
-  if (personId !== null) await leadNumberProved(db, { personId, now });
+  if (personId !== null) await leadNumberProved(db, { personId, ipHash: (await visitorOf(c)).ipHash, now });
 }
 
 /**

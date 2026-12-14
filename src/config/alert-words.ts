@@ -302,12 +302,14 @@ export const ALERT_WORDS = {
       : `Send person ${a.person}'s erasure again from Tasks, or blank their CRM record by hand and mark it done there: `) +
     `it failed ${String(a.attempts)} times (${a.reason}).`,
   message_failed: (a: {
+    /** By its ID, and what kind it is. */
     readonly message: string;
-    readonly kind: string;
     readonly attempts: number;
     readonly detail: string;
+    /** They asked us not to contact them, so nothing asks for a call. */
+    readonly askedNot: boolean;
   }) =>
-    `Send message ${a.message} (${a.kind}) again from Tasks, or reach the client another way: it failed after ` +
+    `Send message ${a.message} again from Tasks${a.askedNot ? "" : ", or reach the client another way"}: it failed after ` +
     `${String(a.attempts)} attempts (${a.detail}).`,
   deletion_waiting: (a: {
     readonly request: string;

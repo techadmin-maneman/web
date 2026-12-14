@@ -237,8 +237,8 @@ async function leadFailed(
 }
 
 /**
- * A try-on never goes to the CRM, so no sales view can list it: the gate promises no marketing. The lead is closed
- * here, and the chat hears of it once.
+ * A try-on never goes to the CRM: Growth call them from the console (docs/decisions/0413-leads-for-growth.md). The lead is
+ * closed here, and the chat hears of it once.
  */
 async function keepOutOfCrm(db: D1Database, deps: Dependencies, log: Logger, row: LeadRow): Promise<void> {
   const closed = await db

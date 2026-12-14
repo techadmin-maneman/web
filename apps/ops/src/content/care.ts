@@ -427,7 +427,7 @@ export const care = {
     other: "Other",
   },
   /** errors.window_closed, of one who asked us not to contact them. */
-  windowClosedNoCall: "No WhatsApp from them in 24 hours.",
+  windowClosedNoCall: "No WhatsApp from them in 24 hours. They asked us not to contact them.",
   errors: {
     text: "Write something first.",
     // Deleted since it was added, or gone with a reply whose answer never came.

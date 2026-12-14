@@ -29,10 +29,10 @@ quiet without anyone deciding it should.
    weeks before a patch we did not supply ends. One with a visit booked waits for it. A follow-up stands until a visit
    after it is done, so one whose visit is cancelled is called (`src/domain/leads/next-contact.ts`).
    - A call is owed to whoever left their details on the site since we were last in touch, so one who comes back is
-     called again. Whoever only tried a look on left theirs for it and is called as anyone else is, on the owner's word of
-     15 December 2026; the notice they agree to at the try-on, which tells of our ads and not of a call, is to say so
-     before this is in production. Never one who joined a waitlist or wrote to us, nor one who sent STOP or asked us not to.
-     The list and the board's task read this from one rule (`owedACallSql`, `src/domain/leads/lead-steps.ts`).
+     called again. Whoever only tried a look on is called as anyone else is, on the owner's decision of 15 December 2026,
+     and Growth's cohorts ([0367](0367-messaging-a-cohort.md)) say so too. Never one who joined a waitlist or wrote to us,
+     nor one who sent STOP or asked us not to. The list and the board's task read this from one rule (`owedACallSql`,
+     `src/domain/leads/lead-steps.ts`).
    - The call about a patch is done once its task is closed or a contact is logged after it came up.
 5. **A contact is logged** with how, what came of it, a note, when next, and what they told us: the patch they wear, the
    city they are in, or why they are lost. After six calls unanswered the console offers Mark lost. The 15 minutes and the
@@ -46,7 +46,8 @@ quiet without anyone deciding it should.
    meanwhile. While the ask stands (`askedNotSql`, `src/lib/asked-not.ts`):
    - Nothing asks for a call to them but a follow-up staff set by hand. None is filled in for them; no patch's call, first
      fit to book, consultation request, made-to-order ask, at-risk client, fit closed without sign-off, low rating, message
-     not delivered or question of how they heard of us comes up; no chat says to call them; and no day can be named to try
+     not delivered or question of how they heard of us comes up; no chat, and no alert of a message that
+     never went, says to call them; and no day can be named to try
      them again.
    - Three tasks stay, say what they asked, and book nothing: a visit left partly done and a custom piece that arrived, as
      they may have paid for them, and a replacement to order, for the stock.
@@ -54,7 +55,8 @@ quiet without anyone deciding it should.
      address, hair details, technician's leave and alerts among it; and about a complaint or a guarantee claim of their own.
    - It is theirs to take back, not ours: by leaving their details on the site once its code has proved the number, as
      anyone can type one; by booking a visit themselves, on the site, in WhatsApp or in the app, there once the booking is
-     confirmed; or by asking in the app for a hair patch made to order. A number typed and not proved is kept as a lead and
+     confirmed; by joining the waitlist inside WhatsApp; or by
+     asking in the app for a hair patch made to order. A number typed and not proved is kept as a lead and
      takes back neither the ask nor the no to our messages it left. Staff booking them on the phone does not end it.
    - Zoho's copy is told when they ask: its consent to contact them is taken back. It hears that the ask is over with their
      next lead.
