@@ -5,6 +5,7 @@
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import { REACHED_THEM } from "../../policy/leads.ts";
 import { AUTO_REPLY } from "../care/after-hours.ts";
+import { latestConsentSql } from "../privacy/consents.ts";
 
 /** Their visits still to happen, the soonest first. */
 const COMING = (person: string): string => `FROM appointments v WHERE v.person_id = ${person} AND v.deleted_at IS NULL
@@ -58,9 +59,18 @@ export const followUpStandsSql = (f: string): string => `NOT EXISTS (SELECT 1 FR
   WHERE done.person_id = ${f}.person_id AND done.deleted_at IS NULL AND done.status = 'completed'
     AND done.window_start > ${f}.set_at)`;
 
+/** When the person `person` was last called, written to by one of us or seen at a visit done; '' for never. */
+const LAST_IN_TOUCH = (person: string): string => `MAX(
+    COALESCE((SELECT MAX(t.at) FROM lead_contacts t WHERE t.person_id = ${person}), ''),
+    COALESCE(${lastRepliedSql(person)}, ''),
+    COALESCE((SELECT MAX(d.window_start) FROM appointments d WHERE d.person_id = ${person} AND d.deleted_at IS NULL
+      AND d.status = 'completed'), ''))`;
+
 /**
- * When they first left their details with nobody having called since: null for one who only wrote, who is answered in
- * the chat, as they have not agreed to a call.
+ * That the lead row `left` of the person row `person` is owed a call: they left their details on the site, we may
+ * contact them, they never turned our messages off, and none of us has been in touch since. One who only tried a look on,
+ * joined a waitlist or wrote to us has agreed to no call, and one who asked us not to contact them has refused it.
  */
-export const leftDetailsSql = (person: string): string =>
-  `(SELECT MIN(g.created_at) FROM leads g WHERE g.person_id = ${person} AND g.source NOT IN ('whatsapp', 'phone'))`;
+export const owedACallSql = (left: string, person: string): string => `(${left}.source IN ('form', 'tryon')
+    AND ${person}.contactable = 1 AND ${latestConsentSql(`${person}.id`, "whatsapp_visits")} IS NOT 0
+    AND ${left}.created_at > ${LAST_IN_TOUCH(`${person}.id`)})`;

@@ -2148,6 +2148,8 @@ Made by `0284_leads_for_growth.sql`.
 | `why` | TEXT | no |  |  | Set with a contact; or the day a lead lost is tried again. |
 | `set_by` | TEXT | no |  |  |  |
 | `set_at` | TEXT | no |  |  |  |
+| `lost_reason` | TEXT | yes |  |  | Of one tried again: why they were lost, by its code, and their own words. |
+| `lost_objection` | TEXT | yes |  |  |  |
 
 Indexes:
 
@@ -2846,7 +2848,7 @@ Made by `0227_attribution.sql`; changed by `0239_lead_lost.sql`, `0284_leads_for
 | `lost_objection` | TEXT | yes |  |  | The client's objection, in ops' words. |
 | `lost_at` | TEXT | yes |  |  | When the lead was first recorded as lost; kept while it stays lost. |
 | `lost_try_on` | TEXT | yes |  |  | India's day a lead lost is tried again; null to let them go. |
-| `lost_no_contact` | INTEGER | no | `0` |  | 1 where they asked us not to contact them again, as they were lost. |
+| `lost_no_contact` | INTEGER | no | `0` |  | 1 where they asked us not to contact them again, as they were lost. It stands, whatever becomes of the loss, until they agree to it again, which makes them contactable. |
 
 Indexes:
 

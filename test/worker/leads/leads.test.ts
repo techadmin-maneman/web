@@ -34,7 +34,8 @@ interface Lead {
   readonly last: { readonly kind: string; readonly outcome: string | null } | null;
   readonly next: { readonly at: string; readonly why: string; readonly late: boolean } | null;
   readonly patch: { readonly kind: string; readonly ends_month: string | null } | null;
-  readonly lost: { readonly label: string; readonly try_on: string | null; readonly no_contact: boolean } | null;
+  readonly lost: { readonly label: string; readonly try_on: string | null } | null;
+  readonly no_contact: boolean;
 }
 interface Page {
   readonly leads: Lead[];
@@ -423,10 +424,10 @@ describe("a lead lost", () => {
     expect(
       await env.DB.prepare("SELECT calls_stopped_at IS NOT NULL AS stopped FROM current_patches").first("stopped"),
     ).toBe(1);
-    expect(await leadOf(id)).toMatchObject({ lost: { no_contact: true, try_on: null } });
+    expect(await leadOf(id)).toMatchObject({ lost: { try_on: null }, no_contact: true });
     // Reopened, they are a lead again; what they asked stands until they agree again.
     expect((await post(neha(), `/api/clients/${id}/lost`, { lost_reason: null })).status).toBe(204);
-    expect(await leadOf(id)).toMatchObject({ lost: null, next: null });
+    expect(await leadOf(id)).toMatchObject({ lost: null, no_contact: true, next: null });
     expect(await env.DB.prepare("SELECT contactable FROM people WHERE id = ?1").bind(id).first("contactable")).toBe(0);
   });
 });

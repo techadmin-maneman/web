@@ -750,6 +750,10 @@
             ],
             "description": "When they became a lead, and by what; null once they have booked, and for one marked not a client."
           },
+          "is_lead": {
+            "type": "boolean",
+            "description": "Whether they are on Leads still: never fitted by us, and not marked not a client."
+          },
           "not_a_client": {
             "type": "boolean",
             "description": "Whether they only wrote to us, and Care marked them no client."
@@ -1009,6 +1013,7 @@
           "known_since",
           "client_since",
           "lead",
+          "is_lead",
           "not_a_client",
           "address",
           "city",
@@ -4818,6 +4823,7 @@
                     "type": "string",
                     "enum": [
                       "new",
+                      "again",
                       "reply",
                       "follow_up",
                       "try_again",
@@ -4839,7 +4845,7 @@
                 "type": "null"
               }
             ],
-            "description": "When they are contacted next, and why; null for nothing set, a visit booked, or one lost."
+            "description": "When they are contacted next, and why: new, the first call to one who left their details; again, the call to one who left them once more; null for nothing set, a visit booked, or one lost."
           },
           "owner": {
             "anyOf": [
@@ -4889,10 +4895,6 @@
                       }
                     ],
                     "description": "India's day they are tried again."
-                  },
-                  "no_contact": {
-                    "type": "boolean",
-                    "description": "They asked us not to contact them again."
                   }
                 },
                 "required": [
@@ -4900,8 +4902,7 @@
                   "label",
                   "objection",
                   "at",
-                  "try_on",
-                  "no_contact"
+                  "try_on"
                 ],
                 "additionalProperties": false
               },
@@ -4909,6 +4910,41 @@
                 "type": "null"
               }
             ]
+          },
+          "no_contact": {
+            "type": "boolean",
+            "description": "They asked us not to contact them, and have not agreed to it since, lost or not."
+          },
+          "was_lost": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "objection": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "label",
+                  "objection"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why one tried again was lost, until the next contact with them is logged."
           }
         },
         "required": [
@@ -4926,7 +4962,9 @@
           "last",
           "next",
           "owner",
-          "lost"
+          "lost",
+          "no_contact",
+          "was_lost"
         ],
         "additionalProperties": false
       },
@@ -19220,6 +19258,13 @@
                 ],
                 "description": "Set with the last contact, or the day a lead lost is tried again."
               },
+              "was_lost": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Why one tried again was lost, in our words; null for any other."
+              },
               "mobile": {
                 "type": "string"
               }
@@ -19228,6 +19273,7 @@
               "group",
               "at",
               "why",
+              "was_lost",
               "mobile"
             ],
             "additionalProperties": false
@@ -35083,6 +35129,44 @@
                               "type": "string",
                               "enum": [
                                 "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "superseded: marked lost meanwhile, by someone else; reopened, a contact may be logged again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "superseded"
                               ]
                             }
                           },

@@ -3,7 +3,7 @@
 // the route (src/routes/ops/leads.ts), each in its own place.
 
 import type { ContactOutcome, ContactWay } from "../../policy/leads.ts";
-import { auditStatement, type AuditActor } from "../platform/audit.ts";
+import { auditStatementIfWritten, type AuditActor } from "../platform/audit.ts";
 
 interface Contact {
   readonly personId: string;
@@ -17,39 +17,48 @@ interface Contact {
   readonly now: Date;
 }
 
+/** One a person: the follow-up before it goes, with why they were lost where they were tried again. */
+const IN_PLACE_OF_THE_LAST = `ON CONFLICT (person_id) DO UPDATE SET at = excluded.at, why = excluded.why,
+  set_by = excluded.set_by, set_at = excluded.set_at, lost_reason = excluded.lost_reason,
+  lost_objection = excluded.lost_objection`;
+
 const followUpStatement = (
   db: D1Database,
-  next: { readonly personId: string; readonly at: string; readonly why: "contact" | "try_again"; readonly by: string },
+  next: { readonly personId: string; readonly at: string; readonly by: string },
   now: Date,
 ): D1PreparedStatement =>
   db
     .prepare(
-      `INSERT INTO lead_follow_ups (person_id, at, why, set_by, set_at) VALUES (?1, ?2, ?3, ?4, ?5)
-       ON CONFLICT (person_id) DO UPDATE SET at = excluded.at, why = excluded.why, set_by = excluded.set_by,
-         set_at = excluded.set_at`,
+      `INSERT INTO lead_follow_ups (person_id, at, why, set_by, set_at)
+       SELECT id, ?2, 'contact', ?3, ?4 FROM people WHERE id = ?1 AND erased_at IS NULL ${IN_PLACE_OF_THE_LAST}`,
     )
-    .bind(next.personId, next.at, next.why, next.by, now.toISOString());
+    .bind(next.personId, next.at, next.by, now.toISOString());
 
 /** No follow-up any more, as one is lost, or a contact is logged with none. */
 export const noFollowUp = (db: D1Database, personId: string): D1PreparedStatement =>
   db.prepare("DELETE FROM lead_follow_ups WHERE person_id = ?1").bind(personId);
 
-/** The contact, with its follow-up in place of the one before and its audit entry, for a batch of the caller's. */
+/**
+ * The contact, with its follow-up in place of the one before and its audit entry, for a batch of the caller's; nothing
+ * for someone erased meanwhile.
+ */
 export const contactStatements = (db: D1Database, contact: Contact): D1PreparedStatement[] => {
   const { personId, way, outcome, note, followUpAt, actor, now } = contact;
+  const id = crypto.randomUUID();
   const next = (): D1PreparedStatement[] => {
     if (followUpAt === "as_set") return [];
     if (followUpAt === null) return [noFollowUp(db, personId)];
-    return [followUpStatement(db, { personId, at: followUpAt.toISOString(), why: "contact", by: actor.id }, now)];
+    return [followUpStatement(db, { personId, at: followUpAt.toISOString(), by: actor.id }, now)];
   };
   return [
     db
       .prepare(
-        `INSERT INTO lead_contacts (id, person_id, way, outcome, note, logged_by, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+        `INSERT INTO lead_contacts (id, person_id, way, outcome, note, logged_by, at)
+         SELECT ?1, id, ?3, ?4, ?5, ?6, ?7 FROM people WHERE id = ?2 AND erased_at IS NULL`,
       )
-      .bind(crypto.randomUUID(), personId, way, outcome, note, actor.id, now.toISOString()),
+      .bind(id, personId, way, outcome, note, actor.id, now.toISOString()),
     ...next(),
-    auditStatement(
+    auditStatementIfWritten(
       db,
       {
         surface: "ops",
@@ -60,21 +69,31 @@ export const contactStatements = (db: D1Database, contact: Contact): D1PreparedS
         detail: { way, outcome, follow_up: followUpAt instanceof Date },
       },
       now,
+      { table: "lead_contacts", id },
     ),
   ];
 };
 
-/** A lead lost until today is open again, to be contacted this morning, for the cron's batch. */
+/**
+ * A lead lost until India's day `today` is open again, to be contacted this morning, with why they were lost, for the
+ * cron's batch: the follow-up, then the loss cleared. Neither is written once staff have said otherwise since it was read.
+ */
 export const tryAgainStatements = (
   db: D1Database,
-  lead: { readonly personId: string; readonly at: string },
+  lead: { readonly personId: string; readonly at: string; readonly today: string },
   now: Date,
-): D1PreparedStatement[] => [
+): [followUp: D1PreparedStatement, opened: D1PreparedStatement] => [
+  db
+    .prepare(
+      `INSERT INTO lead_follow_ups (person_id, at, why, set_by, set_at, lost_reason, lost_objection)
+       SELECT person_id, ?2, 'try_again', 'system', ?3, lost_reason, lost_objection FROM person_attribution
+        WHERE person_id = ?1 AND lost_try_on <= ?4 ${IN_PLACE_OF_THE_LAST}`,
+    )
+    .bind(lead.personId, lead.at, now.toISOString(), lead.today),
   db
     .prepare(
       `UPDATE person_attribution SET lost_reason = NULL, lost_objection = NULL, lost_at = NULL, lost_try_on = NULL,
-         lost_no_contact = 0, updated_at = ?2 WHERE person_id = ?1`,
+         updated_at = ?2 WHERE person_id = ?1 AND lost_try_on <= ?3`,
     )
-    .bind(lead.personId, now.toISOString()),
-  followUpStatement(db, { ...lead, why: "try_again", by: "system" }, now),
+    .bind(lead.personId, now.toISOString(), lead.today),
 ];

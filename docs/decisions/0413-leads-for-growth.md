@@ -24,17 +24,24 @@ quiet without anyone deciding it should.
    who leaves wait for another.
 3. **Where each stands is read from what happened**: new, trying to reach, in touch, consultation booked, deciding. Only
    lost is said by staff. Nothing is moved by hand (`src/domain/leads/lead-steps.ts`).
-4. **When each is contacted next** is the soonest of: the follow-up set with their last contact; the first call to someone
+4. **When each is contacted next** is the soonest of: the follow-up set with their last contact; the call owed to someone
    who left their details, within 15 minutes of working hours; the answer to a message, by Care's reply time; and two
    weeks before a patch we did not supply ends. One with a visit booked waits for it. A follow-up stands until a visit
    after it is done, so one whose visit is cancelled is called (`src/domain/leads/next-contact.ts`).
+   - A call is owed to whoever left their details on the site since we were last in touch, so one who comes back is
+     called again. Only where we may contact them: never one who only tried a look on
+     ([0012](0012-zoho-sync.md)), joined a waitlist or wrote to us, nor one who sent STOP or asked us not to.
+     The list and the board's task read this from one rule (`owedACallSql`, `src/domain/leads/lead-steps.ts`).
+   - The call about a patch is done once its task is closed or a contact is logged after it came up.
 5. **A contact is logged** with how, what came of it, a note, when next, and what they told us: the patch they wear, the
    city they are in, or why they are lost. After six calls unanswered the console offers Mark lost. The 15 minutes and the
    six are ops' to change.
 6. **Lost** is for one of the job sheet's reasons or two of Leads' own, "Never answered" and "Wrong number", which
    technicians are not offered. It takes them off every list. With a day to try again they are open that morning, as a
-   follow-up. With "They asked us not to contact them again", our WhatsApp messages stop, as a STOP stops them, and they
-   are on no list to call, until they agree again. One who writes, books or leaves their details again is lost no more.
+   follow-up, with why they were lost beside it until the next contact. With "They asked us not to contact them again", our
+   WhatsApp messages stop, as a STOP stops them, and they are on no list to call, until they agree again. One who writes,
+   calls, books or leaves their details again is lost no more; what they asked of us stands all the same, and is said on
+   their row and page. A contact is not logged with one marked lost by someone else meanwhile.
 7. **Their chats and alerts are their owner's**: Mine in Messages, and the phone that rings first. After 15 minutes, or
    where the owner has no phone that rings, it goes as any other does. Care may still answer.
 8. **Growth's tasks**: new lead to contact, follow-up due, lead to answer, consultation request, first fit to book and
@@ -52,7 +59,13 @@ quiet without anyone deciding it should.
 - The list reads every open lead at each look and is sorted in the Worker, as when one is contacted next is a rule, not a
   column: 5,000 at most, far above what we hold.
 - Zoho CRM goes on getting its copy for a month after this is live, then is dropped.
-- What was logged goes with an erasure, and moves with a merge. The client's data says when we were in touch and what came
-  of it, never staff's note.
-- Tests: `test/worker/leads/leads.test.ts`, `test/worker/leads/lead-rules.test.ts`, `test/worker/care/message-alerts.test.ts`, `test/node/policy/leads.test.ts`,
-  `test/dom/ops-leads.test.ts`, `e2e/ops/leads.e2e.ts`, `e2e/ops/lead-follow-up.e2e.ts`.
+- One look at the list reads about 45 rows for each person on record, which the release's soak holds it to
+  (`scripts/lib/usage-budget.ts`).
+- What was logged goes with an erasure, and moves with a merge. Two records of one person are lost only if the one kept
+  was, unless the other came back since; that either asked us not to contact them stands for both. The client's data says
+  when we were in touch and what came of it, never staff's note.
+- A technician's reason for a consultation that went no further is kept with the visit and marks nobody lost: they are
+  Deciding, and Growth's to follow up.
+- Tests: `test/worker/leads/leads.test.ts`, `test/worker/leads/lead-rules.test.ts`, `test/worker/leads/lead-back.test.ts`,
+  `test/worker/leads/lead-reads.test.ts`, `test/worker/care/message-alerts.test.ts`, `test/node/policy/leads.test.ts`,
+  `test/node/database/migration-0284.test.ts`, `test/dom/ops-leads.test.ts`, `e2e/ops/leads.e2e.ts`, `e2e/ops/lead-follow-up.e2e.ts`.

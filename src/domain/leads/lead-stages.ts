@@ -2,6 +2,7 @@
 // person, the Care inbox, the conversions and the visits; and a lead lost, kept beside the person's attribution with why
 // (./lost-words.ts), the client's objection, and the day to try them again (docs/decisions/0413-leads-for-growth.md).
 
+import { isLost } from "../attribution/lost-again.ts";
 import { AUTO_REPLY } from "../care/after-hours.ts";
 import { notContactable } from "../clients/people.ts";
 import { toldStaffToStop } from "../messages/stop-messages.ts";
@@ -45,7 +46,8 @@ const neverAgain = (db: D1Database, { personId, actor, requestId, now }: LostCha
 
 /**
  * A lead lost or taken back, with its audit entry, for a batch of the caller's, whose reason is one known: one still lost
- * keeps the day it was first lost however often the rest of it changes, and has no follow-up left.
+ * keeps the day it was first lost however often the rest of it changes, and has no follow-up left. The day to try them
+ * again stands where a change names none, and that they asked us not to contact them until a day is named.
  */
 export function lostStatements(db: D1Database, change: LostChange): D1PreparedStatement[] {
   const { personId, lost, actor, requestId, now } = change;
@@ -61,9 +63,11 @@ export function lostStatements(db: D1Database, change: LostChange): D1PreparedSt
         `INSERT INTO person_attribution (person_id, lost_reason, lost_objection, lost_at, lost_try_on, lost_no_contact,
            updated_at) VALUES (?1, ?2, ?3, iif(?2 IS NULL, NULL, ?6), ?4, ?5, ?6)
          ON CONFLICT (person_id) DO UPDATE SET lost_reason = excluded.lost_reason,
-           lost_objection = excluded.lost_objection, lost_try_on = excluded.lost_try_on,
+           lost_objection = excluded.lost_objection,
+           lost_try_on = iif(?2 IS NULL OR ?5 = 1, NULL, COALESCE(?4, person_attribution.lost_try_on)),
            lost_at = iif(?2 IS NULL, NULL, COALESCE(person_attribution.lost_at, ?6)),
-           lost_no_contact = excluded.lost_no_contact, updated_at = excluded.updated_at`,
+           lost_no_contact = iif(?4 IS NULL, MAX(person_attribution.lost_no_contact, ?5), 0),
+           updated_at = excluded.updated_at`,
       )
       .bind(
         ...[personId, lost?.reason ?? null, lost?.objection ?? null, lost?.tryOn ?? null],
@@ -83,13 +87,7 @@ export function lostStatements(db: D1Database, change: LostChange): D1PreparedSt
 export async function setLost(db: D1Database, change: LostChange): Promise<"set" | "unchanged" | "unknown_reason"> {
   const { lost, personId } = change;
   if (lost !== null && !(await leadLostReasons(db)).words.has(lost.reason)) return "unknown_reason";
-  if (lost === null) {
-    const was = await db
-      .prepare("SELECT 1 FROM person_attribution WHERE person_id = ?1 AND lost_reason IS NOT NULL")
-      .bind(personId)
-      .first();
-    if (was === null) return "unchanged";
-  }
+  if (lost === null && !(await isLost(db, personId))) return "unchanged";
   await db.batch(lostStatements(db, change));
   return "set";
 }

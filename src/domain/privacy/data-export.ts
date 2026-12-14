@@ -92,7 +92,7 @@ export const EXPORT_QUERIES = {
     LEFT JOIN care_names n ON n.email = o.email WHERE o.person_id = ?1`,
   // Each time we were in touch before their first fit, and what came of it; never the note staff kept, nor who they were.
   lead_contacts: "SELECT way, outcome, at FROM lead_contacts WHERE person_id = ?1 ORDER BY at",
-  lead_follow_ups: "SELECT at, set_at FROM lead_follow_ups WHERE person_id = ?1",
+  lead_follow_ups: "SELECT at, set_at, lost_reason, lost_objection FROM lead_follow_ups WHERE person_id = ?1",
   lead_owners: "SELECT since FROM lead_owners WHERE person_id = ?1 AND email IS NOT NULL",
   // That Care sent something to their city, and when; never Care's note.
   city_matters: "SELECT city, raised_at FROM city_matters WHERE person_id = ?1 ORDER BY raised_at",

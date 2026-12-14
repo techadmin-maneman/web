@@ -1,8 +1,9 @@
 // The people rows of two records of one client, as they become one (docs/decisions/0397-merging-two-clients.md): the
 // one let go is marked merged and, last, emptied, its number going on being theirs (../../lib/second-numbers.ts); the
-// one kept gains what it had none of.
+// one kept gains what it had none of, and who asked on either record not to be contacted has asked it for good.
 
 import { goneNumberSql, hasNumberSql } from "../../lib/mobile.ts";
+import { noContactSql } from "./leads.ts";
 import { signInWithSecond } from "./people.ts";
 
 /** The two records: the one kept, and the one merged into it. */
@@ -28,7 +29,10 @@ export function mergedPeopleStatements(db: D1Database, { kept, merged }: Pair, a
          name = iif(people.name = '', was.name, people.name),
          name_unproved = iif(people.name = '', was.name_unproved, people.name_unproved),
          email = COALESCE(people.email, was.email), pincode = COALESCE(people.pincode, was.pincode),
-         package = COALESCE(people.package, was.package), contactable = MAX(people.contactable, was.contactable),
+         package = COALESCE(people.package, was.package), said_city = COALESCE(people.said_city, was.said_city),
+         contactable = iif(EXISTS (SELECT 1 FROM person_attribution asked JOIN people asker ON asker.id = asked.person_id
+             WHERE asked.person_id IN (?1, ?2) AND ${noContactSql("asked", "asker")}),
+           0, MAX(people.contactable, was.contactable)),
          not_client_at = iif(was.not_client_at IS NULL, NULL, people.not_client_at),
          not_client_by = iif(was.not_client_at IS NULL, NULL, people.not_client_by),
          created_at = MIN(people.created_at, was.created_at),
@@ -44,7 +48,8 @@ export function mergedPeopleStatements(db: D1Database, { kept, merged }: Pair, a
     // Last, since what reads an erased record passes this one by from here on. Its files are the kept client's now.
     db
       .prepare(
-        `UPDATE people SET name = '', name_unproved = 0, email = NULL, pincode = NULL, package = NULL, contactable = 0,
+        `UPDATE people SET name = '', name_unproved = 0, email = NULL, pincode = NULL, package = NULL, said_city = NULL,
+           contactable = 0,
            client_since = NULL, not_client_at = NULL, not_client_by = NULL, mobile_e164 = ${goneNumberSql("merged")},
            books_details_changed_at = NULL, erased_at = ?2, files_erased_at = ?2
          WHERE id = ?1`,

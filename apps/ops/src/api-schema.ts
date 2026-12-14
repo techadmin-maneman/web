@@ -1924,6 +1924,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description superseded: marked lost meanwhile, by someone else; reopened, a contact may be logged again */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "superseded";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -33929,6 +33947,8 @@ export interface components {
                 /** @enum {string} */
                 source: "form" | "waitlist" | "tryon" | "whatsapp" | "phone";
             } | null;
+            /** @description Whether they are on Leads still: never fitted by us, and not marked not a client. */
+            is_lead: boolean;
             /** @description Whether they only wrote to us, and Care marked them no client. */
             not_a_client: boolean;
             /** @description The address visits go to now. */
@@ -34914,12 +34934,12 @@ export interface components {
                 way: ("call" | "whatsapp" | "met") | null;
                 outcome: ("spoke" | "later" | "no_answer" | "wrong" | "not_interested") | null;
             } | null;
-            /** @description When they are contacted next, and why; null for nothing set, a visit booked, or one lost. */
+            /** @description When they are contacted next, and why: new, the first call to one who left their details; again, the call to one who left them once more; null for nothing set, a visit booked, or one lost. */
             next: {
                 /** Format: date-time */
                 at: string;
                 /** @enum {string} */
-                why: "new" | "reply" | "follow_up" | "try_again" | "patch_ending";
+                why: "new" | "again" | "reply" | "follow_up" | "try_again" | "patch_ending";
                 late: boolean;
             } | null;
             /** @description Who in Growth has them, by e-mail; null while nobody does. */
@@ -34933,8 +34953,13 @@ export interface components {
                 at: string;
                 /** @description India's day they are tried again. */
                 try_on: string | null;
-                /** @description They asked us not to contact them again. */
-                no_contact: boolean;
+            } | null;
+            /** @description They asked us not to contact them, and have not agreed to it since, lost or not. */
+            no_contact: boolean;
+            /** @description Why one tried again was lost, until the next contact with them is logged. */
+            was_lost: {
+                label: string;
+                objection: string | null;
             } | null;
         };
         LeadChoices: {
@@ -38274,6 +38299,8 @@ export interface components {
              * @enum {string}
              */
             why: "contact" | "try_again";
+            /** @description Why one tried again was lost, in our words; null for any other. */
+            was_lost: string | null;
             mobile: string;
         } | {
             /** @enum {string} */

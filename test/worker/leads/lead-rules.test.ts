@@ -6,81 +6,29 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { giveLeadOwners, growthTeam, leadsLeftBehind } from "../../../src/domain/leads/lead-owners.ts";
 import { OWN_PATCH_TIER } from "../../../src/policy/own-patch.ts";
-import { DAY_MS } from "../../../src/lib/durations.ts";
-import { aChat, aChatMessage, aLead, aPerson, aVisit } from "../fixtures/index.ts";
-import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
-import { enforce, holdRole, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
+import { aLead, aPerson, aVisit } from "../fixtures/index.ts";
+import { NOW } from "../helpers.ts";
+import { post } from "../ops/staff-fixtures.ts";
+import {
+  aChatWith,
+  aFormLead,
+  ago,
+  contact,
+  growthTeamOfTwo,
+  inDays,
+  type Lead,
+  leadOf,
+  neha,
+  NEHA,
+  OURS,
+  ownerOf,
+  POOJA,
+  recordOf,
+  tasks,
+  THEIRS,
+} from "./lead-fixtures.ts";
 
-const NEHA = "neha@maneman.test";
-const POOJA = "pooja@maneman.test";
-
-const neha = () => opsAs(person(NEHA));
-const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
-const inDays = (days: number) => new Date(NOW.getTime() + days * DAY_MS).toISOString();
-
-interface Lead {
-  readonly step: string;
-  readonly tries: number;
-  readonly next: { readonly at: string; readonly why: string } | null;
-  readonly brought_by: string | null;
-  readonly patch: { readonly kind: string } | null;
-}
-interface Record {
-  readonly lead: Lead;
-  readonly log: readonly { readonly kind: string; readonly text: string | null }[];
-}
-
-const recordOf = async (id: string): Promise<Record> => (await request(neha(), `/api/leads/${id}`)).json<Record>();
-const leadOf = async (id: string): Promise<Lead> => (await recordOf(id)).lead;
-const contact = (id: string, body: object) =>
-  post(neha(), `/api/leads/${id}/contacts`, { way: "call", outcome: "spoke", ...body });
-const ownerOf = (id: string) =>
-  env.DB.prepare("SELECT email FROM lead_owners WHERE person_id = ?1").bind(id).first<string | null>("email");
-const tasks = async (group: string): Promise<string[]> => {
-  const board = await (
-    await request(neha(), "/api/tasks")
-  ).json<{ groups: { group: string; tasks: { id: string }[] }[] }>();
-  return board.groups.find((each) => each.group === group)?.tasks.map(({ id }) => id) ?? [];
-};
-
-/** Someone who left their details on the site this many minutes ago. */
-async function aFormLead(minutes = 5, row: object = {}): Promise<string> {
-  const id = (await aPerson({ contactable: 1, created_at: ago(minutes), ...row })).id ?? "";
-  await aLead(id, { source: "form", created_at: ago(minutes) });
-  return id;
-}
-
-/** Their chat, with each message this many minutes ago. */
-async function aChatWith(
-  id: string,
-  ...messages: readonly (readonly [minutes: number, row: object])[]
-): Promise<string> {
-  const mobile = await env.DB.prepare("SELECT mobile_e164 FROM people WHERE id = ?1")
-    .bind(id)
-    .first<string>("mobile_e164");
-  await env.DB.batch([
-    env.DB.prepare(
-      "DELETE FROM chat_messages WHERE conversation_id IN (SELECT id FROM conversations WHERE person_id = ?1)",
-    ).bind(id),
-    env.DB.prepare("DELETE FROM conversations WHERE person_id = ?1").bind(id),
-  ]);
-  const chat = (await aChat({ person_id: id, mobile_e164: mobile ?? "" })).id ?? "";
-  for (const [minutes, row] of messages) await aChatMessage({ conversation_id: chat, sent_at: ago(minutes), ...row });
-  return chat;
-}
-
-const THEIRS = { direction: "in", author: "client" };
-const OURS = { direction: "out", author: NEHA, delivery: "sent" };
-
-beforeEach(async () => {
-  captureLogs();
-  await markDatabase();
-  for (const email of [NEHA, POOJA]) {
-    await listStaff(email, []);
-    await holdRole(email, "growth");
-  }
-  await enforce();
-});
+beforeEach(growthTeamOfTwo);
 
 describe("the Growth team", () => {
   it("is those given a Growth role everywhere, not in one city", async () => {
@@ -257,7 +205,7 @@ describe("a new lead to contact", () => {
     await contact(called ?? "", { outcome: "no_answer" });
     await aChatWith(answered ?? "", [3, OURS]);
     await aVisit({ person_id: booked, type: "consultation", status: "scheduled", window_start: inDays(1) });
-    await aVisit({ person_id: seen, type: "consultation", status: "cancelled", window_start: ago(60) });
+    await aVisit({ person_id: seen, type: "consultation", status: "completed", window_start: ago(2) });
     await aVisit({ person_id: fitted, type: "first_fit", status: "completed", window_start: ago(60) });
     await post(neha(), `/api/clients/${lost ?? ""}/lost`, { lost_reason: "price" });
     expect(await tasks("lead_to_contact")).toEqual([]);
@@ -295,7 +243,7 @@ describe("a follow-up due", () => {
     await aVisit({ person_id: booked, type: "consultation", status: "scheduled", window_start: inDays(1) });
     await aVisit({ person_id: seen, type: "consultation", status: "completed", window_start: inDays(0.05) });
     expect(await tasks("lead_follow_up")).toEqual([due]);
-    // Lost at a visit, as a technician says it, with the follow-up still standing.
+    // Marked lost with the follow-up left standing, as nothing in the code does.
     await env.DB.prepare(
       `INSERT INTO person_attribution (person_id, lost_reason, lost_at, updated_at) VALUES (?1, 'price', ?2, ?2)
        ON CONFLICT (person_id) DO UPDATE SET lost_reason = 'price', lost_at = ?2`,

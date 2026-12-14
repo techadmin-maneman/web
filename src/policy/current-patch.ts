@@ -36,5 +36,11 @@ export function endsMonth(kind: PatchKind, fittedMonth: string | null, worn: Mon
 /** India's day we call about a patch that ends in a month: "2026-12-18" for January 2027, at 14 days. */
 export const callDay = (endsIn: string, callDays: number): string => addDays(`${endsIn}-01`, -callDays);
 
+/** The day that call comes up: the day the patch was recorded, where that was later than it was due. */
+export function callUpDay(endsIn: string, callDays: number, recordedOn: string): string {
+  const due = callDay(endsIn, callDays);
+  return due < recordedOn ? recordedOn : due;
+}
+
 /** The last month a patch can end in for its call to be due on a day. */
 export const endsForCallOn = (day: string, callDays: number): string => addDays(day, callDays).slice(0, 7);

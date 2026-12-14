@@ -14,9 +14,11 @@ const QUIET: ContactFacts = {
   step: "talking",
   follow_up_at: null,
   follow_up_why: null,
-  left_details_at: null,
+  call_owed_since: null,
   waiting_since: null,
   patch_ends: null,
+  patch_recorded_at: at("12:00", "2026-06-01").toISOString(),
+  contacted_at: null,
 };
 const next = (facts: Partial<ContactFacts>) => nextContact({ ...QUIET, ...facts }, clock);
 
@@ -45,10 +47,12 @@ describe("when a lead is contacted next", () => {
     expect(next({ follow_up_at: at("11:59").toISOString() })).toMatchObject({ late: true });
   });
 
-  it("counts when they left their details for a new lead alone", () => {
-    const left = { left_details_at: at("11:50").toISOString() };
-    expect(next({ ...left, step: "new" })).toMatchObject({ at: at("12:05").toISOString(), why: "new", late: false });
-    expect(next({ ...left, step: "trying" })).toBeNull();
+  it("is the call owed since they left their details, a first one or another", () => {
+    const left = { call_owed_since: at("11:50").toISOString() };
+    const first = { at: at("12:05").toISOString(), why: "new", late: false };
+    expect(next({ ...left, step: "new" })).toEqual(first);
+    expect(next({ ...left, step: "talking" })).toEqual({ ...first, why: "again" });
+    expect(next({ ...left, step: "booked" })).toBeNull();
   });
 
   it("is the call before the patch they wear ends, due all that day", () => {
@@ -60,5 +64,21 @@ describe("when a lead is contacted next", () => {
     const that = nextContact({ ...QUIET, patch_ends: "2026-10" }, onTheDay);
     expect(that).toMatchObject({ late: false });
     expect(dueToday(that, onTheDay.now)).toBe(true);
+  });
+
+  it("is the patch's call from the day it was recorded, where that was later, until a contact is logged", () => {
+    const ended = { patch_ends: "2026-08", patch_recorded_at: at("10:30").toISOString() };
+    const call = { at: at(clockOf(CARE_HOURS.opens)).toISOString(), why: "patch_ending", late: false };
+    expect(next(ended)).toEqual(call);
+    expect(next({ ...ended, contacted_at: at("10:29").toISOString() })).toEqual(call);
+    expect(next({ ...ended, contacted_at: at("10:30").toISOString() })).toBeNull();
+    // Due on the 17th: a call the day before was about something else.
+    const due = { patch_ends: "2026-10" };
+    expect(next({ ...due, contacted_at: at("23:59", "2026-09-16").toISOString() })).toMatchObject({ late: true });
+    const followUp = { follow_up_at: at("11:00", "2026-10-20").toISOString(), follow_up_why: "contact" } as const;
+    expect(next({ ...due, ...followUp, contacted_at: at("00:00", "2026-09-17").toISOString() })).toMatchObject({
+      why: "follow_up",
+      late: false,
+    });
   });
 });

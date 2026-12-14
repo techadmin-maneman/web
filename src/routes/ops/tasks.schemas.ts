@@ -41,6 +41,9 @@ const TaskFactsSchema = z
       why: z.enum(["contact", "try_again"]).openapi({
         description: "Set with the last contact, or the day a lead lost is tried again.",
       }),
+      was_lost: z.string().nullable().openapi({
+        description: "Why one tried again was lost, in our words; null for any other.",
+      }),
       mobile: z.string(),
     }),
     facts("city_matter", { note: z.string().nullable() }),
