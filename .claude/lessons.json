@@ -1536,6 +1536,49 @@
    "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
    "added": "2026-12-14",
    "why": "words are judged against the approved drawings by eye; no test can know which drawing a line belongs to"
+  },
+  {
+   "id": "M213",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a timer set as the page leaves for another site: a page the browser kept carries on with it, so stop it on pageshow, and wait past its end in the test",
+   "source": "feat/own-patch-site, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M214",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a message kept apart from a form's own failure: it goes at the next press, another step and another choice, and never stands in front of what is wrong now",
+   "source": "feat/own-patch-site, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M215",
+   "class": "vendor",
+   "triggers": [
+    "vendor",
+    "write",
+    "money"
+   ],
+   "check": "automated",
+   "text": "work cut off between two writes (a slot held, then its link asked of a vendor): what the half left behind does to the person's next try",
+   "source": "feat/own-patch-site, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
   }
  ]
 }
