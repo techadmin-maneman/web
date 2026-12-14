@@ -4,6 +4,7 @@
 // test/worker/booking/own-patch.test.ts's.
 
 import type { Page } from "@playwright/test";
+import { shortDate, todayInIndia } from "../../packages/web-kit/dates.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { saveAddress } from "./booking-fixtures.ts";
@@ -59,11 +60,15 @@ test("Home with nothing booked offers the service of their own patch beneath a c
   await expect(review.getByRole("button", { name: appCopy.booking.pay.pay("Rs. 1,200") })).toBeVisible();
 });
 
-/** Home as a client with nothing booked reads it, `change` made to its answer. */
-async function nothingBooked(page: Page, change: Record<string, unknown>): Promise<void> {
+interface Bookable {
+  readonly booking: { readonly types: string[]; readonly services: { readonly type: string }[] };
+}
+
+/** Home as a client with nothing booked reads it, what `change` makes of its answer laid over it. */
+async function nothingBooked(page: Page, change: (me: Bookable) => Record<string, unknown>): Promise<void> {
   await signIn(page);
-  const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
-  const nothing = { ...me, state: "nothing_booked", consultation: null, next_visit: null, prompt: null, ...change };
+  const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Bookable>);
+  const nothing = { ...me, state: "nothing_booked", consultation: null, next_visit: null, prompt: null, ...change(me) };
   await page.route("**/api/me", (route) => route.fulfill({ json: nothing }));
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -81,10 +86,38 @@ test("Home's prompt is the one way to book their own patch's next service", asyn
     window: null,
     replacement_bookable: false,
   };
-  await nothingBooked(page, { prompt });
+  await nothingBooked(page, () => ({ prompt }));
   await expect(page.getByRole("button", { name: appCopy.home.nothing.book })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Book/ })).toHaveCount(2);
   await expect(ownPatchButton(page)).toHaveCount(0);
+});
+
+test("Home has the payment link ops sent for the next one, and no other way to book it meanwhile", async ({ page }) => {
+  const day = todayInIndia(Date.now() + 3 * 24 * 60 * 60_000);
+  const held = {
+    type: "service",
+    date: day,
+    starts_at: `${day}T05:30:00.000Z`,
+    amount: 120_000,
+    pay_url: "https://rzp.io/i/made-up",
+    open_until: `${day}T01:30:00.000Z`,
+  };
+  await page.route("**/api/me/held-bookings", (route) => route.fulfill({ json: { held: [held] } }));
+  // As the API answers then: no service among what they may book, none prompted for.
+  await nothingBooked(page, ({ booking }) => ({
+    booking: {
+      ...booking,
+      types: booking.types.filter((type) => type !== "service"),
+      services: booking.services.filter((service) => service.type !== "service"),
+      next: null,
+    },
+  }));
+  const { line, pay, thatDay } = appCopy.home.heldBooking;
+  await expect(page.getByText(line("service visit", `${shortDate(day)} at 11 am`, thatDay("7 am")))).toBeVisible();
+  await expect(page.getByRole("link", { name: pay("Rs. 1,200") })).toHaveAttribute("href", held.pay_url);
+  await expect(ownPatchButton(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Book/ })).toHaveText([appCopy.home.nothing.book]);
+  expect(await axeViolations(page)).toEqual([]);
 });
 
 test("Home offers it beneath the first fit too, once the consultation is done", async ({ page }) => {
