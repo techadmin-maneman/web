@@ -193,7 +193,7 @@
     "tests"
    ],
    "check": "manual",
-   "text": "every guard that walks a whole folder the diff touches (a stylesheet, a component), found by what it reads, not by its name or place (the console's styles are checked by a test filed under the client app)",
+   "text": "every guard that walks a whole folder the diff touches (a stylesheet, a component), found by what it reads, not by its name or place (the console's styles are checked by a test filed under the client app); they stand in test/dom and test/worker as well as test/node",
    "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
    "added": "2026-12-13"
   },
@@ -1219,6 +1219,19 @@
    "source": "feat/own-patch, round 4, ui-reviewer",
    "added": "2026-12-14",
    "ref": "e2e/app/own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M191",
+   "class": "data",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "a migration that adds rows to a table ops' lists read (services, price_book): main's own tests that name every row fail on it in CI (deployed code on these migrations). Before the push, read what the deployed code does with the new row, run main's test files that read the table on the branch's migrations, and name in NEWER_SCHEMA_TESTS those the row rightly fails",
+   "source": "feat/own-patch, #1110's CI",
+   "added": "2026-12-14",
+   "ref": "scripts/ci/old-code-on-new-schema.ts",
    "automate": "test"
   }
  ]
