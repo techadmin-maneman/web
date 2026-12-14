@@ -409,7 +409,7 @@ test("offers the consultation and fit in one visit, and says what it holds", asy
 // screen say so, and nothing of a link.
 test("says the one visit is paid in the app before the fit, where it is", async ({ page }) => {
   await mockApi(page, { consultation: { status: 201, body: { ...BOOKED, one_visit: true } } });
-  await answerOpen(page, () => openDays(), true);
+  await answerOpen(page, () => openDays(), { paysInApp: true });
   await openForm(page);
   const words = referralCopy.referral;
   await page

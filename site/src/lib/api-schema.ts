@@ -681,7 +681,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description unavailable: Turnstile could not be reached */
+                /** @description unavailable: Turnstile could not be reached, or Razorpay made no link for own_patch */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -4580,6 +4580,8 @@ export interface components {
                 /** @description What booking the day costs, in paise, paid online as it is booked: a service of the visitor's own patch. Null where nothing is paid to book, or the day cannot be booked. */
                 price: number | null;
             }[];
+            /** @description Whether a service of the visitor's own patch is sold at the pincode at all, for the form to list it or not. */
+            own_patch_sold: boolean;
             /** @description A consultation and fit in one visit is approved and paid for in the client's app before the fit, not by a link once fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). */
             pays_in_app: boolean;
         };

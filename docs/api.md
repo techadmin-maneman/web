@@ -899,7 +899,7 @@ Request body:
 }
 ```
 
-**503**: unavailable: Turnstile could not be reached
+**503**: unavailable: Turnstile could not be reached, or Razorpay made no link for own_patch
 
 ```json
 {
@@ -6545,6 +6545,10 @@ Frappe HR's webhook: employees and leave
       },
       "description": "The days the form offers: 14, from today in India where ops let the plan's visit be booked for today (same_day_booking), its starts from the lead time on, else from tomorrow."
     },
+    "own_patch_sold": {
+      "type": "boolean",
+      "description": "Whether a service of the visitor's own patch is sold at the pincode at all, for the form to list it or not."
+    },
     "pays_in_app": {
       "type": "boolean",
       "description": "A consultation and fit in one visit is approved and paid for in the client's app before the fit, not by a link once fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md)."
@@ -6553,6 +6557,7 @@ Frappe HR's webhook: employees and leave
   "required": [
     "plan",
     "days",
+    "own_patch_sold",
     "pays_in_app"
   ],
   "additionalProperties": false

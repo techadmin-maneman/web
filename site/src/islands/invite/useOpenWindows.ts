@@ -14,7 +14,7 @@ export const NONE_OPEN = "none-open";
  * it could not. `refresh` asks again past the browser's cache: after a failure, or once booking has found a start
  * taken, shutting the start booking was refused at, which the next answer, planned on the estimate of the drives,
  * would offer again. `paysInApp`: the one visit's fit is paid for in the client's app before it starts
- * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
+ * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). `ownPatchSold`: a service of their own patch is sold here.
  */
 export function useOpenWindows(pincode: string, plan: Plan) {
   const [answers, setAnswers] = useState<Partial<Record<Plan, OpenDays>>>({});
@@ -23,6 +23,7 @@ export function useOpenWindows(pincode: string, plan: Plan) {
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   // As production takes it, until the API answers.
   const [paysInApp, setPaysInApp] = useState(true);
+  const [ownPatchSold, setOwnPatchSold] = useState(true);
 
   const load = useCallback(
     async (fresh: boolean) => {
@@ -38,6 +39,7 @@ export function useOpenWindows(pincode: string, plan: Plan) {
       const { body } = answer;
       setAnswers((known) => ({ ...known, [body.plan]: body.days }));
       setPaysInApp(body.pays_in_app);
+      setOwnPatchSold(body.own_patch_sold);
     },
     [pincode, plan],
   );
@@ -52,6 +54,7 @@ export function useOpenWindows(pincode: string, plan: Plan) {
     /** The days could not be had, and nothing is asking for them now. */
     failed: days === null && failures[plan] === true,
     paysInApp,
+    ownPatchSold,
     refresh: (refusedAt: string | null = null) => {
       if (refusedAt !== null) setRefused((was) => new Set([...was, refusedAt]));
       return load(true);

@@ -312,7 +312,7 @@ const consultationRoute = createRoute({
         "system; idempotency_key_reused: the key was used with a different body",
     ),
     429: errorResponse("rate_limited"),
-    503: errorResponse("unavailable: Turnstile could not be reached"),
+    503: errorResponse("unavailable: Turnstile could not be reached, or Razorpay made no link for own_patch"),
   },
 });
 

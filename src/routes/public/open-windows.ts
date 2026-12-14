@@ -3,10 +3,11 @@
 
 import { createRoute, z } from "@hono/zod-openapi";
 import { openDays, tellIfFullyBooked } from "../../domain/booking/open-windows.ts";
+import { siteVisit } from "../../domain/booking/site-visit.ts";
 import { takesNewClients } from "../../domain/clients/service-area.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
-import { indiaInstant } from "../../lib/india-time.ts";
+import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { PLANS } from "../../policy/one-visit.ts";
 import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { WindowHoursSchema } from "../schemas/booking.ts";
@@ -56,6 +57,10 @@ const OpenWindowsSchema = z
           "The days the form offers: 14, from today in India where ops let the plan's visit be booked for today " +
           "(same_day_booking), its starts from the lead time on, else from tomorrow.",
       }),
+    own_patch_sold: z.boolean().openapi({
+      description:
+        "Whether a service of the visitor's own patch is sold at the pincode at all, for the form to list it or not.",
+    }),
     pays_in_app: z.boolean().openapi({
       description:
         "A consultation and fit in one visit is approved and paid for in the client's app before the fit, not by a " +
@@ -90,15 +95,22 @@ export function registerOpenWindows(app: App): void {
     const { pincode, plan } = c.req.valid("query");
     if (!(await takesNewClients(c.env.DB, pincode, c.var.deps.now()))) return refuse(c, "not_bookable");
     const { settings } = c.var.config;
+    const now = c.var.deps.now();
     const paysOnline = settings.selfServeBooking && takesPaymentsOnline(c.var.deps.payments);
     const site = { selfServe: settings.selfServeConsultations, paysOnline };
-    const days = await openDays(c.env.DB, { plan, pincode }, site, c.var.deps.now());
-    await tellIfFullyBooked(c.env.DB, c.var.deps.alertOnce, { plan, pincode, days }, c.var.deps.now());
+    const sellsOwnPatch = site.selfServe && paysOnline;
+    const [days, ownPatch] = await Promise.all([
+      openDays(c.env.DB, { plan, pincode }, site, now),
+      sellsOwnPatch ? siteVisit(c.env.DB, "own_patch", addDays(indiaDate(now), 1), pincode) : null,
+    ]);
+    await tellIfFullyBooked(c.env.DB, c.var.deps.alertOnce, { plan, pincode, days }, now);
     const answered = days.map((day) => ({
       ...day,
       starts: day.starts.map((start) => ({ ...start, starts_at: indiaInstant(day.date, start.time).toISOString() })),
     }));
     const paysInApp = settings.payBeforeFit && takesPaymentsOnline(c.var.deps.payments);
-    return c.json({ plan, days: answered, pays_in_app: paysInApp }, 200, { "Cache-Control": "public, max-age=60" });
+    return c.json({ plan, days: answered, own_patch_sold: ownPatch !== null, pays_in_app: paysInApp }, 200, {
+      "Cache-Control": "public, max-age=60",
+    });
   });
 }
