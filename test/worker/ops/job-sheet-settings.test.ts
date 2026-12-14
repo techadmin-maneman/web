@@ -378,6 +378,16 @@ describe("the partial reasons ops save", () => {
     expect(closed.status).toBe(202);
   });
 
+  it("never take the code of a close the app makes itself, whatever ops word one", async () => {
+    const worded = [{ label: "Cannot service" }, { label: "No piece" }, { label: "No show" }];
+    const saved = await job.opsPost("/api/job-sheet/partial-reasons", { items: worded });
+    expect((await saved.json<Sheet>()).partial_reasons.items.map((reason) => reason.code)).toEqual([
+      "cannot_service_2",
+      "no_piece_2",
+      "no_show_2",
+    ]);
+  });
+
   it("still take a reason ops have retired, which a phone may have queued offline, and refuse one never listed", async () => {
     await job.opsPost("/api/job-sheet/partial-reasons", { items: REASONS });
     await job.workTo("outcome");
