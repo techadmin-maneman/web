@@ -7596,7 +7596,7 @@
     "/api/usage/array/{token}/config": {
       "get": {
         "summary": "PostHog's settings for its project",
-        "description": "Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, at most 1 MiB.",
+        "description": "Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, or the site's first view of a page, sent as JSON; at most 1 MiB.",
         "parameters": [
           {
             "schema": {
@@ -7815,7 +7815,7 @@
     "/api/usage/e/": {
       "post": {
         "summary": "Send PostHog a batch of usage",
-        "description": "Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, at most 1 MiB.",
+        "description": "Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, or the site's first view of a page, sent as JSON; at most 1 MiB.",
         "responses": {
           "200": {
             "description": "PostHog's answer, or the stand-in's"
@@ -8016,7 +8016,7 @@
     "/api/usage/i/v0/e/": {
       "post": {
         "summary": "Send PostHog a batch of usage",
-        "description": "Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, at most 1 MiB.",
+        "description": "Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, or the site's first view of a page, sent as JSON; at most 1 MiB.",
         "responses": {
           "200": {
             "description": "PostHog's answer, or the stand-in's"
@@ -8217,7 +8217,7 @@
     "/api/usage/s/": {
       "post": {
         "summary": "Send PostHog a batch of usage",
-        "description": "Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, at most 1 MiB.",
+        "description": "Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, or the site's first view of a page, sent as JSON; at most 1 MiB.",
         "responses": {
           "200": {
             "description": "PostHog's answer, or the stand-in's"

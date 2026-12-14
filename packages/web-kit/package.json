@@ -41,6 +41,7 @@
     "./usage": "./usage.ts",
     "./usage-address": "./usage-address.ts",
     "./usage-chunk": "./usage-chunk.ts",
+    "./usage-first-view": "./usage-first-view.ts",
     "./usage-ids": "./usage-ids.ts"
   }
 }

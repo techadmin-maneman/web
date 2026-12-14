@@ -36,10 +36,10 @@ test.describe(() => {
       JS_BUDGET_BYTES,
     );
     expect(scripts.filter((script) => /TryOn|Booking|tryon|photo/.test(script.url))).toEqual([]);
-    // Every session is recorded here, so both arrive.
+    // Every session is recorded here, so all three arrive.
     await expect
       .poll(() => usage.map(({ name }) => name).sort(), { timeout: USAGE_SETTLE_MS + 10_000 })
-      .toEqual(["usage-library", "usage-recorder"]);
+      .toEqual(["usage-first-view", "usage-library", "usage-recorder"]);
     for (const { name, bytes, budgetBytes } of usage) expect(bytes, name).toBeLessThanOrEqual(budgetBytes);
   });
 });

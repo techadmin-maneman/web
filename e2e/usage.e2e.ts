@@ -1,6 +1,7 @@
 // PostHog on the site (site/src/lib/usage.ts): what reaches it as a visitor books, and nothing at all once they
 // decline, at once, on the next page and in their other tabs. A booking never waits on it, and /stop never loads it.
-// PostHog starts once the page has settled (packages/web-kit/usage.ts), so each test that needs it waits for it.
+// PostHog starts once the page has settled (packages/web-kit/usage.ts), so each test that needs it waits for it; the
+// page tells its first view sooner, so a visitor who leaves before then is counted too.
 
 import type { Page, Request } from "@playwright/test";
 import { keptWhole } from "../packages/web-kit/kept-whole.ts";
@@ -121,13 +122,68 @@ async function bookOnce(page: Page, started: (request: Request) => boolean): Pro
 }
 
 const isUsage = (request: Request) => new URL(request.url()).pathname.startsWith("/api/usage/");
-const isChunk = (request: Request) => usageChunkOf(new URL(request.url()).pathname) !== null;
+/** PostHog asking for its settings, which it does as it starts; the page's first view asks for nothing. */
+const isStarting = (request: Request) => new URL(request.url()).pathname.startsWith("/api/usage/array/");
+const isLibrary = (request: Request) => usageChunkOf(new URL(request.url()).pathname)?.name === "usage-library";
+
+/** PostHog itself running on the page, its settings read: asked for before the page opens. */
+const running = (page: Page) =>
+  page.waitForResponse((response) => isStarting(response.request()), { timeout: STARTED_MS });
+
+// Most who come from an ad leave within seconds, before PostHog has started: each was in our own records and not in
+// PostHog's (docs/posthog/DESIGN.md, 5.2).
+test("a visitor who leaves before PostHog arrives is counted", async ({ page }) => {
+  await answered(page);
+  const traffic = usageTraffic(page);
+  const fetched: string[] = [];
+  page.on("request", (request) => {
+    const chunk = usageChunkOf(new URL(request.url()).pathname);
+    if (chunk !== null) fetched.push(chunk.name);
+  });
+  const told = page.waitForRequest(isUsage, { timeout: STARTED_MS });
+  await page.goto("/areas/gurgaon?utm_source=meta&utm_medium=cpc&fbclid=IwAR_click");
+  await told;
+  await page.goto("about:blank");
+
+  expect(fetched).toEqual(["usage-first-view"]);
+  const events = usageEvents(traffic);
+  expect(events.map(({ event }) => event)).toEqual(["$pageview"]);
+  expect(events[0]?.properties).toMatchObject({
+    $pathname: "/areas/gurgaon",
+    utm_source: "meta",
+    utm_medium: "cpc",
+    $process_person_profile: false,
+  });
+  expectNothingPersonalSent(traffic, ["IwAR_click"]);
+});
+
+test("a visitor who stays is counted once, and PostHog goes on as the same visitor in the same session", async ({
+  page,
+}) => {
+  await answered(page);
+  const traffic = usageTraffic(page);
+  const ran = running(page);
+  await page.goto("/");
+  await ran;
+  await expectHeard(page, traffic);
+
+  expect(names(traffic).filter((name) => name === "$pageview")).toHaveLength(1);
+  // The first view is the page's own, and the recording PostHog's.
+  const recorded = traffic
+    .filter(({ path }) => path === "/s/")
+    .flatMap(({ body }) => JSON.parse(body) as { properties: Record<string, unknown> }[]);
+  expect(recorded.length).toBeGreaterThan(0);
+  const who = [...usageEvents(traffic), ...recorded].map(
+    ({ properties }) => `${String(properties.distinct_id)} ${String(properties.$session_id)}`,
+  );
+  expect(new Set(who).size).toBe(1);
+});
 
 test("each step of /book reaches PostHog with nothing personal", async ({ page }) => {
   await answered(page);
   const traffic = usageTraffic(page);
   await mockApi(page);
-  await bookOnce(page, isUsage);
+  await bookOnce(page, isStarting);
 
   const steps = () =>
     usageEvents(traffic)
@@ -160,7 +216,7 @@ test("each step of a city page's hero reaches PostHog with nothing personal", as
   const traffic = usageTraffic(page);
   await mockApi(page);
   await page.route(CODE_CHECK, (route) => route.fulfill({ json: { verified: true, person_key: PERSON_KEY } }));
-  const tried = page.waitForRequest(isUsage, { timeout: STARTED_MS });
+  const tried = page.waitForRequest(isStarting, { timeout: STARTED_MS });
   // Islands further down wake only once scrolled to: the hero's is the one this needs.
   await page.goto("/areas/gurgaon");
   const hero = page.locator("[data-section=hero]");
@@ -200,7 +256,7 @@ test("a proved number in an area we serve is joined to its key before anything i
   await answered(page);
   const traffic = usageTraffic(page);
   await mockApi(page);
-  const tried = page.waitForRequest(isUsage, { timeout: STARTED_MS });
+  const tried = page.waitForRequest(isStarting, { timeout: STARTED_MS });
   await visit(page, "/book");
   await tried;
   await leaveDetails(page);
@@ -234,6 +290,7 @@ test("a visitor who declined cookies is asked no key with their code", async ({ 
   await mockApi(page);
   await visit(page, "/book");
   await decline(page);
+  const declinedAt = await page.evaluate(() => Date.now());
   const checked = page.waitForRequest(CODE_CHECK);
   await leaveDetails(page);
 
@@ -241,7 +298,7 @@ test("a visitor who declined cookies is asked no key with their code", async ({ 
   expect((await checked).postDataJSON()).toMatchObject({ mobile: "9810000000", measured: false });
   await checkPincode(page, SERVED.pincode);
   await bookServed(page);
-  expect(usageEvents(traffic)).toEqual([]);
+  expect(sentSince(traffic, declinedAt)).toEqual([]);
 });
 
 // PostHog keeps whom it knows in the browser's storage, apart from the key the site keeps: a Decline lets go of both,
@@ -274,9 +331,12 @@ test("PostHog's calls from the site's own pages are taken", async ({ page }) => 
     if (isUsage(response.request()) && response.request().method() === "POST") answers.push(response.status());
   });
   const traffic = usageTraffic(page);
+  const ran = running(page);
   await page.goto("/");
-  await expect.poll(() => names(traffic), { timeout: STARTED_MS }).toContain("$pageview");
-  await expect.poll(() => answers.length).toBeGreaterThan(0);
+  await ran;
+  expect(names(traffic)).toContain("$pageview");
+  await expectHeard(page, traffic);
+  await expect.poll(() => answers.length).toBeGreaterThan(1);
   expect(new Set(answers)).toEqual(new Set([200]));
 });
 
@@ -292,9 +352,10 @@ for (const declined of [false, true]) {
     await page.route("**/api/lead/served", (route) =>
       route.fulfill({ status: 201, json: { counted: false, person_key: null } }),
     );
+    const ran = running(page);
     await visit(page, "/book");
     // PostHog running, not just asked for its settings: the stop then goes to it, not to how it starts.
-    await expect.poll(() => names(traffic), { timeout: STARTED_MS }).toContain("$pageview");
+    await ran;
     if (declined) await decline(page);
     await leaveDetails(page);
     await checkPincode(page, SERVED.pincode);
@@ -317,7 +378,7 @@ test("the list's confirmation reaches PostHog with nothing of where the visitor 
   await answered(page);
   const traffic = usageTraffic(page);
   await mockApi(page);
-  const tried = page.waitForRequest(isUsage, { timeout: STARTED_MS });
+  const tried = page.waitForRequest(isStarting, { timeout: STARTED_MS });
   await visit(page, "/book");
   await tried;
   await leaveDetails(page);
@@ -345,7 +406,7 @@ test("the areas and buildings offered as a visitor types reach PostHog with noth
   await page.route("**/api/buildings/suggestions", (route) =>
     route.fulfill({ json: { suggestions: [building], attribution: "Google Maps" } }),
   );
-  const tried = page.waitForRequest(isUsage, { timeout: STARTED_MS });
+  const tried = page.waitForRequest(isStarting, { timeout: STARTED_MS });
   await visit(page, "/book");
   await tried;
   await leaveDetails(page);
@@ -365,8 +426,9 @@ test("the areas and buildings offered as a visitor types reach PostHog with noth
 
 test("a Decline stops capture at once and on the next page", async ({ page }) => {
   const traffic = usageTraffic(page);
+  const ran = running(page);
   await page.goto("/");
-  await expect.poll(() => names(traffic), { timeout: STARTED_MS }).toContain("$pageview");
+  await ran;
   await expectHeard(page, traffic);
 
   const reported = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/landings/declined");
@@ -388,8 +450,9 @@ test("a Decline stops capture at once and on the next page", async ({ page }) =>
 test("a Decline in one tab stops another", async ({ page, context }) => {
   const other = await context.newPage();
   const otherTraffic = usageTraffic(other);
+  const ran = running(other);
   await other.goto("/");
-  await expect.poll(() => names(otherTraffic), { timeout: STARTED_MS }).toContain("$pageview");
+  await ran;
   await expectHeard(other, otherTraffic);
   // When the other tab hears of the Decline, by its own clock: after the site's own listener, added first, has run.
   await other.evaluate((key) => {
@@ -408,8 +471,8 @@ test("a Decline in one tab stops another", async ({ page, context }) => {
 });
 
 const BLOCKED = [
-  { what: "PostHog's chunks", pattern: (url: URL) => usageChunkOf(url.pathname) !== null, tried: isChunk },
-  { what: "PostHog's calls", pattern: "**/api/usage/**", tried: isUsage },
+  { what: "PostHog's chunks", pattern: (url: URL) => usageChunkOf(url.pathname) !== null, tried: isLibrary },
+  { what: "PostHog's calls", pattern: "**/api/usage/**", tried: isStarting },
 ] as const;
 
 for (const { what, pattern, tried } of BLOCKED) {

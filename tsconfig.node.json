@@ -48,6 +48,7 @@
     "packages/web-kit/trusted-scripts.ts",
     "packages/web-kit/turnstile.ts",
     "packages/web-kit/usage.ts",
+    "packages/web-kit/usage-first-view.ts",
     "packages/web-kit/usage-library.ts",
     "packages/web-kit/usage-recorder.ts",
     "packages/web-kit/web-push.ts",

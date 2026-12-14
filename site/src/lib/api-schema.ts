@@ -3469,7 +3469,7 @@ export interface paths {
         };
         /**
          * PostHog's settings for its project
-         * @description Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, at most 1 MiB.
+         * @description Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, or the site's first view of a page, sent as JSON; at most 1 MiB.
          */
         get: {
             parameters: {
@@ -3602,7 +3602,7 @@ export interface paths {
         put?: never;
         /**
          * Send PostHog a batch of usage
-         * @description Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, at most 1 MiB.
+         * @description Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, or the site's first view of a page, sent as JSON; at most 1 MiB.
          */
         post: {
             parameters: {
@@ -3729,7 +3729,7 @@ export interface paths {
         put?: never;
         /**
          * Send PostHog a batch of usage
-         * @description Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, at most 1 MiB.
+         * @description Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, or the site's first view of a page, sent as JSON; at most 1 MiB.
          */
         post: {
             parameters: {
@@ -3856,7 +3856,7 @@ export interface paths {
         put?: never;
         /**
          * Send PostHog a batch of usage
-         * @description Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, at most 1 MiB.
+         * @description Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, or the site's first view of a page, sent as JSON; at most 1 MiB.
          */
         post: {
             parameters: {
