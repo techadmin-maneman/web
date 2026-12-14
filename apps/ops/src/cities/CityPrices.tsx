@@ -139,8 +139,8 @@ function PriceBoxes({ cities, draft, edit }: { cities: Cities; draft: Draft; edi
             value={draft.item}
             onChange={(event) => {
               const item = event.target.value as Item;
-              // A rate typed stays; the one the form gave the last choice gives way to this one's.
-              const isTyped = draft.gst !== String(usualGst(draft.item));
+              // A rate typed stays; the one the form gave the last choice, or none, gives way to this one's.
+              const isTyped = !["", String(usualGst(draft.item))].includes(draft.gst.trim());
               edit({ item, ...(isTyped ? {} : { gst: String(usualGst(item)) }) });
             }}
           >
@@ -212,6 +212,12 @@ function PriceFigures({ draft, edit }: { draft: Draft; edit: (change: Partial<Dr
   );
 }
 
+/** The boxes left with no figure: sent, each was a price of nothing, or one with no GST in it. */
+const blankBoxes = (draft: Draft): string[] => [
+  ...(draft.amount.trim() === "" ? ["amount"] : []),
+  ...(draft.gst.trim() === "" ? ["gst_percent"] : []),
+];
+
 function PriceForm(props: { cities: Cities; onAdded: () => Promise<void>; onCancel: () => void }) {
   const [draft, setDraft] = useState<Draft>({
     city: props.cities.cities[0]?.name ?? "",
@@ -227,15 +233,17 @@ function PriceForm(props: { cities: Cities; onAdded: () => Promise<void>; onCanc
       words={{ add: cities.form.add }}
       errors={copy.errors}
       boxes={["item", "tier", "amount", "gst_percent", "valid_from"]}
-      send={() =>
-        citiesApi.addPrice(draft.city, {
+      send={() => {
+        const blank = blankBoxes(draft);
+        if (blank.length > 0) return Promise.resolve({ ok: false as const, code: "invalid_request", fields: blank });
+        return citiesApi.addPrice(draft.city, {
           item: draft.item,
           tier: draft.tier.trim(),
           amount: paiseFromRupees(draft.amount),
           gst_percent: Number(draft.gst),
           valid_from: draft.from,
-        })
-      }
+        });
+      }}
       onAdded={props.onAdded}
       onCancel={props.onCancel}
     >

@@ -9,10 +9,12 @@ import { formPerson } from "../../../src/domain/booking/form-person.ts";
 import { leadNumberProved } from "../../../src/domain/booking/public-lead.ts";
 import { contactStatements, tryAgainStatements } from "../../../src/domain/leads/lead-contacts.ts";
 import { lostStatements } from "../../../src/domain/leads/lead-stages.ts";
+import { leadStopStatements } from "../../../src/domain/leads/stopped.ts";
 import { tryLostAgain } from "../../../src/domain/leads/try-again.ts";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { consentGiven } from "../../../src/domain/privacy/consents.ts";
+import { askedNotSql } from "../../../src/lib/asked-not.ts";
 import { CARE_HOURS } from "../../../src/policy/care-hours.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { aConsent, aLead, aPerson, aVisit } from "../fixtures/index.ts";
@@ -252,14 +254,75 @@ describe("a lead's STOP on WhatsApp", () => {
     expect(await leadOf(id)).toMatchObject({ no_contact: false });
   });
 
-  it("is to our messages alone from one we have fitted, who is called about their visits", async () => {
+  it("is to our messages alone from a client: one fitted, with a fit or a service booked, or a patch paid for", async () => {
+    const booked = async (over: object) => {
+      const id = await aFormLead(600);
+      await aVisit({ person_id: id, status: "scheduled", window_start: inDays(1), ...over });
+      return id;
+    };
+    const made = await aFormLead(600);
+    const supplier = {
+      name: "Test Supplier",
+      country: "IN",
+      currency: "INR",
+      payment_terms_days: 30,
+      warranty_days: 90,
+    };
+    await writeRow("suppliers", { id: "sup", ...supplier, created_at: ago(99), updated_at: ago(99) }, {});
+    const spec = { product: "lace", base_width_in: 8, base_length_in: 10, colour: "1B", grey_percent: 0 };
+    const order = { density_percent: 100, supplier_id: "sup", supplier_price: 1, amount: 3_000_000, state: "paid" };
+    const when = { raised_by: "ops", raised_at: ago(90), updated_at: ago(90), paid_at: ago(60) };
+    await writeRow("custom_orders", { id: "co", number: 1, person_id: made, ...spec, ...order, ...when }, {});
+    const clients = [
+      await booked({ type: "first_fit", status: "completed", window_start: ago(500) }),
+      await booked({ type: "first_fit" }),
+      await booked({ type: "consultation", one_visit: "booked" }),
+      await booked({ type: "service", tier: "own_patch" }),
+      made,
+    ];
+    for (const id of clients) await stops(id);
+    const noted = "SELECT person_id FROM person_attribution WHERE calls_stopped_at IS NOT NULL OR lost_no_contact = 1";
+    expect((await env.DB.prepare(noted).all()).results).toEqual([]);
+    for (const id of clients) expect(await personRow(id)).toMatchObject({ contactable: 1 });
+    const no = env.DB.prepare("SELECT COUNT(*) AS n FROM consents WHERE granted = 0 AND source = 'whatsapp_stop'");
+    expect(await no.first("n")).toBe(2 * clients.length);
+    // A consultation, or a fit called off, makes nobody a client.
+    const leads = [await booked({ type: "consultation" }), await booked({ type: "first_fit", status: "cancelled" })];
+    for (const id of leads) await stops(id);
+    for (const id of leads) expect(await leadOf(id)).toMatchObject({ no_contact: true });
+  });
+
+  // Replied to the reminder the day before: the fit then went wrong, and nothing told Care.
+  it("hides nothing of a fit or a service booked since, and comes back if it is called off", async () => {
     const id = await aFormLead(600);
-    await aVisit({ person_id: id, type: "first_fit", status: "completed", window_start: ago(500) });
     await stops(id);
-    expect(await personRow(id)).toMatchObject({ contactable: 1 });
-    expect(await env.DB.prepare("SELECT 1 FROM person_attribution WHERE lost_no_contact = 1").first()).toBeNull();
-    const no = env.DB.prepare("SELECT granted FROM consents WHERE person_id = ?1 AND source = 'whatsapp_stop'");
-    expect((await no.bind(id).all()).results).toEqual([{ granted: 0 }, { granted: 0 }]);
+    expect(await leadOf(id)).toMatchObject({ no_contact: true });
+    for (const [type, tier] of [
+      ["first_fit", "essential"],
+      ["service", "own_patch"],
+    ] as const) {
+      const visit = await aVisit({ person_id: id, type, tier, status: "completed", window_start: ago(300) });
+      const rating = { appointment_id: visit.id, person_id: id, stars: 1, low: 1, created_at: ago(200) };
+      await writeRow("visit_ratings", rating, {});
+      expect(await tasks("low_rating")).toContain(visit.id);
+      await env.DB.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?1").bind(visit.id).run();
+      expect(await tasks("low_rating")).toEqual([]);
+    }
+  });
+
+  it("is not staff's note, which a loss taken back or a booking does not end", async () => {
+    const id = await tried();
+    await stops(id);
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price" });
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: null });
+    expect(await env.DB.prepare("SELECT lost_no_contact AS n FROM person_attribution").first("n")).toBe(0);
+    expect(await leadOf(id)).toMatchObject({ no_contact: true });
+    await asksNoContact(id);
+    await aVisit({ person_id: id, type: "first_fit", status: "scheduled", window_start: inDays(1) });
+    const asked = await env.DB.prepare(`SELECT ${askedNotSql("?1")} AS asked`)
+      .bind(id)
+      .first("asked");
+    expect(asked).toBe(1);
   });
 });
 
@@ -578,6 +641,15 @@ describe("two records of one person, merged", () => {
       .run();
     await merge(left, writer);
     expect(await leadOf(left)).toMatchObject({ lost: null, next: { why: "reply" } });
+  });
+
+  it("keep that either stopped our calls themselves", async () => {
+    const [kept, gone] = [await aFormLead(600), await aFormLead(600)];
+    const stop = { personId: gone, now: NOW };
+    await env.DB.batch(await leadStopStatements(env.DB, stop));
+    await contact(kept, { follow_up_at: inDays(1) });
+    await merge(kept, gone);
+    expect(await leadOf(kept)).toMatchObject({ no_contact: true, next: null });
   });
 
   it("keep that either asked us not to contact them, over a day to try the other again", async () => {

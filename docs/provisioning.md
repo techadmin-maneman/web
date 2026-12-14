@@ -464,7 +464,7 @@ Our own database is the record of visits (docs/decisions/0110-field-work-without
    - Set them in the environment's vars in `wrangler.jsonc`, then deploy. None is a secret. Settlements are recorded in production once Razorpay Clearing, the bank and the fee's account are all set; staging leaves the bank and the fee's account empty, as the one Books' bank is the real one.
 
 7. **Each service's item.** A visit is invoiced on its service's Books item, at the price book's price on the day (docs/decisions/0073-prices-from-the-price-book.md). Once an hour the cron's `books_items` job matches each service offered today to its item: the one kept on it, else the active one Books holds under its name.
-   - **With the push on,** an item Books lacks is made, and one that differs is written with the console's name, today's price and its HSN or SAC code, a few a pass. Ops hear, as `books_item:<kind>/<tier>`, only of one still unsettled an hour on.
+   - **With the push on,** an item Books lacks is made, and one that differs is written with the console's name, today's price and its HSN or SAC code, a few a pass. Ops hear, as `books_item:<kind>/<tier>`, only of one still unsettled an hour after its turn.
    - **With the push off,** ops are told of each at once, and set the item in Books by hand as the alert says.
    - `BOOKS_ITEM_PUSH` in `src/config/environments.ts` is each environment's own switch, for its own organisation: staging's is on. **Only the owner switches production's on,** once production's price book holds the owner's prices.
    - An invoice carries its own name and price, so an item that differs never changes what a client is billed.

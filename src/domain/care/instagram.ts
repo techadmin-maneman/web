@@ -10,6 +10,7 @@ import type { Logger } from "../../log.ts";
 import { instagramKey } from "../../lib/instagram-account.ts";
 import { IN_INSTAGRAM } from "../../policy/instagram.ts";
 import { UNCONFIRMED } from "../../policy/message-refusals.ts";
+import { CHAT_ARCHIVE_MONTHS, monthsBefore } from "../../policy/retention.ts";
 import type { InstagramChat, InstagramMessage, InstagramProvider } from "../../providers/instagram.ts";
 import { lostWhoWroteInChat } from "../attribution/lost-again.ts";
 import { fileInbound } from "./file-inbound.ts";
@@ -206,15 +207,17 @@ export async function takeInstagram(context: Context): Promise<Taken> {
   const { db, accounts, now, log } = context;
   const reads = await readsOf(db, now);
   const linked = new Date(reads.linked_at);
+  const kept = new Date(monthsBefore(now, CHAT_ARCHIVE_MONTHS));
   const since = new Date(Math.max(linked.getTime(), Date.parse(reads.read_at) - LOOK_BACK_MS));
   const { chats: given, unread, short } = await chatsSince(context, since);
   if (unread > 0) log.warn("instagram_not_understood", { count: unread });
   const chats = given.filter(({ name }) => accounts === "everyone" || accounts.includes(name));
   const ripe = now.getTime() - OURS_AFTER_MS;
-  // Ours from the day we were linked: what somebody answers days later was in no chat until then.
+  // Ours from the day we were linked: what somebody answers days later was in no chat until then. Not from before a chat
+  // is kept here, archived or a stranger's let go (src/policy/retention.ts): that was in one.
   const came = chats.flatMap(({ accountId, messages }) =>
     messages
-      .filter(({ at, ours }) => (ours ? at > linked && at.getTime() <= ripe : at > since))
+      .filter(({ at, ours }) => (ours ? at > linked && at > kept && at.getTime() <= ripe : at > since))
       .map((message) => ({ ...message, key: instagramKey(accountId) })),
   );
   const waiting = await notFiled(db, came);

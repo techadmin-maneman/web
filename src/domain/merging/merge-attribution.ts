@@ -25,6 +25,7 @@ export function attributionStatements(db: D1Database, { kept, merged }: Pair, at
     ),
     ...LOST.map((column) => `${column} = iif(${THEIRS_STANDS}, was.${column}, person_attribution.${column})`),
     "lost_no_contact = MAX(person_attribution.lost_no_contact, was.lost_no_contact)",
+    "calls_stopped_at = COALESCE(person_attribution.calls_stopped_at, was.calls_stopped_at)",
   ];
   return [
     db

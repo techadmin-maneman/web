@@ -92,6 +92,27 @@ test.describe("the consultation and the late fees", () => {
     await expect(shown(consultation, settingsCopy.services.rows.name)).toContainText("Home consultation");
   });
 
+  // An emptied box went as 0: a price of nothing, or a visit invoiced with no GST.
+  test("refuses a price with its figure or its GST left out, and sends nothing", async ({ page }) => {
+    let sent = 0;
+    await open(page, "/settings/services", {
+      "POST /api/prices": (route) => {
+        sent += 1;
+        return json({ prices: PRICE_ROWS })(route);
+      },
+    });
+    const fees = panel(page, settingsCopy.services.lateFees);
+    await change(fees, settingsCopy.services.lateFeeNames.late_fee_first_fit).click();
+    const save = fees.getByRole("button", { name: EDITING.save });
+    await dialogBox(page, packagesCopy.price.gst).fill("");
+    await save.click();
+    await expect(page.getByText(packagesCopy.errors.gst_percent)).toBeVisible();
+    await dialogBox(page, packagesCopy.price.amount).fill("");
+    await save.click();
+    await expect(page.getByText(packagesCopy.errors.amount)).toBeVisible();
+    expect(sent).toBe(0);
+  });
+
   // docs/decisions/0415-gst-by-what-is-sold.md: every first price opened at 18%, a service's among them.
   test("opens a first price on its kind's GST: 5% for a service alone, 18% for a fit's late fee", async ({ page }) => {
     const unpriced = {

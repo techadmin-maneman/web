@@ -4,7 +4,7 @@
 
 import { isLost } from "../attribution/lost-again.ts";
 import { AUTO_REPLY } from "../care/after-hours.ts";
-import { askedNot, askedNotSql } from "../../lib/asked-not.ts";
+import { askedNot, askedNotSql, staffNotedSql } from "../../lib/asked-not.ts";
 import { notContactable } from "../clients/people.ts";
 import { toldStaffToStop } from "../messages/stop-messages.ts";
 import { auditStatement, type AuditActor, type AuditEntry } from "../platform/audit.ts";
@@ -64,7 +64,7 @@ export function lostStatements(db: D1Database, change: LostChange): D1PreparedSt
            lost_try_on = iif(?2 IS NULL OR ?5 = 1 OR ${askedNotSql("?1")}, NULL,
              COALESCE(?4, person_attribution.lost_try_on)),
            lost_at = iif(?2 IS NULL, NULL, COALESCE(person_attribution.lost_at, ?6)),
-           lost_no_contact = iif(?5 = 1 OR ${askedNotSql("?1")}, 1, 0),
+           lost_no_contact = iif(?5 = 1 OR ${staffNotedSql("?1")}, 1, 0),
            updated_at = excluded.updated_at`,
       )
       .bind(

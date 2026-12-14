@@ -134,6 +134,17 @@ describe("a message of ours answered long after", () => {
   });
 });
 
+describe("a chat no longer kept", () => {
+  it("is not filled again with what we said in it, archived or let go a year on", async () => {
+    await linkedAgo(60 * 24 * 500);
+    const old = message("old", 60 * 24 * 400, { ours: true, text: "Come and see us" });
+    const recent = message("recent", 60 * 24 * 300, { ours: true, text: "We have moved" });
+    const said = message("theirs-1", 4, { text: "Hello again" });
+    expect(await take(instagram([[chatOf([old, recent, said])]]).provider)).toMatchObject({ filed: 2 });
+    expect((await thread()).items.map(({ text }) => text)).toEqual(["We have moved", "Hello again"]);
+  });
+});
+
 describe("a message filed after we replied", () => {
   const reply = async (minutes: number) =>
     posted(

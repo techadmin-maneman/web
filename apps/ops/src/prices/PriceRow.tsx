@@ -78,6 +78,9 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
   const startFrom = toCome.at(-1) ?? inForce;
 
   const save = async (typed: Typed): Promise<string | null> => {
+    // An emptied box is no figure: sent, it was a price of nothing, or one with no GST in it.
+    if (typed.rupees.trim() === "") return errors.amount;
+    if (typed.gst.trim() === "") return errors.gst_percent;
     const answer = await pricesApi.setPrice({
       item: props.item,
       tier: props.tier,

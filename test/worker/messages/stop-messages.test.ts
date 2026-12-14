@@ -91,6 +91,15 @@ describe("POST /api/stop", () => {
     ]);
   });
 
+  it("stops a lead's calls where it ends a message about a visit, and only that one", async () => {
+    const stopped = () =>
+      env.DB.prepare("SELECT calls_stopped_at AS at FROM person_attribution").first<string | null>("at");
+    await stop(await tokenFor("whatsapp_launches"));
+    expect(await stopped()).toBeNull();
+    await stop(await tokenFor("whatsapp_visits"));
+    expect(await stopped()).toBe(NOW.toISOString());
+  });
+
   it("answers the same to a second tap, and records the withdrawal once", async () => {
     const token = await tokenFor("whatsapp_launches");
     await stop(token);

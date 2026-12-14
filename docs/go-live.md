@@ -335,9 +335,11 @@ These settings live only in each vendor's dashboard, where no test can read them
 The code is written on Books' items within hours of the deploy; the rate is each price's own, and a new price starts the next
 day at the earliest (ADR 0415). So:
 
-1. Before the day: Settings > Discount codes, the codes in rupees that cover service visits. Each takes less off at 5%.
+1. Before the day: Settings > Discount codes, the codes in rupees that cover service visits. Each takes less off at 5%, so
+   the owner decides first whether its figure goes up: Rs. 500 takes off what Rs. 562 will.
 2. The day before the deploy, in the console, from the next day, at the amount each has now and GST 5: the standard service
    visit, each package's (Settings > Prices > Packages), and each city's own (Settings > Business > Cities, City prices).
+   Each then reads "incl. 5% GST" beside its day.
 3. After the deploy: "Service, your own patch" (Settings > Prices > Services and fees), which starts on the standard visit's
    rate of that day; set it at 5% too where it is not.
 4. The next hour's `books_items` check, and those after it, five items at a time: no alert, and in Books the service items

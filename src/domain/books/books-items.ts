@@ -4,7 +4,7 @@
 // Once an hour each service offered today is matched to its item: the one kept on it, else the active one Books holds
 // under its name, which is then kept. With the push on, an item Books lacks is made, and one that differs is written
 // with the console's name, today's GST-inclusive price and its GST code, a few a pass; ops hear only of one still
-// unsettled an hour on. With the push off, ops are told of each at once. Staging and production share one Books
+// unsettled an hour after its turn. With the push off, ops are told of each at once. Staging and production share one Books
 // organisation, so only the environment BOOKS_ITEM_PUSH names writes.
 //
 // An invoice carries its own name and price, so an item that differs never changes what a client is billed.

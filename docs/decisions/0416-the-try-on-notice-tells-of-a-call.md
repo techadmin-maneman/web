@@ -21,10 +21,14 @@ reaches and that we may show them our ads.
 3. **The versions before keep the words they were shown**, written out in `src/config/try-on-notice-before.ts`.
 4. **All that held of `gate-v8` holds of `gate-v9`**: a look told to Meta and Google (`AD_SHARING_GATE_NOTICES`), a client's
    try-on kept (`KEEPING_NOTICES`).
-5. **A STOP ends the calls too, as the row says.** It ended our messages and the first call alone: a follow-up, the day to
-   try them again and the call about a patch still came up. From a lead it is now kept as staff keep the same ask
-   (`src/domain/leads/stopped.ts`, `askedNotSql`), until they agree again as that one is taken back. From somebody fitted
-   it is to our messages alone, as they are called about their visits.
+5. **A lead's STOP ends the calls too, as the row says.** It ended our messages and the first call alone: a follow-up, the
+   day to try them again and the call about a patch still came up. A STOP on WhatsApp, or the stop link in a message about
+   a visit, is now an ask not to be contacted (`askedNotSql`), kept apart from what staff note
+   (`person_attribution.calls_stopped_at`, `src/domain/leads/stopped.ts`), until they agree again as staff's is taken back.
+6. **From a client it is to our messages alone.** Once a fit, a one visit or a service of theirs is on the books, or a hair
+   patch is paid for and being made, they are called about it: a STOP sent before or since hides nothing of what goes wrong
+   there. Called off, or refunded, they are a lead again and the ask stands. Staff's own note has no such end.
+7. **The app's switch is for messages.** Turned off or on there, our messages stop or start, and calls are as they were.
 
 ## Consequences
 
