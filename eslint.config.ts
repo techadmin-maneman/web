@@ -37,7 +37,8 @@ const HAND_BUSY = {
 const OWN_ANSWER = {
   selector: [
     "LogicalExpression[operator='??'][left.type=/^(Identifier|ChainExpression)$/] > .right:matches(:has([object.name='loaded'][property.name='value']), [object.name='loaded'][property.name='value'])",
-    "ConditionalExpression > .alternate[object.name='loaded'][property.name='value']",
+    "ConditionalExpression[consequent.type=/^(Identifier|MemberExpression|ChainExpression)$/] > .alternate:matches([object.name='loaded'][property.name='value'], [callee.name='valueOfLoad'])",
+    "LogicalExpression[operator='??'] > .right[callee.name='valueOfLoad']",
   ].join(", "),
   message: "Give a write's answer to useLoad's third value: kept beside it, it hides each later read.",
 };
