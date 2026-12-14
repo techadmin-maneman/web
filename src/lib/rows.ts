@@ -420,6 +420,7 @@ export interface Rows {
     readonly rang_at: string | null;
     readonly rang_for: string | null;
     readonly everyone_rang_at: string | null;
+    readonly instagram_name: string | null;
   };
   readonly conversions: {
     readonly event_id: string;
@@ -860,6 +861,11 @@ export interface Rows {
     readonly response_json: string | null;
     readonly created_at: string;
   };
+  readonly instagram_reads: {
+    readonly account_id: string;
+    readonly linked_at: string;
+    readonly read_at: string;
+  };
   readonly job_events: {
     readonly id: string;
     readonly appointment_id: string;
@@ -968,11 +974,11 @@ export interface Rows {
     readonly fsm_request_tried_at: string | null;
     readonly found_us: string | null;
     readonly touch_id: string | null;
-    readonly source: string | null;
     readonly number_proved_at: string | null;
     readonly pincode: string | null;
     readonly pincode_at: string | null;
     readonly pincode_served: number | null;
+    readonly source: string | null;
   };
   readonly leave_requests: {
     readonly id: string;
@@ -2219,7 +2225,6 @@ export interface Rows {
   readonly touches: {
     readonly id: string;
     readonly at: string;
-    readonly via: string;
     readonly visitor_id: string | null;
     readonly person_id: string | null;
     readonly mobile_e164: string | null;
@@ -2251,6 +2256,7 @@ export interface Rows {
     readonly user_agent: string | null;
     readonly client_ip: string | null;
     readonly landing_key: string | null;
+    readonly via: string | null;
   };
   readonly tryon_jobs: {
     readonly id: string;

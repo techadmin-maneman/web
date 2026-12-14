@@ -135,8 +135,8 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
       .bind(personId),
     db
       .prepare(
-        `UPDATE conversations SET mobile_e164 = ${goneNumberSql("erased")}, language = NULL, menu_sent = NULL,
-           asked_for_person_at = NULL, state = 'closed', closed_at = COALESCE(closed_at, ?2)
+        `UPDATE conversations SET mobile_e164 = ${goneNumberSql("erased")}, instagram_name = NULL, language = NULL,
+           menu_sent = NULL, asked_for_person_at = NULL, state = 'closed', closed_at = COALESCE(closed_at, ?2)
          WHERE person_id = ?1`,
       )
       .bind(personId, at),

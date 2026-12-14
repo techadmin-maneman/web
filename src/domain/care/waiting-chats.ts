@@ -82,7 +82,7 @@ type WaitingRow = Omit<WaitingChat, keyof PriorityFacts | "first_waiting_at" | "
 /** A button pressed before they wrote asked nothing of us, Talk to us apart (./chat-opened.ts). */
 const ASKED_OF_US = "COALESCE(f.menu, 'talk') = 'talk'";
 
-const WAITING = `SELECT c.id, c.person_id, p.name, c.mobile_e164 AS mobile, c.last_inbound_at AS waiting_since,
+const WAITING = `SELECT c.id, c.person_id, COALESCE(NULLIF(p.name, ''), c.instagram_name) AS name, c.mobile_e164 AS mobile, c.last_inbound_at AS waiting_since,
     (SELECT MIN(f.sent_at) FROM chat_messages f WHERE f.conversation_id = c.id AND f.direction = 'in' AND ${ASKED_OF_US}
        AND f.sent_at > COALESCE(${lastReplyAt("c")}, '') AND f.sent_at >= c.opened_at) AS first_waiting_at,
     c.rang_at, c.rang_for, c.everyone_rang_at, ${priorityColumns("c", "?1", "?2")},

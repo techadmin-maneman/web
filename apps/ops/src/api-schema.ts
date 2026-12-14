@@ -9159,7 +9159,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reply from our number; the reply is kept in the thread, sent or failed with why */
+        /** Reply where they wrote, from our number or our Instagram account; the reply is kept in the thread, sent or failed with why */
         post: {
             parameters: {
                 query?: never;
@@ -9184,7 +9184,7 @@ export interface paths {
                         "application/json": components["schemas"]["ConversationThread"];
                     };
                 };
-                /** @description invalid_request: no words and no photograph, a caption too long, or a photo_id not uploaded to this chat or sent already */
+                /** @description invalid_request: no words and no photograph, a caption too long, more than Instagram's 1,000 bytes there, or a photo_id not uploaded to this chat or sent already */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -9238,7 +9238,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description window_closed: the client has not written on WhatsApp within the time the provider lets a reply in our own words through (WhatsApp's 24 hours); words from the app do not count */
+                /** @description window_closed: the client has not written there within the time a reply in our own words may go (WhatsApp's and Instagram's 24 hours); words from the app do not count */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -9256,7 +9256,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description unavailable: the WhatsApp provider sends no free text yet */
+                /** @description unavailable: the provider sends no free text yet, or a photograph to an Instagram chat */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -9738,6 +9738,120 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conversations/{id}/client": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link an Instagram chat to a client, or save whoever writes there as someone new */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChatClient"];
+                };
+            };
+            responses: {
+                /** @description The thread as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConversationThread"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such Instagram chat, or no such client in the caller's cities */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description taken: the chat became somebody's since it was read */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -33927,7 +34041,7 @@ export interface components {
                 /** Format: date-time */
                 since: string;
                 /** @enum {string} */
-                source: "form" | "waitlist" | "tryon" | "whatsapp" | "phone";
+                source: "form" | "waitlist" | "tryon" | "whatsapp" | "phone" | "instagram";
             } | null;
             /** @description Whether they only wrote to us, and Care marked them no client. */
             not_a_client: boolean;
@@ -35010,10 +35124,12 @@ export interface components {
             by: string | null;
             /** @description The contact's note, the message, the chat's note, or a lost lead's objection. */
             text: string | null;
+            /** @description Where a message or a reply was written; null for the rest. */
+            wrote_on: ("whatsapp" | "instagram") | null;
             way: ("call" | "whatsapp" | "met") | null;
             outcome: ("spoke" | "later" | "no_answer" | "wrong" | "not_interested") | null;
             /** @description How they reached us, for that alone. */
-            source: ("form" | "tryon" | "waitlist" | "whatsapp" | "phone") | null;
+            source: ("form" | "tryon" | "waitlist" | "whatsapp" | "phone" | "instagram") | null;
             channel: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email") | null;
             campaign: string | null;
         };
@@ -36459,7 +36575,10 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+            /** @description The number it is on; for a chat on Instagram, which has none, what it is kept under. */
             mobile: string;
+            /** @description Their account's name, for a chat on Instagram; null for one on WhatsApp. */
+            instagram: string | null;
             /** @description Whether the number is one of the client's beside the one they sign in with, each with its own chat. */
             second_number: boolean;
             /** @enum {string} */
@@ -36578,6 +36697,22 @@ export interface components {
                 mine: number;
                 waiting: number;
             };
+        };
+        ChatClient: {
+            /**
+             * Format: uuid
+             * @description The client whose account it is.
+             */
+            person_id: string;
+        } | {
+            name: string;
+            /** @description The number they gave. Where we know it, the chat is linked to whoever has it. */
+            mobile: string;
+            /**
+             * @description How they heard of us; left out where they did not say.
+             * @enum {string}
+             */
+            heard_from?: "google" | "instagram_facebook" | "youtube" | "friend" | "society" | "salon_partner" | "whatsapp" | "flyer" | "other";
         };
         ChatPhotoAdded: {
             /** Format: uuid */
@@ -36913,7 +37048,7 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {string} */
-            via: "site" | "whatsapp" | "call";
+            via: "site" | "whatsapp" | "call" | "instagram";
             /** @enum {string} */
             channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
             utm_source: string | null;
@@ -38256,10 +38391,14 @@ export interface components {
             /** @enum {string} */
             group: "unanswered_chat";
             mobile: string;
+            /** @description Their account's name, for a chat on Instagram. */
+            instagram: string | null;
         } | {
             /** @enum {string} */
             group: "lead_chat";
             mobile: string;
+            /** @description Their account's name, for a chat on Instagram. */
+            instagram: string | null;
         } | {
             /** @enum {string} */
             group: "lead_to_contact";

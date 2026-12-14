@@ -39,7 +39,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
 | Messages | `outbound_messages`, `pay_links`, `cohort_sends` | The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again | The rows since `<T>`, before the switch is turned off |
-| The Care inbox | `conversations`, `chat_messages`, `chat_photos`, `client_reports`, `client_report_photos`, `care_owners`, `lead_owners`, `lead_follow_ups`, `care_weekly_off`, `care_leave`, `care_names`, `city_matters`, `quick_replies`, `remedies`, `technician_updates` | A message written since, the client's or ours, is gone from its thread | The rows since `<T>`; WhatsApp's own copy shows what was said |
+| The Care inbox | `conversations`, `chat_messages`, `chat_photos`, `instagram_reads`, `client_reports`, `client_report_photos`, `care_owners`, `lead_owners`, `lead_follow_ups`, `care_weekly_off`, `care_leave`, `care_names`, `city_matters`, `quick_replies`, `remedies`, `technician_updates` | A message written since, the client's or ours, is gone from its thread | The rows since `<T>`; WhatsApp's own copy shows what was said |
 | Technicians' steps, pieces and photographs | `job_events`, `checkins`, `visit_outcomes`, `consumables_used`, `consumable_shortfalls`, `no_show_cases`, `no_show_disputes`, `no_show_refunds`, `pieces`, `photos`, `photo_sets` | Steps, check-ins, outcomes, pieces fitted, no-shows, disputes and the refunds they owe since are lost; a photograph's file is kept with no row | The rows since `<T>` |
 | Hair profiles | `hair_profiles` | A profile recorded since is lost, and one an erasure blanked since is whole again | Adding the rows since `<T>`: they are only ever added. Erasing again blanks the rest |
 | Purchase orders | `purchase_orders`, `po_lines`, `receipts`, `receipt_lines`, `supplier_claims`, `custom_orders` | An order drafted since is gone, one approved, sent, received or cancelled since goes back to where it stood, a receipt since is lost with the stock it brought, and a claim or custom order since is gone or back at its earlier step | Adding the rows since `<T>`, and each order's, claim's and custom order's state from the audit log and Razorpay |
@@ -81,7 +81,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [care_weekly_off](#care_weekly_off): Each Care team member's weekly days off, as a Customer Care manager sets them (ADR 0134).
 - [channel_attributions](#channel_attributions): A person who came through a partner's code, and what the friend and the partner earned once fitted (ADR 0123).
 - [chat_messages](#chat_messages): Every message in a Care inbox thread: what the client wrote, our replies, and notes only staff see (ADR 0129).
-- [chat_photos](#chat_photos): The photographs in Care's chats, each an object in the client photos bucket: one a client sent on WhatsApp, copied from the provider, and one staff sent with a reply (ADR 0410).
+- [chat_photos](#chat_photos): The photographs in Care's chats, each an object in the client photos bucket: one a client sent on WhatsApp or Instagram, copied from there, and one staff sent with a reply (ADR 0410).
 - [checkins](#checkins): Each "I have arrived", passed or not, with the distance measured and the radius in force (ADR 0065); an erasure blanks where the phone was (ADR 0094).
 - [checklist_items](#checklist_items): Each kind of visit's checklist as ops set it, an item they took off kept as retired; a kind with no rows takes the committed list (ADR 0087).
 - [cities](#cities): Our cities, each a row ops edit at Admin › Cities: its state for GST, its zone, whether it is served and offered. A lead, a pincode, a technician and a stock place name one, and a zone groups them for staff access (ADR 0109, ADR 0198).
@@ -101,7 +101,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [consumable_usage](#consumable_usage): What each service, a kind of visit at a tier of the price book, is expected to use of each consumable: where the technician's steppers start (ADR 0087).
 - [consumables](#consumables): The consumables ops keep: name, unit, SKU, what one costs, the reorder levels, the day it is retired from, and FSM's part for it (ADR 0087).
 - [consumables_used](#consumables_used): The consumables a technician recorded at a job's third step, with what its service expected and what one cost that day (ADR 0038, ADR 0087).
-- [conversations](#conversations): The Care inbox: one thread for each number that writes to our WhatsApp number, and for each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388).
+- [conversations](#conversations): The Care inbox: one thread for each number that writes to our WhatsApp number, each account that writes to us on Instagram, and each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388, ADR 0414).
 - [conversions](#conversions): Each lead, consultation booked and done, and payment, recorded once for Google and Meta, with the client's channels when it happened and each platform's send (ADR 0288).
 - [count_lines](#count_lines): Each item a count task counted: what the ledger held, which the counter never saw, the count, any recount, and whether the ledger took it (ADR 0185).
 - [count_tasks](#count_tasks): Each cycle count of one class of items at one place: raised once its period comes round, counted blind, counted again where it differs, signed off where that stands (ADR 0185).
@@ -142,6 +142,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [hr_reimbursements](#hr_reimbursements): Each Zoho Expense report paid with salary: the month it went in, and when it was marked paid (docs/hr).
 - [hr_sync_marks](#hr_sync_marks): How far the hourly Frappe HR pass has read each kind of change it applies (docs/hr).
 - [idempotency](#idempotency): The stored answer to each `Idempotency-Key`, so a request sent again gets its first answer (ADR 0011).
+- [instagram_reads](#instagram_reads): When our Instagram account was linked, before which no message is taken, and when its chats were last read (ADR 0414).
 - [job_events](#job_events): The technician app's writes, each once by the ID the phone gave it, and whether it has reached FSM (ADR 0038, ADR 0065).
 - [kit_deliveries](#kit_deliveries): Each sending to a technician: their kit, once, when they join, and items after; its items are stock_transfers rows (ADR 0378).
 - [kit_requests](#kit_requests): A technician's request of ops for items, with why, open until ops send or decline it or they take it back (ADR 0249, ADR 0378).
@@ -626,7 +627,7 @@ Indexes:
 
 ## chat_photos
 
-The photographs in Care's chats, each an object in the client photos bucket: one a client sent on WhatsApp, copied from the provider, and one staff sent with a reply (ADR 0410).
+The photographs in Care's chats, each an object in the client photos bucket: one a client sent on WhatsApp or Instagram, copied from there, and one staff sent with a reply (ADR 0410).
 
 Made by `0283_chat_photos.sql`.
 
@@ -1049,9 +1050,9 @@ Indexes:
 
 ## conversations
 
-The Care inbox: one thread for each number that writes to our WhatsApp number, and for each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388).
+The Care inbox: one thread for each number that writes to our WhatsApp number, each account that writes to us on Instagram, and each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388, ADR 0414).
 
-Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care_numbers_indexes.sql`, `0179_chat_archives.sql`, `0264_whatsapp_menu.sql`, `0271_every_message_in_the_chat.sql`, `0274_leads_from_whatsapp.sql`.
+Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care_numbers_indexes.sql`, `0179_chat_archives.sql`, `0264_whatsapp_menu.sql`, `0271_every_message_in_the_chat.sql`, `0274_leads_from_whatsapp.sql`, `0285_instagram.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1077,6 +1078,7 @@ Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care
 | `rang_at` | TEXT | yes |  |  | When Care's phones last rang for the chat. |
 | `rang_for` | TEXT | yes |  |  | The client's latest message when they did, by when it came (last_inbound_at). |
 | `everyone_rang_at` | TEXT | yes |  |  | When every phone of Care's and the admins' last rang for it, nobody on shift having answered. |
+| `instagram_name` | TEXT | yes |  |  | The account's name, "rahul.verma", as it was last read; null for a chat on a number, and once its client is erased. |
 
 Indexes:
 
@@ -1972,6 +1974,18 @@ Indexes:
 
 - `idempotency_by_created`: on (`created_at`)
 
+## instagram_reads
+
+When our Instagram account was linked, before which no message is taken, and when its chats were last read (ADR 0414).
+
+Made by `0285_instagram.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `account_id` | TEXT | no |  | primary key | Our own account, by Instagram's ID. |
+| `linked_at` | TEXT | no |  |  | Messages sent before this are never taken: only what is new from the day our account was linked. |
+| `read_at` | TEXT | no |  |  | When its chats were last read well, which the next read goes back to. |
+
 ## job_events
 
 The technician app's writes, each once by the ID the phone gave it, and whether it has reached FSM (ADR 0038, ADR 0065).
@@ -2175,7 +2189,7 @@ Indexes:
 
 Each booking, waitlist sign-up and try-on claim as the CRM receives it, and whether it has reached the CRM and FSM (ADR 0011, ADR 0012).
 
-Made by `0002_lead_path.sql`; changed by `0015_fsm_leads.sql`, `0031_optional_loss_extent.sql`, `0037_cron_indexes.sql`, `0038_alerts.sql`, `0039_money_path.sql`, `0120_whatsapp_leads.sql`, `0127_found_us.sql`, `0227_attribution.sql`, `0273_cohorts_before_a_booking.sql`, `0284_leads_for_growth.sql`.
+Made by `0002_lead_path.sql`; changed by `0015_fsm_leads.sql`, `0031_optional_loss_extent.sql`, `0037_cron_indexes.sql`, `0038_alerts.sql`, `0039_money_path.sql`, `0120_whatsapp_leads.sql`, `0127_found_us.sql`, `0227_attribution.sql`, `0273_cohorts_before_a_booking.sql`, `0284_leads_for_growth.sql`, `0285_instagram.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2204,11 +2218,11 @@ Made by `0002_lead_path.sql`; changed by `0015_fsm_leads.sql`, `0031_optional_lo
 | `fsm_request_tried_at` | TEXT | yes |  |  | Set before a lead's Request is first asked of FSM, as for a work order above. |
 | `found_us` | TEXT | yes |  |  | How the client told Care they found us, for a lead Care saved from a chat (docs/decisions/0148-the-channel-rule.md): one of the channel codes in src/policy/channels.ts. NULL for a lead from the site, whose tags tell. |
 | `touch_id` | TEXT | yes |  | → `touches.id` | The touch a lead was made by; empty on a lead from before, which the cron gives one (src/domain/attribution/backfill.ts). |
-| `source` | TEXT | yes |  |  |  |
 | `number_proved_at` | TEXT | yes |  |  | When a WhatsApp code proved the number it was left with. |
 | `pincode` | TEXT | yes |  |  | The pincode they last gave with it, when, and whether we took new clients there then. |
 | `pincode_at` | TEXT | yes |  |  |  |
 | `pincode_served` | INTEGER | yes |  |  |  |
+| `source` | TEXT | yes |  |  |  |
 
 Indexes:
 
@@ -4679,13 +4693,12 @@ Triggers: `terms_acceptances_no_delete`, `terms_acceptances_no_update`.
 
 Everything that reached us carrying where it came from, a page of the site, a WhatsApp chat or a call, with its channel by the rule; a person's once their number names it (ADR 0288).
 
-Made by `0227_attribution.sql`.
+Made by `0227_attribution.sql`; changed by `0285_instagram.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `id` | TEXT | no |  | primary key |  |
 | `at` | TEXT | no |  |  |  |
-| `via` | TEXT | no |  |  | How it reached us: a page of the site, a WhatsApp chat, a call ops took. |
 | `visitor_id` | TEXT | yes |  | → `visitors.id` |  |
 | `person_id` | TEXT | yes |  | → `people.id` |  |
 | `mobile_e164` | TEXT | yes |  |  | A chat's number while no person has it: the touch becomes theirs once Care save or link the chat. |
@@ -4717,6 +4730,7 @@ Made by `0227_attribution.sql`.
 | `user_agent` | TEXT | yes |  |  | For Meta's match only, never shown; cleared 90 days on. |
 | `client_ip` | TEXT | yes |  |  |  |
 | `landing_key` | TEXT | yes |  |  | A page's own mark for its landing, the moment the browser kept it: a landing sent again is one touch. |
+| `via` | TEXT | yes |  |  | How it reached us: a page of the site, a WhatsApp chat, a call ops took. |
 
 Indexes:
 

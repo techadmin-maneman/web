@@ -208,6 +208,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "conversations",
       "chat_messages",
       "chat_photos",
+      "instagram_reads",
       "client_reports",
       "client_report_photos",
       "care_owners",

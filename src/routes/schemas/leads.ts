@@ -125,10 +125,13 @@ export const LeadLogItemSchema = z
     text: words.openapi({
       description: "The contact's note, the message, the chat's note, or a lost lead's objection.",
     }),
+    wrote_on: z.union([z.enum(["whatsapp", "instagram"]), z.null()]).openapi({
+      description: "Where a message or a reply was written; null for the rest.",
+    }),
     way: z.union([z.enum(CONTACT_WAYS), z.null()]),
     outcome: z.union([z.enum(CONTACT_OUTCOMES), z.null()]),
     source: z
-      .union([z.enum(["form", "tryon", "waitlist", "whatsapp", "phone"]), z.null()])
+      .union([z.enum(["form", "tryon", "waitlist", "whatsapp", "phone", "instagram"]), z.null()])
       .openapi({ description: "How they reached us, for that alone." }),
     channel: z.union([z.enum(CHANNEL_CODES), z.null()]),
     campaign: words,

@@ -212,6 +212,9 @@ const HISTORY = [
      '${AGO}', '${AGO}' FROM n`,
   `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at)
    SELECT 'cm-' || i, 'cv-' || i, 'in', 'client', 'Hello', '${AGO}', '${AGO}' FROM n`,
+  // Our Instagram account, linked and last read.
+  `INSERT OR IGNORE INTO instagram_reads (account_id, linked_at, read_at)
+   SELECT 'ours', '${AGO}', '${AGO}' FROM n LIMIT 1`,
   // A photograph kept with each (docs/decisions/0410-photos-in-the-chat.md).
   `INSERT INTO chat_photos (id, conversation_id, message_id, state, object_key, content_type, created_at)
    SELECT 'cph-' || i, 'cv-' || i, 'cm-' || i, 'kept', 'chats/cv-' || i || '/cph-' || i || '.jpg', 'image/jpeg',

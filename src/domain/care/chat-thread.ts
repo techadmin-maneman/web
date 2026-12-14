@@ -12,6 +12,7 @@ import { openReportsOf } from "./issue-log.ts";
 import { CLOSE_REASON_OF, type CloseReason } from "./replies.ts";
 import { priorityColumns, visitBounds } from "./waiting-chats.ts";
 import { CHAT_PRESSES, NAMED_MESSAGES, type ChatPress, type NamedMessage } from "../../config/whatsapp-menu.ts";
+import { instagramAccountOf } from "../../lib/instagram-account.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 import { captionOf } from "../../policy/chat-photos.ts";
 import { refusalOf } from "../../policy/message-refusals.ts";
@@ -190,7 +191,8 @@ export async function conversationThread(
            AND (state IN ('sent', 'queued') OR (state = 'failed' AND provider_message_id IS NOT NULL))
          ORDER BY created_at DESC LIMIT ?2`,
         )
-        .bind(row.person_id, THREAD_ITEMS),
+        // They go on WhatsApp, and stand in the chat there.
+        .bind(instagramAccountOf(row.mobile_e164) === null ? row.person_id : null, THREAD_ITEMS),
     ),
   });
   const photos = photosByMessage(photographs);

@@ -127,6 +127,8 @@ export const ROWS_AT_T: readonly string[] = [
   // The photograph that came with it (docs/decisions/0410-photos-in-the-chat.md).
   `INSERT INTO chat_photos (id, conversation_id, message_id, state, object_key, content_type, created_at)
      VALUES ('ph1', 'cv1', 'cm1', 'kept', 'chats/cv1/ph1.jpg', 'image/jpeg', '${AT}')`,
+  // When our Instagram account was linked and last read (docs/decisions/0414-instagram-in-the-inbox.md).
+  `INSERT INTO instagram_reads (account_id, linked_at, read_at) VALUES ('17841400000000001', '${AT}', '${AT}')`,
   // Their Care person (docs/decisions/0131-care-people.md).
   `INSERT INTO care_owners (person_id, email, since, assigned_by) VALUES ('p1', 'care@maneman.in', '${AT}', 'system')`,
   // Growth's, as they follow a lead up (docs/decisions/0413-leads-for-growth.md).

@@ -4,7 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { fileInbound } from "../../../src/domain/care/inbox.ts";
+import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { leadFromMessage } from "../../../src/domain/care/leads-from-chats.ts";
 import { stopBeforeKnown } from "../../../src/domain/messages/stop-messages.ts";
 import { fakeQueue, leaseRefused, markDatabase, NOW, request, withProof } from "../helpers.ts";

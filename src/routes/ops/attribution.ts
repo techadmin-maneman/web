@@ -79,7 +79,7 @@ const callRoute = opsRoute({
 const TouchShownSchema = z
   .object({
     at: z.iso.datetime(),
-    via: z.enum(["site", "whatsapp", "call"]),
+    via: z.enum(["site", "whatsapp", "call", "instagram"]),
     channel: z.enum(CHANNEL_CODES),
     utm_source: z.union([z.string(), z.null()]),
     utm_medium: z.union([z.string(), z.null()]),

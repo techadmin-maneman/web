@@ -1,0 +1,46 @@
+# 0414. Instagram's messages are read and answered in Chats
+
+- Status: accepted, on the owner's approval of the drawings on 14 December 2026
+- Date: 2026-12-14
+- Topic: Messages and the CRM
+- Amends [0129](0129-the-care-inbox.md): a chat may be with an Instagram account, which has no number
+- Amends [0410](0410-photos-in-the-chat.md): a photo sent on Instagram is copied too
+
+## Context
+
+People write to our Instagram account, maneman.official, and whoever held it answered there, out of the team's sight: no
+reply-by time, no record, nobody else able to help. The owner ruled that Care read and answer them in the console, new
+messages only, from the day it is linked; and as someone there gives no number, Care link the account to a client or save
+it as someone new.
+
+## Decision
+
+1. **The cron reads them each minute** through Meta's Conversations API (`src/domain/care/instagram.ts`,
+   `src/providers/instagram.ts`): one call gives the chats that moved last with their latest messages. Meta would also
+   post each to a webhook, for which its app must be reviewed and kept subscribed; a minute's wait is inside Care's reply
+   times, and a missed minute is read by the next, so nothing is lost while we are down.
+2. **Once each, and only new ones.** A message is filed by Instagram's own ID, under when it was sent, as a WhatsApp one
+   is: the chat opens, waits on us, rings Care's phones and is closed the same way. Nothing sent before the first read is
+   ever taken.
+3. **The chat is kept under "instagram:" and the account's ID**, where one on WhatsApp has its number, so whatever texts,
+   calls or matches a number passes it by (`src/lib/instagram-account.ts`). It is named by the account.
+4. **Care answer there**, within Instagram's 24 hours and its 1,000 bytes, in words alone. An answer given in Instagram's
+   own app is filed as ours, "In Instagram", and takes the chat off those waiting on us.
+5. **Linked or saved by Care**, beside the chat: to a client we have, or as someone new under the number they give, a lead
+   from Instagram since they first wrote; a number we know is the client who has it. Both are audited. Until then no city
+   is known, so only staff who reach everywhere see it.
+6. **The Page's own token**, `INSTAGRAM_PAGE_TOKEN`, reads and sends this account's messages and nothing else of ours.
+   Without it nothing is read and no answer goes. Staging reads the same account, so it takes the accounts
+   `INSTAGRAM_TEST_ACCOUNTS` names and nobody else's.
+7. **Ops are told** when Meta has refused ten reads in a row (`instagram_unread`).
+8. **The photo goes with the chat, and the chat with the client**, as on WhatsApp: an erasure empties the words, the account
+   and its name, and a chat that is nobody's is deleted a year after it closed.
+
+## Consequences
+
+- What Instagram will not give in words reads as a line: "Shared a post", "Mentioned us in their story", "Sent something
+  only Instagram can show".
+- No after-hours answer goes there, and no STOP is read: our automatic messages go on WhatsApp alone.
+- Meta gives the latest 20 messages of a chat: more than that in one minute would be read in part.
+- The CRM has no value for Instagram, so such a lead reads "WhatsApp" there with a note that says which.
+- Tests: `test/worker/care/instagram.test.ts`, `e2e/ops/instagram.e2e.ts`.

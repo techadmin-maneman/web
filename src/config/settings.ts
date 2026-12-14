@@ -5,6 +5,7 @@
 // the settings in ./settings-sections.ts.
 
 import { readAdSpendSettings, type AdSpendSettings } from "./ad-spend.ts";
+import { readInstagram, type InstagramSettings } from "./instagram.ts";
 import { readConversions } from "./conversion-settings.ts";
 import { readFrappe, type FrappeSettings } from "./hr-settings.ts";
 import type { ConversionSettings } from "./conversions.ts";
@@ -289,6 +290,8 @@ export interface Settings {
   /** The key pair the technicians' pushes are signed with; null where none is set, and no push is sent. */
   readonly push: VapidKeys | null;
   readonly messaging: MessagingSettings;
+  /** Our Instagram account's messages; null where its token is not set (docs/decisions/0414-instagram-in-the-inbox.md). */
+  readonly instagram: InstagramSettings | null;
   /** Sending conversions to Meta and Google: each platform's secrets, and whether it runs in test mode (ADR 0288). */
   readonly conversions: ConversionSettings;
   /** The ad accounts our ads' cost is read from, each null until its secrets are set (ADR 0400). */
@@ -322,12 +325,13 @@ const readSwitches = (read: Reader) => ({
 
 /**
  * What the Worker sends from the cron: the technicians' pushes, conversions to the ad platforms, leave to HR, and the
- * milestones to PostHog; and what it reads there, the ads' cost.
+ * milestones to PostHog; and what it reads there, the ads' cost and Instagram's messages.
  */
 const readSenders = (read: Reader, providers: ProvidersRead, environment: EnvironmentName | undefined) => ({
   push: readPush(read),
   conversions: readConversions(read, providers, environment),
   adSpend: readAdSpendSettings(read, providers),
+  instagram: readInstagram(read, environment),
   frappe: readFrappe(read, providers, environment),
   usage: readUsageSettings(read, providers, environment),
 });

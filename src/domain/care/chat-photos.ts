@@ -9,7 +9,9 @@ import { read, type Read } from "../../lib/read-all.ts";
 import { signToken, verifyToken, type SigningSecret } from "../../lib/signed-token.ts";
 import type { Logger } from "../../log.ts";
 import { nextTryAt, PHOTO_LINK_MS, UNSENT_PHOTO_MS } from "../../policy/chat-photos.ts";
-import type { MessagingProvider } from "../../providers/messaging/index.ts";
+import type { MessagingProvider, PhotoRead } from "../../providers/messaging/index.ts";
+import type { InstagramProvider } from "../../providers/instagram.ts";
+import { onInstagramSql } from "../../lib/instagram-account.ts";
 import { deleteCounted, deleteUnder, putCounted } from "../platform/storage-meter.ts";
 
 /** Where a chat's photographs are kept, which an erasure deletes with them. */
@@ -46,8 +48,15 @@ export const photoComes = (
     )
     .bind(photo.id, photo.messageId, photo.url, photo.at);
 
+/** Who gives a photograph: WhatsApp's provider, or Instagram's for one sent there. */
+interface PhotoGivers {
+  readonly messaging: MessagingProvider;
+  readonly instagram: InstagramProvider | null;
+}
+
 interface ComingPhoto {
   readonly id: string;
+  readonly on_instagram: number;
   readonly conversation_id: string;
   readonly source_url: string;
   readonly tries: number;
@@ -77,11 +86,12 @@ const stillHeld = async (db: D1Database, id: string): Promise<boolean> =>
  */
 async function copyOne(
   { db, bucket }: PhotoStore,
-  messaging: MessagingProvider,
+  { messaging, instagram }: PhotoGivers,
   photo: ComingPhoto,
   now: Date,
 ): Promise<"kept" | "put_off" | "lost"> {
-  const got = (await messaging.readPhoto?.(photo.source_url)) ?? { ok: false, gone: true };
+  const giver = photo.on_instagram === 1 ? instagram : messaging;
+  const got: PhotoRead = (await giver?.readPhoto?.(photo.source_url)) ?? { ok: false, gone: true };
   if (!got.ok) {
     await putOff(db, photo, now, got.gone);
     return got.gone ? "lost" : "put_off";
@@ -108,15 +118,16 @@ async function copyOne(
   return "lost";
 }
 
-const COMING = "id, conversation_id, source_url, tries";
+const COMING = `id, conversation_id, source_url, tries, EXISTS (SELECT 1 FROM conversations c
+  WHERE c.id = chat_photos.conversation_id AND ${onInstagramSql("c.mobile_e164")}) AS on_instagram`;
 
 /** The photograph that just came, copied as its message is answered; the cron's, where this does not manage it. */
-export async function copyPhoto(store: PhotoStore, messaging: MessagingProvider, id: string, now: Date): Promise<void> {
+export async function copyPhoto(store: PhotoStore, givers: PhotoGivers, id: string, now: Date): Promise<void> {
   const photo = await store.db
     .prepare(`SELECT ${COMING} FROM chat_photos WHERE id = ?1 AND state = 'coming'`)
     .bind(id)
     .first<ComingPhoto>();
-  if (photo !== null) await copyOne(store, messaging, photo, now);
+  if (photo !== null) await copyOne(store, givers, photo, now);
 }
 
 /** How many the cron asks for in a run, each counted as one call; where its address sends us on, up to three more go with it. */
@@ -128,7 +139,7 @@ const COPIED_PER_RUN = 5;
  */
 export async function copyDuePhotos(
   store: PhotoStore,
-  messaging: MessagingProvider,
+  givers: PhotoGivers,
   { now, log, budget }: { readonly now: Date; readonly log: Logger; readonly budget: CallBudget },
 ): Promise<{ kept: number; lost: number; put_off: number }> {
   const { results } = await store.db
@@ -142,7 +153,7 @@ export async function copyDuePhotos(
   for (const photo of results) {
     if (!budget.spend(1)) break;
     try {
-      const came = await copyOne(store, messaging, photo, now);
+      const came = await copyOne(store, givers, photo, now);
       done[came] += 1;
       if (came === "put_off") break;
     } catch (error) {

@@ -1,7 +1,7 @@
 // The Care inbox (docs/decisions/0129-the-care-inbox.md): one thread for each number that writes to us or that we have
 // written to, matched to its client where we know the number. A client who writes reopens their thread. Those waiting on
 // us come first, priority ones at the top (docs/decisions/0388-every-message-in-the-chat.md). One thread is
-// ./chat-thread.ts.
+// ./chat-thread.ts, and a message filed in one ./file-inbound.ts.
 
 import { leadSql } from "../clients/leads.ts";
 import { notAClientSql, onlyWroteSql } from "../clients/not-a-client.ts";
@@ -10,71 +10,9 @@ import { replyBy, type CareHours } from "../../policy/care-hours.ts";
 import { priorityOn, type PriorityReason } from "../../policy/message-alerts.ts";
 import { AUTO_REPLY } from "./after-hours.ts";
 import { neverWrittenIn } from "./automatic-messages.ts";
-import { giveCarePerson } from "./care-people.ts";
-import { photoComes } from "./chat-photos.ts";
-import { chatTakes, FROM_APP, pressLeaves } from "./chat-opened.ts";
+import { hasNumberSql } from "../../lib/mobile.ts";
+import { instagramAccountOf } from "../../lib/instagram-account.ts";
 import { priorityColumns, priorityFacts, visitBounds, waitsOnUs, type PriorityRow } from "./waiting-chats.ts";
-import type { ChatPress } from "../../config/whatsapp-menu.ts";
-
-/** A message a client wrote to our number, as the bridge or MSG91 reports it, or their words from the app. */
-export interface Inbound {
-  readonly mobileE164: string;
-  readonly text: string;
-  /** WhatsApp's ID for it: a message reported twice is filed once. */
-  readonly providerMessageId: string | null;
-  readonly at: Date;
-  /** Written in the app, not on WhatsApp: Care's reply clock runs from it, WhatsApp's reply window does not. */
-  readonly fromApp?: true;
-  /** The button they pressed, one of the WhatsApp menu's (docs/decisions/0375-the-whatsapp-menu.md) or Answer here; left out for words. */
-  readonly press?: ChatPress | null;
-  /** A photograph they sent, by the ID it is kept under and where the provider holds it; left out for none. */
-  readonly photo?: { readonly id: string; readonly url: string } | null;
-}
-
-/** Whether a message is in its thread already. */
-const isFiled = async (db: D1Database, providerMessageId: string | null): Promise<boolean> =>
-  providerMessageId !== null &&
-  (await db.prepare("SELECT 1 FROM chat_messages WHERE provider_message_id = ?1").bind(providerMessageId).first()) !==
-    null;
-
-/**
- * Files a client's message in their thread, opening the thread or reopening it; once, however often it is reported.
- * A client with no Care person yet is given one (./care-people.ts). False for a message filed before: a report sent
- * again, or replayed, which nothing should act on twice.
- */
-export async function fileInbound(db: D1Database, inbound: Inbound): Promise<boolean> {
-  if (await isFiled(db, inbound.providerMessageId)) return false;
-  const at = inbound.at.toISOString();
-  const { mobileE164, press = null, photo = null } = inbound;
-  const messageId = crypto.randomUUID();
-  const [, message] = await db.batch([
-    chatTakes(db, mobileE164, at, press),
-    db
-      .prepare(
-        `INSERT INTO chat_messages (id, conversation_id, direction, author, text, provider_message_id, sent_at,
-           created_at, menu)
-         SELECT ?1, id, 'in', ?6, ?3, ?4, ?5, ?5, ?7 FROM conversations WHERE mobile_e164 = ?2
-         ON CONFLICT DO NOTHING`,
-      )
-      .bind(
-        messageId,
-        mobileE164,
-        inbound.text,
-        inbound.providerMessageId,
-        at,
-        inbound.fromApp === true ? FROM_APP : "client",
-        press,
-      ),
-    ...(press === null ? [] : [pressLeaves(db, { mobileE164, press, messageId, at })]),
-    ...(photo === null ? [] : [photoComes(db, { ...photo, messageId, at })]),
-  ]);
-  const filed = await db
-    .prepare("SELECT person_id FROM conversations WHERE mobile_e164 = ?1")
-    .bind(mobileE164)
-    .first<{ person_id: string | null }>();
-  if (filed !== null && filed.person_id !== null) await giveCarePerson(db, filed.person_id, inbound.at);
-  return message?.meta.changes === 1;
-}
 
 export const INBOX_VIEWS = ["mine", "open", "waiting", "closed", "all"] as const;
 type InboxView = (typeof INBOX_VIEWS)[number];
@@ -85,7 +23,10 @@ export const PAGE_THREADS = 50;
 export interface ConversationRow {
   readonly id: string;
   readonly person: { readonly id: string; readonly name: string } | null;
+  /** The number it is on; on Instagram, where there is none, what the chat is kept under. */
   readonly mobile: string;
+  /** Their account's name, for a chat on Instagram; null for one on WhatsApp. */
+  readonly instagram: string | null;
   /** Whether it is on a number of the client's beside the one they sign in with, which has a chat of its own. */
   readonly second_number: boolean;
   readonly state: "open" | "waiting" | "closed";
@@ -125,6 +66,7 @@ export interface ChatRow extends PriorityRow {
   readonly person_id: string | null;
   readonly name: string | null;
   readonly mobile_e164: string;
+  readonly instagram_name: string | null;
   readonly on_second: number;
   readonly state: ConversationRow["state"];
   readonly care_person: string | null;
@@ -154,7 +96,7 @@ const ANSWERED_BY = `LEFT JOIN care_owners o ON o.person_id = c.person_id
 const ANSWERS = "COALESCE(had.email, o.email)";
 
 /** Who a chat `c` is with, and where it stands. */
-export const CHAT_COLUMNS = `c.id, c.person_id, p.name, c.mobile_e164, c.state, ${ANSWERS} AS care_person,
+export const CHAT_COLUMNS = `c.id, c.person_id, p.name, c.mobile_e164, c.instagram_name, c.state, ${ANSWERS} AS care_person,
   had.email IS NOT NULL AS growth_has,
   (SELECT n.name FROM care_names n WHERE had.email IS NULL AND n.email = o.email) AS care_name,
   ${onlyWroteSql("p")} AS only_wrote, ${notAClientSql("p")} AS marked, t.id AS technician_id,
@@ -186,6 +128,7 @@ export function rowOf(row: ChatRow, { today, hours, cover }: InboxContext): Conv
     id: row.id,
     person: row.person_id === null ? null : { id: row.person_id, name: row.name ?? "" },
     mobile: row.mobile_e164,
+    instagram: instagramAccountOf(row.mobile_e164) === null ? null : (row.instagram_name ?? ""),
     second_number: row.on_second === 1,
     state: row.state,
     care_person: row.care_person,
@@ -232,10 +175,11 @@ const answeredFor = (me: string, { cover }: InboxContext): string =>
   JSON.stringify([me, ...[...cover].filter(([, by]) => by === me).map(([off]) => off)]);
 
 /**
- * That a chat is one searched for, by its client's name or part of its number, in the cities asked for, and the one
- * client's asked for: ?2 to ?5.
+ * That a chat is one searched for, by its client's name, part of its number or its Instagram account's name, in the
+ * cities asked for, and the one client's asked for: ?2 to ?5.
  */
-const FOUND = `(?2 = '' OR instr(lower(p.name), lower(?2)) > 0 OR (?3 <> '' AND instr(c.mobile_e164, ?3) > 0))
+const FOUND = `(?2 = '' OR instr(lower(p.name), lower(?2)) > 0 OR instr(lower(c.instagram_name), lower(?2)) > 0
+    OR (?3 <> '' AND ${hasNumberSql("c.mobile_e164")} AND instr(c.mobile_e164, ?3) > 0))
   AND ${idWithinReach("client", "c.person_id", "?4")} AND (?5 IS NULL OR c.person_id = ?5)`;
 
 const foundBy = ({ search = "", cities, person }: Pick<InboxAsked, "search" | "cities" | "person">) => [

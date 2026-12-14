@@ -247,6 +247,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/conversations/{id}/report-photos/{report_id}/{n}": inOwnPlaces("clients_care", "view"),
   "POST /api/conversations/{id}/city-matter": inOwnPlaces("clients_care", "act"),
   "POST /api/conversations/{id}/not-a-client": orGrowthsLead("clients_care", "act"),
+  "POST /api/conversations/{id}/client": inOwnPlaces("clients_care", "act"),
   "GET /api/care-team": readFromAnyPlace("clients_care"),
   "POST /api/clients/{id}/care-person": need("clients_care", "manage"),
   "POST /api/care-team/days-off": need("clients_care", "manage"),

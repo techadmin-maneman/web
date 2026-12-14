@@ -97,6 +97,7 @@ export const LOCAL_SETTINGS: Settings = {
   push: null,
   conversions: { testMode: true, meta: null, google: null, ga4: null, sendsFrom: null },
   adSpend: { google: null, meta: null },
+  instagram: null,
 };
 
 export const LOCAL_CONFIG: StaticConfig = {
@@ -347,6 +348,7 @@ export function fakeDependencies(overrides: Partial<Dependencies> = {}): TestDep
     books: createStubBooks(),
     payments: createStubPayments(),
     cards: recordingCards(),
+    instagram: null,
     formPhotos: { fetch: () => Promise.resolve(null), jpeg: (photo) => Promise.resolve(photo) },
     push: (endpoint) => {
       pushes.push(endpoint);

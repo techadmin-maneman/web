@@ -98,3 +98,19 @@ The sweeper sends them within five minutes, once the bridge reads open. `queued_
 The sweeper re-enqueues renders whose queue message was lost, and fails a submit that died part-way after 10 minutes, because submitting again could bill twice. Nothing to do by hand.
 
 ---
+
+## Instagram's messages are not read
+
+The cron reads maneman.official's messages each minute (docs/decisions/0414-instagram-in-the-inbox.md). When Meta refuses
+ten in a row, ops are told with its words (`instagram_unread`). Nothing is lost: the next read that goes well takes all that
+came meanwhile. Until then, answer people in Instagram's own app: those answers reach Chats too.
+
+1. `190`, "Error validating access token": the token was revoked, as when the system user's password or the Page's admins
+   change. Make another: the system user's token from Meta Business Suite (Settings → Users → System users), then the
+   Page's own from `GET /me/accounts` with it, piped in, never typed: `W secret put INSTAGRAM_PAGE_TOKEN --env <env>`.
+2. `10` or `200`, a permission missing: the system user needs `instagram_basic`, `instagram_manage_messages` and
+   `pages_messaging` on the Page, and the account's own setting "Allow access to messages" on (Instagram's app → Settings →
+   Messages → Connected tools).
+3. `4`, `32` or `613`, too many calls, or a `5xx`: Meta's own trouble. Wait; it closes by itself.
+
+To stop reading at once: `W secret delete INSTAGRAM_PAGE_TOKEN --env <env>`.

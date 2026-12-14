@@ -64,4 +64,4 @@ export const followUpStandsSql = (f: string): string => `NOT EXISTS (SELECT 1 FR
  * the chat, as they have not agreed to a call.
  */
 export const leftDetailsSql = (person: string): string =>
-  `(SELECT MIN(g.created_at) FROM leads g WHERE g.person_id = ${person} AND g.source NOT IN ('whatsapp', 'phone'))`;
+  `(SELECT MIN(g.created_at) FROM leads g WHERE g.person_id = ${person} AND g.source NOT IN ('whatsapp', 'phone', 'instagram'))`;

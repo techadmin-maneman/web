@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0414. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0415. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -300,6 +300,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0396](0396-whoever-writes-is-a-lead.md) Whoever writes is a lead
 - [0410](0410-photos-in-the-chat.md) Photos in the chat
 - [0412](0412-message-alerts-beside-the-theme.md) Message alerts beside the theme
+- [0414](0414-instagram-in-the-inbox.md) Instagram's messages are read and answered in Chats
 
 ### Referrals
 
@@ -576,7 +577,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0126](0126-the-words-page.md) | The Words page | 2026-10-11 | accepted |  |
 | [0127](0127-publishing-the-words.md) | Publishing the site's words | 2026-10-11 | accepted |  |
 | [0128](0128-messages-with-the-words-set.md) | Messages in the words set | 2026-10-11 | accepted |  |
-| [0129](0129-the-care-inbox.md) | The Care inbox | 2026-10-12 | accepted | [0207](0207-closed-chats-archived.md), [0381](0381-a-photo-sent-in-the-chat.md), [0388](0388-every-message-in-the-chat.md) |
+| [0129](0129-the-care-inbox.md) | The Care inbox | 2026-10-12 | accepted | [0207](0207-closed-chats-archived.md), [0381](0381-a-photo-sent-in-the-chat.md), [0388](0388-every-message-in-the-chat.md), [0414](0414-instagram-in-the-inbox.md) |
 | [0130](0130-replies-from-the-care-inbox.md) | Replies from the Care inbox | 2026-10-12 | accepted |  |
 | [0131](0131-care-people.md) | Each client's Care person | 2026-10-12 | accepted | [0413](0413-leads-for-growth.md) |
 | [0132](0132-the-reply-clock.md) | The reply clock | 2026-10-12 | accepted | [0322](0322-care-times.md) |
@@ -856,7 +857,8 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0407](0407-the-patch-they-wear.md) | The patch they wear that isn't ours | 2026-12-14 | accepted, on the owner's approval of the drawings on 13 December 2026 | [0413](0413-leads-for-growth.md) |
 | [0408](0408-hair-details-missing.md) | Hair details missing before a fit | 2026-12-14 | accepted, on the owner's rulings of 13 and 14 December 2026 |  |
 | [0409](0409-the-new-logo.md) | The new logo | 2026-12-14 | accepted, on the owner's ruling of 14 December 2026 |  |
-| [0410](0410-photos-in-the-chat.md) | Photos in the chat | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
+| [0410](0410-photos-in-the-chat.md) | Photos in the chat | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 | [0414](0414-instagram-in-the-inbox.md) |
 | [0411](0411-snoozed-tasks-in-view.md) | Snoozed tasks in view | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
 | [0412](0412-message-alerts-beside-the-theme.md) | Message alerts beside the theme | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
 | [0413](0413-leads-for-growth.md) | Leads are Growth's until their first fit | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 |  |
+| [0414](0414-instagram-in-the-inbox.md) | Instagram's messages are read and answered in Chats | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 |  |

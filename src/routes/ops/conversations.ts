@@ -9,27 +9,18 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { CursorQuery, cursorOf, NextCursor, placeOf } from "../../http/paging.ts";
 import type { Context } from "hono";
-import { actorOf, staffMemberOf } from "../../http/audit.ts";
-import { opsInputs } from "../../http/ops-inputs.ts";
+import { staffMemberOf } from "../../http/audit.ts";
 import { queueCrmContact } from "../../http/contact-sync.ts";
 import type { AppEnv } from "../../http/context.ts";
-import {
-  INBOX_VIEWS,
-  listConversations,
-  PAGE_THREADS,
-  type InboxContext,
-  countConversations,
-} from "../../domain/care/inbox.ts";
-import { conversationThread } from "../../domain/care/chat-thread.ts";
-import { coverOn } from "../../domain/care/cover.ts";
+import { INBOX_VIEWS, listConversations, PAGE_THREADS, countConversations } from "../../domain/care/inbox.ts";
 import { failWornPiece } from "../../domain/inventory/piece-failures.ts";
-import { indiaDate } from "../../lib/india-time.ts";
 import { addNote, CLOSE_REASONS, closeConversation, replyTo } from "../../domain/care/replies.ts";
 import { photoLink } from "../../domain/care/chat-photos.ts";
 import { markNotAClient } from "../../domain/care/mark-not-a-client.ts";
 import { routeReach } from "../../http/staff-access.ts";
 import { narrowedTo } from "../../policy/access.ts";
 import { CAPTION_MAX_CHARS } from "../../policy/chat-photos.ts";
+import { changeOf, inboxContext, threadNow } from "../../http/chat-thread.ts";
 import { ConversationSchema, ThreadSchema } from "./conversations.schemas.ts";
 
 const listRoute = opsRoute({
@@ -118,18 +109,19 @@ const answered = { description: "The thread as it now stands", ...json(ThreadSch
 const replyRoute = opsRoute({
   method: "post",
   path: "/api/conversations/{id}/replies",
-  summary: "Reply from our number; the reply is kept in the thread, sent or failed with why",
+  summary:
+    "Reply where they wrote, from our number or our Instagram account; the reply is kept in the thread, sent or failed with why",
   request: { params: Id, body: { required: true, ...json(ReplyBody) } },
   responses: {
     200: answered,
     400: errorResponse(
-      "invalid_request: no words and no photograph, a caption too long, or a photo_id not uploaded to this chat or sent already",
+      "invalid_request: no words and no photograph, a caption too long, more than Instagram's 1,000 bytes there, or a photo_id not uploaded to this chat or sent already",
     ),
     404: errorResponse("not_found: no such thread, or its client's record is erased"),
     409: errorResponse(
-      "window_closed: the client has not written on WhatsApp within the time the provider lets a reply in our own words through (WhatsApp's 24 hours); words from the app do not count",
+      "window_closed: the client has not written there within the time a reply in our own words may go (WhatsApp's and Instagram's 24 hours); words from the app do not count",
     ),
-    503: errorResponse("unavailable: the WhatsApp provider sends no free text yet"),
+    503: errorResponse("unavailable: the provider sends no free text yet, or a photograph to an Instagram chat"),
   },
 });
 
@@ -199,21 +191,6 @@ const notAClientRoute = opsRoute({
   },
 });
 
-/** Today, the Care hours ops set, and who covers whom. */
-async function inboxContext(c: Context<AppEnv>): Promise<InboxContext> {
-  const today = indiaDate(c.var.deps.now());
-  const [{ careHours }, cover] = await Promise.all([opsInputs(c), coverOn(c.env.DB, today)]);
-  return { today, hours: careHours, cover };
-}
-
-/** Who acts, and when, as each change records it. */
-const changeOf = (c: Context<AppEnv>, conversationId: string) => ({
-  conversationId,
-  actor: actorOf(c),
-  requestId: c.var.requestId,
-  now: c.var.deps.now(),
-});
-
 /** The link WhatsApp reads a photograph by as it sends the reply. */
 async function linkTo(c: Context<AppEnv>, photoId: string): Promise<string> {
   const { environment, settings } = c.var.config;
@@ -225,13 +202,17 @@ function registerAnswers(app: App): void {
     const { id } = c.req.valid("param");
     const { text, photo_id: photoId } = c.req.valid("json");
     const photo = photoId === undefined ? {} : { photo: { id: photoId, link: () => linkTo(c, photoId) } };
-    const { messaging } = c.var.config.settings;
-    const replied = await replyTo(c.env.DB, c.var.deps.messaging, messaging, { ...changeOf(c, id), text, ...photo });
+    const replied = await replyTo(c.env.DB, c.var.deps, c.var.config.settings.messaging, {
+      ...changeOf(c, id),
+      text,
+      ...photo,
+    });
     if (replied === "no_photo") return refuse(c, "invalid_request", ["photo_id"]);
+    if (replied === "too_long") return refuse(c, "invalid_request", ["text"]);
     if (replied === "not_found" || replied === "erased") return refuse(c, "not_found");
     if (replied === "unavailable") return refuse(c, "unavailable");
     if (replied === "window_closed") return refuse(c, "window_closed");
-    const thread = await conversationThread(c.env.DB, c.env.BACKUPS, id, await inboxContext(c));
+    const thread = await threadNow(c, id);
     return thread === null ? refuse(c, "not_found") : c.json(thread, 200);
   });
 
@@ -240,7 +221,7 @@ function registerAnswers(app: App): void {
     if ((await addNote(c.env.DB, { ...changeOf(c, id), text: c.req.valid("json").text })) === "not_found") {
       return refuse(c, "not_found");
     }
-    const thread = await conversationThread(c.env.DB, c.env.BACKUPS, id, await inboxContext(c));
+    const thread = await threadNow(c, id);
     return thread === null ? refuse(c, "not_found") : c.json(thread, 200);
   });
 
@@ -253,7 +234,7 @@ function registerAnswers(app: App): void {
     }
     const closed = await closeConversation(c.env.DB, { ...changeOf(c, id), reason });
     if (closed === "not_found") return refuse(c, "not_found");
-    const thread = await conversationThread(c.env.DB, c.env.BACKUPS, id, await inboxContext(c));
+    const thread = await threadNow(c, id);
     if (thread === null) return refuse(c, "not_found");
     // The client's CRM lead gets when they were last in touch, and what about.
     if (thread.conversation.person !== null) await queueCrmContact(c, thread.conversation.person.id);
@@ -269,7 +250,7 @@ export function registerOpsConversations(app: App): void {
     const done = await markNotAClient(c.env.DB, { ...changeOf(c, id), marked });
     if (done === "did_more") return refuse(c, "invalid_request", ["not_a_client"]);
     if (done === "not_found") return refuse(c, "not_found");
-    const thread = await conversationThread(c.env.DB, c.env.BACKUPS, id, await inboxContext(c));
+    const thread = await threadNow(c, id);
     return thread === null ? refuse(c, "not_found") : c.json(thread, 200);
   });
 
@@ -290,7 +271,7 @@ export function registerOpsConversations(app: App): void {
   });
 
   app.openapi(threadRoute, async (c) => {
-    const thread = await conversationThread(c.env.DB, c.env.BACKUPS, c.req.valid("param").id, await inboxContext(c));
+    const thread = await threadNow(c, c.req.valid("param").id);
     if (thread === null) return refuse(c, "not_found");
     return c.json(thread, 200);
   });

@@ -9,7 +9,7 @@ import { createZohoCrm } from "./zoho.ts";
 import type { ZohoRequesterDependencies } from "../zoho-http.ts";
 import { createStubCrm } from "./stub.ts";
 
-export type LeadSource = "form" | "waitlist" | "tryon" | "whatsapp" | "phone";
+export type LeadSource = "form" | "waitlist" | "tryon" | "whatsapp" | "phone" | "instagram";
 
 /**
  * Statuses the sync sets. Ops move leads on from these by hand.

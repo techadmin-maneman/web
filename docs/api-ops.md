@@ -12323,7 +12323,7 @@ Take off a payment recorded by mistake; the month is owed again
 
 ### POST /api/conversations/{id}/replies
 
-Reply from our number; the reply is kept in the thread, sent or failed with why
+Reply where they wrote, from our number or our Instagram account; the reply is kept in the thread, sent or failed with why
 
 Request body:
 
@@ -12341,7 +12341,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: no words and no photograph, a caption too long, or a photo_id not uploaded to this chat or sent already
+**400**: invalid_request: no words and no photograph, a caption too long, more than Instagram's 1,000 bytes there, or a photo_id not uploaded to this chat or sent already
 
 ```json
 {
@@ -12450,7 +12450,7 @@ Request body:
 }
 ```
 
-**409**: window_closed: the client has not written on WhatsApp within the time the provider lets a reply in our own words through (WhatsApp's 24 hours); words from the app do not count
+**409**: window_closed: the client has not written there within the time a reply in our own words may go (WhatsApp's and Instagram's 24 hours); words from the app do not count
 
 ```json
 {
@@ -12486,7 +12486,7 @@ Request body:
 }
 ```
 
-**503**: unavailable: the WhatsApp provider sends no free text yet
+**503**: unavailable: the provider sends no free text yet, or a photograph to an Instagram chat
 
 ```json
 {
@@ -13097,6 +13097,171 @@ One thread: the chat and every automatic message of ours to the client, in order
               "type": "string",
               "enum": [
                 "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/conversations/{id}/client
+
+Link an Instagram chat to a client, or save whoever writes there as someone new
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ChatClient"
+}
+```
+
+**200**: The thread as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/ConversationThread"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such Instagram chat, or no such client in the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: taken: the chat became somebody's since it was read
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken"
               ]
             }
           },
@@ -46683,7 +46848,8 @@ Request body:
                 "waitlist",
                 "tryon",
                 "whatsapp",
-                "phone"
+                "phone",
+                "instagram"
               ]
             }
           },
@@ -51338,6 +51504,21 @@ Request body:
       ],
       "description": "The contact's note, the message, the chat's note, or a lost lead's objection."
     },
+    "wrote_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "whatsapp",
+            "instagram"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where a message or a reply was written; null for the rest."
+    },
     "way": {
       "anyOf": [
         {
@@ -51379,7 +51560,8 @@ Request body:
             "tryon",
             "waitlist",
             "whatsapp",
-            "phone"
+            "phone",
+            "instagram"
           ]
         },
         {
@@ -51433,6 +51615,7 @@ Request body:
     "kind",
     "by",
     "text",
+    "wrote_on",
     "way",
     "outcome",
     "source",
@@ -57912,7 +58095,19 @@ Request body:
       "description": "The client whose number it is; null for a number we do not know."
     },
     "mobile": {
-      "type": "string"
+      "type": "string",
+      "description": "The number it is on; for a chat on Instagram, which has none, what it is kept under."
+    },
+    "instagram": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Their account's name, for a chat on Instagram; null for one on WhatsApp."
     },
     "second_number": {
       "type": "boolean",
@@ -58074,6 +58269,7 @@ Request body:
     "id",
     "person",
     "mobile",
+    "instagram",
     "second_number",
     "state",
     "care_person",
@@ -58527,6 +58723,64 @@ Request body:
     "counts"
   ],
   "additionalProperties": false
+}
+```
+
+### ChatClient
+
+```json
+{
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "person_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The client whose account it is."
+        }
+      },
+      "required": [
+        "person_id"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "mobile": {
+          "type": "string",
+          "pattern": "^(?:(?:\\+|00?)?91|0)?[\\s-]*[6-9](?:[\\s-]*\\d){9}$",
+          "description": "The number they gave. Where we know it, the chat is linked to whoever has it."
+        },
+        "heard_from": {
+          "type": "string",
+          "enum": [
+            "google",
+            "instagram_facebook",
+            "youtube",
+            "friend",
+            "society",
+            "salon_partner",
+            "whatsapp",
+            "flyer",
+            "other"
+          ],
+          "description": "How they heard of us; left out where they did not say."
+        }
+      },
+      "required": [
+        "name",
+        "mobile"
+      ],
+      "additionalProperties": false
+    }
+  ]
 }
 ```
 
@@ -60188,7 +60442,8 @@ Request body:
       "enum": [
         "site",
         "whatsapp",
-        "call"
+        "call",
+        "instagram"
       ]
     },
     "channel": {
@@ -66312,11 +66567,19 @@ Request body:
         },
         "mobile": {
           "type": "string"
+        },
+        "instagram": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Their account's name, for a chat on Instagram."
         }
       },
       "required": [
         "group",
-        "mobile"
+        "mobile",
+        "instagram"
       ],
       "additionalProperties": false
     },
@@ -66331,11 +66594,19 @@ Request body:
         },
         "mobile": {
           "type": "string"
+        },
+        "instagram": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Their account's name, for a chat on Instagram."
         }
       },
       "required": [
         "group",
-        "mobile"
+        "mobile",
+        "instagram"
       ],
       "additionalProperties": false
     },

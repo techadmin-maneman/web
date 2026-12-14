@@ -2,9 +2,13 @@
 // (docs/decisions/0388-every-message-in-the-chat.md, src/domain/care/message-alerts.ts). And every quarter of an hour,
 // whoever wrote and is no lead yet is made one (docs/decisions/0396-whoever-writes-is-a-lead.md,
 // src/domain/care/leads-from-chats.ts). And every five, a photograph that could not be copied as it came is asked for
-// again (docs/decisions/0410-photos-in-the-chat.md, src/domain/care/chat-photos.ts).
+// again (docs/decisions/0410-photos-in-the-chat.md, src/domain/care/chat-photos.ts). And every minute, what came on
+// Instagram is filed (docs/decisions/0414-instagram-in-the-inbox.md, src/domain/care/instagram.ts).
 
-import { copyDuePhotos } from "../domain/care/chat-photos.ts";
+import { ALERT_WORDS } from "../config/alert-words.ts";
+import { copyDuePhotos, copyPhoto } from "../domain/care/chat-photos.ts";
+import { takeInstagram } from "../domain/care/instagram.ts";
+import { INSTAGRAM_UNREAD_READINGS } from "../policy/alerts.ts";
 import { leadsFromChats } from "../domain/care/leads-from-chats.ts";
 import { ringForMessages } from "../domain/care/message-alerts.ts";
 import { stopBeforeKnown } from "../domain/messages/stop-messages.ts";
@@ -25,12 +29,34 @@ async function chatLeadsJob({ env, deps, config, log }: CronContext): Promise<vo
 
 async function chatPhotosJob({ env, deps, budget, log }: CronContext): Promise<void> {
   const store = { db: env.DB, bucket: env.CLIENT_PHOTOS };
-  const done = await copyDuePhotos(store, deps.messaging, { now: deps.now(), budget, log });
+  const done = await copyDuePhotos(store, deps, { now: deps.now(), budget, log });
   if (done.kept + done.lost + done.put_off > 0) log.info("chat_photos_copied", done);
+}
+
+/** What came on Instagram, filed. Ops are told once it has not been read for a few runs together. */
+async function instagramJob({ env, deps, config, budget, log }: CronContext): Promise<void> {
+  const { instagram } = config.settings;
+  if (deps.instagram === null || instagram === null) return;
+  const now = deps.now();
+  const store = { db: env.DB, bucket: env.CLIENT_PHOTOS };
+  const taken = await takeInstagram({
+    ...{ db: env.DB, instagram: deps.instagram, accounts: instagram.accounts, budget, now },
+    copyPhoto: (photoId) => copyPhoto(store, deps, photoId, now),
+  });
+  if (!taken.ok) {
+    log.warn("instagram_unread", { detail: taken.detail });
+    const message = ALERT_WORDS.instagram_unread({ detail: taken.detail });
+    await deps.alertOnce({ key: "instagram_unread", message, after: INSTAGRAM_UNREAD_READINGS });
+    return;
+  }
+  await deps.resolveAlert("instagram_unread");
+  if (taken.filed > 0) log.info("instagram_filed", { filed: taken.filed });
+  if (taken.left) log.warn("instagram_more_than_read", { filed: taken.filed });
 }
 
 export const CARE_JOBS: readonly CronJob[] = [
   { name: "message_alerts", needs: "nothing", every: 1, at: 0, run: messageAlertsJob },
+  { name: "instagram", needs: "nothing", every: 1, at: 0, run: instagramJob },
   { name: "chat_photos", needs: "nothing", every: 5, at: 4, run: chatPhotosJob },
   { name: "chat_leads", needs: "nothing", every: 15, at: 7, run: chatLeadsJob },
 ];
