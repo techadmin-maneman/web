@@ -33,7 +33,8 @@ one: a WhatsApp message to the members who agreed to hear from us, and a list of
 5. **Who a send reaches is the members page's reach** (`REACH`, `src/domain/analytics/usage-console.ts`; ADR 0366,
    5), of an open cohort's members in the sender's own places, as they stand when it is asked (`cohortSendPlan`):
    WhatsApp where their latest word on news of launches is yes and they have not had that template within the gap;
-   the call list where they let us contact them and never turned our WhatsApp off; no one else. The check before a
+   the call list where they let us contact them, or only tried a look on and never asked us not to
+   ([0413](0413-leads-for-growth.md)), and never turned our WhatsApp off; no one else. The check before a
    send says how many it reaches, how many had it already and how many are left to call.
 6. **The gap is one setting**, Settings › Growth › Cohorts, "Same cohort message again after"
    (`cohort_message_days`, 30 days, 1 to 365): a client has the same template once in it, whichever cohort it went to.

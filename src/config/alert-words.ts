@@ -315,8 +315,10 @@ export const ALERT_WORDS = {
     readonly kind: string;
     readonly attempts: number;
     readonly detail: string;
+    /** They asked us not to contact them, so nothing asks for a call. */
+    readonly askedNot: boolean;
   }) =>
-    `Send message ${a.message} (${a.kind}) again from Tasks, or reach the client another way: it failed after ` +
+    `Send message ${a.message} (${a.kind}) again from Tasks${a.askedNot ? "" : ", or reach the client another way"}: it failed after ` +
     `${String(a.attempts)} attempts (${a.detail}).`,
   deletion_waiting: (a: {
     readonly request: string;

@@ -68,9 +68,9 @@ async function leftOneToday(db: D1Database, personId: string, now: Date): Promis
  */
 export async function leadNumberProved(
   db: D1Database,
-  input: { readonly personId: string; readonly now: Date },
+  input: { readonly personId: string; readonly ipHash: string; readonly now: Date },
 ): Promise<void> {
-  const { personId, now } = input;
+  const { personId, ipHash, now } = input;
   const marked = db.prepare(`UPDATE leads SET number_proved_at = ?2 ${MARKED}`).bind(personId, now.toISOString());
   const back = (await askedNot(db, personId)) && (await leftOneToday(db, personId, now));
   const agreed = back ? await latestYes(db, { personId, purpose: "whatsapp_visits", since: aDayBefore(now) }) : null;
@@ -78,7 +78,7 @@ export async function leadNumberProved(
     await marked.run();
     return;
   }
-  // What they agreed to as they typed it, which the ask stood over until now.
+  // What was agreed to as the number was typed, which the ask stood over until now; given by whoever entered the code.
   const consent = recordConsent(db, {
     person: { id: personId },
     purpose: "whatsapp_visits",
@@ -86,7 +86,7 @@ export async function leadNumberProved(
     notice: agreed.notice,
     source: agreed.source,
     rule: "if_asked_not",
-    ipHash: agreed.ip_hash,
+    ipHash,
     givenAt: now.toISOString(),
   });
   await db.batch([marked, consent.statement, contactableAgain(db, personId)]);

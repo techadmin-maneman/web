@@ -13,7 +13,8 @@ import { sha256Hex } from "../../../src/lib/hash.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { UsagePlatform, UsageRecent } from "../../../src/providers/posthog/index.ts";
 import { createStubUsage } from "../../../src/providers/posthog/stub.ts";
-import { aConsent, aPerson } from "../fixtures/index.ts";
+import { aConsent, aLead, aPerson } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
 const SECRET = "the secret the keys are made with, long enough";
@@ -101,6 +102,8 @@ describe("a cohort's members", () => {
       launches: await client("Asha Rao"),
       callable: await client("Ravi Kumar", { contactable: 1 }),
       notToContact: await client("Meera Shah"),
+      tried: await client("Nikhil Rao"),
+      triedAndAsked: await client("Manish Tandon"),
       stopped: await client("Kiran Das", { contactable: 1 }),
       withdrewVisits: await client("Neha Jain", { contactable: 1 }),
       released: await client("Vikram Sethi", { contactable: 1 }),
@@ -114,6 +117,14 @@ describe("a cohort's members", () => {
     await aConsent(people.withdrewVisits, { ...withdrawn, source: "message_link" });
     await aConsent(people.released, launches);
     await env.DB.prepare("UPDATE people SET mobile_e164 = 'released:' || id WHERE id = ?1").bind(people.released).run();
+    // Nor one who only wrote to us, who has agreed to no call.
+    await aLead(people.notToContact, { source: "whatsapp" });
+    for (const id of [people.tried, people.triedAndAsked]) await aLead(id, { source: "tryon" });
+    await writeRow(
+      "person_attribution",
+      { person_id: people.triedAndAsked, lost_no_contact: 1, updated_at: later },
+      {},
+    );
     await cohort(41, "Booked, never paid");
     for (const id of Object.values(people)) await member(41, id, EARLIER);
 
@@ -123,6 +134,8 @@ describe("a cohort's members", () => {
       "Asha Rao": "whatsapp",
       "Ravi Kumar": "call",
       "Meera Shah": "none",
+      "Nikhil Rao": "call",
+      "Manish Tandon": "none",
       "Kiran Das": "none",
       "Neha Jain": "none",
       "Vikram Sethi": "none",

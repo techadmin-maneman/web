@@ -47,6 +47,14 @@ const SAID = [
   wrote("2026-09-21T05:12:00.000Z", NEWEST),
 ];
 
+/** What makes a message of ours one WhatsApp would not deliver. */
+const REFUSED_REPLY = {
+  kind: "out",
+  author: "asha@maneman.test",
+  delivery: "failed",
+  refusal: { code: "131047" },
+} as const;
+
 const ALERTS = {
   rings: true,
   priority: [
@@ -177,6 +185,30 @@ test("asks for no call to one who asked us not to contact them, where they never
   await replyBox(page).fill("Is Sunday free?");
   await page.getByRole("button", { name: copy.compose.send, exact: true }).click();
   await expect(page.getByText(copy.windowClosedNoCall, { exact: true })).toBeVisible();
+});
+
+test("says a reply never reached them, and to call only one who never asked us not to contact them", async ({
+  page,
+}) => {
+  const asked = chatWith(52, "Manish Tandon", { no_contact: true });
+  const notAsked = chatWith(53, "Arjun Sood");
+  const unsent = { ...wrote("2026-09-21T05:39:00.000Z", "Is Sunday free?"), ...REFUSED_REPLY };
+  await openMessages(page, PHONE, [asked, notAsked], {
+    "POST /api/conversations/{id}/replies": (route) => {
+      const chat = new URL(route.request().url()).pathname.includes(asked.id) ? asked : notAsked;
+      return json(threadOf(chat, [...SAID, unsent]))(route);
+    },
+  });
+  const replyTo = async (name: string) => {
+    await row(page, name).click();
+    await replyBox(page).fill("Is Sunday free?");
+    await page.getByRole("button", { name: copy.compose.send, exact: true }).click();
+  };
+  await replyTo("Manish Tandon");
+  await expect(page.getByText(copy.compose.failedNoCall, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: copy.chats, exact: true }).click();
+  await replyTo("Arjun Sood");
+  await expect(page.getByText(copy.compose.failed, { exact: true })).toBeVisible();
 });
 
 test("tells a client's two chats apart by the number of the second, in the list and in its head", async ({ page }) => {

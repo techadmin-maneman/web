@@ -59,6 +59,7 @@ import { messageFailedKey } from "../policy/alerts.ts";
 import type { ButtonsMessage } from "../providers/messaging/index.ts";
 import { takesPaymentsOnline } from "../providers/payments/index.ts";
 import { scrubString, type Logger } from "../log.ts";
+import { askedNot } from "../lib/asked-not.ts";
 import { MINUTE_MS } from "../lib/durations.ts";
 import { isOneOf } from "../lib/one-of.ts";
 import { MessagingMessageSchema } from "../config/pipeline.ts";
@@ -132,7 +133,7 @@ async function failAfterErrors({
     .first<{ kind: string; person_id: string }>();
   if (failed === null) return {};
   log.error("message_failed", { attempts: MAX_SEND_ATTEMPTS, detail });
-  await alertFailed(deps, {
+  await alertFailed(db, deps, {
     messageId,
     kind: failed.kind,
     personId: failed.person_id,
@@ -144,6 +145,7 @@ async function failAfterErrors({
 
 /** Ops are told of a message that failed for good, and may send it again from Tasks. */
 async function alertFailed(
+  db: D1Database,
   deps: Dependencies,
   failed: { messageId: string; kind: string; personId: string; attempts: number; detail: string },
 ): Promise<void> {
@@ -154,6 +156,7 @@ async function alertFailed(
       kind: failed.kind,
       attempts: failed.attempts,
       detail: failed.detail,
+      askedNot: await askedNot(db, failed.personId),
     }),
     link: `/clients/${failed.personId}`,
   });
@@ -437,7 +440,7 @@ export async function sendMessage({
     .bind(messageId, detail)
     .run();
   log.error("message_failed", { attempts: claim.attempts, detail });
-  await alertFailed(deps, { messageId, kind: row.kind, personId: row.person_id, attempts: claim.attempts, detail });
+  await alertFailed(db, deps, { messageId, kind: row.kind, personId: row.person_id, attempts: claim.attempts, detail });
   return {};
 }
 

@@ -321,7 +321,7 @@ describe("a lead lost who comes back", () => {
     ];
     // A code entered, with nothing left here in the last day, takes nothing back, whatever they agreed to elsewhere.
     await aConsent(id, { purpose: "whatsapp_visits", granted: 1, created_at: ago(60) });
-    await leadNumberProved(env.DB, { personId: id, now: NOW });
+    await leadNumberProved(env.DB, { personId: id, ipHash: "the-code", now: NOW });
     expect(await leadOf(id)).toMatchObject({ no_contact: true, next: null });
     // Anyone can type a number: they are lost no more, and asked after no more than before.
     expect((await leaves(id)).status).toBe(201);
@@ -329,9 +329,13 @@ describe("a lead lost who comes back", () => {
     expect(await messages()).toEqual([false, "withdrawal"]);
     await leaves(id);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE person_id = ?1").bind(id).first("n")).toBe(2);
-    await leadNumberProved(env.DB, { personId: id, now: NOW });
+    await leadNumberProved(env.DB, { personId: id, ipHash: "the-code", now: NOW });
     expect(await leadOf(id)).toMatchObject({ no_contact: false, next: { why: "again" } });
     expect(await messages()).toEqual([true, CONSULTATION_NOTICES.site_booking]);
+    // Given by whoever entered the code, not whoever typed the number.
+    expect(await env.DB.prepare("SELECT ip_hash FROM consents ORDER BY rowid DESC LIMIT 1").first("ip_hash")).toBe(
+      "the-code",
+    );
     expect(await tasks("lead_to_contact")).toEqual([id]);
   });
 
@@ -354,7 +358,7 @@ describe("a lead lost who comes back", () => {
     const agreed = () =>
       env.DB.prepare("SELECT COUNT(*) AS n FROM consents WHERE person_id = ?1").bind(id).first<number>("n");
     expect(await agreed()).toBe(1);
-    await leadNumberProved(env.DB, { personId: id, now: NOW });
+    await leadNumberProved(env.DB, { personId: id, ipHash: "the-code", now: NOW });
     expect(await agreed()).toBe(1);
   });
 
