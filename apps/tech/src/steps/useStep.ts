@@ -12,7 +12,7 @@ import { useJob } from "../lib/useDay.ts";
 import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
 import { go, redirect, stepPath, type InJobStep } from "../route.ts";
 import { keepClosed } from "../store/jobs.ts";
-import { correct, queue, replay, type EventKind, type Queued } from "../store/outbox.ts";
+import { correct, putRightOn, queue, replay, type EventKind, type Queued } from "../store/outbox.ts";
 
 const LOADING: KeptLoad<Job> = { state: "loading" };
 
@@ -58,10 +58,13 @@ export function useStep<K extends InJobStep>(id: string, step: K): Standing<K> {
   const job = loaded.state === "loaded" ? loaded.value : null;
   const refused =
     waiting.events.find((event) => event.job_id === id && event.kind === step && event.state === "refused") ?? null;
+  const toPutRight = waiting.events.some(
+    (event) => event.job_id === id && event.state === "refused" && putRightOn(event) === step,
+  );
   const sentBack = job === null ? null : sentBackFor(job, waiting.events, step);
   // A step being put right opens, refused or sent back by ops: the job's close does not shut it. Finishing a step can
   // close the job, and then the screen moves on by itself.
-  const leaves = !finishing && job !== null && refused === null && sentBack === null && closed(job, waiting.events);
+  const leaves = !finishing && job !== null && !toPutRight && sentBack === null && closed(job, waiting.events);
 
   useEffect(() => {
     if (leaves) redirect(`/jobs/${id}`);
