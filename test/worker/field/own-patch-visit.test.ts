@@ -224,8 +224,16 @@ describe("a patch that can't be serviced", () => {
   it("is no way to close another visit, nor a reason by itself", async () => {
     const { job } = await atTheChecklist(true);
     await photographed();
+    // Not even where ops' own reasons hold one of that code.
+    await env.DB.prepare(
+      `INSERT INTO partial_reasons (code, label, position, set_by, set_at)
+       VALUES ('cannot_service', 'Cannot service', 90, 'made up', ?1)`,
+    )
+      .bind(NOW.toISOString())
+      .run();
     const alone = await job.post(path("outcome"), { outcome: "partial", reason: "cannot_service" }, "event-outcome-00");
-    expect(alone.status).not.toBe(202);
+    expect(alone.status).toBe(400);
+    expect(await alone.json()).toMatchObject({ error: { fields: ["reason"] } });
     await env.DB.prepare("UPDATE appointments SET tier = 'standard' WHERE id = ?1").bind(JOB).run();
     const refused = await job.post(path("outcome"), CLOSE, "event-outcome-01");
     expect(refused.status).toBe(400);

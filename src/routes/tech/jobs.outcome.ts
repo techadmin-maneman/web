@@ -131,6 +131,8 @@ export async function outcomeBody(c: Ctx, job: WorkableJob, body: OutcomeBody): 
   if (body.not_fitted_reason !== undefined) return { invalid: ["not_fitted_reason"] };
   // A consultation closes done, going ahead or not (docs/decisions/0268-the-visits-design-check.md).
   if (job.type === "consultation" && job.oneVisit === null) return { invalid: ["outcome"] };
+  // An ops reason coded as "Can't be serviced" is none: that close gives the money back, on its own terms above.
   const known = knownCodes((await jobSheet(c.env.DB)).partialReasons);
-  return known.has(body.reason) ? { outcome: "partial", reason: body.reason } : { invalid: ["reason"] };
+  if (body.reason === CANNOT_SERVICE || !known.has(body.reason)) return { invalid: ["reason"] };
+  return { outcome: "partial", reason: body.reason };
 }
