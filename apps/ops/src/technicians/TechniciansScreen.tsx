@@ -23,13 +23,7 @@ import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
 import { addDays, listDate, todayInIndia } from "@maneman/web-kit/dates";
 import { Segmented } from "@maneman/ui/Segmented";
 import { useCallback, useState, type ReactNode } from "react";
-import {
-  type Leave,
-  type Roster as RosterBook,
-  type Technician,
-  type TechnicianSummary,
-  type TechnicianWork,
-} from "../api.ts";
+import { type Leave, type Technician, type TechnicianSummary, type TechnicianWork } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { Initials } from "@maneman/ui/Initials";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -393,12 +387,10 @@ function useWork() {
 }
 
 function Roster() {
-  const [loaded, retry] = useLoad(techniciansApi.technicians);
+  const [loaded, retry, , reread] = useLoad(techniciansApi.technicians);
   // The roster carries no period, so the figures are a read of their own; the
   // table is one table either way, and waits for both.
   const [work, retryWork, setFrom] = useWork();
-  // The roster as read again after a technician is added.
-  const [fresh, setFresh] = useState<RosterBook | null>(null);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<{ name: string; graded: boolean } | null>(null);
   const mayAdd = useAccess().mayCall("POST /api/technicians");
@@ -418,15 +410,11 @@ function Roster() {
   }
 
   // Those of the city chosen in the header (ADR 0225), or everyone's.
-  const whole = fresh ?? loaded.value;
+  const whole = loaded.value;
   const inCity = <T extends { readonly city: string | null }>(list: readonly T[]): readonly T[] =>
     city === null ? list : list.filter((each) => each.city === city);
   const roster = { ...whole, technicians: inCity(whole.technicians), switched_off: inCity(whole.switched_off) };
   const figures = new Map(work.value.technicians.map((each) => [each.technician_id, each]));
-  const readAgain = async () => {
-    const answer = await techniciansApi.technicians();
-    if (answer.ok) setFresh(answer.body);
-  };
 
   return (
     <>
@@ -462,7 +450,7 @@ function Roster() {
           <AddTechnician
             cities={roster.cities}
             onAdded={async (name, graded) => {
-              await readAgain();
+              await reread();
               setAdding(false);
               setAdded({ name, graded });
             }}

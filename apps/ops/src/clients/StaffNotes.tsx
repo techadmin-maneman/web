@@ -15,7 +15,7 @@ import { Field, TextArea } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
-import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
+import { isRefused, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import type { Failure } from "@maneman/web-kit/refusal";
@@ -115,39 +115,53 @@ function AddNoteForm(props: { clientId: string; onAdded: (notes: readonly Note[]
   );
 }
 
-/** The notes as last read or written, the note being changed if any, and the box to add one. */
+/** The note being changed, as its box opened on it, and how far down the list it stood. */
+interface Changing {
+  readonly note: Note;
+  readonly at: number;
+}
+
+/** The notes with the one being changed among them where a colleague's change has taken it off: its box keeps its words. */
+function withChanging(notes: readonly Note[], changing: Changing | null): readonly Note[] {
+  if (changing === null || notes.some((note) => note.id === changing.note.id)) return notes;
+  return notes.toSpliced(changing.at, 0, changing.note);
+}
+
+/** The notes, the one being changed if any, and the box to add one. */
 function NoteList(props: {
   clientId: string;
-  initial: readonly Note[];
+  notes: readonly Note[];
+  /** The notes as a change left them. */
+  onNotes: (notes: readonly Note[]) => void;
   mayWrite: boolean;
   adding: boolean;
   onAdded: () => void;
   onCancel: () => void;
+  changing: Changing | null;
+  setChanging: (changing: Changing | null) => void;
 }) {
-  const { clientId, mayWrite } = props;
-  const [notes, setNotes] = useState(props.initial);
-  /** The note being changed, by its ID, or none. */
-  const [open, setOpen] = useState<string | null>(null);
+  const { clientId, notes, onNotes, mayWrite, changing, setChanging } = props;
   const write = async (body: string, replaces: string | null) => {
     const answer = await clientsApi.writeStaffNote(clientId, body, replaces);
     if (!answer.ok) return { code: answer.code, fields: answer.fields };
-    setNotes(answer.body.notes);
-    setOpen(null);
+    onNotes(answer.body.notes);
+    setChanging(null);
     return null;
   };
   const takeOff = async (note: string) => {
     const answer = await clientsApi.takeOffStaffNote(clientId, note);
-    if (answer.ok) setNotes(answer.body.notes);
+    if (answer.ok) onNotes(answer.body.notes);
   };
   const close = () => {
-    setOpen(null);
+    setChanging(null);
   };
+  const listed = withChanging(notes, changing);
   return (
     <>
-      {notes.length === 0 && <EmptyState look="line" line={copy.none} />}
+      {listed.length === 0 && <EmptyState look="line" line={copy.none} />}
       <ul className={styles.notes}>
-        {notes.map((note) =>
-          open === note.id ? (
+        {listed.map((note, at) =>
+          changing?.note.id === note.id ? (
             <li key={note.id}>
               <NoteForm initial={note.body} onSave={(body) => write(body, note.id)} onCancel={close} />
             </li>
@@ -162,7 +176,7 @@ function NoteList(props: {
                   <RowButton
                     icon={ACTION_ICONS.pencil}
                     onClick={() => {
-                      setOpen(note.id);
+                      setChanging({ note, at });
                     }}
                   >
                     {copy.change}
@@ -181,7 +195,7 @@ function NoteList(props: {
           <AddNoteForm
             clientId={clientId}
             onAdded={(read) => {
-              setNotes(read);
+              onNotes(read);
               props.onAdded();
             }}
             onCancel={props.onCancel}
@@ -193,8 +207,14 @@ function NoteList(props: {
 }
 
 function Strip({ clientId }: { clientId: string }) {
-  const load = useCallback(() => clientsApi.staffNotes(clientId), [clientId]);
-  const [loaded, retry] = useLoad(load);
+  const [changing, setChanging] = useState<Changing | null>(null);
+  const load = useCallback(async () => {
+    const answer = await clientsApi.staffNotes(clientId);
+    // Refused to them since, by the API and not by what stands before it: no note stays, one being changed neither.
+    if (!answer.ok && isRefused(answer.status) && answer.requestId !== null) setChanging(null);
+    return answer;
+  }, [clientId]);
+  const [loaded, retry, answered] = useLoad(load);
   const mayWrite = useAccess().mayCall("POST /api/clients/{id}/notes");
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
@@ -226,23 +246,27 @@ function Strip({ clientId }: { clientId: string }) {
         )
       }
     >
-      {whenLoaded(loaded, {
-        loading: <PanelLoading />,
-        failed: <PanelFailed onRetry={retry} requestId={loaded.state === "failed" ? loaded.requestId : null} />,
-        loaded: (read) => (
-          <NoteList
-            clientId={clientId}
-            initial={read.notes}
-            mayWrite={mayWrite}
-            adding={adding}
-            onAdded={() => {
-              setAdded(true);
-              stop();
-            }}
-            onCancel={stop}
-          />
-        ),
-      })}
+      {loaded.state === "loading" && <PanelLoading />}
+      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      {/* A box being typed in stays through a read that gets no answer. */}
+      {(loaded.state === "loaded" || changing !== null) && (
+        <NoteList
+          clientId={clientId}
+          notes={valueOfLoad(loaded)?.notes ?? []}
+          onNotes={(notes) => {
+            answered({ notes: [...notes] });
+          }}
+          mayWrite={mayWrite}
+          adding={adding}
+          onAdded={() => {
+            setAdded(true);
+            stop();
+          }}
+          onCancel={stop}
+          changing={changing}
+          setChanging={setChanging}
+        />
+      )}
       {added && <Toast>{copy.added}</Toast>}
     </Panel>
   );

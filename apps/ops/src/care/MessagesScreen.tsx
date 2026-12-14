@@ -8,12 +8,13 @@ import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
-import { useLiveLoad } from "@maneman/ui/useLoad";
+import { valueOfLoad } from "@maneman/ui/useLoad";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { careApi, type Conversation, type ConversationCounts, type ConversationView } from "./care-api.ts";
+import type { Conversation, ConversationCounts, ConversationView } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
 import { ChatClient } from "./ChatClient.tsx";
 import { ChatList } from "./ChatList.tsx";
+import { useChats } from "./chats.ts";
 import { useFirstChat, useLinkedChat, useOpenChat } from "./open-chat.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { CareTeam } from "./CareTeam.tsx";
@@ -25,9 +26,6 @@ import styles from "./messages-screen.module.css";
 import { SearchInput } from "@maneman/ui/SearchInput";
 
 const VIEWS: readonly ConversationView[] = ["open", "mine", "waiting", "closed", "all"];
-
-/** How often the list is read again while it is in view, for new chats and the clients' replies. */
-const LIST_EVERY_MS = 20_000;
 
 /** How many the chips count, once the list is read: waiting on us, the person's own, and waiting on the client. */
 type Counts = ConversationCounts | null;
@@ -122,34 +120,6 @@ function useNewChats(conversations: readonly Conversation[] | null, openId: stri
   return { said, changed };
 }
 
-interface Older {
-  readonly conversations: readonly Conversation[];
-  readonly next: string | null;
-}
-
-/** The pages shown as one list: a chat that moved up since an older page was read is shown once, where it is now. */
-function shownOf(latest: readonly Conversation[], older: Older | null): Conversation[] {
-  const seen = new Set(latest.map((conversation) => conversation.id));
-  return [...latest, ...(older?.conversations ?? []).filter((conversation) => !seen.has(conversation.id))];
-}
-
-/** The view's older pages, read beneath the latest on asking. */
-function useOlder(view: ConversationView, search: string) {
-  const [older, setOlder] = useState<Older | null>(null);
-  const [loadingOlder, setLoadingOlder] = useState(false);
-  const showOlder = async (cursor: string) => {
-    setLoadingOlder(true);
-    const answer = await careApi.conversations(view, search, cursor);
-    setLoadingOlder(false);
-    if (!answer.ok) return;
-    setOlder({
-      conversations: [...(older?.conversations ?? []), ...answer.body.conversations],
-      next: answer.body.next_cursor,
-    });
-  };
-  return { older, loadingOlder, showOlder };
-}
-
 /** Beneath the list while the view has older chats: how many it shows, and the next page of them. */
 function More({ shown, loading, onMore }: { shown: number; loading: boolean; onMore: () => void }) {
   return (
@@ -169,7 +139,7 @@ function useCounted(counts: ConversationCounts | null, onCounts: (counts: Conver
   }, [counts, onCounts]);
 }
 
-/** The view's chats, the latest page kept current while it is in view, and older pages added beneath on asking. */
+/** The view's chats, kept current while it is in view, and older pages added beneath on asking. */
 function Conversations(props: {
   view: ConversationView;
   search: string;
@@ -178,15 +148,14 @@ function Conversations(props: {
   onCounts: (counts: ConversationCounts) => void;
 }) {
   const { view, search, tools, onCounts } = props;
-  const load = useCallback(() => careApi.conversations(view, search), [view, search]);
-  const { loaded, refresh, retry } = useLiveLoad(load, LIST_EVERY_MS, `conversations ${view} ${search}`);
-  const { older, loadingOlder, showOlder } = useOlder(view, search);
+  const { loaded, refresh, retry, loadingOlder, showOlder } = useChats(view, search);
+  const latest = valueOfLoad(loaded)?.latest ?? null;
   const pane = useRef<HTMLDivElement>(null);
   const { opened, open: openChat, close, changed, filling } = useOpenChat(pane, loaded.state === "loaded", refresh);
   useLinkedChat(openChat, pane, loaded.state === "loaded");
-  useFirstChat(loaded.state === "loaded" ? loaded.value.conversations : null, { opened, open: openChat });
-  useCounted(loaded.state === "loaded" ? loaded.value.counts : null, onCounts);
-  const news = useNewChats(loaded.state === "loaded" ? loaded.value.conversations : null, opened?.id ?? null);
+  useFirstChat(latest?.conversations ?? null, { opened, open: openChat });
+  useCounted(latest?.counts ?? null, onCounts);
+  const news = useNewChats(latest?.conversations ?? null, opened?.id ?? null);
   if (loaded.state !== "loaded")
     return (
       <div className={styles.inbox}>
@@ -196,8 +165,7 @@ function Conversations(props: {
         </div>
       </div>
     );
-  const conversations = shownOf(loaded.value.conversations, older);
-  const next = older === null ? loaded.value.next_cursor : older.next;
+  const { rows: conversations, next } = loaded.value;
   // At a desk the first chat opens beside the list until another is chosen, as the redesign draws it; a phone lists.
   const open = conversations.find((each) => each.id === opened?.id) ?? opened;
   return (
@@ -217,9 +185,7 @@ function Conversations(props: {
             }}
           />
         )}
-        {next !== null && (
-          <More shown={conversations.length} loading={loadingOlder} onMore={() => void showOlder(next)} />
-        )}
+        {next !== null && <More shown={conversations.length} loading={loadingOlder} onMore={() => void showOlder()} />}
       </div>
       {/* The chat names itself; the box only holds it. */}
       <div className={styles.pane} ref={pane}>

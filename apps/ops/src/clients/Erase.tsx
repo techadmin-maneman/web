@@ -22,6 +22,7 @@ import { useAccess } from "../lib/access.ts";
 import shared from "./clients.module.css";
 import styles from "./erase.module.css";
 import { MoneyRecords } from "./MoneyRecords.tsx";
+import type { OnCode } from "./VisitCode.tsx";
 import { VisitRecords } from "./Visits.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
@@ -212,7 +213,8 @@ export function Erased() {
  * The page of a client erased since: their visits and money, as records, under the day they were erased. A visit the
  * erasure could not cancel may be cancelled or closed by hand, and a payment Razorpay would not refund refunded.
  */
-export function ErasedRecord({ record, onChanged }: { record: ErasedClientRecord; onChanged: () => void }) {
+export function ErasedRecord(props: { record: ErasedClientRecord; onCode: OnCode; onChanged: () => void }) {
+  const { record } = props;
   return (
     <div className={shared.client}>
       <div className={shared.head}>
@@ -220,7 +222,12 @@ export function ErasedRecord({ record, onChanged }: { record: ErasedClientRecord
         <p className={shared.note}>{copy.record.on(longDate(record.erased_at))}</p>
       </div>
       <div className={classes(shared.panel, shared.visits)}>
-        <VisitRecords visits={record.visits} name={copy.record.whose} onChanged={onChanged} />
+        <VisitRecords
+          visits={record.visits}
+          name={copy.record.whose}
+          onCode={props.onCode}
+          onChanged={props.onChanged}
+        />
         <MoneyRecords payments={record.payments} links={record.payment_links} invoices={record.invoices} />
       </div>
     </div>

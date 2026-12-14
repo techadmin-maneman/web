@@ -6,7 +6,6 @@ import { ChoiceRow } from "@maneman/ui/RecordRows";
 import { Failed } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { states } from "@maneman/ui/words";
-import { useState } from "react";
 import type { TechnicianPay } from "../api.ts";
 import { technicians } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
@@ -66,9 +65,8 @@ export function PayGradeField({ value, onChange }: { value: string; onChange: (g
 }
 
 function GradeRow({ technicianId }: { technicianId: string }) {
-  const [loaded, retry] = useLoad(technicianPayApi.technicianPay);
-  const [saved, setSaved] = useState<TechnicianPay | null>(null);
-  const pay = saved ?? (loaded.state === "loaded" ? loaded.value : null);
+  const [loaded, retry, setSaved] = useLoad(technicianPayApi.technicianPay);
+  const pay = loaded.state === "loaded" ? loaded.value : null;
   // At the panel's own inset, as the rows beside it are.
   if (pay === null && loaded.state === "failed") return <Unread onRetry={retry} />;
   if (pay === null) {

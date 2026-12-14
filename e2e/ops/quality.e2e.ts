@@ -3,10 +3,10 @@
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, json, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, fails, json, type OpsReply } from "./fixtures.ts";
 import { quality as copy } from "../../apps/ops/src/content/quality.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
-import { tables } from "../../packages/ui/words.ts";
+import { states, tables } from "../../packages/ui/words.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
 
@@ -39,6 +39,10 @@ const DETAIL = {
     },
   ],
 } satisfies OpsReply<"/api/recalls/{id}">;
+
+/** The recall as the list has it. */
+const { held: _held, worn: _worn, ...RECALL } = DETAIL;
+const RAISED = { ...BOOK, recalls: [RECALL] } satisfies OpsReply<"/api/recalls">;
 
 const GROUP = { name: "Essential 8x10", fitted: 8, failed: 1, rate_percent: 12.5 };
 const RATES = {
@@ -92,9 +96,11 @@ test("says why a recall was refused in its drawer, and waits, saying why, with n
 });
 
 test("recalls a lot with why, and shows where it is and who wears it", async ({ page }) => {
+  const recalled = changedBy(BOOK, RAISED, json(DETAIL));
   await answer(page, {
-    "GET /api/recalls": json(BOOK),
-    "POST /api/recalls": json(DETAIL),
+    "GET /api/recalls": recalled.read,
+    "POST /api/recalls": recalled.write,
+    "GET /api/recalls/{id}": json(DETAIL),
     "GET /api/quality/failures": json(RATES),
     "GET /api/stock/expiry-risk": json(RISK),
   });
@@ -117,6 +123,74 @@ test("recalls a lot with why, and shows where it is and who wears it", async ({ 
   await expect(page.getByRole("region", { name: copy.failures })).toContainText(copy.rate(12.5));
   await expect(page.getByRole("region", { name: copy.risk })).toContainText(copy.moveTo("Imran Qureshi"));
   expect(await axeViolations(page)).toEqual([]);
+});
+
+// Pressed on a phone, a recall opened nothing: its row asked for the recall, and never said which was open. It opens
+// beneath the page's other panels, so it is brought into view at once, and a read that fails is said there.
+test("opens a recall from its row on a phone, in view while it is read, and says where it could not be", async ({
+  page,
+}) => {
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  let reads = 0;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await answer(page, {
+    "GET /api/recalls": json(RAISED),
+    "GET /api/recalls/{id}": async (route) => {
+      reads += 1;
+      await held;
+      await (reads === 1 ? fails(503, "unavailable") : json(DETAIL))(route);
+    },
+    "GET /api/quality/failures": json(RATES),
+    "GET /api/stock/expiry-risk": json(RISK),
+  });
+  await page.goto("/quality");
+  await page.getByRole("button", { name: copy.view(copy.number(1)) }).click();
+  const title = `${copy.number(1)} · ${copy.lotLabel("Essential 8x10", "BAD-0921")}`;
+  const opened = page.getByRole("region", { name: title });
+  const heading = opened.getByRole("heading", { name: title });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  letGo(undefined);
+  await expect(opened.getByRole("alert")).toContainText(states.failed);
+  await opened.getByRole("button", { name: states.retry }).click();
+  await expect(opened).toContainText("Rohit Malhotra");
+
+  // Pressed again, back up the page, its row brings it into view again.
+  const row = page.getByRole("button", { name: copy.view(copy.number(1)) });
+  await row.focus();
+  await expect(heading).not.toBeInViewport();
+  await row.click();
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+});
+
+// Said under the list, it was off the screen of whoever had pressed Close at the foot of the recall.
+test("says why a recall could not be closed beneath its button, and goes on from its heading once it is", async ({
+  page,
+}) => {
+  let closed_at: string | null = null;
+  let presses = 0;
+  await answer(page, {
+    "GET /api/recalls": (route) => json({ ...BOOK, recalls: [{ ...RECALL, closed_at }] })(route),
+    "GET /api/recalls/{id}": (route) => json({ ...DETAIL, closed_at })(route),
+    "POST /api/recalls/{id}/close": (route) => {
+      presses += 1;
+      if (presses === 1) return fails(403, "not_permitted")(route);
+      closed_at = "2026-09-22T06:30:00.000Z";
+      return json({ ...DETAIL, closed_at })(route);
+    },
+    "GET /api/quality/failures": json(RATES),
+    "GET /api/stock/expiry-risk": json(RISK),
+  });
+  await page.goto("/quality");
+  await page.getByRole("button", { name: copy.view(copy.number(1)) }).click();
+  const opened = page.getByRole("region", { name: new RegExp(`^${copy.number(1)}`) });
+  await opened.getByRole("button", { name: copy.close }).click();
+  await expect(opened.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
+  await opened.getByRole("button", { name: copy.close }).click();
+  await expect(page.getByText(copy.closedSaid, { exact: true })).toBeVisible();
+  await expect(opened.getByRole("button", { name: copy.close })).toHaveCount(0);
+  await expect(opened.getByRole("heading", { name: new RegExp(`^${copy.number(1)}`) })).toBeFocused();
 });
 
 // "100%" stood at a line's end on a small phone, "density" alone beneath it.

@@ -174,6 +174,58 @@ test("reads the referrers a page at a time", async ({ page }) => {
   await expectTotals(page, page.getByRole("table"), [tables.total, "36", "15", "10", "27", "10"]);
 });
 
+test("says so when more referrers cannot be read, with a way to try again", async ({ page }) => {
+  let down = true;
+  await page.clock.setFixedTime(TASKS_READ_ON);
+  await answer(page, {
+    "GET /api/referrals/held": json({ held: [] }),
+    "GET /api/referrers": (route) => {
+      const more = route.request().url().includes("cursor=");
+      if (more && down) return fails(503, "unavailable")(route);
+      return json({ ...REFERRERS, next_cursor: more ? null : "NA" })(route);
+    },
+  });
+  await page.goto("/referrals");
+  await page.getByRole("button", { name: opsCopy.referrals.table.more }).click();
+  await expect(page.getByRole("alert")).toContainText(opsCopy.states.failed);
+  await expect(page.getByRole("row").filter({ hasText: "Karan Bose" })).toBeVisible();
+  down = false;
+  await page.getByRole("button", { name: opsCopy.states.retry }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: opsCopy.referrals.table.more })).toBeHidden();
+});
+
+// The page asked for came back with the rows as they stood at the press, the old figure with them.
+test("shows the figures a decision moved, with more referrers on their way", async ({ page }) => {
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  const [first] = REFERRERS.referrers;
+  if (first === undefined) throw new Error("the fixture has no referrer");
+  let granted = first.granted;
+  await page.clock.setFixedTime(TASKS_READ_ON);
+  await answer(page, {
+    "GET /api/referrals/held": json(HELD),
+    "GET /api/referrers": async (route) => {
+      const more = route.request().url().includes("cursor=");
+      if (more) await held;
+      const row = more ? { ...first, code: "NA1234", name: "Nikhil Arora" } : { ...first, granted };
+      await json({ referrers: [row], next_cursor: more ? null : "NA" })(route);
+    },
+    [DECIDE]: (route) => {
+      granted += 41;
+      return json({ state: "approved" })(route);
+    },
+  });
+  await page.goto("/referrals");
+  const row = page.getByRole("row").filter({ hasText: first.name });
+  await page.getByRole("button", { name: opsCopy.referrals.table.more }).click();
+  const grant = page.getByRole("listitem").filter({ hasText: FIRST });
+  await grant.getByRole("button", { name: opsCopy.referrals.queue.release, exact: true }).click();
+  await expect(page.getByText(FIRST)).toBeHidden();
+  letGo(undefined);
+  await expect(page.getByRole("row").filter({ hasText: "Nikhil Arora" })).toBeVisible();
+  await expect(row).toContainText(String(first.granted + 41));
+});
+
 test("says nothing is held when the queue is empty", async ({ page }) => {
   await answer(page, { "GET /api/referrals/held": json({ held: [] }), "GET /api/referrers": json(REFERRERS) });
   await page.goto("/referrals");

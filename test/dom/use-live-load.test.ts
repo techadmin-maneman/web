@@ -2,7 +2,7 @@
 // loading state, a failed read again keeping what is shown, and "Try again" starting from loading. And useLoad's: a
 // page opened again shows its last answer while it reads, and reads again once a write lands.
 
-import { dataChanged, forgetKept, holdReads, useLiveLoad, useLoad } from "@maneman/ui/useLoad";
+import { dataChanged, forgetKept, holdReads, keeperOf, keptBody, useLiveLoad, useLoad } from "@maneman/ui/useLoad";
 import { act, createElement, useCallback } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +13,7 @@ let page: HTMLDivElement;
 let root: Root;
 let answers: Answer[];
 let reads: number;
-let shown: { refresh: () => void; retry: () => void };
+let shown: { refresh: () => void; retry: () => void; answered: (body: string) => void };
 
 const NOT_THERE: Answer = { ok: false, status: 503, requestId: "r-1" };
 
@@ -23,8 +23,8 @@ const load = () => {
 };
 
 function Probe() {
-  const { loaded, refresh, retry } = useLiveLoad(load, 20_000);
-  shown = { refresh, retry };
+  const { loaded, refresh, retry, answered } = useLiveLoad(load, 20_000);
+  shown = { refresh, retry, answered };
   return createElement("p", null, loaded.state === "loaded" ? loaded.value : loaded.state);
 }
 
@@ -95,6 +95,58 @@ describe("useLiveLoad", () => {
   });
 });
 
+describe("useLiveLoad given a write's answer", () => {
+  it("shows it at once, over a read sent before it, and the next read after it", async () => {
+    answers = [
+      { ok: true, body: "two messages" },
+      { ok: true, body: "two messages, read before the reply" },
+      { ok: false, status: 503, requestId: "r-3" },
+      { ok: true, body: "four messages" },
+    ];
+    act(() => {
+      root.render(createElement(Probe));
+    });
+    await settle();
+    act(() => {
+      shown.refresh();
+      shown.answered("three messages");
+    });
+    expect(page.textContent).toBe("three messages");
+    await settle();
+    expect(page.textContent).toBe("three messages");
+    // A read that fails leaves it there, as it leaves whatever is shown.
+    for (const then of ["three messages", "four messages"]) {
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(page.textContent).toBe(then);
+    }
+    expect(reads).toBe(4);
+  });
+
+  it("draws nothing of it once the page shows another record", async () => {
+    const first = () => Promise.resolve<Answer>({ ok: true, body: "Arjun's chat" });
+    const other = () => Promise.resolve<Answer>({ ok: true, body: "Rohit's chat" });
+    let take: (body: string) => void = () => undefined;
+    function Live({ of }: { of: () => Promise<Answer> }) {
+      const { loaded, answered } = useLiveLoad(of, 20_000);
+      take = answered;
+      return createElement("p", null, loaded.state === "loaded" ? loaded.value : loaded.state);
+    }
+    act(() => {
+      root.render(createElement(Live, { of: first }));
+    });
+    await settle();
+    const sentFromFirst = take;
+    act(() => {
+      root.render(createElement(Live, { of: other }));
+    });
+    await settle();
+    act(() => {
+      sentFromFirst("Arjun's chat, replied to");
+    });
+    expect(page.textContent).toBe("Rohit's chat");
+  });
+});
+
 describe("useLiveLoad while a run of writes holds reads", () => {
   const open = async () => {
     answers = [
@@ -118,6 +170,32 @@ describe("useLiveLoad while a run of writes holds reads", () => {
     expect(page.textContent).toBe("one code");
   });
 
+  it("waits out a read slower than its timer, rather than let it go for another", async () => {
+    let letGo: (body: string) => void = () => undefined;
+    const slow = () => {
+      reads += 1;
+      return new Promise<Answer>((resolve) => {
+        letGo = (body) => {
+          resolve({ ok: true, body });
+        };
+      });
+    };
+    function Slow() {
+      const { loaded } = useLiveLoad(slow, 20_000);
+      return createElement("p", null, loaded.state === "loaded" ? loaded.value : loaded.state);
+    }
+    act(() => {
+      root.render(createElement(Slow));
+    });
+    await act(() => vi.advanceTimersByTimeAsync(45_000));
+    expect(reads).toBe(1);
+    letGo("two chats");
+    await settle();
+    expect(page.textContent).toBe("two chats");
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(reads).toBe(2);
+  });
+
   it("puts off the read of a tab come back to, and still reads where the run changed nothing", async () => {
     await open();
     const letGo = holdReads();
@@ -134,6 +212,40 @@ describe("useLiveLoad while a run of writes holds reads", () => {
 });
 
 describe("useLiveLoad with a key", () => {
+  it("keeps no answer a write was taken since: what the write took away is not shown on opening again", async () => {
+    let letGo: () => void = () => undefined;
+    const slow = () =>
+      new Promise<Answer>((resolve) => {
+        letGo = () => {
+          resolve({ ok: true, body: "an erased client's chat" });
+        };
+      });
+    function Keyed() {
+      const { loaded } = useLiveLoad(slow, 20_000, "chats");
+      return createElement("p", null, loaded.state);
+    }
+    act(() => {
+      root.render(createElement(Keyed));
+    });
+    act(() => {
+      root.render(null);
+    });
+    act(dataChanged);
+    letGo();
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(keptBody("chats")).toBeUndefined();
+  });
+
+  it("keeps none for a page that keeps its own either, as the dispatch board does", async () => {
+    const before = keeperOf("board");
+    act(dataChanged);
+    before("the board with an erased client on it");
+    expect(keptBody("board")).toBeUndefined();
+    keeperOf("board")("the board as it stands");
+    expect(keptBody("board")).toBe("the board as it stands");
+    await act(() => vi.advanceTimersByTimeAsync(300));
+  });
+
   // A view changed in place, as Messages' are, shows that view's own last rows while it reads, never the view before's.
   it("shows a view gone back to its own last rows, never the view before's", async () => {
     answers = [

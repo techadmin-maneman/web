@@ -9,7 +9,7 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { Failed, PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toast } from "@maneman/ui/Toast";
 import form from "@maneman/ui/forms.module.css";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { states } from "@maneman/ui/words";
 import { fullDate } from "@maneman/web-kit/dates";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
@@ -20,7 +20,6 @@ import { purchasing } from "../content/purchasing.ts";
 import { tools as copy } from "../content/tools.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { useWrite } from "../lib/write.ts";
 import { StatusRow } from "./StatusRow.tsx";
 import { MoveForm, NoteForm } from "./ToolForms.tsx";
@@ -214,8 +213,8 @@ export function ToolDrawer(props: {
   readonly onSaved?: (tools: Tools) => void;
   readonly onClose: () => void;
 }) {
-  const [loaded, retry] = useLoad(toolsApi.tools);
-  const [tools, setTools] = useLatest(loaded);
+  const [loaded, retry, setTools] = useLoad(toolsApi.tools);
+  const tools = valueOfLoad(loaded);
   const [said, say] = useSaid();
   const record = useRef<HTMLDivElement>(null);
   const mayAct = useAccess().mayCall("POST /api/tools/{id}/move");

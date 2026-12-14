@@ -3,8 +3,15 @@
 // that lists only its longest waiting is counted from the board's own counts, as the head counts what is open.
 
 import { describe, expect, it } from "vitest";
-import type { Task, TaskGroup } from "../../../../../apps/ops/src/api.ts";
-import { narrowed, NO_FILTER, viewCounts, type Row } from "../../../../../apps/ops/src/tasks/task-views.ts";
+import type { Task, TaskGroup, Tasks } from "../../../../../apps/ops/src/api.ts";
+import {
+  narrowed,
+  NO_FILTER,
+  ownedBy,
+  viewCounts,
+  without,
+  type Row,
+} from "../../../../../apps/ops/src/tasks/task-views.ts";
 
 const NOW = new Date("2027-09-22T05:00:00.000Z");
 const ME = "priya@maneman.in";
@@ -44,8 +51,16 @@ function groupsOf(rows: readonly Row[], counts: Partial<Record<Row["group"], Par
   });
 }
 
-const counted = (groups: TaskGroup[], filter = NO_FILTER, me: string | null = ME, now = ROWS) =>
-  viewCounts(groups, { read: ROWS, now }, { filter, me, now: NOW });
+const counted = (groups: readonly TaskGroup[], filter = NO_FILTER) => viewCounts(groups, { filter, me: ME, now: NOW });
+
+const boardOf = (groups: TaskGroup[]): Tasks => ({
+  overdue: 0,
+  truncated: false,
+  staff: [ME],
+  low_stock_places: 0,
+  lapsed: 0,
+  groups,
+});
 
 describe("the views of Tasks", () => {
   it("count every task, the person's own, nobody's and the overdue", () => {
@@ -53,14 +68,19 @@ describe("the views of Tasks", () => {
   });
 
   it("count a group that lists only its longest waiting from the board's own counts, put right for changes here", () => {
-    const groups = groupsOf(ROWS, { address_to_confirm: { count: 120, overdue: 40, unowned: 70, mine: 9 } });
-    expect(counted(groups)).toEqual({ all: 121, mine: 9, nobody: 70, overdue: 40 });
+    const [kunals, rohits] = ROWS;
+    if (kunals === undefined || rohits === undefined) throw new Error("no tasks");
+    const looking = { me: ME, now: NOW };
+    const board = boardOf(groupsOf(ROWS, { address_to_confirm: { count: 120, overdue: 40, unowned: 70, mine: 9 } }));
+    expect(counted(board.groups)).toEqual({ all: 121, mine: 9, nobody: 70, overdue: 40 });
     // Rohit's task taken here: one more of the person's own, one fewer nobody's.
-    const taken = ROWS.map((row) => (row.task.id === "2" ? { ...row, owner: ME } : row));
-    expect(counted(groups, NO_FILTER, ME, taken)).toEqual({ all: 121, mine: 10, nobody: 69, overdue: 40 });
-    // Kunal's overdue task closed here: one fewer open, overdue and the person's own.
-    const closed = ROWS.filter((row) => row.task.id !== "1");
-    expect(counted(groups, NO_FILTER, ME, closed)).toEqual({ all: 120, mine: 8, nobody: 70, overdue: 39 });
+    const taken = ownedBy(board, rohits, ME, looking);
+    expect(counted(taken.groups)).toEqual({ all: 121, mine: 10, nobody: 69, overdue: 40 });
+    // Kunal's overdue task closed here after it: one fewer open, overdue and the person's own.
+    const closed = without(taken, kunals, looking);
+    expect(counted(closed.groups)).toEqual({ all: 120, mine: 9, nobody: 69, overdue: 39 });
+    // Closed again, as where the board was read without it since: nothing more comes off.
+    expect(without(closed, kunals, looking)).toEqual(closed);
   });
 
   it("list the view asked for", () => {

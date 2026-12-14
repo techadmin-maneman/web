@@ -152,14 +152,12 @@ function PayTechnicians({ pay, onChanged }: { pay: Pay; onChanged: (pay: Pay) =>
  * the month's statements, which Money holds.
  */
 export function TechnicianPay({ part }: { readonly part: "grades" | "statements" }) {
-  const [loaded, retry] = useLoad(technicianPayApi.technicianPay);
-  /** The pay as the last change left it, so the page follows a change without reading it again. */
-  const [changed, setChanged] = useState<Pay | null>(null);
+  const [loaded, retry, setChanged] = useLoad(technicianPayApi.technicianPay);
   const access = useAccess();
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const pay = changed ?? loaded.value;
+  const pay = loaded.value;
   if (part === "statements") return <PayStatement pay={pay} />;
   return (
     <>

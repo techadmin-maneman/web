@@ -4,7 +4,7 @@
 import { Toast } from "@maneman/ui/Toast";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import form from "@maneman/ui/forms.module.css";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useCallback, useRef } from "react";
 import type { TechnicianSummary } from "../api.ts";
 import { technicians } from "../content.ts";
@@ -13,7 +13,6 @@ import { kitsApi, type TechnicianItems } from "../kit-templates/index.ts";
 import { useAccess } from "../lib/access.ts";
 import { useHeadingAfter } from "../lib/heading-after.ts";
 import { useSaid } from "../lib/said.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { NotReceived, TheirTools } from "./KitPanels.tsx";
 import styles from "./technicians.module.css";
 
@@ -39,8 +38,8 @@ export function CollectLine({ technicianId }: { readonly technicianId: string })
 }
 
 function Panels({ technician }: { readonly technician: TechnicianSummary }) {
-  const [loaded] = useKit(technician.id);
-  const [kit, setKit] = useLatest(loaded);
+  const [loaded, , setKit] = useKit(technician.id);
+  const kit = valueOfLoad(loaded);
   const [said, say] = useSaid();
   const heading = useRef<HTMLHeadingElement>(null);
   const toTools = useHeadingAfter(heading);

@@ -382,6 +382,86 @@ test("says so when a chat new to the list comes in as it reads itself again", as
   await expect(page.getByRole("status").filter({ hasText: copy.newChat("Neha Kapoor") })).toBeVisible();
 });
 
+/** Messages over this list as it stands at each read, two chats a page, with "Show more" pressed once. */
+async function twoPagesOpen(page: Page, standing: () => readonly Conversation[]): Promise<void> {
+  await page.clock.install();
+  await answer(page, {
+    "GET /api/conversations": (route) => {
+      const from = Number(new URL(route.request().url()).searchParams.get("cursor") ?? 0);
+      const next_cursor = from + 2 < standing().length ? String(from + 2) : null;
+      const counts = { open: standing().length, mine: 0, waiting: 0 };
+      return json({ conversations: standing().slice(from, from + 2), next_cursor, counts })(route);
+    },
+    "GET /api/care-team": json({ team: [], me: null }),
+  });
+  await page.goto("/messages");
+  await expect(chatRows(page)).toHaveCount(2);
+  await page.getByRole("button", { name: copy.more }).click();
+}
+
+const chatRows = (page: Page) => page.getByRole("list", { name: copy.chats }).getByRole("listitem");
+const chatOf = (nth: number, name: string): Conversation => ({
+  ...ARJUN,
+  id: `c1000000-0000-4000-8000-00000000000${String(nth)}`,
+  person: { id: `22000000-0000-4000-8000-00000000000${String(nth)}`, name },
+});
+const [NEHA, KABIR, ROHAN, VIKRAM] = [
+  chatOf(1, "Neha Kapoor"),
+  chatOf(2, "Kabir Suri"),
+  chatOf(3, "Rohan Bhalla"),
+  chatOf(4, "Vikram Sethi"),
+] as const;
+
+// Pushed off the latest page by a newer one, a chat was in neither it nor the older pages beneath.
+test("keeps a chat newer ones moved off the latest page, the older ones open beneath", async ({ page }) => {
+  let chats = [ARJUN, KABIR, ROHAN];
+  await twoPagesOpen(page, () => chats);
+  await expect(chatRows(page)).toHaveText([/Arjun Mehta/, /Kabir Suri/, /Rohan Bhalla/]);
+  chats = [NEHA, ...chats];
+  await page.clock.runFor(21_000);
+  await expect(chatRows(page)).toHaveText([/Neha Kapoor/, /Arjun Mehta/, /Kabir Suri/, /Rohan Bhalla/]);
+});
+
+// Drawn from the page read at the press, a chat erased or closed since came back beneath the latest ones.
+test("lets a chat erased or closed since go from the older ones open beneath", async ({ page }) => {
+  let chats = [ARJUN, KABIR, ROHAN, VIKRAM];
+  await twoPagesOpen(page, () => chats);
+  await expect(chatRows(page)).toHaveText([/Arjun Mehta/, /Kabir Suri/, /Rohan Bhalla/, /Vikram Sethi/]);
+  // Kabir's record is erased as Neha writes, which would have moved it off the latest page, and Rohan's chat is closed.
+  chats = [NEHA, ARJUN, VIKRAM];
+  await page.clock.runFor(21_000);
+  await expect(chatRows(page)).toHaveText([/Neha Kapoor/, /Arjun Mehta/, /Vikram Sethi/]);
+});
+
+// The head followed the chat as it stands, and their first name stayed beneath each message until the chat was left.
+test("names nobody in an open chat once its client is erased", async ({ page }) => {
+  await page.clock.install();
+  let erased = false;
+  await answer(page, {
+    "GET /api/conversations": (route) =>
+      json({ conversations: erased ? [] : [ARJUN], next_cursor: null, counts: { open: 0, mine: 0, waiting: 0 } })(
+        route,
+      ),
+    "GET /api/care-team": json({ team: [], me: null }),
+    "GET /api/conversations/{id}": (route) =>
+      json({
+        conversation: erased ? { ...ARJUN, person: ARJUN.person && { ...ARJUN.person, name: "Erased" } } : ARJUN,
+        items: [{ ...wrote(ARJUN.last_message_at, ""), text: erased ? null : ARJUN.last_line }],
+        close_reason: null,
+        piece_report: null,
+      })(route),
+  });
+  await page.goto("/messages");
+  const chat = page.getByRole("region", { name: copy.thread.title("Arjun Mehta") });
+  await expect(chat.getByRole("listitem").last()).toContainText("Arjun ·");
+  erased = true;
+  await page.clock.runFor(21_000);
+  const open = page.getByRole("region", { name: copy.thread.title("Erased") });
+  await expect(open).toBeVisible();
+  await expect(open).not.toContainText("Arjun");
+  await expect(chat).toHaveCount(0);
+});
+
 // The first chat opened by itself at a desk is held as one chosen: a read that puts another client first must never
 // swap the thread, or the reply being written, to them.
 test("holds the first chat it opened when a later read puts another chat first", async ({ page }) => {

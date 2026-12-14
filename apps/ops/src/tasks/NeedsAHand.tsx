@@ -8,7 +8,7 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { TextButton } from "@maneman/ui/TextLink";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Panel } from "@maneman/ui/Panel";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
@@ -18,7 +18,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { needsAHand as copy } from "../content.ts";
 import { alertNeed, markDoneNeed, useAccess, type Access } from "../lib/access.ts";
 import { alertTitle } from "../lib/alert-title.ts";
-import { PanelFailed } from "@maneman/ui/States";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import shared from "./tasks.module.css";
 import styles from "./needs-ahand.module.css";
 import { alertDrawn, headlineOf } from "./alert-headline.ts";
@@ -96,30 +96,32 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
 }
 
 function AlertList({ access, onCount }: { access: Access; onCount: (count: number) => void }) {
-  const [loaded, retry] = useLoad(tasksApi.alerts);
-  const [closed, setClosed] = useState<readonly string[]>([]);
+  const [loaded, retry, setWaiting] = useLoad(tasksApi.alerts);
+  const waiting = valueOfLoad(loaded);
   const heading = useRef<HTMLHeadingElement>(null);
-  const open = loaded.state === "loaded" ? Math.max(0, loaded.value.count - closed.length) : 0;
+  const count = waiting?.count ?? null;
   useEffect(() => {
-    onCount(open);
-  }, [open, onCount]);
+    // Unread, they are not none: the tab, and the way to try again in it, stay.
+    if (count !== null) onCount(count);
+  }, [count, onCount]);
 
-  // The task list below says it is loading; one spinner is enough.
-  if (loaded.state === "loading") return null;
+  if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (waiting === null || waiting.count === 0) return null;
 
-  const alerts = loaded.value.alerts.filter((alert) => !closed.includes(alert.id));
-  const count = loaded.value.count - closed.length;
-  if (count <= 0) return null;
-
+  const { alerts } = waiting;
   const onClosed = (id: string) => {
-    setClosed((was) => [...was, id]);
+    setWaiting((now) => {
+      const left = now.alerts.filter((alert) => alert.id !== id);
+      // One the alerts were read without since is counted no more already.
+      return { ...now, alerts: left, count: now.count - (now.alerts.length - left.length) };
+    });
     // The row is gone, so the keyboard goes to the list's heading rather than to the top of the page.
     heading.current?.focus();
   };
   const groups = Map.groupBy(alerts, (alert) => alertTitle(alert.kind));
   return (
-    <Panel titleId="needs-a-hand" title={copy.title} count={count} headingRef={heading}>
+    <Panel titleId="needs-a-hand" title={copy.title} count={waiting.count} headingRef={heading}>
       {[...groups].map(([title, kind]) => (
         <section key={title} className={styles.group} aria-label={title}>
           <h3 className={styles.groupTitle}>{copy.group(title, kind.length)}</h3>
@@ -138,7 +140,7 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
           </ul>
         </section>
       ))}
-      {count > alerts.length && <p className={shared.shown}>{copy.shown(alerts.length, count)}</p>}
+      {waiting.count > alerts.length && <p className={shared.shown}>{copy.shown(alerts.length, waiting.count)}</p>}
     </Panel>
   );
 }

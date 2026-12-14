@@ -8,7 +8,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { fails, json, PACKAGES, PRICE_ROWS, SERVICES } from "./fixtures.ts";
+import { changedBy, fails, json, PACKAGES, PRICE_ROWS, SERVICES } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
 import { wordsStart } from "./words-start.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
@@ -72,13 +72,15 @@ test.describe("the consultation and the late fees", () => {
   });
 
   test("renames the consultation where it reads", async ({ page }) => {
+    const renaming = changedBy(SERVICES, {
+      ...SERVICES,
+      services: SERVICES.services.map((each) =>
+        each.kind === "consultation" ? { ...each, name: "Home consultation" } : each,
+      ),
+    });
     await open(page, "/settings/services", {
-      "POST /api/services/consultation/standard/name": json({
-        ...SERVICES,
-        services: SERVICES.services.map((each) =>
-          each.kind === "consultation" ? { ...each, name: "Home consultation" } : each,
-        ),
-      }),
+      "GET /api/services": renaming.read,
+      "POST /api/services/consultation/standard/name": renaming.write,
     });
     const consultation = panel(page, settingsCopy.services.consultation);
     await change(consultation, settingsCopy.services.rows.name).click();

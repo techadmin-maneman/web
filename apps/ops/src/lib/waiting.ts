@@ -15,18 +15,23 @@ let board: { readonly tasks: Tasks; readonly city: string | null } | null = null
 let readAt = 0;
 /** The last read, where it did not come, and the city it was for; null once another is under way. */
 let missed: { readonly city: string | null; readonly requestId: string | null } | null = null;
-let reading: { readonly city: string | null; readonly answer: Promise<Answer<Tasks>> } | null = null;
+/** The read under way: the call it waits on, and its answer once the board is kept. */
+let reading: { readonly call: Promise<Answer<Tasks>>; readonly answer: Promise<Answer<Tasks>> } | null = null;
 const listeners = new Set<() => void>();
 
 function tell(): void {
   for (const listener of listeners) listener();
 }
 
-/** Reads the board afresh for the city, or joins the read for it already under way. */
+/**
+ * Reads the board afresh for the city, or joins the read for it already under way: while the client shares that one's
+ * call, which it never does past a write's answer, as the read may be of before it.
+ */
 export function readTasks(city: string | null): Promise<Answer<Tasks>> {
-  if (reading?.city === city) return reading.answer;
-  const answer = api.tasks(city).then((answered) => {
-    // Another city has been chosen since: its own read is the one shown.
+  const call = api.tasks(city);
+  if (reading?.call === call) return reading.answer;
+  const answer = call.then((answered) => {
+    // Read again since, for another city or after a write: that read is the one shown.
     if (reading?.answer !== answer) return answered;
     reading = null;
     if (answered.ok) {
@@ -38,7 +43,7 @@ export function readTasks(city: string | null): Promise<Answer<Tasks>> {
     tell();
     return answered;
   });
-  reading = { city, answer };
+  reading = { call, answer };
   missed = null;
   tell();
   return answer;

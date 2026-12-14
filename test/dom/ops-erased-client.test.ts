@@ -6,8 +6,10 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClientVisit, DeletionRequest, ErasedClientRecord } from "../../apps/ops/src/api.ts";
+import { ClientScreen } from "../../apps/ops/src/clients/ClientScreen.tsx";
 import { ErasedRecord } from "../../apps/ops/src/clients/Erase.tsx";
 import { DeletionsScreen } from "../../apps/ops/src/deletion-requests/DeletionsScreen.tsx";
+import { recentClients, rememberClient } from "../../apps/ops/src/lib/client-search.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -152,7 +154,7 @@ const buttonNamed = (name: string) =>
 
 describe("an erased client’s page", () => {
   it("says when they were erased, and keeps their visits and money, with nothing to call or message", async () => {
-    await show(createElement(ErasedRecord, { record: ERASED, onChanged: () => undefined }));
+    await show(createElement(ErasedRecord, { record: ERASED, onCode: () => undefined, onChanged: () => undefined }));
 
     expect(plain(page.querySelector("h2")?.textContent)).toBe("Erased client");
     expect(plain(page.textContent)).toContain("Erased on 2 Oct 2026.");
@@ -164,15 +166,28 @@ describe("an erased client’s page", () => {
   });
 
   it("lets ops cancel a visit still to come, as erasing despite one promised", async () => {
-    await show(createElement(ErasedRecord, { record: ERASED, onChanged: () => undefined }));
+    await show(createElement(ErasedRecord, { record: ERASED, onCode: () => undefined, onChanged: () => undefined }));
 
     expect(buttonNamed("Cancel")).toBeDefined();
+  });
+});
+
+describe("the clients opened lately", () => {
+  it("lets one erased since go, as their record is opened", async () => {
+    rememberClient({ id: PERSON, name: "Rohit Malhotra", stage: "active", notAClient: false });
+    expect(recentClients()).toHaveLength(1);
+    answers.set(`GET /api/clients/${PERSON}`, () => Response.json(ERASED));
+    await show(createElement(ClientScreen, { clientId: PERSON, tab: "visits" }));
+    await answered();
+    expect(page.textContent).toContain("Erased client");
+    expect(recentClients()).toEqual([]);
   });
 });
 
 describe("a deletion decided in the list", () => {
   it("says the client is erased, and what follows", async () => {
     openDialogsAsJsdomCan();
+    rememberClient({ id: PERSON, name: "Rohit Malhotra", stage: "active", notAClient: false });
     answers.set("GET /api/deletion-requests", () => Response.json({ requests: [REQUEST] }));
     answers.set(`POST /api/deletion-requests/${REQUEST.id}/decision`, () => Response.json({ state: "done" }));
     await show(createElement(DeletionsScreen));
@@ -197,5 +212,6 @@ describe("a deletion decided in the list", () => {
     expect(document.querySelector('[role="status"]')?.textContent).toBe("Client erased. They’re told on WhatsApp.");
     expect(page.textContent).toContain("No deletion requests.");
     expect(page.textContent).not.toContain("Rohit Malhotra");
+    expect(recentClients()).toEqual([]);
   });
 });

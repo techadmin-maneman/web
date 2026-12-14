@@ -19,7 +19,7 @@ import { useRefreshPage } from "./refresh.ts";
 import { SelectionBar } from "./SelectionBar.tsx";
 import { CHOOSE, ChooseAll } from "./Table.tsx";
 import { Toast } from "./Toast.tsx";
-import { holdReads } from "./useLoad.ts";
+import { useHeldReads } from "./useLoad.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { useRowSelection, type RowSelection } from "./useRowSelection.ts";
 import { deleting, isChanged, LATEST, tables } from "./words.ts";
@@ -208,8 +208,7 @@ export function useChosenRun<Row>(keyOf: (row: Row) => string, drop: (keys: read
   const [running, setRunning] = useState<string | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
   const refresh = useRefreshPage();
-  const letGo = useRef<(() => void) | null>(null);
-  useEffect(() => () => letGo.current?.(), []);
+  const holding = useHeldReads();
   const send = async (action: ChosenAction<Row>, rows: readonly Row[]) => {
     setRunning(action.open);
     const { done, refused } = await sentOneByOne(rows, action.send);
@@ -226,11 +225,7 @@ export function useChosenRun<Row>(keyOf: (row: Row) => string, drop: (keys: read
     drop(done.map(keyOf));
     setSaid((last) => ({ words, refused: refused.length > 0, nth: (last?.nth ?? 0) + 1 }));
   };
-  const run = (action: ChosenAction<Row>, rows: readonly Row[]) =>
-    once(async () => {
-      letGo.current = holdReads();
-      await send(action, rows).finally(letGo.current);
-    });
+  const run = (action: ChosenAction<Row>, rows: readonly Row[]) => once(() => holding(() => send(action, rows)));
   return { busy: busy ? running : null, said: busy ? null : said, run };
 }
 

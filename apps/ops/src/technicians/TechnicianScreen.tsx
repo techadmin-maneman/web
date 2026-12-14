@@ -22,7 +22,7 @@ import { Returned } from "./TechnicianSwitch.tsx";
 import { Kit } from "./TechnicianKit.tsx";
 import { Hours } from "./TechnicianHours.tsx";
 import { Leave } from "./TechnicianLeave.tsx";
-import { Phones } from "./TechnicianPhones.tsx";
+import { Phones, type OnTechnician } from "./TechnicianPhones.tsx";
 import { TechnicianWeek } from "./TechnicianWeek.tsx";
 import { ToCollect } from "./ToCollect.tsx";
 import styles from "./technicians.module.css";
@@ -49,17 +49,19 @@ function TabPanel({
   tab,
   technician,
   everyone,
+  onTechnician,
   onChange,
 }: {
   tab: TechnicianTab;
   technician: Technician;
   /** Everyone's reach from Settings, for the Hours tab. */
   everyone: number;
+  onTechnician: OnTechnician;
   onChange: () => Promise<void>;
 }) {
   if (tab === "hours") return <Hours technician={technician} everyone={everyone} onChange={onChange} />;
   if (tab === "leave") return <Leave technician={technician} />;
-  if (tab === "phones") return <Phones technician={technician} />;
+  if (tab === "phones") return <Phones technician={technician} onTechnician={onTechnician} />;
   if (tab === "kit") return <Kit technician={technician} />;
   return <TechnicianWeek technician={technician} />;
 }
@@ -68,14 +70,14 @@ function TechnicianTabs({
   technician,
   tab,
   belowZero,
-  everyone,
-  onChange,
+  ...body
 }: {
   technician: Technician;
   tab: TechnicianTab;
   everyone: number;
   /** How many kit items are below zero, counted on the Kit tab's name. */
   belowZero: number | null;
+  onTechnician: OnTechnician;
   onChange: () => Promise<void>;
 }) {
   return (
@@ -95,11 +97,11 @@ function TechnicianTabs({
       {/* A tab's panel titled as the tab reads its title, and does not show it again. */}
       <PageTitle.Provider value={TECHNICIAN_TAB_NAMES[tab]}>
         {tab === "kit" || tab === "week" ? (
-          <TabPanel tab={tab} technician={technician} everyone={everyone} onChange={onChange} />
+          <TabPanel tab={tab} technician={technician} {...body} />
         ) : (
           <Panel titleId="technician-tab" title={TECHNICIAN_TAB_NAMES[tab]}>
             <div className={tab === "hours" ? undefined : styles.tabBody}>
-              <TabPanel tab={tab} technician={technician} everyone={everyone} onChange={onChange} />
+              <TabPanel tab={tab} technician={technician} {...body} />
             </div>
           </Panel>
         )}
@@ -113,6 +115,7 @@ function TechnicianPage({
   cities,
   everyone,
   tab,
+  onTechnician,
   onChange,
 }: {
   entry: Entry;
@@ -120,6 +123,7 @@ function TechnicianPage({
   /** Everyone's reach from Settings, which the roster carries. */
   everyone: number;
   tab: TechnicianTab;
+  onTechnician: OnTechnician;
   onChange: () => Promise<void>;
 }) {
   const { summary, active } = entry;
@@ -158,7 +162,14 @@ function TechnicianPage({
       {active === null && <ToCollect technician={summary} />}
       {active !== null && <TechnicianFigures summary={summary} />}
       {active !== null && (
-        <TechnicianTabs technician={active} tab={tab} belowZero={belowZero} everyone={everyone} onChange={onChange} />
+        <TechnicianTabs
+          technician={active}
+          tab={tab}
+          belowZero={belowZero}
+          everyone={everyone}
+          onTechnician={onTechnician}
+          onChange={onChange}
+        />
       )}
     </div>
   );
@@ -176,19 +187,12 @@ function NotOnRoster() {
 }
 
 export function TechnicianScreen({ technicianId, tab }: { technicianId: string; tab: TechnicianTab }) {
-  const [loaded, retry] = useLoad(techniciansApi.technicians);
-  // The roster as read again after a change on this page.
-  const [fresh, setFresh] = useState<Roster | null>(null);
-
-  const readAgain = async () => {
-    const answer = await techniciansApi.technicians();
-    if (answer.ok) setFresh(answer.body);
-  };
+  const [loaded, retry, change, reread] = useLoad(techniciansApi.technicians);
 
   const page = () => {
     if (loaded.state === "loading") return <PanelLoading />;
     if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />;
-    const roster = fresh ?? loaded.value;
+    const roster = loaded.value;
     const entry = entryOf(roster, technicianId);
     if (entry === null) return <NotOnRoster />;
     return (
@@ -197,7 +201,13 @@ export function TechnicianScreen({ technicianId, tab }: { technicianId: string; 
         cities={roster.cities}
         everyone={roster.default_radius_km}
         tab={tab}
-        onChange={readAgain}
+        onTechnician={(made) => {
+          change((was) => ({
+            ...was,
+            technicians: was.technicians.map((each) => (each.id === technicianId ? made(each) : each)),
+          }));
+        }}
+        onChange={reread}
       />
     );
   };

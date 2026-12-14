@@ -16,7 +16,7 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { rupees } from "@maneman/web-kit/money";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
-import { type ClientVisit, type VisitDiscountCode } from "../api.ts";
+import type { ClientRecord, ClientVisit, VisitDiscountCode } from "../api.ts";
 import { clients } from "../content.ts";
 import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -27,12 +27,16 @@ import { clientsApi } from "./clients-api.ts";
 
 const copy = clients.visits.code;
 
-/** What ops have made of visits' codes since the page was read, by visit. */
-export type CodesSince = Readonly<Record<string, VisitDiscountCode | null>>;
+/** A visit's code put on, or taken off as null. */
+export type OnCode = (visitId: string, code: VisitDiscountCode | null) => void;
 
-/** The code a visit carries now; null where it has none. */
-export const codeOf = (visit: ClientVisit, since: CodesSince): VisitDiscountCode | null =>
-  visit.id in since ? (since[visit.id] ?? null) : visit.discount_code;
+type Visits = ClientRecord["visits"];
+
+/** The visits once one's code is put on or taken off. */
+export function withCode({ upcoming, past }: Visits, ...[id, code]: Parameters<OnCode>): Visits {
+  const changed = (visit: ClientVisit) => (visit.id === id ? { ...visit, discount_code: code } : visit);
+  return { upcoming: upcoming.map(changed), past: past.map(changed) };
+}
 
 /** A refusal in the console's words. */
 const said = (code: string): string => errorText(copy.errors, { code });
@@ -43,11 +47,12 @@ const takesACode = (visit: ClientVisit): boolean =>
 
 interface OnVisit {
   readonly visit: ClientVisit;
-  readonly onCode: (code: VisitDiscountCode | null) => void;
+  readonly onCode: OnCode;
 }
 
 /** A visit's code with the way to take it off beside it, or the one the client asked for; nothing where there is none. */
-export function CodeLines({ visit, code, onCode }: OnVisit & { readonly code: VisitDiscountCode | null }) {
+export function CodeLines({ visit, onCode }: OnVisit) {
+  const { discount_code: code } = visit;
   const [failure, setFailure] = useState<string | null>(null);
   const [removing, once] = useOneAtATime();
   const mayRemove = useAccess().mayCall("POST /api/visits/{id}/discount-code/remove") && visit.price_open;
@@ -60,7 +65,7 @@ export function CodeLines({ visit, code, onCode }: OnVisit & { readonly code: Vi
     once(async () => {
       setFailure(null);
       const answer = await clientsApi.removeVisitCode(visit.id);
-      if (answer.ok) onCode(null);
+      if (answer.ok) onCode(visit.id, null);
       else setFailure(said(answer.code));
     });
   const off = code.amount_off === null ? null : rupees(code.amount_off);
@@ -88,13 +93,9 @@ export function CodeLines({ visit, code, onCode }: OnVisit & { readonly code: Vi
 }
 
 /** The way to enter a code, where the visit takes one and has none. */
-export function EnterCodeButton(props: {
-  readonly visit: ClientVisit;
-  readonly code: VisitDiscountCode | null;
-  readonly onOpen: (from: HTMLElement) => void;
-}) {
+export function EnterCodeButton(props: { readonly visit: ClientVisit; readonly onOpen: (from: HTMLElement) => void }) {
   const mayEnter = useAccess().mayCall("POST /api/visits/{id}/discount-code");
-  if (!mayEnter || props.code !== null || !takesACode(props.visit)) return null;
+  if (!mayEnter || props.visit.discount_code !== null || !takesACode(props.visit)) return null;
   return (
     <RowButton
       icon={ACTION_ICONS.ticketPercent}
@@ -118,7 +119,7 @@ export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClo
       setFailure(null);
       const answer = await clientsApi.enterVisitCode(visit.id, typed.trim());
       if (answer.ok) {
-        onCode(answer.body);
+        onCode(visit.id, answer.body);
         onClose();
       } else setFailure(said(answer.code));
     });

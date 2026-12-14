@@ -12,12 +12,12 @@ import { useRowSelection } from "@maneman/ui/useRowSelection";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { dotted } from "@maneman/web-kit/kept-whole";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { api, type Tasks } from "../api.ts";
 import { needsAHand, tasks } from "../content.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
@@ -34,7 +34,17 @@ import { keyOf, TaskTable, type Listed } from "./TaskTable.tsx";
 import { TaskDrawer, type Acting } from "./TaskDetail.tsx";
 import { TaskFilters } from "./TaskFilters.tsx";
 import { WriteTask } from "./WriteTask.tsx";
-import { filterOf, narrowed, NO_FILTER, viewCounts, type Row, type TaskFilter } from "./task-views.ts";
+import {
+  filterOf,
+  narrowed,
+  NO_FILTER,
+  ownedBy,
+  rowsIn,
+  viewCounts,
+  without,
+  type Row,
+  type TaskFilter,
+} from "./task-views.ts";
 import { subOf } from "./task-subs.ts";
 import styles from "./tasks-screen.module.css";
 
@@ -46,11 +56,11 @@ function useBoard() {
   const [withLapsed, setWithLapsed] = useState(false);
   const { city } = useCity();
   const read = useCallback(() => (withLapsed ? api.tasksWithLapsed(city) : readTasks(city)), [withLapsed, city]);
-  const [loaded, retry] = useLoad(read, `tasks ${String(withLapsed)} ${city ?? ""}`);
+  const [loaded, retry, change] = useLoad(read, `tasks ${String(withLapsed)} ${city ?? ""}`);
   const toggle = () => {
     setWithLapsed((was) => !was);
   };
-  return { loaded, retry, lapsed: { shown: withLapsed, toggle } };
+  return { loaded, retry, change, lapsed: { shown: withLapsed, toggle } };
 }
 
 /** What the board leaves out: more than one look reads, and the tasks lapsed off it, with a way to show them. */
@@ -70,17 +80,10 @@ function BoardNotes(props: { truncated: boolean; lapsed: number; shown: boolean;
   );
 }
 
-/** Every task on the board not closed here since, whose it is now, the longest overdue first. */
-function rowsOf(board: Tasks, closed: readonly string[], owners: ReadonlyMap<string, string | null>): Row[] {
-  return board.groups
-    .flatMap((group) =>
-      group.tasks.map((task) => {
-        const changed = owners.get(keyOf({ group: group.group, task }));
-        return { group: group.group, task, owner: changed === undefined ? task.owner : changed };
-      }),
-    )
-    .filter((row) => !closed.includes(keyOf(row)))
-    .sort((one, other) => Date.parse(one.task.due) - Date.parse(other.task.due));
+/** Every task on the board, and whose it is, the longest overdue first; none while it is read. */
+function rowsOf(board: Tasks | null): Row[] {
+  if (board === null) return [];
+  return board.groups.flatMap(rowsIn).sort((one, other) => Date.parse(one.task.due) - Date.parse(other.task.due));
 }
 
 function TaskList({ rows, now, onOpen }: Listed) {
@@ -126,17 +129,28 @@ function MoreRows({ found, all, onToggle }: { found: number; all: boolean; onTog
   );
 }
 
-/** How many are open and how many of those overdue, beside the page's title; told to the page for its Tasks tab. */
-function useOpenCount(counts: { open: number; overdue: number }, alerts: number, onOpen: (count: number) => void) {
-  const { open, overdue } = counts;
-  useHeaderSub(tasks.openWithAlerts(open, overdue, alerts));
+/** The title's line of figures with none to say yet, which holds its place. */
+const NOT_READ = "\u00a0";
+
+/**
+ * How many are open and how many of those overdue, beside the page's title; told to the page for its Tasks tab. Neither
+ * says none of a board not read.
+ */
+function useOpenCount(
+  counts: { open: number; overdue: number } | null,
+  alerts: number,
+  onOpen: (count: number) => void,
+) {
+  const open = counts?.open ?? null;
+  useHeaderSub(counts === null ? NOT_READ : tasks.openWithAlerts(counts.open, counts.overdue, alerts));
   useEffect(() => {
-    onOpen(open);
+    if (open !== null) onOpen(open);
   }, [open, onOpen]);
 }
 
 /** What the queue is given: the alerts counted beside it, where to say how many are open, and what it is narrowed to. */
 interface QueueProps {
+  readonly heading: RefObject<HTMLHeadingElement | null>;
   readonly alerts: number;
   readonly onOpen: (count: number) => void;
   readonly filter: TaskFilter;
@@ -176,24 +190,20 @@ function actingOnRows(on: {
   });
 }
 
-function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
-  const { loaded, retry, lapsed } = useBoard();
+function TaskQueue({ heading, alerts, onOpen, filter, onFilter }: QueueProps) {
+  const { loaded, retry, change, lapsed } = useBoard();
   const [signedIn] = useLoad(whoami);
   const access = useAccess();
   const phone = useIsPhone();
-  const [owners, setOwners] = useState<ReadonlyMap<string, string | null>>(new Map());
-  const [closed, setClosed] = useState<readonly string[]>([]);
   const [opened, setOpened] = useState<string | null>(null);
   const [snoozed, setSnoozed] = useState<{ until: string; count: number } | null>(null);
   const [all, setAll] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const board = loaded.state === "loaded" ? loaded.value : null;
+  const board = valueOfLoad(loaded);
   const now = new Date(apiNow());
   const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as : null;
-  const rows = board === null ? [] : rowsOf(board, closed, owners);
-  const asRead = { read: board === null ? [] : rowsOf(board, [], new Map()), now: rows };
-  const whole = viewCounts(board?.groups ?? [], asRead, { filter: NO_FILTER, me, now });
-  useOpenCount({ open: whole.all, overdue: whole.overdue }, alerts, onOpen);
+  const rows = rowsOf(board);
+  const whole = board === null ? null : viewCounts(board.groups, { filter: NO_FILTER, me, now });
+  useOpenCount(whole === null ? null : { open: whole.all, overdue: whole.overdue }, alerts, onOpen);
   const found = narrowed(rows, filter, me, now);
   const listed = all ? found : found.slice(0, SHOWN_FIRST);
   const selection = useRowSelection(listed.map(keyOf));
@@ -202,7 +212,7 @@ function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
   if (board === null) return <PanelLoading />;
   const openRow = rows.find((row) => keyOf(row) === opened);
   const closeRow = (row: Row) => {
-    setClosed((was) => [...was, keyOf(row)]);
+    change((was) => without(was, row, { me, now }));
     // The row is gone, so the keyboard goes to the list rather than to the top of the page.
     heading.current?.focus();
   };
@@ -212,7 +222,7 @@ function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
     board,
     access,
     onOwner: (row, owner) => {
-      setOwners((was) => new Map(was).set(keyOf(row), owner));
+      change((was) => ownedBy(was, row, owner, { me, now }));
     },
     onClosed: closeRow,
     onSnoozed: (row, until) => {
@@ -238,7 +248,7 @@ function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
     <>
       <WriteTask me={me} staff={board.staff} />
       {snoozed !== null && <Toast key={snoozed.count}>{tasks.snooze.done(snoozedUntil(snoozed.until))}</Toast>}
-      <TaskFilters filter={filter} counts={viewCounts(board.groups, asRead, { filter, me, now })} onFilter={onFilter} />
+      <TaskFilters filter={filter} counts={viewCounts(board.groups, { filter, me, now })} onFilter={onFilter} />
       <BoardNotes truncated={board.truncated} lapsed={board.lapsed} shown={lapsed.shown} onToggle={lapsed.toggle} />
       {chooses && <BulkActions rows={chosen} actingOn={actingOn} onClear={selection.clear} onKeep={selection.only} />}
       <Panel titleId="tasks" title={tasks.title} headingRef={heading}>
@@ -262,11 +272,26 @@ function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
   );
 }
 
+/**
+ * Which of the two is open. The last alert gone takes its tab with it: the tasks are opened, so an alert raised later
+ * does not take them away, and the keyboard goes to their heading where it was left with nothing.
+ */
+function useView(alerts: number, tasksHeading: RefObject<HTMLHeadingElement | null>) {
+  const [view, setView] = useState<"tasks" | "alerts">("tasks");
+  useEffect(() => {
+    if (view === "tasks" || alerts > 0) return;
+    setView("tasks");
+    if (document.activeElement === document.body) tasksHeading.current?.focus();
+  }, [view, alerts, tasksHeading]);
+  return [alerts === 0 ? "tasks" : view, setView] as const;
+}
+
 /** Tasks and alerts apart: the work people do first, what the system needs a hand with a tab away. */
 export function TasksScreen() {
   const [alerts, setAlerts] = useState(0);
-  const [open, setOpen] = useState(0);
-  const [view, setView] = useState<"tasks" | "alerts">("tasks");
+  const [open, setOpen] = useState<number | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [view, setView] = useView(alerts, heading);
   const [filter, setFilter] = useState<TaskFilter>(() => filterOf(window.location.search, Object.keys(tasks.groups)));
   const views = needsAHand.views;
   return (
@@ -280,6 +305,7 @@ export function TasksScreen() {
             }}
           >
             {views.tasks(open)}
+            <span className={styles.countRoom}>{views.room(open)}</span>
           </TabButton>
           <TabButton
             current={view === "alerts"}
@@ -291,11 +317,11 @@ export function TasksScreen() {
           </TabButton>
         </Tabs>
       )}
-      <div hidden={view !== "alerts" || alerts === 0}>
+      <div hidden={view !== "alerts"}>
         <NeedsAHand onCount={setAlerts} />
       </div>
-      <div className={styles.board} hidden={view === "alerts" && alerts > 0}>
-        <TaskQueue alerts={alerts} onOpen={setOpen} filter={filter} onFilter={setFilter} />
+      <div className={styles.board} hidden={view === "alerts"}>
+        <TaskQueue heading={heading} alerts={alerts} onOpen={setOpen} filter={filter} onFilter={setFilter} />
       </div>
     </div>
   );

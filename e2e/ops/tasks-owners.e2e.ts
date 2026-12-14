@@ -1,7 +1,18 @@
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, empty, fails, json, TASKS, TASKS_READ_ON, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
-import { CLOSABLE, detail, NO_ALERTS, open, list, row, rows } from "./tasks-fixtures.ts";
+import {
+  answer,
+  changedBy,
+  empty,
+  fails,
+  json,
+  keeping,
+  TASKS,
+  TASKS_READ_ON,
+  type OpsReply,
+  LISTED_WHOLE,
+} from "./fixtures.ts";
+import { CLOSABLE, detail, keptBoard, NO_ALERTS, open, list, row, rows } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { ALERT_WORDS } from "../../src/config/alert-words.ts";
 
@@ -62,11 +73,9 @@ test("takes a task, and hands it back, from its drawer", async ({ page }) => {
 });
 
 test("gives a task to another member of staff who has signed in, and says so when it cannot", async ({ page }) => {
+  const board = keptBoard(TASKS);
   await open(page);
-  await answer(page, {
-    "GET /api/tasks": json(TASKS),
-    "PUT /api/tasks/{group}/{id}/owner": json({ owner: "anil@maneman.in" }),
-  });
+  await answer(page, { "GET /api/tasks": board.read, "PUT /api/tasks/{group}/{id}/owner": board.owned });
   const deepak = await detail(page, "Deepak Rao");
   await deepak.getByRole("button", { name: "Assign… · Deepak Rao" }).click();
   const whom = deepak.getByLabel("Assign to · Deepak Rao");
@@ -89,6 +98,26 @@ test("gives a task to another member of staff who has signed in, and says so whe
   });
   await (await detail(page, "Sanjay Bhatia")).getByRole("button", { name: "Take · Sanjay Bhatia" }).click();
   await expect(page.getByText("Already handled. Here’s the latest.")).toBeVisible();
+});
+
+// Whose a task is was kept as it was last changed here, so a colleague given it since was not shown.
+test("shows whose a task is as next read, after it was taken here", async ({ page }) => {
+  const given = TASKS.groups.map((group) => ({
+    ...group,
+    tasks: group.tasks.map((task) =>
+      task.person.name === "Deepak Rao" ? { ...task, owner: "anil@maneman.in" } : task,
+    ),
+  }));
+  const board = changedBy(TASKS, { ...TASKS, groups: given }, json({ owner: "ops@localhost" }));
+  await open(page, TASKS, undefined, {
+    "GET /api/tasks": board.read,
+    "PUT /api/tasks/{group}/{id}/owner": board.write,
+  });
+  const deepak = await detail(page, "Deepak Rao");
+  await deepak.getByRole("button", { name: "Take · Deepak Rao" }).click();
+  await expect(deepak).toContainText(new RegExp(`${opsCopy.tasks.columns.owner}\\s*Ops`));
+  await page.keyboard.press("Escape");
+  await expect(row(page, "Deepak Rao")).toContainText("Anil");
 });
 
 // A visit left partly done may be closed without a follow-up, with why.
@@ -339,11 +368,14 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
     ],
   };
   const sentAgain: string[] = [];
-  await open(page, TASKS, alerts);
-  await answer(page, {
+  // Told of once more by the time the alerts are read again.
+  const left = alerts.alerts.slice(1).map((alert) => ({ ...alert, count: 4 }));
+  const waiting = changedBy(alerts, { count: 1, alerts: left }, empty());
+  await open(page, TASKS, alerts, {
+    "GET /api/alerts": waiting.read,
     "POST /api/alerts/{id}/send-again": (route) => {
       sentAgain.push(new URL(route.request().url()).pathname);
-      return empty()(route);
+      return waiting.write(route);
     },
   });
 
@@ -370,10 +402,128 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
 
   await needsAHand.getByRole("button", { name: "Send again · WhatsApp message failed" }).click();
   await expect(needsAHand.getByRole("listitem")).toHaveCount(1);
+  // The read after it has one fewer too, so the one sent is not taken off twice: the other still waits, and counts.
+  await expect(needsAHand.getByRole("listitem")).toContainText("4 times since Tue 21 Sep");
   await expect(page.getByText(opsCopy.tasks.openWithAlerts(listed, overdue, 1), { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: opsCopy.needsAHand.title })).toBeFocused();
   expect(sentAgain).toEqual(["/api/alerts/97000000-0000-4000-8000-000000000001/send-again"]);
 });
+
+/** One alert waiting, the `nth` of its kind. */
+const oneAlert = (nth: number): OpsReply<"/api/alerts"> => ({
+  count: 1,
+  alerts: [
+    {
+      id: `97000000-0000-4000-8000-00000000000${String(nth)}`,
+      kind: "low_stock",
+      message: "Stock is low in the central store: 2 of base tape.",
+      link: "/stock",
+      about: null,
+      count: 1,
+      told_at: "2027-09-21T06:00:00.000Z",
+      last_seen_at: "2027-09-21T09:00:00.000Z",
+      send_again: false,
+    },
+  ],
+});
+
+// The page kept Alerts as the one open once none was left, so one raised later took the tasks off the screen.
+test("opens the tasks once the last alert is done, and leaves them open when another is raised", async ({ page }) => {
+  const waiting = keeping(oneAlert(1));
+  const board = keptBoard(TASKS);
+  await open(page, TASKS, undefined, {
+    "GET /api/alerts": waiting.read,
+    "POST /api/alerts/{id}/resolve": waiting.to(NO_ALERTS, empty()),
+    "GET /api/tasks": board.read,
+    "PUT /api/tasks/{group}/{id}/owner": (route) => waiting.to(oneAlert(2), board.owned)(route),
+  });
+  await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(1) }).click();
+  await expect(list(page)).toBeHidden();
+  await page.getByRole("button", { name: `${opsCopy.needsAHand.done} · Stock low` }).click();
+  await expect(page.getByRole("heading", { level: 2, name: opsCopy.tasks.title })).toBeFocused();
+
+  const deepak = await detail(page, "Deepak Rao");
+  await deepak.getByRole("button", { name: "Take · Deepak Rao" }).click();
+  await expect(deepak).toContainText(new RegExp(`${opsCopy.tasks.columns.owner}\\s*Ops`));
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(1) })).toBeVisible();
+  await expect(list(page)).toBeVisible();
+});
+
+// Read as none, they took their tab with them, and whoever was working through them to the tasks.
+test("keeps Alerts where they could not be read again, saying so there, with a way to try", async ({ page }) => {
+  const board = keptBoard(TASKS);
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  let down = false;
+  let failures = 0;
+  await open(page, TASKS, undefined, {
+    "GET /api/alerts": async (route) => {
+      if (down) failures += 1;
+      else if (failures > 0) await held;
+      await (down ? fails(503, "unavailable") : json(oneAlert(1)))(route);
+    },
+    "GET /api/tasks": board.read,
+    "PUT /api/tasks/{group}/{id}/owner": (route) => {
+      down = true;
+      return board.owned(route);
+    },
+  });
+  const deepak = await detail(page, "Deepak Rao");
+  await deepak.getByRole("button", { name: "Take · Deepak Rao" }).click();
+  await expect(deepak).toContainText(new RegExp(`${opsCopy.tasks.columns.owner}\\s*Ops`));
+  const failed = page.waitForResponse((reply) => reply.url().includes("/api/alerts") && reply.status() === 503);
+  await page.keyboard.press("Escape");
+  await failed;
+  await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(1) }).click();
+  await expect(page.getByRole("alert").filter({ hasText: opsCopy.states.failed })).toBeVisible();
+  down = false;
+  // Nothing stood there while they were read again.
+  await page.getByRole("button", { name: opsCopy.states.retry }).click();
+  await expect(page.getByText(opsCopy.states.loading).filter({ visible: true })).toBeAttached();
+  letGo(undefined);
+  await expect(page.getByRole("button", { name: `${opsCopy.needsAHand.done} · Stock low` })).toBeVisible();
+});
+
+/** The board with this many open in one kind, its rows as the fixture's. */
+const boardOf = (count: number) => {
+  const [first] = TASKS.groups;
+  return { ...TASKS, groups: first === undefined ? [] : [{ ...first, count }] };
+};
+
+for (const count of [8, 21]) {
+  test(`counts no tasks on their tab until they are read, and moves nothing as ${String(count)} come`, async ({
+    page,
+  }) => {
+    const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+    let reads = 0;
+    await page.clock.setFixedTime(TASKS_READ_ON);
+    await answer(page, {
+      "GET /api/alerts": json(oneAlert(1)),
+      "GET /api/tasks": async (route) => {
+        reads += 1;
+        await held;
+        await (reads === 1 ? fails(503, "unavailable") : json(boardOf(count)))(route);
+      },
+    });
+    await page.goto("/tasks");
+    const { views } = opsCopy.needsAHand;
+    const title = page.getByRole("heading", { level: 1, name: opsCopy.tasks.title });
+    const uncounted = page.getByRole("button", { name: views.tasks(null), exact: true });
+    await expect(uncounted).toBeVisible();
+    const before = await title.boundingBox();
+    // The tab beside it, too, stays where it was.
+    const beside = page.getByRole("button", { name: views.alerts(1) });
+    const left = (await beside.boundingBox())?.x ?? 0;
+    letGo(undefined);
+    const retry = page.getByRole("button", { name: opsCopy.states.retry }).filter({ visible: true });
+    await expect(retry).toBeVisible();
+    await expect(uncounted).toBeVisible();
+    await retry.click();
+    await expect(page.getByRole("button", { name: views.tasks(count), exact: true })).toBeVisible();
+    expect(await title.boundingBox()).toEqual(before);
+    expect((await beside.boundingBox())?.x).toBeCloseTo(left, 0);
+  });
+}
 
 // "It is not / invoiced" reads as invoiced to an eye that has the second line first.
 test("ends no line of an alert on no or not, at a phone's width or a laptop's", async ({ page }) => {

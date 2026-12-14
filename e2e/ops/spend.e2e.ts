@@ -4,7 +4,7 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, json, type OpsReply } from "./answer.ts";
+import { answer, changedBy, fails, json, keeping, type OpsReply } from "./answer.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
 import { spend as copy } from "../../apps/ops/src/content/spend.ts";
@@ -60,16 +60,12 @@ async function fillEntry(page: Page) {
 
 test("adds a day’s spend for a city, today unless another day is chosen, in whole rupees", async ({ page }) => {
   let sent: unknown = null;
+  const spend = changedBy(LIST, WITH_ADDED, json(ADDED));
   await open(page, {
+    "GET /api/spend": spend.read,
     "POST /api/spend": (route: Route) => {
       sent = route.request().postDataJSON();
-      return json({
-        ...FLYERS,
-        id: "6d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a",
-        month: "2026-09",
-        spent_date: "2026-09-21",
-        note: null,
-      })(route);
+      return spend.write(route);
     },
   });
   await expect(page.locator("tbody").getByRole("cell", { name: "Rs. 25,000", exact: true })).toBeVisible();
@@ -127,11 +123,13 @@ test("adds up the entries that match, narrowed to a period, a month's own entry 
 
 test("takes off several entries chosen together, what they come to said first", async ({ page }) => {
   const gone: string[] = [];
+  const spend = keeping(SEVERAL);
   await open(page, {
-    "GET /api/spend": json(SEVERAL),
+    "GET /api/spend": spend.read,
     "POST /api/spend/{id}/remove": (route: Route) => {
       gone.push(new URL(route.request().url()).pathname.split("/").at(-2) ?? "");
-      return json({ ok: true })(route);
+      const left = SEVERAL.entries.filter(({ id }) => !gone.includes(id));
+      return spend.to({ ...SEVERAL, entries: left }, json({ ok: true }))(route);
     },
   });
   for (const note of ["Salon flyers", "Reels"]) {
@@ -208,7 +206,8 @@ test("says what taking several off came to though a report was brought in meanwh
 });
 
 test("takes an entry off the figures", async ({ page }) => {
-  await open(page, { "POST /api/spend/{id}/remove": json({ ok: true }) });
+  const spend = changedBy(LIST, { ...LIST, entries: [] }, json({ ok: true }));
+  await open(page, { "GET /api/spend": spend.read, "POST /api/spend/{id}/remove": spend.write });
   await page.getByRole("button", { name: copy.removeLabel(fullDate("2026-08-14"), "Gurgaon", "Rs. 25,000") }).click();
   await expect(page.getByText(copy.none)).toBeVisible();
 });
@@ -221,12 +220,17 @@ const ADDED = {
   note: null,
 };
 
+/** The list with it, as read after it is added. */
+const WITH_ADDED: List = { ...LIST, entries: [ADDED, FLYERS] };
+
 test("adds an entry once, however fast Add is pressed twice", async ({ page }) => {
   let sent = 0;
+  const spend = changedBy(LIST, WITH_ADDED, json(ADDED));
   await open(page, {
+    "GET /api/spend": spend.read,
     "POST /api/spend": (route: Route) => {
       sent += 1;
-      return json(ADDED)(route);
+      return spend.write(route);
     },
   });
   const form = await fillEntry(page);
@@ -239,10 +243,12 @@ test("adds an entry once, however fast Add is pressed twice", async ({ page }) =
 // which the API answers as it did rather than adding the entry twice.
 test("says an entry whose answer never came may have gone, and sends it again under the same key", async ({ page }) => {
   const keys: string[] = [];
+  const spend = changedBy(LIST, WITH_ADDED, json(ADDED));
   await open(page, {
+    "GET /api/spend": spend.read,
     "POST /api/spend": (route: Route) => {
       keys.push(route.request().headers()["idempotency-key"] ?? "");
-      return keys.length === 1 ? route.abort("timedout") : json(ADDED)(route);
+      return keys.length === 1 ? route.abort("timedout") : spend.write(route);
     },
   });
   const form = await fillEntry(page);

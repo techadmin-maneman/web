@@ -2,7 +2,7 @@
 // whether anything changed, and reads itself again only then, so another user's move shows up unasked; a quiet read
 // keeps the board, its scroll and the keyboard's place.
 
-import { keepBody, keptBody, type Loaded } from "@maneman/ui/useLoad";
+import { keeperOf, keptBody, type Loaded } from "@maneman/ui/useLoad";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Board, type BoardQuery } from "../api.ts";
 import { dispatchApi } from "./dispatch-api.ts";
@@ -62,6 +62,7 @@ export function useBoard(query: BoardQuery, paused: boolean): BoardData {
     const mine = reads.current;
     lastReadAt.current = apiNow();
     lastLookAt.current = lastReadAt.current;
+    const keep = keeperOf(boardKey(from, city));
     const answer = await dispatchApi.board({ from, city });
     if (mine !== reads.current) return null;
     if (!answer.ok) {
@@ -71,7 +72,7 @@ export function useBoard(query: BoardQuery, paused: boolean): BoardData {
       return null;
     }
     shownVersion.current = answer.body.version;
-    keepBody(boardKey(from, city), answer.body);
+    keep(answer.body);
     setLoaded({ state: "loaded", value: answer.body });
     readHere.current = true;
     setFresh(true);

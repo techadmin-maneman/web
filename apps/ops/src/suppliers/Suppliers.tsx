@@ -159,16 +159,15 @@ function SupplierTable(props: { rows: readonly Supplier[]; onTime: OnTime | null
 }
 
 export function Suppliers() {
-  const [loaded, retry] = useLoad(loadSuppliers);
+  const [loaded, retry, setSuppliers] = useLoad(loadSuppliers);
   const onTime = useOnTime();
-  const [suppliers, setSuppliers] = useState<SupplierList | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/suppliers");
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const current = suppliers ?? loaded.value;
+  const current = loaded.value;
   const opened = current.suppliers.find((each) => each.id === open);
   const opening = (id: string) => {
     setOpen(id);

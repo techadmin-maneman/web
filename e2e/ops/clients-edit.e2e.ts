@@ -11,7 +11,7 @@ import { addressLine } from "../../packages/web-kit/address.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { clientTab, FIND, NAME, openClient, READ_RECORD, RECORD_PATH, VIEW, VIEW_PHOTOS } from "./clients-fixtures.ts";
-import { CLIENT, fails, json, RECORD, type Answers, type Call, type OpsReply } from "./fixtures.ts";
+import { changedBy, CLIENT, fails, json, RECORD, type Answers, type Call, type OpsReply } from "./fixtures.ts";
 import { MERGED, MERGED_INTO_OTHER, OTHER, OTHERS, TO_MERGE } from "./fixtures/merging.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 
@@ -129,10 +129,13 @@ test.describe("a client's name", () => {
 
   test("stays open while it is being saved, however ops try to leave it", async ({ page }) => {
     const { promise: sent, resolve: letGo } = Promise.withResolvers<undefined>();
+    const named = { name: "Rohit Mehrotra" };
+    const record = changedBy(RECORD, { ...RECORD, ...named }, json(named));
     await edit(page, {
+      [READ_RECORD]: record.read,
       [RENAME]: async (route) => {
         await sent;
-        await json({ name: "Rohit Mehrotra" })(route);
+        await record.write(route);
       },
     });
     await drawer(page).getByRole("textbox", { name: naming.label }).fill("Rohit Mehrotra");

@@ -7,7 +7,7 @@ import type { Page } from "@playwright/test";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
+import { answer, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
 import {
   CLIPPER,
   NO_DEMAND,
@@ -418,7 +418,12 @@ test("sorts the movements by a column, and narrows them by a list or a search", 
 });
 
 test("adds a stockroom under the warehouse, and closes it again", async ({ page }) => {
-  await open(page, { "POST /api/stock/places": json(withRoom), [`POST /api/stock/places/${ROOM}`]: json(STOCK) });
+  const kept = keeping(STOCK);
+  await open(page, {
+    "GET /api/stock": kept.read,
+    "POST /api/stock/places": kept.to(withRoom),
+    [`POST /api/stock/places/${ROOM}`]: kept.to(STOCK),
+  });
   await showView(page, stock.views.names.places);
   const places = page.getByRole("region", { name: stockPlaces.title });
   await expect(places.getByRole("button", { name: stockPlaces.open(WAREHOUSE) })).toBeVisible();

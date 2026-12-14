@@ -12,7 +12,7 @@ import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { Field, DateInput, Select, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { buttonLook } from "@maneman/ui/Button";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { addDays, longDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useEffect, useState } from "react";
@@ -21,7 +21,6 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
-import { useLatest } from "../lib/useLatest.ts";
 import { whoWords } from "../lib/who.ts";
 import { dispatchPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -334,8 +333,8 @@ function Periods(props: {
 }
 
 export function Blackouts() {
-  const [loaded, retry] = useLoad(settingsApi.blackouts);
-  const [closed, setClosed] = useLatest(loaded);
+  const [loaded, retry, setClosed] = useLoad(settingsApi.blackouts);
+  const closed = valueOfLoad(loaded);
   const access = useAccess();
   const mayAdd = access.mayCall("POST /api/blackouts");
   const mayRemove = access.mayCall("POST /api/blackouts/remove");

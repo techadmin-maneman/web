@@ -3,7 +3,18 @@
 // scheduled, and Waiting's mark-live, a pincode added there first included.
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { ADDED, answer, AREAS, json, PREVIEW, SERVICE_AREA, UNHELD, type Answers } from "./fixtures.ts";
+import {
+  ADDED,
+  answer,
+  AREAS,
+  json,
+  keeping,
+  PREVIEW,
+  SERVICE_AREA,
+  UNHELD,
+  type Answers,
+  type OpsReply,
+} from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { review } from "../../packages/ui/words.ts";
@@ -11,18 +22,17 @@ import { review } from "../../packages/ui/words.ts";
 const { served, launch, launches, add } = opsCopy.areas;
 
 /** A second Gurgaon pincode, not served, beside SERVICE_AREA's 122018. */
-const SECTOR_66 = { ...SERVICE_AREA.pincodes[2], pincode: "122019", area: "Sector 66" };
+const SECTOR_66 = { ...ADDED, pincode: "122019", area: "Sector 66", city: "Gurgaon", waiting: 0, to_alert: 0 };
+
+const areaWith = (off: string[]): OpsReply<"/api/service-area"> => ({
+  ...SERVICE_AREA,
+  pincodes: [...SERVICE_AREA.pincodes, SECTOR_66],
+  off_cities: off,
+});
 
 /** Settings › Areas with `off` switched off. */
 const openAreas = (page: Page, off: string[], extra: Answers = {}) =>
-  open(page, "/settings/areas", {
-    "GET /api/service-area": json({
-      ...SERVICE_AREA,
-      pincodes: [...SERVICE_AREA.pincodes, SECTOR_66],
-      off_cities: off,
-    }),
-    ...extra,
-  });
+  open(page, "/settings/areas", { "GET /api/service-area": json(areaWith(off)), ...extra });
 
 /** Gurgaon's tab: Delhi's opens first. */
 const gurgaon = (page: Page) => page.getByRole("button", { name: /^Gurgaon · / }).click();
@@ -37,7 +47,11 @@ async function serve(page: Page, pincode: string) {
 
 // Served at once, with no question: Gurgaon came back on with nothing said.
 test("asks before serving a pincode in a city switched off, then no more once it is on", async ({ page }) => {
-  await openAreas(page, ["Gurgaon"], { "POST /api/service-area": json({ changed: 1, served: 2, alerted: 0 }) });
+  const area = keeping(areaWith(["Gurgaon"]));
+  await openAreas(page, ["Gurgaon"], {
+    "GET /api/service-area": area.read,
+    "POST /api/service-area": area.to(areaWith([]), json({ changed: 1, served: 2, alerted: 0 })),
+  });
   await gurgaon(page);
   await serve(page, "122018");
   const check = page.getByRole("group", { name: served.chosen.serveCheck(1, "Gurgaon") });

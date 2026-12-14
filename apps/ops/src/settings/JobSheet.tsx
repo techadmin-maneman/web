@@ -92,16 +92,14 @@ function ReasonLists({ current, onSaved }: { current: Sheet; onSaved: (sheet: Sh
 }
 
 export function JobSheet() {
-  const [loaded, retry] = useLoad(settingsApi.jobSheet);
-  /** The sheet after a save, so "Set by" follows without reading it again. */
-  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [loaded, retry, setSheet] = useLoad(settingsApi.jobSheet);
   const [kind, setKind] = useState<VisitType>("service");
   const access = useAccess();
   const mayChangeChecklists = access.mayCall("POST /api/job-sheet/checklists/{visit_type}");
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const current = sheet ?? loaded.value;
+  const current = loaded.value;
   const checklist = current.checklists.find((each) => each.visit_type === kind);
 
   return (

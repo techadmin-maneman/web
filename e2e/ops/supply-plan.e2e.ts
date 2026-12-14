@@ -6,7 +6,7 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { supplyPlan as copy } from "../../apps/ops/src/content/supply-plan.ts";
 import { review } from "../../apps/ops/src/content/common.ts";
 
@@ -116,7 +116,11 @@ test("says beside its title how many lines await approval, one approved not amon
 
 test("lists each transfer and order with why, and approves one at a changed quantity", async ({ page }) => {
   const approved = { ...PLAN, lines: [{ ...LOAN, state: "approved" as const, quantity: 4 }, ORDER] };
-  await open(page, { "POST /api/supply-plan/lines/{id}/approve": json(approved) });
+  const approving = changedBy(PLAN, approved);
+  await open(page, {
+    "GET /api/supply-plan": approving.read,
+    "POST /api/supply-plan/lines/{id}/approve": approving.write,
+  });
   const transfers = page.getByRole("region", { name: copy.transfers });
   const row = transfers.getByRole("row").filter({ hasText: "Solvent" });
   await expect(row).toContainText("Delhi stockroom");
@@ -142,13 +146,16 @@ test("puts the lines for one place together, and approves them all at the quanti
 }) => {
   const TAPE = { ...LOAN, id: "pl-3", consumable_code: "tape_strips", name: "Tape strips", proposed: 12 };
   const approving: string[] = [];
+  const lines = [LOAN, TAPE, ORDER];
+  const plan = changedBy(
+    { ...PLAN, lines },
+    { ...PLAN, lines: lines.map((line) => ({ ...line, state: "approved" as const })) },
+  );
   await open(page, {
-    "GET /api/supply-plan": json({ ...PLAN, lines: [LOAN, TAPE, ORDER] }),
+    "GET /api/supply-plan": plan.read,
     "POST /api/supply-plan/lines/{id}/approve": (route: Route) => {
       approving.push(new URL(route.request().url()).pathname);
-      return json({ ...PLAN, lines: [LOAN, TAPE, ORDER].map((line) => ({ ...line, state: "approved" as const })) })(
-        route,
-      );
+      return plan.write(route);
     },
   });
   const transfers = page.getByRole("region", { name: copy.transfers });
@@ -185,7 +192,8 @@ test("rejects a line with why", async ({ page }) => {
     ...PLAN,
     lines: [LOAN, { ...ORDER, state: "rejected" as const, reject_reason: "Bought last week" }],
   };
-  await open(page, { "POST /api/supply-plan/lines/{id}/reject": json(rejected) });
+  const plan = changedBy(PLAN, rejected);
+  await open(page, { "GET /api/supply-plan": plan.read, "POST /api/supply-plan/lines/{id}/reject": plan.write });
   const orders = page.getByRole("region", { name: copy.orders });
   await orders.getByRole("button", { name: copy.openLine("Solvent") }).click();
   const line = page.getByRole("dialog", { name: "Solvent" });
@@ -208,7 +216,14 @@ test("shows a city’s forecast, and adds an event to the calendar", async ({ pa
   };
   // The forecast's second week: its first is over, so only the second is shown.
   await page.clock.setFixedTime(new Date("2026-09-29T06:00:00.000Z"));
-  await open(page, { "POST /api/demand-events": json({ ...CALENDAR, events: [WEDDINGS, diwali] }) });
+  // A colleague has moved the other event by the time the calendar is read again.
+  const moved = { ...WEDDINGS, name: "Wedding season, early" };
+  const calendar = changedBy(
+    CALENDAR,
+    { ...CALENDAR, events: [moved, diwali] },
+    json({ ...CALENDAR, events: [WEDDINGS, diwali] }),
+  );
+  await open(page, { "GET /api/demand-events": calendar.read, "POST /api/demand-events": calendar.write });
   const forecast = page.getByRole("region", { name: copy.forecast.title });
   await expect(forecast).toContainText(copy.forecast.note(7, "21 Sep"));
   await expect(forecast.getByRole("columnheader", { name: "21 Sep" })).toHaveCount(0);
@@ -236,5 +251,7 @@ test("shows a city’s forecast, and adds an event to the calendar", async ({ pa
     uplift_percent: 25,
   });
   await expect(page.getByRole("status").filter({ hasText: copy.events.added })).toHaveText(copy.events.added);
+  await expect(events).toContainText("Diwali");
+  await expect(events).toContainText("Wedding season, early");
   expect(await axeViolations(page)).toEqual([]);
 });

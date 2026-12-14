@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, CONSUMABLES, fails, json, type Answers } from "./fixtures.ts";
+import { answer, changedBy, CONSUMABLES, fails, json, type Answers } from "./fixtures.ts";
 import { wordsStart } from "./words-start.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
@@ -217,7 +217,8 @@ test.describe("a consumable's record", () => {
       ...CONSUMABLES,
       consumables: CONSUMABLES.consumables.filter((each) => each.code !== "bonding_glue"),
     };
-    await open(page, { "POST /api/consumables/{code}/delete": json(left) });
+    const removal = changedBy(CONSUMABLES, left);
+    await open(page, { "GET /api/consumables": removal.read, "POST /api/consumables/{code}/delete": removal.write });
     const record = await recordOf(page, "Bonding glue");
     await record.getByRole("button", { name: deleting.label("Bonding glue") }).click();
     await expect(record.getByText(deleting.warning("Bonding glue"))).toBeVisible();
@@ -270,7 +271,8 @@ test.describe("a tool", () => {
   });
 
   test("is added by its name and cost", async ({ page }) => {
-    await open(page, { "POST /api/consumables": json(withTool) });
+    const adding = changedBy(CONSUMABLES, withTool);
+    await open(page, { "GET /api/consumables": adding.read, "POST /api/consumables": adding.write });
     await expect(tools(page)).toContainText(copy.noTools);
     await tools(page).getByRole("button", { name: copy.form.addTool }).click();
     const add = page.getByRole("group", { name: copy.form.addTool });

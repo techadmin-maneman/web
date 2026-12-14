@@ -160,12 +160,11 @@ function ClaimsTable({
 }
 
 export function Claims({ orders }: { orders: Orders }) {
-  const [loaded, retry] = useLoad(loadClaims);
-  const [claims, setClaims] = useState<SupplierClaims | null>(null);
+  const [loaded, retry, setClaims] = useLoad(loadClaims);
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
-  const current = claims ?? (loaded.state === "loaded" ? loaded.value : null);
+  const current = loaded.state === "loaded" ? loaded.value : null;
   const supplierOf = (id: string) => orders.suppliers.find((each) => each.id === id)?.name ?? id;
   const answered = (answer: ClaimAnswer, words: string) => {
     if (answer.ok) {

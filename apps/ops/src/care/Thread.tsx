@@ -248,26 +248,20 @@ export function Thread({
   onBack?: (() => void) | undefined;
 }) {
   const load = useCallback(() => careApi.conversation(conversation.id), [conversation.id]);
-  const { loaded, refresh, retry } = useLiveLoad(load, THREAD_EVERY_MS);
-  /** The chat as Care's last reply, note or close left it, until the chat is next read. */
-  const [changed, setChanged] = useState<ChatThread | null>(null);
-  useEffect(() => {
-    setChanged(null);
-  }, [loaded]);
-  const chat = loaded.state === "loaded" ? (changed ?? loaded.value) : null;
+  const { loaded, refresh, retry, answered } = useLiveLoad(load, THREAD_EVERY_MS);
+  const chat = loaded.state === "loaded" ? loaded.value : null;
   const known = useMarkChanged(chat?.conversation ?? null, conversation, onChanged);
   const [said, say] = useSaid();
   const [refused, setRefused] = useState<Failure | null>(null);
   const mayAct = useAccess().mayCall("POST /api/conversations/{id}/replies");
-  const who = whoOf(conversation);
+  // Named as the chat stands once it is read: they may have been erased, or named, since it was listed.
+  const who = whoOf(chat?.conversation ?? conversation);
   const label = thread.title(who);
   const applied = (next: ChatThread, words: string) => {
     known.current = next.conversation.not_a_client;
-    setChanged(next);
+    answered(next);
     setRefused(null);
     say(words);
-    // Read again at once, so a read begun before the change cannot put the chat back as it was.
-    refresh();
     onChanged?.(next.conversation);
   };
   const head = (
@@ -302,14 +296,14 @@ export function Thread({
           <Note>{thread.empty}</Note>
         </div>
       ) : (
-        <ThreadItems items={items} them={themOf(conversation)} label={label} />
+        <ThreadItems items={items} them={themOf(asItStands)} label={label} />
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {mayAct && !answerable && <CallInstead conversation={asItStands} />}
       {mayAct && answerable && (
         <Composer
           conversationId={conversation.id}
-          client={{ name: conversation.person?.name ?? null, personId: conversation.person?.id ?? null }}
+          client={{ name: asItStands.person?.name ?? null, personId: asItStands.person?.id ?? null }}
           onThread={applied}
         />
       )}
