@@ -143,9 +143,11 @@ export function AboutYou(props: FirstStepProps) {
   const { form, proof } = step;
   return (
     <>
-      {/* One form throughout, which the Turnstile widget is made in; once proved it holds the name and number alone. */}
+      {/* One form throughout, which the Turnstile widget is made in; once proved it holds the name and number alone.
+          Until the page has woken, a dialog's method sends it nowhere, so a press does not load the page again. */}
       <form
         ref={form.element}
+        method="dialog"
         class={proof === null ? styles.form : `${styles.form ?? ""} ${styles.formProved ?? ""}`}
         onSubmit={step.submit}
         noValidate

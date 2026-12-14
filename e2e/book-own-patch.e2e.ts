@@ -72,7 +72,11 @@ async function thereAndBack(page: Page, answered: () => Promise<URL[]>) {
   await expect(page).toHaveURL(PAY_PAGE);
   const asked = await answered();
   await page.goBack();
-  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+  // Pressed again, as anyone would, where the first press came as the page was only just back.
+  await expect(async () => {
+    await page.getByRole("button", { name: siteCopy.booking.next }).click({ timeout: 1_000 });
+    await expect(plans(page)).toBeVisible({ timeout: 3_000 });
+  }).toPass();
   return asked;
 }
 
