@@ -635,12 +635,17 @@
           "pays_in_app": {
             "type": "boolean",
             "description": "A consultation and fit in one visit is approved and paid for in the client's app before the fit, not by a link once fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md)."
+          },
+          "link_waits": {
+            "type": "boolean",
+            "description": "Whether the hold asked about still waits to be paid by its link; false with none asked about."
           }
         },
         "required": [
           "plan",
           "days",
-          "pays_in_app"
+          "pays_in_app",
+          "link_waits"
         ],
         "additionalProperties": false
       },
@@ -709,6 +714,18 @@
               }
             ],
             "description": "Razorpay's payment link, for to_pay; null otherwise."
+          },
+          "hold_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What GET /api/availability/public is asked about, as hold, to say whether the link still waits to be paid; null otherwise."
           },
           "date": {
             "type": "string",
@@ -833,6 +850,7 @@
         "required": [
           "state",
           "pay_url",
+          "hold_id",
           "date",
           "window",
           "hours",
@@ -2850,6 +2868,17 @@
             "required": true,
             "description": "The consultation alone, the consultation and fit in one visit, or a service of the visitor's own patch.",
             "name": "plan",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "A booking's hold_id, to be told whether its payment link still waits. The answer is then not kept."
+            },
+            "required": false,
+            "description": "A booking's hold_id, to be told whether its payment link still waits. The answer is then not kept.",
+            "name": "hold",
             "in": "query"
           }
         ],

@@ -28,10 +28,6 @@ export function withoutRefused(days: OpenDays | null, refused: ReadonlySet<strin
   }));
 }
 
-/** Whether a start is held, as this visitor's own is while its payment link is open; taken as held until the days load. */
-export const startHeld = (days: OpenDays | null, start: string): boolean =>
-  days === null || days.some((day) => day.starts.some((each) => each.starts_at === start && !each.open));
-
 /** A day's starts inside a window, open or taken; none before the answer. */
 export function startsIn(days: OpenDays | null, date: string, window: BookingWindow): Start[] {
   const day = days?.find((each) => each.date === date);

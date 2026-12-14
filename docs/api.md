@@ -6548,12 +6548,17 @@ Frappe HR's webhook: employees and leave
     "pays_in_app": {
       "type": "boolean",
       "description": "A consultation and fit in one visit is approved and paid for in the client's app before the fit, not by a link once fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md)."
+    },
+    "link_waits": {
+      "type": "boolean",
+      "description": "Whether the hold asked about still waits to be paid by its link; false with none asked about."
     }
   },
   "required": [
     "plan",
     "days",
-    "pays_in_app"
+    "pays_in_app",
+    "link_waits"
   ],
   "additionalProperties": false
 }
@@ -6637,6 +6642,18 @@ Frappe HR's webhook: employees and leave
         }
       ],
       "description": "Razorpay's payment link, for to_pay; null otherwise."
+    },
+    "hold_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What GET /api/availability/public is asked about, as hold, to say whether the link still waits to be paid; null otherwise."
     },
     "date": {
       "type": "string",
@@ -6761,6 +6778,7 @@ Frappe HR's webhook: employees and leave
   "required": [
     "state",
     "pay_url",
+    "hold_id",
     "date",
     "window",
     "hours",

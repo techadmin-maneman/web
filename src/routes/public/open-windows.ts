@@ -3,6 +3,7 @@
 
 import { createRoute, z } from "@hono/zod-openapi";
 import { openDays, tellIfFullyBooked } from "../../domain/booking/open-windows.ts";
+import { waitsOnLink } from "../../domain/booking/own-patch-from-form.ts";
 import { siteBookingOf } from "../../http/public-form.ts";
 import { takesNewClients } from "../../domain/clients/service-area.ts";
 import type { App } from "../../http/context.ts";
@@ -62,6 +63,9 @@ const OpenWindowsSchema = z
         "A consultation and fit in one visit is approved and paid for in the client's app before the fit, not by a " +
         "link once fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).",
     }),
+    link_waits: z.boolean().openapi({
+      description: "Whether the hold asked about still waits to be paid by its link; false with none asked about.",
+    }),
   })
   .strict()
   .openapi("OpenWindows");
@@ -77,6 +81,10 @@ const openWindowsRoute = createRoute({
         description:
           "The consultation alone, the consultation and fit in one visit, or a service of the visitor's own patch.",
       }),
+      hold: z.uuid().optional().openapi({
+        description:
+          "A booking's hold_id, to be told whether its payment link still waits. The answer is then not kept.",
+      }),
     }),
   },
   responses: {
@@ -88,7 +96,7 @@ const openWindowsRoute = createRoute({
 
 export function registerOpenWindows(app: App): void {
   app.openapi(openWindowsRoute, async (c) => {
-    const { pincode, plan } = c.req.valid("query");
+    const { pincode, plan, hold } = c.req.valid("query");
     if (!(await takesNewClients(c.env.DB, pincode, c.var.deps.now()))) return refuse(c, "not_bookable");
     const { settings } = c.var.config;
     const now = c.var.deps.now();
@@ -99,8 +107,9 @@ export function registerOpenWindows(app: App): void {
       starts: day.starts.map((start) => ({ ...start, starts_at: indiaInstant(day.date, start.time).toISOString() })),
     }));
     const paysInApp = settings.payBeforeFit && takesPaymentsOnline(c.var.deps.payments);
-    return c.json({ plan, days: answered, pays_in_app: paysInApp }, 200, {
-      "Cache-Control": "public, max-age=60",
+    const linkWaits = hold !== undefined && (await waitsOnLink(c.env.DB, hold, now));
+    return c.json({ plan, days: answered, pays_in_app: paysInApp, link_waits: linkWaits }, 200, {
+      "Cache-Control": hold === undefined ? "public, max-age=60" : "no-store",
     });
   });
 }

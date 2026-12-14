@@ -210,6 +210,11 @@ const ConsultationSchema = z
     pay_url: z
       .union([z.url(), z.null()])
       .openapi({ description: "Razorpay's payment link, for to_pay; null otherwise." }),
+    hold_id: z.union([z.uuid(), z.null()]).openapi({
+      description:
+        "What GET /api/availability/public is asked about, as hold, to say whether the link still waits to be paid; " +
+        "null otherwise.",
+    }),
     date: z.iso.date(),
     window: z.enum(BOOKING_WINDOWS),
     hours: WindowHoursSchema,

@@ -49,8 +49,10 @@ had fitted. Some want their patch serviced first, and may move to ours later.
    held first; then the earlier link is cancelled and its slot let go, and only then is the new link made. Where the
    earlier one stands, paid or not known to be shut, the new slot is let go instead. Of two presses at once, the one held
    first stands. A hold left with no link, its press cut off, is let go at the next press after two minutes, once any link
-   Razorpay made for it is cancelled. A number is told any of this only once it is proved, as of any booking; a client we
-   fitted is told to book in the app.
+   Razorpay made for it is cancelled; until then they are asked to try again. An hour on, a link Razorpay could not say
+   it had made is looked for by its reference, so one that was paid is never missed. Back on /book without paying, the
+   page says the link is on WhatsApp while it can still be paid, and nothing once it is paid or has closed. A number is
+   told any of this only once it is proved, as of any booking; a client we fitted is told to book in the app.
 
 ## Consequences
 

@@ -15,7 +15,7 @@ const PERSON = "mm_book_person";
 /** The tab's note of what was chosen to book, which goes with the name and number. */
 const PLAN = "mm_book_plan";
 
-/** The tab's note of the start whose payment link they were sent on to, which goes with the name and number. */
+/** The tab's note of the hold whose payment link they were sent on to, which goes with the name and number. */
 const LINK = "mm_book_link";
 
 /** The tab's note of the step a city page's hero form left the visitor at, which /book opens at once. */
@@ -87,16 +87,16 @@ export function keepPlan(plan: Plan): void {
   }
 }
 
-/** Keeps the start whose payment link they are sent on to, for when they come back without paying. */
-export function keepLink(start: string): void {
+/** Keeps the hold whose payment link they are sent on to, for when they come back without paying. */
+export function keepLink(hold: string): void {
   try {
-    sessionStorage.setItem(LINK, start);
+    sessionStorage.setItem(LINK, hold);
   } catch {
     // A browser that keeps nothing says nothing of the link.
   }
 }
 
-/** The start whose payment link this tab was sent on to; null for none. */
+/** The hold whose payment link this tab was sent on to; null for none. */
 export function keptLink(): string | null {
   try {
     return sessionStorage.getItem(LINK);

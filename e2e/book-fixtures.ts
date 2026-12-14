@@ -25,6 +25,7 @@ export const BOOKED = {
   invite: "unknown",
   one_visit: false,
   pay_url: null,
+  hold_id: null,
   discount_code: null,
   questions: null,
   person_key: PERSON_KEY,
@@ -88,20 +89,22 @@ export function openDays(given: Record<string, Windows> = {}, otherwise: Windows
 }
 
 /**
- * Answers the form's question with the days for the plan asked about, and whether the one visit's fit is paid for in
- * the app before it starts; returns the questions asked.
+ * Answers the form's question with the days for the plan asked about, whether the one visit's fit is paid for in the
+ * app before it starts, and, asked of a hold, whether its link still waits; returns the questions asked.
  */
 export async function answerOpen(
   page: Page,
   daysFor: (plan: string) => ReturnType<typeof openDays>,
   paysInApp = false,
+  linkWaits = false,
 ): Promise<URL[]> {
   const asked: URL[] = [];
   await page.route(OPEN_WINDOWS, (route) => {
     const url = new URL(route.request().url());
     asked.push(url);
     const plan = url.searchParams.get("plan") ?? "";
-    return route.fulfill({ json: { plan, days: daysFor(plan), pays_in_app: paysInApp } });
+    const link_waits = linkWaits && url.searchParams.has("hold");
+    return route.fulfill({ json: { plan, days: daysFor(plan), pays_in_app: paysInApp, link_waits } });
   });
   return asked;
 }
