@@ -82,6 +82,15 @@ beforeEach(async () => {
   await aPackage({ code: NATURAL.tier, name: NATURAL.name, firstFit: NATURAL.amount, validFrom: "2026-09-01" });
 });
 
+/** Rohit wears a hair patch due to be replaced. */
+const dueForReplacement = () =>
+  env.DB.prepare(
+    `INSERT INTO pieces (id, fsm_id, person_id, piece_code, base, supplier_lot, fitted_at, replacement_due_at, synced_at)
+     VALUES ('piece-1', 'piece-1', ?1, 'MM-STD-4417-C', 'Mono', 'L-2704', '2026-03-01', '2026-09-01', ?2)`,
+  )
+    .bind(ROHIT, NOW.toISOString())
+    .run();
+
 describe("POST /api/visits: a paid visit goes out as a payment link", () => {
   it("holds the slot and sends a link for the visit's price that closes with the hold; nothing is booked yet", async () => {
     await rohit("consulted");
@@ -251,6 +260,14 @@ describe("POST /api/visits: a paid visit goes out as a payment link", () => {
     expect(again.status).toBe(409);
     expect(await again.json()).toMatchObject({ error: { code: "already_booked" } });
     expect([await holdsCount(), payments.made.links.length]).toEqual([1, 1]);
+    // It stands in the way of no other kind, which the console would list nothing under.
+    await dueForReplacement();
+    const other = await book(
+      { client: ROHIT, kind: "replacement", date: "2026-09-25", window: "morning" },
+      { payments },
+    );
+    expect(other.status).toBe(201);
+    expect([await holdsCount(), payments.made.links.length]).toEqual([2, 2]);
   });
 
   it("cancels the link of a client erased while Razorpay made it, and books nothing", async () => {
@@ -432,12 +449,7 @@ describe("a payment link for a visit ops booked, paid", () => {
 
   it("takes a replacement due off the Tasks board once its link is paid and the visit is booked", async () => {
     await rohit("fitted");
-    await env.DB.prepare(
-      `INSERT INTO pieces (id, fsm_id, person_id, piece_code, base, supplier_lot, fitted_at, replacement_due_at, synced_at)
-       VALUES ('piece-1', 'piece-1', ?1, 'MM-STD-4417-C', 'Mono', 'L-2704', '2026-03-01', '2026-09-01', ?2)`,
-    )
-      .bind(ROHIT, NOW.toISOString())
-      .run();
+    await dueForReplacement();
     const groups = async () => (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks.map((task) => task.group);
     expect(await groups()).toContain("replacement_order");
 

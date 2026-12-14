@@ -266,9 +266,10 @@ export async function letHeldBookingGo(
 
 /**
  * Lets go each booking of the client's left with no link, Razorpay having been unable to say whether it made one: the
- * link is looked for again, and cancelled, so a booking tried again leaves them one to pay. "gone" once all are; "waits"
- * while one's link may still be being made, or Razorpay still cannot say; "closed" where one is paid, or being booked
- * or let go this moment.
+ * link is looked for again, and cancelled, so a booking tried again leaves them one to pay. "waits" while the link of
+ * one of the kind being booked may still be being made, or Razorpay still cannot say; "closed" where that one is paid,
+ * or being booked or let go this moment; "gone" otherwise. Another kind's stands in the way of nothing, so it is let go
+ * where it can be, and left where it cannot.
  */
 export async function letUnlinkedGo(
   db: D1Database,
@@ -277,22 +278,26 @@ export async function letUnlinkedGo(
   written: {
     readonly now: Date;
     readonly reason: string;
+    readonly kind: VisitType;
     readonly alongside: (holdId: string) => readonly D1PreparedStatement[];
   },
 ): Promise<"gone" | "waits" | "closed"> {
-  const { now, reason } = written;
+  const { now, reason, kind } = written;
   const { results } = await db
     .prepare(
-      `SELECT h.id, h.created_at > ?3 AS being_made FROM slot_holds h
+      `SELECT h.id, h.type, h.created_at > ?3 AS being_made FROM slot_holds h
        WHERE h.person_id = ?1 AND h.payment_link_id IS NULL AND h.confirmed_at IS NULL AND ${heldOnLink("h", "?2")}`,
     )
     .bind(personId, now.toISOString(), new Date(now.getTime() - LINK_MADE_WITHIN_MS).toISOString())
-    .all<{ id: string; being_made: number }>();
-  for (const { id, being_made: beingMade } of results) {
-    if (beingMade === 1) return "waits";
-    const gone = await letHeldBookingGo(db, deps, id, { now, reason, alongside: written.alongside(id) });
-    if (gone === "unavailable") return "waits";
-    if (gone === "closed") return "closed";
+    .all<{ id: string; type: VisitType; being_made: number }>();
+  for (const { id, type, being_made: beingMade } of results) {
+    const left =
+      beingMade === 1
+        ? "unavailable"
+        : await letHeldBookingGo(db, deps, id, { now, reason, alongside: written.alongside(id) });
+    if (type !== kind) continue;
+    if (left === "unavailable") return "waits";
+    if (left === "closed") return "closed";
   }
   return "gone";
 }

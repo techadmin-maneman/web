@@ -388,7 +388,7 @@ export function registerOpsVisits(app: App): void {
     if (sale.pays === "link" && closesAt === null) return refuse(c, "not_bookable");
     // A try before this one that Razorpay could not answer for goes first, with its time, or they would have two to pay.
     const alongside = (holdId: string) => [givenBack(c, holdId, LINK_UNKNOWN, now)];
-    const before = { now, reason: LINK_UNKNOWN, alongside };
+    const before = { now, reason: LINK_UNKNOWN, kind: asked.kind, alongside };
     const money = { payments: c.var.deps.payments, log: c.var.log };
     const earlier = closesAt === null ? "gone" : await letUnlinkedGo(db, money, asked.personId, before);
     if (earlier !== "gone") return refuse(c, earlier === "waits" ? "unavailable" : "already_booked");
