@@ -21,7 +21,7 @@ import {
   type Reading,
   type Verdict,
 } from "../lib/soak.ts";
-import { readAnswers, readRouteReads, readVisitsByDay } from "../lib/soak-reads.ts";
+import { readAnswers, readPeople, readRouteReads, readVisitsByDay } from "../lib/soak-reads.ts";
 import { routeRowsRead } from "../lib/usage-budget.ts";
 
 const { values } = parseArgs({
@@ -83,16 +83,32 @@ function erroredFarMore(subject: string, reading: Reading): boolean {
   return failedOn(subject, judgeSoak(reading.byVersion[newVersion] ?? none, reading.byVersion[oldVersion] ?? none));
 }
 
-/** The dispatch board's ceiling grows with its busiest week; unread, the board is left out and the rest judged. */
-async function routeCeilings(): Promise<Readonly<Record<string, number>> | null> {
-  const visits = await readVisitsByDay({ ...served, databaseId });
+/**
+ * Each route's ceiling, the dispatch board's growing with its busiest week and Leads' with the people on record; a route
+ * whose size could not be read is `unjudgeable`, and the rest judged.
+ */
+async function routeCeilings(): Promise<{
+  readonly ceilings: Readonly<Record<string, number>>;
+  readonly unjudgeable: readonly string[];
+}> {
+  const [visits, onRecord] = await Promise.all([
+    readVisitsByDay({ ...served, databaseId }),
+    readPeople({ ...served, databaseId }),
+  ]);
+  const unjudgeable: string[] = [];
+  let [boardVisits, people] = [0, 0];
   if ("unreadable" in visits) {
     cannotRead("the dispatch board's reads", visits.unreadable);
-    return null;
+    unjudgeable.push("/api/dispatch");
+  } else {
+    boardVisits = busiestWeek(visits.byDay);
+    console.log(`the dispatch board's busiest week holds ${String(boardVisits)} visits`);
   }
-  const week = busiestWeek(visits.byDay);
-  console.log(`the dispatch board's busiest week holds ${String(week)} visits`);
-  return routeRowsRead(week);
+  if ("unreadable" in onRecord) {
+    cannotRead("Leads' reads", onRecord.unreadable);
+    unjudgeable.push("/api/leads/find");
+  } else people = onRecord.people;
+  return { ceilings: routeRowsRead({ boardVisits, people }), unjudgeable };
 }
 
 /** Whether a route of the new version read more from D1 than its ceiling, or took longer than its budget. */
@@ -100,10 +116,9 @@ async function routesFailed(): Promise<boolean> {
   const reading = await readRouteReads({ ...served, version: newVersion });
   if ("unreadable" in reading)
     return cannotRead("what each route read from D1, and how long it took", reading.unreadable);
-  const ceilings = await routeCeilings();
-  const byRoute = { ...reading.byRoute };
-  if (ceilings === null) delete byRoute["/api/dispatch"];
-  const reads = failedOn("D1 reads", judgeRouteReads(byRoute, ceilings ?? {}));
+  const { ceilings, unjudgeable } = await routeCeilings();
+  const judged = Object.entries(reading.byRoute).filter(([route]) => !unjudgeable.includes(route));
+  const reads = failedOn("D1 reads", judgeRouteReads(Object.fromEntries(judged), ceilings));
   const latency = failedOn("latency", judgeRouteLatency(reading.byRoute));
   return reads || latency;
 }
