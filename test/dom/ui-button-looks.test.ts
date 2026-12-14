@@ -104,7 +104,7 @@ describe("a button", () => {
 });
 
 /** The components that hand the class they are given to a button: the shared two, and the client app's own. */
-const HANDS_ITS_CLASS_TO_A_BUTTON = new Set(["Button", "ButtonLink", "BookButton", "BookNext", "LogOut"]);
+const HANDS_ITS_CLASS_TO_A_BUTTON = new Set(["Button", "ButtonLink", "BookButton", "BookNext", "LogOut", "Agree"]);
 
 /** What a class handed to a button may not set: each draws one of its looks. */
 const LOOK_PROPERTIES = new Set(["background", "background-color", "color", "border", "border-color"]);
