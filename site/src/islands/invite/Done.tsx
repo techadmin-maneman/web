@@ -158,11 +158,12 @@ function headlineOf(result: Answered): { label: string; title: string; body: str
 
 /**
  * A number we know that the form booked nothing for: why, on the same ink screen, with no calendar and no day but
- * that of a consultation it already has. An address we do not come to is answered with WhatsApp, the rest with the app.
+ * that of the visit it already has. An address we do not come to is answered with WhatsApp, the rest with the app.
  */
-function Known(props: { known: NotBooked; mobile: string; heading: HeadingRef }) {
+function Known(props: { booking: Booking; known: NotBooked; heading: HeadingRef }) {
   const { reason, consultation } = props.known;
-  const words = referral.known[reason];
+  const { plan, mobile } = props.booking;
+  const words = referral.known[plan === "own_patch" && reason === "consultation_exists" ? "service_exists" : reason];
   const title =
     consultation === null
       ? words.title
@@ -197,7 +198,7 @@ function Known(props: { known: NotBooked; mobile: string; heading: HeadingRef })
               {referral.known.call}
             </ButtonLink>
           )}
-          {!toWhatsapp && app !== null && <OpenApp app={app} mobile={props.mobile} />}
+          {!toWhatsapp && app !== null && <OpenApp app={app} mobile={mobile} />}
           <ButtonLink variant="outlineOnNavy" size="action" className={styles.backWide} href="/">
             {referral.booked.back}
           </ButtonLink>
@@ -271,7 +272,7 @@ export function Booked(props: {
   asking: Asking | null;
 }) {
   const { result, mobile } = props.booking;
-  if (result.state === "not_booked") return <Known known={result} mobile={mobile} heading={props.heading} />;
+  if (result.state === "not_booked") return <Known booking={props.booking} known={result} heading={props.heading} />;
   const copy = headlineOf(result);
   const booked = result.state === "booked";
   const ready = result.one_visit ? oneVisitReady(props.booking.paysInApp) : referral.booked.ready.consultation;

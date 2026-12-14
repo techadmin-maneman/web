@@ -7,7 +7,7 @@ import type { PincodeAnswer } from "../../lib/api.ts";
 import { flow, holdsConfirmation, OPENED, type Flow, type Plan } from "./flow.ts";
 import { goOnSignedIn } from "../../lib/app-sign-in.ts";
 import { questionsOf, type Booking, type Listing } from "./outcomes.ts";
-import { currentStep, keepForReload, pushStep } from "./history.ts";
+import { currentStep, keepForReload, keepPlan, pushStep } from "./history.ts";
 import { PREVIEW_PERSON, usePreview } from "./preview.ts";
 import { useBookedQuestions, type GoingBack } from "./useBookedQuestions.ts";
 import type { Step } from "./step.ts";
@@ -57,7 +57,7 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
   usePreview(allowStateSwitch, (preview) => {
     if (preview.kind === "answer") {
       pincode.setAnswer(preview.answer);
-      dispatch({ type: "resumed", step: "form", person: PREVIEW_PERSON });
+      dispatch({ type: "resumed", step: "form", person: PREVIEW_PERSON, plan: state.plan });
     }
     if (preview.kind === "booked") {
       dispatch({ type: "booked", booking: preview.booking });
@@ -67,8 +67,8 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
   });
 
   useStepHistory(invited, {
-    resumed: (entry, person) => {
-      dispatch({ type: "resumed", step: entry.step, person });
+    resumed: ({ entry, person, plan }) => {
+      dispatch({ type: "resumed", step: entry.step, person, plan });
       pincode.show(entry.answer);
     },
     moved: (entry) => {
@@ -97,6 +97,7 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
     keepPerson: (person: PersonFields, checked: PincodeAnswer) => {
       dispatch({ type: "kept", person, answer: checked });
       keepForReload(person);
+      keepPlan(state.plan);
       pushStep("form", checked);
       pincode.reveal();
     },
@@ -108,6 +109,7 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
       else history.go(-back);
     },
     choosePlan: (plan: Plan) => {
+      keepPlan(plan);
       dispatch({ type: "planChosen", plan });
     },
     /** On /book, on from the visit to the address. */

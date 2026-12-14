@@ -15,6 +15,9 @@ export const booking = {
   /** The page's heading follows what the form books, and where we do not come yet, the waitlist. */
   title: "Meet your hair again. Completely private, right at home.",
   titleOneVisit: "Book a consultation and fit",
+  titleOwnPatch: "Your patch, serviced at home.",
+  /** What a phone's top bar names the flow, once a service of their own patch is what it books. */
+  shortOwnPatch: "Service",
   titleWaitlist: "Not in your area yet",
   intro: [
     `In just ${visitLength.consultation}, a specialist measures, colour-matches and custom-maps your hairline at your home, completely free. And you get to see a demo of how your hairline would look with the right hair patch in place.`,

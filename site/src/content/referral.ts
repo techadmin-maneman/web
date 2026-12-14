@@ -211,6 +211,15 @@ export const referral = {
       },
     ],
   },
+  /** The same, beside a service of their own patch. */
+  howServiceWorks: {
+    title: "How it works",
+    steps: [
+      { n: "1", title: "Lift and clean", body: "We lift your patch, and clean the base and your scalp." },
+      { n: "2", title: "Bond it again", body: "Fixed for the month ahead." },
+      { n: "3", title: "Refresh the cut", body: "Blended with your own hair." },
+    ],
+  },
   /** The pincode check, which decides whether the page books or takes a number (C1, C2, C3). */
   pincode: {
     title: "Do we come to you?",
@@ -266,6 +275,8 @@ export const referral = {
         { id: "consultation", label: `Consultation · ${visitLength.consultation}` },
         // No length: ops set the one visit's in Settings (docs/decisions/0346-the-sites-visit-lengths.md, decision 4).
         { id: "one_visit", label: "Consultation and fit" },
+        // On /book alone: an invite's page is the invite's offer, which a service of their own patch earns nothing from.
+        { id: "own_patch", label: "Service my own patch" },
       ] satisfies readonly { id: OpenWindows["plan"]; label: string }[],
       // The first fit's three hours do not fit in the evening's half-slots, so the one visit starts earlier. A laptop
       // says so before how it is paid; a phone says only how it is paid.
@@ -274,6 +285,9 @@ export const referral = {
       oneVisitNote: "Paid through a Razorpay link once you’re fitted. Decide against it and you pay nothing.",
       /** The same, where the client approves and pays for the fit in the app before it starts (ADR 0358). */
       oneVisitInAppNote: "Pay in the app before your fit. Decide against it and pay nothing.",
+      /** A service of their own patch (docs/decisions/0406-service-your-own-patch.md), then its price the day chosen. */
+      ownPatchNote: `${capitalised(visitLength.service)} at home.`,
+      ownPatchPrice: (price: string) => `${price}, paid online when you book.`,
     },
     /**
      * A discount code for the consultation and fit in one visit, on /book only
@@ -286,6 +300,8 @@ export const referral = {
     consent: lineOf(notices.consultation),
     submit: "Book the consultation",
     submitOneVisit: "Book the consultation and fit",
+    /** As the client app's own Pay says it. */
+    submitOwnPatch: (price: string) => `Pay ${price}`,
     // Once the WhatsApp code is on its way, the button confirms it and books.
     confirm: "Confirm and book",
     sending: "Booking…",
@@ -429,6 +445,12 @@ export const referral = {
       label: "Already booked",
       title: "Your consultation is booked",
       body: "That’s your consultation. We haven’t booked another.",
+    },
+    /** The same, of a service of their own patch, which the form asked for. */
+    service_exists: {
+      label: "Already booked",
+      title: "Your service visit is booked",
+      body: "That’s your service visit. We haven’t booked another.",
     },
     book_in_app: {
       label: "Welcome back",

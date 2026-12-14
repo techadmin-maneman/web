@@ -10,7 +10,7 @@ import { questionsOf, type Booking, type Listing } from "./outcomes.ts";
 import type { Step } from "./step.ts";
 import type { PersonFields } from "./person.ts";
 
-/** What the form books: the free consultation alone, or the consultation and fit in one visit. */
+/** What the form books: the free consultation alone, the consultation and fit in one visit, or their own patch's service. */
 export type Plan = OpenWindows["plan"];
 
 /**
@@ -59,8 +59,8 @@ export type FlowEvent =
   | { readonly type: "listed"; readonly listing: Listing }
   /** Back or Forward landed on a step. */
   | { readonly type: "historyMoved"; readonly step: Step }
-  /** A reload resumed a step, with the name and number /book kept in the tab. */
-  | { readonly type: "resumed"; readonly step: Step; readonly person: PersonFields | null };
+  /** A reload resumed a step, with the name and number, and what to book, that /book kept in the tab. */
+  | { readonly type: "resumed"; readonly step: Step; readonly person: PersonFields | null; readonly plan: Plan };
 
 export const OPENED: Flow = {
   view: "arrival",
@@ -133,6 +133,6 @@ export function flow(state: Flow, event: FlowEvent): Flow {
         step: event.step === "done" || event.step === "questions" ? "form" : event.step,
       };
     case "resumed":
-      return { ...state, step: event.step, kept: event.person ?? state.kept };
+      return { ...state, step: event.step, kept: event.person ?? state.kept, plan: event.plan };
   }
 }

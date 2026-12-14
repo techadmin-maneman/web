@@ -30,6 +30,7 @@ interface Props {
 function bookingTitle(answer: PincodeAnswer | null, plan: Plan): string {
   if (answer?.served === false) return booking.titleWaitlist;
   if (answer?.served === true && plan === "one_visit") return booking.titleOneVisit;
+  if (answer?.served === true && plan === "own_patch") return booking.titleOwnPatch;
   return booking.title;
 }
 
@@ -59,8 +60,13 @@ function BookPage(props: Props) {
   // A phone heads the first step and the list with the page's title; the steps between say only what they ask, and
   // keep the title for a screen reader, which hears where it is from it.
   const titled = first || answer?.served === false;
+  const ownPatch = !titled && plan === "own_patch";
   return (
-    <Arrival top={<FlowTop onBack={back} />} how="laptop">
+    <Arrival
+      top={<FlowTop onBack={back} {...(ownPatch ? { title: booking.shortOwnPatch } : {})} />}
+      how="laptop"
+      of={ownPatch ? "service" : undefined}
+    >
       <FlowSteps at={bookStepAt(first, answer, step)} onBack={back} />
       <h1
         ref={page.heading}

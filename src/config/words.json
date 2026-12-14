@@ -1504,6 +1504,22 @@
     "reviewed": true
   },
   {
+    "key": "site:pages/booking.titleOwnPatch",
+    "surface": "site",
+    "group": "Book",
+    "where": "booking",
+    "text": "Your patch, serviced at home.",
+    "reviewed": false
+  },
+  {
+    "key": "site:pages/booking.shortOwnPatch",
+    "surface": "site",
+    "group": "Book",
+    "where": "booking",
+    "text": "Service",
+    "reviewed": false
+  },
+  {
     "key": "site:pages/booking.titleWaitlist",
     "surface": "site",
     "group": "Book",
@@ -6248,6 +6264,62 @@
     "reviewed": false
   },
   {
+    "key": "site:referral/referral.howServiceWorks.title",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "How it works",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.howServiceWorks.steps.0.title",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Lift and clean",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.howServiceWorks.steps.0.body",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "We lift your patch, and clean the base and your scalp.",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.howServiceWorks.steps.1.title",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Bond it again",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.howServiceWorks.steps.1.body",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Fixed for the month ahead.",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.howServiceWorks.steps.2.title",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Refresh the cut",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.howServiceWorks.steps.2.body",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Blended with your own hair.",
+    "reviewed": false
+  },
+  {
     "key": "site:referral/referral.pincode.title",
     "surface": "site",
     "group": "Invite page",
@@ -6504,6 +6576,14 @@
     "reviewed": false
   },
   {
+    "key": "site:referral/referral.consultation.plan.options.2.label",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Service my own patch",
+    "reviewed": false
+  },
+  {
     "key": "site:referral/referral.consultation.plan.note",
     "surface": "site",
     "group": "Invite page",
@@ -6525,6 +6605,14 @@
     "group": "Invite page",
     "where": "referral",
     "text": "Pay in the app before your fit. Decide against it and pay nothing.",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.consultation.plan.ownPatchNote",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "60 minutes at home.",
     "reviewed": false
   },
   {
@@ -7373,6 +7461,30 @@
     "group": "Invite page",
     "where": "referral",
     "text": "That’s your consultation. We haven’t booked another.",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.known.service_exists.label",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Already booked",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.known.service_exists.title",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Your service visit is booked",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.known.service_exists.body",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "That’s your service visit. We haven’t booked another.",
     "reviewed": false
   },
   {

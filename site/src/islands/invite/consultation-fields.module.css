@@ -9,6 +9,11 @@
   min-height: var(--btn-lg);
 }
 
+/* A price still to come: its room, so nothing below moves as it lands. */
+.priceToCome {
+  visibility: hidden;
+}
+
 /* Time, before its times load; the one visit's have no evening. */
 .timesToCome {
   min-height: var(--flow-times-h);
@@ -18,10 +23,14 @@
   min-height: calc(var(--flow-times-h) - var(--flow-evening-h));
 }
 
-/* A laptop's two choices side by side, as the board draws them. */
+/* A laptop's choices side by side, as the board draws them: two alike, or three as wide as their words. */
 @media (min-width: 761px) {
   .windows {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--sp-12);
+  }
+
+  .three {
+    grid-template-columns: repeat(3, auto);
   }
 }

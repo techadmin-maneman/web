@@ -1,0 +1,119 @@
+// A service of the visitor's own patch, booked on /book and paid for on Razorpay's page before it is booked
+// (docs/decisions/0406-service-your-own-patch.md). Every name, number and price here is made up.
+
+import type { Page } from "@playwright/test";
+import { fillAddress } from "./address-form.ts";
+import {
+  answerOpen,
+  BOOKED,
+  FULL,
+  mockApi,
+  OPEN_WINDOWS,
+  openDays,
+  openForm,
+  startTimes,
+  toAddress,
+} from "./book-fixtures.ts";
+import * as referralCopy from "../site/src/content/referral.ts";
+import * as siteCopy from "../site/src/content/site.ts";
+import { axeViolations } from "./a11y.ts";
+import { analyticsEvents, expect, NUMBER_CODE_ID, test } from "./support.ts";
+
+const PAY_PAGE = "https://rzp.io/rzp/own-patch";
+const TO_PAY = { ...BOOKED, state: "to_pay", pay_url: PAY_PAGE };
+const { consultation } = referralCopy.referral;
+
+const priced = (plan: string) => openDays().map((day) => ({ ...day, price: plan === "own_patch" ? 120_000 : null }));
+const plans = (page: Page) => page.getByRole("group", { name: consultation.plan.legend });
+const ownPatch = (page: Page) => plans(page).getByRole("radio", { name: "Service my own patch" });
+
+/** /book at the visit, every day's price known, and Razorpay's page a page of its own. */
+async function atTheVisit(page: Page) {
+  const requests = await mockApi(page, { consultation: { status: 201, body: TO_PAY } });
+  await answerOpen(page, priced);
+  await page.route(PAY_PAGE, (route) => route.fulfill({ contentType: "text/html", body: "<h1>Pay Rs. 1,200</h1>" }));
+  await openForm(page);
+  return requests;
+}
+
+test("books a service of their own patch, and goes on to pay for it", async ({ page }) => {
+  const requests = await atTheVisit(page);
+  await expect(plans(page).getByRole("radio")).toHaveCount(3);
+  await ownPatch(page).check();
+  await expect(page.getByText("60 minutes at home. Rs. 1,200, paid online when you book.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(siteCopy.booking.titleOwnPatch);
+  expect(await axeViolations(page)).toEqual([]);
+
+  await toAddress(page);
+  await expect(page.getByLabel(consultation.code.label)).toHaveCount(0);
+  await fillAddress(page);
+  await page.getByRole("button", { name: "Pay Rs. 1,200" }).click();
+  await expect(page).toHaveURL(PAY_PAGE);
+  const sent = requests[0]?.postDataJSON() as Record<string, unknown>;
+  expect(sent).toMatchObject({ own_patch: true, window: "morning", number_code_id: NUMBER_CODE_ID });
+  expect(sent).not.toHaveProperty("one_visit");
+});
+
+test("counts nothing as booked before it is paid", async ({ page }) => {
+  await atTheVisit(page);
+  await ownPatch(page).check();
+  await toAddress(page);
+  await fillAddress(page);
+  // Razorpay's page never takes this one's place, so it can still be asked what it counted.
+  await page.route(PAY_PAGE, (route) => route.fulfill({ status: 204 }));
+  await page.getByRole("button", { name: "Pay Rs. 1,200" }).click();
+  await expect(page.getByRole("button", { name: siteCopy.booking.saving })).toBeVisible();
+  expect((await analyticsEvents(page)).filter(([name]) => name === "booking_confirmed")).toEqual([]);
+});
+
+test("asks afresh when they come back from Razorpay and press again", async ({ page }) => {
+  const requests = await atTheVisit(page);
+  await ownPatch(page).check();
+  await toAddress(page);
+  await fillAddress(page);
+  await page.getByRole("button", { name: "Pay Rs. 1,200" }).click();
+  await expect(page).toHaveURL(PAY_PAGE);
+  await page.goBack();
+  // Loaded again rather than kept as it was left, it still books their own patch: the time is chosen once more.
+  const pay = page.getByRole("button", { name: "Pay Rs. 1,200" });
+  await expect(pay).toBeVisible();
+  await pay.click();
+  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
+  await expect(ownPatch(page)).toBeChecked();
+  // A tap as the page settles on the times is taken for the second of two, and let go.
+  await expect(() => toAddress(page)).toPass();
+  await fillAddress(page);
+  await pay.click();
+  await expect(page).toHaveURL(PAY_PAGE);
+  expect(requests).toHaveLength(2);
+  const keys = requests.map((request) => request.headers()["idempotency-key"]);
+  expect(new Set(keys).size).toBe(2);
+});
+
+test("keeps the price's room while it loads, and says none where it is not sold", async ({ page }) => {
+  await atTheVisit(page);
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  await page.route(OPEN_WINDOWS, async (route) => {
+    if (route.request().url().includes("own_patch")) await held;
+    return route.fallback();
+  });
+  await ownPatch(page).check();
+  const dates = page.getByRole("group", { name: consultation.date });
+  const before = await dates.boundingBox();
+  const price = page.getByText(/Rs\.\s1,200/);
+  await expect(price).toBeHidden();
+  letGo(undefined);
+  await expect(price).toBeVisible();
+  expect((await dates.boundingBox())?.y).toBe(before?.y);
+});
+
+test("offers WhatsApp where a service of their own patch cannot be sold", async ({ page }) => {
+  await atTheVisit(page);
+  await answerOpen(page, (plan) =>
+    plan === "own_patch" ? openDays({}, FULL).map((day) => ({ ...day, starts: [] })) : priced(plan),
+  );
+  await ownPatch(page).check();
+  await expect(page.getByText(consultation.noneOpen)).toBeVisible();
+  await expect(page.getByText(/paid online/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: siteCopy.booking.next })).toHaveCount(0);
+});

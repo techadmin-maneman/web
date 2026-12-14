@@ -20,13 +20,14 @@ import { Waitlist } from "./Waitlist.tsx";
 /**
  * The page's two columns: what it asks for, and beside it what it holds and how it works; on a phone, under the
  * flow's top bar. `how`: where the column's How it works shows, a page that folds it into a step on a phone saying
- * so (Book.tsx).
+ * so (Book.tsx); `of`: whose steps it says.
  */
 export function Arrival(props: {
   children: ComponentChildren;
   top: ComponentChildren;
   aside?: ComponentChildren;
   how?: "both" | "laptop";
+  of?: "service" | undefined;
 }) {
   return (
     <section class={styles.arrival}>
@@ -35,7 +36,7 @@ export function Arrival(props: {
         <div class={inviteSheet.lead}>{props.children}</div>
         <div class={inviteSheet.aside}>
           {props.aside}
-          <HowItWorks on={props.how ?? "both"} />
+          <HowItWorks on={props.how ?? "both"} of={props.of} />
         </div>
       </div>
     </section>

@@ -1,6 +1,6 @@
 // What a booking page's forms come back with, which the confirmation draws (./Done.tsx).
 
-import type { Consultation, NotBooked, ReferralConsultation, ReferralWaitlist } from "../../lib/api.ts";
+import type { Consultation, NotBooked, OpenWindows, ReferralConsultation, ReferralWaitlist } from "../../lib/api.ts";
 
 /** What a booking booked, or asked of ops. */
 export type Answered = ReferralConsultation | Consultation;
@@ -11,6 +11,8 @@ export type Answered = ReferralConsultation | Consultation;
  * nothing booked, and the answer says why.
  */
 export interface Booking {
+  /** What they asked to book. */
+  readonly plan: OpenWindows["plan"];
   readonly result: Answered | NotBooked;
   readonly mobile: string;
   /** As it was sent; null for none. */

@@ -53,7 +53,7 @@ function sampleBooking(state: keyof typeof QUESTIONS_AT): Booking {
     questions: state === "requested" ? null : SAMPLE.questions,
     person_key: null,
   };
-  return { result, mobile: SAMPLE.mobile, code: null, paysInApp: false };
+  return { plan: "consultation", result, mobile: SAMPLE.mobile, code: null, paysInApp: false };
 }
 
 /** Where a preview of the confirmation is with its questions. */
