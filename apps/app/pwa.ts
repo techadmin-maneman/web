@@ -8,4 +8,5 @@ export const CLIENT_APP: PwaApp = {
   shortName: "Mane Man",
   description: "Your visits, photographs and payments with Mane Man.",
   ground: "--ink",
+  takesPayments: true,
 };

@@ -1,9 +1,10 @@
 // The referral card as the design draws it (design/phase2/Referral and Waitlist,
 // "A1 · Personal"): 1200 × 630, the before on the left and the after on the
 // right at the same crop, one gilt rule 2 px wide down the middle, and the mark
-// with the wordmark's small cut in the bottom right corner. No name and no
-// words. The house card's script (scripts/build/make-house-card.ts) draws from
-// these figures, and so the overlay the API lays over a client's photographs.
+// with the wordmark in the bottom right corner, the new logo where the board
+// drew the old (docs/decisions/0409-the-new-logo.md). No name and no words. The
+// house card's script (scripts/build/make-house-card.ts) draws from these
+// figures, and so the overlay the API lays over a client's photographs.
 
 import { CARD_HEIGHT, CARD_WIDTH, HALF_WIDTH, RULE_WIDTH } from "@rules/config/referral-cards.ts";
 
@@ -14,8 +15,8 @@ export const LOCKUP = {
   right: 40,
   bottom: 34,
   gap: 18,
-  mark: { width: 44, height: 48 },
-  wordmark: { width: 140, height: 23 },
+  mark: { width: 53, height: 44 },
+  wordmark: { width: 152, height: 20 },
 } as const;
 
 export interface Place {

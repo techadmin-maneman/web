@@ -30,7 +30,7 @@
 }
 
 .mark {
-  width: var(--sp-28);
+  width: auto;
   height: var(--sp-32);
   color: var(--navy-900);
   fill: currentColor;

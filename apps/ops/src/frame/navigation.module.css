@@ -2,8 +2,8 @@
 
 .mark {
   flex-shrink: 0;
-  width: var(--sp-24);
-  height: var(--sp-24);
+  width: auto;
+  height: var(--sp-32);
   fill: var(--nav-mark);
 }
 
@@ -13,11 +13,11 @@
   gap: var(--sp-8);
 }
 
-/* The wordmark's small cut, gilt on the navigation's ink beside the mark, as the brand kit's lockup is drawn there. */
+/* The wordmark, gilt on the navigation's ink, 0.36 of the mark's height (LOCKUP, @maneman/brand/marks). */
 .wordmark {
   flex-shrink: 0;
-  width: calc(var(--sp-12) * 6);
-  height: var(--sp-12);
+  width: auto;
+  height: calc(var(--sp-32) * 0.36);
   fill: var(--nav-mark);
 }
 

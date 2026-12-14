@@ -3,6 +3,7 @@
 // kept. No other API answer is kept, and logging out forgets Home.
 
 import type { Page } from "@playwright/test";
+import { CHECKOUT_MARK } from "../../packages/web-kit/pwa.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { signIn } from "./signed-in.ts";
@@ -46,12 +47,29 @@ test("is installable, from a manifest drawn from the brand kit", async ({ page }
     theme_color: "#16233a",
   });
 
-  const icons = ["/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"];
-  const types = await page.evaluate(
-    (paths) => Promise.all(paths.map(async (path) => (await fetch(path)).headers.get("content-type"))),
-    icons,
+  // Each on its ground, to the corner. The last is Razorpay's Checkout's (apps/app/src/booking/checkout.ts): an address
+  // with no file answers the page itself, so a missing one is no error.
+  const navy = [22, 35, 58, 255];
+  const icons: Record<string, number[]> = {
+    "/icon-192.png": navy,
+    "/icon-512.png": navy,
+    "/icon-maskable-512.png": navy,
+    "/apple-touch-icon.png": navy,
+    [`/${CHECKOUT_MARK.file}`]: [253, 253, 251, 255],
+  };
+  const served = await page.evaluate(
+    (paths) =>
+      Promise.all(
+        paths.map(async (path) => {
+          const image = await createImageBitmap(await (await fetch(path)).blob());
+          const context = new OffscreenCanvas(1, 1).getContext("2d");
+          context?.drawImage(image, 0, 0);
+          return [path, [...(context?.getImageData(0, 0, 1, 1).data ?? [])]] as const;
+        }),
+      ),
+    Object.keys(icons),
   );
-  expect(types).toEqual(icons.map(() => "image/png"));
+  expect(Object.fromEntries(served)).toEqual(icons);
 
   const chrome = await page.context().newCDPSession(page);
   const { installabilityErrors } = await chrome.send("Page.getInstallabilityErrors");

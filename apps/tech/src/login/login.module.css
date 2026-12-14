@@ -22,7 +22,7 @@
 }
 
 .mark {
-  width: var(--sp-48);
+  width: var(--sp-56);
   height: auto;
   fill: var(--ui-strong);
 }

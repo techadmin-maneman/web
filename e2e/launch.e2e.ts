@@ -6,6 +6,7 @@ import { gzipSync } from "node:zlib";
 import sharp from "sharp";
 import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
 import { usageChunkOf } from "../packages/web-kit/usage-chunk.ts";
+import { LINK_CARD } from "../site/src/lib/link-card.ts";
 import { expect, fakeTurnstile, test } from "./support.ts";
 
 const JS_BUDGET_BYTES = 60 * 1024;
@@ -63,7 +64,10 @@ for (const { path, title } of ROUTES) {
     // Kept-whole spaces are for the page alone: a search result's words are plain.
     await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", /\u00a0/);
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://maneman.in/og.png");
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      `https://maneman.in${LINK_CARD}`,
+    );
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
   });
 }
@@ -141,9 +145,9 @@ test("every page is served with the security headers, and only /try may use the 
   }
 });
 
-// The console's tab icon (docs/decisions/0312-the-consoles-favicon-everywhere.md): the gilt mark's SVG, and PNGs of it
-// on nothing at 16, 32 and 48 px for a browser that reads no SVG icon, with no metadata.
-test("the tab icons are the console’s gilt mark, and carry nothing else", async ({ page, request }) => {
+// The tab's icon (docs/decisions/0409-the-new-logo.md): an SVG that follows a light or a dark browser, and PNGs of the
+// gilt mark on navy at 16, 32 and 48 px for a browser that reads no SVG icon, with no metadata.
+test("the tab icons are the mark on its own ground, and carry nothing else", async ({ page, request }) => {
   await page.goto("/");
   const icons = page.locator('link[rel="icon"]');
   await expect(icons).toHaveCount(4);
@@ -158,11 +162,42 @@ test("the tab icons are the console’s gilt mark, and carry nothing else", asyn
     const png = await response.body();
     const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     expect(info.width).toBe(size);
-    // A corner is clear: the mark stands on the tab's own colour.
-    expect(data[3]).toBe(0);
+    expect([...data.subarray(0, 4)]).toEqual([0x16, 0x23, 0x3a, 255]);
     expect(png.includes("c2pa")).toBe(false);
   }
 });
+
+// The company's mark as search engines have it (site/src/lib/structured-data.ts): navy, on white to its corners.
+test("the mark search engines are given is served, on white", async ({ request }) => {
+  const response = await request.get("/logo-512.png");
+  expect(response.headers()["content-type"]).toBe("image/png");
+  const { data, info } = await sharp(await response.body())
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  expect([info.width, info.height]).toEqual([512, 512]);
+  expect([...data.subarray(0, 4)]).toEqual([253, 253, 251, 255]);
+});
+
+// The icon's own style is served under the site's policy, which refuses a page's.
+for (const [scheme, ground] of [
+  ["light", [253, 253, 251, 255]],
+  ["dark", [22, 35, 58, 255]],
+] as const) {
+  test(`the tab’s SVG icon stands on its own ground in a ${scheme} browser`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/");
+    const corner = await page.locator('link[rel="icon"][type="image/svg+xml"]').evaluate(async (link) => {
+      const icon = new Image();
+      icon.src = (link as HTMLLinkElement).href;
+      await icon.decode();
+      const context = document.createElement("canvas").getContext("2d");
+      context?.drawImage(icon, 0, 0, 32, 32);
+      return [...(context?.getImageData(1, 1, 1, 1).data ?? [])];
+    });
+    expect(corner).toEqual(ground);
+  });
+}
 
 test("an address carrying anything but campaign tags is tidied before any analytics tag reads it", async ({ page }) => {
   await page.goto("/?utm_source=google&mobile=9810000000&name=Test&gclid=abc");

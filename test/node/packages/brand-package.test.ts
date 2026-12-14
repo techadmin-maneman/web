@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BRAND_MARKS, CLIENT_ICONS, GLYPHS, ICONS, isBrandMark } from "../../../packages/brand/icons.ts";
-import { MARK, WORDMARK, WORDMARK_SMALL, type Drawing } from "../../../packages/brand/marks.ts";
+import { LOCKUP, MARK, WORDMARK, type Drawing } from "../../../packages/brand/marks.ts";
 
 const SPEC_BOARDS = ["Client App", "Referral and Waitlist", "Technician App", "Ops Console"].map((board) =>
   readFileSync(`design/phase2/${board}.dc.html`, "utf8"),
@@ -63,21 +63,40 @@ describe("icons", () => {
 });
 
 describe("marks", () => {
+  const read = (file: string) => readFileSync(`design/brand/${file}`, "utf8");
+  const paths = (svg: string) => [...svg.matchAll(/<path[^>]*\sd="([^"]+)"/g)].map((match) => match[1]);
+  const files = readdirSync("design/brand").filter((file) => file.endsWith(".svg"));
+
   it.each<[string, Drawing]>([
     ["mark-", MARK],
-    ["wordmark-small-", WORDMARK_SMALL],
-    ["wordmark-navy", WORDMARK],
-    ["wordmark-white", WORDMARK],
+    ["wordmark-", WORDMARK],
   ])("design/brand/%s* draws exactly this", (prefix, drawing) => {
-    const files = readdirSync("design/brand").filter((file) => file.startsWith(prefix));
-    expect(files.length).toBeGreaterThan(0);
-    for (const file of files) {
-      const svg = readFileSync(`design/brand/${file}`, "utf8");
-      expect(svg, file).toContain(`viewBox="${drawing.viewBox}"`);
-      expect(
-        [...svg.matchAll(/<path[^>]*\sd="([^"]+)"/g)].map((match) => match[1]),
-        file,
-      ).toEqual([drawing.d]);
+    const named = files.filter((file) => file.startsWith(prefix));
+    expect(named.length).toBeGreaterThan(0);
+    for (const file of named) {
+      expect(read(file), file).toContain(`viewBox="${drawing.viewBox}"`);
+      expect(paths(read(file)), file).toEqual([drawing.d]);
+    }
+  });
+
+  it("design/brand's logos, lockups and tab icon draw these and nothing else", () => {
+    const together = files.filter((file) => /^(logo|lockup)-/.test(file));
+    expect(together).toHaveLength(6);
+    for (const file of together) expect(paths(read(file)), file).toEqual([MARK.d, WORDMARK.d]);
+    const [ground, ...drawn] = paths(read("icon.svg"));
+    expect(ground).toBe("M0 0h100v100H0z");
+    expect(drawn).toEqual([MARK.d]);
+  });
+
+  it("stand side by side on the site and in the apps as the lockup has them", () => {
+    const site = readFileSync("site/src/styles/tokens-site.css", "utf8");
+    expect(site).toContain(`--site-lockup-word: ${String(LOCKUP.word)};`);
+    expect(site).toContain(`--site-lockup-gap: ${String(LOCKUP.gap)};`);
+    for (const file of ["packages/ui/mark.module.css", "apps/ops/src/frame/navigation.module.css"]) {
+      const css = readFileSync(file, "utf8");
+      const mark = /\.mark \{[^}]*?\sheight: (var\(--sp-\d+\));/.exec(css)?.[1] ?? "no height";
+      const word = /\.wordmark \{[^}]*?\sheight: ([^;]+);/.exec(css)?.[1];
+      expect(word, file).toBe(`calc(${mark} * ${String(LOCKUP.word)})`);
     }
   });
 });

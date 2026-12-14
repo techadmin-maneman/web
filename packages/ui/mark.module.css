@@ -1,4 +1,5 @@
-/* The brand's lockup (./Mark.tsx): the mark, then the name at a third of its height, in the surrounding text colour. */
+/* The brand's lockup (./Mark.tsx): the mark, then the name at 0.36 of its height (LOCKUP, @maneman/brand/marks), in the
+   surrounding text colour. */
 
 @layer base, ui;
 
@@ -6,18 +7,18 @@
   .lockup {
     display: inline-flex;
     align-items: center;
-    gap: var(--sp-12);
+    gap: var(--sp-16);
     color: inherit;
     fill: currentcolor;
   }
 
   .mark {
-    width: var(--sp-36);
+    width: auto;
     height: var(--sp-40);
   }
 
   .wordmark {
-    width: calc(var(--sp-48) * 2);
-    height: var(--sp-16);
+    width: auto;
+    height: calc(var(--sp-40) * 0.36);
   }
 }

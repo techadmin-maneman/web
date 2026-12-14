@@ -270,7 +270,7 @@ test.describe("the menu", () => {
   });
 
   // Nothing of the bar is cut off, nor drawn over another part of it: 277 px is a 360 px phone with its text at 130%.
-  for (const width of [277, 320, 360, 768, 1023]) {
+  for (const width of [277, 320, 340, 360, 768, 1023]) {
     test(`leaves the lockup and Book clear of each other at ${String(width)} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       const parts = await page.locator("header > :visible, header > .menu > summary").evaluateAll((all) =>

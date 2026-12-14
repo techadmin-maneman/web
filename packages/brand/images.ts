@@ -1,19 +1,22 @@
 // The brand's drawings as images, made at build time: a drawing from design/brand in the middle of a square or card of
-// one of the brand's colours, as the kit's README asks for icons on a dark ground. The site's favicons, touch icon and
-// link card, and the apps' home-screen icons, all come from here. The PNGs carry none of the source files' metadata.
+// one of the brand's colours, as the kit's own icons are. The site's favicons, touch icon and link card, and the apps'
+// home-screen icons, all come from here. The PNGs carry none of the source files' metadata.
 
 import sharp from "sharp";
 
-/** `svg` drawn `artWidth` wide in the middle of a `size` image of `ground`, or of nothing where `ground` is null. */
+/** The mark's width in a home-screen icon, as the kit's own icons have it, and in a tab's, larger to read at 16 px. */
+export const HOME_SCREEN_MARK = 0.62;
+export const TAB_MARK = 0.82;
+
+/** `svg` drawn `artWidth` wide in the middle of a `size` image of `ground`. */
 export async function onGround(
   svg: string,
   size: { readonly width: number; readonly height: number },
   artWidth: number,
-  ground: string | null,
+  ground: string,
 ): Promise<Uint8Array> {
   const art = await sharp(new TextEncoder().encode(svg), { density: 600 }).resize({ width: artWidth }).png().toBuffer();
-  const background = ground ?? { r: 0, g: 0, b: 0, alpha: 0 };
-  return sharp({ create: { ...size, channels: 4, background } })
+  return sharp({ create: { ...size, channels: 4, background: ground } })
     .composite([{ input: art, gravity: "centre" }])
     .png()
     .toBuffer();
