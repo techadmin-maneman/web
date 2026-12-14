@@ -36512,6 +36512,8 @@ export interface components {
             priority: ("asked_for_person" | "problem" | "visit_today" | "visit_tomorrow") | null;
             /** @description Whether we have only ever written to them: no reply of ours reaches them until they write. */
             never_wrote: boolean;
+            /** @description Whether they asked us not to contact them, and have not agreed to it since. */
+            no_contact: boolean;
             /** @description The last thing said or pressed in the chat; where nobody has, our latest automatic message. Null in a thread read by itself, and for one kept before its words were. */
             last_line: string | null;
             /** @description Where last_line is null in the list, the kind of our latest automatic message. */
@@ -38351,6 +38353,8 @@ export interface components {
             piece_code: string;
             /** Format: date */
             due_on: string;
+            /** @description They asked us not to contact them: the row says so, and nothing is booked from it. */
+            no_contact: boolean;
         } | {
             /** @enum {string} */
             group: "made_to_order_ask";
@@ -38389,6 +38393,8 @@ export interface components {
              * @enum {string}
              */
             fit: "first_fit" | "replacement";
+            /** @description They asked us not to contact them: the row says so, and nothing is booked from it. */
+            no_contact: boolean;
         } | {
             /** @enum {string} */
             group: "recall_call";
@@ -38559,7 +38565,7 @@ export interface components {
              * @enum {string|null}
              */
             ask: "tomorrow_morning" | "tomorrow_evening" | "ops_call" | null;
-            /** @description They asked us not to contact them: it stays for what they paid, and nothing is booked from it. */
+            /** @description They asked us not to contact them: the row says so, and nothing is booked from it. */
             no_contact: boolean;
         } | {
             /** @enum {string} */

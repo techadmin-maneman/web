@@ -456,7 +456,7 @@ test("books the fit of an arrived custom piece from its Tasks row, as a replacem
               order: 42,
               piece_code: "MM-0042",
               held_at: "Sandeep Yadav",
-              fit: "replacement",
+              ...({ fit: "replacement", no_contact: false } as const),
             },
             detail: "CU-0042 · Sandeep Yadav",
             since: "2027-09-19T06:00:00.000Z",

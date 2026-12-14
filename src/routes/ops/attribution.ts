@@ -16,6 +16,7 @@ import { leadLostReasons } from "../../domain/leads/lost-words.ts";
 import { leadFromCall } from "../../domain/leads/call-lead.ts";
 import { enqueue } from "../../domain/platform/enqueue.ts";
 import { actorOf } from "../../http/audit.ts";
+import { queueCrmContact } from "../../http/contact-sync.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json, PersonNameSchema } from "../../http/openapi.ts";
@@ -295,6 +296,7 @@ export function registerOpsAttribution(app: App): void {
     const set = await setLost(c.env.DB, { ...changeOf(c), personId: id, lost });
     if (set === "unknown_reason") return refuse(c, "invalid_request", ["lost_reason"]);
     if (set === "asked_not") return refuse(c, "invalid_request", ["try_on"]);
+    if (no === true) await queueCrmContact(c, id);
     return c.body(null, 204);
   });
 

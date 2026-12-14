@@ -5,6 +5,7 @@
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import { personOfNumberSql, signInNumberSql } from "../../lib/second-numbers.ts";
+import { graceEnds } from "../booking/hold-stages.ts";
 
 interface TypedPerson {
   readonly id: string;
@@ -12,8 +13,9 @@ interface TypedPerson {
   readonly name: string;
   readonly testRecord: boolean;
   /**
-   * "becomes": they asked us for something, so we may message them, even a person we knew. "as_before": a person we
-   * knew keeps whether we may, and a new one is not yet contactable.
+   * "becomes": they asked us for something, so we may message them, even a person we knew, but one who asked us not to
+   * contact them, which only a number proved takes back. "as_before": a person we knew keeps whether we may, and a new
+   * one is not yet contactable.
    */
   readonly contactable: "becomes" | "as_before";
   readonly at: string;
@@ -23,8 +25,15 @@ interface TypedPerson {
   readonly nameProved: boolean;
 }
 
+/** Whether the person row is contactable now, by a number typed and not proved: no, where they asked us not to. */
+const unlessAskedNot = `iif(${askedNotSql("people.id")}, 0, 1)`;
+
+/** Someone we knew has left their details, with their number typed and not proved: contactable, unless they asked so. */
+export const contactableByTyping = (db: D1Database, personId: string): D1PreparedStatement =>
+  db.prepare(`UPDATE people SET contactable = ${unlessAskedNot} WHERE id = ?1`).bind(personId);
+
 export function personByMobile(db: D1Database, person: TypedPerson): D1PreparedStatement {
-  const held = person.contactable === "becomes" ? "DO UPDATE SET contactable = 1" : "DO NOTHING";
+  const held = person.contactable === "becomes" ? `DO UPDATE SET contactable = ${unlessAskedNot}` : "DO NOTHING";
   return db
     .prepare(
       `INSERT INTO people (id, created_at, mobile_e164, name, contactable, test_record, pincode, name_unproved)
@@ -73,9 +82,26 @@ export function pincodeTold(db: D1Database, personId: string, pincode: string | 
 export const notContactable = (db: D1Database, personId: string): D1PreparedStatement =>
   db.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(personId);
 
-/** One who asked so and now books a visit in the app themselves, agreeing to our terms there, has asked it no more. */
+/** One who asked so and now asks us for something themselves, signed in or their number proved, has asked it no more. */
 export const contactableAgain = (db: D1Database, personId: string): D1PreparedStatement =>
-  db.prepare(`UPDATE people SET contactable = 1 WHERE id = ?1 AND ${askedNotSql("?1")}`).bind(personId);
+  db
+    .prepare(`UPDATE people SET contactable = 1 WHERE id = ?1 AND erased_at IS NULL AND ${askedNotSql("people.id")}`)
+    .bind(personId);
+
+/**
+ * So has one whose visit, booked in the app themselves on the hold `holdId`, is confirmed: not at the tap to pay, which
+ * may book nothing, nor by a move.
+ */
+export const contactableOnceBooked = (db: D1Database, holdId: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE people SET contactable = 1
+       WHERE id = (SELECT h.person_id FROM slot_holds h WHERE h.id = ?1
+           AND h.confirmed_at <= ${graceEnds("h")} AND h.state <> 'released' AND h.moves_appointment_id IS NULL
+           AND h.booked_from = 'app')
+         AND erased_at IS NULL AND ${askedNotSql("people.id")}`,
+    )
+    .bind(holdId);
 
 /**
  * When each person `whose` selects became a client: stamped `at`, the write's own time, the first time a visit of

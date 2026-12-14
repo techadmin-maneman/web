@@ -30,9 +30,13 @@ function consultationAsked(facts: Extract<Task["facts"], { group: "consultation_
   };
 }
 
-/** What the booking starts from, by what the task turns on; null for a task not booked so. */
+/**
+ * What the booking starts from, by what the task turns on; null for a task not booked so, or of one who asked us not to
+ * contact them, which stays for the stock or for what they paid.
+ */
 function prefillOf(task: Task): Prefill | null {
   const { facts } = task;
+  if ("no_contact" in facts && facts.no_contact) return null;
   if (facts.group === "consultation_request") return consultationAsked(facts);
   // The window the fit is offered in, the consultation's.
   if (facts.group === "first_fit_to_book") {
@@ -41,12 +45,8 @@ function prefillOf(task: Task): Prefill | null {
   if (facts.group === "replacement_order" || facts.group === "recall_call") return { choice: "replacement" };
   // A custom piece arrived: the fit it is fitted at.
   if (facts.group === "custom_piece_to_fit") return { choice: facts.fit };
-  // A first fit or replacement left partly done is made good, free, unless they asked us not to contact them.
-  if (
-    facts.group === "partial_visit" &&
-    !facts.no_contact &&
-    (facts.kind === "first_fit" || facts.kind === "replacement")
-  )
+  // A first fit or replacement left partly done is made good, free.
+  if (facts.group === "partial_visit" && (facts.kind === "first_fit" || facts.kind === "replacement"))
     return { choice: facts.kind, covers: task.id };
   return null;
 }

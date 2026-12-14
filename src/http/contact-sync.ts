@@ -16,8 +16,8 @@ export async function queueContactSync(c: Context<AppEnv>, personId: string): Pr
 }
 
 /**
- * The CRM lead alone, as a chat closed asks (docs/decisions/0137-last-contact-in-the-crm.md); with the invite ops
- * attached, noted on the lead.
+ * The CRM lead alone, as a chat closed asks (docs/decisions/0137-last-contact-in-the-crm.md), or one who asked us not to
+ * contact them (docs/decisions/0413-leads-for-growth.md); with the invite ops attached, noted on the lead.
  */
 export async function queueCrmContact(c: Context<AppEnv>, personId: string, inviteAttached = false): Promise<void> {
   const { requestId, log, deps } = c.var;

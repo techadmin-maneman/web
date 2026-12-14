@@ -55,7 +55,13 @@ export type TaskFacts =
       /** A first fit asked for with it, and the window it was wanted in, null for either; null for none. */
       readonly first_fit: { readonly window: BookingWindow | null } | null;
     }
-  | { readonly group: "replacement_order"; readonly piece_code: string; readonly due_on: Day }
+  | {
+      readonly group: "replacement_order";
+      readonly piece_code: string;
+      readonly due_on: Day;
+      /** They asked us not to contact them: it is ordered, and nothing is booked from it. */
+      readonly no_contact: boolean;
+    }
   | { readonly group: "made_to_order_ask"; readonly kind: "first_fit" | "replacement"; readonly name: string }
   | {
       readonly group: "custom_order_to_send";
@@ -72,6 +78,8 @@ export type TaskFacts =
       readonly piece_code: string;
       readonly held_at: string;
       readonly fit: "first_fit" | "replacement";
+      /** They asked us not to contact them since: nothing is booked from it. */
+      readonly no_contact: boolean;
     }
   | { readonly group: "recall_call"; readonly piece_codes: string[] }
   | { readonly group: "stock_at_risk"; readonly consumable_code: string | null; readonly name: string | null }

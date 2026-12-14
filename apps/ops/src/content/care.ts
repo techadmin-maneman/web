@@ -96,6 +96,8 @@ export const care = {
     noted: "Note added.",
     closed: "Chat closed.",
     failed: "That didn’t send. Try again, or call the client.",
+    /** The same, of one who asked us not to contact them. */
+    failedNoCall: "That didn’t send. Try again.",
     addPhoto: "Add a photo",
     removePhoto: "Remove the photo",
     photoUnread: "That photo couldn’t be read. Try another.",
@@ -370,6 +372,8 @@ export const care = {
     data_request: "Their data",
     other: "Other",
   },
+  /** errors.window_closed, of one who asked us not to contact them. */
+  windowClosedNoCall: "No WhatsApp from them in 24 hours.",
   errors: {
     text: "Write something first.",
     // Deleted since it was added, or gone with a reply whose answer never came.

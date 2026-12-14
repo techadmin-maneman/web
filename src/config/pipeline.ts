@@ -45,8 +45,8 @@ export const CrmSyncMessageSchema = z.union([
   /** An erased person's record is blanked (docs/decisions/0019-erasure.md). */
   z.object({ erase_person_id: z.uuid(), request_id: z.string() }),
   /**
-   * A person whose number or address changed (src/http/contact-sync.ts), or whom ops attached an invite to
-   * (src/routes/ops/client-referral.ts), written onto their record; the second is noted on it too.
+   * A person whose number or address changed, or who asked us not to contact them (src/http/contact-sync.ts), or whom
+   * ops attached an invite to (src/routes/ops/client-referral.ts), written onto their record; the last is noted on it too.
    */
   z.object({
     update_person_id: z.string().min(1),

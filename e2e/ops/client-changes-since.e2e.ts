@@ -275,7 +275,10 @@ test("shows whose their tasks are as next read, after one was taken here", async
         count: 1,
         ...PLAIN,
         tasks: [
-          { ...task(1, replacement), facts: { group: "replacement_order", piece_code: "MM-1", due_on: "2027-09-23" } },
+          {
+            ...task(1, replacement),
+            facts: { group: "replacement_order", piece_code: "MM-1", due_on: "2027-09-23", no_contact: false },
+          },
         ],
       },
       {

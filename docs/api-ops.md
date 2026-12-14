@@ -58102,6 +58102,10 @@ Request body:
       "type": "boolean",
       "description": "Whether we have only ever written to them: no reply of ours reaches them until they write."
     },
+    "no_contact": {
+      "type": "boolean",
+      "description": "Whether they asked us not to contact them, and have not agreed to it since."
+    },
     "last_line": {
       "anyOf": [
         {
@@ -58164,6 +58168,7 @@ Request body:
     "last_message_at",
     "priority",
     "never_wrote",
+    "no_contact",
     "last_line",
     "last_message",
     "waiting_since",
@@ -66666,12 +66671,17 @@ Request body:
         "due_on": {
           "type": "string",
           "format": "date"
+        },
+        "no_contact": {
+          "type": "boolean",
+          "description": "They asked us not to contact them: the row says so, and nothing is booked from it."
         }
       },
       "required": [
         "group",
         "piece_code",
-        "due_on"
+        "due_on",
+        "no_contact"
       ],
       "additionalProperties": false
     },
@@ -66768,6 +66778,10 @@ Request body:
             "replacement"
           ],
           "description": "The visit to book to fit it: a replacement for a client fitted before."
+        },
+        "no_contact": {
+          "type": "boolean",
+          "description": "They asked us not to contact them: the row says so, and nothing is booked from it."
         }
       },
       "required": [
@@ -66775,7 +66789,8 @@ Request body:
         "order",
         "piece_code",
         "held_at",
-        "fit"
+        "fit",
+        "no_contact"
       ],
       "additionalProperties": false
     },
@@ -67542,7 +67557,7 @@ Request body:
         },
         "no_contact": {
           "type": "boolean",
-          "description": "They asked us not to contact them: it stays for what they paid, and nothing is booked from it."
+          "description": "They asked us not to contact them: the row says so, and nothing is booked from it."
         }
       },
       "required": [

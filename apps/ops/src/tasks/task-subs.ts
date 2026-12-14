@@ -52,6 +52,10 @@ const consultationAsked: Sub<"consultation_request"> = (facts) => {
 const reasonOf = (reason: string): string | null =>
   Object.hasOwn(care.remedy.reasons, reason) ? care.remedy.reasons[reason as keyof typeof care.remedy.reasons] : null;
 
+/** A row's line, and last on it that the client asked us not to contact them, where the task stays all the same. */
+const saying = (facts: { readonly no_contact: boolean }, line: string): string =>
+  facts.no_contact ? `${line} · ${copy.askedNot}` : line;
+
 const SUBS: { readonly [G in Group]: Sub<G> } = {
   unanswered_chat: (_, task) => copy.unanswered_chat(dayAndTime(task.since)),
   lead_chat: (_, task) => copy.unanswered_chat(dayAndTime(task.since)),
@@ -71,7 +75,7 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   consultation_request: consultationAsked,
   // The piece's label, and the day it falls due; the order goes in by the task's own day.
   replacement_order: (facts, task) =>
-    copy.replacement_order(facts.piece_code, plainDate(indiaDate(task.due)), plainDate(facts.due_on)),
+    saying(facts, copy.replacement_order(facts.piece_code, plainDate(indiaDate(task.due)), plainDate(facts.due_on))),
   recall_call: (facts) => copy.recall_call(facts.piece_codes.join(" ")),
   // The hair system to order in the client's size, and the visit it is for.
   made_to_order_ask: (facts) => copy.made_to_order_ask(facts.name, dispatch.typeNames[facts.kind]),
@@ -83,7 +87,8 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
       facts.approved,
     ),
   // The arrived piece's order, and where it is held, so ops know whether it must go to a kit first.
-  custom_piece_to_fit: (facts) => copy.custom_piece_to_fit(customOrderNumber(facts.order), facts.held_at),
+  custom_piece_to_fit: (facts) =>
+    saying(facts, copy.custom_piece_to_fit(customOrderNumber(facts.order), facts.held_at)),
   stock_at_risk: (facts) => copy.stock_at_risk(facts.name ?? facts.consumable_code ?? ""),
   referral_review: (facts) => SIGNALS[facts.signal ?? ""] ?? copy.unknown,
   grievance: () => copy.grievance,

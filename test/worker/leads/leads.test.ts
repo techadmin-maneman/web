@@ -86,6 +86,12 @@ async function aFormLead(minutes = 5, row: object = {}): Promise<string> {
   return id;
 }
 
+/** Whose copy in Zoho is owed a change. */
+const toldZoho = async (): Promise<string[]> =>
+  (await env.DB.prepare("SELECT person_id FROM crm_contact_updates").all<{ person_id: string }>()).results.map(
+    ({ person_id: id }) => id,
+  );
+
 beforeEach(async () => {
   captureLogs();
   await markDatabase();
@@ -404,6 +410,15 @@ describe("a lead lost", () => {
     expect(await leadOf(booker)).toMatchObject({ step: "booked", lost: null });
   });
 
+  it("leaves Zoho's copy to hear only of one who asked not to be contacted, however it was told", async () => {
+    const [lost, told] = [await aFormLead(), await aFormLead()];
+    await contact(lost, { outcome: "not_interested", lost: { reason: "price" } });
+    await post(neha(), `/api/clients/${lost}/lost`, { lost_reason: "other" });
+    expect(await toldZoho()).toEqual([]);
+    await contact(told, { outcome: "not_interested", lost: { reason: "price", no_contact: true } });
+    expect(await toldZoho()).toEqual([told]);
+  });
+
   it("who asked not to be contacted is sent nothing more, called about nothing, and tried again never", async () => {
     const id = await aFormLead();
     await aConsent(id, { purpose: "whatsapp_visits", granted: 1 });
@@ -411,6 +426,7 @@ describe("a lead lost", () => {
     const answer = await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
     expect(answer.status).toBe(204);
     expect(await env.DB.prepare("SELECT contactable FROM people WHERE id = ?1").bind(id).first("contactable")).toBe(0);
+    expect(await toldZoho()).toEqual([id]);
     const { results } = await env.DB.prepare(
       `SELECT purpose, granted, source FROM consents c WHERE person_id = ?1
          AND rowid = (SELECT MAX(rowid) FROM consents l WHERE l.person_id = ?1 AND l.purpose = c.purpose) ORDER BY purpose`,

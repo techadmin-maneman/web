@@ -2028,7 +2028,7 @@
     "write"
    ],
    "check": "automated",
-   "text": "a mark that forbids something (asked us not to contact them) is read by one SQL rule in everything that could ask for it (each of the board's queues, found by their SQL's person_id, a form's filled-in follow-up, a patch's call, a day to try again, a merge, every form that marks them lost), and no save that leaves it out clears it",
+   "text": "a mark that forbids something (asked us not to contact them) is read by one SQL rule in everything that could ask for it (each of the board's queues, found by their SQL's person_id, a form's filled-in follow-up, a patch's call, a day to try again, a merge, every form that marks them lost, and the words on a screen that say to call), no save that leaves it out clears it, and nothing typed without proof of the number takes it back",
    "source": "feat/leads review 2 (14 Dec 2026)",
    "added": "2026-12-14",
    "ref": "test/worker/leads/lead-back.test.ts",

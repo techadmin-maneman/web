@@ -4,6 +4,7 @@
 
 import { z } from "@hono/zod-openapi";
 import { askToOrder } from "../../domain/booking/made-to-order-asks.ts";
+import { contactableAgain } from "../../domain/clients/people.ts";
 import { addressOutsideArea, bookable } from "../../http/client-booking.ts";
 import { clientOf } from "../../http/client-session.ts";
 import type { App } from "../../http/context.ts";
@@ -62,6 +63,8 @@ export function registerClientMadeToOrder(app: App): void {
       addressOutsideArea(c.env.DB, personId),
     ]);
     if (why !== "made_to_order" || outside) return refuse(c, "not_made_to_order");
+    // Whoever had asked us not to contact them asks us to, now.
+    await contactableAgain(c.env.DB, personId).run();
     return c.json(await askToOrder(c.env.DB, { personId, kind: type, tier, now }), 201);
   });
 }

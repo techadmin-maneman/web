@@ -29,8 +29,9 @@ quiet without anyone deciding it should.
    weeks before a patch we did not supply ends. One with a visit booked waits for it. A follow-up stands until a visit
    after it is done, so one whose visit is cancelled is called (`src/domain/leads/next-contact.ts`).
    - A call is owed to whoever left their details on the site since we were last in touch, so one who comes back is
-     called again. Only where we may contact them: never one who only tried a look on
-     ([0012](0012-zoho-sync.md)), joined a waitlist or wrote to us, nor one who sent STOP or asked us not to.
+     called again. Whoever only tried a look on left theirs for it and is called as anyone else is, on the owner's word of
+     15 December 2026; the notice they agree to at the try-on, which tells of our ads and not of a call, is to say so
+     before this is in production. Never one who joined a waitlist or wrote to us, nor one who sent STOP or asked us not to.
      The list and the board's task read this from one rule (`owedACallSql`, `src/domain/leads/lead-steps.ts`).
    - The call about a patch is done once its task is closed or a contact is logged after it came up.
 5. **A contact is logged** with how, what came of it, a note, when next, and what they told us: the patch they wear, the
@@ -41,12 +42,22 @@ quiet without anyone deciding it should.
    follow-up, with why they were lost beside it until the next contact. With "They asked us not to contact them again", our
    WhatsApp messages stop, as a STOP stops them, and they are on no list to call, until they agree again. One who writes,
    calls, books or leaves their details again is lost no more; what they asked of us stands all the same, and is said on
-   their row, their page and the form a contact is logged on. While it stands nothing asks for a call to them but a
-   follow-up staff set by hand (`askedNotSql`, `src/lib/asked-not.ts`): none is filled in for them, no patch's call, first
-   fit to book, consultation request, low rating, message not delivered or question of how they heard of us comes up, and
-   no day can be named to try them again. A visit left partly done stays on the board, as they may have paid for it: it
-   says what they asked, and books nothing. The ask is theirs to take back, not ours: by leaving their details, or by
-   booking a visit themselves, on the site, in WhatsApp or in the app. A contact is not logged with one marked lost by someone else meanwhile.
+   their row, their page and the form a contact is logged on. A contact is not logged with one marked lost by someone else
+   meanwhile. While the ask stands (`askedNotSql`, `src/lib/asked-not.ts`):
+   - Nothing asks for a call to them but a follow-up staff set by hand. None is filled in for them; no patch's call, first
+     fit to book, consultation request, made-to-order ask, at-risk client, fit closed without sign-off, low rating, message
+     not delivered or question of how they heard of us comes up; no chat says to call them; and no day can be named to try
+     them again.
+   - Three tasks stay, say what they asked, and book nothing: a visit left partly done and a custom piece that arrived, as
+     they may have paid for them, and a replacement to order, for the stock.
+   - They are still called about a recall of the piece they wear, for their safety; about a visit still to come, its move,
+     address, hair details, technician's leave and alerts among it; and about a complaint or a guarantee claim of their own.
+   - It is theirs to take back, not ours: by leaving their details on the site once its code has proved the number, as
+     anyone can type one; by booking a visit themselves, on the site, in WhatsApp or in the app, there once the booking is
+     confirmed; or by asking in the app for a hair patch made to order. A number typed and not proved is kept as a lead and
+     takes back neither the ask nor the no to our messages it left. Staff booking them on the phone does not end it.
+   - Zoho's copy is told when they ask: its consent to contact them is taken back. It hears that the ask is over with their
+     next lead.
 7. **Their chats and alerts are their owner's**: Mine in Messages, and the phone that rings first. After 15 minutes, or
    where the owner has no phone that rings, it goes as any other does. Care may still answer.
 8. **Growth's tasks**: new lead to contact, follow-up due, lead to answer, consultation request, first fit to book and

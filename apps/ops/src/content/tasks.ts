@@ -437,7 +437,7 @@ export const tasks = {
      */
     partial_visit: (reason: string, date: string, ask: string | null) =>
       keptWhole(ask === null ? `${reason} · ${date}` : `${reason} · ${date} · ${ask}`),
-    /** In the place of how it might be finished, where they asked so. */
+    /** In the place of how it might be finished, or last on a row that stays all the same, where they asked so. */
     askedNot: ASKED_NOT,
     /** How the technician suggested finishing it, from the visit's close (docs/decisions/0246-closed-and-sent-back.md). */
     finishAsks: {

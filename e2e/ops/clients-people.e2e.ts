@@ -35,6 +35,7 @@ const CHAT: Chat = {
   last_message_at: "2027-09-21T05:12:00.000Z",
   priority: null,
   never_wrote: false,
+  no_contact: false,
   second_number: false,
   not_a_client: null,
   last_line: "Can I move my visit?",

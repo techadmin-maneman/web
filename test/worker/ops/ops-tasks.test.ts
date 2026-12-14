@@ -190,7 +190,7 @@ describe("GET /api/tasks", () => {
       {
         id: PIECE,
         person: { id: PERSON, name: "Rohit Malhotra" },
-        facts: { group: "replacement_order", piece_code: "MM-STD-4417-C", due_on: "2026-09-01" },
+        facts: { group: "replacement_order", piece_code: "MM-STD-4417-C", due_on: "2026-09-01", no_contact: false },
         detail: "MM-STD-4417-C 2026-09-01",
         // India's midnight thirty days before it fell due, and two days later it was overdue.
         since: "2026-08-01T18:30:00.000Z",
