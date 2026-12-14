@@ -101,6 +101,7 @@ export interface HoldInput {
   /**
    * Where it is held. In the app the client's other unpaid holds are let go. The site lets none of theirs go,
    * and books its free consultation at once, so its hold is confirmed as it is made; so is the form's inside WhatsApp.
+   * A visit paid for by link from either waits for its payment (./own-patch-from-form.ts).
    * Ops let none go either, and confirm a hold nothing is paid for as they book it.
    */
   from?: "app" | "site" | "whatsapp" | "ops";
@@ -282,7 +283,8 @@ function holdRow(
   },
 ): Record<string, SqlValue> {
   const { personId, service, date, window, price, moves, useCredit = false, oneVisit = false, from = "app" } = input;
-  const confirmedAt = from === "site" || from === "whatsapp" ? hold.at : null;
+  const bookedAtOnce = (from === "site" || from === "whatsapp") && input.payByLink !== true;
+  const confirmedAt = bookedAtOnce ? hold.at : null;
   return {
     id: hold.id,
     person_id: personId,

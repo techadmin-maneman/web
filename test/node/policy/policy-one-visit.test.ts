@@ -21,8 +21,8 @@ const WINDOW_STARTS = new Date("2026-09-24T03:30:00Z");
 const LATE = new Date("2026-09-24T01:30:00Z");
 
 describe("a consultation and fit in one visit", () => {
-  it("sells the consultation alone or with the fit, which takes a first fit's steps and windows", () => {
-    expect(PLANS).toEqual(["consultation", "one_visit"]);
+  it("sells the consultation, alone or with the fit, which takes a first fit's steps and windows, and a service of their own patch", () => {
+    expect(PLANS).toEqual(["consultation", "one_visit", "own_patch"]);
     // The fit comes with the consultation's steps: the first fit's, its piece step, with the client's choice, first.
     expect([...stepsFor("first_fit", true)].sort()).toEqual([...stepsFor("first_fit")].sort());
     expect(stepsFor("first_fit", true).indexOf("piece")).toBeLessThan(stepsFor("first_fit", true).indexOf("checklist"));

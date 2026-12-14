@@ -1,14 +1,19 @@
 // Each step of the page is an entry in the browser's history, at the same address, so Back returns to the step
 // before rather than leaving the page and everything typed on it. A reload keeps the entries, and the name and number
-// /book's first step kept, or a city page's hero handed on, are this tab's own note, so a reload resumes where it was.
+// /book's first step kept, or a city page's hero handed on, and what was chosen to book, are this tab's own notes, so a
+// reload resumes where it was, as Back from Razorpay's page may be (./usePayLink.ts).
 
 import type { PincodeAnswer } from "../../lib/api.ts";
 import { bookingPage, usage } from "../../lib/usage.ts";
+import type { Plan } from "./flow.ts";
 import { stepOf, type Step, type StepEntry } from "./step.ts";
 import type { PersonFields } from "./person.ts";
 
 /** The tab's note of the name and number, which ends with the tab and goes once the visit is booked. */
 const PERSON = "mm_book_person";
+
+/** The tab's note of what was chosen to book, which goes with the name and number. */
+const PLAN = "mm_book_plan";
 
 /** The tab's note of the step a city page's hero form left the visitor at, which /book opens at once. */
 const HANDED = "mm_book_handed";
@@ -50,15 +55,39 @@ function keptPerson(): PersonFields | null {
   }
 }
 
-/** Where a reload resumes: the step the history holds, and the name and number its first step kept. */
-export function resumed(): { readonly entry: StepEntry; readonly person: PersonFields | null } {
-  return { entry: stepOf(history.state), person: keptPerson() };
+function keptPlan(): Plan {
+  try {
+    const plan = sessionStorage.getItem(PLAN);
+    return plan === "one_visit" || plan === "own_patch" ? plan : "consultation";
+  } catch {
+    return "consultation";
+  }
 }
 
-/** Keeps the name and number for a reload in this tab; null forgets them. */
+/** What a reload resumes. */
+export interface Resumed {
+  /** The step the history holds. */
+  readonly entry: StepEntry;
+  /** The name and number /book's first step kept. */
+  readonly person: PersonFields | null;
+  readonly plan: Plan;
+}
+
+export const resumed = (): Resumed => ({ entry: stepOf(history.state), person: keptPerson(), plan: keptPlan() });
+
+/** Keeps what was chosen to book for a reload in this tab. */
+export function keepPlan(plan: Plan): void {
+  try {
+    sessionStorage.setItem(PLAN, plan);
+  } catch {
+    // A browser that keeps nothing resumes at the consultation.
+  }
+}
+
+/** Keeps the name and number for a reload in this tab; null forgets them, and what was chosen to book. */
 export function keepForReload(person: PersonFields | null): void {
   try {
-    if (person === null) sessionStorage.removeItem(PERSON);
+    if (person === null) for (const note of [PERSON, PLAN]) sessionStorage.removeItem(note);
     else sessionStorage.setItem(PERSON, JSON.stringify(person));
   } catch {
     // A browser that keeps nothing starts a reload at the start.
@@ -72,6 +101,7 @@ export function keepForReload(person: PersonFields | null): void {
  */
 export function handToBook(person: PersonFields, answer: PincodeAnswer): void {
   keepForReload(person);
+  keepPlan("consultation");
   try {
     sessionStorage.setItem(HANDED, JSON.stringify({ step: "form", answer }));
   } catch {

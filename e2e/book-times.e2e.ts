@@ -7,7 +7,7 @@ import { booking as bookingWords } from "../site/src/content/site.ts";
 import { referral } from "../site/src/content/referral.ts";
 import {
   answerOpen,
-  BOOKED,
+  BOOKED_ON_INVITE,
   checkPincode,
   CODE,
   continueAndBook,
@@ -322,10 +322,9 @@ test("on an invite, Book before the times load sends no code, says why, and show
   const sent: string[] = [];
   let booking: unknown = null;
   // An invite takes no discount code.
-  const { discount_code: _, ...booked } = BOOKED;
   await page.route(`**/api/r/${CODE}/consultation`, (route) => {
     booking = route.request().postDataJSON();
-    return route.fulfill({ status: 201, json: booked });
+    return route.fulfill({ status: 201, json: BOOKED_ON_INVITE });
   });
   page.on("request", (request) => {
     if (request.method() === "POST") sent.push(new URL(request.url()).pathname);

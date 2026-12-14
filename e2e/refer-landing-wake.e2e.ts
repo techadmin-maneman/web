@@ -15,7 +15,7 @@ const INVITE = {
   discount: null,
   card: { state: "personal" as const, version: 2 },
 };
-const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon" };
+const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon", own_patch_sold: true };
 
 /** The API as the landing meets it; the count is how many times the pincode was checked. */
 async function mockLanding(page: Page): Promise<() => number> {

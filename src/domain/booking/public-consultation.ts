@@ -1,59 +1,39 @@
-// Booking a free consultation, or a consultation and fit in one visit, from the site's form or an invite (./public-booking.ts).
+// Booking a free consultation, a consultation and fit in one visit, or a service of the client's own patch, from the
+// site's form or an invite (./public-booking.ts).
 
 import { CONSULTATION_NOTICES, type LANDING_LINE, type ToldNotice } from "../../config/notices.ts";
 import type { WHATSAPP_FORM_NOTICES } from "../../config/notices-in-whatsapp.ts";
 import { oneVisitCode } from "./public-booking-code.ts";
 import type { LossExtent } from "../../config/booking.ts";
 import { HOLD_SECONDS, type BookingWindow } from "../../config/scheduling.ts";
-import { HOUR_MS } from "../../lib/durations.ts";
 import { type Plan, planStartsIn } from "../../policy/one-visit.ts";
 import type { ConsentSource } from "../../policy/consents.ts";
 import { addDays, indiaDate, indiaTime } from "../../lib/india-time.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { siteDays } from "./open-windows.ts";
+import { answerKnownNumber } from "./known-number.ts";
+import { heldFor, ownPatchAsked, payLinkFor } from "./own-patch-from-form.ts";
 import { bookedByRequest, tooSoon } from "./site-today.ts";
 import { loadSlotSchedule } from "./slot-times.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
-import { type NotBookedFromSite, notBookedFromSite, typedAddress } from "../../policy/site-booking.ts";
+import { type NotBookedFromSite, typedAddress } from "../../policy/site-booking.ts";
 import { type Address, currentAddress, firstAddressStatement } from "../clients/profile.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 import { pincodeOf, takesNewClientsOn, type Pincode } from "../clients/service-area.ts";
-import { siteNotice, type SiteNoticeKind } from "./site-notices.ts";
+import { siteNotice } from "./site-notices.ts";
 import { type OneVisitCode, useOnNewHold, codeOnHold } from "../money/discount-code-holds.ts";
 import type { LeadAttribution } from "../leads/leads.ts";
 import type { InviteState } from "../referrals/referrals.ts";
 import { clientCodeOf, type AnyInvite } from "../referrals/channels.ts";
-import { liveVisitOf, bookableTypes, type LiveVisit } from "./availability.ts";
+import type { LiveVisit } from "./availability.ts";
 import { siteVisit, type SiteVisit } from "./site-visit.ts";
 import { offeredProducts } from "./services.ts";
 import { type FormRequest, type Refusal, queueMessage, applyInvite, recordLead } from "./public-booking.ts";
-import { holdSlot } from "./hold-slot.ts";
+import { holdSlot, type Hold } from "./hold-slot.ts";
 import { personWithMobile, formPerson } from "./form-person.ts";
 
 /** Where a booking is, as the client reads it: the area once ops have named it, its city until then. */
 const placeOf = (pincode: Pincode): string => pincode.area ?? pincode.city;
-
-/**
- * Why a person we know books nothing from a form, with their consultation still to come where they have one; null
- * when they may book a consultation there. `addressOutsideArea`: the address on their account is in a pincode we do
- * not come to.
- */
-async function notBookedFor(
-  db: D1Database,
-  personId: string,
-  { addressOutsideArea, now }: { readonly addressOutsideArea: boolean; readonly now: Date },
-): Promise<Pick<NotBooked, "reason" | "consultation"> | null> {
-  const [consultationToCome, types] = await Promise.all([
-    liveVisitOf(db, personId, { type: "consultation", now }),
-    bookableTypes(db, personId, now),
-  ]);
-  const reason = notBookedFromSite({
-    addressOutsideArea,
-    hasConsultationToCome: consultationToCome !== null,
-    mayBookConsultation: types.includes("consultation"),
-  });
-  return reason === null ? null : { reason, consultation: consultationToCome };
-}
 
 /**
  * What ops have to act on while self-serve booking is off: the day and window the
@@ -123,7 +103,10 @@ export interface ConsultationRequest {
   readonly source: Extract<ConsentSource, "site_booking" | "referral_landing" | "whatsapp_booking">;
   /** The line the agreement was given under where it was not the form's own: a city page's hero form's, or Hindi's. */
   readonly notice: typeof LANDING_LINE.version | (typeof WHATSAPP_FORM_NOTICES)["hi"]["booking"] | null;
-  /** The consultation alone, or the consultation and the first fit in one visit, paid for at the visit. */
+  /**
+   * The consultation alone, the consultation and the first fit in one visit, paid for at the visit, or a service of
+   * their own patch, paid for by link before it is booked.
+   */
   readonly plan: Plan;
   /**
    * A discount code for the one visit, as typed on /book; null for none. It comes off the product's price at the
@@ -142,8 +125,11 @@ export interface Booked {
    * "booked" holds the slot and books it. "requested" is the day and window the
    * person asked for while self-serve booking is off, which ops confirm on
    * WhatsApp (docs/decisions/0060-an-invited-friend-reaches-ops-and-the-crm.md).
+   * "to_pay" holds the slot until its payment link closes, and books it once the link is paid.
    */
-  readonly state: "booked" | "requested";
+  readonly state: "booked" | "requested" | "to_pay";
+  /** Razorpay's address for the link a "to_pay" visit waits on; null for any other. */
+  readonly payUrl: string | null;
   readonly date: string;
   readonly window: BookingWindow;
   /** When a booked visit starts; null for a request ops fix the hour of. */
@@ -154,8 +140,8 @@ export interface Booked {
   readonly credits: boolean;
   /** The invite as it stands for this person: expired when theirs lapsed while they waited (src/policy/invites.ts). */
   readonly invite: InviteState;
-  /** Whether it is the consultation and the first fit in one visit. */
-  readonly oneVisit: boolean;
+  /** What was booked. */
+  readonly plan: Plan;
   /**
    * The discount code given, with what it takes off, while it stands on the booking or on the request ops book it
    * from; null when none was given, or another booking took its last use a moment before.
@@ -279,9 +265,19 @@ async function bookingPerson(
   return { person, address, addressNotice, alongside };
 }
 
+/** Where a booking was put: its slot held, until its payment link closes where it is paid for; or a request, with none. */
+interface Placed {
+  readonly ok: true;
+  readonly hold: Hold | null;
+  readonly startsAt: Date | null;
+  readonly window: BookingWindow;
+  readonly closesAt: Date | null;
+}
+
 /**
- * A slot held for the visit while the day offers it, with the code's use on it; else the request, which waits for
- * ops. Refused when another booking took the slot first.
+ * A slot held for the visit while the day offers it, with the code's use on it, until its payment link closes where it
+ * is paid for; else the request, which waits for ops. Refused when another booking took the slot first, and for a
+ * service of their own patch that cannot be paid for now.
  */
 async function holdOrRequest(
   form: FormRequest,
@@ -300,14 +296,18 @@ async function holdOrRequest(
     alongside: readonly D1PreparedStatement[];
     code: OneVisitCode | null;
   },
-): Promise<{ ok: true; holdId: string | null; startsAt: Date | null; window: BookingWindow } | Refusal> {
+): Promise<Placed | Refusal> {
   const { db, now } = form;
   const oneVisit = request.plan === "one_visit";
+  const onLink = request.plan === "own_patch" ? await heldFor(db, ownPatchAsked(personId, request), now) : null;
+  if (request.plan === "own_patch" && (visit === null || onLink === null || form.links === null)) {
+    return { ok: false, code: "not_bookable" };
+  }
   if (visit === null) {
     const asked = { personId, pincode: pincode.pincode, date: request.date, window: request.window };
     const kept = { oneVisit, invite: request.invite, discountCode: code?.code ?? null, now };
     await db.batch([...alongside, requestStatement(db, { ...asked, ...kept })]);
-    return { ok: true, holdId: null, startsAt: null, window: request.window };
+    return { ok: true, hold: null, startsAt: null, window: request.window, closesAt: null };
   }
   const hold = await holdSlot({
     db,
@@ -320,6 +320,7 @@ async function holdOrRequest(
       price: visit.price,
       terms: visit.terms,
       oneVisit,
+      payByLink: onLink !== null,
       pincode: pincode.pincode,
       from: form.via,
       alongside,
@@ -327,12 +328,26 @@ async function holdOrRequest(
         code === null ? [] : [useOnNewHold(db, { codeId: code.codeId, personId, holdId: newHold }, now)],
     },
     now,
-    holdSeconds: HOLD_SECONDS,
+    holdSeconds: onLink?.holdSeconds ?? HOLD_SECONDS,
+    ...(onLink === null ? {} : { graceSeconds: onLink.graceSeconds }),
     drives: form.drives,
   });
   return hold === null
     ? { ok: false, code: "taken" }
-    : { ok: true, holdId: hold.id, startsAt: hold.startsAt, window: hold.window };
+    : { ok: true, hold, startsAt: hold.startsAt, window: hold.window, closesAt: onLink?.closesAt ?? null };
+}
+
+/** The hold made good: booked where nothing is paid for, or its payment link made. */
+async function madeGood(
+  form: FormRequest,
+  { hold, closesAt, earlier }: Placed & { readonly earlier: string | null },
+  booking: { readonly request: ConsultationRequest; readonly personId: string; readonly visit: SiteVisit | null },
+) {
+  if (hold === null) return { ok: true, state: "requested", payUrl: null } as const;
+  const { visit, ...asked } = booking;
+  if (closesAt !== null && visit !== null) return payLinkFor(form, { hold, closesAt, earlier }, { ...asked, visit });
+  await form.bookHold(hold.id);
+  return { ok: true, state: "booked", payUrl: null } as const;
 }
 
 /** The invite the booking came with, on record against the consultation it produced. */
@@ -374,9 +389,16 @@ function consultationLead(
   });
 }
 
+/** The address on the account of a number we know, its pincode, and whether we do not come there; none for a new number. */
+async function savedPlaceOf(db: D1Database, knownId: string | null) {
+  const saved = knownId === null ? null : await currentAddress(db, knownId);
+  const savedPincode = saved === null ? null : await pincodeOf(db, saved.pincode);
+  return { saved, savedPincode, outside: saved !== null && savedPincode?.served !== 1 };
+}
+
 /**
- * Books the free consultation, or the consultation and fit in one visit: the slot, the lead, and the invite's credits
- * where they apply.
+ * Books the free consultation, the consultation and fit in one visit, or a service of their own patch, once its link is
+ * paid: the slot, the lead, and the invite's credits where they apply.
  */
 export async function bookConsultation(
   form: FormRequest,
@@ -397,20 +419,22 @@ export async function bookConsultation(
 
   // A slot is held and booked only while self-serve booking is on and the day offers what was asked for;
   // otherwise booking goes through WhatsApp, and what the person asked for waits for ops.
-  const [knownId, visit] = await Promise.all([
-    personWithMobile(db, checked.mobile),
-    form.selfServeBooking ? siteVisit(db, request.plan, request.date, request.pincode) : null,
-  ]);
-  const saved = knownId === null ? null : await currentAddress(db, knownId);
-  const savedPincode = saved === null ? null : await pincodeOf(db, saved.pincode);
+  const visitAt = (where: string) =>
+    form.selfServeBooking ? siteVisit(db, request.plan, request.date, where) : Promise.resolve(null);
+  const [knownId, visitTyped] = await Promise.all([personWithMobile(db, checked.mobile), visitAt(request.pincode)]);
+  const { saved, savedPincode, outside } = await savedPlaceOf(db, knownId);
+  let earlier: string | null = null;
   if (knownId !== null) {
-    const addressOutsideArea = saved !== null && savedPincode?.served !== 1;
-    const notBooked = await notBookedFor(db, knownId, { addressOutsideArea, now });
-    if (notBooked !== null) return answerKnownNumber(form, { personId: knownId, oneVisit, ...notBooked });
+    const known = { personId: knownId, saved, addressOutsideArea: outside, area: placeOf(pincode) };
+    const answered = await answerKnownNumber(form, request, known);
+    if (!answered.ok || answered.state !== "may_book") return answered;
+    ({ earlier } = answered);
   }
   // The visit goes to the address on the account where there is one, which is served, or the person would have been
   // answered above; else to the address typed, in the pincode checked.
   const visitPincode = savedPincode ?? pincode;
+  // Priced where it goes, as the app and the console price it.
+  const visit = visitPincode.pincode === request.pincode ? visitTyped : await visitAt(visitPincode.pincode);
   const code = await oneVisitCode(form, request, knownId, { oneVisit, pincode: visitPincode.pincode });
   if (code?.ok === false) return code;
   const { person, address, addressNotice, alongside } = await bookingPerson(form, {
@@ -428,7 +452,7 @@ export async function bookConsultation(
     code,
   });
   if (!placed.ok) return placed;
-  const { holdId, startsAt } = placed;
+  const holdId = placed.hold?.id ?? null;
   // The code's use is written with the hold only while the code still has a use left for it, which another booking
   // may have taken a moment before.
   const codeStands = code !== null && (holdId === null || (await codeOnHold(db, holdId)) !== null);
@@ -447,10 +471,10 @@ export async function bookConsultation(
     pincode: visitPincode,
   });
   // Booked once the invite is on record, so the invite names the consultation it produced.
-  if (holdId !== null) await form.bookHold(holdId);
-  const state = holdId === null ? ("requested" as const) : ("booked" as const);
+  const made = await madeGood(form, { ...placed, earlier }, { request, personId: person.id, visit });
+  if (!made.ok) return made;
   log.info("consultation_booked", {
-    state,
+    state: made.state,
     hold_id: holdId,
     lead_id: leadId,
     invited: request.invite !== null,
@@ -459,44 +483,16 @@ export async function bookConsultation(
     discount_code: codeStands,
   });
   return {
-    ok: true,
+    ...made,
     personId: person.id,
-    state,
     date: request.date,
     window: placed.window,
-    startsAt,
+    startsAt: placed.startsAt,
     // The place typed, as a new number is told, wherever the visit goes.
     area: placeOf(pincode),
     credits: invited.credits,
     invite: invited.invite,
-    oneVisit,
+    plan: request.plan,
     discountCode: standingCode,
   };
-}
-
-/** A number we know that books nothing: nothing is written of the person, and the page and WhatsApp say why. */
-async function answerKnownNumber(
-  form: FormRequest,
-  known: Pick<NotBooked, "reason" | "consultation"> & { readonly personId: string; readonly oneVisit: boolean },
-): Promise<NotBooked> {
-  await tellPrivately(form, known.personId, known.reason);
-  form.log.info("consultation_not_booked", { reason: known.reason, one_visit: known.oneVisit });
-  return {
-    ok: true,
-    state: "not_booked",
-    personId: known.personId,
-    reason: known.reason,
-    consultation: known.consultation,
-  };
-}
-
-/**
- * A notice to a person we know, written and queued on its own. The form inside WhatsApp stays open on its button, so
- * pressing it again tells them once an hour.
- */
-async function tellPrivately(form: FormRequest, personId: string, kind: SiteNoticeKind): Promise<void> {
-  const since = form.via === "whatsapp" ? { since: new Date(form.now.getTime() - HOUR_MS) } : {};
-  const notice = siteNotice(form.db, { personId, kind, now: form.now, ...since });
-  const { meta } = await notice.statement.run();
-  if (meta.changes > 0) await queueMessage(form, notice.id);
 }

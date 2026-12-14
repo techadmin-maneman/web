@@ -7,6 +7,7 @@ import { axeViolations } from "./a11y.ts";
 import {
   bookHere,
   BOOKED,
+  BOOKED_ON_INVITE,
   CODE,
   checkPincode,
   INVITE,
@@ -412,8 +413,7 @@ for (const [how, hangs] of [
 async function bookedThroughInvite(page: Page, invite: "valid" | "expired"): Promise<void> {
   await asking(page);
   await page.route(`**/api/r/${CODE}`, (route) => route.fulfill({ json: INVITE }));
-  const { discount_code: _none, ...answer } = BOOKED;
-  const body = { ...answer, invite, credits: invite === "valid", questions: EVERYTHING };
+  const body = { ...BOOKED_ON_INVITE, invite, credits: invite === "valid", questions: EVERYTHING };
   await page.route(`**/api/r/${CODE}/consultation`, (route) => route.fulfill({ status: 201, json: body }));
   await visit(page, `/r/${CODE}`);
   await checkPincode(page, SERVED.pincode);

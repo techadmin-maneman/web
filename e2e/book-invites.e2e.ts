@@ -10,6 +10,7 @@ import {
   SERVED,
   UNSERVED,
   BOOKED,
+  BOOKED_ON_INVITE,
   CODE,
   mockApi,
   openInvite,
@@ -259,8 +260,7 @@ test("a browser that blocks storage books on the invite’s page and here, and s
   const requests = await mockApi(page);
   await page.route(`**/api/r/${CODE}/consultation`, (route) => {
     requests.push(route.request());
-    const { discount_code: _none, ...booked } = BOOKED;
-    return route.fulfill({ status: 201, json: { ...booked, credits: true, invite: "valid" } });
+    return route.fulfill({ status: 201, json: { ...BOOKED_ON_INVITE, credits: true, invite: "valid" } });
   });
   await page.addInitScript(() => {
     Object.defineProperty(window, "localStorage", {

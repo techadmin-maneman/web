@@ -4,6 +4,7 @@
 import { addressLine } from "@maneman/web-kit/address";
 import { shortDate } from "@maneman/web-kit/dates";
 import { formLine } from "@maneman/web-kit/kept-whole";
+import { rupees } from "@maneman/web-kit/money";
 import { FORM_WORDS, HINDI_PLACES } from "../config/whatsapp-forms.ts";
 import type { ChatLanguage } from "../config/whatsapp-menu.ts";
 import { indiaTime } from "../lib/india-time.ts";
@@ -34,8 +35,19 @@ export function notThereWords(area: string | null, language: ChatLanguage): stri
   return formLine(area === null ? headingUnnamed : heading.replace("{area}", placeWords(area, language)));
 }
 
+/** What the choices say of being paid for: where the one visit's fit is, and what a service of their own patch costs. */
+interface PlanPrices {
+  readonly paysInApp: boolean;
+  /** In paise; null while it is not sold, when the form does not list it. */
+  readonly ownPatch: number | null;
+}
+
 /** What may be booked, as the form lists it. */
-export function planChoices(plans: readonly Plan[], language: ChatLanguage, paysInApp: boolean): FormChoice[] {
+export function planChoices(
+  plans: readonly Plan[],
+  language: ChatLanguage,
+  { paysInApp, ownPatch }: PlanPrices,
+): FormChoice[] {
   const { visit } = FORM_WORDS[language];
   const all: Readonly<Record<Plan, FormChoice>> = {
     consultation: { id: "consultation", title: visit.consultation },
@@ -43,6 +55,11 @@ export function planChoices(plans: readonly Plan[], language: ChatLanguage, pays
       id: "one_visit",
       title: visit.oneVisit,
       description: formLine(paysInApp ? visit.paidInApp : visit.paidByLink),
+    },
+    own_patch: {
+      id: "own_patch",
+      title: visit.ownPatch,
+      ...(ownPatch === null ? {} : { description: formLine(visit.ownPatchPaid.replace("{price}", rupees(ownPatch))) }),
     },
   };
   return plans.map((plan) => all[plan]);
@@ -110,7 +127,10 @@ export const whereWords = (
 /** The visit as the last screen names it, and its button. */
 export function planWords(plan: Plan, language: ChatLanguage): { readonly visit: string; readonly book: string } {
   const { check, visit } = FORM_WORDS[language];
-  return plan === "one_visit"
-    ? { visit: visit.oneVisit, book: check.bookOneVisit }
-    : { visit: check.consultation, book: check.book };
+  const words = {
+    consultation: { visit: check.consultation, book: check.book },
+    one_visit: { visit: visit.oneVisit, book: check.bookOneVisit },
+    own_patch: { visit: check.ownPatch, book: check.bookOwnPatch },
+  } as const satisfies Record<Plan, unknown>;
+  return words[plan];
 }

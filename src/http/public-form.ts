@@ -3,12 +3,16 @@
 // itself is src/domain/booking/public-booking.ts, handed this request as a FormRequest.
 
 import type { Context } from "hono";
-import type { Checked, FormRequest } from "../domain/booking/public-booking.ts";
+import { letHeldBookingGo } from "../domain/booking/held-bookings.ts";
+import { sendHoldLink } from "../domain/booking/hold-link.ts";
+import type { SiteBooking } from "../domain/booking/open-windows.ts";
+import { type Checked, type FormLinks, type FormRequest, LINK_NOT_MADE } from "../domain/booking/public-booking.ts";
 import { takeOne } from "../domain/sign-in/rate-limit.ts";
 import { isTestNumber } from "../domain/platform/test-records.ts";
 import { mobileHashOf } from "../domain/clients/number-codes.ts";
 import { toE164 } from "../lib/mobile.ts";
 import { skipsAddressLimits } from "../policy/staging-test-records.ts";
+import { takesPaymentsOnline } from "../providers/payments/index.ts";
 import { pinFor } from "./address-save.ts";
 import { bookHold } from "./book-hold.ts";
 import { queueContactSync } from "./contact-sync.ts";
@@ -38,6 +42,31 @@ async function checkPerson(c: Context<AppEnv>, mobile: string, token: string, na
   return { ok: true, mobile: mobileE164, ipHash: visitor.ipHash };
 }
 
+/** How the site takes bookings now: whether clients book, and pay online, for themselves. */
+export function siteBookingOf(c: Context<AppEnv>): SiteBooking {
+  const { settings } = c.var.config;
+  const paysOnline = settings.selfServeBooking && takesPaymentsOnline(c.var.deps.payments);
+  return { selfServe: settings.selfServeConsultations, paysOnline };
+}
+
+/** The links a service of the client's own patch is paid for by, while clients book and pay online for themselves. */
+function linksOf(c: Context<AppEnv>): FormLinks | null {
+  const { payments, now } = c.var.deps;
+  const { settings } = c.var.config;
+  if (!siteBookingOf(c).paysOnline) return null;
+  const deps = { payments, log: c.var.log, messagingSettings: settings.messaging };
+  return {
+    make: async (held) => (await sendHoldLink(c.env.DB, deps, { ...held, typedName: null }, now()))?.shortUrl ?? null,
+    letGo: (holdId, reason) =>
+      letHeldBookingGo(c.env.DB, deps, holdId, {
+        now: now(),
+        reason,
+        alongside: [],
+        linkAsked: reason === LINK_NOT_MADE,
+      }),
+  };
+}
+
 /** What src/domain/booking/public-booking.ts needs of this request. */
 export function formRequest(c: Context<AppEnv>): FormRequest {
   return {
@@ -47,12 +76,13 @@ export function formRequest(c: Context<AppEnv>): FormRequest {
     requestId: c.var.requestId,
     now: c.var.deps.now(),
     environment: c.var.config.environment,
-    // The site books only what nothing is paid for at booking: a consultation, or one paid for at the visit.
+    // What nothing is paid for at booking: a consultation, or one visit, paid for at the visit.
     selfServeBooking: c.var.config.settings.selfServeConsultations,
     checkPerson: (mobile, token, name) => checkPerson(c, mobile, token, name),
     provedNumber: (codeId, mobileE164) => provedNumber(c, codeId, mobileE164),
     pinOf: (address, session) => pinFor(c, address, session),
     syncContact: (personId) => queueContactSync(c, personId),
+    links: linksOf(c),
     bookHold: (holdId) => bookHold(c, holdId),
     drives: driveCheckOf(c),
     visit: visitContextOf(c),

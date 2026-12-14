@@ -21,6 +21,9 @@ export const hindiParams = ({ params, hindi = {} }: Message): string[] =>
 /** A consultation, or one with the fit in the same visit. */
 export const hindiVisit = (oneVisit: boolean): string => (oneVisit ? "कंसल्टेशन और फ़िट" : "कंसल्टेशन");
 
+/** A service visit. */
+export const HINDI_SERVICE = "सर्विस विज़िट";
+
 /** From one time to another, as "11:30" and "12:00": "सुबह 11:30 से दोपहर 12". */
 export const hindiHours = (hours: { readonly start: string; readonly end: string }): string =>
   hindiTimeRange(minuteOf(hours.start), minuteOf(hours.end));

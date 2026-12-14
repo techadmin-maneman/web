@@ -59,7 +59,8 @@ console.log(`${base}'s code, with this branch's migrations, in ${deployed}`);
 // Those that take a member of staff off the list clear their grant rows, a table a newer schema drops before production
 // holds anyone (docs/decisions/0342-grants-dropped-before-launch.md); one sets the switch's column it drops, by hand.
 // Seven name every service, price, Books item or use of the kit that a service visit has, and a newer schema sells one
-// more (docs/decisions/0406-service-your-own-patch.md): the deployed code lists it for ops, and offers it to no client.
+// more (docs/decisions/0406-service-your-own-patch.md): the deployed code lists it for ops, offers it to no client, and
+// would sell it only to a client who names it, which no screen of ours does.
 const NEWER_SCHEMA_TESTS = [
   "restoring the whole database",
   "starts from a row in every table",

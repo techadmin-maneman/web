@@ -18,7 +18,7 @@ export type BookingScreen = (typeof BOOKING_SCREENS)[number];
 /** The form WhatsApp holds, by its ID; null until one is published, and Book opens the site's page instead. */
 export const BOOKING_FORMS: Readonly<Record<EnvironmentName, Readonly<Record<ChatLanguage, string>> | null>> = {
   local: null,
-  staging: { en: "2857942567956055", hi: "1712283676999878" },
+  staging: { en: "1187647470617953", hi: "1483199493268765" },
   production: null,
 };
 
@@ -59,6 +59,9 @@ interface FormWords {
     readonly oneVisit: string;
     readonly paidInApp: string;
     readonly paidByLink: string;
+    readonly ownPatch: string;
+    /** "{price}" is what it costs on the day picked, or today's before one is. */
+    readonly ownPatchPaid: string;
     readonly date: string;
     readonly time: string;
     readonly taken: string;
@@ -90,6 +93,9 @@ interface FormWords {
     readonly agree: string;
     readonly book: string;
     readonly bookOneVisit: string;
+    readonly ownPatch: string;
+    readonly toPay: string;
+    readonly bookOwnPatch: string;
     readonly taken: string;
   };
   /** Why a number we know books nothing. "{when}" is the visit it has already. */
@@ -133,6 +139,8 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       oneVisit: "Consultation and fit",
       paidInApp: "Pay in the app before your fit. Decide against it and pay nothing.",
       paidByLink: "Paid through a Razorpay link once you’re fitted. Decide against it and you pay nothing.",
+      ownPatch: "Service my own patch",
+      ownPatchPaid: "60 minutes at home. {price}, paid online when you book.",
       date: "Pick a date",
       time: "Time",
       taken: "That time isn’t available. Pick another.",
@@ -162,6 +170,9 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       agree: `By booking, you agree to our [Terms](${TERMS}) and [Privacy Policy](${PRIVACY}), and to WhatsApp updates.`,
       book: "Book the consultation",
       bookOneVisit: "Book the consultation and fit",
+      ownPatch: "Service, your own patch · 60 minutes",
+      toPay: "To pay",
+      bookOwnPatch: "Book and pay",
       taken: "That time isn’t available. Go back and pick another.",
     },
     notBooked: {
@@ -200,6 +211,8 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       oneVisit: "कंसल्टेशन और फ़िट",
       paidInApp: "फ़िट से पहले ऐप में पेमेंट करें। मना करें तो कुछ नहीं देना।",
       paidByLink: "फ़िट होने के बाद Razorpay लिंक से पेमेंट करें। मना करें तो कुछ नहीं देना।",
+      ownPatch: "मेरे अपने पैच की सर्विस",
+      ownPatchPaid: "घर पर 60 मिनट। {price}, बुक करते समय ऑनलाइन पेमेंट।",
       date: "तारीख चुनें",
       time: "समय",
       taken: "यह समय खाली नहीं है। दूसरा चुनें।",
@@ -229,6 +242,9 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       agree: `बुक करके आप हमारी [शर्तों](${TERMS}), [प्राइवेसी पॉलिसी](${PRIVACY}) और WhatsApp अपडेट से सहमत होते हैं।`,
       book: "कंसल्टेशन बुक करें",
       bookOneVisit: "कंसल्टेशन और फ़िट बुक करें",
+      ownPatch: "सर्विस, आपका अपना पैच · 60 मिनट",
+      toPay: "पेमेंट",
+      bookOwnPatch: "बुक करें और पेमेंट करें",
       taken: "यह समय खाली नहीं है। पीछे जाकर दूसरा चुनें।",
     },
     notBooked: {

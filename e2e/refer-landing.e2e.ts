@@ -47,8 +47,8 @@ const INVITE = {
   card: { state: "personal" as const, version: 2 },
 };
 
-const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon" };
-const UNSERVED = { pincode: "400050", served: false, area: "Bandra", city: "Mumbai" };
+const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon", own_patch_sold: true };
+const UNSERVED = { pincode: "400050", served: false, area: "Bandra", city: "Mumbai", own_patch_sold: false };
 
 /** A consultation booked through the invite. */
 const BOOKED = {
@@ -682,6 +682,8 @@ test("offers the consultation alone or with the fit in one visit, and asks ops f
 
   const plan = page.getByRole("group", { name: referralCopy.referral.consultation.plan.legend });
   await expect(plan.getByRole("radio", { name: "Consultation · 60 minutes" })).toBeChecked();
+  // A service of their own patch, which earns an invite nothing, is /book's alone.
+  await expect(plan.getByRole("radio")).toHaveCount(2);
   await plan.getByRole("radio", { name: "Consultation and fit" }).check();
   await expect(plan.getByText(/^Starts in the morning/)).toBeVisible({
     visible: (page.viewportSize()?.width ?? 0) > 760,

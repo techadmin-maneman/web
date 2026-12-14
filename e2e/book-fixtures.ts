@@ -7,8 +7,8 @@ import * as siteCopy from "../site/src/content/site.ts";
 import * as referralCopy from "../site/src/content/referral.ts";
 import { analyticsEvents, enterNumberCode, expect, fakeTurnstile, mockNumberCode, visit } from "./support.ts";
 
-export const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon" };
-export const UNSERVED = { pincode: "400050", served: false, area: "Bandra", city: "Mumbai" };
+export const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon", own_patch_sold: true };
+export const UNSERVED = { pincode: "400050", served: false, area: "Bandra", city: "Mumbai", own_patch_sold: false };
 
 /** The key PostHog measures a proved number's owner under, as a booking or a claim answers it. */
 export const PERSON_KEY = "0123456789abcdef0123456789abcdef";
@@ -24,10 +24,15 @@ export const BOOKED = {
   credits: false,
   invite: "unknown",
   one_visit: false,
+  pay_url: null,
   discount_code: null,
   questions: null,
   person_key: PERSON_KEY,
 };
+
+const { discount_code: _code, pay_url: _link, ...onInvite } = BOOKED;
+/** The same on an invite's page, which takes no discount code and nothing paid for by link. */
+export const BOOKED_ON_INVITE = onInvite;
 
 export const CODE = "RM4K7P";
 export const INVITE = {
@@ -65,7 +70,10 @@ const STARTS = [
   { time: "18:00", utc: "12:30", window: "evening" },
 ] as const;
 
-/** Fourteen days from Saturday 3 October 2026: the windows given for a day, else `otherwise`, each with its starts. */
+/**
+ * Fourteen days from Saturday 3 October 2026: the windows given for a day, else `otherwise`, each with its starts, and
+ * nothing paid to book.
+ */
 export function openDays(given: Record<string, Windows> = {}, otherwise: Windows = ALL_OPEN, from = "2026-10-03") {
   return Array.from({ length: 14 }, (_, index) => {
     const date = new Date(Date.parse(from) + index * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -75,7 +83,7 @@ export function openDays(given: Record<string, Windows> = {}, otherwise: Windows
       starts_at: `${date}T${utc}:00.000Z`,
       open: windows[window],
     }));
-    return { date, windows, hours: HOURS, starts };
+    return { date, windows, hours: HOURS, starts, price: null as number | null };
   });
 }
 

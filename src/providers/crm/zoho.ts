@@ -217,6 +217,7 @@ function blankAddress(which: "Mailing" | "Other"): Record<string, null> {
 const PLAN_NAMES: Readonly<Record<Plan, string>> = {
   consultation: "Consultation",
   one_visit: "Consultation and fit in one visit",
+  own_patch: "Service of their own patch",
 };
 
 /** The lead's Description: what the booking asked for, and the discount code given for it. Null where none says. */
@@ -337,7 +338,7 @@ export function noteFor(lead: CrmLead): { title: string; content: string } {
     const asked = windowWords(lead);
     const window = asked === null ? "" : `, ${asked}`;
     const date = lead.proposedVisitDate === null ? "" : `, proposed ${lead.proposedVisitDate}`;
-    const plan = lead.plan === "one_visit" ? ` ${PLAN_NAMES.one_visit}.` : "";
+    const plan = lead.plan === null || lead.plan === "consultation" ? "" : ` ${PLAN_NAMES[lead.plan]}.`;
     const invite = lead.inviteCode === null ? "" : " Came through an invite.";
     return {
       title: "New booking request",
