@@ -5,7 +5,7 @@ import type { components } from "../api-schema.ts";
 import type { LinkState } from "../tasks/payment-link.ts";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
 import { DEPARTMENT_NAMES } from "./shell.ts";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { PATCH_NAMES, type PatchKind } from "@rules/config/patch-kinds.ts";
 
 /** A task group as the API names it, from the generated schema, which the Worker-typed tests can read too. */
@@ -493,8 +493,9 @@ export const tasks = {
     unanswered_chat: (since: string) => keptWhole(`Waiting since ${since}`),
     /** "Left their details today, 4:05 pm": nobody has called them yet. */
     lead_to_contact: (since: string) => keptWhole(`Left their details ${since}`),
-    /** "To contact today, 11:00 am", or "Try again today" for one lost until then. */
-    lead_follow_up: (when: string, again: boolean) => keptWhole(again ? `Try again ${when}` : `To contact ${when}`),
+    /** "To contact today, 11:00 am", or "Try again Mon 15 Mar · The price" for one lost until then. */
+    lead_follow_up: (when: string, again: { readonly wasLost: string | null } | null) =>
+      again === null ? keptWhole(`To contact ${when}`) : dotted(keptWhole(`Try again ${when}`), again.wasLost),
     /** "Delete lead 6105… (D1 Person ID 1f2e…) in Zoho, then empty it from the recycle bin." */
     erasure_follow_up: (lead: string | null, person: string) =>
       lead === null

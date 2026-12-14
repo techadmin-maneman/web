@@ -156,35 +156,50 @@ const DAYS_AFTER = 35;
 const VISITS_BY_DAY = `SELECT substr(datetime(window_start, '+330 minutes'), 1, 10) AS day, COUNT(*) AS visits
   FROM appointments WHERE deleted_at IS NULL AND window_start >= ?1 AND window_start < ?2 GROUP BY day`;
 
-const D1Answer = z.object({
-  result: z.array(z.object({ results: z.array(z.object({ day: z.string(), visits: z.number() })) })),
-});
+type DatabaseQuery = InvocationQuery & { readonly databaseId: string };
 
-export type VisitsReading = { readonly byDay: Readonly<Record<string, number>> } | { readonly unreadable: string };
-
-/** Each India day's visits, from a week before the soak to five weeks after, in the environment's database. */
-export async function readVisitsByDay(
-  query: InvocationQuery & { readonly databaseId: string },
-): Promise<VisitsReading> {
-  const day = 24 * 60 * 60 * 1000;
-  const params = [
-    new Date(query.since.getTime() - DAYS_BEFORE * day).toISOString(),
-    new Date(query.since.getTime() + DAYS_AFTER * day).toISOString(),
-  ];
+/** What a statement answers from the environment's database, each row as `row` reads it. */
+async function rowsOf<Row>(
+  query: DatabaseQuery,
+  statement: { readonly sql: string; readonly params: readonly string[]; readonly row: z.ZodType<Row> },
+): Promise<{ readonly rows: readonly Row[] } | { readonly unreadable: string }> {
+  const { sql, params, row } = statement;
   let answer: ApiAnswer;
   try {
     answer = await callCloudflare(
       query.token,
       `/accounts/${query.accountId}/d1/database/${query.databaseId}/query`,
-      { method: "POST", body: JSON.stringify({ sql: VISITS_BY_DAY, params }) },
+      { method: "POST", body: JSON.stringify({ sql, params }) },
       query.fetch,
     );
   } catch (error) {
     return { unreadable: `D1 did not answer: ${error instanceof Error ? error.message : ""}` };
   }
-  const parsed = D1Answer.safeParse(answer.body);
+  const parsed = z.object({ result: z.array(z.object({ results: z.array(row) })) }).safeParse(answer.body);
   if (!answer.ok || !parsed.success) return { unreadable: `D1: ${describeAnswer(answer)}` };
-  const byDay: Record<string, number> = {};
-  for (const row of parsed.data.result[0]?.results ?? []) byDay[row.day] = row.visits;
-  return { byDay };
+  return { rows: parsed.data.result[0]?.results ?? [] };
+}
+
+export type VisitsReading = { readonly byDay: Readonly<Record<string, number>> } | { readonly unreadable: string };
+
+/** Each India day's visits, from a week before the soak to five weeks after, in the environment's database. */
+export async function readVisitsByDay(query: DatabaseQuery): Promise<VisitsReading> {
+  const day = 24 * 60 * 60 * 1000;
+  const params = [
+    new Date(query.since.getTime() - DAYS_BEFORE * day).toISOString(),
+    new Date(query.since.getTime() + DAYS_AFTER * day).toISOString(),
+  ];
+  const row = z.object({ day: z.string(), visits: z.number() });
+  const answer = await rowsOf(query, { sql: VISITS_BY_DAY, params, row });
+  if ("unreadable" in answer) return answer;
+  return { byDay: Object.fromEntries(answer.rows.map(({ day: on, visits }) => [on, visits])) };
+}
+
+/** How many people are on record in the environment's database, which a look at Leads reads through. */
+export async function readPeople(
+  query: DatabaseQuery,
+): Promise<{ readonly people: number } | { readonly unreadable: string }> {
+  const sql = "SELECT COUNT(*) AS people FROM people WHERE erased_at IS NULL";
+  const answer = await rowsOf(query, { sql, params: [], row: z.object({ people: z.number() }) });
+  return "unreadable" in answer ? answer : { people: answer.rows[0]?.people ?? 0 };
 }

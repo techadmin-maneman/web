@@ -2,7 +2,7 @@
 // they stand, what has passed between us, and the way to log a contact, mark them lost, reopen them or hand them on.
 
 import type { Page } from "@playwright/test";
-import { clients } from "../../apps/ops/src/content.ts";
+import { clients, states } from "../../apps/ops/src/content.ts";
 import { leads as copy } from "../../apps/ops/src/content/leads.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
@@ -18,6 +18,7 @@ const PATH = `/clients/${CLIENT.id}/follow-up`;
 /** The lead, at their page's own ID and name. */
 const here = <Lead extends typeof KARAN>(lead: Lead): Lead => ({ ...lead, ...CLIENT });
 const OPEN = leadRecord(here(KARAN));
+const LOST_FOR = { reason: "price", label: "The price", objection: null, at: "2026-12-12T07:00:00.000Z" };
 const LOST = leadRecord(here(GAURAV), {
   log: [
     {
@@ -56,7 +57,7 @@ test("opens on where they stand and all that has passed, the newest first", asyn
     await expect(standing(page)).toContainText(words);
   const lines = contacts(page).getByRole("listitem");
   await expect(lines).toHaveCount(OPEN.log.length + 1);
-  await expect(lines.nth(0)).toContainText(copy.page.toCome("Neha"));
+  await expect(lines.nth(0)).toContainText(copy.page.toCome("Neha", null));
   await expect(lines.nth(1)).toContainText("Yesterday, 6:10 pm");
   await expect(lines.nth(2)).toContainText("Rings out. Try after 6 pm.");
   await expect(lines.nth(3)).toContainText(copy.page.replied.whatsapp);
@@ -106,6 +107,44 @@ test("marks them lost without a contact, the page then says why, and reopens the
   await expect(act(page, copy.log.open)).toBeVisible();
 });
 
+test("gives the keyboard back to the button whose form was closed", async ({ page }) => {
+  await openLead(page);
+  for (const name of [copy.lost.open, copy.log.open]) {
+    await act(page, name).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(act(page, name)).toBeFocused();
+  }
+});
+
+test("says they asked us not to contact them, lost or open again", async ({ page }) => {
+  const never = { ...here(GAURAV), no_contact: true, lost: { ...LOST_FOR, try_on: null } };
+  await openLead(page, { [READ_LEAD]: json({ ...LOST, lead: never }) });
+  await expect(standing(page)).toContainText(copy.askedNot);
+  await expect(contacts(page).getByRole("listitem").first()).toContainText(copy.neverContact);
+  await page.unrouteAll();
+  await openLead(page, { [READ_LEAD]: json(leadRecord({ ...here(KARAN), next: null, no_contact: true })) });
+  await expect(standing(page)).toContainText(copy.neverContact);
+  await expect(standing(page)).not.toContainText(copy.page.noFollowUp);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("says a contact was not logged where someone marked them lost first, and shows them lost", async ({ page }) => {
+  let read = json(OPEN);
+  await openLead(page, {
+    [READ_LEAD]: (route) => read(route),
+    "POST /api/leads/{id}/contacts": fails(409, "superseded"),
+  });
+  await act(page, copy.log.open).click();
+  const form = page.getByRole("dialog", { name: copy.log.title(CLIENT.name) });
+  await form.getByRole("radio", { name: copy.log.outcomes.later, exact: true }).click();
+  read = json(LOST);
+  await form.getByRole("button", { name: copy.log.save, exact: true }).click();
+  await expect(page.getByText(copy.log.errors.superseded).first()).toBeVisible();
+  await expect(standing(page)).toContainText("The price");
+});
+
 test("is handed to another of Growth by whoever manages it, and by nobody else", async ({ page }) => {
   const hers = { ...here(KARAN), owner: "pooja@maneman.test" };
   const moved = changedBy(OPEN, leadRecord(hers), json(hers));
@@ -137,7 +176,7 @@ test("lets Growth book a lead’s visit, and not a client’s", async ({ page })
 test("says it could not be read, and reads it again", async ({ page }) => {
   let read = fails(500, "internal_error");
   await openLead(page, { [READ_LEAD]: (route) => read(route) });
-  const again = standing(page).getByRole("button", { name: "Try again" });
+  const again = standing(page).getByRole("button", { name: states.retry });
   await expect(again).toBeVisible();
   read = json(OPEN);
   await again.click();

@@ -23,7 +23,7 @@ export function MarkLost(props: {
 }) {
   const { lead } = props;
   const id = useId();
-  const asked = useLostAsked();
+  const asked = useLostAsked({ never: lead.no_contact });
   const [failed, setFailed] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
   const save = () =>

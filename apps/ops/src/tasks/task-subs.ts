@@ -57,10 +57,9 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   lead_chat: (_, task) => copy.unanswered_chat(dayAndTime(task.since)),
   lead_to_contact: (_, task) => copy.lead_to_contact(dayAndTime(task.since)),
   lead_follow_up: (facts) =>
-    copy.lead_follow_up(
-      facts.why === "try_again" ? shortDate(indiaDate(facts.at)) : dayAndTime(facts.at),
-      facts.why === "try_again",
-    ),
+    facts.why === "try_again"
+      ? copy.lead_follow_up(shortDate(indiaDate(facts.at)), { wasLost: facts.was_lost })
+      : copy.lead_follow_up(dayAndTime(facts.at), null),
   city_matter: (facts) => (facts.note === null ? tasks.unknown : copy.city_matter(facts.note)),
   // The visits and why Care gave them, as the approver decides from the drawer.
   remedy_approval: (facts) => copy.remedy_approval(facts.visits, reasonOf(facts.reason)),

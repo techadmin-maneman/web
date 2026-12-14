@@ -205,7 +205,7 @@ function CityLeads({ city, paged }: { readonly city: string | null; readonly pag
       {taken !== null && <CallTakenLine taken={taken} />}
       <ListNarrowing
         label={copy.narrow}
-        viewLabel={copy.view}
+        findLabel={copy.find}
         search={<SearchInput label={copy.search} maxLength={60} value={text} onChange={setText} />}
         views={<LeadSteps query={query} found={found} onQuery={pages.change} />}
         filters={<LeadFilters query={query} found={found} onQuery={pages.change} />}

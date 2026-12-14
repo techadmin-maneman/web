@@ -1,0 +1,364 @@
+// Who is owed a call and who has refused one, a lead lost who comes back, and what two records of one person make of it
+// (docs/decisions/0413-leads-for-growth.md): the list and the board's tasks say the same of each. NOW is noon on a
+// Monday in India. Every name and number is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { contactStatements, tryAgainStatements } from "../../../src/domain/leads/lead-contacts.ts";
+import { tryLostAgain } from "../../../src/domain/leads/try-again.ts";
+import { mergeClients } from "../../../src/domain/merging/merge.ts";
+import { CARE_HOURS } from "../../../src/policy/care-hours.ts";
+import { aConsent, aLead, aPerson, aVisit } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
+import { WRITER, writes } from "../care/whatsapp-writer.ts";
+import { fakeQueue, NOW, request } from "../helpers.ts";
+import { post } from "../ops/staff-fixtures.ts";
+import { post as formPost, site } from "../site/consultations-fixtures.ts";
+import {
+  aChatWith,
+  aFormLead,
+  ago,
+  contact,
+  growthTeamOfTwo,
+  inDays,
+  leadOf,
+  NEHA,
+  neha,
+  OURS,
+  POOJA,
+  tasks,
+} from "./lead-fixtures.ts";
+
+beforeEach(growthTeamOfTwo);
+
+const PRICE = { reason: "price", objection: "After my bonus" };
+const ASHA = { kind: "staff", id: "asha@maneman.test" } as const;
+
+const aPersonsId = async (row: object = {}): Promise<string> =>
+  (await aPerson({ created_at: ago(5), ...row })).id ?? "";
+const lose = (id: string, over: object = {}) => contact(id, { outcome: "not_interested", lost: { ...PRICE, ...over } });
+const loseBefore = async (id: string, minutes: number, over: object = {}) => {
+  await lose(id, over);
+  await env.DB.prepare("UPDATE person_attribution SET lost_at = ?2 WHERE person_id = ?1").bind(id, ago(minutes)).run();
+  await env.DB.prepare("UPDATE lead_contacts SET at = ?2 WHERE person_id = ?1").bind(id, ago(minutes)).run();
+};
+const personRow = (id: string) =>
+  env.DB.prepare("SELECT contactable, said_city FROM people WHERE id = ?1")
+    .bind(id)
+    .first<{ contactable: number; said_city: string | null }>();
+const mobileOf = (id: string) =>
+  env.DB.prepare("SELECT mobile_e164 FROM people WHERE id = ?1").bind(id).first<string>("mobile_e164");
+
+describe("a call owed", () => {
+  it("is none to one who only tried a look on, joined a waitlist, asked us not to, or sent STOP", async () => {
+    const tried = await aPersonsId({ contactable: 0 });
+    await aLead(tried, { source: "tryon", created_at: ago(5) });
+    const waiting = await aPersonsId({ contactable: 1 });
+    await aLead(waiting, { source: "waitlist", created_at: ago(5) });
+    const never = await aFormLead();
+    await post(neha(), `/api/clients/${never}/lost`, { lost_reason: "price", no_contact: true });
+    await post(neha(), `/api/clients/${never}/lost`, { lost_reason: null });
+    const stopped = await aFormLead();
+    await aConsent(stopped, { purpose: "whatsapp_visits", granted: 0, source: "whatsapp_stop", created_at: ago(1) });
+    for (const id of [tried, waiting, never, stopped]) expect((await leadOf(id)).next).toBeNull();
+    expect(await tasks("lead_to_contact")).toEqual([]);
+    const asked = await aFormLead();
+    expect((await leadOf(asked)).next).toMatchObject({ why: "new" });
+    expect(await tasks("lead_to_contact")).toEqual([asked]);
+  });
+
+  it("is another to one who left their details since we were last in touch, whatever came of that", async () => {
+    const lost = await aFormLead(600);
+    await loseBefore(lost, 500);
+    const answered = await aFormLead(600);
+    await aChatWith(answered, [500, OURS]);
+    await env.DB.prepare("UPDATE conversations SET state = 'waiting'").run();
+    const seen = await aFormLead(600);
+    await aVisit({ person_id: seen, type: "consultation", status: "completed", window_start: ago(500) });
+    for (const id of [lost, answered, seen]) expect((await leadOf(id)).next).toBeNull();
+    expect(await tasks("lead_to_contact")).toEqual([]);
+    for (const id of [lost, answered, seen]) await aLead(id, { source: "form", created_at: ago(5) });
+    for (const id of [lost, answered, seen])
+      expect(await leadOf(id)).toMatchObject({ lost: null, next: { why: "again", late: false } });
+    expect((await tasks("lead_to_contact")).sort()).toEqual([lost, answered, seen].sort());
+    await contact(lost, { outcome: "no_answer", follow_up_at: inDays(1) });
+    expect((await leadOf(lost)).next).toMatchObject({ why: "follow_up" });
+    expect((await tasks("lead_to_contact")).sort()).toEqual([answered, seen].sort());
+  });
+
+  it("is a task of its own each time, whoever had the last one", async () => {
+    const id = await aFormLead(600);
+    const ownersOf = async () => {
+      const board = await (
+        await request(neha(), "/api/tasks")
+      ).json<{ groups: { group: string; tasks: { owner: string | null }[] }[] }>();
+      return board.groups.find(({ group }) => group === "lead_to_contact")?.tasks.map(({ owner }) => owner);
+    };
+    const task = { task_group: "lead_to_contact", subject_id: id, episode: ago(600) };
+    const given = { owner: POOJA, assigned_by: NEHA, assigned_at: ago(590) };
+    await writeRow("task_owners", { ...task, ...given }, {});
+    expect(await ownersOf()).toEqual([POOJA]);
+    await contact(id, { outcome: "no_answer" });
+    await env.DB.prepare("UPDATE lead_contacts SET at = ?1").bind(ago(500)).run();
+    await aLead(id, { source: "form", created_at: ago(5) });
+    expect(await ownersOf()).toEqual([null]);
+  });
+
+  it("stands again for one whose visit is called off before anybody spoke to them", async () => {
+    const id = await aFormLead();
+    const { id: visit = "" } = await aVisit({ person_id: id, type: "consultation", window_start: inDays(2) });
+    expect((await leadOf(id)).next).toBeNull();
+    expect(await tasks("lead_to_contact")).toEqual([]);
+    await env.DB.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?1").bind(visit).run();
+    expect((await leadOf(id)).next).toMatchObject({ why: "new" });
+    expect(await tasks("lead_to_contact")).toEqual([id]);
+  });
+});
+
+describe("the call before a patch ends", () => {
+  const worn = { kind: "silk", fitted_month: "2026-04", ends_month: "2026-10" };
+  const patchTask = () =>
+    env.DB.prepare("SELECT id FROM current_patches WHERE replaced_at IS NULL").first<string>("id");
+
+  it("goes once a contact with them is logged after it came up, on the list and the board", async () => {
+    const id = await aFormLead();
+    await contact(id, {});
+    await writeRow("current_patches", { id: "cp", person_id: id, ...worn, recorded_at: ago(60 * 24 * 10) }, {});
+    await env.DB.prepare("UPDATE lead_contacts SET at = ?1")
+      .bind(ago(60 * 24 * 9))
+      .run();
+    expect((await leadOf(id)).next).toMatchObject({ why: "patch_ending", late: true });
+    expect(await tasks("patch_ending")).toEqual(["cp"]);
+    await contact(id, { follow_up_at: inDays(20) });
+    expect((await leadOf(id)).next).toMatchObject({ why: "follow_up" });
+    expect(await tasks("patch_ending")).toEqual([]);
+  });
+
+  it("goes from the list once its task is closed", async () => {
+    const id = await aFormLead(600);
+    await contact(id, {});
+    expect((await post(neha(), `/api/clients/${id}/current-patch`, { ...worn, calls_stopped: false })).status).toBe(
+      200,
+    );
+    await env.DB.prepare("UPDATE lead_contacts SET at = ?1").bind(ago(60)).run();
+    expect((await leadOf(id)).next).toMatchObject({ why: "patch_ending", late: false });
+    const row = { task_group: "patch_ending", subject_id: (await patchTask()) ?? "", reason: "not_interested" };
+    await writeRow("task_closures", { id: "tc", ...row, closed_by: NEHA, closed_at: NOW.toISOString() }, {});
+    expect((await leadOf(id)).next).toBeNull();
+  });
+
+  it("is written with the contact that told of it, or neither is", async () => {
+    const id = await aFormLead();
+    await env.DB.prepare(
+      "CREATE TRIGGER no_contacts BEFORE INSERT ON lead_contacts BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    ).run();
+    expect((await contact(id, { patch: worn })).status).toBe(500);
+    await env.DB.prepare("DROP TRIGGER no_contacts").run();
+    expect(await patchTask()).toBeNull();
+    expect((await contact(id, { patch: worn })).status).toBe(200);
+    expect(await patchTask()).not.toBeNull();
+  });
+});
+
+describe("a lead lost who comes back", () => {
+  it("by calling us is open again, the call logged", async () => {
+    const id = await aFormLead(600);
+    await loseBefore(id, 500);
+    const body = { name: "Karan Bhatia", mobile: (await mobileOf(id))?.slice(3), channel: "partner" };
+    expect((await post(neha(), "/api/leads/call", body)).status).toBe(200);
+    expect(await leadOf(id)).toMatchObject({ step: "talking", lost: null });
+  });
+
+  it("by leaving their number on the site is owed a call, though they had a visit or left it that day", async () => {
+    const id = await aFormLead(600);
+    await aVisit({ person_id: id, type: "consultation", status: "completed", window_start: ago(550) });
+    await loseBefore(id, 500);
+    const left = {
+      ...{ name: "Karan Bhatia", mobile: (await mobileOf(id))?.slice(3), consent: true, terms: true },
+      turnstile_token: "token",
+    };
+    const leave = () =>
+      request(site(), "/api/lead", formPost(left), { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() });
+    expect((await leave()).status).toBe(201);
+    expect(await leadOf(id)).toMatchObject({ lost: null, next: { why: "again" } });
+    expect(await tasks("lead_to_contact")).toEqual([id]);
+    // Back already, a second press the same day leaves no second lead.
+    await leave();
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE person_id = ?1").bind(id).first("n")).toBe(2);
+  });
+
+  it("keeps that they asked us not to contact them when they only write, until they agree again", async () => {
+    const id = await aFormLead(600, { mobile_e164: WRITER });
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
+    await env.DB.prepare("UPDATE person_attribution SET lost_at = ?1").bind(ago(500)).run();
+    await writes("Please stop calling me");
+    expect(await leadOf(id)).toMatchObject({ lost: null, no_contact: true, next: { why: "reply" } });
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price" });
+    expect(await leadOf(id)).toMatchObject({ lost: { label: "The price" }, no_contact: true });
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(id).run();
+    expect(await leadOf(id)).toMatchObject({ no_contact: false });
+  });
+
+  it("keeps the day to try them again as why they were lost is changed", async () => {
+    const id = await aFormLead();
+    await lose(id, { try_on: "2027-03-15" });
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "not_ready" });
+    expect(await leadOf(id)).toMatchObject({ lost: { try_on: "2027-03-15" } });
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "not_ready", no_contact: true });
+    expect(await leadOf(id)).toMatchObject({ lost: { try_on: null }, no_contact: true });
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "not_ready", try_on: "2027-03-15" });
+    expect(await leadOf(id)).toMatchObject({ lost: { try_on: "2027-03-15" }, no_contact: false });
+  });
+
+  it("on the day they are tried again has why they were lost beside the follow-up, until the next contact", async () => {
+    const id = await aFormLead();
+    await lose(id, { try_on: "2026-10-05" });
+    await tryLostAgain(env.DB, { now: new Date("2026-10-05T04:00:00.000Z"), hours: CARE_HOURS });
+    expect(await leadOf(id)).toMatchObject({
+      lost: null,
+      next: { why: "try_again" },
+      was_lost: { label: "The price", objection: "After my bonus" },
+    });
+    await env.DB.prepare("UPDATE lead_follow_ups SET at = ?1").bind(ago(10)).run();
+    const board = await (
+      await request(neha(), "/api/tasks")
+    ).json<{ groups: { group: string; tasks: { facts: { was_lost: string | null } }[] }[] }>();
+    const due = board.groups.find(({ group }) => group === "lead_follow_up")?.tasks;
+    expect(due?.map(({ facts }) => facts.was_lost)).toEqual(["The price"]);
+    await contact(id, { follow_up_at: inDays(20) });
+    expect(await leadOf(id)).toMatchObject({ next: { why: "follow_up" }, was_lost: null });
+  });
+
+  it("is not tried again where staff said otherwise since the run read them", async () => {
+    const id = await aFormLead();
+    await lose(id, { try_on: "2026-09-28" });
+    const run = { personId: id, at: inDays(7), today: "2026-09-28" };
+    const opens = tryAgainStatements(env.DB, run, new Date(inDays(7)));
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
+    await env.DB.batch(opens);
+    expect(await leadOf(id)).toMatchObject({ step: "lost", no_contact: true, next: null });
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM lead_follow_ups").first("n")).toBe(0);
+  });
+});
+
+describe("a contact", () => {
+  it("is refused for one someone else has just marked lost, and kept for one marked lost with it", async () => {
+    const id = await aFormLead();
+    await lose(id);
+    const late = await contact(id, { follow_up_at: inDays(1) });
+    expect([late.status, (await late.json<{ error: { code: string } }>()).error.code]).toEqual([409, "superseded"]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM lead_follow_ups").first("n")).toBe(0);
+    expect((await contact(id, { outcome: "wrong", lost: { reason: "wrong_number" } })).status).toBe(200);
+  });
+
+  it("leaves nothing of itself on someone erased as it was saved", async () => {
+    const id = await aFormLead();
+    const logged = { way: "call", outcome: "later", note: "Rings out.", followUpAt: new Date(inDays(1)) } as const;
+    const statements = contactStatements(env.DB, { personId: id, ...logged, actor: ASHA, requestId: "r", now: NOW });
+    await env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(id, ago(0)).run();
+    await env.DB.batch(statements);
+    for (const table of ["lead_contacts", "lead_follow_ups", "audit_log"])
+      expect([table, await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first("n")]).toEqual([table, 0]);
+  });
+});
+
+describe("two records of one person, merged", () => {
+  const merge = (kept: string, merged: string) =>
+    mergeClients(env.DB, { kept, merged, actor: ASHA, requestId: "merge", now: NOW });
+
+  it("are lost only if the one kept was, and not where the other came back since", async () => {
+    const [open, wrong] = [await aFormLead(600), await aFormLead(600)];
+    await contact(open, { outcome: "later", follow_up_at: inDays(1) });
+    await lose(wrong);
+    expect(await merge(open, wrong)).toBe("merged");
+    expect(await leadOf(open)).toMatchObject({ lost: null, next: { why: "follow_up" } });
+
+    const [lost, quiet] = [await aFormLead(600), await aFormLead(700)];
+    await loseBefore(lost, 500);
+    await merge(lost, quiet);
+    expect(await leadOf(lost)).toMatchObject({ lost: { label: "The price" } });
+
+    const [was, back] = [await aFormLead(600), await aFormLead(5)];
+    await loseBefore(was, 500);
+    await merge(was, back);
+    expect(await leadOf(was)).toMatchObject({ lost: null, next: { why: "again" } });
+
+    const [gone, booked] = [await aFormLead(600), await aPersonsId({ contactable: 1 })];
+    await loseBefore(gone, 500);
+    await aVisit({ person_id: booked, type: "consultation", window_start: inDays(2), first_seen_at: ago(60) });
+    await merge(gone, booked);
+    expect(await leadOf(gone)).toMatchObject({ lost: null, step: "booked" });
+  });
+
+  it("keep that either asked us not to contact them, over a day to try the other again", async () => {
+    const [kept, never] = [await aFormLead(600), await aFormLead(600)];
+    await loseBefore(kept, 500, { try_on: "2027-03-15" });
+    await loseBefore(never, 500, { reason: "not_ready", no_contact: true });
+    await merge(kept, never);
+    expect(await leadOf(kept)).toMatchObject({
+      no_contact: true,
+      lost: { label: "Not ready yet", try_on: null },
+    });
+    expect((await personRow(kept))?.contactable).toBe(0);
+
+    const [open, asked] = [await aFormLead(600), await aFormLead(600)];
+    await loseBefore(asked, 500, { no_contact: true });
+    await merge(open, asked);
+    expect(await leadOf(open)).toMatchObject({ no_contact: true, lost: null, next: null });
+
+    // Agreed again since, the ask is over, and the other's word stands.
+    const [first, second] = [await aFormLead(600), await aFormLead(600)];
+    await loseBefore(second, 500, { no_contact: true });
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(second).run();
+    await merge(first, second);
+    expect((await personRow(first))?.contactable).toBe(1);
+  });
+
+  it("keep the city staff set on either, the kept record's first", async () => {
+    const [kept, other] = [await aFormLead(60, {}), await aFormLead(60, { said_city: "Delhi" })];
+    await merge(kept, other);
+    expect([(await personRow(kept))?.said_city, (await personRow(other))?.said_city]).toEqual(["Delhi", null]);
+    const third = await aFormLead(60, { said_city: "Noida" });
+    await merge(kept, third);
+    expect((await personRow(kept))?.said_city).toBe("Delhi");
+  });
+});
+
+describe("someone whose own patch we serviced", () => {
+  it("is a lead still, and their page says so", async () => {
+    const record = async (id: string) =>
+      (await request(neha(), `/api/clients/${id}`)).json<{ is_lead: boolean; stage: string }>();
+    const id = await aFormLead();
+    await aVisit({ person_id: id, type: "service", tier: "own_patch", status: "completed", window_start: ago(60) });
+    expect(await record(id)).toMatchObject({ is_lead: true });
+    await aVisit({ person_id: id, type: "first_fit", status: "completed", window_start: ago(30) });
+    expect(await record(id)).toMatchObject({ is_lead: false, stage: "active" });
+  });
+});
+
+describe("what Growth may do for a lead", () => {
+  it("is for the client a booking's body names, whoever its query does", async () => {
+    const [lead, client] = [await aFormLead(), await aPersonsId()];
+    await aVisit({ person_id: client, type: "first_fit", status: "completed", window_start: ago(900) });
+    const booking = {
+      ...{ client, kind: "service", date: "2026-09-24", window: "morning" },
+      starts_at: "2026-09-24T04:30:00.000Z",
+    };
+    expect((await post(neha(), `/api/visits?client=${lead}`, booking)).status).toBe(403);
+  });
+
+  it("changes no client's city by a call taken from them", async () => {
+    const client = await aPersonsId({ said_city: "Delhi" });
+    const call = {
+      name: "Karan Bhatia",
+      mobile: (await mobileOf(client))?.slice(3),
+      channel: "partner",
+      city: "Noida",
+    };
+    await post(neha(), "/api/leads/call", call);
+    expect((await personRow(client))?.said_city).toBe("Noida");
+    await aVisit({ person_id: client, type: "first_fit", status: "completed", window_start: ago(900) });
+    await post(neha(), "/api/leads/call", { ...call, city: "Gurgaon" });
+    expect((await personRow(client))?.said_city).toBe("Noida");
+  });
+});

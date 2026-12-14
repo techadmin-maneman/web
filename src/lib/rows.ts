@@ -941,6 +941,8 @@ export interface Rows {
     readonly why: string;
     readonly set_by: string;
     readonly set_at: string;
+    readonly lost_reason: string | null;
+    readonly lost_objection: string | null;
   };
   readonly lead_owners: {
     readonly person_id: string;

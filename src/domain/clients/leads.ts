@@ -10,6 +10,10 @@ import { notAClientSql } from "./not-a-client.ts";
 export const leadSql = (alias: string): string =>
   `(${alias}.erased_at IS NULL AND NOT ${notAClientSql(alias)} AND NOT ${fittedSql(`${alias}.id`)})`;
 
+/** That the person row `person`, with their attribution `theirs`, asked us not to contact them and has not agreed since. */
+export const noContactSql = (theirs: string, person: string): string =>
+  `(COALESCE(${theirs}.lost_no_contact, 0) = 1 AND ${person}.contactable = 0)`;
+
 /** Whether the person is a lead. */
 export const isLead = async (db: D1Database, personId: string): Promise<boolean> =>
   (await db

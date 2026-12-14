@@ -31,9 +31,11 @@ type Outcome = LeadContact["outcome"];
 /** The hour the next day's call is set for until another is picked, in Care's hours every day. */
 const NEXT_DAY_AT = "11:00";
 
+/** The reasons a wrong number, and one who has not answered as often as ops set, open at. */
 const WRONG_NUMBER = "wrong_number";
+const NEVER_ANSWERED = "never_answered";
 /** The form's boxes, each by the last of its name as a refusal has it: "lost.try_on" is the try_on box's. */
-const BOXES = ["note", "follow_up_at", "city", ...PATCH_BOXES, "reason", "objection", "try_on"];
+const BOXES = ["note", "follow_up_at", "day", "time", "city", ...PATCH_BOXES, "reason", "objection", "try_on"];
 
 /** What is missing of the patch they say they wear: its type, or the rest of a month. */
 const halfSaid = ({ said, parts }: PatchAsked): string[] => (said === null ? ["kind"] : parts);
@@ -49,13 +51,15 @@ function useContact(lead: Lead, choices: LeadChoices) {
   const [city, setCity] = useState("");
   const [givenUp, setGivenUp] = useState(false);
   const patch = usePatchAsked(null, choices.months_worn);
-  const lost = useLostAsked();
-  const wrong = useLostAsked(WRONG_NUMBER);
+  const lost = useLostAsked({ never: lead.no_contact });
+  const wrong = useLostAsked({ reason: WRONG_NUMBER });
+  const unanswered = useLostAsked({ reason: NEVER_ANSWERED });
   const spoke = outcome === "spoke";
   // This one not answered too, the tries are as many as ops set before a lead is given up.
   const mayGiveUp = outcome === "no_answer" && lead.tries + 1 >= choices.tries;
   const isLost = outcome === "not_interested" || outcome === "wrong" || (mayGiveUp && givenUp);
-  const why = outcome === "wrong" ? wrong : lost;
+  const whys: Partial<Record<Outcome, LostAsked>> = { wrong, no_answer: unanswered };
+  const why = (outcome === null ? undefined : whys[outcome]) ?? lost;
   const asksPatch = spoke && lead.patch === null;
   const asksCity = spoke && lead.city === null;
   const worn = asksPatch && wears === true ? patch.said : null;
@@ -78,10 +82,11 @@ function useContact(lead: Lead, choices: LeadChoices) {
   return {
     ...{ way, setWay, outcome, setOutcome, note, setNote, day, setDay, time, setTime, wears, setWears, city, setCity },
     ...{ givenUp, setGivenUp, patch, why, mayGiveUp, isLost, asksPatch, asksCity, body },
-    /** The boxes left half said: a patch with no type, a month part typed, a day with no time. */
+    /** The boxes left half said: a patch with no type, a month part typed, a day with no time or a time with no day. */
     parts: [
       ...(asksPatch && wears === true ? halfSaid(patch) : []),
-      ...(outcome !== null && !isLost && (day === "") !== (time === "") ? ["follow_up_at"] : []),
+      ...(outcome !== null && !isLost && day === "" && time !== "" ? ["day"] : []),
+      ...(outcome !== null && !isLost && day !== "" && time === "" ? ["time"] : []),
     ],
   };
 }
@@ -117,10 +122,11 @@ function PatchAsk(props: {
 }
 
 /** When they are contacted next: a day and a time, either left empty for no follow-up. */
-function FollowUp({ contact, busy, refused }: { contact: Contact; busy: boolean; refused: string | null }) {
+function FollowUp(props: { contact: Contact; busy: boolean; refused: (box: string) => string | null }) {
+  const { contact, busy, refused } = props;
   return (
     <>
-      <Field label={copy.followUp} error={refused}>
+      <Field label={copy.followUp} error={refused("follow_up_at") ?? refused("day")}>
         {(control) => (
           <DateInput
             {...control}
@@ -133,7 +139,7 @@ function FollowUp({ contact, busy, refused }: { contact: Contact; busy: boolean;
           />
         )}
       </Field>
-      <Field label={copy.time}>
+      <Field label={copy.time} error={refused("time")}>
         {(control) => (
           <TimeInput
             {...control}
@@ -173,6 +179,9 @@ function Unanswered({ lead, contact, busy }: { lead: Lead; contact: Contact; bus
   );
 }
 
+/** What is asked beside why they are lost, by what happened. */
+const BESIDE = { wrong: "nothing", no_answer: "again", not_interested: "all", spoke: "all", later: "all" } as const;
+
 /** What each outcome asks beside the note: the calls unanswered, why they are lost, or what they said of themselves. */
 function AskedOf(props: {
   lead: Lead;
@@ -186,12 +195,12 @@ function AskedOf(props: {
   return (
     <>
       {contact.outcome === "no_answer" && <Unanswered lead={lead} contact={contact} busy={busy} />}
-      {contact.isLost && (
+      {contact.isLost && contact.outcome !== null && (
         <LostFields
           asked={props.why}
           reasons={choices.lost_reasons}
           busy={busy}
-          reasonAlone={contact.outcome === "wrong"}
+          beside={BESIDE[contact.outcome]}
           refused={refused}
         />
       )}
@@ -260,9 +269,7 @@ function ContactBoxes(props: {
           />
         )}
       </Field>
-      {!contact.isLost && contact.outcome !== null && (
-        <FollowUp contact={contact} busy={busy} refused={refused("follow_up_at")} />
-      )}
+      {!contact.isLost && contact.outcome !== null && <FollowUp contact={contact} busy={busy} refused={refused} />}
     </div>
   );
 }

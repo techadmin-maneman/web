@@ -1,13 +1,13 @@
 // How the Leads page is narrowed: where they stand, a chip each with how many; and beneath, by city, source, owner, the
 // patch they wear, their follow-up and the day they joined. On a phone these stand in a drawer beside the search.
 
-import { PeriodRange } from "@maneman/ui/TableTools";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { CHANNELS } from "@rules/policy/channels.ts";
 import { LEAD_STEPS } from "@rules/policy/leads.ts";
 import { useEffect, useRef } from "react";
 import { leads as copy } from "../content/leads.ts";
 import { useCity } from "../lib/city.ts";
+import { JoinedPeriod } from "../lib/ListNarrowing.tsx";
 import { narrowedBy, Pick } from "../lib/Pick.tsx";
 import { staffName } from "../lib/who.ts";
 import { FOLLOW_UPS, PATCHES, type LeadQuery } from "./leads-asked.ts";
@@ -27,10 +27,13 @@ const firstPage = ({ cursor: _, ...query }: LeadQuery): LeadQuery => query;
 export function LeadSteps({ query, found, onQuery }: NarrowProps) {
   const steps = useRef<HTMLDivElement>(null);
   const counted = found !== null;
-  // A phone's steps run past its edge: the one chosen is brought into view, its count drawn or not.
+  // A phone's steps run past its edge: the one chosen is brought to the middle, the page itself staying where it is.
   useEffect(() => {
-    const chosen = steps.current?.querySelector("[aria-checked=true]");
-    chosen?.scrollIntoView({ block: "nearest", inline: "center" });
+    const row = steps.current;
+    const chosen = row?.querySelector("[aria-checked=true]")?.getBoundingClientRect();
+    if (row === null || chosen === undefined) return;
+    const room = row.getBoundingClientRect();
+    row.scrollLeft += chosen.left + chosen.width / 2 - (room.left + room.width / 2);
   }, [query.step, counted]);
   return (
     <div ref={steps} className={styles.steps} role="radiogroup" aria-label={copy.view}>
@@ -122,7 +125,7 @@ export function LeadFilters({ query, found, onQuery }: NarrowProps) {
           }}
         />
       )}
-      <PeriodRange
+      <JoinedPeriod
         period={{ from: query.joined_from ?? "", to: query.joined_to ?? "" }}
         onPeriod={({ from, to }) => {
           narrow({ joined_from: from === "" ? undefined : from, joined_to: to === "" ? undefined : to });

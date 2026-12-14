@@ -9,14 +9,14 @@ import { indiaDate } from "../../lib/india-time.ts";
 import type { ChannelCode } from "../../policy/channels.ts";
 import { LEAD_STEPS, type ContactOutcome, type ContactWay, type LeadStep } from "../../policy/leads.ts";
 import { waitsOnUs } from "../care/waiting-chats.ts";
-import { leadSql } from "../clients/leads.ts";
+import { leadSql, noContactSql } from "../clients/leads.ts";
 import { clientCityOf, withinReach } from "../clients/places.ts";
 import {
   followUpStandsSql,
   lastRepliedSql,
   lastWroteSql,
-  leftDetailsSql,
   nextVisitSql,
+  owedACallSql,
   stepSql,
   triesSql,
 } from "./lead-steps.ts";
@@ -60,9 +60,14 @@ const JOINED = `COALESCE((SELECT MIN(j.created_at) FROM leads j WHERE j.person_i
 
 const LIGHT = `SELECT p.id, ${JOINED} AS joined_at, ${clientCityOf("p")} AS city, o.email AS owner,
     pa.attributed_channel AS channel, ${stepSql("p.id", "pa.lost_reason")} AS step, f.at AS follow_up_at,
-    f.why AS follow_up_why, ${leftDetailsSql("p.id")} AS left_details_at,
-    (SELECT MAX(c.last_inbound_at) FROM conversations c WHERE c.person_id = p.id AND ${waitsOnUs("c")}) AS waiting_since,
-    cp.kind AS patch_kind, iif(cp.calls_stopped_at IS NULL, cp.ends_month, NULL) AS patch_ends
+    f.why AS follow_up_why,
+    (SELECT MIN(g.created_at) FROM leads g WHERE g.person_id = p.id AND ${owedACallSql("g", "p")}) AS call_owed_since,
+    (SELECT MAX(c.last_inbound_at) FROM conversations c INDEXED BY conversations_by_person
+      WHERE c.person_id = p.id AND ${waitsOnUs("c")}) AS waiting_since,
+    (SELECT MAX(k.at) FROM lead_contacts k WHERE k.person_id = p.id) AS contacted_at,
+    cp.kind AS patch_kind, cp.recorded_at AS patch_recorded_at,
+    iif(cp.calls_stopped_at IS NULL AND NOT EXISTS (SELECT 1 FROM task_closures c
+      WHERE c.task_group = 'patch_ending' AND c.subject_id = cp.id), cp.ends_month, NULL) AS patch_ends
   FROM people p LEFT JOIN person_attribution pa ON pa.person_id = p.id
     LEFT JOIN lead_owners o ON o.person_id = p.id
     LEFT JOIN lead_follow_ups f ON f.person_id = p.id AND ${followUpStandsSql("f")}
@@ -80,12 +85,14 @@ const SHOWN = `SELECT p.id, p.name, p.mobile_e164, ${triesSql("p.id")} AS tries,
     (SELECT r.name FROM referral_attributions ra JOIN referral_codes rc ON rc.code = ra.code
        JOIN people r ON r.id = rc.person_id WHERE ra.referred_person_id = p.id AND r.erased_at IS NULL) AS invited_by,
     cp.ends_month AS patch_ends_month,
-    pa.lost_reason, pa.lost_objection, pa.lost_at, pa.lost_try_on, pa.lost_no_contact,
+    pa.lost_reason, pa.lost_objection, pa.lost_at, pa.lost_try_on, ${noContactSql("pa", "p")} AS no_contact,
+    f.lost_reason AS was_lost_reason, f.lost_objection AS was_lost_objection,
     (SELECT json_object('way', k.way, 'outcome', k.outcome, 'at', k.at) FROM lead_contacts k
        WHERE k.person_id = p.id ORDER BY k.at DESC LIMIT 1) AS contact,
     ${lastWroteSql("p.id")} AS wrote_at, ${lastRepliedSql("p.id")} AS replied_at
   FROM people p LEFT JOIN person_attribution pa ON pa.person_id = p.id
     LEFT JOIN current_patches cp ON cp.person_id = p.id AND cp.replaced_at IS NULL
+    LEFT JOIN lead_follow_ups f ON f.person_id = p.id AND ${followUpStandsSql("f")}
   WHERE p.id IN (SELECT value FROM json_each(?1))`;
 
 interface ShownRow {
@@ -102,7 +109,9 @@ interface ShownRow {
   readonly lost_objection: string | null;
   readonly lost_at: string | null;
   readonly lost_try_on: string | null;
-  readonly lost_no_contact: number | null;
+  readonly no_contact: number;
+  readonly was_lost_reason: string | null;
+  readonly was_lost_objection: string | null;
   readonly contact: string | null;
   readonly wrote_at: string | null;
   readonly replied_at: string | null;
@@ -130,13 +139,16 @@ export interface ListedLead {
   readonly last: LastContact | null;
   readonly next: NextContact | null;
   readonly owner: string | null;
+  /** They asked us not to contact them, and have not agreed to it since. */
+  readonly no_contact: boolean;
   readonly lost: {
     readonly reason: string;
     readonly objection: string | null;
     readonly at: string;
     readonly try_on: string | null;
-    readonly no_contact: boolean;
   } | null;
+  /** Why one tried again was lost, until the next contact with them is logged. */
+  readonly was_lost: { readonly reason: string; readonly objection: string | null } | null;
 }
 
 function lastOf(row: ShownRow): LastContact | null {
@@ -167,6 +179,7 @@ const listedOf = (lead: Sorted, row: ShownRow): ListedLead => ({
   last: lastOf(row),
   next: lead.next,
   owner: lead.owner,
+  no_contact: row.no_contact === 1,
   lost:
     row.lost_reason === null || row.lost_at === null
       ? null
@@ -175,8 +188,8 @@ const listedOf = (lead: Sorted, row: ShownRow): ListedLead => ({
           objection: row.lost_objection,
           at: row.lost_at,
           try_on: row.lost_try_on,
-          no_contact: row.lost_no_contact === 1,
         },
+  was_lost: row.was_lost_reason === null ? null : { reason: row.was_lost_reason, objection: row.was_lost_objection },
 });
 
 const patchOf = ({ patch_kind: kind }: LightRow): (typeof LEAD_PATCHES)[number] => {

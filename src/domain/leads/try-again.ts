@@ -1,5 +1,5 @@
 // The leads lost until today (docs/decisions/0413-leads-for-growth.md): each is open again on the day staff named, to be
-// contacted from Care's opening, with why it was lost on its page no more.
+// contacted from Care's opening, with why it was lost beside its follow-up.
 
 import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { clockOf, type CareHours } from "../../policy/care-hours.ts";
@@ -18,10 +18,11 @@ export async function tryLostAgain(db: D1Database, { now, hours }: { now: Date; 
     .bind(today, OPENED_PER_RUN)
     .all<{ person_id: string; lost_try_on: string }>();
   if (results.length === 0) return 0;
-  await db.batch(
+  const written = await db.batch(
     results.flatMap(({ person_id: personId, lost_try_on: day }) =>
-      tryAgainStatements(db, { personId, at: indiaInstant(day, clockOf(hours.opens)).toISOString() }, now),
+      tryAgainStatements(db, { personId, at: indiaInstant(day, clockOf(hours.opens)).toISOString(), today }, now),
     ),
   );
-  return results.length;
+  // Each lead's second statement is the one that opens it.
+  return written.reduce((opened, { meta }, index) => (index % 2 === 1 ? opened + meta.changes : opened), 0);
 }

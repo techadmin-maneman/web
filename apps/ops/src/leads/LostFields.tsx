@@ -13,12 +13,12 @@ import type { LeadChoices, LostLead } from "./leads-api.ts";
 
 const copy = leads.lost;
 
-/** What the form holds of it; `said` is what to send, null until a reason is picked. */
-export function useLostAsked(opened = "") {
-  const [reason, setReason] = useState(opened);
+/** What the form holds of it, as it opens; `said` is what to send, null until a reason is picked. */
+export function useLostAsked(opened: { readonly reason?: string; readonly never?: boolean } = {}) {
+  const [reason, setReason] = useState(opened.reason ?? "");
   const [objection, setObjection] = useState("");
   const [tryOn, setTryOn] = useState("");
-  const [never, setNever] = useState(false);
+  const [never, setNever] = useState(opened.never ?? false);
   const words = objection.trim();
   const said: LostLead | null =
     reason === ""
@@ -38,10 +38,13 @@ export function LostFields(props: {
   readonly reasons: LeadChoices["lost_reasons"];
   readonly busy: boolean;
   readonly refused: (box: "reason" | "objection" | "try_on") => string | null;
-  /** The reason alone: a wrong number has no words of theirs, and nobody to try again. */
-  readonly reasonAlone?: boolean;
+  /**
+   * What is asked beside the reason: nothing of a wrong number, which has no words of theirs and nobody to try again; a
+   * day to try again, of one who never answered.
+   */
+  readonly beside?: "all" | "again" | "nothing";
 }) {
-  const { asked, busy, refused } = props;
+  const { asked, busy, refused, beside = "all" } = props;
   return (
     <>
       <SelectField
@@ -54,44 +57,46 @@ export function LostFields(props: {
         ]}
         onChange={asked.setReason}
       />
-      {props.reasonAlone !== true && (
-        <>
-          <TextField
-            label={copy.objection}
-            className={form.wide}
-            error={refused("objection")}
-            maxLength={LOST_OBJECTION_MAX}
-            value={asked.objection}
-            onChange={asked.setObjection}
-          />
-          <Field
-            label={copy.again}
-            hint={asked.never ? undefined : copy.againHint}
-            className={form.wide}
-            error={refused("try_on")}
-          >
-            {(control) => (
-              <DateInput
-                {...control}
-                min={addDays(todayInIndia(apiNow()), 1)}
-                value={asked.never ? "" : asked.tryOn}
-                disabled={busy || asked.never}
-                onChange={(event) => {
-                  asked.setTryOn(event.target.value);
-                }}
-              />
-            )}
-          </Field>
-          <Checkbox
-            className={form.wide}
-            label={copy.never}
-            checked={asked.never}
-            disabled={busy}
-            onChange={(event) => {
-              asked.setNever(event.target.checked);
-            }}
-          />
-        </>
+      {beside === "all" && (
+        <TextField
+          label={copy.objection}
+          className={form.wide}
+          error={refused("objection")}
+          maxLength={LOST_OBJECTION_MAX}
+          value={asked.objection}
+          onChange={asked.setObjection}
+        />
+      )}
+      {beside !== "nothing" && (
+        <Field
+          label={copy.again}
+          hint={asked.never ? undefined : copy.againHint}
+          className={form.wide}
+          error={refused("try_on")}
+        >
+          {(control) => (
+            <DateInput
+              {...control}
+              min={addDays(todayInIndia(apiNow()), 1)}
+              value={asked.never ? "" : asked.tryOn}
+              disabled={busy || asked.never}
+              onChange={(event) => {
+                asked.setTryOn(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+      )}
+      {beside === "all" && (
+        <Checkbox
+          className={form.wide}
+          label={copy.never}
+          checked={asked.never}
+          disabled={busy}
+          onChange={(event) => {
+            asked.setNever(event.target.checked);
+          }}
+        />
       )}
     </>
   );

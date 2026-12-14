@@ -1933,6 +1933,91 @@
    "added": "2026-12-14",
    "ref": "test/node/tooling/runbook-alerts.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M242",
+   "class": "access",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a check on whom a call is about (leadsToo, a reach) reads the same place its route acts on: the query on a GET, the body otherwise; tested with the two naming different people",
+   "source": "feat/leads review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/leads/lead-back.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M243",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "query",
+    "list"
+   ],
+   "check": "automated",
+   "text": "two screens that say who to call or message (a list and the board's task) read it from one SQL rule, with contactable, a STOP and each lead source in it; tested on both with one who only tried a look on, a waitlist joiner, one who said never and one who sent STOP",
+   "source": "feat/leads review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/leads/lead-back.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M244",
+   "class": "data",
+   "triggers": [
+    "query",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a list read whole and again each minute has a ceiling in usage-budget.ts's routeRowsRead and a test of rows a person at two sizes: a look-up for each row by a state's index reads every open row for every row (INDEXED BY the person's)",
+   "source": "feat/leads review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/leads/lead-reads.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M245",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a rule a trigger keeps from now on is applied in the same migration to the rows that broke it before, tested on a database that already holds them",
+   "source": "feat/leads review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/node/database/migration-0284.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M246",
+   "class": "person",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a column on a person, or a new meaning of one (contactable 0, a loss), has its line in a merge: which record's stands, a no on either kept, and nothing that closes the kept record passed to it while it is open",
+   "source": "feat/leads review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/leads/lead-back.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M247",
+   "class": "state",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a state that comes back (a lead lost, then returned) is tested by every way back (form, call, message, booking, merge, the day named) for what is owed next, not only that the state cleared",
+   "source": "feat/leads review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/leads/lead-back.test.ts",
+   "automate": "test"
   }
  ]
 }

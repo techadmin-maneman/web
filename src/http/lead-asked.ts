@@ -14,10 +14,12 @@ function idIn(path: string, route: string): string | null {
   return at === -1 ? null : (path.split("/")[at] ?? null);
 }
 
-/** The client a booking's query or body names; null where neither names one, which the route then refuses. */
+/**
+ * The client a booking names, where its route reads them: a GET's query, any other's body, whatever its query says. Null
+ * where it names none, which the route then refuses.
+ */
 async function clientNamed(c: Context<AppEnv>): Promise<string | null> {
-  const asked = c.req.query("client");
-  if (asked !== undefined || c.req.method === "GET") return asked ?? null;
+  if (c.req.method === "GET") return c.req.query("client") ?? null;
   // Kept by Hono, so the route reads it again.
   const body: unknown = await c.req.json().catch(() => null);
   const client = typeof body === "object" && body !== null && "client" in body ? body.client : null;

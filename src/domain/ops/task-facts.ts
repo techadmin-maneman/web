@@ -5,7 +5,8 @@ import type { ShortReason } from "../../policy/consumable-shortfall.ts";
 import type { PatchKind } from "../../config/patch-kinds.ts";
 import type { FinishAsk } from "../../policy/finish-the-work.ts";
 import type { RequestReason } from "../../config/kit-requests.ts";
-import { NOT_FITTED_REASONS, PARTIAL_REASONS } from "../../config/job-sheet.ts";
+import { LEADS_OWN_REASONS } from "../../policy/leads.ts";
+import { LOST_REASONS, NOT_FITTED_REASONS, PARTIAL_REASONS } from "../../config/job-sheet.ts";
 import type { BookingWindow } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import type { RescheduleReason } from "../dispatch/reschedule-requests.ts";
@@ -37,6 +38,8 @@ export type TaskFacts =
       readonly at: Instant;
       /** Set with a contact, or the day a lead lost is tried again. */
       readonly why: "contact" | "try_again";
+      /** Why one tried again was lost, in our words; null for any other. */
+      readonly was_lost: string | null;
       readonly mobile: string;
     }
   | { readonly group: "city_matter"; readonly note: string | null }
@@ -252,9 +255,15 @@ interface FactsRow {
   readonly facts: string | null;
 }
 
+/** A lead's lost reason by its code, where ops saved no words of their own for it. */
+const LOST_WORDS = new Map<unknown, string>(
+  [...LOST_REASONS, ...LEADS_OWN_REASONS].map(({ id, label }) => [id, label]),
+);
+
 /**
- * The task's facts. What a statement cannot know is added here: the reason a partial visit's technician gave, in the
- * job sheet's words where ops saved none of their own, and the window a first fit to book is offered in.
+ * The task's facts. What a statement cannot know is added here: the reason a partial visit's technician gave, or a lead
+ * tried again was lost for, in the job sheet's words where ops saved none of their own, and the window a first fit to
+ * book is offered in.
  */
 export function factsOf(row: FactsRow, schedule: SlotSchedule): TaskFacts {
   const written: Record<string, unknown> = { ...(JSON.parse(row.facts ?? "{}") as object), group: row.group };
@@ -265,6 +274,8 @@ export function factsOf(row: FactsRow, schedule: SlotSchedule): TaskFacts {
     const notFittedLabel = NOT_FITTED_REASONS.find((each) => each.id === notFitted)?.label ?? notFitted;
     return { ...written, reason: written.reason ?? label, not_fitted: notFittedLabel } as TaskFacts;
   }
+  if (row.group === "lead_follow_up")
+    return { ...written, was_lost: LOST_WORDS.get(written.was_lost) ?? written.was_lost } as TaskFacts;
   if (row.group === "first_fit_to_book" && typeof written.consulted_at === "string") {
     const window = offeredWindow("first_fit", schedule.at(written.consulted_at).window);
     return { ...written, fit_window: window ?? null } as TaskFacts;

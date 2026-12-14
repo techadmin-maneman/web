@@ -1,5 +1,5 @@
-// Growth's tasks on the board (docs/decisions/0413-leads-for-growth.md): a new lead to call, from the moment they left
-// their details; the follow-ups due today; a lead's message past its reply-by time, which is their owner's to answer; and
+// Growth's tasks on the board (docs/decisions/0413-leads-for-growth.md): a lead to call, from the moment they left their
+// details; the follow-ups due today; a lead's message past its reply-by time, which is their owner's to answer; and
 // a consultation asked for and not booked.
 // Each is its lead's owner's until it is given to someone else (../ops/tasks.ts).
 
@@ -10,7 +10,7 @@ import { firstContactBy, type LeadRules } from "../../policy/leads.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { waitsOnUs } from "../care/waiting-chats.ts";
 import { growthHasSql, leadSql } from "../clients/leads.ts";
-import { followUpStandsSql } from "./lead-steps.ts";
+import { followUpStandsSql, owedACallSql } from "./lead-steps.ts";
 
 /** That the person `person` is a lead lost: no task asks for them until they are tried again. */
 export const lostSql = (person: string): string => `EXISTS (SELECT 1 FROM person_attribution lost
@@ -20,25 +20,25 @@ const BOOKED = (person: string): string => `EXISTS (SELECT 1 FROM appointments v
   AND v.deleted_at IS NULL AND ${statusIn("v.status", VISIT_LIVE)})`;
 
 /**
- * Those who left their details from ?1 on, agreeing to a call, and whom nobody has called, written to or booked. One who
- * joined a waitlist waits for us to come to their area, and one who asked for a consultation has a task of their own.
+ * Those who left their details from ?1 on and are owed a call, with no visit to come; each time they come back is its own
+ * task. One who asked for a consultation has a task of their own.
  */
 const NEW_LEADS = `SELECT 'lead_to_contact' AS "group", p.id AS id, p.id AS person_id, p.name AS person_name,
     p.mobile_e164 AS detail, json_object('mobile', p.mobile_e164) AS facts, MIN(l.created_at) AS since,
-    NULL AS due_by, '' AS episode
+    NULL AS due_by, MIN(l.created_at) AS episode
   FROM leads l JOIN people p ON p.id = l.person_id
- WHERE l.created_at >= ?1 AND l.source IN ('form', 'tryon') AND p.contactable = 1 AND ${leadSql("p")}
+ WHERE l.created_at >= ?1 AND ${owedACallSql("l", "p")} AND ${leadSql("p")}
    AND NOT ${lostSql("p.id")} AND NOT ${BOOKED("p.id")}
-   AND NOT EXISTS (SELECT 1 FROM lead_contacts t WHERE t.person_id = p.id)
-   AND NOT EXISTS (SELECT 1 FROM appointments d WHERE d.person_id = p.id AND d.deleted_at IS NULL)
    AND NOT EXISTS (SELECT 1 FROM consultation_requests r WHERE r.person_id = p.id AND r.booked = 0)
-   AND NOT EXISTS (SELECT 1 FROM conversations c JOIN chat_messages m ON m.conversation_id = c.id
-     WHERE c.person_id = p.id AND m.direction = 'out' AND m.author NOT IN ('system', 'client', 'auto') AND m.menu IS NULL)
  GROUP BY p.id`;
 
-/** The follow-ups of the leads still open that fall before ?1, tomorrow's first moment; each time set is its own task. */
+/**
+ * The follow-ups of the leads still open that fall before ?1, tomorrow's first moment; each time set is its own task. One
+ * tried again has why they were lost: in the words ops saved, or by its code where they saved none (../ops/task-facts.ts).
+ */
 const FOLLOW_UPS = `SELECT 'lead_follow_up' AS "group", f.person_id AS id, f.person_id AS person_id, p.name AS person_name,
-    f.at AS detail, json_object('at', f.at, 'why', f.why, 'mobile', p.mobile_e164) AS facts, f.at AS since,
+    f.at AS detail, json_object('at', f.at, 'why', f.why, 'mobile', p.mobile_e164, 'was_lost',
+      COALESCE((SELECT w.label FROM lost_reasons w WHERE w.code = f.lost_reason), f.lost_reason)) AS facts, f.at AS since,
     f.at AS due_by, f.at AS episode
   FROM lead_follow_ups f JOIN people p ON p.id = f.person_id
  WHERE f.at < ?1 AND ${leadSql("p")} AND NOT ${lostSql("p.id")} AND NOT ${BOOKED("p.id")} AND ${followUpStandsSql("f")}`;

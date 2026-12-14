@@ -47,13 +47,10 @@ import { Photos, usePhotos } from "./Photos.tsx";
 import { Pieces } from "./Pieces.tsx";
 import { withCode } from "./VisitCode.tsx";
 import { Visits } from "./Visits.tsx";
-import { isFittedStage, STAGES } from "../lib/client-states.ts";
+import { STAGES } from "../lib/client-states.ts";
 
 /** What a change answered makes of the record, until it is next read. */
 type Made = (was: ClientRecord) => ClientRecord;
-
-/** Whether they are a lead still: never fitted, and not marked not a client (src/domain/clients/leads.ts). */
-const isLead = (record: ClientRecord): boolean => !record.not_a_client && !isFittedStage(record.stage);
 
 /** What a tab draws: from the record the page holds, or what it reads for itself. */
 interface TabProps {
@@ -154,7 +151,7 @@ function TabBody(props: TabProps) {
       <div className={styles.tabsRoom}>
         <Tabs label={props.record.name} className={styles.tabs}>
           {clients.tabs
-            .filter((each) => each.tab !== "follow-up" || isLead(props.record))
+            .filter((each) => each.tab !== "follow-up" || props.record.is_lead)
             .map((each) => (
               <OpsLink
                 key={each.tab}
@@ -349,11 +346,11 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
               onChanged={retry}
             />
           ) : (
-            <OfALead value={isLead(record)}>
+            <OfALead value={record.is_lead}>
               <ClientPage
                 clientId={clientId}
                 // A client has no Follow-up, which a link kept since they were a lead still names.
-                tab={tab === "follow-up" && !isLead(record) ? "visits" : tab}
+                tab={tab === "follow-up" && !record.is_lead ? "visits" : tab}
                 record={record}
                 onMade={(made) => {
                   setRecord((was) => (isErased(was) ? was : made(was)));

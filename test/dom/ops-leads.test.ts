@@ -15,6 +15,7 @@ import { LeadsScreen } from "../../apps/ops/src/leads/LeadsScreen.tsx";
 import { filtersOn } from "../../apps/ops/src/lib/ListNarrowing.tsx";
 import { narrowedBy } from "../../apps/ops/src/lib/Pick.tsx";
 import {
+  ASKED_NOT,
   GAURAV,
   KARAN,
   type Lead,
@@ -24,6 +25,7 @@ import {
   NEW_LEAD,
   NO_LEADS,
   RAJAT,
+  TRIED_AGAIN,
   VIVEK,
 } from "../../e2e/ops/fixtures/leads.ts";
 import { MEDIA } from "../../packages/brand/breakpoints.ts";
@@ -95,8 +97,13 @@ describe("how a lead's days read", () => {
     });
     expect(plain(nextTold(next({}), TODAY))).toBe("Tomorrow, 11 am");
     expect(plain(nextTold(next({ why: "patch_ending" }), TODAY))).toBe("Tomorrow");
-    expect(whyNext(next({}))).toBeNull();
-    expect(whyNext(next({ why: "reply" }))).toBe(copy.why.reply);
+    const whyOf = (why: NonNullable<Lead["next"]>["why"], was: Lead["was_lost"] = null) =>
+      plain(whyNext({ next: next({ why }), was_lost: was }));
+    expect(whyNext({ next: null, was_lost: null })).toBeNull();
+    expect(whyNext({ next: next({}), was_lost: null })).toBeNull();
+    expect(whyOf("reply")).toBe(copy.why.reply);
+    // One tried again, with why they were lost.
+    expect(whyOf("try_again", TRIED_AGAIN.was_lost)).toBe("Try again · The price");
   });
 
   it("tells a visit booked by its kind, and the last contact by how and what", () => {
@@ -224,6 +231,23 @@ describe("the list", () => {
     expect(rows[3]).toContain("Sat 12 Dec");
   });
 
+  it("says who asked us not to contact them, open or lost, at a desk and on a phone", async () => {
+    const lost = { ...GAURAV, lost: GAURAV.lost === null ? null : { ...GAURAV.lost, try_on: null }, no_contact: true };
+    held = [ASKED_NOT, lost];
+    phone = true;
+    await show(createElement(LeadsScreen));
+    const rows = [...page.querySelectorAll("li")].map((row) => row.textContent.replaceAll("\u00a0", " "));
+    expect(rows[0]).toContain(copy.neverContact);
+    expect(rows[1]).toContain(copy.neverContact);
+    phone = false;
+    await show(createElement(LeadsScreen, { key: "desk" }));
+    expect(shown()).toContain(copy.neverContact);
+    window.history.replaceState(null, "", "/leads?step=lost");
+    held = [lost];
+    await show(createElement(LeadsScreen, { key: "lost" }));
+    expect([...page.querySelectorAll("tbody td")].map((cell) => cell.textContent)).toContain(copy.askedNot);
+  });
+
   it("logs a contact, and lands on its heading where the row acted on has gone", async () => {
     await show(createElement(LeadsScreen));
     await press(copy.log.title("Karan Bhatia"));
@@ -231,7 +255,10 @@ describe("the list", () => {
     await pick(copy.log.outcomes.no_answer);
     expect(shown()).toContain(copy.log.tried(3).replaceAll("\u00a0", " "));
     await pick(copy.lost.open);
-    await fill(copy.lost.reason, "never_answered");
+    // Given up as they never answered, they are asked for no words of theirs.
+    expect((box(copy.lost.reason)?.control as HTMLSelectElement).value).toBe("never_answered");
+    expect([box(copy.lost.objection), box(copy.lost.never)]).toEqual([undefined, undefined]);
+    expect(box(copy.lost.again)).toBeDefined();
     await acted(() => save()?.click());
     expect(posted).toEqual([
       {
@@ -257,6 +284,22 @@ describe("the list", () => {
     expect(marked).toEqual([box(copy.lost.again)?.control]);
     expect(shown()).toContain(copy.lost.errors.try_on);
     expect(shown()).not.toContain(copy.lost.errors.reason);
+  });
+
+  it("marks the day or the time left out, not the one given", async () => {
+    await show(createElement(LeadsScreen));
+    await press(copy.log.title("Karan Bhatia"));
+    await pick(copy.log.outcomes.later);
+    const marked = () => [...document.querySelectorAll("dialog [aria-invalid]")];
+    await fill(copy.log.time, "");
+    await acted(() => save()?.click());
+    expect(marked()).toEqual([box(copy.log.time)?.control]);
+    expect(shown()).toContain(copy.log.errors.time);
+    await fill(copy.log.followUp, "");
+    await fill(copy.log.time, "18:30");
+    await acted(() => save()?.click());
+    expect(marked()).toEqual([box(copy.log.followUp)?.control]);
+    expect(posted).toEqual([]);
   });
 
   it("does not save that they wear a patch with nothing of which", async () => {
@@ -291,10 +334,30 @@ describe("a lead's Follow-up tab", () => {
   it("lists what has passed beneath where they stand, and takes the keyboard nowhere", async () => {
     await show(tab());
     const when = [...page.querySelectorAll("li")].map((line) => line.textContent.replaceAll("\u00a0", " "));
-    expect(when[0]).toContain(copy.page.toCome("Neha").replaceAll("\u00a0", " "));
+    expect(when[0]).toContain(copy.page.toCome("Neha", null).replaceAll("\u00a0", " "));
     expect(when[2]).toContain("Sat 12 Dec, 6 pm");
     expect(when.at(-1)).toContain(copy.page.reached.form);
     expect(document.activeElement).toBe(document.body);
+  });
+
+  it("has one who wrote answered, not called, and says what they asked of us", async () => {
+    open = { ...ASKED_NOT, id: KARAN.id };
+    await show(tab());
+    const first = page.querySelector("li")?.textContent.replaceAll("\u00a0", " ");
+    expect(first).toContain("Pooja to answer");
+    expect(shown()).toContain(`Answer them · ${copy.neverContact}`);
+    // Marked lost again, the form opens on what they asked before.
+    await press(copy.lost.open);
+    expect((box(copy.lost.never)?.querySelector("input") ?? box(copy.lost.never)?.control)?.matches(":checked")).toBe(
+      true,
+    );
+  });
+
+  it("says why one tried again was lost, in our words and theirs", async () => {
+    open = { ...TRIED_AGAIN, id: KARAN.id };
+    await show(tab());
+    expect(shown()).toContain("Try again · The price");
+    expect(shown()).toContain(`${copy.columns.words}Waiting for my bonus in March`);
   });
 
   it("is marked lost and reopened, the keyboard on the button that takes the last one's place", async () => {

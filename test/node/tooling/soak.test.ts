@@ -13,7 +13,7 @@ import {
   readInvocations,
   ROUTE_P95_MS,
 } from "../../../scripts/lib/soak.ts";
-import { readAnswers, readRouteReads, readVisitsByDay } from "../../../scripts/lib/soak-reads.ts";
+import { readAnswers, readPeople, readRouteReads, readVisitsByDay } from "../../../scripts/lib/soak-reads.ts";
 import { databaseIdFor } from "../../../scripts/lib/cloudflare-api.ts";
 import { readJsonc } from "../../../scripts/lib/jsonc.ts";
 
@@ -92,7 +92,7 @@ describe("reading each version's invocations", () => {
 
 describe("what each route read from D1 while the new version served", () => {
   // A board week of 31 visits, as staging's was when a load was measured at 484 rows.
-  const ceilings = routeRowsRead(31);
+  const ceilings = routeRowsRead({ boardVisits: 31, people: 200 });
 
   it("passes routes that read within their ceilings", () => {
     const verdict = judgeRouteReads(
@@ -128,11 +128,20 @@ describe("what each route read from D1 while the new version served", () => {
 
   // A fixed ceiling, measured on staging's week, would roll back a healthy release once production's weeks grew.
   it("lets the board read more as its week holds more visits", () => {
-    const busy = routeRowsRead(400)["/api/dispatch"] ?? 0;
+    const busier = routeRowsRead({ boardVisits: 400, people: 200 });
+    const busy = busier["/api/dispatch"] ?? 0;
     expect(busy).toBeGreaterThan(ceilings["/api/dispatch"] ?? 0);
     const load = { "/api/dispatch": { requests: 60, rowsRead: 60 * 18 * 400 } };
     expect(judgeRouteReads(load, ceilings).outcome).toBe("failed");
-    expect(judgeRouteReads(load, routeRowsRead(400)).outcome).toBe("passed");
+    expect(judgeRouteReads(load, busier).outcome).toBe("passed");
+  });
+
+  it("lets Leads read more as there are more people on record, and not a look at each for every other", () => {
+    const load = { "/api/leads/find": { requests: 60, rowsRead: 60 * (1660 + 44 * 2000) } };
+    expect(judgeRouteReads(load, ceilings).outcome).toBe("failed");
+    expect(judgeRouteReads(load, routeRowsRead({ boardVisits: 31, people: 2000 })).outcome).toBe("passed");
+    const eachForEach = { "/api/leads/find": { requests: 60, rowsRead: 60 * 200 * 200 } };
+    expect(judgeRouteReads(eachForEach, ceilings).outcome).toBe("failed");
   });
 
   it("does not judge a route on too few requests", () => {
@@ -260,6 +269,19 @@ describe("the busiest week the dispatch board shows", () => {
       fetch: analytics({ status: 403, body }),
     });
     expect(reading).toEqual({ unreadable: 'D1: HTTP 403, "Authentication error"' });
+  });
+
+  it("counts the people on record, which Leads is judged by", async () => {
+    const asked = (status: number, body: unknown) =>
+      readPeople({
+        ...{ token: "t", accountId: "acct", databaseId: "db", script: "mm-api-production" },
+        ...{ since: new Date("2026-10-15T10:00:00Z"), until: new Date("2026-10-15T10:05:00Z") },
+        fetch: analytics({ status, body }),
+      });
+    expect(await asked(200, { success: true, errors: [], result: [{ results: [{ people: 412 }] }] })).toEqual({
+      people: 412,
+    });
+    expect(await asked(502, null)).toEqual({ unreadable: "D1: HTTP 502" });
   });
 
   it("is read from the database production's mm-api binds", () => {

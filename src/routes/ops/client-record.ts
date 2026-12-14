@@ -4,6 +4,7 @@
 import { numbersBeside, standingRecord } from "../../lib/second-numbers.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { LEAD_SOURCES, leadSince } from "../../domain/clients/lead-since.ts";
+import { isLead } from "../../domain/clients/leads.ts";
 import { isNotAClient } from "../../domain/clients/not-a-client.ts";
 import { packageOfRecord } from "../../domain/clients/client-package.ts";
 import { opsRoute } from "../../http/session-routes.ts";
@@ -193,6 +194,9 @@ const ClientRecordSchema = z
     lead: z.union([z.object({ since: z.iso.datetime(), source: z.enum(LEAD_SOURCES) }).strict(), z.null()]).openapi({
       description: "When they became a lead, and by what; null once they have booked, and for one marked not a client.",
     }),
+    is_lead: z.boolean().openapi({
+      description: "Whether they are on Leads still: never fitted by us, and not marked not a client.",
+    }),
     not_a_client: z
       .boolean()
       .openapi({ description: "Whether they only wrote to us, and Care marked them no client." }),
@@ -364,6 +368,7 @@ export function registerOpsClientRecord(app: App): void {
       numbersBeside(db, id),
       Promise.all([currentPatchOf(db, id), opsInputs(c)]).then(([worn, set]) => patchForCare(worn, set.patchWear)),
       cityOfClient(db, id),
+      isLead(db, id),
     ]);
     const [address, credits, visits, stage, payments, links, invoices, history, invite, refunded] = await Promise.all([
       currentAddress(db, id),
@@ -378,7 +383,7 @@ export function registerOpsClientRecord(app: App): void {
       autoRefundsOf(db, id),
     ]);
 
-    const [from, hairSystem, issues, lead, marked, secondNumbers, currentPatch, city] = await extras;
+    const [from, hairSystem, issues, lead, marked, secondNumbers, currentPatch, city, isALead] = await extras;
     return c.json(
       {
         id: person.id,
@@ -389,6 +394,7 @@ export function registerOpsClientRecord(app: App): void {
         known_since: person.created_at,
         client_since: person.client_since,
         lead,
+        is_lead: isALead,
         not_a_client: marked,
         address: address === null ? null : clientAddressOf(address),
         city,

@@ -4,8 +4,8 @@
 // WhatsApp lead is (docs/decisions/0396-whoever-writes-is-a-lead.md); a number one of our people has is a touch of
 // theirs, their first touch left as it was; one whose name came with no proof of the number takes the pincode and, until
 // they have a visit on the books, the name. Someone marked not a client who then calls is a phone lead too. Both are
-// audited. The call is logged with a lead's contacts, and the city they said is kept
-// (docs/decisions/0413-leads-for-growth.md).
+// audited. A lead's call is logged with their contacts, the city they said is kept, and one lost is lost no more
+// (docs/decisions/0413-leads-for-growth.md); a client's leaves nothing else on their record.
 
 import type { DeclaredChannel } from "../../policy/channels.ts";
 import { isLead } from "../clients/leads.ts";
@@ -14,6 +14,7 @@ import { nameTyped, personByMobile, pincodeTold } from "../clients/people.ts";
 import { saidCityStatements } from "../clients/said-city.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { withAttribution } from "../attribution/attribution.ts";
+import { lostWhoCalled } from "../attribution/lost-again.ts";
 import {
   NOTHING_CARRIED,
   NO_CODES,
@@ -30,7 +31,7 @@ export interface CallLead {
   readonly channel: DeclaredChannel;
   /** Where they are, as they said; a known number keeps the pincode it has. */
   readonly pincode?: string | undefined;
-  /** The city they said, one that may be set (src/domain/clients/said-city.ts); what is known stands without one. */
+  /** The city a lead said, one that may be set (src/domain/clients/said-city.ts); what is known stands without one. */
   readonly city?: string | undefined;
   readonly testRecord: boolean;
   readonly actor: AuditActor;
@@ -98,16 +99,16 @@ async function knownCaller(
   return leadId;
 }
 
-/** What a call from a lead leaves on their record: the contact, and the city they said. */
+/** What a call from a lead leaves on their record: the contact, the city they said, and that they are lost no more. */
 async function callLogged(db: D1Database, call: CallLead, personId: string): Promise<void> {
+  if (!(await isLead(db, personId))) return;
   const { actor, requestId, now, city } = call;
   const by = { personId, actor, requestId, now };
-  const contact = { ...by, way: "call", outcome: "spoke", note: null, followUpAt: "as_set" } as const;
-  const statements = [
+  await db.batch([
     ...(city === undefined ? [] : saidCityStatements(db, { ...by, city })),
-    ...((await isLead(db, personId)) ? contactStatements(db, contact) : []),
-  ];
-  if (statements.length > 0) await db.batch(statements);
+    ...contactStatements(db, { ...by, way: "call", outcome: "spoke", note: null, followUpAt: "as_set" }),
+    lostWhoCalled(db, personId, now.toISOString()),
+  ]);
 }
 
 /** Takes the call: the person it is, and the lead it made, which the CRM is to hear of; none for one we know. */

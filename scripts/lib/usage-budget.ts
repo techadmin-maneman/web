@@ -79,17 +79,27 @@ export const BOARD_ROWS_READ_FIXED = 70;
 export const BOARD_ROWS_READ_PER_VISIT = 18;
 export const BOARD_VERSION_ROWS_READ = 10;
 export const TASKS_ROWS_READ_PER_LOOK = 400;
-/** How far past what a board load was measured to read one may go while a release soaks. */
+/**
+ * What one look at Leads reads (src/domain/leads/lead-list.ts), which an open page does each minute: the page of fifty it
+ * draws, and each person on record, a lead with a full history at 44 rows when measured.
+ * test/worker/leads/lead-reads.test.ts holds it to these.
+ */
+export const LEADS_ROWS_READ_FIXED = 1800;
+export const LEADS_ROWS_READ_PER_PERSON = 50;
+/** How far past what a board load or a look at Leads was measured to read one may go while a release soaks. */
 const BOARD_READS_MARGIN = 2;
 /**
  * The most rows a request to a route may read, on average while a release soaks, before it is rolled back. The
- * dispatch board's grows with the visits in the busiest week it shows; a look at Tasks reads its queues' first pages,
- * however long they are. A route not named has OTHER_ROUTE_ROWS_READ, several times what the busiest of them read when
+ * dispatch board's grows with the visits in the busiest week it shows, and Leads' with the people on record. A look at Tasks reads its queues' first pages, however long they are. A route not named has OTHER_ROUTE_ROWS_READ, several times what the busiest of them read when
  * measured.
  */
-export function routeRowsRead(boardVisits: number): Readonly<Record<string, number>> {
+export function routeRowsRead(size: {
+  readonly boardVisits: number;
+  readonly people: number;
+}): Readonly<Record<string, number>> {
   return {
-    "/api/dispatch": BOARD_READS_MARGIN * (BOARD_ROWS_READ_FIXED + BOARD_ROWS_READ_PER_VISIT * boardVisits),
+    "/api/dispatch": BOARD_READS_MARGIN * (BOARD_ROWS_READ_FIXED + BOARD_ROWS_READ_PER_VISIT * size.boardVisits),
+    "/api/leads/find": BOARD_READS_MARGIN * (LEADS_ROWS_READ_FIXED + LEADS_ROWS_READ_PER_PERSON * size.people),
     "/api/tasks": TASKS_ROWS_READ_PER_LOOK,
   };
 }

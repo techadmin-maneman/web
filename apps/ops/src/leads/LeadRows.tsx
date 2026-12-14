@@ -132,18 +132,16 @@ function Next({ lead, today }: { lead: Lead; today: string }) {
   const { next, owner } = lead;
   return (
     <>
-      {next === null ? (
-        <NoValue />
-      ) : (
+      {next !== null && (
         <span className={next.late ? styles.late : undefined}>
-          <Lines over={nextTold(next, today)} beneath={whyNext(next)} />
+          <Lines over={nextTold(next, today)} beneath={whyNext(lead)} />
         </span>
       )}
-      {owner !== null && (
-        <CellDetail once={CITY_AND_OWNER} name={copy.columns.owner}>
-          {staffName(owner)}
-        </CellDetail>
-      )}
+      {next === null && !lead.no_contact && <NoValue />}
+      {lead.no_contact && <CellDetail>{copy.neverContact}</CellDetail>}
+      <CellDetail once={CITY_AND_OWNER} name={copy.columns.owner}>
+        {owner === null ? copy.page.owner.none : staffName(owner)}
+      </CellDetail>
     </>
   );
 }
@@ -266,8 +264,14 @@ export function Reopen({ lead, onReopened }: { readonly lead: Lead; readonly onR
   );
 }
 
-/** Why one is lost, in our words and theirs, the day, and the day they are tried again; none for one let go. */
-function WhyLost({ lost, today }: { lost: NonNullable<Lead["lost"]>; today: string }) {
+/** The day one lost is tried again, or that they asked us not to; null for one let go. */
+export const againTold = ({ lost, no_contact: never }: Lead, today: string): string | null => {
+  if (never) return copy.askedNot;
+  return typeof lost?.try_on === "string" ? dayNear(lost.try_on, today) : null;
+};
+
+/** Why one is lost, in our words and theirs, the day, and when they are tried again. */
+function WhyLost({ lead, lost, today }: { lead: Lead; lost: NonNullable<Lead["lost"]>; today: string }) {
   return (
     <>
       <td>
@@ -276,7 +280,7 @@ function WhyLost({ lost, today }: { lost: NonNullable<Lead["lost"]>; today: stri
       </td>
       <td className={classes(styles.words, givesWay(WORDS))}>{lost.objection ?? <NoValue />}</td>
       <td className={styles.whole}>{dayNear(indiaDate(lost.at), today)}</td>
-      <td className={styles.whole}>{lost.try_on === null ? <NoValue /> : dayNear(lost.try_on, today)}</td>
+      <td className={styles.whole}>{againTold(lead, today) ?? <NoValue />}</td>
     </>
   );
 }
@@ -305,7 +309,7 @@ export function LostRows(props: { readonly leads: readonly Lead[]; readonly onRe
           <td className={givesWay(SOURCE_AND_PATCH)}>
             <Source lead={lead} />
           </td>
-          {lead.lost !== null && <WhyLost lost={lead.lost} today={today} />}
+          {lead.lost !== null && <WhyLost lead={lead} lost={lead.lost} today={today} />}
           {mayReopen && (
             <td className={ACTIONS}>
               <RowActions>
@@ -336,7 +340,11 @@ export function PhoneRows({ leads }: { readonly leads: readonly Lead[] }) {
             key={lead.id}
             mark={<Initials name={lead.name} small />}
             title={calledFor(lead)}
-            meta={dotted(lead.lost?.label ?? stepWords(lead), lead.city)}
+            meta={dotted(
+              lead.lost?.label ?? stepWords(lead),
+              lead.city,
+              lead.no_contact ? keptWhole(copy.neverContact) : null,
+            )}
             end={<span className={styles.end}>{endOf(lead, today)}</span>}
             endTone={late ? "error" : "muted"}
             rule={late ? "error" : undefined}

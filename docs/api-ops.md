@@ -2468,6 +2468,42 @@ Request body:
 }
 ```
 
+**409**: superseded: marked lost meanwhile, by someone else; reopened, a contact may be logged again
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/leads/{id}/owner
 
 Move a lead to another of the Growth team
@@ -46865,6 +46901,10 @@ Request body:
       ],
       "description": "When they became a lead, and by what; null once they have booked, and for one marked not a client."
     },
+    "is_lead": {
+      "type": "boolean",
+      "description": "Whether they are on Leads still: never fitted by us, and not marked not a client."
+    },
     "not_a_client": {
       "type": "boolean",
       "description": "Whether they only wrote to us, and Care marked them no client."
@@ -47124,6 +47164,7 @@ Request body:
     "known_since",
     "client_since",
     "lead",
+    "is_lead",
     "not_a_client",
     "address",
     "city",
@@ -51138,6 +51179,7 @@ Request body:
               "type": "string",
               "enum": [
                 "new",
+                "again",
                 "reply",
                 "follow_up",
                 "try_again",
@@ -51159,7 +51201,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "When they are contacted next, and why; null for nothing set, a visit booked, or one lost."
+      "description": "When they are contacted next, and why: new, the first call to one who left their details; again, the call to one who left them once more; null for nothing set, a visit booked, or one lost."
     },
     "owner": {
       "anyOf": [
@@ -51209,10 +51251,6 @@ Request body:
                 }
               ],
               "description": "India's day they are tried again."
-            },
-            "no_contact": {
-              "type": "boolean",
-              "description": "They asked us not to contact them again."
             }
           },
           "required": [
@@ -51220,8 +51258,7 @@ Request body:
             "label",
             "objection",
             "at",
-            "try_on",
-            "no_contact"
+            "try_on"
           ],
           "additionalProperties": false
         },
@@ -51229,6 +51266,41 @@ Request body:
           "type": "null"
         }
       ]
+    },
+    "no_contact": {
+      "type": "boolean",
+      "description": "They asked us not to contact them, and have not agreed to it since, lost or not."
+    },
+    "was_lost": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "objection": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "label",
+            "objection"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Why one tried again was lost, until the next contact with them is logged."
     }
   },
   "required": [
@@ -51246,7 +51318,9 @@ Request body:
     "last",
     "next",
     "owner",
-    "lost"
+    "lost",
+    "no_contact",
+    "was_lost"
   ],
   "additionalProperties": false
 }
@@ -66650,6 +66724,13 @@ Request body:
           ],
           "description": "Set with the last contact, or the day a lead lost is tried again."
         },
+        "was_lost": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why one tried again was lost, in our words; null for any other."
+        },
         "mobile": {
           "type": "string"
         }
@@ -66658,6 +66739,7 @@ Request body:
         "group",
         "at",
         "why",
+        "was_lost",
         "mobile"
       ],
       "additionalProperties": false

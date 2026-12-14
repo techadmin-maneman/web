@@ -3,8 +3,8 @@
 // address has left what ops need to call them, and the CRM has them as a lead with no date yet.
 //
 // This step asks no code, so it answers every number alike and tells nobody whether a number is a client's. Nothing is written for
-// someone who has had a visit, or booked or asked for one: they are followed up already. Nor is a second lead for
-// someone who left one in the last day. The booking that follows leaves its own lead, which the CRM adds to the same
+// someone who has had a visit, or booked or asked for one: they are followed up already, unless staff marked them lost.
+// Nor is a second lead for someone who left one in the last day. The booking that follows leaves its own lead, which the CRM adds to the same
 // record (src/queues/crm-sync.ts).
 //
 // Once a code has proved the number and the pincode is one we serve, the same lead takes the pincode's city, and only
@@ -18,6 +18,7 @@ import type { Pincode } from "../clients/service-area.ts";
 import { bookedSql } from "../leads/lead-groups.ts";
 import type { LeadAttribution } from "../leads/leads.ts";
 import { touchForLead } from "../attribution/lead-touch.ts";
+import { isLost } from "../attribution/lost-again.ts";
 import { hasAskedForAVisit } from "../referrals/referrals.ts";
 import { formPerson, personWithMobile } from "./form-person.ts";
 import { type FormRefusalCode, type FormRequest, type Refusal, recordLead } from "./public-booking.ts";
@@ -104,9 +105,9 @@ export async function servedLead(
   return row?.id ?? null;
 }
 
-/** Whether a lead is owed for this number: not for a client, nor twice in a day. */
+/** Whether a lead is owed for this number: not for a client, nor twice in a day, but always for one lost, who is back. */
 async function leadOwed(db: D1Database, knownId: string | null, now: Date): Promise<boolean> {
-  if (knownId === null) return true;
+  if (knownId === null || (await isLost(db, knownId))) return true;
   const [asked, left] = await Promise.all([hasAskedForAVisit(db, knownId), leftOneToday(db, knownId, now)]);
   return !asked && !left;
 }

@@ -43,6 +43,8 @@ export const clients = {
     title: "All clients",
     /** The toolbar above the list, as a screen reader names it. */
     narrow: "Find and narrow clients",
+    /** The row holding the search, at a desk. */
+    find: "Find a client",
     name: "Client",
     mobile: "Mobile",
     view: "Show",
@@ -141,8 +143,9 @@ export const clients = {
     leadSince: (date: string) => keptWhole(`Lead since ${date}`),
     /** A number of theirs beside the one they sign in with. */
     second: (number: string) => keptWhole(`Second number ${number}`),
-    /** Their Care person, last among the head's facts. */
+    /** Their Care person, last among the head's facts; or, of a lead, who in Growth has them. */
     care: (who: string) => keptWhole(`Care: ${who}`),
+    owner: (who: string) => keptWhole(`Owner: ${who}`),
     replacementLate: "Replacement overdue",
     call: "Call",
   },

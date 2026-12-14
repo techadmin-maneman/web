@@ -29,6 +29,8 @@ export const leads = {
   sub: (open: number, due: number) => keptWhole(`${quantity(open)} open · ${quantity(due)} to contact today`),
   narrow: "Narrow the leads",
   search: "Name or number",
+  /** What the row holding the search is for. */
+  find: "Find a lead",
   view: "Show",
   steps: {
     open: "All open",
@@ -81,7 +83,16 @@ export const leads = {
   replied: "We replied",
   days: { today: "Today", yesterday: "Yesterday", tomorrow: "Tomorrow" },
   /** Beneath a follow-up's time, why it is due where nobody set it. */
-  why: { new: "First call", reply: "Answer them", patch_ending: "Patch ending soon", try_again: "Try again" },
+  why: {
+    new: "First call",
+    again: "Left their details again",
+    reply: "Answer them",
+    patch_ending: "Patch ending soon",
+    try_again: "Try again",
+  },
+  /** One who asked not to be contacted, in the column that says when we try them again, and where nothing else does. */
+  askedNot: "Asked us not to",
+  neverContact: "Asked us not to contact them",
   none: "No leads match.",
   /** Before the first lead comes. */
   noneYet: "No leads yet.",
@@ -124,8 +135,12 @@ export const leads = {
     saved: "Contact logged.",
     errors: {
       ...REFUSED,
+      superseded: changed("Someone marked them lost first."),
       note: "Keep it under 1,000 characters.",
       follow_up_at: "Pick a time to come, within a year.",
+      // The day or the time, where the other is given.
+      day: "Pick a day and a time, or clear both.",
+      time: "Pick a day and a time, or clear both.",
       city: "Pick a city.",
       // Each by its box's own name, of whichever part of the contact: "patch.kind", "lost.try_on".
       kind: currentPatch.errors.kind,
@@ -141,7 +156,7 @@ export const leads = {
     reason: "Why",
     objection: "In their words",
     again: "Try again on",
-    againHint: "They come back to this list that day. Leave it empty to let them go.",
+    againHint: "They come back to Leads that day. Leave it empty to let them go.",
     never: "They asked us not to contact them again",
     save: "Mark lost",
     saving: "Saving…",
@@ -159,8 +174,8 @@ export const leads = {
     owner: { none: "Nobody yet", errors: { ...REFUSED, email: "They’re not in Growth any more." } },
     noFollowUp: "None set",
     contacts: "Contacts",
-    /** The first line of the log, what is to come: "Neha to call". */
-    toCome: (who: string) => keptWhole(`${who} to call`),
+    /** The first line of the log, what is to come: "Neha to call", or "Neha to answer" one who wrote. */
+    toCome: (who: string, why: "reply" | null) => keptWhole(`${who} to ${why === null ? "call" : "answer"}`),
     someone: "Someone",
     noted: "Note in the chat",
     lost: (reason: string) => keptWhole(`Lost · ${reason}`),

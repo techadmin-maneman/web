@@ -1,11 +1,11 @@
 // How the list of clients is narrowed beneath its views: by city, how they found us, package, Care person, when their
 // last visit was and the day they joined, every one of them together.
 
-import { PeriodRange } from "@maneman/ui/TableTools";
 import { CHANNELS } from "@rules/policy/channels.ts";
 import type { ClientList as Listed, ClientListQuery } from "../api.ts";
 import { clientFilters as copy } from "../content/client-city.ts";
 import { useCity } from "../lib/city.ts";
+import { JoinedPeriod } from "../lib/ListNarrowing.tsx";
 import { narrowedBy, Pick } from "../lib/Pick.tsx";
 import { staffName } from "../lib/who.ts";
 import { LAST_VISITS } from "./clients-asked.ts";
@@ -71,7 +71,7 @@ export function ClientFilters(props: {
           narrow({ last_visit: LAST_VISITS.find((each) => each === value) });
         }}
       />
-      <PeriodRange
+      <JoinedPeriod
         period={{ from: query.joined_from ?? "", to: query.joined_to ?? "" }}
         onPeriod={({ from, to }) => {
           narrow({ joined_from: from === "" ? undefined : from, joined_to: to === "" ? undefined : to });

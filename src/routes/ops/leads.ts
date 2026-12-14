@@ -11,7 +11,7 @@
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { listCities } from "../../domain/cities/cities.ts";
-import { currentPatchOf, setCurrentPatch } from "../../domain/clients/current-patch.ts";
+import { currentPatchStatements } from "../../domain/clients/current-patch.ts";
 import { reachBinding } from "../../domain/clients/places.ts";
 import { isCityToSay, saidCityStatements } from "../../domain/clients/said-city.ts";
 import { contactStatements } from "../../domain/leads/lead-contacts.ts";
@@ -174,6 +174,7 @@ const contactRoute = opsRoute({
         "lost.reason for a code not offered, lost.try_on for a day gone by",
     ),
     404: NotFound,
+    409: errorResponse("superseded: marked lost meanwhile, by someone else; reopened, a contact may be logged again"),
   },
 });
 
@@ -204,6 +205,10 @@ const leadBody = (lead: Listed, { words }: LostReasons) => ({
   ...lead,
   last: lead.last === null ? null : { way: null, outcome: null, ...lead.last },
   lost: lead.lost === null ? null : { ...lead.lost, label: words.get(lead.lost.reason) ?? lead.lost.reason },
+  was_lost:
+    lead.was_lost === null
+      ? null
+      : { label: words.get(lead.was_lost.reason) ?? lead.was_lost.reason, objection: lead.was_lost.objection },
 });
 
 async function choicesOf(c: Context<AppEnv>, { offered }: LostReasons) {
@@ -290,25 +295,21 @@ export function registerOpsLeads(app: App): void {
     const { id } = c.req.valid("param");
     const contact = c.req.valid("json");
     const db = c.env.DB;
-    if ((await leadNow(c, id)) === null) return refuse(c, "not_found");
+    const asked = await leadNow(c, id);
+    if (asked === null) return refuse(c, "not_found");
     const reasons = await leadLostReasons(db);
     const wrong = await fieldWrong(c, contact, reasons);
     if (wrong !== null) return refuse(c, "invalid_request", [wrong]);
     const { way, outcome, note = null, follow_up_at: followUpAt, patch, city, lost } = contact;
+    // A follow-up with one lost would be seen by nobody.
+    if (asked.lost !== null && lost === undefined) return refuse(c, "superseded");
     const by = { personId: id, ...written(c) };
-    if (patch !== undefined) {
-      const worn = await currentPatchOf(db, id);
-      const audit = { surface: "ops", actor: by.actor, requestId: by.requestId } as const;
-      await setCurrentPatch(db, {
-        personId: id,
-        patch,
-        callsStopped: worn?.calls_stopped ?? false,
-        now: by.now,
-        audit,
-      });
-    }
+    const audit = { surface: "ops", actor: by.actor, requestId: by.requestId } as const;
     const next = followUpAt === undefined ? null : new Date(followUpAt);
     await db.batch([
+      ...(patch === undefined
+        ? []
+        : await currentPatchStatements(db, { personId: id, patch, callsStopped: "as_before", now: by.now, audit })),
       ...(city === undefined ? [] : saidCityStatements(db, { ...by, city })),
       ...contactStatements(db, { ...by, way, outcome, note, followUpAt: next }),
       ...(lost === undefined ? [] : lostStatements(db, { ...by, lost: lostOf(lost) })),

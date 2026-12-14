@@ -63,7 +63,9 @@ export const LeadSchema = z
         z.null(),
       ])
       .openapi({
-        description: "When they are contacted next, and why; null for nothing set, a visit booked, or one lost.",
+        description:
+          "When they are contacted next, and why: new, the first call to one who left their details; again, the call to " +
+          "one who left them once more; null for nothing set, a visit booked, or one lost.",
       }),
     owner: words.openapi({ description: "Who in Growth has them, by e-mail; null while nobody does." }),
     lost: z.union([
@@ -74,11 +76,16 @@ export const LeadSchema = z
           objection: words,
           at,
           try_on: z.union([z.iso.date(), z.null()]).openapi({ description: "India's day they are tried again." }),
-          no_contact: z.boolean().openapi({ description: "They asked us not to contact them again." }),
         })
         .strict(),
       z.null(),
     ]),
+    no_contact: z.boolean().openapi({
+      description: "They asked us not to contact them, and have not agreed to it since, lost or not.",
+    }),
+    was_lost: z.union([z.object({ label: z.string(), objection: words }).strict(), z.null()]).openapi({
+      description: "Why one tried again was lost, until the next contact with them is logged.",
+    }),
   })
   .strict()
   .openapi("Lead");
