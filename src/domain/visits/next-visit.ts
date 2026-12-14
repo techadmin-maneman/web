@@ -5,12 +5,14 @@
 // the lead time ops set and in the consultation's window; once a first fit, a service or a replacement
 // is done, the next service on its due day and in the last visit's window, or the replacement on the piece's own due
 // day where the piece in wear falls due first. A visit whose due day has passed is offered for tomorrow, and the app
-// says the day it was due. Nothing is offered while a visit is booked, or paid for and still to be booked.
+// says the day it was due. Nothing is offered while a visit is booked, or paid for and still to be booked, nor the next
+// service of a client's own patch while ops' payment link for one is open (docs/decisions/0406-service-your-own-patch.md).
 //
 // The reminder: one WhatsApp a last visit, from `reminder_before_due` days before its next service falls due, while
-// nothing is booked; one whose day passed unsent goes until the client becomes an At-risk client task. The cron's pass writes it from the evening's reminder hour; the
-// messaging consumer sends it only with the client's consent to WhatsApp about their visits, and only while nothing
-// is booked still, checking both as it sends (src/queues/messaging.ts), as the visit messages do.
+// nothing is booked and no such link is open; one whose day passed unsent goes until the client becomes an At-risk
+// client task. The cron's pass writes it from the evening's reminder hour; the messaging consumer sends it only with the
+// client's consent to WhatsApp about their visits, and only while that still stands, checking both as it sends
+// (src/queues/messaging.ts), as the visit messages do.
 
 import { shortDate } from "@maneman/web-kit/dates";
 import type { BookingWindow } from "../../config/scheduling.ts";
