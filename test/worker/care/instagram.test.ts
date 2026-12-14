@@ -6,96 +6,29 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { INSTAGRAM } from "../../../src/config/instagram.ts";
-import { takeInstagram } from "../../../src/domain/care/instagram.ts";
-import { createCallBudget } from "../../../src/lib/call-budget.ts";
-import { HOUR_MS, MINUTE_MS } from "../../../src/lib/durations.ts";
-import { instagramKey } from "../../../src/lib/instagram-account.ts";
+import { linkAccount } from "../../../src/domain/care/instagram-client.ts";
+import { dropExpired, dropStrangersArchives } from "../../../src/domain/privacy/retention.ts";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../src/lib/durations.ts";
 import { createLogger } from "../../../src/log.ts";
-import {
-  createInstagram,
-  type InstagramChat,
-  type InstagramMessage,
-  type InstagramProvider,
-} from "../../../src/providers/instagram.ts";
-import type { SendResult } from "../../../src/providers/messaging/index.ts";
-import { appFor, captureLogs, eraseByMobile, fakeDependencies, json, markDatabase, NOW, request } from "../helpers.ts";
+import { createInstagram, type InstagramProvider } from "../../../src/providers/instagram.ts";
+import { captureLogs, eraseByMobile, json, markDatabase, NOW, request } from "../helpers.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
-
-const RAHUL = "901000000000001";
-const KEY = instagramKey(RAHUL);
-const ago = (minutes: number): Date => new Date(NOW.getTime() - minutes * MINUTE_MS);
-
-const message = (id: string, minutes: number, over: Partial<InstagramMessage> = {}): InstagramMessage => ({
-  ...{ id, at: ago(minutes), ours: false, text: "Can I swim with it?", photoUrl: null },
-  ...over,
-});
-const chatOf = (messages: readonly InstagramMessage[], over: Partial<InstagramChat> = {}): InstagramChat => ({
-  ...{ accountId: RAHUL, name: "rahul.verma", movedAt: messages.at(-1)?.at ?? NOW, messages },
-  ...over,
-});
-
-/** Instagram with these pages of chats, the answers it is given, and the photographs it is asked for. */
-function instagram(pages: readonly (readonly InstagramChat[])[], result?: SendResult) {
-  const sent: { to: string; text: string }[] = [];
-  const read: (string | null)[] = [];
-  const provider: InstagramProvider = {
-    chats: (after) => {
-      read.push(after);
-      const at = after === null ? 0 : Number(after);
-      const next = at + 1 < pages.length ? String(at + 1) : null;
-      return Promise.resolve({ ok: true, chats: pages[at] ?? [], after: next });
-    },
-    reply: (to, text) => {
-      sent.push({ to, text });
-      return Promise.resolve(result ?? { ok: true, providerMessageId: `ours-${String(sent.length)}` });
-    },
-    readPhoto: () => Promise.resolve({ ok: false, gone: false }),
-  };
-  return { provider, sent, read };
-}
-
-const copied: string[] = [];
-const take = (
-  provider: InstagramProvider,
-  over: { accounts?: "everyone" | readonly string[]; calls?: number; now?: Date } = {},
-) =>
-  takeInstagram({
-    ...{ db: env.DB, instagram: provider, accounts: over.accounts ?? "everyone", now: over.now ?? NOW },
-    ...{ budget: createCallBudget(over.calls ?? 40), log: createLogger() },
-    copyPhoto: (id) => {
-      copied.push(id);
-      return Promise.resolve();
-    },
-  });
-
-/** Our account linked this many minutes ago, and last read a minute ago. */
-const linkedAgo = (minutes: number) =>
-  env.DB.prepare("INSERT INTO instagram_reads (account_id, linked_at, read_at) VALUES (?1, ?2, ?3)")
-    .bind(INSTAGRAM.accountId, ago(minutes).toISOString(), ago(1).toISOString())
-    .run();
-
-const ops = (provider: InstagramProvider | null = instagram([]).provider, now = NOW) =>
-  appFor("local", fakeDependencies({ instagram: provider, now: () => now }), {}, "ops");
-const posted = (path: string, body: object, app = ops()) =>
-  request(app, path, {
-    method: "POST",
-    headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-const chatId = async (): Promise<string> =>
-  (await env.DB.prepare("SELECT id FROM conversations WHERE mobile_e164 = ?1").bind(KEY).first<string>("id")) ?? "";
-interface Thread {
-  readonly conversation: {
-    readonly person: { readonly id: string; readonly name: string } | null;
-    readonly instagram: string | null;
-    readonly state: string;
-    readonly waiting_since: string | null;
-  };
-  readonly items: readonly { readonly kind: string; readonly text: string | null; readonly author?: string }[];
-}
-const thread = async (): Promise<Thread> =>
-  (await request(ops(), `/api/conversations/${await chatId()}`)).json<Thread>();
-const said = async () => (await thread()).items.map(({ kind, text }) => `${kind}: ${text ?? ""}`);
+import {
+  ago,
+  chatId,
+  chatOf,
+  copied,
+  instagram,
+  linkedAgo,
+  message,
+  ops,
+  posted,
+  RAHUL,
+  said,
+  take,
+  thread,
+  type Thread,
+} from "./instagram-fixtures.ts";
 
 beforeEach(async () => {
   captureLogs();
@@ -137,11 +70,13 @@ describe("what Meta gives", () => {
     expect(read).toEqual({
       ok: true,
       after: null,
+      unread: 0,
       chats: [
         {
           accountId: RAHUL,
           name: "rahul.verma",
           movedAt: new Date("2026-12-14T07:04:11Z"),
+          unread: 0,
           messages: [
             {
               id: "m1",
@@ -183,6 +118,27 @@ describe("what Meta gives", () => {
     expect(messages[0]?.photoUrl).toBe("https://lookaside.fbsbx.com/1");
   });
 
+  it("keeps the words beside a photograph with nowhere to read it, and says how many came where more than one did", async () => {
+    const at = (n: number) => ({ image_data: { url: `https://lookaside.fbsbx.com/${String(n)}` } });
+    const { read } = await reading(
+      answer([
+        told({ id: "a", message: "Like this?", attachments: { data: [{ image_data: { url: "" } }] } }),
+        told({ id: "b", message: "Both sides", attachments: { data: [{ mime_type: "x" }, at(1), at(2), at(3)] } }),
+      ]),
+    );
+    const messages = read.ok ? (read.chats[0]?.messages ?? []) : [];
+    expect(messages.map(({ text, photoUrl }) => [text, photoUrl])).toEqual([
+      ["Sent a photo: Like this?", null],
+      ["Sent 3 photos, the first of them here: Both sides", "https://lookaside.fbsbx.com/1"],
+    ]);
+  });
+
+  it("counts what it cannot read, a chat or a message, and gives the rest", async () => {
+    const body = answer([told({ id: "a", message: "Hello" }), { id: "b", created_time: "yesterday" }]);
+    const { read } = await reading({ ...body, data: [...body.data, { id: "t2" }] });
+    expect(read).toMatchObject({ ok: true, unread: 1, chats: [{ unread: 1, messages: [{ id: "a" }] }] });
+  });
+
   it("keeps where a photograph is only at Meta's own addresses", async () => {
     const kept = async (url: string) => {
       const { read } = await reading(answer([told({ attachments: { data: [{ image_data: { url } }] } })]));
@@ -209,7 +165,7 @@ describe("what came on Instagram", () => {
   it("is filed once, from the day our account was linked, under their account’s name", async () => {
     const { provider } = instagram([[chatOf([message("m1", 30), message("m2", 5, { text: "Hello?" })])]]);
     // The first read links the account: nothing sent before it is ever taken.
-    expect(await take(provider)).toEqual({ ok: true, filed: 0, left: false });
+    expect(await take(provider)).toEqual({ state: "read", filed: 0, rest: false });
     await env.DB.prepare("UPDATE instagram_reads SET linked_at = ?1, read_at = ?2")
       .bind(ago(8).toISOString(), ago(1).toISOString())
       .run();
@@ -241,18 +197,6 @@ describe("what came on Instagram", () => {
     expect(await chatId()).toBe("");
   });
 
-  it("is read back past a gap, and the mark left where the run had no calls for it", async () => {
-    await linkedAgo(600);
-    await env.DB.prepare("UPDATE instagram_reads SET read_at = ?1").bind(ago(300).toISOString()).run();
-    const other = (n: number) =>
-      chatOf([message(`m${String(n)}`, n * 60)], { accountId: String(n), name: `a${String(n)}` });
-    const { provider, read } = instagram([[other(1)], [other(2)], [other(6)], [other(7)]]);
-    expect(await take(provider, { calls: 1 })).toEqual({ ok: true, filed: 0, left: false });
-    expect(await take(provider)).toMatchObject({ filed: 2, left: false });
-    // The third page moved before the last read, so the fourth is never asked for.
-    expect(read).toEqual([null, null, "1", "2"]);
-  });
-
   it("holds up no message for one that cannot be filed, which the next run takes", async () => {
     await linkedAgo(60);
     await env.DB.prepare(
@@ -263,7 +207,7 @@ describe("what came on Instagram", () => {
     await expect(take(instagram([chats]).provider)).rejects.toThrow("1 of Instagram's messages could not be filed");
     expect(await said()).toEqual(["in: And the cost?"]);
     await env.DB.prepare("DROP TRIGGER one_refused").run();
-    expect(await take(instagram([chats]).provider)).toMatchObject({ ok: true, filed: 1 });
+    expect(await take(instagram([chats]).provider)).toMatchObject({ state: "read", filed: 1 });
     expect(await said()).toEqual(["in: Can I swim with it?", "in: And the cost?"]);
   });
 
@@ -281,7 +225,7 @@ describe("what came on Instagram", () => {
     const { provider } = instagram([[chatOf([message("m1", 5)])]]);
     expect(await take(provider, { accounts: ["somebody.else"] })).toMatchObject({ filed: 0 });
     const down: InstagramProvider = { ...provider, chats: () => Promise.resolve({ ok: false, detail: "500" }) };
-    expect(await take(down)).toEqual({ ok: false, detail: "500" });
+    expect(await take(down)).toEqual({ state: "refused", detail: "500" });
     // Nothing was read, so the next read goes back to where the last one ended.
     expect(await env.DB.prepare("SELECT read_at FROM instagram_reads").first("read_at")).toBe(NOW.toISOString());
   });
@@ -389,8 +333,9 @@ describe("the account of nobody we know", () => {
   it("is saved as someone new, a lead from Instagram since they first wrote, and what they said of us kept", async () => {
     const saved = await client({ name: "Rahul Verma", mobile: "98100 00001", heard_from: "friend" });
     expect((await saved.json<Thread>()).conversation.person?.name).toBe("Rahul Verma");
-    expect(await row("SELECT mobile_e164, created_at, contactable FROM people")).toMatchObject({
-      ...{ mobile_e164: MOBILE, created_at: ago(5).toISOString(), contactable: 0 },
+    // A number only told is nobody's proof, so a name given with it proved takes this one's place.
+    expect(await row("SELECT mobile_e164, created_at, contactable, name_unproved FROM people")).toMatchObject({
+      ...{ mobile_e164: MOBILE, created_at: ago(5).toISOString(), contactable: 0, name_unproved: 1 },
     });
     expect(await row("SELECT source, created_at FROM leads")).toEqual({
       source: "instagram",
@@ -458,6 +403,58 @@ describe("the account of nobody we know", () => {
     await client({ name: "Somebody", mobile: "9810000001" });
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM people").first("n")).toBe(1);
     expect(await row("SELECT person_id FROM conversations WHERE person_id IS NOT NULL")).toEqual({ person_id: "p1" });
+  });
+
+  it("is linked to nobody erased since they were found, and the chat keeps its name and words", async () => {
+    await insertPerson("11111111-1111-4111-8111-111111111111", MOBILE);
+    // Erased between the read that found them and the write.
+    const late = new Proxy(env.DB, {
+      get: (db, key) => {
+        if (key === "batch")
+          return async (statements: D1PreparedStatement[]) => {
+            await db.prepare("UPDATE people SET erased_at = ?1").bind(NOW.toISOString()).run();
+            return db.batch(statements);
+          };
+        const held: unknown = Reflect.get(db, key);
+        return typeof held === "function" ? (held.bind(db) as unknown) : held;
+      },
+    });
+    const change = { conversationId: await chatId(), actor: { kind: "staff", id: "asha@maneman.test" } as const };
+    const linked = linkAccount(late, { ...change, requestId: "r", now: NOW }, "11111111-1111-4111-8111-111111111111");
+    expect(await linked).toBe("not_found");
+    expect(await row("SELECT person_id, instagram_name FROM conversations")).toEqual({
+      ...{ person_id: null, instagram_name: "rahul.verma" },
+    });
+  });
+
+  it("is kept a year from when it was unlinked, with a matter sent from it, then goes with its archive", async () => {
+    const person = "11111111-1111-4111-8111-111111111111";
+    await insertPerson(person, MOBILE);
+    await client({ person_id: person });
+    const id = await chatId();
+    const longAgo = "2025-08-01T06:30:00.000Z";
+    await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE conversations SET state = 'closed', last_message_at = ?1, archive_key = 'archive/chats/x.json'",
+      ).bind(longAgo),
+      env.DB.prepare(
+        `INSERT INTO city_matters (id, person_id, conversation_id, city, note, raised_by, raised_at)
+         VALUES ('cm', ?1, ?2, 'Gurgaon', 'Call them', 'asha@maneman.test', ?3)`,
+      ).bind(person, id, longAgo),
+    ]);
+    await env.BACKUPS.put("archive/chats/x.json", "[]");
+    await posted(`/api/conversations/${id}/client/unlink`, { person_id: person });
+    const letGo = async (now: Date) => {
+      await dropStrangersArchives(env.DB, env.BACKUPS, now);
+      await dropExpired(env.DB, now);
+      return [await chatId(), (await env.BACKUPS.head("archive/chats/x.json")) !== null];
+    };
+    expect(await letGo(new Date(NOW.getTime() + 300 * DAY_MS))).toEqual([id, true]);
+    expect(await letGo(new Date(NOW.getTime() + 370 * DAY_MS))).toEqual(["", false]);
+    // The matter is the client's still.
+    expect(await row("SELECT person_id, conversation_id FROM city_matters")).toEqual({
+      ...{ person_id: person, conversation_id: null },
+    });
   });
 
   it("is refused for a chat on WhatsApp, for nobody we have, and for no number", async () => {

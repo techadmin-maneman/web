@@ -1985,6 +1985,8 @@ Made by `0285_instagram.sql`.
 | `account_id` | TEXT | no |  | primary key | Our own account, by Instagram's ID. |
 | `linked_at` | TEXT | no |  |  | Messages sent before this are never taken: only what is new from the day our account was linked. |
 | `read_at` | TEXT | no |  |  | When its chats were last read well, which the next read goes back to. |
+| `rest_after` | TEXT | yes |  |  | More came after a gap than one run reads: the page the next goes on from, by Meta's own mark for it, and how far back. |
+| `rest_since` | TEXT | yes |  |  |  |
 
 ## job_events
 

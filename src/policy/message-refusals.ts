@@ -15,6 +15,9 @@ export function refusalCodeOf(reason: string | null | undefined): string | null 
 /** The `last_error` a refused message keeps: "refused 131049", or "refused" where no code came. */
 export const refusalError = (code: string | null): string => (code === null ? REFUSED : `${REFUSED} ${code}`);
 
+/** What a reply's failure starts with where no answer came in time: it may have gone, so it is not to be sent again unseen. */
+export const UNCONFIRMED = "unconfirmed";
+
 /** Whether a failed message was refused after it was sent, rather than never sent. */
 export const wasRefused = (lastError: string | null): boolean =>
   lastError === REFUSED || (lastError?.startsWith(`${REFUSED} `) ?? false);

@@ -12,5 +12,9 @@ export const instagramKey = (accountId: string): string => `${KEY}${accountId}`;
 export const instagramAccountOf = (stored: string): string | null =>
   stored.startsWith(KEY) ? stored.slice(KEY.length) : null;
 
+/** In SQL, the name of the account the chat `c` is with, as the console is given it: '' for one with none, null off Instagram. */
+export const accountNameSql = (c: string): string =>
+  `iif(${c}.mobile_e164 LIKE '${KEY}%', COALESCE(${c}.instagram_name, ''), NULL)`;
+
 /** In SQL, whether a chat's `column` is an Instagram account's. */
 export const onInstagramSql = (column: string): string => `${column} LIKE '${KEY}%'`;

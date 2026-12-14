@@ -20,16 +20,16 @@ const ERRORS = { ...copy.errors, taken: copy.unlink.taken };
 
 interface UnlinkProps {
   readonly conversationId: string;
-  /** Whom the account is taken off, and what the chat calls them. */
+  /** Whom the account is taken off, and their name, "" for one who has given none. */
   readonly personId: string;
-  readonly who: string;
+  readonly name: string;
   readonly onThread: (thread: ChatThread, said: string) => void;
 }
 
 function Unlink({
   conversationId,
   personId,
-  who,
+  name,
   onThread,
   onCancel,
 }: UnlinkProps & { readonly onCancel: () => void }) {
@@ -44,9 +44,9 @@ function Unlink({
     });
   return (
     <>
-      <Note>{copy.unlink.note(who)}</Note>
+      <Note>{copy.unlink.note(name)}</Note>
       <FormActions>
-        <Button icon={ACTION_ICONS.unlink} variant="destructive" size="small" busy={busy} onClick={() => void unlink()}>
+        <Button icon={ACTION_ICONS.unlink} variant="danger" size="small" busy={busy} onClick={() => void unlink()}>
           {busy ? copy.unlink.going : copy.unlink.go}
         </Button>
         <CancelButton disabled={busy} onClick={onCancel} />
@@ -60,7 +60,7 @@ function Unlink({
 export function UnlinkAccount(props: UnlinkProps) {
   if (!useAccess().mayCall("POST /api/conversations/{id}/client/unlink")) return null;
   return (
-    <DrawerButton icon={ACTION_ICONS.unlink} label={copy.unlink.open(props.who)}>
+    <DrawerButton icon={ACTION_ICONS.unlink} label={copy.unlink.open(props.name)}>
       {(close) => (
         <Unlink
           {...props}

@@ -19,7 +19,6 @@ import { useSaid } from "../lib/said.ts";
 import { staffName } from "../lib/who.ts";
 import { technicianPath } from "../route.ts";
 import { CareMove, careWords, type Named } from "./CarePerson.tsx";
-import { nameIn } from "./chat-names.tsx";
 import { CityMatter } from "./CityMatter.tsx";
 import { ClientLinks, ClientPanel, ClientUse } from "./ClientPanel.tsx";
 import { LinkAccount } from "./LinkAccount.tsx";
@@ -88,12 +87,10 @@ function ClientSide(props: {
         {mayAct && <RemedyForm personId={personId} />}
         {mayAct && <CityMatter conversationId={conversation.id} />}
         {conversation.instagram !== null && (
-          // Linked to somebody else meanwhile, its question is put away rather than put about them.
           <UnlinkAccount
-            key={personId}
             conversationId={conversation.id}
             personId={personId}
-            who={nameIn(conversation)}
+            name={conversation.person?.name ?? ""}
             onThread={props.onUnlinked}
           />
         )}
@@ -139,7 +136,8 @@ export function ChatClient(props: {
     <aside ref={side} className={styles.client} aria-label={copy.panel.title}>
       {technician !== null && <TechnicianSide id={technician.id} />}
       {technician === null && person !== null && (
-        <ClientSide conversation={conversation} mayAct={mayAct} onUnlinked={linked} />
+        // The chat somebody else's meanwhile, a form open about the first is put away, not sent about the second.
+        <ClientSide key={person.id} conversation={conversation} mayAct={mayAct} onUnlinked={linked} />
       )}
       {nobodys && instagram !== null && <LinkAccount conversationId={conversation.id} onThread={linked} />}
       {nobodys && instagram === null && <Note>{copy.panel.noRecord}</Note>}

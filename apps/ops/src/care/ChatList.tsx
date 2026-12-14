@@ -14,7 +14,8 @@ import { today } from "../content/today.ts";
 import { markOf } from "../lib/called.ts";
 import { messageKindName } from "../lib/message-kind.ts";
 import type { Conversation } from "./care-api.ts";
-import { InstagramMark, nameIn } from "./chat-names.tsx";
+import { isByAccount, nameIn } from "../lib/chat-called.ts";
+import { InstagramMark } from "./chat-names.tsx";
 import { isOnTheirOwn, SecondNumber } from "./SecondNumber.tsx";
 import styles from "./messages-screen.module.css";
 
@@ -53,14 +54,16 @@ function ChatRow({ conversation, open, onOpen }: RowProps) {
   return (
     <ListRow
       id={rowId("chat", conversation.id)}
-      mark={<Initials name={conversation.person === null ? "" : markOf(name)} small />}
+      mark={<Initials name={isByAccount(conversation) ? "" : markOf(name)} small />}
       title={
         priority === null && isOnTheirOwn(conversation) && conversation.instagram === null ? (
           name
         ) : (
           <span className={styles.named}>
-            <span>{name}</span>
-            <InstagramMark chat={conversation} />
+            <span className={conversation.instagram === null ? undefined : styles.marked}>
+              <span>{name}</span>
+              <InstagramMark chat={conversation} />
+            </span>
             <SecondNumber chat={conversation} /> {priority !== null && <Badge tone="error">{copy.why[priority]}</Badge>}
           </span>
         )

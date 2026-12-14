@@ -43,7 +43,9 @@ async function instagramJob({ env, deps, config, budget, log }: CronContext): Pr
     ...{ db: env.DB, instagram: deps.instagram, accounts: instagram.accounts, budget, now, log },
     copyPhoto: (photoId) => copyPhoto(store, deps, photoId, now),
   });
-  if (!taken.ok) {
+  // Nothing is known of Meta by a run that had no calls left: what ops were told stands, and the count to it.
+  if (taken.state === "no_calls") return;
+  if (taken.state === "refused") {
     log.warn("instagram_unread", { detail: taken.detail });
     const message = ALERT_WORDS.instagram_unread({ detail: taken.detail });
     await deps.alertOnce({ key: "instagram_unread", message, after: INSTAGRAM_UNREAD_READINGS });
@@ -51,7 +53,7 @@ async function instagramJob({ env, deps, config, budget, log }: CronContext): Pr
   }
   await deps.resolveAlert("instagram_unread");
   if (taken.filed > 0) log.info("instagram_filed", { filed: taken.filed });
-  if (taken.left) log.warn("instagram_more_than_read", { filed: taken.filed });
+  if (taken.rest) log.warn("instagram_more_than_read", { filed: taken.filed });
 }
 
 export const CARE_JOBS: readonly CronJob[] = [

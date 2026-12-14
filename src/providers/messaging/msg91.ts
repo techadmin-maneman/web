@@ -164,7 +164,7 @@ export function createMsg91Messaging(settings: Msg91Settings, deps: VendorFetchD
         ...(caption === "" ? {} : { caption }),
       }),
 
-    readPhoto: (url) => readPhotoAt(deps, "msg91", url),
+    readPhoto: (url) => readPhotoAt(deps, { vendor: "msg91", hosts: null }, url),
 
     buttons: (to, message) =>
       inChat("send_buttons", to, { content_type: "interactive", interactive: interactiveOf(message) }),

@@ -107,18 +107,30 @@ const CLIENTS_OWN: readonly ClientsOwn[] = [
   },
 ];
 
+/**
+ * An entry that says whose a chat was made or ceased to be: about whom it names, whoever the chat is with by now, or whose
+ * record theirs has been merged into.
+ */
+const CHANGED_HANDS = "a.action IN ('chat.link', 'chat.save', 'chat.unlink')";
+const WHOSE_IT_WAS = standingRecordSql("json_extract(a.detail, '$.person')");
+
 /** Any record of the client asked for, ?4. */
-const theirs = CLIENTS_OWN.map(
-  ({ kind, rows, person }) =>
-    `(a.subject_kind = '${kind}' AND a.subject_id IN (SELECT r.id FROM ${rows} WHERE ${person} = ?4))`,
-).join("\n         OR ");
+const theirs = [
+  `(${CHANGED_HANDS} AND ${WHOSE_IT_WAS} = ?4)`,
+  ...CLIENTS_OWN.map(({ kind, rows, person }) => {
+    const own = `a.subject_kind = '${kind}' AND a.subject_id IN (SELECT r.id FROM ${rows} WHERE ${person} = ?4)`;
+    return kind === "conversation" ? `(${own} AND NOT ${CHANGED_HANDS})` : `(${own})`;
+  }),
+].join("\n         OR ");
 
 /** A client's record by the client's name, unless they gave none or were erased. */
-const clientsName = CLIENTS_OWN.map(
-  ({ kind, rows, person }) =>
-    `WHEN '${kind}' THEN (SELECT NULLIF(p.name, '') FROM ${rows} JOIN people p ON p.id = ${person}
+const clientsName = CLIENTS_OWN.filter(({ kind }) => kind !== "conversation")
+  .map(
+    ({ kind, rows, person }) =>
+      `WHEN '${kind}' THEN (SELECT NULLIF(p.name, '') FROM ${rows} JOIN people p ON p.id = ${person}
                               WHERE r.id = a.subject_id AND p.erased_at IS NULL)`,
-).join("\n      ");
+  )
+  .join("\n      ");
 
 /** An entry about a person, by their name: the client's whose record it has been merged into, where it has. */
 const personsName = `(SELECT NULLIF(name, '') FROM people
@@ -213,6 +225,8 @@ const ACTIVITY_SQL = `
                                   WHERE l.id = a.subject_id)
       WHEN 'cohort' THEN (SELECT name FROM usage_cohorts WHERE posthog_id = CAST(a.subject_id AS INTEGER))
       WHEN 'lead_group' THEN ${leadGroupNameSql("a.subject_id")}
+      WHEN 'conversation' THEN (SELECT NULLIF(p.name, '') FROM people p WHERE p.erased_at IS NULL AND p.id =
+        iif(${CHANGED_HANDS}, ${WHOSE_IT_WAS}, (SELECT r.person_id FROM conversations r WHERE r.id = a.subject_id)))
       ${clientsName}
     END AS subject_label
   FROM audit_log a

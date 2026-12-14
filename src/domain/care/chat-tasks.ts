@@ -2,6 +2,7 @@
 // board's other queues (src/domain/ops/tasks.ts), and kept once the reply clock has run out
 // (../leads/lead-tasks.ts' dueByTheClock).
 
+import { accountNameSql } from "../../lib/instagram-account.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { HEARD_FROM_QUEUE } from "../attribution/heard-from-task.ts";
@@ -17,7 +18,7 @@ import { waitsOnUs } from "./waiting-chats.ts";
  */
 const CHATS_WAITING = `SELECT 'unanswered_chat' AS "group", c.id AS id, c.person_id AS person_id,
      pe.name AS person_name, c.mobile_e164 AS detail,
-     json_object('mobile', c.mobile_e164, 'instagram', c.instagram_name) AS facts, c.last_inbound_at AS since, NULL AS due_by, '' AS episode
+     json_object('mobile', c.mobile_e164, 'instagram', ${accountNameSql("c")}) AS facts, c.last_inbound_at AS since, NULL AS due_by, '' AS episode
   FROM conversations c LEFT JOIN people pe ON pe.id = c.person_id
  WHERE ${waitsOnUs("c")} AND NOT ${growthHasSql("c.person_id")}`;
 

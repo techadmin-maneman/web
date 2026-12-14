@@ -100,7 +100,9 @@ const ItemSchema = z
         at: z.iso.datetime(),
         author: z.string(),
         text: z.union([z.string(), z.null()]),
-        delivery: z.union([z.enum(["sent", "failed"]), z.null()]),
+        delivery: z.union([z.enum(["sent", "failed", "unconfirmed"]), z.null()]).openapi({
+          description: "For a reply; unconfirmed where the provider never answered, so it may have gone.",
+        }),
         delivered_at: z.union([z.iso.datetime(), z.null()]).openapi({
           description: "When WhatsApp delivered a reply; null until then, and for the client's messages and notes.",
         }),

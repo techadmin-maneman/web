@@ -42,10 +42,10 @@ const REASONS: readonly CloseReason[] = [
 
 const isReason = (value: string): value is CloseReason => REASONS.some((reason) => reason === value);
 
-/** Whether the chat's last reply was refused. */
-function lastFailed(thread: ChatThread): boolean {
+/** What became of the chat's last reply. */
+function lastReply(thread: ChatThread) {
   const last = thread.items.findLast((item) => item.kind === "out");
-  return last?.kind === "out" && last.delivery === "failed";
+  return last?.kind === "out" ? last.delivery : null;
 }
 
 /** The reply's box, which a note uses too. */
@@ -123,7 +123,9 @@ const sendWords: Readonly<Record<Mode, string>> = { reply: compose.send, note: c
  */
 function saidOf(mode: Mode, thread: ChatThread): string {
   if (mode === "note") return compose.noted;
-  if (!lastFailed(thread)) return compose.sent;
+  const became = lastReply(thread);
+  if (became === "unconfirmed") return compose.unconfirmed;
+  if (became !== "failed") return compose.sent;
   const { no_contact: never, mobile } = thread.conversation;
   return never || !hasNumber(mobile) ? compose.failedNoCall : compose.failed;
 }

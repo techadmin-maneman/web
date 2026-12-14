@@ -58578,13 +58578,15 @@ Request body:
               "type": "string",
               "enum": [
                 "sent",
-                "failed"
+                "failed",
+                "unconfirmed"
               ]
             },
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "For a reply; unconfirmed where the provider never answered, so it may have gone."
         },
         "delivered_at": {
           "anyOf": [

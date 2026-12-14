@@ -32,7 +32,8 @@ import { hasName } from "@rules/lib/person-name.ts";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { CloseChat, Composer } from "./Composer.tsx";
 import { NotAClient } from "./NotAClient.tsx";
-import { accountOf, InstagramMark, nameIn } from "./chat-names.tsx";
+import { accountOf, nameIn } from "../lib/chat-called.ts";
+import { InstagramMark } from "./chat-names.tsx";
 import { SecondNumber } from "./SecondNumber.tsx";
 import { ThreadItems } from "./ThreadItems.tsx";
 import styles from "./thread.module.css";
@@ -104,15 +105,17 @@ function Head(props: {
       )}
       <div className={styles.headWords}>
         <h3 className={typeLook("title-4", styles.name)} id={props.nameId}>
-          {/* A client's name opens their page; a technician's, or a number nobody is known by, is words alone. */}
-          {conversation.person !== null && conversation.technician === null ? (
-            <OpsLink className={textLinkLook({ tight: true })} to={clientPath(conversation.person.id, "visits")}>
-              {who}
-            </OpsLink>
-          ) : (
-            <span>{who}</span>
-          )}
-          <InstagramMark chat={conversation} />
+          <span>
+            {/* A client's name opens their page; a technician's, or a number nobody is known by, is words alone. */}
+            {conversation.person !== null && conversation.technician === null ? (
+              <OpsLink className={textLinkLook({ tight: true })} to={clientPath(conversation.person.id, "visits")}>
+                {who}
+              </OpsLink>
+            ) : (
+              who
+            )}
+            <InstagramMark chat={conversation} />
+          </span>
           <SecondNumber chat={conversation} />
           {conversation.priority !== null && (
             <>

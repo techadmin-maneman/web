@@ -15,7 +15,7 @@ import { care as copy } from "../content/care.ts";
 import { OfALead, useAccess } from "../lib/access.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { careApi, type Conversation } from "./care-api.ts";
-import { accountOf } from "./chat-names.tsx";
+import { accountOf } from "../lib/chat-called.ts";
 import { Thread } from "./Thread.tsx";
 
 const NO_CHATS: readonly Conversation[] = [];
@@ -33,7 +33,8 @@ const byUse = (a: Conversation, b: Conversation): number => {
 function labelsOf(chats: readonly Conversation[]): (readonly [string, string])[] {
   const dayOf = (chat: Conversation) => shortDate(indiaDate(chat.last_message_at));
   return chats.map((chat) => {
-    if (chat.instagram !== null) return [chat.id, dotted(copy.instagram.mark, accountOf(chat.instagram))];
+    if (chat.instagram === "") return [chat.id, accountOf(chat.instagram)];
+    if (chat.instagram !== null) return [chat.id, dotted(copy.instagram.mark, chat.instagram)];
     const number = phoneWords(chat.mobile);
     if (hasNumber(chat.mobile)) return [chat.id, number];
     const day = dayOf(chat);

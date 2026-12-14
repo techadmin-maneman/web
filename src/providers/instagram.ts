@@ -25,7 +25,7 @@ export interface InstagramMessage {
   /** Sent by us: from the console, or by whoever holds our account, in Instagram's own app. */
   readonly ours: boolean;
   readonly text: string;
-  /** Where Instagram holds a photograph in it. */
+  /** Where Instagram holds the first photograph in it. */
   readonly photoUrl: string | null;
 }
 
@@ -37,10 +37,18 @@ export interface InstagramChat {
   readonly movedAt: Date;
   /** The oldest first. */
   readonly messages: readonly InstagramMessage[];
+  /** How many more came in an answer we cannot read. */
+  readonly unread: number;
 }
 
 type ChatsRead =
-  | { readonly ok: true; readonly chats: readonly InstagramChat[]; readonly after: string | null }
+  | {
+      readonly ok: true;
+      readonly chats: readonly InstagramChat[];
+      /** How many more came in an answer we cannot read. */
+      readonly unread: number;
+      readonly after: string | null;
+    }
   | { readonly ok: false; readonly detail: string };
 
 export interface InstagramProvider {
@@ -67,7 +75,7 @@ const Party = z.looseObject({ id: z.string().min(1).max(64), username: z.string(
 
 const Attachment = z.looseObject({
   mime_type: z.string().optional(),
-  image_data: z.looseObject({ url: z.url() }).optional(),
+  image_data: z.looseObject({ url: z.string().optional() }).optional(),
   video_data: z.unknown().optional(),
 });
 
@@ -99,8 +107,10 @@ const Sent = z.looseObject({ message_id: z.string().min(1).max(400) });
 
 /** The line for what came that is no words; null where it is words alone. */
 function fileLine(message: z.infer<typeof Message>): string | null {
-  const [file] = message.attachments?.data ?? [];
-  if (file?.image_data !== undefined) return PHOTO_LINE;
+  const files = message.attachments?.data ?? [];
+  const photos = files.filter(({ image_data: image }) => image !== undefined).length;
+  if (photos > 0) return photos === 1 ? PHOTO_LINE : `Sent ${String(photos)} photos, the first of them here`;
+  const [file] = files;
   if (file?.video_data !== undefined) return "Sent a video";
   if (file !== undefined) return file.mime_type?.startsWith("audio/") === true ? "Sent a voice note" : "Sent a file";
   if (message.shares !== undefined) return "Shared a post";
@@ -124,36 +134,38 @@ function photoAt(address: string | undefined): string | null {
   return url?.protocol === "https:" && INSTAGRAM_FILE_HOSTS.test(url.hostname) ? url.href : null;
 }
 
-/** A message as the inbox takes it; none for one Meta gave with nothing to read, as a message taken back is. */
-function messageIn(given: unknown): InstagramMessage[] {
+const UNREADABLE = "unreadable";
+type Unreadable = typeof UNREADABLE;
+
+/** A message as the inbox takes it; null for one Meta gave with nothing to read, as a message taken back is. */
+function messageIn(given: unknown): InstagramMessage | null | Unreadable {
   const message = Message.safeParse(given).data;
-  const text = message === undefined ? null : wordsOf(message);
-  if (message === undefined || text === null) return [];
-  const photo = message.attachments?.data[0]?.image_data?.url;
-  return [
-    {
-      id: message.id,
-      at: message.created_time,
-      ours: message.from.id === INSTAGRAM.accountId,
-      text,
-      photoUrl: photoAt(photo),
-    },
-  ];
+  if (message === undefined) return UNREADABLE;
+  const text = wordsOf(message);
+  if (text === null) return null;
+  const photo = message.attachments?.data.find(({ image_data: image }) => image !== undefined)?.image_data;
+  return {
+    id: message.id,
+    at: message.created_time,
+    ours: message.from.id === INSTAGRAM.accountId,
+    text,
+    photoUrl: photoAt(photo?.url),
+  };
 }
 
-function chatIn(given: unknown): InstagramChat[] {
+function chatIn(given: unknown): InstagramChat | Unreadable {
   const chat = Chat.safeParse(given).data;
   const them = chat?.participants.data.find((party) => party.id !== INSTAGRAM.accountId);
-  if (chat === undefined || them === undefined) return [];
-  const messages = (chat.messages?.data ?? []).flatMap(messageIn);
-  return [
-    {
-      accountId: them.id,
-      name: them.username ?? "",
-      movedAt: chat.updated_time,
-      messages: messages.sort((one, other) => one.at.getTime() - other.at.getTime()),
-    },
-  ];
+  if (chat === undefined || them === undefined) return UNREADABLE;
+  const all = (chat.messages?.data ?? []).map(messageIn);
+  const messages = all.filter((each) => each !== null && each !== UNREADABLE);
+  return {
+    accountId: them.id,
+    name: them.username ?? "",
+    movedAt: chat.updated_time,
+    messages: messages.sort((one, other) => one.at.getTime() - other.at.getTime()),
+    unread: all.filter((each) => each === UNREADABLE).length,
+  };
 }
 
 export function createInstagram(token: string, deps: VendorFetchDependencies): InstagramProvider {
@@ -175,7 +187,9 @@ export function createInstagram(token: string, deps: VendorFetchDependencies): I
       const read = Page.safeParse(body).data;
       if (read === undefined) return { ok: false, detail: "an answer we cannot read" };
       const next = read.paging?.next === undefined ? null : (read.paging.cursors?.after ?? null);
-      return { ok: true, chats: read.data.flatMap(chatIn), after: next };
+      const all = read.data.map(chatIn);
+      const chats = all.filter((each) => each !== UNREADABLE);
+      return { ok: true, chats, unread: all.length - chats.length, after: next };
     },
     async reply(accountId, text) {
       const call = { vendor: "instagram", step: "reply", timeoutMs: TIMEOUT_MS } as const;
@@ -193,6 +207,6 @@ export function createInstagram(token: string, deps: VendorFetchDependencies): I
       }
       return { ok: true, providerMessageId: Sent.safeParse(body).data?.message_id ?? null };
     },
-    readPhoto: (url) => readPhotoAt(deps, "instagram", url),
+    readPhoto: (url) => readPhotoAt(deps, { vendor: "instagram", hosts: INSTAGRAM_FILE_HOSTS }, url),
   };
 }

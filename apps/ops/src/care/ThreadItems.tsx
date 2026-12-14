@@ -92,6 +92,9 @@ function Message({ item, them, chat }: { readonly item: Said; readonly them: str
           ),
         )}
       </span>
+      {item.kind === "out" && item.delivery === "unconfirmed" && (
+        <span className={styles.failed}>{thread.unconfirmed}</span>
+      )}
       {item.kind === "out" && item.delivery === "failed" && (
         <span className={styles.failed}>
           {item.refusal === null ? thread.notSent : thread.refused(item.refusal.code)}

@@ -157,7 +157,10 @@ function Conversations(props: {
   useFirstChat(latest?.conversations ?? null, { opened, open: openChat });
   useCounted(latest?.counts ?? null, onCounts);
   const news = useNewChats(latest?.conversations ?? null, opened?.id ?? null);
+  // What an action answered stands until the list is read again, which may still hold the chat as it was.
+  const [answered, setAnswered] = useState<{ readonly chat: Conversation; readonly over: typeof latest } | null>(null);
   const moved = (chat: Conversation) => {
+    setAnswered({ chat, over: latest });
     news.changed(chat);
     changed(chat);
   };
@@ -172,7 +175,8 @@ function Conversations(props: {
     );
   const { rows: conversations, next } = loaded.value;
   // At a desk the first chat opens beside the list until another is chosen, as the redesign draws it; a phone lists.
-  const open = conversations.find((each) => each.id === opened?.id) ?? opened;
+  const isNewer = answered !== null && answered.over === latest && answered.chat.id === opened?.id;
+  const open = isNewer ? answered.chat : (conversations.find((each) => each.id === opened?.id) ?? opened);
   return (
     <div className={styles.inbox} data-open={filling ? "" : undefined}>
       <div className={styles.list}>

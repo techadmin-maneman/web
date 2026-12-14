@@ -11,6 +11,7 @@ import { hasNumber } from "../../lib/has-number.ts";
 import { instagramAccountOf } from "../../lib/instagram-account.ts";
 import { fitsInstagram, INSTAGRAM_REPLY_HOURS } from "../../policy/instagram.ts";
 import { photoWords } from "../../policy/chat-photos.ts";
+import { UNCONFIRMED } from "../../policy/message-refusals.ts";
 import type { ProblemCategory } from "../../policy/problems.ts";
 import { FROM_APP } from "./chat-opened.ts";
 import { takePhoto } from "./chat-photos.ts";
@@ -108,6 +109,12 @@ function heldBecause(settings: MessagingSettings, number: { readonly to: string;
   return held ? "Not sent: a test record, held back." : null;
 }
 
+/** Why a reply is kept failed; for one whose answer never came, that it may have gone. */
+function failureOf(result: SendResult): string | null {
+  if (result.ok) return null;
+  return (result.unconfirmed === true ? `${UNCONFIRMED}: ${result.detail}` : result.detail).slice(0, 200);
+}
+
 export type Replied =
   "sent" | "failed" | "not_found" | "erased" | "unavailable" | "window_closed" | "no_photo" | "too_long";
 
@@ -177,7 +184,7 @@ export async function replyTo(
         result.ok ? result.providerMessageId : null,
         at,
         result.ok ? "sent" : "failed",
-        result.ok ? null : result.detail.slice(0, 200),
+        failureOf(result),
       ),
     db
       .prepare(

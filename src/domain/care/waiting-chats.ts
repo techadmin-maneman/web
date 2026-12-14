@@ -11,7 +11,7 @@ import { AUTO_REPLY } from "./after-hours.ts";
 import { FROM_APP } from "./chat-opened.ts";
 
 /** A reply of ours in the chat `c` that went: no automatic answer is one. */
-const ourReply = (c: string): string =>
+export const ourReply = (c: string): string =>
   `m.conversation_id = ${c}.id AND m.direction = 'out' AND m.author <> '${AUTO_REPLY}' AND COALESCE(m.delivery, 'sent') = 'sent'`;
 
 /** When we last replied in the chat `c`; null where we never have. */

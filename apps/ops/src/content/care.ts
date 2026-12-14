@@ -3,6 +3,7 @@
 
 import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { hasName } from "@rules/lib/person-name.ts";
 
 export const care = {
   title: "Chats",
@@ -75,6 +76,8 @@ export const care = {
     photo: { coming: "photo on its way", lost: "photo didn’t reach us" },
     close: "Close",
     notSent: "Not sent",
+    /** Beneath one whose sending was never answered. */
+    unconfirmed: "May not have gone",
     /** "Not delivered · WhatsApp refused it (131047)". */
     refused: (code: string | null) =>
       keptWhole(`Not delivered · WhatsApp refused it${code === null ? "" : ` (${code})`}`),
@@ -98,6 +101,8 @@ export const care = {
     failed: "That didn’t send. Try again, or call the client.",
     /** The same, of one who asked us not to contact them, or whose chat has no number. */
     failedNoCall: "That didn’t send. Try again.",
+    /** No answer came in time: sent again unseen, they might get it twice. */
+    unconfirmed: "It may have gone. Check with them before you send it again.",
     addPhoto: "Add a photo",
     removePhoto: "Remove the photo",
     photoUnread: "That photo couldn’t be read. Try another.",
@@ -294,12 +299,17 @@ export const care = {
     save: "Save as someone new",
     saving: "Saving…",
     saved: "Saved.",
+    /** Saved under a number that was a client's already, whose the chat is then. */
+    known: (name: string) =>
+      hasName(name)
+        ? `That number is ${name}’s. Linked to them.`
+        : "That number is a client’s already. Linked to them.",
     missing: { name: "Type their name.", mobile: "Type their mobile number." },
     /** An account linked to the wrong client, taken off them. */
     unlink: {
-      open: (name: string) => `Unlink from ${name}`,
+      open: (name: string) => (hasName(name) ? `Unlink from ${name}` : "Unlink from this client"),
       note: (name: string) =>
-        `The chat goes back to having no client, to link or save again. ${name}’s record stays as it is.`,
+        `The chat goes back to having no client, to link or save again. ${hasName(name) ? `${name}’s` : "Their"} record stays as it is.`,
       go: "Unlink",
       going: "Unlinking…",
       done: "Unlinked.",
@@ -307,7 +317,7 @@ export const care = {
     },
     errors: {
       name: "Type their name.",
-      mobile: "Type a 10-digit mobile number.",
+      mobile: "Type a ten-digit Indian mobile number.",
       invalid_request: "Check the fields marked.",
       taken: changed("The chat is somebody’s already."),
       not_found: changed("Not found."),

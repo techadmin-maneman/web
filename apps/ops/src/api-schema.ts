@@ -36763,7 +36763,8 @@ export interface components {
             at: string;
             author: string;
             text: string | null;
-            delivery: ("sent" | "failed") | null;
+            /** @description For a reply; unconfirmed where the provider never answered, so it may have gone. */
+            delivery: ("sent" | "failed" | "unconfirmed") | null;
             /** @description When WhatsApp delivered a reply; null until then, and for the client's messages and notes. */
             delivered_at: string | null;
             /** @description When the client read a reply; null until then, and for the client's messages and notes. */

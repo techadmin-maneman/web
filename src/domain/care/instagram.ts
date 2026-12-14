@@ -9,6 +9,7 @@ import { MINUTE_MS } from "../../lib/durations.ts";
 import type { Logger } from "../../log.ts";
 import { instagramKey } from "../../lib/instagram-account.ts";
 import { IN_INSTAGRAM } from "../../policy/instagram.ts";
+import { UNCONFIRMED } from "../../policy/message-refusals.ts";
 import type { InstagramChat, InstagramMessage, InstagramProvider } from "../../providers/instagram.ts";
 import { lostWhoWroteInChat } from "../attribution/lost-again.ts";
 import { fileInbound } from "./file-inbound.ts";
@@ -17,7 +18,7 @@ import { fileInbound } from "./file-inbound.ts";
 const LOOK_BACK_MS = 10 * MINUTE_MS;
 /** How old an answer of ours is before it is filed as one given in Instagram: the console's own is filed as it goes. */
 const OURS_AFTER_MS = 2 * MINUTE_MS;
-/** The most pages one run reads, after a gap. */
+/** The most pages one run reads: what a gap leaves past them, the next goes on with. */
 const PAGES_PER_RUN = 4;
 /** The most photographs one run copies as they come; the cron asks for the rest. */
 const COPIED_PER_RUN = 2;
@@ -33,15 +34,20 @@ interface Context {
 }
 
 type Taken =
-  | { readonly ok: true; readonly filed: number; readonly left: boolean }
-  | { readonly ok: false; readonly detail: string };
+  /** `rest` says that more came after a gap than one run reads: the next goes on with it. */
+  | { readonly state: "read"; readonly filed: number; readonly rest: boolean }
+  /** The run had no calls left for it: nothing is known of Meta, and the next reads the same. */
+  | { readonly state: "no_calls" }
+  | { readonly state: "refused"; readonly detail: string };
 
 interface Reads {
   readonly linked_at: string;
   readonly read_at: string;
+  readonly rest_after: string | null;
+  readonly rest_since: string | null;
 }
 
-/** When our account was linked and last read; linked now, at the first read. */
+/** When our account was linked and last read, and what a gap left to read; linked now, at the first read. */
 async function readsOf(db: D1Database, now: Date): Promise<Reads> {
   const at = now.toISOString();
   const [, row] = await db.batch<Reads>([
@@ -50,29 +56,75 @@ async function readsOf(db: D1Database, now: Date): Promise<Reads> {
         "INSERT INTO instagram_reads (account_id, linked_at, read_at) VALUES (?1, ?2, ?2) ON CONFLICT DO NOTHING",
       )
       .bind(INSTAGRAM.accountId, at),
-    db.prepare("SELECT linked_at, read_at FROM instagram_reads WHERE account_id = ?1").bind(INSTAGRAM.accountId),
+    db
+      .prepare("SELECT linked_at, read_at, rest_after, rest_since FROM instagram_reads WHERE account_id = ?1")
+      .bind(INSTAGRAM.accountId),
   ]);
-  return row?.results[0] ?? { linked_at: at, read_at: at };
+  return row?.results[0] ?? { linked_at: at, read_at: at, rest_after: null, rest_since: null };
+}
+
+interface Pages {
+  readonly chats: readonly InstagramChat[];
+  readonly pages: number;
+  /** How many chats and messages came in an answer we cannot read. */
+  readonly unread: number;
+  /** The page to go on from; null once they are read back to the instant asked for. */
+  readonly after: string | null;
+  /** Why it stopped short of that, where it was not for the pages one run reads. */
+  readonly stopped: Exclude<Taken, { readonly state: "read" }> | null;
+}
+
+/** The chats that moved since `since`, the latest first, from the page after `from`; at most `most` pages of them. */
+async function pagesBack(
+  { instagram, budget }: Context,
+  { from, since, most }: { readonly from: string | null; readonly since: Date; readonly most: number },
+): Promise<Pages> {
+  const chats: InstagramChat[] = [];
+  let unread = 0;
+  let after = from;
+  for (let page = 0; page < most; page += 1) {
+    const soFar = { chats, unread, pages: page, after };
+    if (!budget.spend(1)) return { ...soFar, stopped: { state: "no_calls" } };
+    const read = await instagram.chats(after);
+    if (!read.ok) return { ...soFar, stopped: { state: "refused", detail: read.detail } };
+    chats.push(...read.chats);
+    const moved = read.chats.filter(({ movedAt }) => movedAt >= since);
+    unread += read.unread + moved.reduce((sum, chat) => sum + chat.unread, 0);
+    after = read.after;
+    const oldest = read.chats.at(-1);
+    if (after === null || (oldest !== undefined && oldest.movedAt < since))
+      return { chats, unread, pages: page + 1, after: null, stopped: null };
+  }
+  return { chats, unread, pages: most, after, stopped: null };
+}
+
+/** What is left to read after a gap: the page to go on from, and how far back. */
+interface Rest {
+  readonly after: string;
+  readonly since: string;
 }
 
 /**
- * The chats that moved since `since`, the latest first; `left` where more did than one run reads. "cut" where the run had
- * no calls left for it.
+ * What came since `since`, then what an earlier run left. One gap on another is read again from the newer one's page, as
+ * far back as the older went. Meta refusing the rest alone may be its mark gone stale, so `again` is said: the next run
+ * starts from the latest, back to where the rest went.
  */
-async function movedSince({ instagram, budget }: Context, since: Date) {
-  const chats: InstagramChat[] = [];
-  let after: string | null = null;
-  for (let page = 0; page < PAGES_PER_RUN; page += 1) {
-    if (!budget.spend(1)) return "cut";
-    const read = await instagram.chats(after);
-    if (!read.ok) return read;
-    chats.push(...read.chats);
-    after = read.after;
-    const oldest = read.chats.at(-1);
-    if (after === null || oldest === undefined || oldest.movedAt < since)
-      return { ok: true, chats, left: false } as const;
-  }
-  return { ok: true, chats, left: true } as const;
+async function newAndRest(context: Context, since: Date, left: Rest | null) {
+  const fresh = await pagesBack(context, { from: null, since, most: PAGES_PER_RUN });
+  if (fresh.pages === 0) return { ...fresh, rest: left, again: false };
+  if (fresh.after !== null)
+    return { ...fresh, rest: { after: fresh.after, since: left?.since ?? since.toISOString() }, again: false };
+  if (left === null) return { ...fresh, rest: null, again: false };
+  const room = { from: left.after, since: new Date(left.since), most: PAGES_PER_RUN - fresh.pages };
+  const older = await pagesBack(context, room);
+  return {
+    chats: [...fresh.chats, ...older.chats],
+    unread: fresh.unread + older.unread,
+    pages: fresh.pages + older.pages,
+    rest: older.after === null ? null : { after: older.after, since: left.since },
+    again: older.stopped?.state === "refused",
+    stopped: older.stopped,
+  };
 }
 
 type Waiting = InstagramMessage & { readonly key: string };
@@ -94,7 +146,17 @@ async function notFiled(db: D1Database, messages: readonly Waiting[]): Promise<W
 /** An answer given in Instagram's own app, in the chat it was given in: nothing waits on us there until they write again. */
 async function fileOurs(db: D1Database, message: Waiting): Promise<boolean> {
   const at = message.at.toISOString();
-  const [filed] = await db.batch([
+  const [, filed] = await db.batch([
+    // One of the console's whose answer never came: Instagram has it, so it went.
+    db
+      .prepare(
+        `UPDATE chat_messages SET provider_message_id = ?2, delivery = 'sent', failure = NULL
+         WHERE id = (SELECT m.id FROM chat_messages m JOIN conversations c ON c.id = m.conversation_id
+             WHERE c.mobile_e164 = ?1 AND m.direction = 'out' AND m.failure LIKE '${UNCONFIRMED}%' AND trim(m.text) = ?3
+             ORDER BY m.sent_at LIMIT 1)
+           AND NOT EXISTS (SELECT 1 FROM chat_messages had WHERE had.provider_message_id = ?2)`,
+      )
+      .bind(message.key, message.id, message.text),
     db
       .prepare(
         `INSERT INTO chat_messages (id, conversation_id, direction, author, text, provider_message_id, sent_at,
@@ -128,7 +190,7 @@ const namesKept = (db: D1Database, chats: readonly InstagramChat[]): D1PreparedS
 async function fileOne({ db, now }: Context, message: Waiting, photo: Photo | null): Promise<boolean> {
   if (message.ours) return fileOurs(db, message);
   const { key: mobileE164, text, id: providerMessageId, at } = message;
-  if (!(await fileInbound(db, { mobileE164, text, providerMessageId, at, photo }))) return false;
+  if (!(await fileInbound(db, { mobileE164, text, providerMessageId, at, photo, filedAt: now }))) return false;
   await lostWhoWroteInChat(db, mobileE164, now.toISOString()).run();
   return true;
 }
@@ -153,30 +215,39 @@ async function fileAll(context: Context, messages: readonly Waiting[]) {
   return { filed, failed };
 }
 
-/** Files what came on Instagram since the last read; `left` says that more did than one run reads. */
+/** Files what came on Instagram since the last read, and goes on with what a gap left. */
 export async function takeInstagram(context: Context): Promise<Taken> {
-  const { db, accounts, now } = context;
-  const { linked_at: linkedAt, read_at: readAt } = await readsOf(db, now);
-  const since = new Date(Math.max(Date.parse(linkedAt), Date.parse(readAt) - LOOK_BACK_MS));
-  const read = await movedSince(context, since);
-  // Read whole by a run with more calls to spare, the mark left where it was.
-  if (read === "cut") return { ok: true, filed: 0, left: false };
-  if (!read.ok) return read;
+  const { db, accounts, now, log } = context;
+  const reads = await readsOf(db, now);
+  const since = new Date(Math.max(Date.parse(reads.linked_at), Date.parse(reads.read_at) - LOOK_BACK_MS));
+  const { rest_after: after, rest_since: restSince } = reads;
+  const left = after === null || restSince === null ? null : { after, since: restSince };
+  const read = await newAndRest(context, since, left);
+  // Nothing was read: the marks stay where they were.
+  if (read.pages === 0) return read.stopped ?? { state: "read", filed: 0, rest: left !== null };
+  if (read.unread > 0) log.warn("instagram_not_understood", { count: read.unread });
   const chats = read.chats.filter(({ name }) => accounts === "everyone" || accounts.includes(name));
   const ripe = now.getTime() - OURS_AFTER_MS;
+  const from = new Date(Math.min(since.getTime(), Date.parse(left?.since ?? since.toISOString())));
   const came = chats.flatMap(({ accountId, messages }) =>
     messages
-      .filter(({ at, ours }) => at > since && (!ours || at.getTime() <= ripe))
+      .filter(({ at, ours }) => at > from && (!ours || at.getTime() <= ripe))
       .map((message) => ({ ...message, key: instagramKey(accountId) })),
   );
   const { filed, failed } = await fileAll(context, await notFiled(db, came));
   await namesKept(db, chats).run();
-  // The mark left where it was, the next run reads those again, the rest being in their chats already; and the job is
+  // The marks left where they were, the next run reads those again, the rest being in their chats already; and the job is
   // failed, which ops are told of as they are of any.
   if (failed > 0) throw new Error(`${String(failed)} of Instagram's messages could not be filed`);
+  const rest = read.again ? null : read.rest;
   await db
-    .prepare("UPDATE instagram_reads SET read_at = ?2 WHERE account_id = ?1")
-    .bind(INSTAGRAM.accountId, now.toISOString())
+    .prepare("UPDATE instagram_reads SET read_at = ?2, rest_after = ?3, rest_since = ?4 WHERE account_id = ?1")
+    .bind(
+      INSTAGRAM.accountId,
+      read.again && left !== null ? left.since : now.toISOString(),
+      rest?.after ?? null,
+      rest?.since ?? null,
+    )
     .run();
-  return { ok: true, filed, left: read.left };
+  return read.stopped?.state === "refused" ? read.stopped : { state: "read", filed, rest: read.rest !== null };
 }

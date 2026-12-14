@@ -270,12 +270,11 @@
   white-space: normal;
 }
 
-/* Beside a client's name, the number their chat is on where it is not the one they sign in with. */
-/* Beside the name of whoever writes on Instagram: its mark, level with the words. */
+/* Beside the name of whoever writes on Instagram: its mark, level with the words, in their ink. */
 .instagram {
   display: inline-flex;
+  flex: none;
   vertical-align: middle;
-  color: var(--ui-text-muted);
 }
 
 /* What an Instagram chat is linked or saved by, one way beneath the other. */
@@ -285,6 +284,7 @@
   gap: var(--sp-20);
 }
 
+/* Beside a client's name, the number their chat is on where it is not the one they sign in with. */
 .secondNumber {
   font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;

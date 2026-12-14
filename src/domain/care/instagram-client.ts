@@ -51,10 +51,14 @@ const linked = (
   chat: AccountChat,
   { personId, saved }: { readonly personId: string; readonly saved: boolean },
 ): D1PreparedStatement[] => [
-  // Fails the batch whole where the chat became somebody's since it was read: when it was opened cannot be nothing.
+  // Fails the batch whole where the chat became somebody's since it was read, or they were erased: when it was opened
+  // cannot be nothing.
   db
-    .prepare("UPDATE conversations SET opened_at = NULL WHERE id = ?1 AND person_id IS NOT NULL")
-    .bind(change.conversationId),
+    .prepare(
+      `UPDATE conversations SET opened_at = NULL WHERE id = ?1 AND (person_id IS NOT NULL
+         OR NOT EXISTS (SELECT 1 FROM people WHERE id = ?2 AND erased_at IS NULL))`,
+    )
+    .bind(change.conversationId, personId),
   db
     .prepare("UPDATE conversations SET person_id = ?2, updated_at = ?3 WHERE id = ?1 AND person_id IS NULL")
     .bind(change.conversationId, personId, change.now.toISOString()),
@@ -89,19 +93,24 @@ async function asItStands<Done>(write: () => Promise<Done>): Promise<Done> {
   }
 }
 
+const stands = async (db: D1Database, personId: string): Promise<boolean> =>
+  (await db.prepare("SELECT 1 FROM people WHERE id = ?1 AND erased_at IS NULL").bind(personId).first()) !== null;
+
 /** Links the account to the client `personId`, whom the caller has been let reach. */
 export const linkAccount = (db: D1Database, change: Change, personId: string): Promise<Linked> =>
   asItStands(async () => {
     const chat = await accountChat(db, change.conversationId);
     if (typeof chat === "string") return chat;
+    if (!(await stands(db, personId))) return "not_found";
     await db.batch(linked(db, change, chat, { personId, saved: false }));
     return "done";
   });
 
 /**
  * Takes the account off the client `personId`, whom it was linked to by mistake: the chat is nobody's again, what was said
- * in it with it, to be linked or saved as any other. Their record stays, with whatever else came of the link. "moved"
- * where the chat is not theirs by now.
+ * in it with it, to be linked or saved as any other. Their record stays, with whatever else came of the link, a matter
+ * sent to their city among it, which names the chat no more: one kept for it would never be let go. "moved" where the chat
+ * is not theirs by now.
  */
 export async function unlinkAccount(
   db: D1Database,
@@ -120,6 +129,7 @@ export async function unlinkAccount(
       db
         .prepare("UPDATE conversations SET person_id = NULL, updated_at = ?3 WHERE id = ?1 AND person_id = ?2")
         .bind(conversationId, personId, now.toISOString()),
+      db.prepare("UPDATE city_matters SET conversation_id = NULL WHERE conversation_id = ?1").bind(conversationId),
       auditStatement(
         db,
         {
@@ -181,7 +191,8 @@ async function saved(db: D1Database, change: Saving, client: NewClient): Promise
         id: personId,
         mobile: client.mobileE164,
         name: client.name,
-        nameProved: true,
+        // Typed for them, under a number they only told us: one given with it proved takes its place.
+        nameProved: false,
         testRecord: testRecordAtCreation(change.environment, client.name),
         contactable: "as_before",
         at: wroteAt.toISOString(),
