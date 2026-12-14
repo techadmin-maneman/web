@@ -3,12 +3,14 @@
 // hair system now held in its city, its profile matched, or the visit moved or called off, is cleared. Nothing is
 // blocked: the booking stands, and ops have the days before it to put the stock right.
 
+import { anyBlankSql } from "../clients/fit-blanks.ts";
 import { fitsAtRisk } from "../purchasing/stock-demand.ts";
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 
 /**
  * The open risks, as the Tasks board reads its rows (src/domain/ops/tasks.ts): only of a visit still to come, so one
- * fitted, moved off the books or called off leaves the board at once, before the hour's refresh clears it.
+ * fitted, moved off the books or called off leaves the board at once, before the hour's refresh clears it. One whose
+ * client's size, colour or density is blank is Care's to fill in first (src/domain/ops/fit-details-tasks.ts).
  */
 export const STOCK_RISKS_OPEN = `SELECT 'stock_at_risk' AS "group", r.appointment_id AS id, a.person_id AS person_id,
     pe.name AS person_name, COALESCE(r.consumable_code, '') AS detail,
@@ -18,7 +20,8 @@ export const STOCK_RISKS_OPEN = `SELECT 'stock_at_risk' AS "group", r.appointmen
   JOIN appointments a ON a.id = r.appointment_id LEFT JOIN people pe ON pe.id = a.person_id
   LEFT JOIN consumables i ON i.code = r.consumable_code
   WHERE r.cleared_at IS NULL AND a.deleted_at IS NULL AND ${statusIn("a.status", VISIT_NOT_BEGUN)}
-    AND (pe.id IS NULL OR pe.erased_at IS NULL)`;
+    AND (pe.id IS NULL OR pe.erased_at IS NULL)
+    AND NOT (a.one_visit IS NULL AND ${anyBlankSql("a.person_id")})`;
 
 /** The fits at risk today kept, each once, and those no longer at risk cleared. How many are open now. */
 export async function refreshStockRisks(db: D1Database, today: string, now: Date, demandDays: number): Promise<number> {

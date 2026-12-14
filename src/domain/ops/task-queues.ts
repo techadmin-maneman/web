@@ -10,6 +10,7 @@ import type { NextVisitDays } from "../../policy/next-visit.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { CARE_QUEUES } from "../care/chat-tasks.ts";
 import { MADE_TO_ORDER_QUEUES } from "./custom-order-tasks.ts";
+import { FIT_DETAILS_QUEUE } from "./fit-details-tasks.ts";
 import { PATCH_QUEUE } from "./patch-tasks.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
 import { KIT_QUEUES } from "../inventory/kit-tasks.ts";
@@ -426,6 +427,7 @@ export const QUEUES: readonly Queue[] = [
     binds: (at) => [at.atRiskBefore, at.notLostFrom, at.days.at_risk_after_due, at.today, at.lostAfter],
   },
   PATCH_QUEUE,
+  FIT_DETAILS_QUEUE,
   // A First fit to book is a client whose last consultation was done before ?1, with no first fit, service or
   // replacement done since, and nothing booked since. A one visit the client declined ends as a consultation, so it
   // counts too. It reads the consultation's start as its `since`, from which nextVisitDays counts the

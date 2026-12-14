@@ -63619,6 +63619,7 @@ Request body:
               "remedy_approval",
               "leave_conflict",
               "leave_request",
+              "fit_details_missing",
               "address_to_confirm",
               "consultation_request",
               "first_fit_to_book",
@@ -64572,6 +64573,56 @@ Request body:
       "required": [
         "group",
         "starts_at"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "fit_details_missing"
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "first_fit",
+            "replacement"
+          ]
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "missing": {
+          "type": "object",
+          "properties": {
+            "size": {
+              "type": "boolean"
+            },
+            "colour": {
+              "type": "boolean"
+            },
+            "density": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "size",
+            "colour",
+            "density"
+          ],
+          "additionalProperties": false,
+          "description": "What of their hair profile is blank, which no hair patch can be matched without."
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "starts_at",
+        "missing"
       ],
       "additionalProperties": false
     },

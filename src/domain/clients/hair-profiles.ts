@@ -320,13 +320,16 @@ export async function latestFits(db: D1Database, people: readonly string[]): Pro
  * The hair system the client's profile recommends, by the tier of its first-fit service: the latest version's, as a
  * first fit is offered (src/domain/visits/next-visit.ts) and the client's Home recaps the consultation. Null for none.
  */
-export async function recommendedProduct(db: D1Database, personId: string): Promise<string | null> {
-  const row = await db
-    .prepare("SELECT product FROM hair_profiles WHERE person_id = ?1 ORDER BY created_at DESC, rowid DESC LIMIT 1")
+export const recommendedProduct = (db: D1Database, personId: string): Promise<string | null> =>
+  db
+    .prepare(`SELECT ${recommendedProductSql("?1")} AS product`)
     .bind(personId)
-    .first<{ product: string | null }>();
-  return row?.product ?? null;
-}
+    .first<string>("product");
+
+/** In SQL, whether `blank` is so of `person`'s latest fit, as latestFits reads it; and where there is none. */
+export const latestFitIsSql = (person: string, blank: string): string =>
+  `COALESCE((SELECT ${blank} FROM hair_profiles WHERE person_id = ${person} AND ${OURS}
+     ORDER BY created_at DESC, rowid DESC LIMIT 1), 1)`;
 
 /** In SQL, the product the latest version of `person`'s profile recommends; null for none (docs/decisions/0211-packages.md). */
 export const recommendedProductSql = (person: string): string =>
@@ -337,9 +340,8 @@ export const productNamedSql = (product: string): string =>
   `EXISTS (SELECT 1 FROM hair_profiles WHERE product = ${product})`;
 
 /** The ID of the client's latest version; null before one is recorded. */
-async function latestIdOf(db: D1Database, personId: string): Promise<string | null> {
-  const row = await db.prepare(latestIdQuery("?1")).bind(personId).first<{ id: string }>();
-  return row?.id ?? null;
+function latestIdOf(db: D1Database, personId: string): Promise<string | null> {
+  return db.prepare(latestIdQuery("?1")).bind(personId).first<string>("id");
 }
 
 /** An erasure's: every version of the person's profile blanked, field by field, the record of who took each kept. */

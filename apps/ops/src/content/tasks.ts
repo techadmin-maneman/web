@@ -46,6 +46,7 @@ const DECIDE: Readonly<Partial<Record<Group, string>>> = {
   erasure_request: "Decide in Deletion requests",
   grievance: "Answer in Concerns",
   fit_guarantee_claim: "Open the chat",
+  fit_details_missing: "Open their hair profile",
   custom_order_to_send: "Send in Purchasing",
   items_missing: "Settle in Technicians",
   kit_to_issue: "Issue in Technicians",
@@ -122,6 +123,7 @@ export const tasks = {
     leave_conflict: "Visit on a day off",
     leave_request: "Leave asked for",
     address_to_confirm: "Address to confirm",
+    fit_details_missing: "Hair details missing",
     consultation_request: "Consultation request",
     // A group the board does not draw (docs/decisions/0086-the-next-visit-is-offered.md).
     first_fit_to_book: "First fit to book",
@@ -187,6 +189,7 @@ export const tasks = {
     leave_conflict: "A visit on a technician’s leave",
     leave_request: "A technician asked for leave",
     address_to_confirm: "Before it unlocks for the technician",
+    fit_details_missing: "Paid for a fit, no patch can be matched",
     consultation_request: "Asked for a consultation, none booked",
     first_fit_to_book: "Consulted, no first fit booked",
     patch_ending: "Another’s patch, near its end",
@@ -349,6 +352,9 @@ export const tasks = {
      * or gives it to ops on the phone, who record it on their page; the task goes when either does (ADR 0092).
      */
     address_to_confirm: (when: string) => keptWhole(`Visit ${when} · no address`),
+    /** "First fit Sat 19 Dec, 9:00 am · size, density": what of their hair profile is blank. */
+    fit_details_missing: (visit: string, when: string, missing: readonly ("size" | "colour" | "density")[]) =>
+      keptWhole(`${visit} ${when} · ${missing.join(", ")}`),
     /** "Consulted Tue 22 Sep · not asked": kept on the client's page, under How they found us. */
     heard_from_missing: (consulted: string) => keptWhole(`Consulted ${consulted} · not asked`),
     /** "Asked for 23 Sep 2026, morning": the day nobody could book for them, self-serve booking being off. */
@@ -675,7 +681,7 @@ export const needsAHand = {
     /** What is left of the count's room on the tab, two figures wide, unseen. */
     room: (count: number | null) =>
       count === null ? keptWhole(" · 00") : "0".repeat(Math.max(0, 2 - String(count).length)),
-    alerts: (count: number) => keptWhole(`Alerts · ${String(count)}`),
+    alerts: (count: number | null) => (count === null ? "Alerts" : keptWhole(`Alerts · ${String(count)}`)),
   },
   /** A kind's alerts together: "Stock low · 7". */
   group: (title: string, count: number) => keptWhole(count === 1 ? title : `${title} · ${String(count)}`),

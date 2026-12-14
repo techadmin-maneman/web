@@ -91,6 +91,7 @@ export const TASK_GROUPS = [
   "remedy_approval",
   "leave_conflict",
   "leave_request",
+  "fit_details_missing",
   "address_to_confirm",
   "consultation_request",
   "first_fit_to_book",
@@ -195,6 +196,9 @@ export const TASK_SLA_HOURS: Slas = {
   remedy_approval: 24,
   // A technician waits on Operations to plan around the days they asked for: within the day.
   leave_request: 24,
+  // A fit paid for that no hair patch can be matched to: Care ask the client the same day, while one can still be moved
+  // or ordered, and never later than the visit (docs/decisions/0408-hair-details-missing.md).
+  fit_details_missing: 4,
   // These two are never later than the visit itself (src/domain/ops/tasks.ts).
   leave_conflict: 48,
   address_to_confirm: 48,

@@ -16,6 +16,7 @@ type Group = TaskGroup["group"];
 const CLIENT_TAB: Partial<Record<Group, ClientTab>> = {
   replacement_order: "pieces",
   made_to_order_ask: "pieces",
+  fit_details_missing: "pieces",
   custom_order_to_send: "pieces",
   draft_invoice: "payments",
   payment_owed: "payments",
@@ -46,6 +47,8 @@ export function decidedAt(group: Group, task: Task): string | null {
     const chat = task.facts.conversation_id;
     return chat === null ? null : rowPath("/messages", "chat", chat);
   }
+  // Filled in on their hair profile, beside the stock it is then matched to.
+  if (group === "fit_details_missing" && task.person !== null) return taskClientPath(group, task.person.id);
   // What a technician is missing, and a kit to issue, on their Kit tab: the task's ID is theirs.
   if (group === "items_missing" || group === "kit_to_issue") return technicianPath(task.id, "kit");
   const where = DECIDED_IN[group];

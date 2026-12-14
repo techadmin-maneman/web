@@ -93,6 +93,13 @@ export type TaskFacts =
       readonly leave_type: HrLeaveType | null;
     }
   | { readonly group: "address_to_confirm"; readonly starts_at: Instant }
+  | {
+      readonly group: "fit_details_missing";
+      readonly kind: "first_fit" | "replacement";
+      readonly starts_at: Instant;
+      /** What of their hair profile is blank. */
+      readonly missing: { readonly size: boolean; readonly colour: boolean; readonly density: boolean };
+    }
   | { readonly group: "heard_from_missing"; readonly consulted_at: Instant }
   | {
       readonly group: "reschedule_request";
