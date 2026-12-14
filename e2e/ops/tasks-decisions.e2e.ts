@@ -14,6 +14,7 @@ test("approves a technician’s ask for leave from its drawer", async ({ page })
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    snoozed: [],
     lapsed: 0,
     staff: [],
     groups: [
@@ -76,6 +77,7 @@ test("approves a remedy past the limit from its drawer, with no way to Settings"
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    snoozed: [],
     lapsed: 0,
     staff: [],
     groups: [

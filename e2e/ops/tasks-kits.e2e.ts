@@ -19,6 +19,7 @@ test("lists a technician's asks, for items and to move a visit, and declines the
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    snoozed: [],
     lapsed: 0,
     staff: [],
     groups: [
@@ -136,6 +137,7 @@ const requested = (inWarehouse: number | null): OpsReply<"/api/tasks"> => ({
   overdue: 0,
   truncated: false,
   low_stock_places: 0,
+  snoozed: [],
   lapsed: 0,
   staff: [],
   groups: [
@@ -195,6 +197,7 @@ test("lists items missing and a kit to issue, each settled on the technician's K
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    snoozed: [],
     lapsed: 0,
     staff: [],
     groups: [

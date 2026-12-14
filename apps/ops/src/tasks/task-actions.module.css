@@ -39,8 +39,7 @@
 
 /* A task written by hand (./NewTask.tsx): its boxes one under another, the client found and chosen, the search beside
    its button, and the day and time it is due side by side. */
-.chosen,
-.foundLine {
+.chosen {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -51,19 +50,12 @@
   margin: var(--sp-8) 0 0;
 }
 
-.find {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--sp-8);
+.found {
+  margin-top: var(--sp-8);
 }
 
-.found {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
-  margin: var(--sp-12) 0 0;
-  padding: 0;
-  list-style: none;
+.said:empty {
+  display: none;
 }
 
 /* The panel's one action, at its foot's right. */

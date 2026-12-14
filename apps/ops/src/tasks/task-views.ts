@@ -75,6 +75,24 @@ const withTasks = (
 export const ownedBy = (board: Tasks, { group, task }: OnBoard, owner: string | null, looking: Looking): Tasks =>
   withTasks(board, group, looking, (tasks) => tasks.map((each) => (each.id === task.id ? { ...each, owner } : each)));
 
+/** The board with a task snoozed until a moment, in its place among those snoozed, the first to come back first. */
+export const snoozedUntil = (
+  board: Tasks,
+  { group, task }: OnBoard,
+  { until, by }: { readonly until: string; readonly by: string | null },
+): Tasks => ({
+  ...board,
+  snoozed: [...awake(board, { group, task }).snoozed, { group, task, until, snoozed_by: by ?? "" }].sort((one, other) =>
+    one.until.localeCompare(other.until),
+  ),
+});
+
+/** The board with a task snoozed no more: it is on the list again once the board is read after the write. */
+export const awake = (board: Tasks, { group, task }: OnBoard): Tasks => ({
+  ...board,
+  snoozed: board.snoozed.filter((each) => each.group !== group || each.task.id !== task.id),
+});
+
 /** The board once a task is closed, put off, or booked; as it was, where it was read without the task since. */
 export const without = (board: Tasks, { group, task }: OnBoard, looking: Looking): Tasks =>
   withTasks(board, group, looking, (tasks) => tasks.filter((each) => each.id !== task.id));

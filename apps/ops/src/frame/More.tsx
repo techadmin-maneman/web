@@ -14,7 +14,7 @@ import { useMayCall, whoami } from "../lib/access.ts";
 import { forgetClients } from "../lib/client-search.ts";
 import { staffName, whoWords } from "../lib/who.ts";
 import { firstSetting, NAV_GROUP_NAMES, NAV_GROUPS, SETTINGS_GROUPS_PATH, TAB_ENTRIES, type NavKey } from "../route.ts";
-import { ThemeButtons } from "./Account.tsx";
+import { ThemeButtons, useAlertsChoice } from "./Account.tsx";
 import { CityChips } from "./City.tsx";
 import { NAV_ICONS, useNavLines, waitingLabel } from "./Navigation.tsx";
 import styles from "./more.module.css";
@@ -31,9 +31,10 @@ function Group({ name, children }: { readonly name: string; readonly children: R
   );
 }
 
-/** Who is signed in, the theme, and the way out, which ends the Cloudflare Access session. */
+/** Who is signed in, the theme, this device's alerts, and the way out, which ends the Cloudflare Access session. */
 function You() {
   const [loaded] = useLoad(whoami);
+  const alerts = useAlertsChoice();
   if (loaded.state !== "loaded") return null;
   const { signed_in_as: who, sign_out: signOut } = loaded.value;
   const person = who.includes("@");
@@ -50,6 +51,18 @@ function You() {
           </span>
         }
       />
+      {alerts !== null && (
+        <ListRow
+          icon={ACTION_ICONS.bell}
+          title={shell.account.alerts.label}
+          meta={alerts.note ?? undefined}
+          action={
+            <span className={styles.themes} role="group" aria-label={shell.account.alerts.label}>
+              {alerts.buttons}
+            </span>
+          }
+        />
+      )}
       {signOut !== null && (
         <ListRow
           icon={ACTION_ICONS.logOut}

@@ -58,6 +58,7 @@ const boardOf = (groups: TaskGroup[]): Tasks => ({
   truncated: false,
   staff: [ME],
   low_stock_places: 0,
+  snoozed: [],
   lapsed: 0,
   groups,
 });

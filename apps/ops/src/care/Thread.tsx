@@ -299,7 +299,7 @@ export function Thread({
           <Note>{thread.empty}</Note>
         </div>
       ) : (
-        <ThreadItems items={items} them={themOf(asItStands)} label={label} />
+        <ThreadItems chat={conversation.id} items={items} them={themOf(asItStands)} label={label} />
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {mayAct && !answerable && <CallInstead conversation={asItStands} />}

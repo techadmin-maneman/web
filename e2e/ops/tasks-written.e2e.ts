@@ -74,8 +74,7 @@ test("brings into view that the client chosen was refused, and says it at Change
   const panel = page.getByRole("dialog", { name: copy.title });
   await panel.getByLabel(copy.what, { exact: true }).fill("Call back about the evening slot");
   await panel.getByLabel(copy.client, { exact: true }).fill("Rohit");
-  await panel.getByRole("button", { name: copy.find }).click();
-  await panel.getByRole("button", { name: copy.chooseLabel(ROHIT.name) }).click();
+  await panel.getByRole("button", { name: ROHIT.name }).click();
   await panel.getByLabel(copy.time, { exact: true }).scrollIntoViewIfNeeded();
   const refused = panel.getByRole("paragraph").filter({ hasText: copy.errors.client });
   await panel.getByRole("button", { name: copy.add }).click();
@@ -100,8 +99,7 @@ test("writes a task for a department about a client found by name, due when chos
   await panel.getByLabel(copy.what, { exact: true }).fill("Call back about the evening slot");
   await panel.getByLabel(copy.department, { exact: true }).selectOption("customer_care");
   await panel.getByLabel(copy.client, { exact: true }).fill("Rohit");
-  await panel.getByRole("button", { name: copy.find }).click();
-  await panel.getByRole("button", { name: copy.chooseLabel(ROHIT.name) }).click();
+  await panel.getByRole("button", { name: ROHIT.name }).click();
   await expect(panel).toContainText(copy.chosen(ROHIT.name, ROHIT.mobile));
   await panel.getByLabel(copy.day, { exact: true }).fill("2027-09-21");
   await panel.getByLabel(copy.time, { exact: true }).fill("17:00");
@@ -138,12 +136,11 @@ test("lets no client be chosen, nor the panel be left, while the task is being a
   const panel = page.getByRole("dialog", { name: copy.title });
   await panel.getByLabel(copy.what, { exact: true }).fill("Check the kit count");
   await panel.getByLabel(copy.client, { exact: true }).fill("Rohit");
-  await panel.getByRole("button", { name: copy.find }).click();
-  const choose = panel.getByRole("button", { name: copy.chooseLabel(ROHIT.name) });
+  const choose = panel.getByRole("button", { name: ROHIT.name });
   await expect(choose).toBeEnabled();
   await panel.getByRole("button", { name: copy.add }).click();
   await expect(choose).toBeDisabled();
-  await expect(panel.getByRole("button", { name: copy.find })).toBeDisabled();
+  await expect(panel.getByLabel(copy.client, { exact: true })).toBeDisabled();
   await expect(panel.getByRole("button", { name: opsCopy.CLOSE })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(panel).toBeVisible();
@@ -226,10 +223,10 @@ test("searches for a client on Enter in its box, rather than adding the task wit
   await panel.getByLabel(copy.what, { exact: true }).fill("Call back about the evening slot");
   await panel.getByLabel(copy.client, { exact: true }).fill("Rohit");
   await panel.getByLabel(copy.client, { exact: true }).press("Enter");
-  await expect(panel.getByRole("button", { name: copy.chooseLabel(ROHIT.name) })).toBeVisible();
+  await expect(panel.getByRole("button", { name: ROHIT.name })).toBeVisible();
   expect(written).toEqual([]);
   // Chosen, the keyboard is on Change, which takes the place of the button pressed.
-  await panel.getByRole("button", { name: copy.chooseLabel(ROHIT.name) }).click();
+  await panel.getByRole("button", { name: ROHIT.name }).click();
   await expect(panel.getByRole("button", { name: copy.change })).toBeFocused();
 });
 
@@ -331,18 +328,20 @@ test("says no more of a city refused once the task is about a client", async ({ 
   await panel.getByRole("button", { name: copy.add }).click();
   await expect(panel.getByText(copy.errors.city).first()).toBeVisible();
   await panel.getByLabel(copy.client, { exact: true }).fill("Rohit");
-  await panel.getByRole("button", { name: copy.find }).click();
-  await panel.getByRole("button", { name: copy.chooseLabel(ROHIT.name) }).click();
+  await panel.getByRole("button", { name: ROHIT.name }).click();
   await expect(panel.getByLabel(copy.city, { exact: true })).toHaveCount(0);
   await expect(panel.getByText(copy.errors.city)).toHaveCount(0);
 });
 
-test("says how to search when too little is typed, and when the search itself fails", async ({ page }) => {
+test("searches only once there is enough to find by, and offers another try when the search fails", async ({
+  page,
+}) => {
   const searched: Request[] = [];
+  let up = false;
   await open(page, TASKS, undefined, {
     "POST /api/clients/find": (route) => {
       searched.push(route.request());
-      return fails(503, "unavailable")(route);
+      return (up ? json(FOUND) : fails(503, "unavailable"))(route);
     },
   });
   await page.getByRole("button", { name: copy.open }).click();
@@ -350,12 +349,14 @@ test("says how to search when too little is typed, and when the search itself fa
   const box = panel.getByLabel(copy.client, { exact: true });
   await box.fill("R");
   await box.press("Enter");
-  await expect(panel.getByText(copy.tooShort)).toBeVisible();
+  await expect(panel).toBeVisible();
   expect(searched).toEqual([]);
   await box.fill("Rohit");
-  await panel.getByRole("button", { name: copy.find, exact: true }).click();
-  await expect(panel.getByText(copy.searchFailed)).toBeVisible();
-  expect(searched).toHaveLength(1);
+  const retry = panel.getByRole("button", { name: opsCopy.states.retry });
+  await expect(retry).toBeVisible();
+  up = true;
+  await retry.click();
+  await expect(panel.getByRole("button", { name: ROHIT.name })).toBeVisible();
 });
 
 test("names a written task about nobody as for no client, in its row and its panel", async ({ page }) => {

@@ -1,6 +1,7 @@
 // What every console page says of the messages waiting on us (docs/decisions/0388-every-message-in-the-chat.md), read
 // once for the page and all its parts, again every half minute while it is in view, and at once after a write: the
-// banner, the count beside Messages, and this device's own alerts with the way to turn them on.
+// banner, the count beside Messages, and this device's own alerts with the way to turn them on and off
+// (docs/decisions/0412-message-alerts-beside-the-theme.md). What was chosen is kept in this browser alone.
 
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -8,7 +9,13 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { api, type MessageAlerts } from "../api.ts";
 import { useAccess, useAccessSettled } from "./access.ts";
 import { useCity } from "./city.ts";
-import { keepMessageAlerts, notificationsHere, turnOnMessageAlerts, type OnThisPhone } from "./message-push.ts";
+import {
+  keepMessageAlerts,
+  notificationsHere,
+  turnOffMessageAlerts,
+  turnOnMessageAlerts,
+  type OnThisPhone,
+} from "./message-push.ts";
 
 /** How often it is asked again: a message must reach a screen left open within the minute. */
 const READ_EVERY_MS = 30_000;
@@ -23,8 +30,11 @@ interface Alerts {
     readonly state: OnThisPhone;
     /** Whether the state is the browser's answer to a tap on this page, rather than as the page found it. */
     readonly asked: boolean;
+    /** Whether someone has turned them on or off here, whichever they chose: the banner asks no more. */
+    readonly chosen: boolean;
     readonly busy: boolean;
     readonly turnOn: TurnOn;
+    readonly turnOff: () => void;
   } | null;
 }
 
@@ -38,12 +48,38 @@ export const useMessageAlerts = (): Alerts => useContext(Read);
 
 const notAsked = () => Promise.resolve({ ok: false, status: 0, requestId: null } as const);
 
+const CHOSEN = "mm-ops-alerts";
+
+/** What was chosen on this device; null while nobody has, or where the browser keeps nothing. */
+function chosenHere(): string | null {
+  try {
+    return localStorage.getItem(CHOSEN);
+  } catch {
+    return null;
+  }
+}
+
+function keepChosen(chosen: "on" | "off"): void {
+  try {
+    localStorage.setItem(CHOSEN, chosen);
+  } catch {
+    // Kept for this page alone.
+  }
+}
+
+/** This device's alerts as the page finds them: off where they were turned off here, though the browser allows them. */
+function alertsHere(): OnThisPhone {
+  const allowed = notificationsHere();
+  return allowed === "on" && chosenHere() === "off" ? "off" : allowed;
+}
+
 /** Whether this page has given the device's subscription again: once a load. */
 let kept = false;
 
 /** This device's alerts, for someone whose phones ring: given again as the console opens, where they are on. */
 function useDevice(messages: MessageAlerts | null): Alerts["device"] {
-  const [state, setState] = useState<OnThisPhone>(notificationsHere);
+  const [state, setState] = useState<OnThisPhone>(alertsHere);
+  const [chosen, setChosen] = useState(() => chosenHere() !== null);
   const [asked, setAsked] = useState(false);
   const [busy, once] = useOneAtATime();
   const key = messages?.rings === true ? messages.push_key : null;
@@ -53,18 +89,33 @@ function useDevice(messages: MessageAlerts | null): Alerts["device"] {
     keepMessageAlerts(key).catch(() => undefined);
   }, [key, state]);
   if (key === null || state === "unsupported") return null;
+  const choose = (choice: "on" | "off") => {
+    keepChosen(choice);
+    setChosen(true);
+  };
   const turnOn: TurnOn = async () => {
     let came: OnThisPhone | null = null;
     await once(async () => {
       came = await turnOnMessageAlerts(key);
       // Given just now, so not again this load.
-      if (came === "on") kept = true;
+      if (came === "on") {
+        kept = true;
+        choose("on");
+      }
       setState(came);
       setAsked(true);
     });
     return came;
   };
-  return { state, asked, busy, turnOn };
+  const turnOff = () =>
+    void once(async () => {
+      // Off here whatever comes of telling the API: this page gives the subscription no more.
+      await turnOffMessageAlerts().catch(() => undefined);
+      choose("off");
+      setState((was) => (was === "blocked" ? was : "off"));
+      setAsked(false);
+    });
+  return { state, asked, chosen, busy, turnOn, turnOff };
 }
 
 export function MessageAlertsRead({ children }: { readonly children: ReactNode }) {

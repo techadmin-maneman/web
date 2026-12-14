@@ -265,6 +265,7 @@ test("shows whose their tasks are as next read, after one was taken here", async
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    snoozed: [],
     lapsed: 0,
     staff: ["ops@localhost", "anil@maneman.in"],
     groups: [

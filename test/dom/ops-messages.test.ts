@@ -166,6 +166,7 @@ beforeEach(() => {
           delivered_at: null,
           read_at: null,
           refusal: null,
+          photo: null,
         };
         return Promise.resolve(
           Response.json({ conversation: IMRAN, items: [said], close_reason: null, piece_report: null }),
@@ -205,6 +206,7 @@ beforeEach(() => {
                 delivered_at: null,
                 read_at: null,
                 refusal: null,
+                photo: null,
               },
             ],
           }),

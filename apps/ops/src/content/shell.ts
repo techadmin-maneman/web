@@ -176,11 +176,13 @@ export const shell = {
     label: (initials: string) => keptWhole(`${initials}, your account`),
     /** The navigation's foot, read out with the name it shows. */
     named: (name: string) => keptWhole(`Account, ${name}`),
-    /** More's last group, on a phone: the person signed in, the theme, and the way out. */
+    /** More's last group, on a phone: the person signed in, the theme, the device's alerts, and the way out. */
     you: "You",
     signOut: "Sign out",
     theme: "Theme",
     themes: { system: "System", light: "Light", dark: "Dark" },
+    /** Beneath the theme, for someone whose phones ring for the messages waiting on us. */
+    alerts: { label: "Message alerts on this device", on: "On", off: "Off" },
   },
   /**
    * Cloudflare Access ends a session after the time the team sets,

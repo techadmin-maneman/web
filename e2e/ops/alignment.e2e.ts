@@ -40,17 +40,12 @@ const boxesIn = (form: Locator) =>
 const rowHeights = (rows: Locator) =>
   rows.evaluateAll((all) => all.map((row) => Math.round(row.getBoundingClientRect().height)));
 
-test("a button beside a box is level with it, and a form's boxes end at its columns", async ({ page }) => {
+test("a form's boxes end at its columns", async ({ page }) => {
   await openTasks(page, TASKS);
   await page.getByRole("button", { name: tasks.write.open }).click();
   const form = page.getByRole("dialog", { name: tasks.write.title });
-  const box = await placeOf(form.getByLabel(tasks.write.client, { exact: true }));
-  const find = await placeOf(form.getByRole("button", { name: tasks.write.find }));
-  expect(find.middle).toBeCloseTo(box.middle, 0);
-  expect(find.height).toBeCloseTo(box.height, 0);
-
-  // Two columns: every box starts at one of them, and ends at one of them, or before the button beside it.
-  const boxes = (await boxesIn(form)).filter((each) => each.right !== Math.round(box.right));
+  // Two columns: every box starts at one of them, and ends at one of them.
+  const boxes = await boxesIn(form);
   expect(new Set(boxes.map((each) => each.left)).size).toBeLessThanOrEqual(2);
   expect(new Set(boxes.map((each) => each.right)).size).toBeLessThanOrEqual(2);
 });

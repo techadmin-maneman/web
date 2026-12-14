@@ -54,8 +54,7 @@ async function chooseRohit(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: opsCopy.clients.visits.book.open }).click();
   const drawer = page.getByRole("dialog", { name: copy.book.title });
   await drawer.getByLabel(write.client, { exact: true }).fill("Rohit");
-  await drawer.getByRole("button", { name: write.find }).click();
-  await drawer.getByRole("button", { name: write.chooseLabel(CLIENT.name) }).click();
+  await drawer.getByRole("button", { name: CLIENT.name }).click();
   return drawer;
 }
 

@@ -28,6 +28,16 @@ export async function turnOnMessageAlerts(key: string): Promise<webPush.OnThisPh
   return asked;
 }
 
+/** This device takes no more of them: the API is told its address, then the browser lets it go. */
+export async function turnOffMessageAlerts(): Promise<void> {
+  const registration = await navigator.serviceWorker.getRegistration("/");
+  const subscription = await registration?.pushManager.getSubscription();
+  if (subscription === null || subscription === undefined) return;
+  // Not heard, the next push finds the address gone, and the API lets it go then.
+  await api.messageAlertsPhoneOff(subscription.endpoint);
+  await subscription.unsubscribe();
+}
+
 /**
  * A device whose alerts are allowed subscribes again as the console opens, so a renewed address reaches us; its worker
  * registered again where the browser let it go.

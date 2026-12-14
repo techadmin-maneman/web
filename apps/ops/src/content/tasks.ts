@@ -232,15 +232,8 @@ export const tasks = {
     department: "For",
     client: "Client",
     noClient: "No client",
-    find: "Find",
-    noneFound: "No client found.",
-    findPlaceholder: "Name or number",
-    tooShort: "Type two letters of a name, or four digits of a number.",
-    searchFailed: "Couldn’t search just now. Try again.",
     city: "City",
     chooseCity: "Choose a city",
-    choose: "Choose",
-    chooseLabel: (name: string) => keptWhole(`Choose ${name}`),
     chosen: (name: string, mobile: string) => keptWhole(`${name}, ${mobile}`),
     change: "Change",
     day: "Due on",
@@ -266,10 +259,22 @@ export const tasks = {
       unknown: FAILED,
     },
   },
-  /** A task snoozed until the next morning (docs/decisions/0303-snoozing-a-task.md). */
+  /** A task snoozed until the next morning (docs/decisions/0303-snoozing-a-task.md), and the tab that lists them. */
   snooze: {
     button: "Snooze",
     done: (when: string) => keptWhole(`Snoozed until ${when}.`),
+    title: "Snoozed",
+    none: "Nothing snoozed.",
+    /** The tab's columns: when it comes back by itself, and who snoozed it. */
+    back: "Back",
+    by: "Snoozed by",
+    you: "You",
+    today: "Today",
+    tomorrow: "Tomorrow",
+    unsnooze: "Unsnooze",
+    /** A row's button, read with what and whom: "Unsnooze: Follow-up call, Karan Bhatia". */
+    backLabel: (what: string, who: string) => keptWhole(`Unsnooze: ${what}, ${who}`),
+    woken: "Back on the list.",
     errors: {
       not_found: changed("This task is done or gone."),
       not_permitted: NOT_PERMITTED,
@@ -674,9 +679,10 @@ export const tasks = {
  */
 export const needsAHand = {
   title: "Alerts",
-  /** Tasks' two views: the work people do, and what the system needs a hand with, each with its count once read. */
+  /** Tasks' views: the work people do, what of it is snoozed, and what the system needs a hand with, each counted. */
   views: {
-    label: "Tasks or alerts",
+    label: "Tasks, snoozed or alerts",
+    snoozed: (count: number | null) => (count === null ? "Snoozed" : keptWhole(`Snoozed · ${String(count)}`)),
     tasks: (count: number | null) => (count === null ? "Tasks" : keptWhole(`Tasks · ${String(count)}`)),
     /** What is left of the count's room on the tab, two figures wide, unseen. */
     room: (count: number | null) =>

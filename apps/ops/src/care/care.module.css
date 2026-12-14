@@ -272,3 +272,11 @@
   color: var(--ui-text-muted);
   white-space: nowrap;
 }
+
+/* A photograph to go with it, and Send, at the foot's end. */
+.composeEnd {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: var(--sp-8);
+}
