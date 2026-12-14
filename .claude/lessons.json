@@ -1680,6 +1680,32 @@
    "source": "feat/current-patch, review 1 (14 Dec 2026)",
    "added": "2026-12-14",
    "why": "only a fake's author knows which read the refusal changes"
+  },
+  {
+   "id": "M224",
+   "class": "state",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a record a fix now keeps where it was let go before: every screen that must show or free it, what the next try meets, and what lets it go if nobody tries again",
+   "source": "feat/current-patch, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/ops/ops-visits-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M225",
+   "class": "focus",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a rule that moves the keyboard for the whole frame: tried with it in the search box and the navigation, not only with it lost",
+   "source": "feat/current-patch, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/current-patch.e2e.ts",
+   "automate": "test"
   }
  ]
 }
