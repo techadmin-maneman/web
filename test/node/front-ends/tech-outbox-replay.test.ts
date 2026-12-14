@@ -83,6 +83,13 @@ describe("sending what the phone holds", () => {
     expect(changed?.id).not.toBe(id);
   });
 
+  it("sends a stuck set of photographs again under its own event ID too", async () => {
+    const { id, seq } = await queue("before_photos", "a", { phase: "before" });
+    await update("outbox", seq, (event) => event && { ...event, state: "refused", note: STUCK });
+    await correct(seq, { phase: "before" });
+    expect(await events()).toEqual([expect.objectContaining({ id, state: "waiting" })]);
+  });
+
   it("keeps everything when there is no signal, to send later", async () => {
     await queue("start", "a", null);
     api(() => "offline");

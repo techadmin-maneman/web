@@ -16,6 +16,7 @@ import { buzz } from "../lib/haptics.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { clock } from "../lib/when.ts";
+import { redirect } from "../route.ts";
 import { dropFrame, keepFrame, STUCK, type Queued } from "../store/outbox.ts";
 import styles from "./cannot-service.module.css";
 
@@ -106,8 +107,14 @@ export function CannotService({
   const problem = refused === null || retaken ? null : whatStopped({ ...refused, unserviced: true });
   const [showing, setShowing] = useState<"sheet" | "camera" | null>(refused === null ? null : "sheet");
   const photo = usePatchPhoto(job.id);
-  // A close our end failed may have sent its photograph first, which the phone then holds no more.
-  const reachedUs = photo === undefined && refused?.note === STUCK;
+  const standing = {
+    // A close our end failed may have sent its photograph first, which the phone then holds no more.
+    taken: photo !== undefined || refused?.note === STUCK,
+    takenAt: photo === undefined ? null : clock(new Date(photo.kept_at).toISOString()),
+    problem,
+  };
+  // Sent, the sheet stays as it stood until the next screen, though nothing stops the close any more.
+  const [asSent, setAsSent] = useState<typeof standing | null>(null);
   return (
     <>
       {offered && (
@@ -123,15 +130,19 @@ export function CannotService({
       {showing === "sheet" && (
         <CannotServiceSheet
           job={job}
-          taken={photo !== undefined || reachedUs}
-          takenAt={photo === undefined ? null : clock(new Date(photo.kept_at).toISOString())}
-          problem={problem}
+          {...(asSent ?? standing)}
           onTake={() => {
             setShowing("camera");
           }}
-          onClose={() => onClose(CLOSE)}
+          onClose={() => {
+            setAsSent(standing);
+            return onClose(CLOSE);
+          }}
           onCancel={() => {
             setShowing(null);
+            setAsSent(null);
+            // Our end had recorded the close, and only its answer was lost: there are no tasks to go on with.
+            if (job.progress.outcome !== null) redirect(`/jobs/${job.id}`);
           }}
         />
       )}

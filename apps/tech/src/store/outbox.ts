@@ -166,13 +166,12 @@ async function startSentWith({
  * A step the API refused, sent again as the technician corrected it. It keeps
  * its place in the queue, so the steps queued behind it follow it, and it goes
  * under a new event ID, since the API recorded nothing of the refused one. One
- * stuck got no answer, so it may be recorded: as it was, it keeps its event ID,
- * but for a set, whose photographs may have been taken again.
+ * stuck got no answer, so it may be recorded: as it was, it keeps its event ID.
  */
 export async function correct(seq: number, body: EventBody<EventKind>): Promise<void> {
   await update("outbox", seq, (refused) => {
     if (refused === null) return null;
-    const asItWas = refused.note === STUCK && body !== null && JSON.stringify(refused.body) === JSON.stringify(body);
+    const asItWas = refused.note === STUCK && JSON.stringify(refused.body) === JSON.stringify(body);
     return { ...refused, ...AFRESH, id: asItWas ? refused.id : uuidv7(), body };
   });
   changed();

@@ -371,9 +371,22 @@ for (const recorded of [false, true]) {
     // The Close above the sheet stands on the page dimmed behind it, whose colour axe cannot read.
     expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
 
+    if (recorded) {
+      // Put away, it leaves a visit that has closed for its job, and never for the tasks.
+      await sheetOf(page).getByRole("button", { name: copy.dismiss, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}$`));
+      await page.goto(`/jobs/${JOB_ID}/checklist`);
+    }
     await page.unroute(failing);
+    // Sent, the sheet stands as it was until the next screen, and never asks for the photograph again.
+    await page.evaluate((words) => {
+      new MutationObserver(() => {
+        if (document.body.textContent.includes(words)) document.documentElement.dataset.asked = "again";
+      }).observe(document.body, { subtree: true, childList: true, characterData: true });
+    }, copy.notTaken);
     await closeOf(page).click();
     await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
+    await expect(page.locator("html")).not.toHaveAttribute("data-asked");
     await expect.poll(() => writesTo(fake, "outcome").map((write) => write.eventId)).toEqual([sent[0]]);
   });
 }
