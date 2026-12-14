@@ -4,13 +4,14 @@
 import { ONE_VISIT_NAME } from "../../config/visit-types.ts";
 import type { SoldTerms } from "../../policy/moving-a-visit.ts";
 import { type Plan, ONE_VISIT_TERMS } from "../../policy/one-visit.ts";
+import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import type { Price } from "../money/price-book.ts";
 import type { HeldService } from "./hold-slot.ts";
 import { bookableService } from "./bookable-service.ts";
-import { type PricedService, offeredProducts } from "./services.ts";
+import { type PricedService, offeredProducts, offeredServices } from "./services.ts";
 import { cityOfPincode } from "../cities/cities.ts";
-import { ownPatchVisit } from "./own-patch-from-form.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
+import { termsInForce } from "../visits/visit-changes.ts";
 import { indiaInstant } from "../../lib/india-time.ts";
 
 /** What the site holds a slot for: the service, what is paid for it now, and the terms it is sold under. */
@@ -52,10 +53,31 @@ export async function oneVisitOn(
 }
 
 /**
+ * A service of the client's own patch on a day in a city (docs/decisions/0406-service-your-own-patch.md), at its price
+ * and under a service visit's terms. Null while ops offer none or charge nothing for it. Whether the number's own
+ * client may book it is ./known-number.ts's.
+ */
+async function ownPatchVisit(
+  db: D1Database,
+  on: { readonly date: string; readonly city: string | null },
+): Promise<SiteVisit | null> {
+  const offered = await offeredServices(db, on.date, ["service"], on.city);
+  const service = offered.find(({ tier }) => tier === OWN_PATCH_TIER);
+  if (service === undefined || service.price.amount === 0) return null;
+  const inputs = await readOpsInputs(db, indiaInstant(on.date, "00:00"));
+  return {
+    service: { type: "service", tier: service.tier, minutes: service.minutes },
+    name: service.name,
+    price: service.price,
+    terms: termsInForce(inputs, "service"),
+  };
+}
+
+/**
  * What the site books on a day: the consultation its kind offers, the standard one while it is
  * (docs/decisions/0085-services-ops-can-edit.md), and only while it is free, since a form with no payment cannot
  * book one the price book charges for; a consultation and fit in one visit (`oneVisitOn`); or a service of the
- * client's own patch, at its price (./own-patch-from-form.ts). Null when the day offers none: a consultation asked for
+ * client's own patch, at its price (`ownPatchVisit`). Null when the day offers none: a consultation asked for
  * then waits for ops.
  */
 export async function siteVisit(

@@ -6,36 +6,13 @@ import type { BookingWindow } from "../../config/scheduling.ts";
 import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import { linkOpenUntil } from "../../policy/pay-by-link.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
-import { indiaInstant } from "../../lib/india-time.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
-import { termsInForce } from "../visits/visit-changes.ts";
 import { heldOnLink } from "./hold-stages.ts";
-import { offeredServices } from "./services.ts";
 import type { Hold } from "./hold-slot.ts";
 import { type FormRequest, LINK_NOT_MADE, type Refusal } from "./public-booking.ts";
 import type { Booked, ConsultationRequest } from "./public-consultation.ts";
 import type { SiteVisit } from "./site-visit.ts";
 import { linkClosesAt, type VisitAsked } from "./visit-booking.ts";
-
-/**
- * The service on a day in a city, at its price and under a service visit's terms. Null while ops offer none or charge
- * nothing for it. Whether the number's own client may book it is ./known-number.ts's.
- */
-export async function ownPatchVisit(
-  db: D1Database,
-  on: { readonly date: string; readonly city: string | null },
-): Promise<SiteVisit | null> {
-  const offered = await offeredServices(db, on.date, ["service"], on.city);
-  const service = offered.find(({ tier }) => tier === OWN_PATCH_TIER);
-  if (service === undefined || service.price.amount === 0) return null;
-  const inputs = await readOpsInputs(db, indiaInstant(on.date, "00:00"));
-  return {
-    service: { type: "service", tier: service.tier, minutes: service.minutes },
-    name: service.name,
-    price: service.price,
-    terms: termsInForce(inputs, "service"),
-  };
-}
 
 /** The visit as a payment link's booking reads it. */
 export const ownPatchAsked = (
