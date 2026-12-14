@@ -61,7 +61,7 @@ const take = (
 ) =>
   takeInstagram({
     ...{ db: env.DB, instagram: provider, accounts: over.accounts ?? "everyone", now: over.now ?? NOW },
-    budget: createCallBudget(over.calls ?? 40),
+    ...{ budget: createCallBudget(over.calls ?? 40), log: createLogger() },
     copyPhoto: (id) => {
       copied.push(id);
       return Promise.resolve();
@@ -251,6 +251,20 @@ describe("what came on Instagram", () => {
     expect(await take(provider)).toMatchObject({ filed: 2, left: false });
     // The third page moved before the last read, so the fourth is never asked for.
     expect(read).toEqual([null, null, "1", "2"]);
+  });
+
+  it("holds up no message for one that cannot be filed, which the next run takes", async () => {
+    await linkedAgo(60);
+    await env.DB.prepare(
+      `CREATE TRIGGER one_refused BEFORE INSERT ON chat_messages WHEN NEW.provider_message_id = 'm1'
+       BEGIN SELECT RAISE(ABORT, 'refused'); END`,
+    ).run();
+    const chats = [chatOf([message("m1", 5), message("m2", 4, { text: "And the cost?" })])];
+    await expect(take(instagram([chats]).provider)).rejects.toThrow("1 of Instagram's messages could not be filed");
+    expect(await said()).toEqual(["in: And the cost?"]);
+    await env.DB.prepare("DROP TRIGGER one_refused").run();
+    expect(await take(instagram([chats]).provider)).toMatchObject({ ok: true, filed: 1 });
+    expect(await said()).toEqual(["in: Can I swim with it?", "in: And the cost?"]);
   });
 
   it("copies a photograph they sent as a WhatsApp one is", async () => {

@@ -6,6 +6,7 @@
 import { INSTAGRAM, type InstagramSettings } from "../../config/instagram.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
+import type { Logger } from "../../log.ts";
 import { instagramKey } from "../../lib/instagram-account.ts";
 import { IN_INSTAGRAM } from "../../policy/instagram.ts";
 import type { InstagramChat, InstagramMessage, InstagramProvider } from "../../providers/instagram.ts";
@@ -28,6 +29,7 @@ interface Context {
   readonly budget: CallBudget;
   readonly now: Date;
   readonly copyPhoto: (photoId: string) => Promise<void>;
+  readonly log: Logger;
 }
 
 type Taken =
@@ -74,6 +76,7 @@ async function movedSince({ instagram, budget }: Context, since: Date) {
 }
 
 type Waiting = InstagramMessage & { readonly key: string };
+type Photo = { readonly id: string; readonly url: string };
 
 /** The messages of these not in a chat yet, the oldest first. */
 async function notFiled(db: D1Database, messages: readonly Waiting[]): Promise<Waiting[]> {
@@ -121,6 +124,35 @@ const namesKept = (db: D1Database, chats: readonly InstagramChat[]): D1PreparedS
     )
     .bind(JSON.stringify(chats.map(({ accountId, name }) => ({ key: instagramKey(accountId), name }))));
 
+/** One message filed in its chat, whoever wrote a lead again where they were lost; false for one filed before. */
+async function fileOne({ db, now }: Context, message: Waiting, photo: Photo | null): Promise<boolean> {
+  if (message.ours) return fileOurs(db, message);
+  const { key: mobileE164, text, id: providerMessageId, at } = message;
+  if (!(await fileInbound(db, { mobileE164, text, providerMessageId, at, photo }))) return false;
+  await lostWhoWroteInChat(db, mobileE164, now.toISOString()).run();
+  return true;
+}
+
+/** Each message in turn, one that fails holding up none after it; the first few photographs copied as they come. */
+async function fileAll(context: Context, messages: readonly Waiting[]) {
+  let [filed, failed, copied] = [0, 0, 0];
+  for (const message of messages) {
+    const photo = message.ours || message.photoUrl === null ? null : { id: crypto.randomUUID(), url: message.photoUrl };
+    try {
+      if (!(await fileOne(context, message, photo))) continue;
+    } catch (error) {
+      failed += 1;
+      context.log.warn("instagram_message_not_filed", { reason: error instanceof Error ? error.name : "unknown" });
+      continue;
+    }
+    filed += 1;
+    if (photo === null || copied >= COPIED_PER_RUN || !context.budget.spend(1)) continue;
+    copied += 1;
+    await context.copyPhoto(photo.id);
+  }
+  return { filed, failed };
+}
+
 /** Files what came on Instagram since the last read; `left` says that more did than one run reads. */
 export async function takeInstagram(context: Context): Promise<Taken> {
   const { db, accounts, now } = context;
@@ -137,26 +169,14 @@ export async function takeInstagram(context: Context): Promise<Taken> {
       .filter(({ at, ours }) => at > since && (!ours || at.getTime() <= ripe))
       .map((message) => ({ ...message, key: instagramKey(accountId) })),
   );
-  let filed = 0;
-  let copied = 0;
-  for (const message of await notFiled(db, came)) {
-    const photo = message.ours || message.photoUrl === null ? null : { id: crypto.randomUUID(), url: message.photoUrl };
-    const { key: mobileE164, text, id: providerMessageId, at } = message;
-    const isNew = message.ours
-      ? await fileOurs(db, message)
-      : await fileInbound(db, { mobileE164, text, providerMessageId, at, photo });
-    if (!isNew) continue;
-    filed += 1;
-    if (!message.ours) await lostWhoWroteInChat(db, mobileE164, now.toISOString()).run();
-    if (photo === null || copied >= COPIED_PER_RUN || !context.budget.spend(1)) continue;
-    copied += 1;
-    await context.copyPhoto(photo.id);
-  }
-  await db.batch([
-    namesKept(db, chats),
-    db
-      .prepare("UPDATE instagram_reads SET read_at = ?2 WHERE account_id = ?1")
-      .bind(INSTAGRAM.accountId, now.toISOString()),
-  ]);
+  const { filed, failed } = await fileAll(context, await notFiled(db, came));
+  await namesKept(db, chats).run();
+  // The mark left where it was, the next run reads those again, the rest being in their chats already; and the job is
+  // failed, which ops are told of as they are of any.
+  if (failed > 0) throw new Error(`${String(failed)} of Instagram's messages could not be filed`);
+  await db
+    .prepare("UPDATE instagram_reads SET read_at = ?2 WHERE account_id = ?1")
+    .bind(INSTAGRAM.accountId, now.toISOString())
+    .run();
   return { ok: true, filed, left: read.left };
 }

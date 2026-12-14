@@ -32,7 +32,8 @@ it as someone new.
 6. **The Page's own token**, `INSTAGRAM_PAGE_TOKEN`, reads and sends this account's messages and nothing else of ours.
    Without it nothing is read and no answer goes. Staging reads the same account, so it takes the accounts
    `INSTAGRAM_TEST_ACCOUNTS` names and nobody else's.
-7. **Ops are told** when Meta has refused ten reads in a row (`instagram_unread`).
+7. **Ops are told** when Meta has refused ten reads in a row (`instagram_unread`). A message that cannot be filed holds up
+   none after it: the job fails, which is told as any job's failure is, and each run tries it again.
 8. **The photo goes with the chat, and the chat with the client**, as on WhatsApp: an erasure empties the words, the account
    and its name, and a chat that is nobody's is deleted a year after it closed.
 

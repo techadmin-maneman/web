@@ -40,7 +40,7 @@ async function instagramJob({ env, deps, config, budget, log }: CronContext): Pr
   const now = deps.now();
   const store = { db: env.DB, bucket: env.CLIENT_PHOTOS };
   const taken = await takeInstagram({
-    ...{ db: env.DB, instagram: deps.instagram, accounts: instagram.accounts, budget, now },
+    ...{ db: env.DB, instagram: deps.instagram, accounts: instagram.accounts, budget, now, log },
     copyPhoto: (photoId) => copyPhoto(store, deps, photoId, now),
   });
   if (!taken.ok) {
