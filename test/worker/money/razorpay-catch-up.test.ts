@@ -274,7 +274,7 @@ describe("a payment link Razorpay could not say it had made", () => {
     expect(deps.alerts).toHaveLength(1);
   });
 
-  it("is kept on its hold where it is unpaid, for its client's next press; with none there, nothing is", async () => {
+  it("is kept on its hold where it is unpaid, for its client's next press; with none there, the time goes back", async () => {
     const holdId = await heldUnsure();
     payments.linksNow.set("plink_unheard", { id: "plink_unheard", status: "created", order_id: null });
     await runAt(dependencies(HOUR));
@@ -287,6 +287,23 @@ describe("a payment link Razorpay could not say it had made", () => {
     expect(await runAt(dependencies(2 * HOUR))).toEqual([{ job: "razorpay_catch_up", ok: true }]);
     expect(await linkOf(holdId)).toEqual({ payment_link_id: null, payment_link_url: null });
     expect(linksRead).toEqual([]);
+    expect((await holdRow(holdId))?.state).toBe("released");
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM slot_claims WHERE hold_id = ?1").bind(holdId).first(),
+    ).toEqual({ n: 0 });
+  });
+
+  // Their erasure cancelled the links it knew of, and this one went on asking them to pay.
+  it("is cancelled where its hold has been let go since, once", async () => {
+    const holdId = await heldUnsure();
+    await env.DB.prepare("UPDATE slot_holds SET state = 'released' WHERE id = ?1").bind(holdId).run();
+    payments.linksNow.set("plink_unheard", { id: "plink_unheard", status: "created", order_id: null });
+    await runAt(dependencies(HOUR));
+    expect(payments.made.cancelledLinks).toEqual(["plink_unheard"]);
+    payments.linksNow.set("plink_unheard", { id: "plink_unheard", status: "cancelled", order_id: null });
+    const deps = dependencies(2 * HOUR);
+    await runAt(deps);
+    expect([payments.made.cancelledLinks.length, deps.alerts]).toEqual([1, []]);
   });
 });
 

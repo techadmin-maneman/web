@@ -5,7 +5,7 @@
 // - a hold paid at Checkout and never confirmed, once its grace has passed and the webhook has had a quarter of an
 //   hour more, until three days after it ran out;
 // - a hold paid for by a payment link, from an hour after it was made until three days after it ran out; one whose
-//   link Razorpay could not say it had made is looked for by its reference;
+//   link Razorpay could not say it had made is looked for by its reference, and let go where there is none;
 // - a one visit's payment link, from an hour after it was sent until a week after it was made;
 // - a one visit's fit to be paid in the app, its order made and unpaid, from a quarter of an hour on, for three days
 //   (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). An order let go since is not asked about.
@@ -29,7 +29,8 @@ import { recordPayment } from "./payments.ts";
 import { catchUpSettlements, readSettlementFees } from "./razorpay-settlements.ts";
 import { ASKS } from "./refunds.ts";
 import { graceEnds } from "../booking/hold-stages.ts";
-import { recordHoldLinkPaid } from "../booking/hold-link.ts";
+import { letHeldBookingGo, LINK_NOT_MADE } from "../booking/held-bookings.ts";
+import { cancelUnkept, recordHoldLinkPaid } from "../booking/hold-link.ts";
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 
@@ -325,28 +326,36 @@ async function askAboutHold(db: D1Database, deps: CatchUpDeps, hold: HoldToAsk, 
     .bind(hold.id, now.toISOString())
     .run();
   const { unheard_reference: reference } = hold;
-  const linkId = reference === null ? hold.payment_link_id : await linkUnheard(db, deps, { id: hold.id, reference });
-  if (linkId !== null) return askAboutHoldLink(db, deps, { hold, linkId }, now);
+  if (reference !== null) return askAboutUnheardLink(db, deps, { hold, reference }, now);
+  if (hold.payment_link_id !== null) return askAboutHoldLink(db, deps, { hold, linkId: hold.payment_link_id }, now);
   if (hold.razorpay_order_id === null) return false;
   return askAboutCheckout(db, deps, { hold, orderId: hold.razorpay_order_id }, now);
 }
 
 /**
- * The link Razorpay made for a hold and could not say it had, kept on the hold from now on: its client can pay it, and
- * their next press is given it. Null where Razorpay has none under the hold's reference.
+ * A link Razorpay could not say it had made, looked for by the hold's reference. Found, it is kept on the hold and asked
+ * about as any: the client's next press is given it. One still unpaid under a hold let go since, as by an erasure, is
+ * cancelled. With none there, nothing can be paid on the hold, so its time goes back.
  */
-async function linkUnheard(
+async function askAboutUnheardLink(
   db: D1Database,
-  { payments }: CatchUpDeps,
-  hold: { readonly id: string; readonly reference: string },
-): Promise<string | null> {
-  const link = await payments.findPaymentLink(hold.reference);
-  if (link === null) return null;
-  await db
-    .prepare("UPDATE slot_holds SET payment_link_id = ?2, payment_link_url = ?3 WHERE id = ?1")
+  deps: CatchUpDeps,
+  asked: { readonly hold: HoldToAsk; readonly reference: string },
+  now: Date,
+): Promise<boolean> {
+  const { hold, reference } = asked;
+  const link = await deps.payments.findPaymentLink(reference);
+  if (link === null) {
+    await letHeldBookingGo(db, deps, hold.id, { now, reason: LINK_NOT_MADE, alongside: [], linkAsked: true });
+    return false;
+  }
+  const state = await db
+    .prepare("UPDATE slot_holds SET payment_link_id = ?2, payment_link_url = ?3 WHERE id = ?1 RETURNING state")
     .bind(hold.id, link.id, link.shortUrl)
-    .run();
-  return link.id;
+    .first<string>("state");
+  if (await askAboutHoldLink(db, deps, { hold, linkId: link.id }, now)) return true;
+  if (state !== "held") await cancelUnkept(deps, hold.id, link.id);
+  return false;
 }
 
 /** A Checkout order's captures we never heard of, each recorded as the webhook would have, then the hold sent on. */

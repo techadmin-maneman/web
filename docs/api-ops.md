@@ -2618,7 +2618,7 @@ Request body:
 }
 ```
 
-**503**: unavailable: Razorpay could not make the payment link, so nothing is held; or it could not say whether it had, and the booking is held until that link would close
+**503**: unavailable: Razorpay could not make the payment link, so nothing is held; or it could not say whether it had, and the time is held until the booking is tried again or Razorpay answers
 
 ```json
 {

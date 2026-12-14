@@ -42,7 +42,7 @@ async function linkMadeBefore(payments: PaymentsProvider, reference: string): Pr
 }
 
 /** Cancels a link whose hold went while Razorpay made it; one Razorpay will not cancel closes as the hold would have. */
-async function cancelUnkept(
+export async function cancelUnkept(
   deps: { readonly payments: PaymentsProvider; readonly log: Logger },
   holdId: string,
   linkId: string,

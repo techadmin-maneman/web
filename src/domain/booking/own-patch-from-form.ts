@@ -5,11 +5,11 @@
 import type { BookingWindow } from "../../config/scheduling.ts";
 import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import { linkOpenUntil } from "../../policy/pay-by-link.ts";
-import { MINUTE_MS } from "../../lib/durations.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
+import { LINK_MADE_WITHIN_MS, LINK_NOT_MADE, LINK_UNKNOWN } from "./held-bookings.ts";
 import { heldOnLink } from "./hold-stages.ts";
 import type { Hold } from "./hold-slot.ts";
-import { type FormRequest, LINK_NOT_MADE, LINK_UNKNOWN, type Refusal } from "./public-booking.ts";
+import type { FormRequest, Refusal } from "./public-booking.ts";
 import type { Booked, ConsultationRequest, PayLink } from "./public-consultation.ts";
 import type { SiteVisit } from "./site-visit.ts";
 import { linkClosesAt, type VisitAsked } from "./visit-booking.ts";
@@ -47,9 +47,6 @@ export async function heldFor(
   const holdSeconds = Math.floor((closesAt.getTime() - now.getTime()) / 1000);
   return { closesAt, holdSeconds, graceSeconds: inputs.paymentHold.grace * 60 };
 }
-
-/** How long a press may take to make its link; a hold with none by then was left by one cut off before it did. */
-const LINK_MADE_WITHIN_MS = 2 * MINUTE_MS;
 
 /** A service the person booked and has not paid for, its slot still held. */
 export interface WaitingOnLink {

@@ -202,6 +202,34 @@ describe("POST /api/visits: a paid visit goes out as a payment link", () => {
     expect([await holdsCount(), stub.made.cancelledLinks.length]).toEqual([held, cancelled]);
   });
 
+  // Kept for a client we have fitted, whose service is refused for none held, the hold showed nowhere in the console, and
+  // the same time tried again was "not free any more".
+  it("books it on the next try once Razorpay answers, the earlier one's link cancelled and its time free", async () => {
+    await rohit("fitted");
+    const payments = createStubPayments();
+    const answering = { ...payments };
+    payments.createPaymentLink = async (link) => {
+      await answering.createPaymentLink(link);
+      throw new ProviderError(0, "TIMEOUT", "no answer");
+    };
+    payments.findPaymentLink = () => Promise.reject(new Error("down"));
+    const press = async () =>
+      (await book({ client: ROHIT, kind: "service", date: WEDNESDAY, window: "evening" }, { payments })).status;
+    const standing = async () => [await holdsCount(), payments.made.cancelledLinks.length];
+    expect(await press()).toBe(503);
+    // Pressed again at once, the first may still be making its link.
+    const down = { ...payments };
+    Object.assign(payments, answering);
+    expect([await press(), ...(await standing())]).toEqual([503, 1, 0]);
+    await env.DB.prepare("UPDATE slot_holds SET created_at = '2026-09-21T06:25:00.000Z' WHERE state = 'held'").run();
+    Object.assign(payments, down);
+    expect([await press(), ...(await standing())]).toEqual([503, 1, 0]);
+
+    Object.assign(payments, answering);
+    expect(await press()).toBe(201);
+    expect([await holdsCount(), payments.made.cancelledLinks.length, payments.made.links.length]).toEqual([1, 1, 2]);
+  });
+
   it("cancels the link of a client erased while Razorpay made it, and books nothing", async () => {
     await rohit("fitted");
     const cancelled = payments.made.cancelledLinks;

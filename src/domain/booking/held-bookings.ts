@@ -8,6 +8,7 @@ import type { VisitType } from "../../config/visit-types.ts";
 import { failureReason, type Logger } from "../../log.ts";
 import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
+import { MINUTE_MS } from "../../lib/durations.ts";
 import { liveVisitOf, type LiveVisit } from "./availability.ts";
 import { BOOKING_LEASE_MS } from "./bookings.ts";
 import { giveBack } from "./give-back.ts";
@@ -159,6 +160,15 @@ export async function resendHeldLink(
   return "resent";
 }
 
+/** How long a press may take to make its link; a hold with none by then was left by one cut off before it did. */
+export const LINK_MADE_WITHIN_MS = 2 * MINUTE_MS;
+
+/** Why a hold is let go where Razorpay was just asked for its link and said it made none. */
+export const LINK_NOT_MADE = "link_not_made";
+
+/** The same where Razorpay could not say: a link is looked for first, and the hold kept while it still cannot. */
+export const LINK_UNKNOWN = "link_unknown";
+
 /** What letting a held booking go came to. */
 export type LetGo = "let_go" | "not_found" | "closed" | "unavailable";
 
@@ -252,4 +262,35 @@ export async function letHeldBookingGo(
   } finally {
     await db.prepare("UPDATE slot_holds SET booking_until = NULL WHERE id = ?1").bind(holdId).run();
   }
+}
+
+/**
+ * Lets go each booking of the client's left with no link, Razorpay having been unable to say whether it made one: the
+ * link is looked for again, and cancelled, so a booking tried again leaves them one to pay. Whether all are gone: one
+ * whose link may still be being made is not, nor any while Razorpay still cannot say.
+ */
+export async function letUnlinkedGo(
+  db: D1Database,
+  deps: { readonly payments: PaymentsProvider; readonly log: Logger },
+  personId: string,
+  written: {
+    readonly now: Date;
+    readonly reason: string;
+    readonly alongside: (holdId: string) => readonly D1PreparedStatement[];
+  },
+): Promise<boolean> {
+  const { now, reason } = written;
+  const { results } = await db
+    .prepare(
+      `SELECT h.id, h.created_at > ?3 AS being_made FROM slot_holds h
+       WHERE h.person_id = ?1 AND h.payment_link_id IS NULL AND h.confirmed_at IS NULL AND ${heldOnLink("h", "?2")}`,
+    )
+    .bind(personId, now.toISOString(), new Date(now.getTime() - LINK_MADE_WITHIN_MS).toISOString())
+    .all<{ id: string; being_made: number }>();
+  for (const { id, being_made: beingMade } of results) {
+    if (beingMade === 1) return false;
+    const gone = await letHeldBookingGo(db, deps, id, { now, reason, alongside: written.alongside(id) });
+    if (gone === "unavailable") return false;
+  }
+  return true;
 }

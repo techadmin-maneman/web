@@ -107,12 +107,6 @@ export type Refusal<Code extends RefusalCode = RefusalCode> = DomainRefusal<Code
 export type Checked =
   { readonly ok: true; readonly mobile: string; readonly ipHash: string | null } | Refusal<FormRefusalCode>;
 
-/** Why a hold is let go where Razorpay was just asked for its link and said it made none. */
-export const LINK_NOT_MADE = "link_not_made";
-
-/** The same where Razorpay could not say: a link is looked for first, and the hold kept while it still cannot. */
-export const LINK_UNKNOWN = "link_unknown";
-
 /** Payment links, as a form asks for them. */
 export interface FormLinks {
   /** Makes a hold's link and keeps it there (./hold-link.ts): Razorpay's address for it, or why there is none. */
