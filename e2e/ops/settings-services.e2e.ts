@@ -109,6 +109,10 @@ test.describe("the consultation and the late fees", () => {
     await save.click();
     await expect(gst).toHaveAccessibleDescription(packagesCopy.errors.gst_percent);
     await expect(figure).not.toHaveAttribute("aria-invalid", "true");
+    // Put right, the mark stays with what was said until it is saved again: it moved to the figure.
+    await gst.fill("5");
+    await expect(figure).not.toHaveAttribute("aria-invalid", "true");
+    await expect(gst).toHaveAccessibleDescription(packagesCopy.errors.gst_percent);
     await figure.fill("");
     await save.click();
     await expect(figure).toHaveAccessibleDescription(packagesCopy.errors.amount);

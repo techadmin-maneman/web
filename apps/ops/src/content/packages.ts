@@ -159,7 +159,7 @@ export const packagesCopy = {
     service_every_days: "Between 7 days and how far ahead clients can book.",
     replace_after_months: "Between 1 and 36 months.",
     amount: "A whole number of rupees.",
-    gst_percent: "GST is a whole percentage.",
+    gst_percent: "GST is a whole percentage, 0 to 28.",
     valid_from: "Too early. Pick a later day.",
     hair_system: "Another hair patch has that spec.",
     service_exists: "Another package or service has that name.",

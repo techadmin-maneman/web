@@ -9,7 +9,7 @@ import { CANNOT_SERVICE } from "../../policy/in-job-steps.ts";
 import type { NextVisitDays } from "../../policy/next-visit.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { CARE_QUEUES } from "../care/chat-tasks.ts";
-import { askedNotFact, askedNotSql } from "../../lib/asked-not.ts";
+import { askedNotAsClientSql, askedNotFact, askedNotSql } from "../../lib/asked-not.ts";
 import { LEAD_QUEUES, lostSql } from "../leads/lead-tasks.ts";
 import { MADE_TO_ORDER_QUEUES } from "./custom-order-tasks.ts";
 import { FIT_DETAILS_QUEUE } from "./fit-details-tasks.ts";
@@ -317,7 +317,8 @@ export const QUEUES: readonly Queue[] = [
     JOIN appointments a ON a.id = s.appointment_id JOIN people pe ON pe.id = a.person_id
     JOIN visit_outcomes v ON v.appointment_id = a.id AND v.outcome = 'done'
     LEFT JOIN technicians t ON t.id = s.technician_id
-   WHERE s.state = 'declined' AND a.deleted_at IS NULL AND pe.erased_at IS NULL AND NOT ${askedNotSql("a.person_id")}
+   WHERE s.state = 'declined' AND a.deleted_at IS NULL AND pe.erased_at IS NULL
+     AND NOT ${askedNotAsClientSql("a.person_id")}
      AND NOT EXISTS (SELECT 1 FROM task_closures c WHERE c.task_group = 'fit_unsigned' AND c.subject_id = a.id)`,
   },
   // A visit the client rated low, under ops' setting when rated (docs/decisions/0260-ratings.md): from the rating, until
@@ -332,7 +333,7 @@ export const QUEUES: readonly Queue[] = [
     FROM visit_ratings r INDEXED BY visit_ratings_low
     JOIN appointments a ON a.id = r.appointment_id JOIN people pe ON pe.id = a.person_id
     LEFT JOIN technicians t ON t.id = r.technician_id
-   WHERE r.low = 1 AND a.deleted_at IS NULL AND pe.erased_at IS NULL AND NOT ${askedNotSql("a.person_id")}
+   WHERE r.low = 1 AND a.deleted_at IS NULL AND pe.erased_at IS NULL AND NOT ${askedNotAsClientSql("a.person_id")}
      AND NOT EXISTS (SELECT 1 FROM task_closures c WHERE c.task_group = 'low_rating' AND c.subject_id = a.id)`,
   },
   // A first fit claimed under its guarantee (docs/decisions/0256-fit-guarantee-setting.md): opened by the client's first
@@ -396,7 +397,7 @@ export const QUEUES: readonly Queue[] = [
          s.visit_start AS detail, json_object('every', ${EVERY}) AS facts, s.visit_start AS since, NULL AS due_by,
          '' AS episode
     FROM last_visits s JOIN people pe ON pe.id = s.person_id
-   WHERE s.visit_start < ?1 AND s.visit_start >= ?2 AND pe.erased_at IS NULL AND NOT ${askedNotSql("s.person_id")}
+   WHERE s.visit_start < ?1 AND s.visit_start >= ?2 AND pe.erased_at IS NULL AND NOT ${askedNotAsClientSql("s.person_id")}
      AND date(s.visit_start, '+330 minutes', '+' || (${EVERY} + ?3) || ' days') <= ?4
      AND date(s.visit_start, '+330 minutes', '+' || (${EVERY} + ?3 + 1 + ?5) || ' days') > ?4
      AND NOT EXISTS (

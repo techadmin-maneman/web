@@ -4,8 +4,9 @@
 import { env } from "cloudflare:workers";
 import { DAY_MS } from "../../../src/lib/durations.ts";
 import { aChat, aChatMessage, aLead, aPerson } from "../fixtures/index.ts";
-import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
+import { captureLogs, fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, holdRole, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
+import { post as formPost, site } from "../site/consultations-fixtures.ts";
 
 export const NEHA = "neha@maneman.test";
 export const POOJA = "pooja@maneman.test";
@@ -82,3 +83,28 @@ export async function growthTeamOfTwo(): Promise<void> {
   }
   await enforce();
 }
+
+export const PRICE = { reason: "price", objection: "After my bonus" };
+
+/** Someone on record, by their ID. */
+export const aPersonsId = async (row: object = {}): Promise<string> =>
+  (await aPerson({ created_at: ago(5), ...row })).id ?? "";
+/** They told us no, with why, as a contact is logged. */
+export const lose = (id: string, over: object = {}) =>
+  contact(id, { outcome: "not_interested", lost: { ...PRICE, ...over } });
+export const personRow = (id: string) =>
+  env.DB.prepare("SELECT contactable, said_city FROM people WHERE id = ?1")
+    .bind(id)
+    .first<{ contactable: number; said_city: string | null }>();
+/** As staff note it, when they mark them lost. */
+export const asksNoContact = (id: string) =>
+  post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
+export const mobileOf = (id: string) =>
+  env.DB.prepare("SELECT mobile_e164 FROM people WHERE id = ?1").bind(id).first<string>("mobile_e164");
+
+/** Their name and number left on the site again. */
+export const leaves = async (id: string) => {
+  const left = { name: "Karan Bhatia", mobile: (await mobileOf(id))?.slice(3), consent: true, terms: true };
+  const queues = { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() };
+  return request(site(), "/api/lead", formPost({ ...left, turnstile_token: "token" }), queues);
+};

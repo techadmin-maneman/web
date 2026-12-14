@@ -2863,7 +2863,7 @@ Made by `0227_attribution.sql`; changed by `0239_lead_lost.sql`, `0284_leads_for
 | `lost_at` | TEXT | yes |  |  | When the lead was first recorded as lost; kept while it stays lost. |
 | `lost_try_on` | TEXT | yes |  |  | India's day a lead lost is tried again; null to let them go. |
 | `lost_no_contact` | INTEGER | no | `0` |  | 1 where they asked us not to contact them again, as they were lost. It stands, whatever becomes of the loss, until they agree to it again, which makes them contactable. |
-| `calls_stopped_at` | TEXT | yes |  |  | contract: docs/decisions/0416-the-try-on-notice-tells-of-a-call.md When a lead stopped our calls themselves, by a STOP on WhatsApp or the stop link in a visit's message: apart from what staff noted (lost_no_contact), as it is to our messages alone once a fit or a service of theirs is booked. It stands until they agree again, which makes them contactable. |
+| `calls_stopped_at` | TEXT | yes |  |  | contract: docs/decisions/0416-the-try-on-notice-tells-of-a-call.md When a lead stopped our calls themselves, by a STOP on WhatsApp or the stop link in a visit's message: apart from what staff noted (lost_no_contact), as it hides nothing of a visit or an order of theirs. It stands until they agree again, which makes them contactable. |
 
 Indexes:
 

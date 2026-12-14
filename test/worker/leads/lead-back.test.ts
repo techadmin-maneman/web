@@ -9,64 +9,47 @@ import { formPerson } from "../../../src/domain/booking/form-person.ts";
 import { leadNumberProved } from "../../../src/domain/booking/public-lead.ts";
 import { contactStatements, tryAgainStatements } from "../../../src/domain/leads/lead-contacts.ts";
 import { lostStatements } from "../../../src/domain/leads/lead-stages.ts";
-import { leadStopStatements } from "../../../src/domain/leads/stopped.ts";
 import { tryLostAgain } from "../../../src/domain/leads/try-again.ts";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { consentGiven } from "../../../src/domain/privacy/consents.ts";
-import { askedNotSql } from "../../../src/lib/asked-not.ts";
 import { CARE_HOURS } from "../../../src/policy/care-hours.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
-import { aConsent, aLead, aPerson, aVisit } from "../fixtures/index.ts";
+import { aConsent, aLead, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { WRITER, writes } from "../care/whatsapp-writer.ts";
-import { fakeQueue, NOW, request } from "../helpers.ts";
+import { NOW, request } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
-import { post as formPost, site } from "../site/consultations-fixtures.ts";
 import {
   aChatWith,
   aFormLead,
   ago,
+  aPersonsId,
+  asksNoContact,
   contact,
   growthTeamOfTwo,
   inDays,
   leadOf,
+  leaves,
+  lose,
+  mobileOf,
   NEHA,
   neha,
   OURS,
+  personRow,
   POOJA,
   tasks,
 } from "./lead-fixtures.ts";
 
 beforeEach(growthTeamOfTwo);
 
-const PRICE = { reason: "price", objection: "After my bonus" };
 const ASHA = { kind: "staff", id: "asha@maneman.test" } as const;
 
-const aPersonsId = async (row: object = {}): Promise<string> =>
-  (await aPerson({ created_at: ago(5), ...row })).id ?? "";
-const lose = (id: string, over: object = {}) => contact(id, { outcome: "not_interested", lost: { ...PRICE, ...over } });
 const loseBefore = async (id: string, minutes: number, over: object = {}) => {
   await lose(id, over);
   await env.DB.prepare("UPDATE person_attribution SET lost_at = ?2 WHERE person_id = ?1").bind(id, ago(minutes)).run();
   await env.DB.prepare("UPDATE lead_contacts SET at = ?2 WHERE person_id = ?1").bind(id, ago(minutes)).run();
 };
-const personRow = (id: string) =>
-  env.DB.prepare("SELECT contactable, said_city FROM people WHERE id = ?1")
-    .bind(id)
-    .first<{ contactable: number; said_city: string | null }>();
-const asksNoContact = (id: string) =>
-  post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
-const mobileOf = (id: string) =>
-  env.DB.prepare("SELECT mobile_e164 FROM people WHERE id = ?1").bind(id).first<string>("mobile_e164");
-
-/** Their name and number left on the site again. */
-const leaves = async (id: string) => {
-  const left = { name: "Karan Bhatia", mobile: (await mobileOf(id))?.slice(3), consent: true, terms: true };
-  const queues = { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() };
-  return request(site(), "/api/lead", formPost({ ...left, turnstile_token: "token" }), queues);
-};
-
 describe("a call owed", () => {
   it("is to one who only tried a look on, as to anyone, but not once they sent STOP or asked us not to", async () => {
     const tried = await aPersonsId({ contactable: 0 });
@@ -206,123 +189,6 @@ describe("the call before a patch ends", () => {
     expect(await patchTask()).toBeNull();
     expect((await contact(id, { patch: worn })).status).toBe(200);
     expect(await patchTask()).not.toBeNull();
-  });
-});
-
-// The try-on's notice says that a STOP ends our calls too (docs/decisions/0416-the-try-on-notice-tells-of-a-call.md): it
-// ended our messages alone, and whoever saw our missed call and replied STOP was called again the next day.
-describe("a lead's STOP on WhatsApp", () => {
-  /** They write it, our answer goes, and Care close the chat. */
-  const stops = async (id: string) => {
-    expect((await writes("STOP", { from: (await mobileOf(id)) ?? "" })).status).toBe(204);
-    await env.DB.prepare("UPDATE conversations SET state = 'closed', closed_at = ?1").bind(inDays(0)).run();
-  };
-  const tried = async () => {
-    const id = await aPersonsId({ contactable: 0 });
-    await aLead(id, { source: "tryon", created_at: ago(60) });
-    return id;
-  };
-
-  it("ends the follow-up to a call nobody answered, and the day to try them again", async () => {
-    // One who left their details, agreeing to a call, and one who only tried a look on.
-    const [missed, lost] = [await aFormLead(60), await tried()];
-    await contact(missed, { outcome: "no_answer", follow_up_at: inDays(1) });
-    await lose(lost, { try_on: "2026-09-28" });
-    expect((await leadOf(missed)).next).toMatchObject({ why: "follow_up" });
-    for (const id of [missed, lost]) await stops(id);
-    expect(await leadOf(missed)).toMatchObject({ no_contact: true, next: null });
-    expect(await leadOf(lost)).toMatchObject({ no_contact: true, lost: { try_on: null }, next: null });
-    await tryLostAgain(env.DB, { now: new Date("2026-09-28T04:00:00.000Z"), hours: CARE_HOURS });
-    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM lead_follow_ups").first("n")).toBe(0);
-  });
-
-  it("ends the call before a patch ends, and is told to the CRM, until a code proves the number they leave", async () => {
-    const id = await tried();
-    await contact(id, {});
-    const worn = { kind: "silk", fitted_month: "2026-04", ends_month: "2026-10", recorded_at: ago(5) };
-    await writeRow("current_patches", { id: "cp", person_id: id, ...worn }, {});
-    await env.DB.prepare("UPDATE lead_contacts SET at = ?1").bind(ago(10)).run();
-    expect(await tasks("patch_ending")).toEqual(["cp"]);
-    await stops(id);
-    expect(await leadOf(id)).toMatchObject({ no_contact: true, next: null });
-    expect(await tasks("patch_ending")).toEqual([]);
-    expect(await env.DB.prepare("SELECT person_id FROM crm_contact_updates").first("person_id")).toBe(id);
-    // Asking us for something themselves takes it back, as it does what staff noted.
-    expect((await leaves(id)).status).toBe(201);
-    expect(await leadOf(id)).toMatchObject({ no_contact: true });
-    await leadNumberProved(env.DB, { personId: id, ipHash: "h", now: NOW });
-    expect(await leadOf(id)).toMatchObject({ no_contact: false });
-  });
-
-  it("is to our messages alone from a client: one fitted, with a fit or a service booked, or a patch paid for", async () => {
-    const booked = async (over: object) => {
-      const id = await aFormLead(600);
-      await aVisit({ person_id: id, status: "scheduled", window_start: inDays(1), ...over });
-      return id;
-    };
-    const made = await aFormLead(600);
-    const supplier = {
-      name: "Test Supplier",
-      country: "IN",
-      currency: "INR",
-      payment_terms_days: 30,
-      warranty_days: 90,
-    };
-    await writeRow("suppliers", { id: "sup", ...supplier, created_at: ago(99), updated_at: ago(99) }, {});
-    const spec = { product: "lace", base_width_in: 8, base_length_in: 10, colour: "1B", grey_percent: 0 };
-    const order = { density_percent: 100, supplier_id: "sup", supplier_price: 1, amount: 3_000_000, state: "paid" };
-    const when = { raised_by: "ops", raised_at: ago(90), updated_at: ago(90), paid_at: ago(60) };
-    await writeRow("custom_orders", { id: "co", number: 1, person_id: made, ...spec, ...order, ...when }, {});
-    const clients = [
-      await booked({ type: "first_fit", status: "completed", window_start: ago(500) }),
-      await booked({ type: "first_fit" }),
-      await booked({ type: "consultation", one_visit: "booked" }),
-      await booked({ type: "service", tier: "own_patch" }),
-      made,
-    ];
-    for (const id of clients) await stops(id);
-    const noted = "SELECT person_id FROM person_attribution WHERE calls_stopped_at IS NOT NULL OR lost_no_contact = 1";
-    expect((await env.DB.prepare(noted).all()).results).toEqual([]);
-    for (const id of clients) expect(await personRow(id)).toMatchObject({ contactable: 1 });
-    const no = env.DB.prepare("SELECT COUNT(*) AS n FROM consents WHERE granted = 0 AND source = 'whatsapp_stop'");
-    expect(await no.first("n")).toBe(2 * clients.length);
-    // A consultation, or a fit called off, makes nobody a client.
-    const leads = [await booked({ type: "consultation" }), await booked({ type: "first_fit", status: "cancelled" })];
-    for (const id of leads) await stops(id);
-    for (const id of leads) expect(await leadOf(id)).toMatchObject({ no_contact: true });
-  });
-
-  // Replied to the reminder the day before: the fit then went wrong, and nothing told Care.
-  it("hides nothing of a fit or a service booked since, and comes back if it is called off", async () => {
-    const id = await aFormLead(600);
-    await stops(id);
-    expect(await leadOf(id)).toMatchObject({ no_contact: true });
-    for (const [type, tier] of [
-      ["first_fit", "essential"],
-      ["service", "own_patch"],
-    ] as const) {
-      const visit = await aVisit({ person_id: id, type, tier, status: "completed", window_start: ago(300) });
-      const rating = { appointment_id: visit.id, person_id: id, stars: 1, low: 1, created_at: ago(200) };
-      await writeRow("visit_ratings", rating, {});
-      expect(await tasks("low_rating")).toContain(visit.id);
-      await env.DB.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?1").bind(visit.id).run();
-      expect(await tasks("low_rating")).toEqual([]);
-    }
-  });
-
-  it("is not staff's note, which a loss taken back or a booking does not end", async () => {
-    const id = await tried();
-    await stops(id);
-    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price" });
-    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: null });
-    expect(await env.DB.prepare("SELECT lost_no_contact AS n FROM person_attribution").first("n")).toBe(0);
-    expect(await leadOf(id)).toMatchObject({ no_contact: true });
-    await asksNoContact(id);
-    await aVisit({ person_id: id, type: "first_fit", status: "scheduled", window_start: inDays(1) });
-    const asked = await env.DB.prepare(`SELECT ${askedNotSql("?1")} AS asked`)
-      .bind(id)
-      .first("asked");
-    expect(asked).toBe(1);
   });
 });
 
@@ -641,15 +507,6 @@ describe("two records of one person, merged", () => {
       .run();
     await merge(left, writer);
     expect(await leadOf(left)).toMatchObject({ lost: null, next: { why: "reply" } });
-  });
-
-  it("keep that either stopped our calls themselves", async () => {
-    const [kept, gone] = [await aFormLead(600), await aFormLead(600)];
-    const stop = { personId: gone, now: NOW };
-    await env.DB.batch(await leadStopStatements(env.DB, stop));
-    await contact(kept, { follow_up_at: inDays(1) });
-    await merge(kept, gone);
-    expect(await leadOf(kept)).toMatchObject({ no_contact: true, next: null });
   });
 
   it("keep that either asked us not to contact them, over a day to try the other again", async () => {

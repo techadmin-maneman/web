@@ -3,7 +3,7 @@
 // us come first, priority ones at the top (docs/decisions/0388-every-message-in-the-chat.md). One thread is
 // ./chat-thread.ts, and a message filed in one ./file-inbound.ts.
 
-import { askedNotSql } from "../../lib/asked-not.ts";
+import { askedNotAsClientSql } from "../../lib/asked-not.ts";
 import { leadSql } from "../clients/leads.ts";
 import { notAClientSql, onlyWroteSql } from "../clients/not-a-client.ts";
 import { idWithinReach } from "../clients/places.ts";
@@ -105,7 +105,7 @@ export const CHAT_COLUMNS = `c.id, c.person_id, p.name, c.mobile_e164, c.instagr
   (SELECT n.name FROM care_names n WHERE had.email IS NULL AND n.email = o.email) AS care_name,
   ${onlyWroteSql("p")} AS only_wrote, ${notAClientSql("p")} AS marked, t.id AS technician_id,
   t.name AS technician_name, c.last_message_at, ${neverWrittenIn("c")} AS never_wrote,
-  ${askedNotSql("c.person_id")} AS no_contact,
+  ${askedNotAsClientSql("c.person_id")} AS no_contact,
   EXISTS (SELECT 1 FROM second_numbers s WHERE s.mobile_e164 = c.mobile_e164) AS on_second,
   iif(${waitsOnUs("c")}, c.last_inbound_at, NULL) AS waiting_since`;
 export const CHATS = `conversations c LEFT JOIN people p ON p.id = c.person_id ${ANSWERED_BY}

@@ -25,9 +25,12 @@ reaches and that we may show them our ads.
    day to try them again and the call about a patch still came up. A STOP on WhatsApp, or the stop link in a message about
    a visit, is now an ask not to be contacted (`askedNotSql`), kept apart from what staff note
    (`person_attribution.calls_stopped_at`, `src/domain/leads/stopped.ts`), until they agree again as staff's is taken back.
-6. **From a client it is to our messages alone.** Once a fit, a one visit or a service of theirs is on the books, or a hair
-   patch is paid for and being made, they are called about it: a STOP sent before or since hides nothing of what goes wrong
-   there. Called off, or refunded, they are a lead again and the ask stands. Staff's own note has no such end.
+   Growth's lists read it for as long as they are a lead, whatever is booked: the follow-up, the day to try again, the
+   patch's call, a first fit to book, a consultation asked for, the cohorts to call.
+6. **What we call a client about, it does not hide** (`askedNotAsClientSql`). While a fit, a one visit or a service of
+   theirs is on the books, was done or came to nothing, or a hair patch is paid for and being made, Care are told of it as
+   of anyone's: a low rating, a fit not signed off or left partly done, a piece that arrived, a message not delivered. Most
+   STOPs answer a visit's reminder. From somebody fitted it is to our messages alone. Staff's own note has no such end.
 7. **The app's switch is for messages.** Turned off or on there, our messages stop or start, and calls are as they were.
 
 ## Consequences
@@ -36,4 +39,4 @@ reaches and that we may show them our ads.
   while /notices still lacks the row. That is accepted; the site's own try-on is refused then.
 - Only the version in force is recorded, as at every change of a notice: a page open from before it is refused its photo or
   its number, as any send that fails is, until it is loaded again.
-- Tests: `test/worker/privacy/notices.test.ts`, `test/worker/leads/lead-back.test.ts`, `e2e/try-flow.e2e.ts`.
+- Tests: `test/worker/privacy/notices.test.ts`, `test/worker/leads/lead-stops.test.ts`, `e2e/try-flow.e2e.ts`.
