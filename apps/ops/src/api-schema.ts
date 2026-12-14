@@ -38559,6 +38559,8 @@ export interface components {
              * @enum {string|null}
              */
             ask: "tomorrow_morning" | "tomorrow_evening" | "ops_call" | null;
+            /** @description They asked us not to contact them: it stays for what they paid, and nothing is booked from it. */
+            no_contact: boolean;
         } | {
             /** @enum {string} */
             group: "consumables_short";

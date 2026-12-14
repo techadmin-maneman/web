@@ -159,6 +159,9 @@ const TaskFactsSchema = z
         .enum(FINISH_ASKS)
         .nullable()
         .openapi({ description: "How the technician suggested finishing it: a time, or ops to call; null for none." }),
+      no_contact: z.boolean().openapi({
+        description: "They asked us not to contact them: it stays for what they paid, and nothing is booked from it.",
+      }),
     }),
     facts("consumables_short", {
       kind,

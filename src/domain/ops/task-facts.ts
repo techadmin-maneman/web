@@ -153,6 +153,8 @@ export type TaskFacts =
       readonly not_fitted: string | null;
       /** How the technician suggested finishing it (docs/decisions/0246-closed-and-sent-back.md); null for none. */
       readonly ask: FinishAsk | null;
+      /** They asked us not to contact them since: nothing is booked from it. */
+      readonly no_contact: boolean;
     }
   | {
       readonly group: "consumables_short";

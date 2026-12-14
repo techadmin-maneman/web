@@ -2,6 +2,7 @@
 // renamed if somebody does, since anyone can type a number into a form. Only a name that came with no proof the number
 // was theirs, WhatsApp's or a form's, makes way for one that does (docs/decisions/0396-whoever-writes-is-a-lead.md).
 
+import { askedNotSql } from "../../lib/asked-not.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import { personOfNumberSql, signInNumberSql } from "../../lib/second-numbers.ts";
 
@@ -71,6 +72,10 @@ export function pincodeTold(db: D1Database, personId: string, pincode: string | 
 /** They asked us not to contact them again, for a batch of the caller's: they are on no list to call. */
 export const notContactable = (db: D1Database, personId: string): D1PreparedStatement =>
   db.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(personId);
+
+/** One who asked so and now books a visit in the app themselves, agreeing to our terms there, has asked it no more. */
+export const contactableAgain = (db: D1Database, personId: string): D1PreparedStatement =>
+  db.prepare(`UPDATE people SET contactable = 1 WHERE id = ?1 AND ${askedNotSql("?1")}`).bind(personId);
 
 /**
  * When each person `whose` selects became a client: stamped `at`, the write's own time, the first time a visit of

@@ -205,6 +205,7 @@ describe("GET /api/tasks", () => {
             reason: "Hair patch not ready",
             not_fitted: null,
             ask: null,
+            no_contact: false,
           },
           detail: "service Hair patch not ready",
           since: "2026-09-20T05:40:00.000Z",

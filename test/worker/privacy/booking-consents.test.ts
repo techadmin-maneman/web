@@ -126,6 +126,22 @@ describe("a paid visit's consents", () => {
   });
 
   // The terms are agreed to by the tap itself, whatever becomes of the payment.
+  it("end an ask not to be contacted, for one who had asked it, and make nobody else contactable", async () => {
+    const contactable = () =>
+      env.DB.prepare("SELECT contactable FROM people WHERE id = ?1").bind(PERSON).first<number>("contactable");
+    await env.DB.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(PERSON).run();
+    await tappedToPay();
+    expect(await contactable()).toBe(0);
+    await env.DB.prepare(
+      `INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) VALUES (?1, 1, ?2)
+       ON CONFLICT (person_id) DO UPDATE SET lost_no_contact = 1`,
+    )
+      .bind(PERSON, NOW.toISOString())
+      .run();
+    await tappedToPay();
+    expect(await contactable()).toBe(1);
+  });
+
   it("record the terms agreed to at the tap, with their versions", async () => {
     await tappedToPay();
     const agreed = await env.DB.prepare(
