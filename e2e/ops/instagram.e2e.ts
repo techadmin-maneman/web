@@ -48,6 +48,7 @@ async function open(page: Page, over: Answers = {}, chat = ON_INSTAGRAM) {
     ...over,
   });
   await page.goto("/messages");
+  return kept;
 }
 
 const side = (page: Page) => page.getByRole("complementary", { name: copy.panel.title });
@@ -152,6 +153,20 @@ test("takes the account off a client it was linked to by mistake, and offers to 
   await expect(chat(page, "rahul.verma")).toBeVisible();
   await expect(side(page).getByText(words.link)).toBeVisible();
   await expect(side(page)).toBeFocused();
+});
+
+test("puts its question away where a colleague links the chat to somebody else meanwhile", async ({ page }) => {
+  await page.clock.install({ time: NOW });
+  const kept = await open(page, {}, THEIRS);
+  await side(page)
+    .getByRole("button", { name: words.unlink.open(CLIENT.name) })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText(words.unlink.note(CLIENT.name));
+  kept.chat = { ...THEIRS, person: { id: "22000000-0000-4000-8000-000000000077", name: "Kunal Mehta" } };
+  await page.clock.fastForward(5 * 60_000);
+  await expect(chat(page, "Kunal Mehta")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(side(page).getByRole("button", { name: words.unlink.open("Kunal Mehta") })).toBeVisible();
 });
 
 test("keeps the drawer open on a refusal to unlink, and offers it to nobody who may not", async ({ page }) => {

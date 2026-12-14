@@ -88,7 +88,9 @@ function ClientSide(props: {
         {mayAct && <RemedyForm personId={personId} />}
         {mayAct && <CityMatter conversationId={conversation.id} />}
         {conversation.instagram !== null && (
+          // Linked to somebody else meanwhile, its question is put away rather than put about them.
           <UnlinkAccount
+            key={personId}
             conversationId={conversation.id}
             personId={personId}
             who={nameIn(conversation)}
