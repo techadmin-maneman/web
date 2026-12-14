@@ -226,7 +226,8 @@ function OpenedDrawer(props: {
   kits: Kits;
   opened: Opened;
   mayChange: boolean;
-  onSaved: (kits: Kits, said: string) => void;
+  /** What a write makes of the templates, and what to say of it. */
+  onSaved: (kits: Kits | ((now: Kits) => Kits), said: string) => void;
   onIssued: (said: string) => void;
   onClose: () => void;
 }) {
@@ -276,8 +277,10 @@ function OpenedDrawer(props: {
             send={() => kitsApi.deleteTemplate(template.id)}
             refusal={(code) => errorText(words.errors, { code })}
             onDeleted={() => {
-              const templates = kits.templates.filter((each) => each.id !== template.id);
-              props.onSaved({ ...kits, templates }, words.deleted);
+              props.onSaved(
+                (now) => ({ ...now, templates: now.templates.filter((each) => each.id !== template.id) }),
+                words.deleted,
+              );
             }}
           />
         </div>
@@ -322,7 +325,7 @@ export function KitTemplatesScreen() {
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   if (kits === null) return <PanelLoading />;
   const mayAdd = access.mayCall("POST /api/kit-templates");
-  const saved = (next: Kits, what: string) => {
+  const saved = (next: Kits | ((now: Kits) => Kits), what: string) => {
     setKits(next);
     say(what);
     setOpened(null);
