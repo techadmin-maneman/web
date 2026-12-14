@@ -31,7 +31,7 @@ export const BOOKED = {
   person_key: PERSON_KEY,
 };
 
-const { discount_code: _code, pay_url: _link, ...onInvite } = BOOKED;
+const { discount_code: _code, pay_url: _link, hold_id: _hold, ...onInvite } = BOOKED;
 /** The same on an invite's page, which takes no discount code and nothing paid for by link. */
 export const BOOKED_ON_INVITE = onInvite;
 
