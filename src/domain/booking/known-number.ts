@@ -89,7 +89,7 @@ type Held = WaitingOnLink & { readonly url: string };
  * The one held for them whose link is open; null with none. One with no link open, closed or never made, has nothing to
  * keep, and is let go on the way to it: the time asked for may be its own, and an older one may stand behind it.
  */
-async function heldFor(
+async function openHoldOf(
   form: FormRequest,
   personId: string,
 ): Promise<{ readonly ok: true; readonly held: Held | null } | Refusal> {
@@ -97,7 +97,7 @@ async function heldFor(
   if (waiting === null) return { ok: true, held: null };
   const { url } = waiting;
   if (url !== null) return { ok: true, held: { ...waiting, url } };
-  return (await letEarlierGo(form, waiting.id)) ?? heldFor(form, personId);
+  return (await letEarlierGo(form, waiting.id)) ?? openHoldOf(form, personId);
 }
 
 /** The same service at the same time, still to pay for. Another address typed for it changes nothing, which they are told. */
@@ -122,7 +122,8 @@ export async function answerKnownNumber(
 ): Promise<Booked | NotBooked | Refusal | MayBook> {
   const { personId } = known;
   // Read first: while it is held, a service of their own patch is none they may book (bookableTypes).
-  const standing = request.plan === "own_patch" ? await heldFor(form, personId) : ({ ok: true, held: null } as const);
+  const standing =
+    request.plan === "own_patch" ? await openHoldOf(form, personId) : ({ ok: true, held: null } as const);
   if (!standing.ok) return standing;
   const { held } = standing;
   if (held !== null && request.startsAt?.getTime() === held.startsAt.getTime()) {
