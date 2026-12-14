@@ -4,6 +4,7 @@
 - Date: 2026-12-15
 - Topic: Privacy and accounts
 - Amends [0362](0362-tryon-look-shared.md): the gate's current notice is `gate-v9`
+- Amends [0413](0413-leads-for-growth.md), point 6: a lead's STOP on WhatsApp is their ask not to be contacted
 
 ## Context
 
@@ -17,12 +18,18 @@ reaches and that we may show them our ads.
 2. **The lines keep their words and take new versions**: `gate-v9` and `photo-v9` on the site; `whatsapp-look-v2`,
    `whatsapp-photo-hi-v2` and `whatsapp-look-hi-v2` inside WhatsApp, whose published forms show the line alone and link to the
    section, so they do not change. Each records the section as it now stands.
-3. **The versions before keep the words they were shown**, written out in `src/config/notices.ts`.
+3. **The versions before keep the words they were shown**, written out in `src/config/try-on-notice-before.ts`.
 4. **All that held of `gate-v8` holds of `gate-v9`**: a look told to Meta and Google (`AD_SHARING_GATE_NOTICES`), a client's
    try-on kept (`KEEPING_NOTICES`).
+5. **A STOP ends the calls too, as the row says.** It ended our messages and the first call alone: a follow-up, the day to
+   try them again and the call about a patch still came up. From a lead it is now kept as staff keep the same ask
+   (`src/domain/leads/stopped.ts`, `askedNotSql`), until they agree again as that one is taken back. From somebody fitted
+   it is to our messages alone, as they are called about their visits.
 
 ## Consequences
 
+- In the minutes between the API's deploy and the site's, a look sent from the form inside WhatsApp records the new version
+  while /notices still lacks the row. That is accepted; the site's own try-on is refused then.
 - Only the version in force is recorded, as at every change of a notice: a page open from before it is refused its photo or
   its number, as any send that fails is, until it is loaded again.
-- Tests: `test/worker/privacy/notices.test.ts`, `e2e/try-flow.e2e.ts`.
+- Tests: `test/worker/privacy/notices.test.ts`, `test/worker/leads/lead-back.test.ts`, `e2e/try-flow.e2e.ts`.

@@ -710,7 +710,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0258](0258-the-technician-design-pass.md) | The technician app's design pass | 2026-11-12 | accepted | [0268](0268-the-visits-design-check.md) |
 | [0259](0259-the-issue-log.md) | The issue log | 2026-11-16 | accepted |  |
 | [0260](0260-ratings.md) | Ratings | 2026-11-16 | accepted |  |
-| [0261](0261-razorpay-money-in-books.md) | Razorpay's money in Books, from payment to the bank | 2026-11-17 | accepted | [0274](0274-gst-on.md), [0402](0402-the-fee-read-from-the-payouts-payments.md) |
+| [0261](0261-razorpay-money-in-books.md) | Razorpay's money in Books, from payment to the bank | 2026-11-17 | accepted | [0274](0274-gst-on.md), [0402](0402-the-fee-read-from-the-payouts-payments.md), [0415](0415-gst-by-what-is-sold.md) |
 | [0262](0262-the-sites-typeface-and-palette.md) | The site's typeface and palette | 2026-11-17 | accepted | [0266](0266-the-sites-header-book-and-focus-ring.md) |
 | [0263](0263-the-home-pages-order-and-bands.md) | The home page's order and bands | 2026-11-17 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md), [0373](0373-the-hair-system-pages.md), [0380](0380-the-ranges-cards-and-links.md), [0386](0386-the-sites-header-menu-and-footer.md) |
 | [0264](0264-the-hero-restyled.md) | The hero, restyled | 2026-11-17 | accepted | [0353](0353-the-gurgaon-heros-wide-cut.md) |
@@ -861,6 +861,6 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0410](0410-photos-in-the-chat.md) | Photos in the chat | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
 | [0411](0411-snoozed-tasks-in-view.md) | Snoozed tasks in view | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
 | [0412](0412-message-alerts-beside-the-theme.md) | Message alerts beside the theme | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
-| [0413](0413-leads-for-growth.md) | Leads are Growth's until their first fit | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 |  |
+| [0413](0413-leads-for-growth.md) | Leads are Growth's until their first fit | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 | [0416](0416-the-try-on-notice-tells-of-a-call.md) |
 | [0415](0415-gst-by-what-is-sold.md) | Each visit is taxed as what it sells | 2026-12-15 | accepted, on the CA's answer the owner gave on 15 December 2026 |  |
 | [0416](0416-the-try-on-notice-tells-of-a-call.md) | The try-on's notice tells of a call | 2026-12-15 | accepted, on the owner's approval of the words on 15 December 2026 |  |

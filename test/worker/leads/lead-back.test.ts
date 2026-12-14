@@ -207,6 +207,61 @@ describe("the call before a patch ends", () => {
   });
 });
 
+// The try-on's notice says that a STOP ends our calls too (docs/decisions/0416-the-try-on-notice-tells-of-a-call.md): it
+// ended our messages alone, and whoever saw our missed call and replied STOP was called again the next day.
+describe("a lead's STOP on WhatsApp", () => {
+  /** They write it, our answer goes, and Care close the chat. */
+  const stops = async (id: string) => {
+    expect((await writes("STOP", { from: (await mobileOf(id)) ?? "" })).status).toBe(204);
+    await env.DB.prepare("UPDATE conversations SET state = 'closed', closed_at = ?1").bind(inDays(0)).run();
+  };
+  const tried = async () => {
+    const id = await aPersonsId({ contactable: 0 });
+    await aLead(id, { source: "tryon", created_at: ago(60) });
+    return id;
+  };
+
+  it("ends the follow-up to a call nobody answered, and the day to try them again", async () => {
+    const [missed, lost] = [await tried(), await tried()];
+    await contact(missed, { outcome: "no_answer", follow_up_at: inDays(1) });
+    await lose(lost, { try_on: "2026-09-28" });
+    expect((await leadOf(missed)).next).toMatchObject({ why: "follow_up" });
+    for (const id of [missed, lost]) await stops(id);
+    expect(await leadOf(missed)).toMatchObject({ no_contact: true, next: null });
+    expect(await leadOf(lost)).toMatchObject({ no_contact: true, lost: { try_on: null }, next: null });
+    await tryLostAgain(env.DB, { now: new Date("2026-09-28T04:00:00.000Z"), hours: CARE_HOURS });
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM lead_follow_ups").first("n")).toBe(0);
+  });
+
+  it("ends the call before a patch ends, and is told to the CRM, until a code proves the number they leave", async () => {
+    const id = await tried();
+    await contact(id, {});
+    const worn = { kind: "silk", fitted_month: "2026-04", ends_month: "2026-10", recorded_at: ago(5) };
+    await writeRow("current_patches", { id: "cp", person_id: id, ...worn }, {});
+    await env.DB.prepare("UPDATE lead_contacts SET at = ?1").bind(ago(10)).run();
+    expect(await tasks("patch_ending")).toEqual(["cp"]);
+    await stops(id);
+    expect(await leadOf(id)).toMatchObject({ no_contact: true, next: null });
+    expect(await tasks("patch_ending")).toEqual([]);
+    expect(await env.DB.prepare("SELECT person_id FROM crm_contact_updates").first("person_id")).toBe(id);
+    // Asking us for something themselves takes it back, as it does what staff noted.
+    expect((await leaves(id)).status).toBe(201);
+    expect(await leadOf(id)).toMatchObject({ no_contact: true });
+    await leadNumberProved(env.DB, { personId: id, ipHash: "h", now: NOW });
+    expect(await leadOf(id)).toMatchObject({ no_contact: false });
+  });
+
+  it("is to our messages alone from one we have fitted, who is called about their visits", async () => {
+    const id = await aFormLead(600);
+    await aVisit({ person_id: id, type: "first_fit", status: "completed", window_start: ago(500) });
+    await stops(id);
+    expect(await personRow(id)).toMatchObject({ contactable: 1 });
+    expect(await env.DB.prepare("SELECT 1 FROM person_attribution WHERE lost_no_contact = 1").first()).toBeNull();
+    const no = env.DB.prepare("SELECT granted FROM consents WHERE person_id = ?1 AND source = 'whatsapp_stop'");
+    expect((await no.bind(id).all()).results).toEqual([{ granted: 0 }, { granted: 0 }]);
+  });
+});
+
 describe("the board", () => {
   it("asks nobody to contact one who asked us not to, whatever was owed them before", async () => {
     const id = await aFormLead(600);

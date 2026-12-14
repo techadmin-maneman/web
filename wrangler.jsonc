@@ -307,8 +307,7 @@
         // Razorpay's GSTIN and its state, as its tax invoice to us names them, so its fee's GST is input credit.
         "BOOKS_GATEWAY_GSTIN": "",
         "BOOKS_GATEWAY_GST_STATE": "",
-        // GST in Books (docs/decisions/0274-gst-on.md): the GSTIN and the state it is registered in; the SAC code once
-        // the CA gives it.
+        // GST in Books (docs/decisions/0274-gst-on.md): the GSTIN and the state it is registered in.
         "BOOKS_GSTIN": "07AAVCM6347C1Z5",
         "BOOKS_ITEM_PUSH": "false",
         "BOOKS_BILL_HAIR_SYSTEMS_ACCOUNT": "4242595000000000567",
@@ -496,8 +495,7 @@
         // Razorpay's GSTIN and its state, as its tax invoice to us names them, so its fee's GST is input credit.
         "BOOKS_GATEWAY_GSTIN": "29AANCR6717K1ZN",
         "BOOKS_GATEWAY_GST_STATE": "KA",
-        // GST in Books (docs/decisions/0274-gst-on.md): the GSTIN and the state it is registered in; the SAC code once
-        // the CA gives it.
+        // GST in Books (docs/decisions/0274-gst-on.md): the GSTIN and the state it is registered in.
         "BOOKS_GSTIN": "07AAVCM6347C1Z5",
         "BOOKS_ITEM_PUSH": "true",
         "BOOKS_BILL_HAIR_SYSTEMS_ACCOUNT": "4242595000000000567",

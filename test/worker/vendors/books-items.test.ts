@@ -189,15 +189,44 @@ describe("each service's Books item", () => {
     expect(books.made.itemUpdates).toEqual([]);
   });
 
-  it("with the push off, tells ops of an item under another code", async () => {
-    const held = AGREEING.map((item) => ({ ...item, gstCode: item.id === "item-first-fit" ? "67042090" : "999721" }));
-    const checked = await check(createStubBooks({ items: held }), { gst: REGISTERED });
-    expect(checked).toEqual({ differs: ["replacement/standard"], written: 0 });
+  it("leaves the codes to the environment that writes the items", async () => {
+    const books = createStubBooks({ items: AGREEING });
+    expect(await check(books, { gst: REGISTERED })).toEqual({ differs: [], written: 0 });
+    expect(alerted).toEqual([]);
+  });
+
+  it("with the push on, tells ops which code an item Books would not change should carry", async () => {
+    const books = createStubBooks({ items: AGREEING.map((item) => ({ ...item, gstCode: "999721" })) });
+    for (const hour of [0, 1]) {
+      books.failNext("updateItem");
+      await check(books, { push: true, gst: REGISTERED, now: anHourOn(hour) });
+    }
     expect(alerted).toEqual([
-      expect.stringContaining(
-        'item-replacement ("Replacement") is not under HSN or SAC code 67042090. Set it in Books',
-      ),
+      expect.stringContaining('("First fit") is not under HSN or SAC code 67042090. It still differs an hour after'),
     ]);
+  });
+
+  // Every item's code changed at once, and ops were told to set by hand those Books had not yet been asked to.
+  it("with the push on, tells ops of no item still waiting its turn", async () => {
+    const tiers = Array.from({ length: 9 }, (_, n) => `extra_${String(n)}`);
+    await env.DB.batch(
+      tiers.flatMap((tier, n) => [
+        env.DB.prepare(
+          `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
+           VALUES ('service', ?1, ?2, 60, ?3, 'test', '2026-09-01T00:00:00.000Z')`,
+        ).bind(tier, `Service visit, ${tier}`, n + 10),
+        env.DB.prepare(
+          "INSERT INTO price_book (item, tier, amount_ex_gst, gst_percent, valid_from) VALUES ('service', ?1, 200000, 0, '2026-09-01')",
+        ).bind(tier),
+      ]),
+    );
+    const extra = tiers.map((tier) => ({ ...AGREEING[2], id: `item-${tier}`, name: `Service visit, ${tier}` }));
+    const books = createStubBooks({ items: [...AGREEING, ...(extra as BooksItem[])] });
+    const written = [];
+    for (const hour of [0, 1, 2])
+      written.push((await check(books, { push: true, gst: REGISTERED, now: anHourOn(hour) }))?.written);
+    expect(written).toEqual([5, 5, 3]);
+    expect(alerted).toEqual([]);
   });
 
   it("closes what ops were told of a service no longer offered", async () => {

@@ -252,7 +252,7 @@ describe("a STOP reply's writes", () => {
     ).run();
     try {
       await expect(
-        stopByReply(env.DB, { mobileE164: "+919810000052", requestId: "r-half", now: NOW }),
+        stopByReply(env.DB, { mobileE164: "+919810000052", requestId: "r-half", now: NOW }, () => Promise.resolve([])),
       ).rejects.toThrow();
     } finally {
       await env.DB.prepare("DROP TRIGGER refuse_launches_no").run();

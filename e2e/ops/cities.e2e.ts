@@ -286,8 +286,13 @@ test("opens a city's own price on the GST its kind of thing carries, theirs to c
   const form = page.getByRole("dialog");
   const gst = form.getByLabel(copy.prices.gst, { exact: true });
   await expect(gst).toHaveValue("5");
-  await form.getByLabel(copy.prices.item, { exact: true }).selectOption("hair_system");
+  const item = form.getByLabel(copy.prices.item, { exact: true });
+  await item.selectOption("hair_system");
   await expect(gst).toHaveValue("18");
+  // A rate typed stays, whatever is picked after it.
+  await gst.fill("12");
+  await item.selectOption("service");
+  await expect(gst).toHaveValue("12");
 });
 
 test("withdraws a city’s price still to come, asked first", async ({ page }) => {

@@ -139,7 +139,9 @@ function PriceBoxes({ cities, draft, edit }: { cities: Cities; draft: Draft; edi
             value={draft.item}
             onChange={(event) => {
               const item = event.target.value as Item;
-              edit({ item, gst: String(usualGst(item)) });
+              // A rate typed stays; the one the form gave the last choice gives way to this one's.
+              const isTyped = draft.gst !== String(usualGst(draft.item));
+              edit({ item, ...(isTyped ? {} : { gst: String(usualGst(item)) }) });
             }}
           >
             {ITEMS.map((item) => (

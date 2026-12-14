@@ -3,6 +3,7 @@
 
 import type { Context } from "hono";
 import { copyPhoto } from "../domain/care/chat-photos.ts";
+import { leadStopStatements } from "../domain/leads/stopped.ts";
 import type { InboundContext } from "../domain/messages/inbound.ts";
 import { whyNoLook } from "../domain/try-on/whatsapp-look.ts";
 import { formToken, type FormHolder } from "../domain/whatsapp/form-token.ts";
@@ -54,6 +55,7 @@ export function inboundContext(c: Context<AppEnv>): InboundContext {
     questionsForm: (mobileE164, language) =>
       questionsFormFor(c.var.config.settings, { mobileE164, language }, c.var.deps.now()),
     queue: (messageId) => queueMessage(c, messageId),
+    alsoStops: (personId) => leadStopStatements(c.env.DB, { personId, now: c.var.deps.now() }),
     copyPhoto: (photoId) =>
       afterResponse(
         c,

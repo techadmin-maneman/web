@@ -38,7 +38,10 @@ interface BooksItemsDeps {
 
 export interface BooksItemsOptions {
   readonly push: boolean;
-  /** Once GST is on each item carries its visit's code (GST_CODES); before, its code is left as Books has it. */
+  /**
+   * Once GST is on, the environment that writes the items gives each its visit's code (GST_CODES); before, and with the
+   * push off, an item's code is left as Books has it.
+   */
   readonly gst: GstRegistration;
   readonly now: Date;
   readonly budget: CallBudget;
@@ -92,7 +95,7 @@ export async function checkBooksItems(
   for (const service of offered) {
     const item = itemFor(items, service, offered);
     if (item !== undefined && item.id !== service.booksItemId) await keepItem(db, service, item.id);
-    const gstCode = options.gst.gstin === null ? null : GST_CODES[service.kind];
+    const gstCode = options.push && options.gst.gstin !== null ? GST_CODES[service.kind] : null;
     const wanted = { name: service.name, rate: service.price.amount, gstCode };
     if (item !== undefined && agrees(item, wanted)) {
       await deps.resolveAlert(alertKey(service));
@@ -111,16 +114,18 @@ export async function checkBooksItems(
       continue;
     }
     differs.push(`${gap.service.kind}/${gap.service.tier}`);
-    // With the push on, ops hear only of one the next hour's check still finds.
     await deps.alertOnce({
       key: alertKey(gap.service),
       message: gapMessage(gap, options.push),
       link: PRICES_LINK,
-      after: options.push ? 2 : 1,
+      after: options.push ? turnsOf(gaps.length) + 1 : 1,
     });
   }
   return { differs, written };
 }
+
+/** How many hourly passes writing this many items takes: with the push on, ops hear only of one unsettled past its turn. */
+const turnsOf = (gaps: number): number => Math.ceil(gaps / ITEM_WRITES_A_PASS);
 
 /** The services with the Books item kept on each, read in one statement: the table holds a row a service. */
 async function withItems(db: D1Database, offered: readonly PricedService[]): Promise<OfferedService[]> {

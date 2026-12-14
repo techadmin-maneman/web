@@ -151,7 +151,7 @@ describe("a cohort's members", () => {
         .bind(kiran)
         .first<{ mobile_e164: string }>()) ?? {};
 
-    await stopByReply(env.DB, { mobileE164, requestId: "r-stop", now: NOW });
+    await stopByReply(env.DB, { mobileE164, requestId: "r-stop", now: NOW }, () => Promise.resolve([]));
 
     expect((await cohortMembers(env.DB, 41, { reach: null, days: DAYS }))?.members).toMatchObject([{ reach: "none" }]);
   });
