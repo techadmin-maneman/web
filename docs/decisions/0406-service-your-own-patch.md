@@ -48,8 +48,9 @@ had fitted. Some want their patch serviced first, and may move to ours later.
 8. **One link at a time.** Asked for again at the same time, the same link is given back. For another time, the new slot is
    held first; then the earlier link is cancelled and its slot let go, and only then is the new link made. Where the
    earlier one stands, paid or not known to be shut, the new slot is let go instead. Of two presses at once, the one held
-   first stands. A hold left with no link, its press cut off, is let go at the next press after two minutes. A number is
-   told any of this only once it is proved, as of any booking; a client we fitted is told to book in the app.
+   first stands. A hold left with no link, its press cut off, is let go at the next press after two minutes, once any link
+   Razorpay made for it is cancelled. A number is told any of this only once it is proved, as of any booking; a client we
+   fitted is told to book in the app.
 
 ## Consequences
 

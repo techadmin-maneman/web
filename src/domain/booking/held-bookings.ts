@@ -193,36 +193,58 @@ async function linkNow(payments: PaymentsProvider, linkId: string): Promise<"shu
 }
 
 /**
+ * Stops a hold's link taking payment: "shut" once it does not, or with none to stop; "paid" where it was; null where
+ * Razorpay will not stop it, or cannot say. A hold may have a link it never kept, made as the press that asked for it
+ * was cut off: that one is looked for by its reference, unless it was `asked` for just now.
+ */
+async function shutLink(
+  deps: { readonly payments: PaymentsProvider; readonly log: Logger },
+  hold: { readonly id: string; readonly payment_link_id: string | null; readonly reference: string | null },
+  asked: boolean,
+): Promise<"shut" | "paid" | null> {
+  const { payments } = deps;
+  let linkId = hold.payment_link_id;
+  try {
+    if (linkId === null && hold.reference !== null && !asked) {
+      linkId = (await payments.findPaymentLink(hold.reference))?.id ?? null;
+    }
+    if (linkId !== null) await payments.cancelPaymentLink(linkId);
+    return "shut";
+  } catch (error) {
+    const now = linkId === null ? null : await linkNow(payments, linkId);
+    if (now === null) deps.log.warn("hold_link_not_cancelled", { hold_id: hold.id, reason: failureReason(error) });
+    return now;
+  }
+}
+
+/**
  * Lets an unpaid booking held on its link go, its time freed, as ops ask. Its link is cancelled first, under the
  * booking lease: Razorpay will not cancel a link once paid, so a cancelled one takes no payment after, and nothing is
  * refunded. A link Razorpay will not cancel because it is cancelled or expired already is let go all the same; one
- * paid, being booked, or whose link Razorpay will not cancel or say of is kept, its link open.
+ * paid, being booked, or whose link Razorpay will not cancel or say of is kept, its link open. `linkAsked`: Razorpay
+ * was asked for its link just now and gave none, so it is let go without asking again.
  */
 export async function letHeldBookingGo(
   db: D1Database,
   deps: { readonly payments: PaymentsProvider; readonly log: Logger },
   holdId: string,
-  written: { readonly now: Date; readonly reason: string; readonly alongside: readonly D1PreparedStatement[] },
+  written: {
+    readonly now: Date;
+    readonly reason: string;
+    readonly alongside: readonly D1PreparedStatement[];
+    readonly linkAsked?: boolean;
+  },
 ): Promise<LetGo> {
   const hold = await db
-    .prepare("SELECT payment_link_id FROM slot_holds WHERE id = ?1 AND pay_by_link = 1")
+    .prepare("SELECT id, payment_link_id, reference FROM slot_holds WHERE id = ?1 AND pay_by_link = 1")
     .bind(holdId)
-    .first<{ payment_link_id: string | null }>();
+    .first<{ id: string; payment_link_id: string | null; reference: string | null }>();
   if (hold === null) return "not_found";
   if (!(await leaseToLetGo(db, holdId, written.now))) return "closed";
   try {
-    if (hold.payment_link_id !== null) {
-      try {
-        await deps.payments.cancelPaymentLink(hold.payment_link_id);
-      } catch (error) {
-        const now = await linkNow(deps.payments, hold.payment_link_id);
-        if (now === "paid") return "closed";
-        if (now === null) {
-          deps.log.warn("hold_link_not_cancelled", { hold_id: holdId, reason: failureReason(error) });
-          return "unavailable";
-        }
-      }
-    }
+    const link = await shutLink(deps, hold, written.linkAsked === true);
+    if (link === "paid") return "closed";
+    if (link === null) return "unavailable";
     const given = await giveBack({ db, payments: deps.payments, now: written.now }, holdId, written.reason, {
       alongside: written.alongside,
     });

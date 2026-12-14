@@ -86,6 +86,18 @@ const setRule = (name: string, value: object) =>
 /** Lets what is held go, its time with it, its person kept. */
 const letGo = () =>
   env.DB.batch([env.DB.prepare("DELETE FROM slot_claims"), env.DB.prepare("UPDATE slot_holds SET state = 'released'")]);
+/** Another press's hold, written after the last though planned before it was there, with no link yet. */
+async function holdAnother(changes: Readonly<Record<string, unknown>>): Promise<void> {
+  const [held = {}] = await rows<Record<string, unknown>>("SELECT * FROM slot_holds ORDER BY rowid DESC LIMIT 1");
+  const bare = { reference: "second", reference_number: 999_999, payment_link_url: null, payment_link_id: null };
+  const hold = { ...held, id: "another", ...bare, ...changes };
+  const columns = Object.keys(hold);
+  await env.DB.prepare(
+    `INSERT INTO slot_holds (${columns.join(", ")}) VALUES (${columns.map((_, at) => `?${String(at + 1)}`).join(", ")})`,
+  )
+    .bind(...Object.values(hold))
+    .run();
+}
 /** 12:30 pm the same day, clear of the morning's visit. */
 const AFTERNOON = { starts_at: "2026-09-23T07:00:00.000Z", window: "afternoon" };
 const person = async () => (await rows<{ id: string }>("SELECT id FROM people"))[0]?.id ?? "";
@@ -180,22 +192,7 @@ describe("a service of their own patch from the site", () => {
   ])("%s by another press of theirs", async (_what, replacing, answer) => {
     await ask();
     const [first] = await rows<{ id: string }>("SELECT id FROM slot_holds");
-    // A second press's hold, written after the first though planned before it was there.
-    const [held = {}] = await rows<Record<string, unknown>>("SELECT * FROM slot_holds");
-    const pressed = {
-      ...held,
-      id: "second",
-      reference: "second",
-      reference_number: 999_999,
-      payment_link_url: null,
-      payment_link_id: null,
-    };
-    const columns = Object.keys(pressed);
-    await env.DB.prepare(
-      `INSERT INTO slot_holds (${columns.join(", ")}) VALUES (${columns.map((_, at) => `?${String(at + 1)}`).join(", ")})`,
-    )
-      .bind(...Object.values(pressed))
-      .run();
+    await holdAnother({ id: "second" });
     const letGo: string[] = [];
     const links: FormLinks = {
       make: () => Promise.resolve("https://rzp.io/i/second"),
@@ -266,13 +263,38 @@ describe("a service of their own patch from the site", () => {
   });
 
   // The Worker stopped, or Razorpay never answered: the slot was held for a day with nothing to pay it by.
-  it("holds the time again where an earlier press ended before its link was made", async () => {
-    await ask();
-    await env.DB.prepare(
-      "UPDATE slot_holds SET payment_link_url = NULL, created_at = '2026-09-21T06:28:00.000Z'",
-    ).run();
-    expect(await answerTo()).toMatchObject({ state: "to_pay", starts_at: MORNING });
-    expect(await heldLinks()).toHaveLength(1);
+  describe("an earlier press that ended before its link was kept", () => {
+    /** As one leaves its hold: asked for at 11:58 am, with Razorpay's link, if it made one, known to Razorpay alone. */
+    const cutOff = () =>
+      env.DB.prepare(
+        `UPDATE slot_holds SET payment_link_id = NULL, payment_link_url = NULL, created_at = '2026-09-21T06:28:00.000Z'
+         WHERE rowid = (SELECT MAX(rowid) FROM slot_holds)`,
+      ).run();
+
+    it("has its link cancelled, and its time held again", async () => {
+      await ask();
+      await cutOff();
+      expect(await answerTo()).toMatchObject({ state: "to_pay", starts_at: MORNING });
+      expect(await heldLinks()).toHaveLength(1);
+      expect(payments.made.cancelledLinks).toHaveLength(1);
+    });
+
+    it("is kept where Razorpay cannot say whether it made one", async () => {
+      await ask();
+      await cutOff();
+      payments.findPaymentLink = () => Promise.reject(new Error("down"));
+      expect((await ask()).status).toBe(503);
+      expect(await heldLinks()).toEqual([{ payment_link_url: null }]);
+    });
+
+    it("hides no older one whose link is open", async () => {
+      const first = await answerTo();
+      await env.DB.prepare("UPDATE slot_holds SET created_at = '2026-09-21T06:20:00.000Z'").run();
+      await holdAnother({ starts_at: AFTERNOON.starts_at, window_label: "afternoon" });
+      await cutOff();
+      expect(await answerTo()).toMatchObject({ state: "to_pay", pay_url: first.pay_url });
+      expect(await heldLinks()).toEqual([{ payment_link_url: first.pay_url }]);
+    });
   });
 
   it.each([

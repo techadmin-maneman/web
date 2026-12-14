@@ -12,7 +12,7 @@ import { termsInForce } from "../visits/visit-changes.ts";
 import { heldOnLink } from "./hold-stages.ts";
 import { offeredServices } from "./services.ts";
 import type { Hold } from "./hold-slot.ts";
-import type { FormRequest, Refusal } from "./public-booking.ts";
+import { type FormRequest, LINK_NOT_MADE, type Refusal } from "./public-booking.ts";
 import type { Booked, ConsultationRequest } from "./public-consultation.ts";
 import type { SiteVisit } from "./site-visit.ts";
 import { linkClosesAt, type VisitAsked } from "./visit-booking.ts";
@@ -162,6 +162,6 @@ export async function payLinkFor(
   const sale = { service: { name: visit.name ?? "" }, price: visit.price };
   const payUrl = (await form.links?.make({ hold, asked, sale, closesAt })) ?? null;
   return payUrl === null
-    ? givenUp({ ok: false, code: "unavailable" }, "link_not_made")
+    ? givenUp({ ok: false, code: "unavailable" }, LINK_NOT_MADE)
     : { ok: true, state: "to_pay", payUrl };
 }

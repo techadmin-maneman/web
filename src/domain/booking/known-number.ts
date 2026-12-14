@@ -82,16 +82,29 @@ const TYPED = [
 const isSaved = (saved: Address | null, typed: Address): boolean =>
   saved !== null && TYPED.every((part) => saved[part] === typed[part]);
 
-/** The same service at the same time, still to pay for. Another address typed for it changes nothing, which they are told. */
-async function askedAgain(
+/** A service of their own patch held for them, its link open. */
+type Held = WaitingOnLink & { readonly url: string };
+
+/**
+ * The one held for them whose link is open; null with none. One with no link open, closed or never made, has nothing to
+ * keep, and is let go on the way to it: the time asked for may be its own, and an older one may stand behind it.
+ */
+async function heldFor(
   form: FormRequest,
-  request: ConsultationRequest,
-  known: Known,
-  waiting: WaitingOnLink & { readonly url: string },
-) {
+  personId: string,
+): Promise<{ readonly ok: true; readonly held: Held | null } | Refusal> {
+  const waiting = await ownPatchOnLink(form.db, personId, form.now);
+  if (waiting === null) return { ok: true, held: null };
+  const { url } = waiting;
+  if (url !== null) return { ok: true, held: { ...waiting, url } };
+  return (await letEarlierGo(form, waiting.id)) ?? heldFor(form, personId);
+}
+
+/** The same service at the same time, still to pay for. Another address typed for it changes nothing, which they are told. */
+async function askedAgain(form: FormRequest, request: ConsultationRequest, known: Known, held: Held) {
   const { personId, area } = known;
   if (!isSaved(known.saved, request.address)) await tellPrivately(form, personId, "address_on_account");
-  return sameAgain(waiting, { personId, area, payUrl: waiting.url });
+  return sameAgain(held, { personId, area, payUrl: held.url });
 }
 
 /** They may book: with the service held for them on its link, if any, which the new one takes the place of. */
@@ -109,18 +122,15 @@ export async function answerKnownNumber(
 ): Promise<Booked | NotBooked | Refusal | MayBook> {
   const { personId } = known;
   // Read first: while it is held, a service of their own patch is none they may book (bookableTypes).
-  const waiting = request.plan === "own_patch" ? await ownPatchOnLink(form.db, personId, form.now) : null;
-  const url = waiting?.url ?? null;
-  if (waiting !== null && url !== null && request.startsAt?.getTime() === waiting.startsAt.getTime()) {
-    return askedAgain(form, request, known, { ...waiting, url });
+  const standing = request.plan === "own_patch" ? await heldFor(form, personId) : ({ ok: true, held: null } as const);
+  if (!standing.ok) return standing;
+  const { held } = standing;
+  if (held !== null && request.startsAt?.getTime() === held.startsAt.getTime()) {
+    return askedAgain(form, request, known, held);
   }
-  const notBooked = await notBookedFor(form, request.plan, known, waiting !== null);
-  if (notBooked !== null) {
-    await tellPrivately(form, personId, notBooked.reason);
-    form.log.info("consultation_not_booked", { reason: notBooked.reason, one_visit: request.plan === "one_visit" });
-    return { ok: true, state: "not_booked", personId, ...notBooked };
-  }
-  // With no link open there is nothing of it to keep while the new time is taken, which may be its own.
-  const stands = waiting !== null && url === null ? await letEarlierGo(form, waiting.id) : null;
-  return stands ?? { ok: true, state: "may_book", earlier: url === null ? null : (waiting?.id ?? null) };
+  const notBooked = await notBookedFor(form, request.plan, known, held !== null);
+  if (notBooked === null) return { ok: true, state: "may_book", earlier: held?.id ?? null };
+  await tellPrivately(form, personId, notBooked.reason);
+  form.log.info("consultation_not_booked", { reason: notBooked.reason, one_visit: request.plan === "one_visit" });
+  return { ok: true, state: "not_booked", personId, ...notBooked };
 }
