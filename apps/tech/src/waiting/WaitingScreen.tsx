@@ -35,8 +35,7 @@ const isInJobStep = (kind: EventKind): kind is EventKind & InJobStep => kind in 
 /** A refused step the technician can open again and put right on its own screen; null for any other stop. */
 function correctable(stopped: JobAccount["stopped"]): InJobStep | null {
   if (stopped?.state !== "refused" || stopped.note === STUCK) return null;
-  if (stopped.unserviced === true) return "checklist";
-  return isInJobStep(stopped.kind) ? stopped.kind : null;
+  return isInJobStep(stopped.step) ? stopped.step : null;
 }
 
 /**

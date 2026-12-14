@@ -22,7 +22,7 @@ import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
 import { useJob } from "../lib/useDay.ts";
 import { apiDate, clock } from "../lib/when.ts";
 import { go, stepPath } from "../route.ts";
-import type { Queued } from "../store/outbox.ts";
+import { putRightOn, type Queued } from "../store/outbox.ts";
 import { screensOf, type Screen } from "./engine.ts";
 import styles from "./plan.module.css";
 
@@ -81,7 +81,7 @@ function Plan({ job, queued }: { job: Job; queued: readonly Queued[] }) {
   const sent = done(job, queued);
   const now = nextStep(job, queued);
   const refused = new Set<string>(
-    queued.filter((event) => event.job_id === job.id && event.state === "refused").map((event) => event.kind),
+    queued.filter((event) => event.job_id === job.id && event.state === "refused").map(putRightOn),
   );
   // A step ops sent back needs a fix as a refused one does, and says what they want put right (ADR 0246).
   const stateOf = (event: string): State => {

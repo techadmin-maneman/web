@@ -55,6 +55,8 @@ export type Frame = SetFrame | DoorFrame;
 export interface SetFrame extends FrameParts {
   readonly angle: Angle;
   readonly phase: Phase;
+  /** The photograph a visit closes as "Can't be serviced" with, which goes with that close and is none of a set's. */
+  readonly of_patch?: true;
 }
 
 /** The photograph of the door a no-show is sent with, uploaded just before it (../store/outbox.ts). */

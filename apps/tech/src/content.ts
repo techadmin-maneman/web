@@ -871,10 +871,21 @@ export const steps = localised({
     notTaken: "Not taken",
     taken: (time: string) => `Taken ${time}`,
     take: "Take",
-    body: "The visit closes and the client is refunded in full.",
+    /** What the close gives back, by how the visit is paid. */
+    body: {
+      prepaid: "The visit closes and the client is refunded in full.",
+      credit: "The visit closes and the client gets the free visit back.",
+      free: "The visit closes.",
+      at_visit: "The visit closes.",
+    },
     /** Above the close while it waits for the photograph. */
     photoFirst: "Take a photo of the patch first",
-    close: "Close and refund",
+    close: {
+      prepaid: "Close and refund",
+      credit: "Close visit",
+      free: "Close visit",
+      at_visit: "Close visit",
+    },
     dismiss: "Close",
     camera: {
       title: "Photo of the patch",
@@ -1008,9 +1019,9 @@ export const closeOut = localised({
   outcomes: { done: "done", partial: "partly done", no_show: "no-show" },
   /** The same for one closed before its outcome. */
   early: { not_fitted: "not fitted", not_serviced: "not serviced" },
-  /** A patch too worn to service, and what the client paid, on its way back. */
+  /** A patch too worn to service, and what the close gives back by how the visit was paid; nothing for one unpaid. */
   cannotService: "Can’t be serviced",
-  refunded: "Refunded in full",
+  givenBack: { prepaid: "Refunded in full", credit: "Free visit given back", free: null, at_visit: null },
   /** A fit closed with "Can't fit today": "Not fitted · Piece damaged", and what follows. */
   result: "Result",
   notFittedWhy: (why: string | null) => (why === null ? "Not fitted" : `Not fitted · ${why}`),

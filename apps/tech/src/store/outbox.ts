@@ -19,6 +19,7 @@ import {
 } from "../api.ts";
 import { addUnless, firstIn, get, put, remove, sameHands, STEP_INDEX, update } from "./db.ts";
 import {
+  forgetClosed,
   forgetMarks,
   forgetStartAtCheckIn,
   keepArrival,
@@ -48,7 +49,7 @@ import { sendFinishAsks } from "./finish-asks.ts";
 import { classify, classifyUpload, type Verdict } from "./verdict.ts";
 
 export type { EventKind, Frame, JobAccount, Queued };
-export { account, checkInRefusedAsEarly, refusedAsEarly } from "./replay.ts";
+export { account, checkInRefusedAsEarly, putRightOn, refusedAsEarly } from "./replay.ts";
 
 /** The note of a write the API kept failing at its end until it stopped: sent again from the Waiting screen. */
 export const STUCK = "stuck";
@@ -183,25 +184,22 @@ export async function correct(seq: number, body: EventBody<EventKind>): Promise<
  */
 export async function keepFrame({
   jobId,
-  angle,
-  phase,
-  frame,
   small,
+  ...taken
 }: {
   jobId: string;
   angle: Angle;
   phase: Phase;
   frame: Blob;
   small?: Blob;
+  of_patch?: true;
 }): Promise<string> {
   const theirs = sameHands();
-  const id = `${jobId}:${phase}:${angle}`;
+  const id = `${jobId}:${taken.phase}:${taken.angle}`;
   const kept: Frame = {
     id,
     job_id: jobId,
-    angle,
-    phase,
-    frame,
+    ...taken,
     kept_at: Date.now(),
     ...(small === undefined ? {} : { small }),
   };
@@ -234,9 +232,13 @@ export async function dropFrame(id: string): Promise<void> {
   changed();
 }
 
-/** A refused write the technician went on without, so what they did instead is not held behind it. */
-export async function dropEvent(seq: number): Promise<void> {
+/**
+ * A refused close the technician went on without: what they did instead is not held behind it, and the phone no longer
+ * says the visit closed.
+ */
+export async function dropClose({ seq, job_id }: Queued): Promise<void> {
   await remove("outbox", seq);
+  await forgetClosed(job_id);
   changed();
 }
 

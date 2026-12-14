@@ -21,7 +21,7 @@ import { ScreenLoading } from "../frame/States.tsx";
 import { put, remove } from "../store/db.ts";
 import { taskFor } from "../visit/index.ts";
 import { TaskGuide } from "./TaskGuide.tsx";
-import { dropEvent, type Queued } from "../store/outbox.ts";
+import { dropClose, type Queued } from "../store/outbox.ts";
 import { useDraft, type Draft } from "./drafts.ts";
 import { CannotService, dropPatchPhoto } from "./CannotService.tsx";
 import { mayCloseUnserviced, refusedClose, waitsToAccept } from "./own-patch-standing.ts";
@@ -81,7 +81,7 @@ function Tasks({
   const mayClose = mayCloseUnserviced(job, queued);
   const close = refusedClose(job, queued);
   const letCloseGo = async () => {
-    if (close !== null) await dropEvent(close.seq);
+    if (close !== null) await dropClose(close);
   };
   // The list it opened with, while it is open, but for the client's no heard since, which only shortens it: the choice
   // is made at the piece step, before it, so the moment between that step leaving the phone and the card being read

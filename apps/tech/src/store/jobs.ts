@@ -174,10 +174,13 @@ export async function forgetStartAtCheckIn(jobId: string): Promise<void> {
   await remove("starts", jobId);
 }
 
+/** A close the technician went on without: when it was made and what was chosen go with it. */
+export const forgetClosed = (jobId: string): Promise<void> => remove("closures", jobId);
+
 /** A job whose unsent work the technician let go of: its arrival and close-out go too, so only what landed speaks. */
 export async function forgetMarks(jobId: string): Promise<void> {
   await remove("arrivals", jobId);
-  await remove("closures", jobId);
+  await forgetClosed(jobId);
 }
 
 /** Each job whose card the phone holds, by its client's name: what the close-out reads. */

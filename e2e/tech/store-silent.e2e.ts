@@ -350,7 +350,7 @@ const sheets: readonly (readonly [string, Asked])[] = [
         await page.getByRole("button", { name: onePhoto.shutter }).click();
       },
       answer: async (sheet) => {
-        const close = sheet.getByRole("button", { name: steps.cannotService.close });
+        const close = sheet.getByRole("button", { name: steps.cannotService.close.prepaid });
         await expect(close).toBeEnabled();
         return close;
       },

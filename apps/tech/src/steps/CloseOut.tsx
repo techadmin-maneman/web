@@ -269,13 +269,14 @@ function NotFittedRows({ job, said, photos }: { job: Job; said: OutcomeRequest |
   );
 }
 
-/** A service closed with "Can't be serviced": its photographs, and what the client paid on its way back. */
-function NotServicedRows({ photos }: { photos: string }) {
+/** A service closed with "Can't be serviced": its photographs, and what the client gets back. */
+function NotServicedRows({ job, photos }: { job: Job; photos: string }) {
+  const givenBack = copy.givenBack[job.badge];
   return (
     <dl className={classes(endsLook, shared.rows, styles.rows)}>
       <Row name={copy.result} value={copy.cannotService} />
       <Row name={copy.photos} value={photos} />
-      <Row name={copy.paymentRow} value={copy.refunded} />
+      {givenBack !== null && <Row name={copy.paymentRow} value={givenBack} />}
     </dl>
   );
 }
@@ -406,7 +407,7 @@ export function CloseOut({ id }: { id: string }) {
         <p className={styles.sub}>{copy.sub(who, kindNameLower(job), closedAs(job, outcome, waiting.events, early))}</p>
         {outcome === "no_show" && <Evidence job={job} />}
         {early === "not_fitted" && <NotFittedRows job={job} said={said} photos={photos} />}
-        {early === "not_serviced" && <NotServicedRows photos={photos} />}
+        {early === "not_serviced" && <NotServicedRows job={job} photos={photos} />}
         {outcome !== "no_show" && early === null && (
           <Rows job={job} took={took} photos={photos} piece={fittedPiece(job, waiting.events)} closing={closing} />
         )}

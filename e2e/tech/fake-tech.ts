@@ -117,6 +117,8 @@ export interface Fake {
   fitApproval: Card["fit_approval"];
   /** Whether the client accepted the line on a patch we did not supply (ADR 0406); null for any other visit. */
   ownPatch: Card["own_patch"];
+  /** How the visit is paid; null for the fixture's own. */
+  badge: Card["badge"] | null;
   /** The fit's sign-off as it stands; none asked for until a test gives one. */
   signOff: Card["sign_off"];
   /** The client's pieces on the card. */
@@ -306,6 +308,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
     payBeforeFit: false,
     fitApproval: null,
     ownPatch: null,
+    badge: null,
     signOff: null,
     pieces: [],
     kitHairSystems: [],
@@ -429,6 +432,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       payBeforeFit: fake.payBeforeFit,
       fitApproval: fake.fitApproval,
       ownPatch: fake.ownPatch,
+      badge: fake.badge,
       signOff: fake.signOff,
       kitHairSystems: fake.kitHairSystems,
       alerts: fake.alerts,

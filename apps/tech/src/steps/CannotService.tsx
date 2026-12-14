@@ -1,6 +1,6 @@
 // "Can't be serviced" (docs/decisions/0406-service-your-own-patch.md): a client's own patch too worn to work on. A link
 // beneath the first task, and beneath the wait for the client to accept, then a light sheet that asks for a photograph of
-// the patch; the visit closes from it, and what the client paid goes back in full. The photograph goes up as the visit's
+// the patch; the visit closes from it, and what the client paid for it goes back. The photograph goes up as the visit's
 // after photograph of the hair patch. A close the API refused opens the sheet again, saying what stopped it.
 
 import { Button } from "@maneman/ui/Button";
@@ -41,6 +41,7 @@ export const dropPatchPhoto = (jobId: string): Promise<void> =>
   dropFrame(`${jobId}:${OF_THE_PATCH.phase}:${OF_THE_PATCH.angle}`);
 
 function CannotServiceSheet(props: {
+  readonly job: Job;
   /** When the photograph was taken, as the row says it; null before. */
   readonly takenAt: string | null;
   /** What stopped the close when it was last sent; null where it was not. */
@@ -72,7 +73,7 @@ function CannotServiceSheet(props: {
             </Button>
           )}
         </div>
-        <p className={styles.body}>{copy.body}</p>
+        <p className={styles.body}>{copy.body[props.job.badge]}</p>
         {takenAt === null && <p className={styles.missing}>{copy.photoFirst}</p>}
         <Button
           variant="primary"
@@ -81,7 +82,7 @@ function CannotServiceSheet(props: {
           busy={busy}
           onClick={() => void keep(props.onClose)}
         >
-          {copy.close}
+          {copy.close[props.job.badge]}
         </Button>
       </SheetPanel>
     </Sheet>
@@ -105,10 +106,10 @@ export function CannotService({
   readonly refused: Queued | null;
   readonly onClose: (outcome: EventBody<"outcome">) => Promise<void>;
 }) {
-  const [problem, setProblem] = useState(() =>
-    refused === null ? null : whatStopped({ ...refused, unserviced: true }),
-  );
-  const [showing, setShowing] = useState<"sheet" | "camera" | null>(problem === null ? null : "sheet");
+  // What stopped the close was of the photograph before, never of one taken since.
+  const [retaken, setRetaken] = useState(false);
+  const problem = refused === null || retaken ? null : whatStopped({ ...refused, unserviced: true });
+  const [showing, setShowing] = useState<"sheet" | "camera" | null>(refused === null ? null : "sheet");
   const photo = usePatchPhoto(job.id);
   return (
     <>
@@ -124,6 +125,7 @@ export function CannotService({
       )}
       {showing === "sheet" && (
         <CannotServiceSheet
+          job={job}
           takenAt={photo === undefined ? null : clock(new Date(photo.kept_at).toISOString())}
           problem={problem}
           onTake={() => {
@@ -139,10 +141,10 @@ export function CannotService({
         <OnePhoto
           words={copy.camera}
           onTaken={async (taken) => {
-            await keepFrame({ jobId: job.id, ...OF_THE_PATCH, frame: taken.photo.blob, small: taken.small.blob });
+            const { photo, small } = taken;
+            await keepFrame({ jobId: job.id, ...OF_THE_PATCH, frame: photo.blob, small: small.blob, of_patch: true });
             buzz();
-            // What stopped it was of the close before this photograph.
-            setProblem(null);
+            setRetaken(true);
             setShowing("sheet");
           }}
           onCancel={() => {

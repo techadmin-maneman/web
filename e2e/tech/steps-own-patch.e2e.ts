@@ -50,7 +50,7 @@ const cardRead = (page: Page) =>
 const tasks = (page: Page) => page.getByText(/^Task \d+\sof \d+$/);
 
 const sheetOf = (page: Page) => page.getByRole("dialog", { name: copy.title });
-const closeOf = (page: Page) => sheetOf(page).getByRole("button", { name: copy.close });
+const closeOf = (page: Page) => sheetOf(page).getByRole("button", { name: copy.close.prepaid });
 
 async function takeIt(page: Page): Promise<void> {
   await sheetOf(page).getByRole("button", { name: copy.take, exact: true }).click();
@@ -167,7 +167,7 @@ test.describe("a patch that can’t be serviced", () => {
     await expect(sheetOf(page).getByText(copy.photoFirst)).toHaveCount(0);
     await closeOf(page).click();
     await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
-    await expect(page.getByText(closeOut.refunded, { exact: true })).toBeVisible();
+    await expect(page.getByText(closeOut.givenBack.prepaid, { exact: true })).toBeVisible();
     await expect
       .poll(() => writesTo(fake, "outcome").at(-1)?.body)
       .toEqual({
@@ -176,6 +176,34 @@ test.describe("a patch that can’t be serviced", () => {
         cannot_service: true,
       });
     expect(fake.photos).toEqual(["after-hair"]);
+  });
+
+  for (const badge of ["credit", "free"] as const) {
+    test(`says nothing of a refund where the visit is ${badge}`, async ({ page }) => {
+      const fake = await fakeTech(page);
+      fake.badge = badge;
+      await openTheService(page, fake, ACCEPTED);
+      await page.getByRole("button", { name: copy.action }).click();
+      await expect(sheetOf(page).getByText(copy.body[badge])).toBeVisible();
+      await takeIt(page);
+      await sheetOf(page).getByRole("button", { name: copy.close[badge] }).click();
+      await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
+      const payment = page.getByText(closeOut.paymentRow, { exact: true });
+      const givenBack = closeOut.givenBack[badge];
+      await expect(payment).toHaveCount(givenBack === null ? 0 : 1);
+      if (givenBack !== null) await expect(page.getByText(givenBack, { exact: true })).toBeVisible();
+    });
+  }
+
+  test("counts a photograph taken and put away as nothing to send", async ({ page }) => {
+    await onTheService(page, ACCEPTED);
+    await page.getByRole("button", { name: copy.action }).click();
+    await takeIt(page);
+    await sheetOf(page).getByRole("button", { name: copy.dismiss, exact: true }).click();
+    expect((await heldOnPhone(page)).frames).toBe(1);
+    await page.goto("/waiting");
+    await expect(page.getByText(queue.nothing)).toBeVisible();
+    await expect(page.getByText(queue.taken(1, 5))).toHaveCount(0);
   });
 
   test("is offered on the first task alone, and lets its photograph go where the service goes ahead", async ({
@@ -261,6 +289,17 @@ test.describe("a close whose photograph the API would not take", () => {
     await expect.poll(() => writesTo(fake, "outcome").length).toBe(1);
   });
 
+  test("is put right from the visit’s plan on its tasks, never on the outcome", async ({ page }) => {
+    await putRight(page, ACCEPTED);
+    await page.goto(`/jobs/${JOB_ID}/plan`);
+    const row = (title: string) => page.getByRole("listitem").filter({ hasText: title });
+    await expect(row(visit.screens.service)).toContainText(visit.plan.needsFix);
+    await expect(row(visit.screens.outcome)).not.toContainText(visit.plan.needsFix);
+    await page.getByRole("button", { name: new RegExp(`^${visit.plan.needsFix}`) }).click();
+    await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}/checklist$`));
+    await expect(sheetOf(page)).toContainText(REFUSED);
+  });
+
   test("is let go where the service goes ahead, and holds back nothing after it", async ({ page }) => {
     const fake = await putRight(page, ACCEPTED);
     await sheetOf(page).getByRole("button", { name: copy.dismiss, exact: true }).click();
@@ -275,6 +314,8 @@ test.describe("a close whose photograph the API would not take", () => {
     await expect.poll(() => writesTo(fake, "checklist").length).toBe(1);
     await expect.poll(async () => (await heldOnPhone(page)).outbox).toBe(0);
     expect(writesTo(fake, "outcome")).toEqual([]);
+    await page.goto(`/jobs/${JOB_ID}/done`);
+    await expect(page.getByText(closeOut.notClosed)).toBeVisible();
   });
 
   test("is let go where the client is asked again, so the ask reaches them", async ({ page }) => {
@@ -283,5 +324,8 @@ test.describe("a close whose photograph the API would not take", () => {
     await page.getByRole("button", { name: ownPatch.sendAgain }).click();
     await expect.poll(() => writesTo(fake, "own-patch-request").length).toBe(1);
     expect(writesTo(fake, "outcome")).toEqual([]);
+    await page.getByRole("button", { name: copy.action }).click();
+    await expect(sheetOf(page).getByText(copy.notTaken)).toBeVisible();
+    await expect(sheetOf(page).getByText(REFUSED)).toHaveCount(0);
   });
 });
