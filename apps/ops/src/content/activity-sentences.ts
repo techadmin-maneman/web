@@ -78,6 +78,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/consumables/{code}/restore": "restored a consumable",
   "POST /api/consumables/{code}/retire": "retired a consumable",
   "POST /api/conversations/{id}/city-matter": "sent a matter to a city",
+  "POST /api/conversations/{id}/client": "linked an Instagram chat to a client",
   "POST /api/conversations/{id}/close": "closed a chat",
   "POST /api/conversations/{id}/link": "linked a chat to a client",
   "POST /api/conversations/{id}/not-a-client": "changed whether a chat is with a client",

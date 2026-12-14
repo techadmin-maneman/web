@@ -7,6 +7,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { fullDate, indiaClock, indiaDate, shortDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
 import { dotted, dottedWhole, keptWhole, messageWhole } from "@maneman/web-kit/kept-whole";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
+import { IN_INSTAGRAM } from "@rules/policy/instagram.ts";
 import { care as copy } from "../content/care.ts";
 import { messageKindName } from "../lib/message-kind.ts";
 import type { ThreadItem } from "./care-api.ts";
@@ -64,9 +65,15 @@ function Automatic({ item }: { readonly item: Auto }) {
 const Caption = ({ words }: { readonly words: string | null }) =>
   words !== "" && <span className={styles.caption}>{words ?? thread.erased}</span>;
 
+/** Those who are no member of staff: our automatic answer, and whoever answered in Instagram's own app. */
+const AUTHORS: Readonly<Record<string, string>> = {
+  auto: thread.automatic,
+  [IN_INSTAGRAM]: copy.instagram.answeredThere,
+};
+
 /** What someone wrote: the client, or the member of staff whose reply it was. */
 function Message({ item, them, chat }: { readonly item: Said; readonly them: string; readonly chat: string }) {
-  const from = item.author === "auto" ? thread.automatic : item.author;
+  const from = AUTHORS[item.author] ?? item.author;
   const { photo } = item;
   const shown = photo?.state === "kept" ? photo : null;
   return (

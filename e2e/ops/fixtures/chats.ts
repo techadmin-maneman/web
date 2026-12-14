@@ -14,6 +14,7 @@ export const ARJUN: Conversation = {
   state: "open",
   care_person: "asha@maneman.test",
   care_name: null,
+  instagram: null,
   lead: false,
   covered_by: null,
   technician: null,
@@ -39,6 +40,20 @@ export const LEAD: Conversation = {
   last_line: "Where are you?",
   waiting_since: "2026-12-14T05:32:00.000Z",
   reply_by: "2026-12-14T06:32:00.000Z",
+};
+
+/** Whoever writes on Instagram, whom nobody knows yet: an account and no number. */
+export const ON_INSTAGRAM: Conversation = {
+  ...ARJUN,
+  id: "8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d90",
+  person: null,
+  mobile: "instagram:901000000000001",
+  instagram: "rahul.verma",
+  care_person: null,
+  last_message_at: "2026-12-14T05:38:00.000Z",
+  last_line: "Can I swim with it?",
+  waiting_since: "2026-12-14T05:38:00.000Z",
+  reply_by: "2026-12-14T06:38:00.000Z",
 };
 
 /** A view's chats, all of them, with what its chips count. */

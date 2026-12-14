@@ -7,17 +7,21 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { buttonLook } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { Note } from "@maneman/ui/Note";
-import { useState } from "react";
+import { Toast } from "@maneman/ui/Toast";
+import { focusIfLost } from "@maneman/ui/arrival";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
-import { type Conversation } from "./care-api.ts";
+import { type ChatThread, type Conversation } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { staffName } from "../lib/who.ts";
 import { technicianPath } from "../route.ts";
 import { CareMove, careWords, type Named } from "./CarePerson.tsx";
 import { CityMatter } from "./CityMatter.tsx";
 import { ClientLinks, ClientPanel, ClientUse } from "./ClientPanel.tsx";
+import { LinkAccount } from "./LinkAccount.tsx";
 import { RemedyForm } from "./Remedies.tsx";
 import { ReportPhotos } from "./ReportPhotos.tsx";
 import care from "./care.module.css";
@@ -92,14 +96,34 @@ function ClientSide({ conversation, mayAct }: { conversation: Conversation; mayA
   );
 }
 
-export function ChatClient({ conversation }: { conversation: Conversation }) {
+export function ChatClient(props: {
+  readonly conversation: Conversation;
+  /** The chat as linking its Instagram account left it, for the list and the chat beside this. */
+  readonly onChanged: (conversation: Conversation) => void;
+}) {
+  const { conversation } = props;
+  const { person, technician, instagram } = conversation;
   const mayAct = useAccess().mayCall("POST /api/conversations/{id}/replies");
-  const { person, technician } = conversation;
+  const [said, say] = useSaid();
+  const side = useRef<HTMLElement>(null);
+  const linked = (thread: ChatThread, words: string) => {
+    say(words);
+    props.onChanged(thread.conversation);
+  };
+  const nobodys = technician === null && person === null;
+  // The form goes as the chat becomes somebody's, and the button pressed with it.
+  const was = useRef(nobodys);
+  useEffect(() => {
+    if (was.current && !nobodys) focusIfLost(side.current, { preventScroll: true });
+    was.current = nobodys;
+  }, [nobodys]);
   return (
-    <aside className={styles.client} aria-label={copy.panel.title}>
+    <aside ref={side} className={styles.client} aria-label={copy.panel.title}>
       {technician !== null && <TechnicianSide id={technician.id} />}
       {technician === null && person !== null && <ClientSide conversation={conversation} mayAct={mayAct} />}
-      {technician === null && person === null && <Note>{copy.panel.noRecord}</Note>}
+      {nobodys && instagram !== null && <LinkAccount conversationId={conversation.id} onThread={linked} />}
+      {nobodys && instagram === null && <Note>{copy.panel.noRecord}</Note>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
     </aside>
   );
 }

@@ -15,7 +15,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { LIST_TOOLS } from "@maneman/ui/words";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { hasName } from "@rules/lib/person-name.ts";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ClientsFound } from "../api.ts";
 import { clients, tasks } from "../content.ts";
 import { calledOf, markOf } from "../lib/called.ts";
@@ -117,11 +117,18 @@ export function ClientChoice(props: {
   busy: boolean;
   failure: Failure | null;
   onChoose: (client: Found | null) => void;
+  /** On a page beside other things, not in a form just opened: the keyboard is left where it is until one is chosen. */
+  inPlace?: boolean;
 }) {
   const [text, setText] = useState("");
+  const stays = useRef(props.inPlace === true);
   // The row pressed goes as the client is chosen, as Change does as they are let go: the keyboard goes to what takes
   // its place.
   useEffect(() => {
+    if (stays.current) {
+      stays.current = false;
+      return;
+    }
     focusIfLost(
       props.chosen === null
         ? document.querySelector<HTMLElement>(`#${BOX_ID} input`)

@@ -164,8 +164,8 @@ export const leads = {
     someone: "Someone",
     noted: "Note in the chat",
     lost: (reason: string) => keptWhole(`Lost · ${reason}`),
-    wrote: "Wrote on WhatsApp",
-    replied: "Replied on WhatsApp",
+    wrote: { whatsapp: "Wrote on WhatsApp", instagram: "Wrote on Instagram" },
+    replied: { whatsapp: "Replied on WhatsApp", instagram: "Replied on Instagram" },
     /** How they first reached us. */
     reached: {
       form: "Left their details on the site",
@@ -173,6 +173,7 @@ export const leads = {
       waitlist: "Joined the waitlist",
       whatsapp: "First wrote on WhatsApp",
       phone: "Called us",
+      instagram: "First wrote on Instagram",
     },
     more: "Earlier messages are in Messages.",
     nothing: "Nothing yet.",

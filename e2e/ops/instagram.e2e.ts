@@ -1,0 +1,152 @@
+// A chat on Instagram (docs/decisions/0414-instagram-in-the-inbox.md): named by its account, with Instagram's mark; its
+// account linked to a client, or saved as someone new; and answered there in words alone. Every name, account and number
+// is made up.
+
+import type { Page } from "@playwright/test";
+import { care as copy } from "../../apps/ops/src/content/care.ts";
+import { axeViolations } from "../a11y.ts";
+import { expect, test } from "../support.ts";
+import { answer, CLIENT, fails, json, NEW_RECORD, signedInLocally, type Answers } from "./fixtures.ts";
+import { chats, ON_INSTAGRAM, threadOf, wrote, type Conversation } from "./fixtures/chats.ts";
+import { FOUND } from "./clients-fixtures.ts";
+import { holding } from "./fixtures/whoami.ts";
+import { pageWidth } from "./page-width.ts";
+
+const words = copy.instagram;
+const NOW = new Date("2026-12-14T06:10:00.000Z");
+const SAID = [
+  wrote("2026-12-14T05:36:00.000Z", "Hi, just saw the Active reel"),
+  wrote("2026-12-14T05:38:00.000Z", "Can I swim with it?"),
+];
+const LINK = "POST /api/conversations/{id}/client";
+const THEIRS: Conversation = { ...ON_INSTAGRAM, person: { id: CLIENT.id, name: CLIENT.name }, lead: true };
+
+/** The inbox with the one chat, as a write leaves it for the reads after it. */
+async function open(page: Page, over: Answers = {}, chat = ON_INSTAGRAM) {
+  const kept = { chat };
+  await page.clock.setFixedTime(NOW);
+  await answer(page, {
+    "GET /api/whoami": signedInLocally(["Gurgaon"]),
+    "GET /api/message-alerts": json({ rings: true, priority: [], waiting: 1, urgent: false, push_key: null }),
+    "GET /api/conversations": (route) => json(chats([kept.chat], { open: 1, mine: 0, waiting: 0 }))(route),
+    "GET /api/conversations/{id}": (route) => json(threadOf(kept.chat, SAID))(route),
+    "GET /api/quick-replies": json({ replies: [] }),
+    "GET /api/clients/{id}": json(NEW_RECORD),
+    "GET /api/clients/{id}/usage": json({ measured: false, cohorts: [], actions: [], person_url: null }),
+    "GET /api/conversations/{id}/report-photos": json({ photos: [] }),
+    "POST /api/clients/find": json({ clients: [FOUND], more: false }),
+    [LINK]: (route) => {
+      kept.chat = THEIRS;
+      return json(threadOf(THEIRS, SAID))(route);
+    },
+    ...over,
+  });
+  await page.goto("/messages");
+}
+
+const side = (page: Page) => page.getByRole("complementary", { name: copy.panel.title });
+const chat = (page: Page, who: string) => page.getByRole("region", { name: copy.thread.title(who) });
+
+test("names the chat by its account, with Instagram’s mark, and takes words alone", async ({ page }) => {
+  await open(page);
+  const row = page.getByRole("button", { name: /^rahul\.verma/ });
+  await expect(row).toContainText(words.mark);
+  const thread = chat(page, "rahul.verma");
+  await expect(thread.getByRole("heading", { level: 3 })).toContainText(words.mark);
+  await expect(thread.getByText("rahul.verma · 11:08 am")).toBeVisible();
+  // No call, no number, no photograph, and nobody to mark not a client.
+  await expect(thread.getByText(/No number/)).toHaveCount(0);
+  await expect(thread.getByText(copy.compose.addPhoto)).toHaveCount(0);
+  await expect(thread.getByRole("button", { name: copy.notAClient.label })).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+
+  const box = thread.getByRole("textbox", { name: copy.compose.label });
+  const send = thread.getByRole("button", { name: copy.compose.send, exact: true });
+  // Instagram counts bytes, and a Hindi letter is three.
+  await box.fill("अ".repeat(334));
+  await expect(thread.getByText(words.tooLong)).toBeVisible();
+  await expect(send).toBeDisabled();
+  await box.fill("अ".repeat(333));
+  await expect(thread.getByText(words.tooLong)).toHaveCount(0);
+  await expect(send).toBeEnabled();
+});
+
+test("takes the keyboard nowhere as it opens, and keeps a long account clear of the buttons", async ({ page }) => {
+  const long = { ...ON_INSTAGRAM, instagram: "venkatanarasimharajuvaripeta.official_" };
+  await open(page, {}, long);
+  await expect(side(page).getByLabel(words.name)).toBeVisible();
+  await expect(page.getByRole("main").locator(":focus")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.getByRole("button", { name: /^venkatanarasimha/ }).click();
+  const head = chat(page, long.instagram).getByRole("heading", { level: 3 });
+  const close = chat(page, long.instagram).getByRole("button", { name: copy.compose.closeChat, exact: true });
+  const [name, button] = [await head.boundingBox(), await close.boundingBox()];
+  expect((name?.x ?? 0) + (name?.width ?? 0)).toBeLessThanOrEqual(button?.x ?? 0);
+  expect(await head.evaluate((each) => each.scrollWidth <= each.clientWidth)).toBe(true);
+});
+
+test("says why a reply could not go there in Instagram’s words, not WhatsApp’s", async ({ page }) => {
+  await open(page, { "POST /api/conversations/{id}/replies": fails(409, "window_closed") });
+  const thread = chat(page, "rahul.verma");
+  await thread.getByRole("textbox", { name: copy.compose.label }).fill("Yes, you can.");
+  await thread.getByRole("button", { name: copy.compose.send, exact: true }).click();
+  await expect(thread.getByText(words.reply.window_closed)).toBeVisible();
+});
+
+test("links the account to a client found as they type", async ({ page }) => {
+  await open(page);
+  await expect(side(page).getByText(words.link)).toBeVisible();
+  await side(page).getByRole("searchbox").fill("rohit");
+  await side(page)
+    .getByRole("button", { name: new RegExp(`^${CLIENT.name}`) })
+    .click();
+  expect(await axeViolations(page)).toEqual([]);
+  const sent = page.waitForRequest((request) => request.url().endsWith("/client"));
+  await side(page).getByRole("button", { name: words.linkTo, exact: true }).click();
+  expect((await sent).postDataJSON()).toEqual({ person_id: CLIENT.id });
+  await expect(page.getByText(words.linked)).toBeVisible();
+  // The chat, its row and the column beside it are the client's, and the mark stays.
+  await expect(chat(page, CLIENT.name).getByRole("heading", { level: 3 })).toContainText(words.mark);
+  await expect(page.getByRole("button", { name: new RegExp(`^${CLIENT.name}`) })).toBeVisible();
+  await expect(side(page).getByText(words.link)).toHaveCount(0);
+  await expect(side(page)).toBeFocused();
+});
+
+test("saves whoever writes as someone new, once there is a name and a number", async ({ page }) => {
+  await open(page);
+  const save = side(page).getByRole("button", { name: words.save, exact: true });
+  await expect(save).toBeDisabled();
+  await expect(side(page).getByText(words.missing.name)).toBeVisible();
+  await side(page).getByLabel(words.name).fill("Rohit Malhotra");
+  await side(page).getByLabel(words.mobile).fill("98100 04417");
+  await side(page).getByLabel(words.heard).selectOption("friend");
+  const sent = page.waitForRequest((request) => request.url().endsWith("/client"));
+  await save.click();
+  expect((await sent).postDataJSON()).toEqual({ name: "Rohit Malhotra", mobile: "98100 04417", heard_from: "friend" });
+  await expect(page.getByText(words.saved)).toBeVisible();
+});
+
+test("says why it was refused, and keeps what was typed", async ({ page }) => {
+  await open(page, { [LINK]: fails(400, "invalid_request", ["mobile"]) });
+  await side(page).getByLabel(words.name).fill("Rohit");
+  await side(page).getByLabel(words.mobile).fill("12345 67890");
+  await side(page).getByRole("button", { name: words.save, exact: true }).click();
+  await expect(side(page).getByRole("alert")).toHaveText(words.errors.mobile);
+  await expect(side(page).getByLabel(words.name)).toHaveValue("Rohit");
+});
+
+test("keeps to a phone’s width, the form beneath the chat", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await page.getByRole("button", { name: /^rahul\.verma/ }).click();
+  await expect(side(page).getByText(words.link)).toBeVisible();
+  expect(await pageWidth(page)).toBe(390);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("offers neither way to whoever may only read the chats", async ({ page }) => {
+  await open(page, { "GET /api/whoami": holding("growth") });
+  await expect(side(page).getByText(copy.panel.noRecord)).toBeVisible();
+  await expect(side(page).getByLabel(words.name)).toHaveCount(0);
+});

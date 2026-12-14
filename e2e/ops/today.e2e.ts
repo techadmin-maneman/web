@@ -32,6 +32,7 @@ const KUNAL = {
   state: "open",
   care_person: null,
   care_name: null,
+  instagram: null,
   lead: false,
   technician: null,
   covered_by: null,

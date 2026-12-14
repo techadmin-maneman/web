@@ -87,6 +87,9 @@ export const careApi = {
   /** Whoever wrote marked not a client, which closes the chat, or the mark taken back (ADR 0396). */
   notAClient: (id: string, marked: boolean) =>
     client.post("/api/conversations/{id}/not-a-client", { path: { id }, body: { not_a_client: marked } }),
+  /** An Instagram chat linked to a client we have, or its writer saved as someone new. */
+  linkChat: (id: string, person: Sent<paths["/api/conversations/{id}/client"]["post"]>) =>
+    client.post("/api/conversations/{id}/client", { path: { id }, body: person }),
   raiseCityMatter: (id: string, note: string) =>
     client.post("/api/conversations/{id}/city-matter", { path: { id }, body: { note } }),
 };

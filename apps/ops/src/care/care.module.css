@@ -271,6 +271,20 @@
 }
 
 /* Beside a client's name, the number their chat is on where it is not the one they sign in with. */
+/* Beside the name of whoever writes on Instagram: its mark, level with the words. */
+.instagram {
+  display: inline-flex;
+  vertical-align: middle;
+  color: var(--ui-text-muted);
+}
+
+/* What an Instagram chat is linked or saved by, one way beneath the other. */
+.linkAccount {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-20);
+}
+
 .secondNumber {
   font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
@@ -284,4 +298,9 @@
   align-items: center;
   margin-left: auto;
   gap: var(--sp-8);
+}
+
+/* A mobile number's box as far beneath its label as every other box. */
+.mobile {
+  margin-top: var(--sp-8);
 }

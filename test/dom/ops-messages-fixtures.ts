@@ -10,6 +10,7 @@ export const ARJUN: Conversation = {
   state: "open",
   care_person: "asha@maneman.test",
   care_name: null,
+  instagram: null,
   lead: false,
   covered_by: null,
   technician: null,

@@ -81,7 +81,8 @@ export function subjectOf(group: Group, task: Task): string {
   const technician = technicianOf(task);
   if (technician !== null) return technician;
   if (group === "no_show_dispute") return tasks.disputeErased;
-  if (task.facts.group === "unanswered_chat" || task.facts.group === "lead_chat") return task.facts.mobile;
+  if (task.facts.group === "unanswered_chat" || task.facts.group === "lead_chat")
+    return task.facts.instagram ?? task.facts.mobile;
   if (isWrittenTask(group)) return tasks.write.noClient;
   return tasks.visit(shortDate(indiaDate(task.since)));
 }

@@ -157,6 +157,10 @@ function Conversations(props: {
   useFirstChat(latest?.conversations ?? null, { opened, open: openChat });
   useCounted(latest?.counts ?? null, onCounts);
   const news = useNewChats(latest?.conversations ?? null, opened?.id ?? null);
+  const moved = (chat: Conversation) => {
+    news.changed(chat);
+    changed(chat);
+  };
   if (loaded.state !== "loaded")
     return (
       <div className={styles.inbox}>
@@ -197,19 +201,11 @@ function Conversations(props: {
           <Note>{copy.choose}</Note>
         ) : (
           <OfALead value={open.lead}>
-            <Thread
-              key={open.id}
-              conversation={open}
-              onChanged={(chat) => {
-                news.changed(chat);
-                changed(chat);
-              }}
-              onBack={filling ? close : undefined}
-            />
+            <Thread key={open.id} conversation={open} onChanged={moved} onBack={filling ? close : undefined} />
           </OfALead>
         )}
       </div>
-      {open !== null && <ChatClient key={open.id} conversation={open} />}
+      {open !== null && <ChatClient key={open.id} conversation={open} onChanged={moved} />}
       {news.said !== null && <Toast key={news.said}>{news.said}</Toast>}
     </div>
   );

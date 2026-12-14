@@ -249,7 +249,14 @@ export const care = {
     leadSince: "Lead since",
     source: "Source",
     /** What made them a lead: the site's form, or what they did instead. */
-    sources: { form: "Site", waitlist: "Waitlist", tryon: "Try-on", whatsapp: "WhatsApp", phone: "Phone" },
+    sources: {
+      form: "Site",
+      waitlist: "Waitlist",
+      tryon: "Try-on",
+      whatsapp: "WhatsApp",
+      phone: "Phone",
+      instagram: "Instagram",
+    },
     /** Beside the chat of a number nobody is known by, as one that only wrote STOP. */
     noRecord: "No client record.",
     /** "Thu 24 Sep, 12 pm · Service visit": the dot held to the time, so a narrow column breaks after it. */
@@ -259,6 +266,43 @@ export const care = {
       payments: "Payments and links",
       pieces: "Hair patch",
       consents: "Consents",
+    },
+  },
+  /** A chat on Instagram, whose writer has given no number (docs/decisions/0414-instagram-in-the-inbox.md). */
+  instagram: {
+    /** The mark beside their name, and the name of one whose account has none to show. */
+    mark: "Instagram",
+    unnamed: "Instagram account",
+    /** Beneath an answer given in Instagram's own app. */
+    answeredThere: "In Instagram",
+    tooLong: "Too long for Instagram. Shorten it, or send it in two.",
+    /** What a reply there is refused with, in place of WhatsApp's words for it. */
+    reply: {
+      unavailable: "Replies can’t go from the console yet. Reply in Instagram.",
+      window_closed: "They last wrote over 24 hours ago. Instagram takes no reply until they write again.",
+    },
+    link: "Link this account to a client, or save it as someone new.",
+    linkTo: "Link to this client",
+    linking: "Linking…",
+    linked: "Linked.",
+    name: "Their name",
+    mobile: "Mobile number",
+    heard: "How they heard of us",
+    didNotSay: "Didn’t say",
+    save: "Save as someone new",
+    saving: "Saving…",
+    saved: "Saved.",
+    missing: { name: "Type their name.", mobile: "Type their mobile number." },
+    errors: {
+      name: "Type their name.",
+      mobile: "Type a 10-digit mobile number.",
+      invalid_request: "Check the fields marked.",
+      taken: changed("The chat is somebody’s already."),
+      not_found: changed("Not found."),
+      not_permitted: NOT_PERMITTED,
+      offline: OFFLINE,
+      unconfirmed: UNCONFIRMED,
+      unknown: FAILED,
     },
   },
   /** The photographs the client sent with their reports, shown once asked for, as a viewing is logged. */
