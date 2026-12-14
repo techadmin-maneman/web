@@ -47,8 +47,8 @@ const INVITE = {
   card: { state: "personal" as const, version: 2 },
 };
 
-const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon" };
-const UNSERVED = { pincode: "400050", served: false, area: "Bandra", city: "Mumbai" };
+const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon", own_patch_sold: true };
+const UNSERVED = { pincode: "400050", served: false, area: "Bandra", city: "Mumbai", own_patch_sold: false };
 
 /** A consultation booked through the invite. */
 const BOOKED = {

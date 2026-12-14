@@ -50,6 +50,12 @@ export function siteDays(
   return { first: today, days: BOOKING_DAYS, earliestToday: timeOf(Math.min(earliest, 24 * 60 - 1)) };
 }
 
+/** Whether a service of the client's own patch is sold at a pincode at all, for a form to list it or not. */
+export async function ownPatchSold(db: D1Database, pincode: string, site: SiteBooking, now: Date): Promise<boolean> {
+  if (!site.selfServe || !site.paysOnline) return false;
+  return (await siteVisit(db, "own_patch", addDays(indiaDate(now), 1), pincode)) !== null;
+}
+
 /** How a booking on a day is taken: not at all, as a request ops fix the hour of, or as a slot of this length. */
 type DayBooking =
   | { readonly by: "nothing" }

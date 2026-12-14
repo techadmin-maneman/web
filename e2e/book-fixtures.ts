@@ -7,8 +7,8 @@ import * as siteCopy from "../site/src/content/site.ts";
 import * as referralCopy from "../site/src/content/referral.ts";
 import { analyticsEvents, enterNumberCode, expect, fakeTurnstile, mockNumberCode, visit } from "./support.ts";
 
-export const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon" };
-export const UNSERVED = { pincode: "400050", served: false, area: "Bandra", city: "Mumbai" };
+export const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon", own_patch_sold: true };
+export const UNSERVED = { pincode: "400050", served: false, area: "Bandra", city: "Mumbai", own_patch_sold: false };
 
 /** The key PostHog measures a proved number's owner under, as a booking or a claim answers it. */
 export const PERSON_KEY = "0123456789abcdef0123456789abcdef";
@@ -88,20 +88,20 @@ export function openDays(given: Record<string, Windows> = {}, otherwise: Windows
 }
 
 /**
- * Answers the form's question with the days for the plan asked about, whether the one visit's fit is paid for in the
- * app before it starts, and whether a service of their own patch is sold; returns the questions asked.
+ * Answers the form's question with the days for the plan asked about, and whether the one visit's fit is paid for in
+ * the app before it starts; returns the questions asked.
  */
 export async function answerOpen(
   page: Page,
   daysFor: (plan: string) => ReturnType<typeof openDays>,
-  { paysInApp = false, ownPatchSold = true } = {},
+  paysInApp = false,
 ): Promise<URL[]> {
   const asked: URL[] = [];
   await page.route(OPEN_WINDOWS, (route) => {
     const url = new URL(route.request().url());
     asked.push(url);
     const plan = url.searchParams.get("plan") ?? "";
-    return route.fulfill({ json: { plan, days: daysFor(plan), own_patch_sold: ownPatchSold, pays_in_app: paysInApp } });
+    return route.fulfill({ json: { plan, days: daysFor(plan), pays_in_app: paysInApp } });
   });
   return asked;
 }

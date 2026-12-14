@@ -24,7 +24,9 @@ import { TOLD_NOTICES, type ToldNotice } from "../../config/notices.ts";
 import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { WindowHoursSchema } from "../schemas/booking.ts";
 import { countInviteMiss, countInviteOpen, inviteMissesSpent } from "../../domain/referrals/invite-lookups.ts";
+import { ownPatchSold } from "../../domain/booking/open-windows.ts";
 import { pincodeOf, takesNewClientsOn } from "../../domain/clients/service-area.ts";
+import { siteBookingOf } from "../../http/public-form.ts";
 import { countLookup } from "../../domain/clients/pincode-demand.ts";
 import { liveCard } from "../../domain/referrals/referral-cards.ts";
 import { CODE_PATTERN } from "../../config/invite-codes.ts";
@@ -104,6 +106,11 @@ const PincodeAnswerSchema = z
       description: "The area's name once ops have named it; null until then, and for a pincode we do not know.",
     }),
     city: z.union([z.string(), z.null()]),
+    own_patch_sold: z.boolean().openapi({
+      description:
+        "Whether a service of the visitor's own patch is sold there, for /book to list it " +
+        "(docs/decisions/0406-service-your-own-patch.md).",
+    }),
   })
   .strict()
   .openapi("PincodeAnswer");
@@ -368,12 +375,15 @@ export function registerReferralLanding(app: App): void {
 
   app.openapi(pincodeRoute, async (c) => {
     const pin = c.req.valid("param").pin;
+    const now = c.var.deps.now();
     const row = await pincodeOf(c.env.DB, pin);
     // A paused pincode takes no new client, so the site offers its waitlist (ADR 0221).
-    const served = takesNewClientsOn(row, indiaDate(c.var.deps.now()));
+    const served = takesNewClientsOn(row, indiaDate(now));
     // A lookup where we do not come yet is demand, counted for the day with nobody's data (ADR 0224).
-    if (!served) await countLookup(c.env.DB, pin, c.var.deps.now());
-    return c.json({ pincode: pin, served, area: row?.area ?? null, city: row?.city ?? null }, 200);
+    if (!served) await countLookup(c.env.DB, pin, now);
+    const ownPatch = served && (await ownPatchSold(c.env.DB, pin, siteBookingOf(c), now));
+    const place = { pincode: pin, area: row?.area ?? null, city: row?.city ?? null };
+    return c.json({ ...place, served, own_patch_sold: ownPatch }, 200);
   });
 
   registerReferralForms(app);

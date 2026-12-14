@@ -5,6 +5,7 @@
 import type { Context } from "hono";
 import { letHeldBookingGo } from "../domain/booking/held-bookings.ts";
 import { sendHoldLink } from "../domain/booking/hold-link.ts";
+import type { SiteBooking } from "../domain/booking/open-windows.ts";
 import type { Checked, FormLinks, FormRequest } from "../domain/booking/public-booking.ts";
 import { takeOne } from "../domain/sign-in/rate-limit.ts";
 import { isTestNumber } from "../domain/platform/test-records.ts";
@@ -41,11 +42,18 @@ async function checkPerson(c: Context<AppEnv>, mobile: string, token: string, na
   return { ok: true, mobile: mobileE164, ipHash: visitor.ipHash };
 }
 
+/** How the site takes bookings now: whether clients book, and pay online, for themselves. */
+export function siteBookingOf(c: Context<AppEnv>): SiteBooking {
+  const { settings } = c.var.config;
+  const paysOnline = settings.selfServeBooking && takesPaymentsOnline(c.var.deps.payments);
+  return { selfServe: settings.selfServeConsultations, paysOnline };
+}
+
 /** The links a service of the client's own patch is paid for by, while clients book and pay online for themselves. */
 function linksOf(c: Context<AppEnv>): FormLinks | null {
   const { payments, now } = c.var.deps;
   const { settings } = c.var.config;
-  if (!settings.selfServeBooking || !takesPaymentsOnline(payments)) return null;
+  if (!siteBookingOf(c).paysOnline) return null;
   const deps = { payments, log: c.var.log, messagingSettings: settings.messaging };
   return {
     make: async (held) => (await sendHoldLink(c.env.DB, deps, { ...held, typedName: null }, now()))?.shortUrl ?? null,
