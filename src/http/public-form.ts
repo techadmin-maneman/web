@@ -3,10 +3,10 @@
 // itself is src/domain/booking/public-booking.ts, handed this request as a FormRequest.
 
 import type { Context } from "hono";
-import { letHeldBookingGo } from "../domain/booking/held-bookings.ts";
+import { letHeldBookingGo, LINK_NOT_MADE } from "../domain/booking/held-bookings.ts";
 import { sendHoldLink } from "../domain/booking/hold-link.ts";
 import type { SiteBooking } from "../domain/booking/open-windows.ts";
-import { type Checked, type FormLinks, type FormRequest, LINK_NOT_MADE } from "../domain/booking/public-booking.ts";
+import type { Checked, FormLinks, FormRequest } from "../domain/booking/public-booking.ts";
 import { takeOne } from "../domain/sign-in/rate-limit.ts";
 import { isTestNumber } from "../domain/platform/test-records.ts";
 import { mobileHashOf } from "../domain/clients/number-codes.ts";
@@ -56,7 +56,10 @@ function linksOf(c: Context<AppEnv>): FormLinks | null {
   if (!siteBookingOf(c).paysOnline) return null;
   const deps = { payments, log: c.var.log, messagingSettings: settings.messaging };
   return {
-    make: async (held) => (await sendHoldLink(c.env.DB, deps, { ...held, typedName: null }, now()))?.shortUrl ?? null,
+    make: async (held) => {
+      const made = await sendHoldLink(c.env.DB, deps, { ...held, typedName: null }, now());
+      return typeof made === "string" ? made : { url: made.shortUrl };
+    },
     letGo: (holdId, reason) =>
       letHeldBookingGo(c.env.DB, deps, holdId, {
         now: now(),

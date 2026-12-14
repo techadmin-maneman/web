@@ -330,8 +330,8 @@ function ClientPage({
         <ClientAside
           clientId={clientId}
           record={record}
-          onAddress={(address) => {
-            onMade((was) => ({ ...was, address }));
+          onSaved={(saved) => {
+            onMade((was) => ({ ...was, ...saved }));
           }}
         />
       </PageAside>
@@ -429,6 +429,8 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
               retry={retry}
               photos={photos}
               onErased={() => {
+                // Here too: the page may be closed by the time the erasure is answered.
+                forgetClient(clientId);
                 setErasedId(clientId);
               }}
               onMerged={onMerged}

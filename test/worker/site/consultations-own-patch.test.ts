@@ -187,7 +187,7 @@ describe("a service of their own patch from the site", () => {
     await holdAnother({ id: "second" });
     const letGo: string[] = [];
     const links: FormLinks = {
-      make: () => Promise.resolve("https://rzp.io/i/second"),
+      make: () => Promise.resolve({ url: "https://rzp.io/i/second" }),
       letGo: (holdId) => {
         letGo.push(holdId);
         return Promise.resolve("let_go");
@@ -245,13 +245,25 @@ describe("a service of their own patch from the site", () => {
   it.each([
     ["a first fit's", "type = 'first_fit', tier = 'standard'", "to_pay"],
     ["one paid a moment ago", "confirmed_at = created_at", "not_booked"],
-    ["one still being made", "payment_link_url = NULL", "not_booked"],
     ["one of a window alone", "starts_at = NULL", "not_booked"],
   ])("takes no other link for its own: %s", async (_whose, as, state) => {
     await ask();
     await env.DB.prepare(`UPDATE slot_holds SET ${as}`).run();
     expect((await answerTo(AFTERNOON)).state).toBe(state);
     expect(payments.made.cancelledLinks).toEqual([]);
+  });
+
+  // "Book in the app", said to someone who had never opened it: their own hold was read as a service they had.
+  it("asks them to try again where a press a moment ago is still making its link, or could not say it had", async () => {
+    payments.createPaymentLink = () => Promise.reject(new Error("timeout"));
+    payments.findPaymentLink = () => Promise.reject(new Error("down"));
+    for (const time of [{}, {}, AFTERNOON]) {
+      const answer = await ask(time);
+      expect(answer.status).toBe(503);
+      expect(await answer.json()).toMatchObject({ error: { code: "unavailable" } });
+    }
+    expect(await heldLinks()).toEqual([{ payment_link_url: null }]);
+    expect(await told()).toEqual([]);
   });
 
   // The Worker stopped, or Razorpay never answered: the slot was held for a day with nothing to pay it by.
@@ -277,6 +289,25 @@ describe("a service of their own patch from the site", () => {
       payments.findPaymentLink = () => Promise.reject(new Error("down"));
       expect((await ask()).status).toBe(503);
       expect(await heldLinks()).toEqual([{ payment_link_url: null }]);
+    });
+
+    // Let go there, its link stayed open, and the next press made them a second to pay.
+    it("keeps its time while Razorpay answers neither call, and the next press cancels the link it did make", async () => {
+      const answering = { ...payments };
+      payments.createPaymentLink = async (link) => {
+        await answering.createPaymentLink(link);
+        throw new Error("timeout");
+      };
+      payments.findPaymentLink = () => Promise.reject(new Error("down"));
+      expect((await ask()).status).toBe(503);
+      expect(await heldLinks()).toEqual([{ payment_link_url: null }]);
+      expect(payments.made.cancelledLinks).toEqual([]);
+
+      Object.assign(payments, answering);
+      await env.DB.prepare("UPDATE slot_holds SET created_at = '2026-09-21T06:20:00.000Z'").run();
+      expect(await answerTo(AFTERNOON)).toMatchObject({ state: "to_pay" });
+      expect(payments.made.cancelledLinks).toHaveLength(1);
+      expect(await heldLinks()).toHaveLength(1);
     });
 
     it("hides no older one whose link is open", async () => {
@@ -329,6 +360,44 @@ describe("a service of their own patch from the site", () => {
       expect([answer.status, await rows("SELECT id FROM slot_holds")]).toEqual([422, []]);
       expect(await rows("SELECT id FROM consultation_requests")).toEqual([]);
     }
+  });
+});
+
+describe("whether its link still waits to be paid", () => {
+  const asked = (hold: string) =>
+    request(
+      site({}, { payments }),
+      `/api/availability/public?pincode=122018&plan=own_patch${hold === "" ? "" : `&hold=${hold}`}`,
+    );
+  const waits = async (hold: string) => (await (await asked(hold)).json<{ link_waits: boolean }>()).link_waits;
+  const heldAs = async () => {
+    const { hold_id } = await (await ask()).json<{ hold_id: string }>();
+    return hold_id;
+  };
+
+  it("is said of the hold its booking answered with, unkept, and of no other", async () => {
+    const hold = await heldAs();
+    expect(await waits(hold)).toBe(true);
+    expect((await asked(hold)).headers.get("Cache-Control")).toBe("no-store");
+    expect(await waits(crypto.randomUUID())).toBe(false);
+    expect(await waits("")).toBe(false);
+    expect((await asked("")).headers.get("Cache-Control")).toBe("public, max-age=60");
+    expect((await asked("not-a-hold")).status).toBe(400);
+    // The same link, given back for the same time, is the same hold's.
+    expect(await heldAs()).toBe(hold);
+  });
+
+  it.each([
+    ["it is paid", "confirmed_at = created_at"],
+    ["its order is, which the booking has not heard of yet", "razorpay_order_id = 'order_1'"],
+    ["its link has closed", "expires_at = '2026-09-21T06:29:00.000Z'"],
+    ["it is let go", "state = 'released'"],
+    ["it has no link", "payment_link_url = NULL"],
+    ["it is another service's", "tier = 'standard'"],
+  ])("is no more once %s", async (_what, as) => {
+    const hold = await heldAs();
+    await env.DB.prepare(`UPDATE slot_holds SET ${as}`).run();
+    expect(await waits(hold)).toBe(false);
   });
 });
 

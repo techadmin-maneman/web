@@ -9,9 +9,16 @@
   min-height: var(--btn-lg);
 }
 
-/* No price yet, or none: its room, so nothing below moves. */
-.priceToCome {
+/* The price and the line of the link until the days answer, and the price where there is none: their room, so nothing
+   below moves. */
+.toCome {
   visibility: hidden;
+}
+
+/* Where the link they were sent on to is, beneath what the service costs and closer to it than a note of its own. */
+p.linkNote {
+  margin-top: var(--sp-8);
+  font-weight: var(--weight-semibold);
 }
 
 /* Time, before its times load; the one visit's have no evening. */

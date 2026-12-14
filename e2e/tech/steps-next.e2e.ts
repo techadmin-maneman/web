@@ -6,7 +6,7 @@ import { expect, test } from "../support.ts";
 import { JOB_ID, type Step, type VisitType } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { queuedOnPhone } from "./on-phone.ts";
-import { startedThrough, stepAction, writesTo, throughTheTasks } from "./steps-fixtures.ts";
+import { startedThrough, stepAction, wearsNone, writesTo, throughTheTasks } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
 const { visit, steps } = techCopy;
@@ -173,6 +173,7 @@ test("a one visit paid for in the app and then declined says nothing of the paym
   await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
   await expect(page.getByRole("term").filter({ hasText: steps.outcome.client })).toBeVisible();
   await expect(page.getByRole("term").filter({ hasText: steps.outcome.payment })).toHaveCount(0);
+  await wearsNone(page);
   // Nor once it is closed, where it said "Pays at the visit".
   await stepAction(page).click();
   await expect(page.getByRole("heading", { level: 1, name: techCopy.closeOut.titles.closed })).toBeVisible();

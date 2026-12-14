@@ -73,8 +73,8 @@ const TaskSchema = z
               .optional()
               .openapi({
                 description:
-                  "On a move the client has not heard of, their mobile, for the call; and for one who has given no name, " +
-                  "to name them by. Left out elsewhere.",
+                  "On a move the client has not heard of, and a patch ending soon, their mobile, for the call; and for " +
+                  "one who has given no name, to name them by. Left out elsewhere.",
               }),
           })
           .strict(),

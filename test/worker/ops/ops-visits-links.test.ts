@@ -82,6 +82,15 @@ beforeEach(async () => {
   await aPackage({ code: NATURAL.tier, name: NATURAL.name, firstFit: NATURAL.amount, validFrom: "2026-09-01" });
 });
 
+/** Rohit wears a hair patch due to be replaced. */
+const dueForReplacement = () =>
+  env.DB.prepare(
+    `INSERT INTO pieces (id, fsm_id, person_id, piece_code, base, supplier_lot, fitted_at, replacement_due_at, synced_at)
+     VALUES ('piece-1', 'piece-1', ?1, 'MM-STD-4417-C', 'Mono', 'L-2704', '2026-03-01', '2026-09-01', ?2)`,
+  )
+    .bind(ROHIT, NOW.toISOString())
+    .run();
+
 describe("POST /api/visits: a paid visit goes out as a payment link", () => {
   it("holds the slot and sends a link for the visit's price that closes with the hold; nothing is booked yet", async () => {
     await rohit("consulted");
@@ -175,6 +184,90 @@ describe("POST /api/visits: a paid visit goes out as a payment link", () => {
     expect(answer.status).toBe(503);
     expect(await answer.json()).toMatchObject({ error: { code: "unavailable" } });
     expect(await holdsCount()).toBe(0);
+  });
+
+  // Let go there, its link stayed open with nothing to say whose it was, and the next booking sent a second.
+  it.each([
+    ["cancels the link Razorpay did make once it answers, and lets the slot go", false, 0, 1],
+    ["keeps the slot while Razorpay still cannot say whether it made the link", true, 1, 0],
+  ])("%s", async (_what, down, held, cancelled) => {
+    await rohit("fitted");
+    const stub = createStubPayments();
+    let asked = 0;
+    const unsure: PaymentsProvider = {
+      ...stub,
+      createPaymentLink: async (link) => {
+        await stub.createPaymentLink(link);
+        throw new ProviderError(0, "TIMEOUT", "no answer");
+      },
+      findPaymentLink: (reference) => {
+        asked += 1;
+        return down || asked === 1 ? Promise.reject(new Error("down")) : stub.findPaymentLink(reference);
+      },
+    };
+    const service = { client: ROHIT, kind: "service", date: WEDNESDAY, window: "evening" };
+    const answer = await book(service, { payments: unsure });
+    expect(answer.status).toBe(503);
+    expect([await holdsCount(), stub.made.cancelledLinks.length]).toEqual([held, cancelled]);
+  });
+
+  // Kept for a client we have fitted, whose service is refused for none held, the hold showed nowhere in the console, and
+  // the same time tried again was "not free any more".
+  it("books it on the next try once Razorpay answers, the earlier one's link cancelled and its time free", async () => {
+    await rohit("fitted");
+    const payments = createStubPayments();
+    const answering = { ...payments };
+    payments.createPaymentLink = async (link) => {
+      await answering.createPaymentLink(link);
+      throw new ProviderError(0, "TIMEOUT", "no answer");
+    };
+    payments.findPaymentLink = () => Promise.reject(new Error("down"));
+    const press = async () =>
+      (await book({ client: ROHIT, kind: "service", date: WEDNESDAY, window: "evening" }, { payments })).status;
+    const standing = async () => [await holdsCount(), payments.made.cancelledLinks.length];
+    expect(await press()).toBe(503);
+    // Pressed again at once, the first may still be making its link.
+    const down = { ...payments };
+    Object.assign(payments, answering);
+    expect([await press(), ...(await standing())]).toEqual([503, 1, 0]);
+    await env.DB.prepare("UPDATE slot_holds SET created_at = '2026-09-21T06:25:00.000Z' WHERE state = 'held'").run();
+    Object.assign(payments, down);
+    expect([await press(), ...(await standing())]).toEqual([503, 1, 0]);
+
+    Object.assign(payments, answering);
+    expect(await press()).toBe(201);
+    expect([await holdsCount(), payments.made.cancelledLinks.length, payments.made.links.length]).toEqual([1, 1, 2]);
+  });
+
+  // Razorpay had made the link and texted it, and the client paid before its webhook came: a second went to them.
+  it("sends no second link to a client who has paid the one Razorpay could not say it made", async () => {
+    await rohit("fitted");
+    const payments = createStubPayments();
+    const answering = { ...payments };
+    payments.createPaymentLink = async (link) => {
+      const { id } = await answering.createPaymentLink(link);
+      payments.linksNow.set(id, { id, status: "paid", order_id: "order_paid" });
+      throw new ProviderError(0, "TIMEOUT", "no answer");
+    };
+    payments.findPaymentLink = () => Promise.reject(new Error("down"));
+    const service = { client: ROHIT, kind: "service", date: WEDNESDAY };
+    expect((await book({ ...service, window: "evening" }, { payments })).status).toBe(503);
+    await env.DB.prepare("UPDATE slot_holds SET created_at = '2026-09-21T06:25:00.000Z' WHERE state = 'held'").run();
+    Object.assign(payments, answering, {
+      cancelPaymentLink: () => Promise.reject(new ProviderError(400, "BAD_REQUEST_ERROR", "paid already")),
+    });
+    const again = await book({ ...service, window: "morning" }, { payments });
+    expect(again.status).toBe(409);
+    expect(await again.json()).toMatchObject({ error: { code: "already_booked" } });
+    expect([await holdsCount(), payments.made.links.length]).toEqual([1, 1]);
+    // It stands in the way of no other kind, which the console would list nothing under.
+    await dueForReplacement();
+    const other = await book(
+      { client: ROHIT, kind: "replacement", date: "2026-09-25", window: "morning" },
+      { payments },
+    );
+    expect(other.status).toBe(201);
+    expect([await holdsCount(), payments.made.links.length]).toEqual([2, 2]);
   });
 
   it("cancels the link of a client erased while Razorpay made it, and books nothing", async () => {
@@ -356,12 +449,7 @@ describe("a payment link for a visit ops booked, paid", () => {
 
   it("takes a replacement due off the Tasks board once its link is paid and the visit is booked", async () => {
     await rohit("fitted");
-    await env.DB.prepare(
-      `INSERT INTO pieces (id, fsm_id, person_id, piece_code, base, supplier_lot, fitted_at, replacement_due_at, synced_at)
-       VALUES ('piece-1', 'piece-1', ?1, 'MM-STD-4417-C', 'Mono', 'L-2704', '2026-03-01', '2026-09-01', ?2)`,
-    )
-      .bind(ROHIT, NOW.toISOString())
-      .run();
+    await dueForReplacement();
     const groups = async () => (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks.map((task) => task.group);
     expect(await groups()).toContain("replacement_order");
 

@@ -21,17 +21,19 @@ export interface UsageStart {
   readonly project: UsageProject;
   /** The app's: every word on the screen masked and every picture blanked, as its screens are about the person. */
   readonly maskAllText: boolean;
+  /**
+   * The site's: whether the visitor has declined, read afresh as they are about to be told of: a page the browser
+   * brings back may not have heard yet that they declined on another.
+   */
+  readonly declined?: () => boolean;
   /** The site's: what tells the page's first view before PostHog arrives. None for the app. */
   readonly firstView?: FirstView;
 }
 
 interface FirstView {
   readonly chunk: () => Promise<{ readonly tellFirstView: typeof tellFirstView }>;
-  /**
-   * Whether the visitor may be told of, read afresh as it is about to be: a page the browser brings back may not have
-   * heard yet that they declined on another.
-   */
-  readonly allowed: () => boolean;
+  /** Whether this browser is still joined to whom it was as the page opened, who may be let go on another page. */
+  readonly sameVisitor: () => boolean;
 }
 
 type Call = (library: UsageLibrary) => void;
@@ -96,10 +98,10 @@ function onceSettled(then: () => void, settleMs: number, loadWaitMs?: number): v
   if (loadWaitMs !== undefined) setTimeout(whenLoaded, loadWaitMs);
 }
 
-async function tellView({ project, firstView }: UsageStart): Promise<void> {
+async function tellView({ project, declined, firstView }: UsageStart): Promise<void> {
   if (firstView === undefined) return;
   const { tellFirstView } = await firstView.chunk();
-  const mayTell = () => !stopped && firstView.allowed();
+  const mayTell = () => !stopped && declined?.() !== true && firstView.sameVisitor();
   // PostHog arrived first and told its own, or the visitor declined meanwhile.
   if (library !== null || !mayTell()) return;
   viewed = tellFirstView(project, location.origin, () => viewed !== null && mayTell());
@@ -125,7 +127,8 @@ function recorderArrives(): Promise<boolean> {
 async function load(start: UsageStart): Promise<void> {
   const record = recorded(start.project.recordingRate) && (await recorderArrives());
   const { startLibrary } = await import("./usage-library.ts");
-  const arrived = startLibrary({ ...start, ownOrigin: location.origin, record, optedOut: stopped, viewed });
+  const optedOut = stopped || start.declined?.() === true;
+  const arrived = startLibrary({ ...start, ownOrigin: location.origin, record, optedOut, viewed });
   library = arrived;
   for (const call of waiting) call(arrived);
   waiting = [];

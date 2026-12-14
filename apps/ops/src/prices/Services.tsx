@@ -1,7 +1,7 @@
-// Settings · Consultation and fees (docs/decisions/0085-services-ops-can-edit.md): the consultation clients book, its
-// name, the line they read under it, its length and its price, and the two late fees, each one figure for its kind.
-// Every value changes where it reads (docs/decisions/0212-editing-in-place.md). A first fit, a service visit and a
-// replacement are a package's, set in Settings · Packages (docs/decisions/0211-packages.md).
+// Settings · Consultation and fees (docs/decisions/0085-services-ops-can-edit.md): the consultation, the service of a
+// patch we did not supply (docs/decisions/0406-service-your-own-patch.md) and the two late fees. Every value changes
+// where it reads (docs/decisions/0212-editing-in-place.md). A first fit, any other service visit and a replacement are a
+// package's, set in Settings · Packages (docs/decisions/0211-packages.md).
 
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { EditableRow } from "@maneman/ui/EditableRow";
@@ -18,6 +18,7 @@ import { EDITING } from "../content/common.ts";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { rulePath } from "../route.ts";
+import { isOwnPatch } from "@rules/policy/own-patch.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { pricesApi } from "./prices-api.ts";
 
@@ -32,7 +33,7 @@ function keptBy(answer: Answer, onChanged: (catalogue: ServiceCatalogue) => void
   return null;
 }
 
-/** How long a consultation runs, in minutes. */
+/** How long the visit runs, in minutes. */
 function LengthRow(props: {
   readonly service: OpsService;
   readonly mayChange: boolean;
@@ -48,7 +49,7 @@ function LengthRow(props: {
       unit={copy.unit}
       start={() => String(service.minutes)}
       save={async (typed) =>
-        keptBy(await pricesApi.setServiceLength("consultation", service.tier, Number(typed)), props.onChanged)
+        keptBy(await pricesApi.setServiceLength(service.kind, service.tier, Number(typed)), props.onChanged)
       }
     >
       {(control, typed, type) => (
@@ -66,7 +67,7 @@ function LengthRow(props: {
   );
 }
 
-function Consultation(props: {
+function ServiceRows(props: {
   readonly service: OpsService;
   readonly today: string;
   readonly onChanged: (catalogue: ServiceCatalogue) => void;
@@ -86,8 +87,8 @@ function Consultation(props: {
       save={async (typed) =>
         keptBy(
           field === "name"
-            ? await pricesApi.renameService("consultation", service.tier, typed)
-            : await pricesApi.describeService("consultation", service.tier, typed),
+            ? await pricesApi.renameService(service.kind, service.tier, typed)
+            : await pricesApi.describeService(service.kind, service.tier, typed),
           props.onChanged,
         )
       }
@@ -114,7 +115,7 @@ function Consultation(props: {
       <div>
         <PriceRow
           label={copy.rows.price}
-          item="consultation"
+          item={service.kind}
           tier={service.tier}
           prices={service.prices}
           today={today}
@@ -136,13 +137,17 @@ export function Services() {
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const current = loaded.value;
-  const consultations = current.services.filter((service) => service.kind === "consultation");
+  const sold = current.services.filter(({ kind, tier }) => kind === "consultation" || isOwnPatch(kind, tier));
 
   return (
     <Stack>
-      {consultations.map((service) => (
-        <Panel key={service.tier} titleId={`consultation-${service.tier}`} title={copy.consultation}>
-          <Consultation service={service} today={current.today} onChanged={setShown} refresh={reread} />
+      {sold.map((service) => (
+        <Panel
+          key={service.tier}
+          titleId={`${service.kind}-${service.tier}`}
+          title={service.kind === "consultation" ? copy.consultation : copy.ownPatch}
+        >
+          <ServiceRows service={service} today={current.today} onChanged={setShown} refresh={reread} />
         </Panel>
       ))}
       <Panel titleId="late-fees" title={copy.lateFees}>

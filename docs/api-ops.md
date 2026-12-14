@@ -2541,7 +2541,7 @@ Request body:
 }
 ```
 
-**409**: taken: nobody chosen is free in that window now, or the technician chosen is not in the caller's cities; already_booked: a consultation, a first fit or a service of their own patch is still to come, or a payment link for one is open; terms_changed: the client's last credit went on another booking a moment before
+**409**: taken: nobody chosen is free in that window now, or the technician chosen is not in the caller's cities; already_booked: a consultation, a first fit or a service of their own patch is still to come, or a payment link for one is open, or the client has just paid for an earlier try of this booking; terms_changed: the client's last credit went on another booking a moment before
 
 ```json
 {
@@ -2618,7 +2618,7 @@ Request body:
 }
 ```
 
-**503**: unavailable: Razorpay could not make the payment link, so nothing is held
+**503**: unavailable: Razorpay could not make the payment link, so nothing is held; or it could not say whether it had, and the time is held until the booking is tried again or Razorpay answers
 
 ```json
 {
@@ -4950,6 +4950,134 @@ Take an alert off the client; it is kept, with who took it off and when, audited
 ```
 
 **404**: not_found: no such client, or the client has been erased or is outside the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/clients/{id}/current-patch
+
+Record the patch a client wears that we did not supply, and whether they may be called about it, audited
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CurrentPatchSave"
+}
+```
+
+**200**: Recorded, as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/CurrentPatch"
+}
+```
+
+**400**: invalid_request: see error.fields
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access token, or a service token, which names no member of staff
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client, one we have fitted, who wears ours, or one erased or outside the caller's cities
 
 ```json
 {
@@ -45411,6 +45539,17 @@ Request body:
       ],
       "description": "The address visits go to now."
     },
+    "current_patch": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/CurrentPatch"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md); null once we have fitted them, as they wear ours."
+    },
     "credits": {
       "anyOf": [
         {
@@ -45643,6 +45782,7 @@ Request body:
     "lead",
     "not_a_client",
     "address",
+    "current_patch",
     "credits",
     "visits",
     "payments",
@@ -45792,6 +45932,127 @@ Request body:
     "given_to_ops"
   ],
   "additionalProperties": false
+}
+```
+
+### CurrentPatch
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "patch": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "$ref": "#/components/schemas/PatchKind"
+            },
+            "fitted_month": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The month it was fitted, as 2026-09; null where they do not know."
+            },
+            "ends_month": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The month it ends, as 2027-03; null where nobody can say."
+            }
+          },
+          "required": [
+            "kind",
+            "fitted_month",
+            "ends_month"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null until it is recorded."
+    },
+    "calls_stopped": {
+      "type": "boolean",
+      "description": "They asked not to be called about it."
+    },
+    "call_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "India's day Care call about it, the days ops set before the month it ends; null with nothing to call for."
+    },
+    "months_worn": {
+      "type": "object",
+      "properties": {
+        "french_lace": {
+          "type": "integer"
+        },
+        "mono": {
+          "type": "integer"
+        },
+        "silk": {
+          "type": "integer"
+        },
+        "skin": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "french_lace",
+        "mono",
+        "silk",
+        "skin"
+      ],
+      "additionalProperties": false,
+      "description": "How many months each type is worn, as ops set it, for the end of one picked."
+    }
+  },
+  "required": [
+    "patch",
+    "calls_stopped",
+    "call_on",
+    "months_worn"
+  ],
+  "additionalProperties": false
+}
+```
+
+### PatchKind
+
+```json
+{
+  "type": "string",
+  "enum": [
+    "none",
+    "french_lace",
+    "mono",
+    "silk",
+    "skin",
+    "not_known"
+  ],
+  "description": "Its type; none for someone who wears none."
 }
 ```
 
@@ -51778,6 +52039,54 @@ Request body:
   },
   "required": [
     "body"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CurrentPatchSave
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kind": {
+      "$ref": "#/components/schemas/PatchKind"
+    },
+    "fitted_month": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The month it was fitted, as 2026-09; null where they do not know."
+    },
+    "ends_month": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The month it ends, as 2027-03; null where nobody can say."
+    },
+    "calls_stopped": {
+      "type": "boolean",
+      "description": "They asked not to be called about it."
+    }
+  },
+  "required": [
+    "kind",
+    "fitted_month",
+    "ends_month",
+    "calls_stopped"
   ],
   "additionalProperties": false
 }
@@ -59992,6 +60301,7 @@ Request body:
         "client.merge",
         "client.number_remove",
         "client.sharing_stop",
+        "client.current_patch",
         "client.lost",
         "client.lost_taken_back",
         "cohort.send",
@@ -63309,9 +63619,11 @@ Request body:
               "remedy_approval",
               "leave_conflict",
               "leave_request",
+              "fit_details_missing",
               "address_to_confirm",
               "consultation_request",
               "first_fit_to_book",
+              "patch_ending",
               "heard_from_missing",
               "replacement_order",
               "made_to_order_ask",
@@ -63429,7 +63741,7 @@ Request body:
             },
             "mobile": {
               "type": "string",
-              "description": "On a move the client has not heard of, their mobile, for the call; and for one who has given no name, to name them by. Left out elsewhere."
+              "description": "On a move the client has not heard of, and a patch ending soon, their mobile, for the call; and for one who has given no name, to name them by. Left out elsewhere."
             }
           },
           "required": [
@@ -64270,6 +64582,56 @@ Request body:
         "group": {
           "type": "string",
           "enum": [
+            "fit_details_missing"
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "first_fit",
+            "replacement"
+          ]
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "missing": {
+          "type": "object",
+          "properties": {
+            "size": {
+              "type": "boolean"
+            },
+            "colour": {
+              "type": "boolean"
+            },
+            "density": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "size",
+            "colour",
+            "density"
+          ],
+          "additionalProperties": false,
+          "description": "What of their hair profile is blank, which no hair patch can be matched without."
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "starts_at",
+        "missing"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
             "heard_from_missing"
           ]
         },
@@ -64844,6 +65206,31 @@ Request body:
         "group",
         "last_visit_at",
         "due_on"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "patch_ending"
+          ]
+        },
+        "kind": {
+          "$ref": "#/components/schemas/PatchKind"
+        },
+        "ends_month": {
+          "type": "string",
+          "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$",
+          "description": "The month it ends, as 2027-03."
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "ends_month"
       ],
       "additionalProperties": false
     },
@@ -66893,6 +67280,7 @@ Request body:
         "ratings",
         "credit_reminder_days",
         "check_in_days",
+        "patch_wear",
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
@@ -67104,6 +67492,7 @@ Request body:
         "ratings",
         "credit_reminder_days",
         "check_in_days",
+        "patch_wear",
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",

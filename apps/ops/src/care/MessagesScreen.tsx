@@ -148,7 +148,7 @@ function Conversations(props: {
   onCounts: (counts: ConversationCounts) => void;
 }) {
   const { view, search, tools, onCounts } = props;
-  const { loaded, refresh, retry, loadingOlder, showOlder } = useChats(view, search);
+  const { loaded, refresh, retry, loadingOlder, olderFailed, showOlder } = useChats(view, search);
   const latest = valueOfLoad(loaded)?.latest ?? null;
   const pane = useRef<HTMLDivElement>(null);
   const { opened, open: openChat, close, changed, filling } = useOpenChat(pane, loaded.state === "loaded", refresh);
@@ -184,6 +184,9 @@ function Conversations(props: {
               pane.current?.scrollIntoView({ block: "nearest" });
             }}
           />
+        )}
+        {olderFailed !== null && next !== null && (
+          <PanelFailed onRetry={() => void showOlder()} requestId={olderFailed.requestId} />
         )}
         {next !== null && <More shown={conversations.length} loading={loadingOlder} onMore={() => void showOlder()} />}
       </div>

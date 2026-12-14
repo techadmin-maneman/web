@@ -87,7 +87,8 @@ type Held = WaitingOnLink & { readonly url: string };
 
 /**
  * The one held for them whose link is open; null with none. One with no link open, closed or never made, has nothing to
- * keep, and is let go on the way to it: the time asked for may be its own, and an older one may stand behind it.
+ * keep, and is let go on the way to it: the time asked for may be its own, and an older one may stand behind it. While
+ * another press may still be making one, they are asked to try again.
  */
 async function openHoldOf(
   form: FormRequest,
@@ -95,7 +96,8 @@ async function openHoldOf(
 ): Promise<{ readonly ok: true; readonly held: Held | null } | Refusal> {
   const waiting = await ownPatchOnLink(form.db, personId, form.now);
   if (waiting === null) return { ok: true, held: null };
-  const { url } = waiting;
+  const { url, beingMade } = waiting;
+  if (beingMade) return { ok: false, code: "unavailable" };
   if (url !== null) return { ok: true, held: { ...waiting, url } };
   return (await letEarlierGo(form, waiting.id)) ?? openHoldOf(form, personId);
 }
@@ -104,7 +106,7 @@ async function openHoldOf(
 async function askedAgain(form: FormRequest, request: ConsultationRequest, known: Known, held: Held) {
   const { personId, area } = known;
   if (!isSaved(known.saved, request.address)) await tellPrivately(form, personId, "address_on_account");
-  return sameAgain(held, { personId, area, payUrl: held.url });
+  return sameAgain(held, { personId, area });
 }
 
 /** They may book: with the service held for them on its link, if any, which the new one takes the place of. */

@@ -10,6 +10,8 @@ import type { NextVisitDays } from "../../policy/next-visit.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { CARE_QUEUES } from "../care/chat-tasks.ts";
 import { MADE_TO_ORDER_QUEUES } from "./custom-order-tasks.ts";
+import { FIT_DETAILS_QUEUE } from "./fit-details-tasks.ts";
+import { PATCH_QUEUE } from "./patch-tasks.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
 import { KIT_QUEUES } from "../inventory/kit-tasks.ts";
 import { STOCK_RISKS_OPEN } from "../inventory/stock-risks.ts";
@@ -67,6 +69,8 @@ export interface ReadAt {
   readonly notLostFrom: string;
   /** Days lapsed before a client counts as lost (src/policy/client-standing.ts). */
   readonly lostAfter: number;
+  /** Days before a patch we did not supply ends that Care call (src/policy/current-patch.ts). */
+  readonly patchCallDays: number;
   /** The first moment after the last day a first fit to book's consultation can have been done on. */
   readonly toBookBefore: string;
   /** The latest a payment link with no close of its own can have been sent and be closed now. */
@@ -422,6 +426,8 @@ export const QUEUES: readonly Queue[] = [
        SELECT 1 FROM slot_holds h WHERE h.person_id = s.person_id AND ${paidNotBooked("h")})`,
     binds: (at) => [at.atRiskBefore, at.notLostFrom, at.days.at_risk_after_due, at.today, at.lostAfter],
   },
+  PATCH_QUEUE,
+  FIT_DETAILS_QUEUE,
   // A First fit to book is a client whose last consultation was done before ?1, with no first fit, service or
   // replacement done since, and nothing booked since. A one visit the client declined ends as a consultation, so it
   // counts too. It reads the consultation's start as its `since`, from which nextVisitDays counts the

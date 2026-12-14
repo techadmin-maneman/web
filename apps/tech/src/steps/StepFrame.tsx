@@ -24,6 +24,7 @@ import { useOutbox } from "../lib/useOutbox.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { routeOf, usePath } from "../route.ts";
 import { screensOf } from "../visit/index.ts";
+import type { Stopped } from "./stopped.ts";
 import styles from "./step-frame.module.css";
 import { theirs } from "../lang/index.ts";
 
@@ -164,8 +165,8 @@ export function StepFrame({
   /** False keeps the action in place and dims it, with `unfinished` above it saying what is missing. */
   readonly ready: boolean;
   readonly unfinished?: string;
-  /** The API refused what this step sent, and it is being put right. */
-  readonly notice?: string | null;
+  /** What stopped this step as it was sent, which is being put right (./stopped.ts). */
+  readonly notice?: Stopped | null;
   readonly onBack: () => void;
   /** Where the step is being kept on the phone, done once it is: the action says it is working until then. */
   readonly onAction: () => void | Promise<void>;
@@ -176,7 +177,8 @@ export function StepFrame({
   const where = useWhere(job);
   const label = action ?? labelOf(where);
   // A refusal says what to put right; failing one, what ops said when they sent the step back.
-  const said = notice ?? sentBackLine(where?.sentBack ?? null);
+  const sentBack = sentBackLine(where?.sentBack ?? null);
+  const stopped = notice ?? (sentBack === null ? null : { title: visit.refused, said: sentBack });
   return (
     <main className={styles.screen} data-look="light">
       <header className={styles.head}>
@@ -191,9 +193,9 @@ export function StepFrame({
       </header>
       {where !== null && <StepBar jobId={job.id} where={where} />}
       <div className={styles.body}>
-        {said !== null && (
-          <ProblemCard className={styles.notice} title={visit.refused} live>
-            {said}
+        {stopped !== null && (
+          <ProblemCard className={styles.notice} title={stopped.title} live>
+            {stopped.said}
           </ProblemCard>
         )}
         {at !== undefined && of !== undefined && (

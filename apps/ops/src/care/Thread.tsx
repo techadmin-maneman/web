@@ -216,20 +216,23 @@ function CallInstead({ conversation }: { readonly conversation: Conversation }) 
   );
 }
 
+/** What the head says of whom a chat is with: who they are by now, and whether they are marked not a client. */
+const headOf = ({ person, not_a_client }: Conversation) => JSON.stringify([person?.id, person?.name, not_a_client]);
+
 /**
- * Tells the page when a read finds the mark changed, by a colleague, by a booking, or by a press that never answered, so
- * the list and the column beside say what the head does. A press here keeps the mark it made in what this gives, as the
- * page hears of that press anyway.
+ * Tells the page when a read finds its head changed: the mark, by a colleague, by a booking or by a press that never
+ * answered; or the person, erased or named since. So the list and the column beside say what the head does. A press
+ * here keeps the head it left in what this gives, as the page hears of that press anyway.
  */
-function useMarkChanged(
+function useHeadChanged(
   chat: Conversation | null,
   listed: Conversation,
   onChanged: ((chat: Conversation) => void) | undefined,
 ) {
-  const known = useRef(listed.not_a_client);
+  const known = useRef(headOf(listed));
   useEffect(() => {
-    if (chat === null || chat.not_a_client === known.current) return;
-    known.current = chat.not_a_client;
+    if (chat === null || headOf(chat) === known.current) return;
+    known.current = headOf(chat);
     onChanged?.(chat);
     dataChanged();
   }, [chat, onChanged]);
@@ -250,7 +253,7 @@ export function Thread({
   const load = useCallback(() => careApi.conversation(conversation.id), [conversation.id]);
   const { loaded, refresh, retry, answered } = useLiveLoad(load, THREAD_EVERY_MS);
   const chat = loaded.state === "loaded" ? loaded.value : null;
-  const known = useMarkChanged(chat?.conversation ?? null, conversation, onChanged);
+  const known = useHeadChanged(chat?.conversation ?? null, conversation, onChanged);
   const [said, say] = useSaid();
   const [refused, setRefused] = useState<Failure | null>(null);
   const mayAct = useAccess().mayCall("POST /api/conversations/{id}/replies");
@@ -258,7 +261,7 @@ export function Thread({
   const who = whoOf(chat?.conversation ?? conversation);
   const label = thread.title(who);
   const applied = (next: ChatThread, words: string) => {
-    known.current = next.conversation.not_a_client;
+    known.current = headOf(next.conversation);
     answered(next);
     setRefused(null);
     say(words);

@@ -10,7 +10,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { currentAddress } from "../../domain/clients/profile.ts";
-import { AUTO_REFUND_REASONS, autoRefundsOf, type AutoRefund } from "../../domain/money/auto-refunds.ts";
+import { autoRefundsOf } from "../../domain/money/auto-refunds.ts";
 import { INVOICE_STATES, LINK_STATES, paymentLinksOf, visitInvoicesOf } from "../../domain/money/client-billing.ts";
 import { paymentEntries } from "../../domain/money/client-payments.ts";
 import { creditBalance, creditOrigins } from "../../domain/money/credits.ts";
@@ -32,6 +32,9 @@ import { EntrySchema } from "../client/payments.ts";
 import { clientAddressOf, ClientAddressSchema, clientId } from "../schemas/clients.ts";
 import { HISTORY_FIGURES, VisitSummarySchema } from "../schemas/visits.ts";
 import { ClientInviteSchema } from "./client-referral.ts";
+import { currentPatchOf, patchForCare } from "../../domain/clients/current-patch.ts";
+import { AutoRefundSchema, autoRefundOf } from "../schemas/auto-refunds.ts";
+import { CurrentPatchSchema } from "../schemas/current-patch.ts";
 import { CreditOriginsSchema } from "../schemas/credits.ts";
 import { nextVisitFacts, type NextOffer } from "../../domain/visits/next-visit.ts";
 import { opsInputs, stageDays } from "../../http/ops-inputs.ts";
@@ -120,35 +123,6 @@ const OpsHistorySchema = z
   .strict()
   .openapi("ClientRecordHistory");
 
-/** A booking that refunded its payment by itself, as the client's Visits tab says it, and the client was told. */
-const AutoRefundSchema = z
-  .object({
-    hold_id: z.uuid(),
-    type: z.enum(VISIT_TYPES),
-    service: z.string().openapi({ description: "Its service's name as it is now." }),
-    date: z.iso.date().openapi({ description: "India's day the visit was to be on." }),
-    amount: z.union([z.number().int(), z.null()]).openapi({
-      description:
-        "In paise, GST included: what Razorpay took, all of which went back; null where it is not on record.",
-    }),
-    reason: z.enum(AUTO_REFUND_REASONS).openapi({
-      description: "lapsed: paid after the hold and its grace ran out; not_movable: a move whose visit had begun.",
-    }),
-    refunded_at: z.iso.datetime(),
-  })
-  .strict()
-  .openapi("AutoRefund");
-
-const autoRefundOf = (refund: AutoRefund) => ({
-  hold_id: refund.holdId,
-  type: refund.type,
-  service: refund.serviceName,
-  date: refund.date,
-  amount: refund.amount,
-  reason: refund.reason,
-  refunded_at: refund.refundedAt,
-});
-
 const ClientPaymentLinkSchema = z
   .object({
     id: z.uuid(),
@@ -222,6 +196,11 @@ const ClientRecordSchema = z
       .boolean()
       .openapi({ description: "Whether they only wrote to us, and Care marked them no client." }),
     address: z.union([ClientAddressSchema, z.null()]).openapi({ description: "The address visits go to now." }),
+    current_patch: z.union([CurrentPatchSchema, z.null()]).openapi({
+      description:
+        "The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md); null once we have " +
+        "fitted them, as they wear ours.",
+    }),
     credits: z
       .union([
         z
@@ -381,6 +360,7 @@ export function registerOpsClientRecord(app: App): void {
       leadSince(db, id),
       isNotAClient(db, id),
       numbersBeside(db, id),
+      Promise.all([currentPatchOf(db, id), opsInputs(c)]).then(([worn, set]) => patchForCare(worn, set.patchWear)),
     ]);
     const [address, credits, visits, stage, payments, links, invoices, history, invite, refunded] = await Promise.all([
       currentAddress(db, id),
@@ -395,7 +375,7 @@ export function registerOpsClientRecord(app: App): void {
       autoRefundsOf(db, id),
     ]);
 
-    const [from, hairSystem, issues, lead, marked, secondNumbers] = await extras;
+    const [from, hairSystem, issues, lead, marked, secondNumbers, currentPatch] = await extras;
     return c.json(
       {
         id: person.id,
@@ -408,6 +388,7 @@ export function registerOpsClientRecord(app: App): void {
         lead,
         not_a_client: marked,
         address: address === null ? null : clientAddressOf(address),
+        current_patch: currentPatch,
         credits: credits.visits > 0 ? { visits: credits.visits, earliest_expiry: credits.earliestExpiry, from } : null,
         visits,
         payments,

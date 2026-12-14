@@ -42,6 +42,7 @@ import { registerOpsGrievances } from "./grievances.ts";
 import { registerOpsHairProfile } from "./hair-profile.ts";
 import { registerOpsStaffNotes } from "./staff-notes.ts";
 import { registerOpsClientAlerts } from "./client-alerts.ts";
+import { registerOpsCurrentPatch } from "./current-patch.ts";
 import { registerOpsKitTemplates } from "./kit-templates.ts";
 import { registerOpsLeadGroups } from "./lead-groups.ts";
 import { registerOpsLeaveRequests } from "./leave-requests.ts";
@@ -145,6 +146,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsHairProfile,
   registerOpsStaffNotes,
   registerOpsClientAlerts,
+  registerOpsCurrentPatch,
   registerOpsLeaveRequests,
   registerPincodeDirectory,
   registerPincodeLaunches,

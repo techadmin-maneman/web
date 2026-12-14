@@ -50,7 +50,9 @@ const ORDER = {
 let page: HTMLDivElement;
 let root: Root;
 let posted: { path: string; body: unknown }[];
+/** What the next write leaves the plan as, and the plan as the last one left it, which every read after it answers. */
 let next: unknown;
+let stands: unknown;
 
 /** A button on the page, or in the drawer a line opens, which is drawn in the document's body. */
 const buttons = (text: string) =>
@@ -76,16 +78,17 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   posted = [];
   next = { ...FORECAST_REACH, lines: [LOAN, ORDER] };
+  stands = next;
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
       const address = new URL(url, "https://ops.maneman.test");
       if (init?.method === "POST") {
         posted.push({ path: address.pathname, body: typeof init.body === "string" ? JSON.parse(init.body) : null });
-        return Promise.resolve(Response.json(next));
+        stands = next;
+        return Promise.resolve(Response.json(stands));
       }
-      if (address.pathname === "/api/supply-plan")
-        return Promise.resolve(Response.json({ ...FORECAST_REACH, lines: [LOAN, ORDER] }));
+      if (address.pathname === "/api/supply-plan") return Promise.resolve(Response.json(stands));
       return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
     }),
   );

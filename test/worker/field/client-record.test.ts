@@ -6,6 +6,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { alertAtClose } from "../../../src/domain/clients/client-alerts.ts";
+import { noteAtClose } from "../../../src/domain/clients/handoff-notes.ts";
 import { MINUTE_MS } from "../../../src/lib/durations.ts";
 import { uuidv7 } from "../../../apps/tech/src/store/uuidv7.ts";
 import { IMRAN, JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
@@ -109,6 +111,97 @@ describe("what a close leaves on the client's record", () => {
     expect(await env.DB.prepare("SELECT body FROM client_alerts").all()).toMatchObject({
       results: [{ body: "Allergic to latex." }],
     });
+  });
+
+  // docs/decisions/0407-the-patch-they-wear.md.
+  it("keeps the patch they wear that is not ours, once and not in the event, for the next job's card", async () => {
+    const job = await working("consultation");
+    await job.workTo("outcome");
+    const worn = { kind: "french_lace", fitted_month: "2026-09" };
+    const close = { outcome: "done", going_ahead: false, lost_reason: "price", current_patch: worn };
+    expect((await outcome(job, close)).status).toBe(202);
+    expect((await outcome(job, close)).status).toBe(202);
+
+    const kept = "SELECT kind, fitted_month, ends_month, appointment_id, calls_stopped_at FROM current_patches";
+    expect((await env.DB.prepare(kept).all()).results).toEqual([
+      { ...worn, ends_month: "2027-03", appointment_id: JOB, calls_stopped_at: null },
+    ]);
+    const event = await env.DB.prepare("SELECT body FROM job_events WHERE kind = 'outcome'").first<{ body: string }>();
+    expect(event?.body).not.toContain("french_lace");
+    expect(await (await job.get(`/api/tech/jobs/${JOB}`)).json()).toMatchObject({ current_patch: worn });
+  });
+
+  it("leaves nothing on the record of a person erased before the close is sent again", async () => {
+    let now = NOW;
+    const job = await working("consultation", { now: () => now });
+    await job.workTo("outcome");
+    const close = { outcome: "done", going_ahead: false, lost_reason: "price" };
+    expect((await outcome(job, close)).status).toBe(202);
+    await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), PERSON).run();
+    now = new Date(NOW.getTime() + 10 * MINUTE_MS);
+    const worn = { kind: "silk", fitted_month: null };
+    const said = { handoff_note: "Use the softer tape.", client_alert: "Allergic to latex.", current_patch: worn };
+    await outcome(job, { ...close, ...said });
+    for (const table of ["handoff_notes", "client_alerts", "current_patches"]) {
+      expect(await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first(), table).toEqual({ n: 0 });
+    }
+  });
+
+  // "Allergic to latex", raised as Care merged the client's two records, was nobody's.
+  it("is kept on the record a client's was merged into as the visit closed", async () => {
+    const standing = "11111111-1111-4111-8111-111111110099";
+    await working("consultation");
+    await aPerson({ id: standing });
+    await env.DB.prepare("UPDATE people SET merged_into = ?1, erased_at = ?2 WHERE id = ?3")
+      .bind(standing, NOW.toISOString(), PERSON)
+      .run();
+    const close = { personId: PERSON, appointmentId: JOB, technicianId: IMRAN, now: NOW };
+    await env.DB.batch([
+      alertAtClose(env.DB, { ...close, body: "Allergic to latex." }),
+      noteAtClose(env.DB, { ...close, body: "Use the softer tape." }),
+    ]);
+    for (const table of ["handoff_notes", "client_alerts"]) {
+      const { results } = await env.DB.prepare(`SELECT person_id FROM ${table}`).all();
+      expect(results, table).toEqual([{ person_id: standing }]);
+    }
+  });
+
+  // A phone sends a close again where its answer was lost, and put back the patch it had, over what Care had put right.
+  it.each([
+    ["recorded another", []],
+    ["recorded the one already there", ["silk"]],
+  ])("leaves Care's correction where a close that %s is sent again", async (_what, before) => {
+    let now = NOW;
+    const job = await working("consultation", { now: () => now });
+    await job.workTo("outcome");
+    const recorded = (kind: string, at: Date) =>
+      env.DB.batch([
+        env.DB.prepare("UPDATE current_patches SET replaced_at = ?1 WHERE replaced_at IS NULL").bind(at.toISOString()),
+        env.DB.prepare(
+          `INSERT INTO current_patches (id, person_id, kind, fitted_month, recorded_at) VALUES (?1, ?2, ?3, NULL, ?4)`,
+        ).bind(`${kind}-${at.toISOString()}`, PERSON, kind, at.toISOString()),
+      ]);
+    for (const kind of before) await recorded(kind, new Date("2026-09-01T06:30:00.000Z"));
+    const worn = { kind: "silk", fitted_month: null };
+    const close = { outcome: "done", going_ahead: false, lost_reason: "price", current_patch: worn };
+    expect((await outcome(job, close)).status).toBe(202);
+
+    await recorded("mono", new Date(NOW.getTime() + 5 * MINUTE_MS));
+    now = new Date(NOW.getTime() + 10 * MINUTE_MS);
+    expect((await outcome(job, close)).status).toBe(202);
+    const stands = await env.DB.prepare("SELECT kind FROM current_patches WHERE replaced_at IS NULL").all();
+    expect(stands.results).toEqual([{ kind: "mono" }]);
+  });
+
+  it("refuses a patch of no type with a month, and one it does not know", async () => {
+    const job = await working("consultation");
+    await job.workTo("outcome");
+    for (const patch of [
+      { kind: "none", fitted_month: "2026-09" },
+      { kind: "wig", fitted_month: null },
+    ])
+      expect((await outcome(job, { outcome: "done", going_ahead: false, current_patch: patch })).status).toBe(400);
+    expect((await env.DB.prepare("SELECT id FROM current_patches").all()).results).toEqual([]);
   });
 
   it("refuses a note past its length", async () => {

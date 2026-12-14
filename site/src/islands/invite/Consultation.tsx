@@ -187,8 +187,8 @@ function VisitPart(
   props: ConsultationProps & {
     days: readonly StripDay[];
     slot: Slot;
-    /** The days open, and whether the one visit's fit is paid for in the app before it starts. */
-    open: Pick<ReturnType<typeof useOpenWindows>, "days" | "paysInApp">;
+    /** The days open, how the plan is paid for, and whether the link they were sent on to still waits. */
+    open: Pick<ReturnType<typeof useOpenWindows>, "days" | "paysInApp" | "linkWaits">;
     price: number | null;
     windows: typeof referral.consultation.windows;
     nothingOpen: boolean;
@@ -221,6 +221,7 @@ function VisitPart(
         offersOwnPatch={!props.invited && (props.answer.own_patch_sold || plan === "own_patch")}
         paysInApp={props.open.paysInApp}
         price={props.price}
+        linkWaits={props.open.days === null ? null : props.open.linkWaits}
         onPlanChange={props.onPlanChange}
       />
 
@@ -422,7 +423,7 @@ export function Consultation(props: ConsultationProps) {
       (booked) => {
         const page = leadSent(door);
         trackBooked(booked, page);
-        if (booked.state === "to_pay" && booked.pay_url !== null) payLink.go(booked.pay_url);
+        if (booked.state === "to_pay") payLink.go(booked);
         else props.onBooked({ plan, result: booked, paysInApp, mobile: fields.mobile, code: discount.sent });
       },
       addressComplete,

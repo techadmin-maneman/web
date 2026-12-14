@@ -46,6 +46,8 @@ export const EXPORT_QUERIES = {
     WHERE s.person_id = ?1 ORDER BY s.created_at`,
   usage_events: `SELECT event, occurred_at, by_link, state, sent_at, created_at FROM usage_events WHERE person_id = ?1
     ORDER BY occurred_at`,
+  current_patches: `SELECT kind, fitted_month, ends_month, calls_stopped_at, recorded_at, replaced_at FROM current_patches
+    WHERE person_id = ?1 ORDER BY recorded_at, rowid`,
   own_patch_acceptances: `SELECT accepted_at, terms_version, asked_at, asks FROM own_patch_acceptances
     WHERE person_id = ?1`,
   terms_acceptances: `SELECT terms_version, privacy_version, source, created_at FROM terms_acceptances WHERE person_id = ?1

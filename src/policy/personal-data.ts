@@ -389,6 +389,11 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     whyLeftOut: "A technician's note for the next, as staff's notes are.",
     erasure: { deletes: true, why: "Deleted: the notes left on an erased record go." },
   },
+  current_patches: {
+    leftOut: ["id", "person_id", "appointment_id"],
+    whyLeftOut: "Our keys: each record's, the client's and the visit's it was recorded at.",
+    erasure: { deletes: true, why: "Deleted: what they wear, and that they asked not to be called about it." },
+  },
   hair_profiles: {
     leftOut: ["id", "person_id", "appointment_id", "event_id", "technician_id", "staff", ...RETIRED_CENTIMETRES],
     whyLeftOut:

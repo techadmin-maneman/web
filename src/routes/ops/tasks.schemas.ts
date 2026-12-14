@@ -8,6 +8,7 @@ import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { RESCHEDULE_REASONS } from "../../domain/dispatch/reschedule-requests.ts";
 import { HR_LEAVE_TYPES } from "../../providers/hr/index.ts";
+import { MonthSchema, PatchKindSchema } from "../../domain/field/job-event-bodies.ts";
 
 const instant = z.iso.datetime();
 const day = z.iso.date();
@@ -92,6 +93,14 @@ export const TaskFactsSchema = z
         .openapi({ description: "The kind asked for; null for none." }),
     }),
     facts("address_to_confirm", { starts_at: instant }),
+    facts("fit_details_missing", {
+      kind: z.enum(["first_fit", "replacement"]),
+      starts_at: instant,
+      missing: z
+        .object({ size: z.boolean(), colour: z.boolean(), density: z.boolean() })
+        .strict()
+        .openapi({ description: "What of their hair profile is blank, which no hair patch can be matched without." }),
+    }),
     facts("heard_from_missing", { consulted_at: instant }),
     facts("reschedule_request", {
       kind,
@@ -182,6 +191,10 @@ export const TaskFactsSchema = z
         .openapi({ description: "The claim's reports, as MM-ISS-0032, whose photographs its drawer shows." }),
     }),
     facts("at_risk_client", { last_visit_at: instant, due_on: day }),
+    facts("patch_ending", {
+      kind: PatchKindSchema,
+      ends_month: MonthSchema.openapi({ description: "The month it ends, as 2027-03." }),
+    }),
     facts("first_fit_to_book", {
       consulted_at: instant,
       fit_window: window

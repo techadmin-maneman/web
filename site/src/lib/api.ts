@@ -223,13 +223,16 @@ export function servedPlaces(): Promise<Answer<{ readonly places: readonly Serve
   return call<{ readonly places: readonly ServedPlace[] }>("/api/served-cities");
 }
 
-/** The form's days and windows, open or full. `fresh` passes over the minute the browser may keep the last answer. */
+/**
+ * The form's days and windows, open or full. `fresh` passes over the minute the browser may keep the last answer, and
+ * `hold` asks whether its payment link still waits to be paid; null asks of none.
+ */
 export function fetchOpenWindows(
   pincode: string,
   plan: OpenWindows["plan"],
-  fresh: boolean,
+  { fresh, hold }: { readonly fresh: boolean; readonly hold: string | null },
 ): Promise<Answer<OpenWindows>> {
-  const query = new URLSearchParams({ pincode, plan });
+  const query = new URLSearchParams({ pincode, plan, ...(hold === null ? {} : { hold }) });
   return call<OpenWindows>(`/api/availability/public?${query.toString()}`, {
     signal: within(POST_TIMEOUT_MS),
     ...(fresh ? { cache: "no-cache" } : {}),

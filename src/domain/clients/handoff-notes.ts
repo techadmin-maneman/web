@@ -4,6 +4,7 @@
 
 import { firstNameOf } from "../../lib/names.ts";
 import { indiaDate } from "../../lib/india-time.ts";
+import { standingRecordSql } from "../../lib/second-numbers.ts";
 
 export interface Handoff {
   readonly note: string;
@@ -14,7 +15,7 @@ export interface Handoff {
   readonly date: string;
 }
 
-/** The note left at a visit's close: once however often the phone sends the close. */
+/** The note left at a visit's close: once however often the phone sends it, and never once they are erased. */
 export function noteAtClose(
   db: D1Database,
   input: {
@@ -28,7 +29,7 @@ export function noteAtClose(
   return db
     .prepare(
       `INSERT OR IGNORE INTO handoff_notes (appointment_id, person_id, technician_id, body, written_at)
-       VALUES (?1, ?2, ?3, ?4, ?5)`,
+       SELECT ?1, id, ?3, ?4, ?5 FROM people WHERE id = ${standingRecordSql("?2")} AND erased_at IS NULL`,
     )
     .bind(input.appointmentId, input.personId, input.technicianId, input.body, input.now.toISOString());
 }

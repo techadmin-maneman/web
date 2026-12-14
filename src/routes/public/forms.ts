@@ -79,7 +79,8 @@ function notBookedBody(known: NotBooked, schedule: SlotSchedule, arrivalMinutes:
 export const bookedOnSite = (booked: Booked, times: BookedTimes) => ({
   ...bookedBody(booked, times),
   state: booked.state,
-  pay_url: booked.payUrl,
+  pay_url: booked.payLink?.url ?? null,
+  hold_id: booked.payLink?.holdId ?? null,
   discount_code: standingCodeBody(booked.discountCode),
 });
 

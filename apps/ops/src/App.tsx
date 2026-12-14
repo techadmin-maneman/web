@@ -197,7 +197,7 @@ export function App() {
   // data, and a page that failed to draw is left behind with it.
   return (
     <MessageAlertsRead>
-      <Shell route={route} flush={flushOf(route, mayCall)} note={shown.note}>
+      <Shell route={route} flush={flushOf(route, mayCall)} note={shown.note} round={shown.round}>
         <PageRefresh value={refresh}>
           <Fragment key={`${keyOf(route)} ${String(shown.round)}`}>
             <PageBoundary>

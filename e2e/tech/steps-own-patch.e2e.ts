@@ -365,6 +365,9 @@ for (const recorded of [false, true]) {
 
     await page.goto(`/jobs/${JOB_ID}/plan`);
     await page.getByRole("button", { name: new RegExp(`^${visit.plan.needsFix}`) }).click();
+    // It never reached ops, so nothing says they would not take it.
+    await expect(sheetOf(page)).toContainText(visit.unsent);
+    await expect(sheetOf(page)).not.toContainText(visit.refused);
     await expect(sheetOf(page)).toContainText(STOPPED);
     await expect(sheetOf(page).getByText(copy.taken(null), { exact: true })).toBeVisible();
     await expect(sheetOf(page).getByRole("button", { name: copy.take, exact: true })).toHaveCount(0);
@@ -390,3 +393,36 @@ for (const recorded of [false, true]) {
     await expect.poll(() => writesTo(fake, "outcome").map((write) => write.eventId)).toEqual([sent[0]]);
   });
 }
+
+// The patch they wear is asked as their own is serviced, from what was recorded before
+// (docs/decisions/0407-the-patch-they-wear.md).
+test("the close asks what they wear, and starts from what Care recorded", async ({ page }) => {
+  const wears = steps.currentPatch;
+  const fake = await fakeTech(page);
+  fake.type = "service";
+  fake.service = { tier: "own_patch", name: "Service, your own patch" };
+  fake.ownPatch = ACCEPTED;
+  startedThrough(fake, "before_photos", "checklist", "consumables", "after_photos");
+  await page.goto(`/jobs/${JOB_ID}/outcome`);
+  await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
+  await expect(page.getByText(wears.title, { exact: true })).toBeVisible();
+  await expect(stepAction(page)).toBeDisabled();
+
+  // Recorded since the phone kept the card: the step opens on the kept one, and takes it once it is read again.
+  fake.currentPatch = { kind: "mono", fitted_month: "2026-04" };
+  await page.reload();
+  await expect(page.getByText(wears.title, { exact: true })).toHaveCount(0);
+  await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
+
+  await expect(page.getByRole("button", { name: wears.kinds.mono, exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByLabel(wears.fitted)).toHaveValue("2026-04");
+  // Nobody knows when: the month goes as not known, and never stops the close.
+  await page.getByLabel(wears.fitted).fill("");
+  await stepAction(page).click();
+  await expect
+    .poll(() => writesTo(fake, "outcome").at(-1)?.body)
+    .toEqual({ outcome: "done", current_patch: { kind: "mono", fitted_month: null } });
+});

@@ -247,15 +247,17 @@ describe("startUsage", () => {
 describe("the page's first view", () => {
   const told = vi.fn((_project: typeof PROJECT, _origin: string, _stillTold: () => boolean) => "/areas/gurgaon");
   const chunk = () => Promise.resolve({ tellFirstView: told });
-  const allowed = vi.fn(() => true);
-  const viewing = { project: PROJECT, maskAllText: false, firstView: { chunk, allowed } };
+  const declined = vi.fn(() => false);
+  const sameVisitor = vi.fn(() => true);
+  const viewing = { project: PROJECT, maskAllText: false, declined, firstView: { chunk, sameVisitor } };
   /** Whether the view would be sent again now, had it not arrived. */
   const stillTold = () => told.mock.calls[0]?.[2]();
   const firstSettle = () => vi.advanceTimersByTimeAsync(FIRST_VIEW_SETTLE_MS);
 
   beforeEach(() => {
     told.mockClear();
-    allowed.mockReset().mockReturnValue(true);
+    declined.mockReset().mockReturnValue(false);
+    sameVisitor.mockReset().mockReturnValue(true);
   });
 
   // Most whom an ad brings had left before PostHog started, and were never counted.
@@ -294,7 +296,7 @@ describe("the page's first view", () => {
   it("is PostHog's to tell where that arrives before the chunk does", async () => {
     const { usage, startLibrary } = await load();
     const late = Promise.withResolvers<undefined>();
-    usage.startUsage({ ...viewing, firstView: { chunk: () => late.promise.then(chunk), allowed } });
+    usage.startUsage({ ...viewing, firstView: { chunk: () => late.promise.then(chunk), sameVisitor } });
     await settle();
     await vi.waitFor(() => {
       expect(startLibrary).toHaveBeenCalled();
@@ -334,17 +336,26 @@ describe("the page's first view", () => {
     expect(site.startLibrary.mock.calls[0]?.[0]).toMatchObject({ viewed: null });
   });
 
-  it("is never told of a visitor who declined first, nor of one on a page that has not heard of it", async () => {
-    const here = await load();
-    here.usage.startUsage(viewing);
-    here.usage.stopUsage();
-    await firstSettle();
-    // Declined on the next page, and back on this one, which the browser kept as it was left.
-    const back = await load();
-    back.usage.startUsage(viewing);
-    allowed.mockReturnValue(false);
+  it("is never told of a visitor who declined first", async () => {
+    const { usage } = await load();
+    usage.startUsage(viewing);
+    usage.stopUsage();
     await firstSettle();
     expect(told).not.toHaveBeenCalled();
+  });
+
+  // Declined on the next page, and back on this one, which the browser kept as it was left.
+  it("is never told of one who declined on a page this one has not heard from, by us or by PostHog", async () => {
+    const { usage, startLibrary } = await load();
+    usage.startUsage(viewing);
+    declined.mockReturnValue(true);
+    await firstSettle();
+    expect(told).not.toHaveBeenCalled();
+    await settle();
+    await vi.waitFor(() => {
+      expect(startLibrary).toHaveBeenCalled();
+    });
+    expect(startLibrary.mock.calls[0]?.[0]).toMatchObject({ optedOut: true });
   });
 
   it("is sent again, where it did not arrive, only while the same visitor may be told of", async () => {
@@ -352,9 +363,13 @@ describe("the page's first view", () => {
     declining.usage.startUsage(viewing);
     await firstSettle();
     expect(stillTold()).toBe(true);
-    allowed.mockReturnValue(false);
+    declined.mockReturnValue(true);
     expect(stillTold()).toBe(false);
-    allowed.mockReturnValue(true);
+    declined.mockReturnValue(false);
+    // Measurement turned off in the app, and the key let go on another page.
+    sameVisitor.mockReturnValue(false);
+    expect(stillTold()).toBe(false);
+    sameVisitor.mockReturnValue(true);
     declining.usage.stopUsage();
     expect(stillTold()).toBe(false);
 
@@ -377,7 +392,7 @@ describe("the page's first view", () => {
 
   it("costs the page nothing where its chunk never comes", async () => {
     const { usage, startLibrary } = await load();
-    usage.startUsage({ ...viewing, firstView: { chunk: () => Promise.reject(new Error("blocked")), allowed } });
+    usage.startUsage({ ...viewing, firstView: { chunk: () => Promise.reject(new Error("blocked")), sameVisitor } });
     await settle();
     await vi.waitFor(() => {
       expect(startLibrary).toHaveBeenCalled();

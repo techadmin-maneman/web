@@ -86,7 +86,7 @@ describe("a refused piece", () => {
 
 describe("a refused outcome", () => {
   it("starts as Done, or as Partial with its reason while the card still offers it", () => {
-    const unwritten = { note: "", alert: "" };
+    const unwritten = { note: "", alert: "", patch: null };
     expect(outcomeSent(refused("outcome", { outcome: "done" }), [])).toEqual({
       choice: "done",
       reason: null,
@@ -118,6 +118,16 @@ describe("a refused outcome", () => {
       client_alert: null,
     });
     expect(outcomeSent(odd, ["client_stopped_it"])).toMatchObject({ note: "", alert: "" });
+  });
+
+  it("keeps the patch they wear as it was picked, and drops one this build does not know", () => {
+    const worn = { kind: "mono", fitted_month: "2026-04" };
+    const sent = (patch: unknown) =>
+      outcomeSent(refused("outcome", { outcome: "done", current_patch: patch }), [])?.patch;
+    expect(sent(worn)).toEqual(worn);
+    expect(sent({ kind: "none", fitted_month: null })).toEqual({ kind: "none", fitted_month: null });
+    expect(sent({ kind: "wig", fitted_month: "2026-04" })).toBeNull();
+    expect(sent("mono")).toBeNull();
   });
 
   it("starts with nothing chosen for a body it cannot read", () => {

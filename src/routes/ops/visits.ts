@@ -36,7 +36,8 @@ import {
   type Sale,
   type VisitAsked,
 } from "../../domain/booking/visit-booking.ts";
-import { sendHoldLink } from "../../domain/booking/hold-link.ts";
+import { letHeldBookingGo, letUnlinkedGo, LINK_NOT_MADE, LINK_UNKNOWN } from "../../domain/booking/held-bookings.ts";
+import { type NoLink, sendHoldLink } from "../../domain/booking/hold-link.ts";
 import { nameForBooking } from "../../domain/clients/client-names.ts";
 import { isWithin, techniciansWithin } from "../../domain/clients/places.ts";
 import { spendableCredits } from "../../domain/money/credits.ts";
@@ -130,7 +131,7 @@ const bookRoute = opsRoute({
     409: errorResponse(
       "taken: nobody chosen is free in that window now, or the technician chosen is not in the caller's cities; " +
         "already_booked: a consultation, a first fit or a service of their own patch is still to come, or a payment " +
-        "link for one is open; " +
+        "link for one is open, or the client has just paid for an earlier try of this booking; " +
         "terms_changed: the client's last credit went on another booking a moment before",
     ),
     422: errorResponse(
@@ -138,7 +139,10 @@ const bookRoute = opsRoute({
         "system on sale that day; no_profile: a first fit, for a client with no hair profile; " +
         "code_not_applicable: the code does not apply to this booking",
     ),
-    503: errorResponse("unavailable: Razorpay could not make the payment link, so nothing is held"),
+    503: errorResponse(
+      "unavailable: Razorpay could not make the payment link, so nothing is held; or it could not say whether it had, " +
+        "and the time is held until the booking is tried again or Razorpay answers",
+    ),
   },
 });
 
@@ -161,9 +165,8 @@ const serviceBody = (service: { readonly tier: string; readonly name: string; re
   minutes: service.minutes,
 });
 
-/** Lets a hold ops made go, with why in their audit entry, since the booking could not go ahead. */
-async function letGo(c: Context<AppEnv>, holdId: string, reason: string): Promise<void> {
-  const now = c.var.deps.now();
+/** Ops' audit entry of a hold let go, with why. */
+function givenBack(c: Context<AppEnv>, holdId: string, reason: string, now: Date): D1PreparedStatement {
   const entry = {
     surface: "ops",
     actor: actorOf(c),
@@ -172,8 +175,28 @@ async function letGo(c: Context<AppEnv>, holdId: string, reason: string): Promis
     requestId: c.var.requestId,
     detail: { reason },
   } as const;
+  return auditStatement(c.env.DB, entry, now);
+}
+
+/** Lets a hold ops made go, with why in their audit entry, since the booking could not go ahead. */
+async function letGo(c: Context<AppEnv>, holdId: string, reason: string): Promise<void> {
+  const now = c.var.deps.now();
   await giveBack({ db: c.env.DB, payments: c.var.deps.payments, now }, holdId, reason, {
-    alongside: [auditStatement(c.env.DB, entry, now)],
+    alongside: [givenBack(c, holdId, reason, now)],
+  });
+}
+
+/**
+ * Lets go a hold that has no link. Where Razorpay cannot say whether it made one, the link is looked for again and
+ * cancelled first; while it still cannot say, the hold is kept, as its client may be about to pay, until the booking is
+ * tried again (letUnlinkedGo) or Razorpay is asked, an hour on (src/domain/money/razorpay-catch-up.ts).
+ */
+async function letGoUnlinked(c: Context<AppEnv>, holdId: string, why: NoLink): Promise<void> {
+  const now = c.var.deps.now();
+  const reason = why === "not_made" ? LINK_NOT_MADE : LINK_UNKNOWN;
+  await letHeldBookingGo(c.env.DB, { payments: c.var.deps.payments, log: c.var.log }, holdId, {
+    ...{ now, reason, alongside: [givenBack(c, holdId, reason, now)] },
+    linkAsked: why === "not_made",
   });
 }
 
@@ -363,6 +386,12 @@ export function registerOpsVisits(app: App): void {
     const sale = takesPaymentsOnline(c.var.deps.payments) ? checked.sale : atTheVisit(checked.sale);
     const closesAt = sale.pays === "link" ? await linkClosesAt(db, asked, now, inputs.paymentLinks) : null;
     if (sale.pays === "link" && closesAt === null) return refuse(c, "not_bookable");
+    // A try before this one that Razorpay could not answer for goes first, with its time, or they would have two to pay.
+    const alongside = (holdId: string) => [givenBack(c, holdId, LINK_UNKNOWN, now)];
+    const before = { now, reason: LINK_UNKNOWN, kind: asked.kind, alongside };
+    const money = { payments: c.var.deps.payments, log: c.var.log };
+    const earlier = closesAt === null ? "gone" : await letUnlinkedGo(db, money, asked.personId, before);
+    if (earlier !== "gone") return refuse(c, earlier === "waits" ? "unavailable" : "already_booked");
 
     const by = { actor: actorOf(c), requestId: c.var.requestId };
     const typedName = await nameForBooking(db, { personId: asked.personId, name, ...by, now });
@@ -385,8 +414,8 @@ export function registerOpsVisits(app: App): void {
     if (closesAt !== null) {
       const deps = { ...c.var.deps, log: c.var.log, messagingSettings: c.var.config.settings.messaging };
       const made = await sendHoldLink(db, deps, { hold, asked, sale, closesAt, typedName }, now);
-      if (made === null) {
-        await letGo(c, hold.id, "link_not_made");
+      if (typeof made === "string") {
+        await letGoUnlinked(c, hold.id, made);
         return refuse(c, "unavailable");
       }
       const link = { url: made.shortUrl, open_until: closesAt.toISOString(), texted: made.texted };

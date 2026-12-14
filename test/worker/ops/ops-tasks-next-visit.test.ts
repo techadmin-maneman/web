@@ -191,7 +191,8 @@ describe("GET /api/tasks, the next visit", () => {
       },
     ]);
     await visitOf("the-fit", "first_fit", "2026-09-29T03:30:00.000Z", "scheduled");
-    expect(groupNames(await tasks())).toEqual(["address_to_confirm"]);
+    // Booked with no hair profile of ours, its details are Care's to fill in (ADR 0408).
+    expect(groupNames(await tasks())).toEqual(["fit_details_missing", "address_to_confirm"]);
   });
 
   it("waits the days ops set after the consultation, and lists nobody before it is done", async () => {

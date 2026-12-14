@@ -24,7 +24,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | That we cannot guarantee a patch we did not supply | `own_patch_acceptances` | A client who accepted it since `<T>` is asked again on their Home, and at the visit | Adding the rows accepted since `<T>`: the first acceptance stands |
 | Erasures still to finish in the CRM | `erasure_follow_ups` | An erasure made since `<T>` is not on Tasks for Care to finish in Zoho, and one finished since is again | Adding a row for each erasure since `<T>` from `people.erased_at`; close again any finished since |
 | Revoked sessions and phones | `sessions`, `technician_devices` | A lost phone, or a session that was ended, works again | Revoking again: a phone in the console, a client's session with `sessions.revoked_at` |
-| Erasures | `people`, `addresses`, `waitlist_entries`, `number_change_requests`, `photos`, `photo_sets`, `hair_profiles`, `grievances`, `no_show_disputes`, `task_closures`, `staff_notes`, `client_alerts`, `handoff_notes`, `step_send_backs` | Erased people come back in D1, with their own words. Their files stay gone, since R2 is not restored | Erasing again (runbook, "Erasure within the day"). List them before restoring: `SELECT id FROM people WHERE erased_at >= '<T>';` |
+| Erasures | `people`, `addresses`, `waitlist_entries`, `number_change_requests`, `photos`, `photo_sets`, `hair_profiles`, `grievances`, `no_show_disputes`, `task_closures`, `staff_notes`, `client_alerts`, `current_patches`, `handoff_notes`, `step_send_backs` | Erased people come back in D1, with their own words. Their files stay gone, since R2 is not restored | Erasing again (runbook, "Erasure within the day"). List them before restoring: `SELECT id FROM people WHERE erased_at >= '<T>';` |
 | A technician's position and their SOS | `visit_positions`, `sos_alerts` | A position the close or the sweep had deleted comes back; an SOS raised since is lost, and one handled since is open again with where the technician was | The hourly housekeeping deletes old positions again; mark handled once more what was handled since `<T>`, and ask ops of any SOS raised since |
 | A fit's sign-off | `fit_sign_offs` | A sign-off asked, flagged or signed since is lost, and a fit closed since reads as closed without one; one declined since is gone from the Tasks board | Nothing to redo for a fit already closed: its job's outcome stands. Ask ops to note on the visit any sign-off since `<T>` the client remembers |
 | A client's ask for a hair system made to order | `made_to_order_asks` | An ask made since is gone from the Tasks board, and one closed since is open on it again | The client's next look at the made-to-order step asks again; close again any ask ordered since `<T>`, and ask Care to message any client who asked since |
@@ -110,6 +110,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [crm_contact_updates](#crm_contact_updates): A client's contact change still owed to their CRM lead, which the sweeper sends again until the lead has it (ADR 0203).
 - [cron_jobs](#cron_jobs): Each job of the cron, and how many runs in a row it has failed (ADR 0067).
 - [cron_runs](#cron_runs): One row: when the cron's latest run started and its last finished run ended, so a run cut short is told by the next.
+- [current_patches](#current_patches): The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Care's call comes four weeks before, and that they asked not to be called (ADR 0407).
 - [custom_orders](#custom_orders): Each hair system made for one client to their exact spec: the spec, supplier and price, its payment link and payment, and the order it was bought on (ADR 0174).
 - [deletion_requests](#deletion_requests): A client's request to be erased, waiting for ops, and what ops decided (ADR 0042, ADR 0078).
 - [demand_events](#demand_events): The calendar of uplifts ops keep, each an event in a city or every city, which lifts the forecast's baseline (ADR 0179).
@@ -1252,6 +1253,30 @@ Made by `0068_cron_runs.sql`.
 | `completed_at` | TEXT | yes |  |  | When the last run to finish did so, which a run in progress leaves in place; empty until one has. |
 | `failed_jobs` | INTEGER | yes |  |  | How many of that run's jobs failed. |
 | `cut_short_at` | TEXT | yes |  |  | When a run last found the one before it cut short; emptied once runs have finished for an hour after. |
+
+## current_patches
+
+The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Care's call comes four weeks before, and that they asked not to be called (ADR 0407).
+
+Made by `0282_current_patch.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key | A row each time it is recorded: what Care's call about it is closed by. |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `kind` | TEXT | no |  |  | 'none' for someone who wears none. |
+| `fitted_month` | TEXT | yes |  |  | The month it was fitted, "2026-09"; null where they do not know. |
+| `ends_month` | TEXT | yes |  |  | The month it ends, "2027-03": worked out from its type, or as staff set it; null where nobody can say. |
+| `calls_stopped_at` | TEXT | yes |  |  | They asked not to be called about it, which every row after it keeps. |
+| `appointment_id` | TEXT | yes |  | → `appointments.id` | The visit a technician recorded it at; null where Care did. |
+| `recorded_at` | TEXT | no |  |  |  |
+| `replaced_at` | TEXT | yes |  |  | When another took its place; null for the one they wear now. |
+
+Indexes:
+
+- `current_patches_ending`: on (`ends_month`), where `replaced_at IS NULL AND calls_stopped_at IS NULL AND ends_month IS NOT NULL`
+- `current_patches_now`: unique on (`person_id`), where `replaced_at IS NULL`
+- `current_patches_person`: on (`person_id`)
 
 ## custom_orders
 

@@ -504,6 +504,17 @@ export interface Rows {
     readonly failed_jobs: number | null;
     readonly cut_short_at: string | null;
   };
+  readonly current_patches: {
+    readonly id: string;
+    readonly person_id: string;
+    readonly kind: string;
+    readonly fitted_month: string | null;
+    readonly ends_month: string | null;
+    readonly calls_stopped_at: string | null;
+    readonly appointment_id: string | null;
+    readonly recorded_at: string;
+    readonly replaced_at: string | null;
+  };
   readonly custom_orders: {
     readonly id: string;
     readonly number: number;
