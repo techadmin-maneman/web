@@ -282,14 +282,20 @@ export function useLiveLoad<T>(load: () => Promise<Answered<T>>, everyMs: number
     return last === undefined ? { state: "loading" } : loadedFrom(last);
   });
   const reads = useRef(0);
+  /** How many reads are out, which the timer waits for: each tick letting the last one go, a slow list would never come. */
+  const out = useRef(0);
   const read = useCallback(
     async (quietly: boolean) => {
       const mine = ++reads.current;
+      const begun = writes;
       if (!quietly) setLoaded({ state: "loading" });
+      out.current += 1;
       const next = await load().then(loadedFrom, (): Loaded<T> => NOT_ANSWERED);
+      out.current -= 1;
       // A later read has the newer answer.
       if (mine !== reads.current) return;
-      if (next.state === "loaded") keep(load, key, { ok: true, body: next.value });
+      // One from before a write is shown, and not kept: what the write took away would be shown again on opening.
+      if (next.state === "loaded" && begun === writes) keep(load, key, { ok: true, body: next.value });
       setLoaded((shown) => (quietly && next.state === "failed" && shown.state === "loaded" ? shown : next));
     },
     [load, key],
@@ -312,7 +318,9 @@ export function useLiveLoad<T>(load: () => Promise<Answered<T>>, everyMs: number
       if (held > 0) readOnceSettled();
       else void read(true);
     };
-    const timer = window.setInterval(quietly, everyMs);
+    const timer = window.setInterval(() => {
+      if (out.current === 0) quietly();
+    }, everyMs);
     document.addEventListener("visibilitychange", quietly);
     return () => {
       window.clearInterval(timer);

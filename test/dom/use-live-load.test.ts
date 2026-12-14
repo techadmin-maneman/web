@@ -2,7 +2,7 @@
 // loading state, a failed read again keeping what is shown, and "Try again" starting from loading. And useLoad's: a
 // page opened again shows its last answer while it reads, and reads again once a write lands.
 
-import { dataChanged, forgetKept, holdReads, useLiveLoad, useLoad } from "@maneman/ui/useLoad";
+import { dataChanged, forgetKept, holdReads, keptBody, useLiveLoad, useLoad } from "@maneman/ui/useLoad";
 import { act, createElement, useCallback } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -170,6 +170,32 @@ describe("useLiveLoad while a run of writes holds reads", () => {
     expect(page.textContent).toBe("one code");
   });
 
+  it("waits out a read slower than its timer, rather than let it go for another", async () => {
+    let letGo: (body: string) => void = () => undefined;
+    const slow = () => {
+      reads += 1;
+      return new Promise<Answer>((resolve) => {
+        letGo = (body) => {
+          resolve({ ok: true, body });
+        };
+      });
+    };
+    function Slow() {
+      const { loaded } = useLiveLoad(slow, 20_000);
+      return createElement("p", null, loaded.state === "loaded" ? loaded.value : loaded.state);
+    }
+    act(() => {
+      root.render(createElement(Slow));
+    });
+    await act(() => vi.advanceTimersByTimeAsync(45_000));
+    expect(reads).toBe(1);
+    letGo("two chats");
+    await settle();
+    expect(page.textContent).toBe("two chats");
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(reads).toBe(2);
+  });
+
   it("puts off the read of a tab come back to, and still reads where the run changed nothing", async () => {
     await open();
     const letGo = holdReads();
@@ -186,6 +212,30 @@ describe("useLiveLoad while a run of writes holds reads", () => {
 });
 
 describe("useLiveLoad with a key", () => {
+  it("keeps no answer a write was taken since: what the write took away is not shown on opening again", async () => {
+    let letGo: () => void = () => undefined;
+    const slow = () =>
+      new Promise<Answer>((resolve) => {
+        letGo = () => {
+          resolve({ ok: true, body: "an erased client's chat" });
+        };
+      });
+    function Keyed() {
+      const { loaded } = useLiveLoad(slow, 20_000, "chats");
+      return createElement("p", null, loaded.state);
+    }
+    act(() => {
+      root.render(createElement(Keyed));
+    });
+    act(() => {
+      root.render(null);
+    });
+    act(dataChanged);
+    letGo();
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(keptBody("chats")).toBeUndefined();
+  });
+
   // A view changed in place, as Messages' are, shows that view's own last rows while it reads, never the view before's.
   it("shows a view gone back to its own last rows, never the view before's", async () => {
     answers = [
