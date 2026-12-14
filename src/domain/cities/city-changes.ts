@@ -29,6 +29,7 @@ export const CITY_COLUMNS: readonly (readonly [table: string, column: string])[]
   ["forecast_accuracy", "city"],
   ["forecast_lines", "city"],
   ["leads", "city"],
+  ["people", "said_city"],
   ["pincode_launches", "city"],
   ["plan_lines", "city"],
   ["serviceable_pincodes", "city"],

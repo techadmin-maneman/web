@@ -2049,6 +2049,20 @@
   },
   {
    "id": "M250",
+   "class": "ci",
+   "triggers": [
+    "write",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a new column that names a city, or a new job of the cron, is in city-columns.test.ts and entrypoints.test.ts, run by name before the review: CI alone runs them otherwise",
+   "source": "#1117 CI (15 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/node/database/city-columns.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M251",
    "class": "state",
    "triggers": [
     "form"
