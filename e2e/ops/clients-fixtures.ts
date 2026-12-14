@@ -71,6 +71,14 @@ export const FOUND = {
   same_address: false,
 };
 
+/** The list of every client, empty: the API's own holds whoever other tests made, some by the name a test looks for. */
+export const NOBODY_LISTED = {
+  clients: [],
+  counts: { all: 0, lead: 0, booked: 0, fitted: 0, nothing_booked: 0, needs: 0 },
+  next_cursor: null,
+  cities: [],
+} satisfies OpsReply<"/api/clients">;
+
 /** The opening the API logs, at India's 10:42 by its own clock, and one before it. */
 export const VIEW = {
   logged_at: "2027-09-22T05:12:00.000Z",
