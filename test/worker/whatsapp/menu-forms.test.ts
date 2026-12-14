@@ -130,7 +130,7 @@ describe("the WhatsApp menu's Book, with a form to book in", () => {
     await pressesBook();
     expect(sent).toEqual([
       {
-        text: "60 minutes at your home. The consultation is completely free.\nOn a computer? localhost:4321/book",
+        text: "Consultations are free, 60 minutes at your home.\nOn a computer? localhost:4321/book",
         buttons: {
           kind: "form",
           title: "Book a visit",
@@ -152,7 +152,7 @@ describe("the WhatsApp menu's Book, with a form to book in", () => {
     await choosesHindi();
     await pressesBook();
     expect(sent.at(-1)).toMatchObject({
-      text: "आपके घर पर 60 मिनट। कंसल्टेशन बिल्कुल मुफ़्त।\nकंप्यूटर पर हैं? localhost:4321/book",
+      text: "कंसल्टेशन मुफ़्त है, आपके घर पर 60 मिनट।\nकंप्यूटर पर हैं? localhost:4321/book",
       buttons: { title: "विज़िट बुक करें", formId: "form-hi" },
     });
   });
@@ -163,7 +163,7 @@ describe("the WhatsApp menu's Book, with a form to book in", () => {
       { direction: "in", text: "Book a visit", menu: "book", delivery: null },
       {
         direction: "out",
-        text: "60 minutes at your home. The consultation is completely free.\nOn a computer? localhost:4321/book",
+        text: "Consultations are free, 60 minutes at your home.\nOn a computer? localhost:4321/book",
         menu: "book",
         delivery: "sent",
       },
@@ -182,7 +182,7 @@ describe("the WhatsApp menu's Book, with a form to book in", () => {
     insideRefused = REFUSED;
     await pressesBook();
     expect(sent.map(({ buttons }) => buttons.kind)).toEqual(["form", "link"]);
-    expect(sent[1]).toEqual({ text: "60 minutes at your home. The consultation is completely free.", buttons: LINK });
+    expect(sent[1]).toEqual({ text: "Consultations are free, 60 minutes at your home.", buttons: LINK });
     expect(await filed()).toMatchObject([{ direction: "in" }, { direction: "out", delivery: "sent" }]);
   });
 

@@ -65,7 +65,7 @@ export const MENU_WORDS: Readonly<Record<ChatLanguage, MenuWords>> = {
   en: {
     menu: "Hair patches of 100% real human hair, fitted at home in Gurgaon.\n\nWhat would you like to do?",
     buttons: { book: "Book a visit", look: "See your new look", talk: "Talk to us" },
-    book: "60 minutes at your home. The consultation is completely free.",
+    book: "Consultations are free, 60 minutes at your home.",
     onComputer: "On a computer? {page}",
     look: "See yourself with a full head of hair.\nFree. Deleted after 14 days. Never used to train AI.",
     talk: "Ask away. Our team replies here, {hours}.",
@@ -73,7 +73,7 @@ export const MENU_WORDS: Readonly<Record<ChatLanguage, MenuWords>> = {
   hi: {
     menu: "100% असली इंसानी बालों से बना हेयर पैच, गुड़गांव में आपके घर पर फ़िट।\n\nआप क्या करना चाहेंगे?",
     buttons: { book: "विज़िट बुक करें", look: "अपना नया लुक देखें", talk: "हमसे बात करें" },
-    book: "आपके घर पर 60 मिनट। कंसल्टेशन बिल्कुल मुफ़्त।",
+    book: "कंसल्टेशन मुफ़्त है, आपके घर पर 60 मिनट।",
     onComputer: "कंप्यूटर पर हैं? {page}",
     look: "खुद को घने बालों के साथ देखें।\nमुफ़्त। 14 दिन बाद डिलीट। AI को सिखाने में कभी इस्तेमाल नहीं।",
     talk: "अपना सवाल लिखें। हमारी टीम यहीं जवाब देगी, {hours}।",

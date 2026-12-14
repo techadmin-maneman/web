@@ -184,7 +184,7 @@ describe("the WhatsApp menu", () => {
     expect(texts()).toEqual([
       WELCOME,
       "100% असली इंसानी बालों से बना हेयर पैच, गुड़गांव में आपके घर पर फ़िट।",
-      "आपके घर पर 60 मिनट। कंसल्टेशन बिल्कुल मुफ़्त।",
+      "कंसल्टेशन मुफ़्त है, आपके घर पर 60 मिनट।",
       "खुद को घने बालों के साथ देखें।",
       "अपना सवाल लिखें। हमारी टीम यहीं जवाब देगी, सुबह 9:30 से शाम 7 बजे तक।",
       "Choose your language.",
@@ -200,7 +200,7 @@ describe("the WhatsApp menu", () => {
     await presses("11:02", "menu_book", "Book a visit");
     expect(sent.at(-1)).toEqual({
       to: MOBILE,
-      text: "60 minutes at your home. The consultation is completely free.",
+      text: "Consultations are free, 60 minutes at your home.",
       buttons: { kind: "link", title: "Book a visit", url: "http://localhost:4321/book" },
     });
     await presses("11:03", "menu_look", "See your new look");
@@ -215,7 +215,7 @@ describe("the WhatsApp menu", () => {
 
   it("answers a button that begins a chat, as an old one pressed may, and leaves it closed until they write", async () => {
     await presses("11:00", "menu_book", "Book a visit");
-    expect(texts()).toEqual(["60 minutes at your home. The consultation is completely free."]);
+    expect(texts()).toEqual(["Consultations are free, 60 minutes at your home."]);
     expect(await chat()).toMatchObject({ state: "closed", language: null, last_inbound_at: null });
     // Their first words wait on Care from when they are written.
     await writes("15:00", "Which areas do you cover?");
@@ -287,14 +287,11 @@ describe("the WhatsApp menu", () => {
   });
 
   it.each([
-    [
-      "Hi, I’d like to book a consultation. (code M7K2Q9XP)",
-      "60 minutes at your home. The consultation is completely free.",
-    ],
+    ["Hi, I’d like to book a consultation. (code M7K2Q9XP)", "Consultations are free, 60 minutes at your home."],
     ["Hi, I’d like to see my new look.", "See yourself with a full head of hair."],
-    ["Book a visit", "60 minutes at your home. The consultation is completely free."],
+    ["Book a visit", "Consultations are free, 60 minutes at your home."],
     // As the button read before it booked a service too, still in the chats it was sent to.
-    ["Book consultation", "60 minutes at your home. The consultation is completely free."],
+    ["Book consultation", "Consultations are free, 60 minutes at your home."],
   ])("answers what someone came for once they choose a language: %s", async (text, answer) => {
     await writes("11:00", text);
     await presses("11:01", "menu_english", "English");
