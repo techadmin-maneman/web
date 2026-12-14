@@ -210,8 +210,8 @@ function Strip({ clientId }: { clientId: string }) {
   const [changing, setChanging] = useState<Changing | null>(null);
   const load = useCallback(async () => {
     const answer = await clientsApi.staffNotes(clientId);
-    // Refused to them since: no note stays, one being changed neither.
-    if (!answer.ok && isRefused(answer.status)) setChanging(null);
+    // Refused to them since, by the API and not by what stands before it: no note stays, one being changed neither.
+    if (!answer.ok && isRefused(answer.status) && answer.requestId !== null) setChanging(null);
     return answer;
   }, [clientId]);
   const [loaded, retry, answered] = useLoad(load);
