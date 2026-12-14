@@ -120,6 +120,20 @@ describe("messages of ours", () => {
   });
 });
 
+describe("a message of ours answered long after", () => {
+  it("is filed above their answer, from the day we were linked, and leaves the chat waiting on us", async () => {
+    await linkedAgo(60 * 24 * 3);
+    const before = message("before", 60 * 24 * 5, { ours: true, text: "From before we were linked" });
+    const sent = message("ours-1", 60 * 24, { ours: true, text: "Saw your comment. Want to know more?" });
+    expect(await take(instagram([[chatOf([before, sent])]]).provider)).toEqual({ state: "read", filed: 0 });
+    const said = message("theirs-1", 4, { text: "Yes" });
+    expect(await take(instagram([[chatOf([before, sent, said])]]).provider)).toEqual({ state: "read", filed: 2 });
+    const { conversation, items } = await thread();
+    expect(items.map(({ text }) => text)).toEqual(["Saw your comment. Want to know more?", "Yes"]);
+    expect(conversation).toMatchObject({ state: "open", waiting_since: ago(4).toISOString() });
+  });
+});
+
 describe("a message filed after we replied", () => {
   const reply = async (minutes: number) =>
     posted(

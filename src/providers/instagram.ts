@@ -157,7 +157,8 @@ function chatIn(given: unknown): InstagramChat | Unreadable {
   const chat = Chat.safeParse(given).data;
   const them = chat?.participants.data.find((party) => party.id !== INSTAGRAM.accountId);
   if (chat === undefined || them === undefined) return UNREADABLE;
-  const all = (chat.messages?.data ?? []).map(messageIn);
+  // Meta gives the latest first, its times to the second: turned round, two of one second stay in the order they were sent.
+  const all = (chat.messages?.data ?? []).map(messageIn).reverse();
   const messages = all.filter((each) => each !== null && each !== UNREADABLE);
   return {
     accountId: them.id,

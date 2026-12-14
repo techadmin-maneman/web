@@ -222,7 +222,8 @@ describe("a lead's STOP on WhatsApp", () => {
   };
 
   it("ends the follow-up to a call nobody answered, and the day to try them again", async () => {
-    const [missed, lost] = [await tried(), await tried()];
+    // One who left their details, agreeing to a call, and one who only tried a look on.
+    const [missed, lost] = [await aFormLead(60), await tried()];
     await contact(missed, { outcome: "no_answer", follow_up_at: inDays(1) });
     await lose(lost, { try_on: "2026-09-28" });
     expect((await leadOf(missed)).next).toMatchObject({ why: "follow_up" });

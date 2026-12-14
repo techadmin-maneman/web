@@ -97,7 +97,7 @@ export async function setLost(
 /**
  * A lead's stages, each when it was first reached, read from what happened: a lead from when we first held them;
  * Care's first written reply that went (an automatic message, the after-hours one among them, is none, nor a reply
- * WhatsApp refused); qualified when their first consultation was booked;
+ * WhatsApp refused, nor a message of ours on Instagram before they ever wrote); qualified when their first consultation was booked;
  * the consultation done; fitted at their first fit done, a consultation and fit in one visit's among them.
  */
 export interface LeadStages {
@@ -114,7 +114,9 @@ export async function leadStages(db: D1Database, personId: string): Promise<Lead
       `SELECT (SELECT created_at FROM people WHERE id = ?1) AS became_lead_at,
          (SELECT MIN(m.sent_at) FROM chat_messages m JOIN conversations c ON c.id = m.conversation_id
            WHERE c.person_id = ?1 AND m.direction = 'out' AND m.author NOT IN ('system', 'client', ?2)
-             AND COALESCE(m.delivery, 'sent') = 'sent') AS first_reply_at,
+             AND COALESCE(m.delivery, 'sent') = 'sent' AND EXISTS (SELECT 1 FROM chat_messages wrote
+               WHERE wrote.conversation_id = c.id AND wrote.sent_at <= m.sent_at AND wrote.direction = 'in')
+           ) AS first_reply_at,
          (SELECT MIN(occurred_at) FROM conversions WHERE person_id = ?1 AND event = 'consult_booked') AS qualified_at,
          (SELECT MIN(occurred_at) FROM conversions WHERE person_id = ?1 AND event = 'consult_done') AS attended_at,
          (SELECT MIN(a.window_start) FROM appointments a

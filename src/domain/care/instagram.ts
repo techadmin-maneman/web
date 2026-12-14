@@ -205,14 +205,16 @@ async function fileAll(context: Context, messages: readonly Waiting[]) {
 export async function takeInstagram(context: Context): Promise<Taken> {
   const { db, accounts, now, log } = context;
   const reads = await readsOf(db, now);
-  const since = new Date(Math.max(Date.parse(reads.linked_at), Date.parse(reads.read_at) - LOOK_BACK_MS));
+  const linked = new Date(reads.linked_at);
+  const since = new Date(Math.max(linked.getTime(), Date.parse(reads.read_at) - LOOK_BACK_MS));
   const { chats: given, unread, short } = await chatsSince(context, since);
   if (unread > 0) log.warn("instagram_not_understood", { count: unread });
   const chats = given.filter(({ name }) => accounts === "everyone" || accounts.includes(name));
   const ripe = now.getTime() - OURS_AFTER_MS;
+  // Ours from the day we were linked: what somebody answers days later was in no chat until then.
   const came = chats.flatMap(({ accountId, messages }) =>
     messages
-      .filter(({ at, ours }) => at > since && (!ours || at.getTime() <= ripe))
+      .filter(({ at, ours }) => (ours ? at > linked && at.getTime() <= ripe : at > since))
       .map((message) => ({ ...message, key: instagramKey(accountId) })),
   );
   const waiting = await notFiled(db, came);
