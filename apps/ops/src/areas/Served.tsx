@@ -13,10 +13,11 @@ import { CHOOSE, ChooseAll, columnWidth, Table, TableScroll } from "@maneman/ui/
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { type AreaChange, type ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { useHeadingAfter } from "../lib/heading-after.ts";
 import { saveFile } from "../lib/save-file.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -252,6 +253,17 @@ function useChosen(pincodes: readonly ServedPincode[], setPincodes: ChangePincod
   return { chosen, setChosen, clear, pause, takeOff };
 }
 
+/** A pincode deleted from its drawer, the row gone with both: the keyboard goes on from the list's heading. */
+function useGone(takeOff: (gone: readonly string[]) => void) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusHeading = useHeadingAfter(heading);
+  const onGone = (pincode: string) => {
+    takeOff([pincode]);
+    focusHeading(pincode);
+  };
+  return { heading, onGone };
+}
+
 /** The city shown, and how another is: once its last pincode is gone it has no tab, and the first that has is shown. */
 function useCity(pincodes: readonly ServedPincode[]) {
   const first = pincodes[0]?.city ?? "";
@@ -284,6 +296,7 @@ function Area({ pincodes, setPincodes, cities }: AreaProps) {
     clear();
     setUpload(null);
   });
+  const { heading, onGone } = useGone(takeOff);
   const inCity = pincodes.filter((each) => each.city === city);
   const view = useTableView(inCity, COLUMNS, { search: (row) => `${row.pincode} ${row.area}` });
 
@@ -309,7 +322,7 @@ function Area({ pincodes, setPincodes, cities }: AreaProps) {
 
   return (
     <>
-      <Panel titleId="area" title={copy.title} actions={<DownloadCsv pincodes={pincodes} />}>
+      <Panel titleId="area" title={copy.title} actions={<DownloadCsv pincodes={pincodes} />} headingRef={heading}>
         <CityTabs
           pincodes={pincodes}
           city={city}
@@ -342,9 +355,7 @@ function Area({ pincodes, setPincodes, cities }: AreaProps) {
           chosen={mayChange ? chosen : null}
           onChosen={setChosen}
           onSave={saveRow}
-          onGone={(pincode) => {
-            takeOff([pincode]);
-          }}
+          onGone={onGone}
         />
       </Panel>
       {mayChange && (
