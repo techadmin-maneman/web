@@ -61,6 +61,12 @@ describe("the packages a client compares before their consultation", () => {
     await consultation("cancelled");
     expect(await ofCode("essential")).toMatchObject({ first_fit: null, service: null, replacement: null });
   });
+
+  it("gives no price for a service of a patch we did not supply, which is no consultation (ADR 0406)", async () => {
+    const serviced = { person_id: ROHIT, type: "service", tier: "own_patch", status: "completed" };
+    await aVisit({ ...serviced, window_start: "2026-09-14T05:00:00.000Z" });
+    expect(await ofCode("essential")).toMatchObject({ first_fit: null, service: null, replacement: null });
+  });
 });
 
 describe("the packages a client compares in a one visit under way", () => {

@@ -55,7 +55,8 @@ async function keepsWork(code: string | null, who: string | null, now: number): 
   if (aside !== null && aside.technician_id !== who) return stillKept(aside, now);
   if (code !== TECHNICIAN_INACTIVE) return false;
 
-  const technicianId = aside?.technician_id ?? (await keptMe())?.id;
+  // A phone with no room to keep who they are still knows who was signed in.
+  const technicianId = aside?.technician_id ?? who ?? (await keptMe())?.id;
   if (technicianId === undefined) return false;
   // Read as it is: by now nobody is signed in (./settled.ts).
   if ((await unsentJobs(all)).size === 0) return false;

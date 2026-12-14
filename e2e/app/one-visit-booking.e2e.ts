@@ -8,19 +8,10 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { continueToPayment, OPEN_DAYS, WHEN_STEP } from "./picking.ts";
 import { signIn } from "./signed-in.ts";
-import { AGREE_TERMS, holdAs, passedThrough, profileAs } from "./booking-fixtures.ts";
+import { AGREE_TERMS, holdAs, passedThrough, profileAs, saveAddress } from "./booking-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
 
 const NOTHING_PAID = { amount: 0, amount_ex_gst: 0, gst_percent: 0 };
-const SAVED_ADDRESS = {
-  line1: "House 22, Block D",
-  line2: null,
-  locality: "Sector 65",
-  city: "Gurgaon",
-  pincode: "122018",
-  access_notes: null,
-  flat: "22",
-};
 const ONE_VISIT = { tier: "mane_man_natural", name: appCopy.ONE_VISIT, minutes: 120 };
 
 interface StripDay {
@@ -71,11 +62,7 @@ async function oneVisitAnswered(page: Page) {
 test("books a consultation and fit in one visit, held for both, with nothing to pay before it", async ({ page }) => {
   await signIn(page);
   // The client's address, which places the visit in a city: the strip's technicians are that city's.
-  const saved = await page.evaluate(async (address) => {
-    const headers = { "Content-Type": "application/json" };
-    return (await fetch("/api/profile/address", { method: "PATCH", headers, body: JSON.stringify(address) })).status;
-  }, SAVED_ADDRESS);
-  expect(saved).toBe(200);
+  await saveAddress(page);
   const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
   expect((me.booking as { one_visit: unknown }).one_visit).toEqual({ minutes: 120 });
   // Home with nothing booked: the consultation and fit is offered beside the consultation.

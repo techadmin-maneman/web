@@ -46,6 +46,8 @@ export const EXPORT_QUERIES = {
     WHERE s.person_id = ?1 ORDER BY s.created_at`,
   usage_events: `SELECT event, occurred_at, by_link, state, sent_at, created_at FROM usage_events WHERE person_id = ?1
     ORDER BY occurred_at`,
+  own_patch_acceptances: `SELECT accepted_at, terms_version, asked_at, asks FROM own_patch_acceptances
+    WHERE person_id = ?1`,
   terms_acceptances: `SELECT terms_version, privacy_version, source, created_at FROM terms_acceptances WHERE person_id = ?1
     ORDER BY created_at, rowid`,
   visits: `SELECT a.type, (${HAIR_SYSTEM("a")}) AS hair_system, a.window_start, a.window_end, a.status, a.one_visit,

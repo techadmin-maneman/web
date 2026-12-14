@@ -23,6 +23,7 @@ import { go } from "../route.ts";
 import { useSession } from "../session.ts";
 import { type Heard, keptStates, keptToFix } from "../store/jobs.ts";
 import type { Queued } from "../store/outbox.ts";
+import { isOfPatch } from "../store/records.ts";
 import { isSetWrite } from "../lib/sets.ts";
 import { LaterToday, Tomorrow } from "./LaterToday.tsx";
 import { NextJob } from "./NextJob.tsx";
@@ -185,7 +186,7 @@ export function TodayScreen() {
   const after = rest.find(
     (job) => next !== undefined && job.starts_at > next.starts_at && states.get(job.id) !== "closed",
   );
-  const unsentOnPhone = waiting.events.length + waiting.frames.length > 0;
+  const unsentOnPhone = waiting.events.length > 0 || waiting.frames.some((frame) => !isOfPatch(frame));
 
   return (
     <main className={styles.screen} data-look="light">

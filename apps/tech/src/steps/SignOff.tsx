@@ -47,7 +47,7 @@ function DeclineSheet({ job, onDone, onClose }: { job: Job; onDone: () => void; 
         <h2 className={styles.title} id={titleId}>
           {copy.decline.title}
         </h2>
-        <WordsField label={copy.decline.why} text={why} max={300} onText={setWhy} />
+        <WordsField label={copy.decline.why} text={why} max={300} disabled={busy} onText={setWhy} />
         <Button
           variant="primary"
           size="action"

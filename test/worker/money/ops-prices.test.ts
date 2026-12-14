@@ -37,8 +37,8 @@ describe("the price book", () => {
     });
     const body = await (
       await request(ops, "/api/prices")
-    ).json<{ prices: { item: string; valid_from: string; in_force: boolean }[] }>();
-    const service = body.prices.filter((price) => price.item === "service");
+    ).json<{ prices: { item: string; tier: string; valid_from: string; in_force: boolean }[] }>();
+    const service = body.prices.filter((price) => price.item === "service" && price.tier === "standard");
     // The seeded rows are migrations 0016 (from January) and 0018 (from the 22nd),
     // and today is the 21st, so January's is what is charged and the other two are not.
     expect(service.filter((price) => price.in_force).map((price) => price.valid_from)).toEqual(["2026-01-01"]);
@@ -245,8 +245,10 @@ describe("withdrawing a price still to come", () => {
   };
   const withdraw = (row: { item: string; tier: string; valid_from: string }) => post("/api/prices/withdraw", row);
   const serviceRows = async () =>
-    (await (await request(ops, "/api/prices")).json<{ prices: { item: string; valid_from: string }[] }>()).prices
-      .filter((price) => price.item === "service")
+    (
+      await (await request(ops, "/api/prices")).json<{ prices: { item: string; tier: string; valid_from: string }[] }>()
+    ).prices
+      .filter((price) => price.item === "service" && price.tier === "standard")
       .map((price) => price.valid_from);
 
   it("takes the row out of the book, so the price before it goes on applying", async () => {

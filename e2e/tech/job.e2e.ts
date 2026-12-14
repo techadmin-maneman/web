@@ -34,7 +34,7 @@ async function gatherEvidence(page: Page): Promise<void> {
   await expect(page.getByRole("link", { name: door.call("Rohit") })).toHaveCount(0);
   await page.getByRole("button", { name: door.take, exact: true }).click();
   await expect(page.getByRole("heading", { level: 2, name: techCopy.notHome.camera.title })).toBeVisible();
-  const shutter = page.getByRole("button", { name: techCopy.notHome.camera.shutter });
+  const shutter = page.getByRole("button", { name: techCopy.onePhoto.shutter });
   await expect(shutter).toBeEnabled({ timeout: 10_000 });
   await expect(page.getByText(techCopy.notHome.camera.prompt)).toBeVisible();
   await shutter.click();
@@ -389,7 +389,7 @@ test("keeps Close as no-show off with the photograph alone", async ({ page }) =>
   fake.waitLeftMs = 1_000;
   await arrive(page);
   await page.getByRole("button", { name: door.take, exact: true }).click();
-  const shutter = page.getByRole("button", { name: techCopy.notHome.camera.shutter });
+  const shutter = page.getByRole("button", { name: techCopy.onePhoto.shutter });
   await expect(shutter).toBeEnabled({ timeout: 10_000 });
   await shutter.click();
   await expect(page.getByText(/^Taken \d{1,2}(:\d{2})?\s[ap]m$/)).toBeVisible();

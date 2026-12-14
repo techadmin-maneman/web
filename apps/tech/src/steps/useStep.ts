@@ -12,7 +12,7 @@ import { useJob } from "../lib/useDay.ts";
 import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
 import { go, redirect, stepPath, type InJobStep } from "../route.ts";
 import { keepClosed } from "../store/jobs.ts";
-import { correct, queue, replay, type EventKind, type Queued } from "../store/outbox.ts";
+import { correct, putRightOn, queue, replay, type EventKind, type Queued } from "../store/outbox.ts";
 
 const LOADING: KeptLoad<Job> = { state: "loading" };
 
@@ -39,7 +39,8 @@ interface Standing<K extends InJobStep> {
   readonly queued: readonly Queued[];
   /** Queues this step's write, once however often it is tapped, and opens the next screen. */
   readonly finish: (body: EventBody<WrittenAs<K>>) => Promise<void>;
-  /** Closes the job from this step, as "Can't fit today" does at the piece, and opens the close-out. */
+  /** Closes the job from this step, as "Can't fit today" does at the piece, and opens the close-out; again, where the
+   * API refused the close. */
   readonly closeWith: (outcome: EventBody<"outcome">) => Promise<void>;
   readonly back: () => void;
 }
@@ -57,10 +58,13 @@ export function useStep<K extends InJobStep>(id: string, step: K): Standing<K> {
   const job = loaded.state === "loaded" ? loaded.value : null;
   const refused =
     waiting.events.find((event) => event.job_id === id && event.kind === step && event.state === "refused") ?? null;
+  const toPutRight = waiting.events.some(
+    (event) => event.job_id === id && event.state === "refused" && putRightOn(event) === step,
+  );
   const sentBack = job === null ? null : sentBackFor(job, waiting.events, step);
   // A step being put right opens, refused or sent back by ops: the job's close does not shut it. Finishing a step can
   // close the job, and then the screen moves on by itself.
-  const leaves = !finishing && job !== null && refused === null && sentBack === null && closed(job, waiting.events);
+  const leaves = !finishing && job !== null && !toPutRight && sentBack === null && closed(job, waiting.events);
 
   useEffect(() => {
     if (leaves) redirect(`/jobs/${id}`);
@@ -90,7 +94,11 @@ export function useStep<K extends InJobStep>(id: string, step: K): Standing<K> {
     once(async () => {
       if (job === null) return;
       setFinishing(true);
-      await queue("outcome", id, outcome, job.starts_at);
+      const stopped = waiting.events.find(
+        (event) => event.job_id === id && event.kind === "outcome" && event.state === "refused",
+      );
+      if (stopped === undefined) await queue("outcome", id, outcome, job.starts_at);
+      else await correct(stopped.seq, outcome);
       await keepClosed(id, apiNow(), outcome);
       void replay();
       redirect(`/jobs/${id}/done`);

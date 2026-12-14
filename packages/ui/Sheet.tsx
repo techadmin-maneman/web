@@ -14,7 +14,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, type ReactNode, type Re
 import { classes } from "./classes.ts";
 import { Held } from "./hold-open.ts";
 import { enterSheet } from "./sheetHistory.ts";
-import { useModal } from "./useModal.ts";
+import { topmost, useModal } from "./useModal.ts";
 import styles from "./sheet.module.css";
 
 /** Back closes the sheet, or answers it where Back is an answer, as Escape does. */
@@ -42,18 +42,21 @@ function useBackCloses(
   );
 }
 
-/** While the sheet is held its Escape is kept from the browser, which would close it on a second one whatever was said. */
-function useEscapeWaits(held: boolean): void {
+/**
+ * While the sheet is held its Escape is kept from the browser, which would close it on a second one whatever was said.
+ * A dialog opened over it keeps its own.
+ */
+function useEscapeWaits(dialog: RefObject<HTMLDialogElement | null>, held: boolean): void {
   useEffect(() => {
     if (!held) return undefined;
     const stop = (event: KeyboardEvent) => {
-      if (event.key === "Escape") event.preventDefault();
+      if (event.key === "Escape" && topmost() === dialog.current) event.preventDefault();
     };
     document.addEventListener("keydown", stop);
     return () => {
       document.removeEventListener("keydown", stop);
     };
-  }, [held]);
+  }, [dialog, held]);
 }
 
 /**
@@ -132,7 +135,7 @@ export function Sheet({
   const dialog = ref ?? own;
   const leaving = useModal(dialog);
   useBackCloses(dialog, onCancel, held);
-  useEscapeWaits(held);
+  useEscapeWaits(dialog, held);
 
   return (
     // Its click is a tap on the ground around the sheet; the keyboard's way out is Escape, which the dialog answers.

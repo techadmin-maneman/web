@@ -34,7 +34,7 @@ import {
   request,
 } from "../helpers.ts";
 import { DAY_MS, AGO, IN_TWO_MONTHS, over, rowsReadBy } from "./cron-reads-fixtures.ts";
-import { aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 
 const AGO_PLUS_HOUR = new Date(NOW.getTime() - 60 * DAY_MS + 60 * 60 * 1000).toISOString();
 /** Within the inbox's week, which the deletion of old alerts, in the day ahead's hour, leaves. */
@@ -303,6 +303,9 @@ const HISTORY = [
   // Fits paid for in the app long ago, which the quarter-hourly look for asks unpaid and the Tasks board must not read.
   `INSERT INTO fit_approvals (appointment_id, tier, state, asks, asked_at, paid_at, razorpay_payment_id, updated_at)
    SELECT 'a-' || i, 'mane_classic', 'paid', 1, '${AGO}', '${AGO}', 'pay_fa_' || i, '${AGO}' FROM n`,
+  // What a client we only service accepted once, long ago, which the Tasks board must not read through.
+  `INSERT INTO own_patch_acceptances (person_id, terms_version, accepted_at)
+   SELECT 'p-' || i, '2026-12-14', '${AGO}' FROM n`,
   `INSERT INTO consumables_used (id, appointment_id, job_event_id, name, quantity, created_at)
    SELECT 'cu-' || i, 'a-' || i, 'je-' || i, 'Bond strip', 2, '${AGO}' FROM n`,
   `INSERT INTO hair_profiles (id, person_id, appointment_id, event_id, technician_id, created_at)
@@ -567,15 +570,31 @@ describe("each minute's run", () => {
     return meter.usage().queries;
   }
 
+  /** Thirty records merged three hours ago, each with a consent that reached it since (src/domain/merging/late-rows.ts). */
+  async function mergedToday(): Promise<void> {
+    const { results: kept } = await env.DB.prepare("SELECT id FROM people WHERE erased_at IS NULL LIMIT 30").all<{
+      id: string;
+    }>();
+    for (const { id } of kept) {
+      await aPerson({ id: `m-${id}`, mobile_e164: `merged:m-${id}`, merged_into: id, erased_at: HOURS_AGO });
+      await aConsent(`m-${id}`);
+    }
+  }
+
   it("sends D1 no more than its budget of statements in any minute of the hour, over a history", async () => {
     await history(1, 400);
     await rowsReadByOneRun(); // the day's once-only work: the reconciliation's pass, the utilisation
+    await mergedToday();
     const overBudget: string[] = [];
     for (let minute = 0; minute < 60; minute += 1) {
       const statements = await statementsAt(minute, LOCAL_CONFIG);
       if (statements > CRON_STATEMENTS_PER_RUN) overBudget.push(`minute ${String(minute)}: ${String(statements)}`);
     }
     expect(overBudget).toEqual([]);
+    const late = await env.DB.prepare("SELECT COUNT(*) AS n FROM consents WHERE person_id LIKE 'm-%'").first<{
+      n: number;
+    }>();
+    expect(late?.n).toBe(29);
   });
 
   /**

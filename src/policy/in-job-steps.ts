@@ -123,9 +123,25 @@ export function closeNotesLand(closedAt: Date, now: Date): boolean {
 /** A fit's way out at its piece step, "Can't fit today": its outcome's partial reason, which ops do not keep. */
 export const NO_PIECE = "no_piece";
 
+/** A service's way out at its checklist, "Can't be serviced" (docs/decisions/0406-service-your-own-patch.md). */
+export const CANNOT_SERVICE = "cannot_service";
+
+/** Whether an outcome is "Can't be serviced", closing a service of a patch too worn to work on. */
+const cannotService = (kind: JobEventKind, body: Record<string, unknown>): boolean =>
+  kind === "outcome" && body.cannot_service === true;
+
 /** Whether an outcome is "Can't fit today", closing a fit from its piece step. */
 const cannotFit = (kind: JobEventKind, body: Record<string, unknown>): boolean =>
   kind === "outcome" && body.cannot_fit === true;
+
+/**
+ * The step an event takes the place of: "Can't fit today" closes the job where its piece is asked for, and "Can't be
+ * serviced" where its checklist is, so each follows the step before that one. Any other is its own.
+ */
+function closesFrom(kind: JobEventKind, body: Record<string, unknown>, wanted: readonly JobEventKind[]): JobEventKind {
+  if (cannotFit(kind, body) && wanted.includes("piece")) return "piece";
+  return cannotService(kind, body) ? "checklist" : kind;
+}
 
 /** Whether an event closes the job as a no-show (src/policy/no-show.ts). */
 export const isNoShow = (kind: JobEventKind, body: Record<string, unknown>): boolean =>
@@ -153,8 +169,7 @@ export function stepBefore({
   if (kind === "start" || isNoShow(kind, body)) return done.has("check_in") ? null : "check_in";
   if (!done.has("start")) return "start";
   const wanted: readonly JobEventKind[] = stepsFor(type, oneVisit);
-  // "Can't fit today" closes the job where its piece is asked for, so it follows the step before the piece.
-  const position = wanted.indexOf(cannotFit(kind, body) && wanted.includes("piece") ? "piece" : kind);
+  const position = wanted.indexOf(closesFrom(kind, body, wanted));
   if (position <= 0) return null;
   const previous = wanted[position - 1];
   return previous === undefined || done.has(previous) ? null : previous;

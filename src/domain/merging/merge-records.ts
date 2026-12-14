@@ -58,7 +58,7 @@ const MOVED = [
 ] as const;
 
 /** The tables with one row a client, where the kept one's own stands and the other's passes only where there is none. */
-const ONE_EACH = ["care_owners", "first_fit_requests"] as const;
+const ONE_EACH = ["care_owners", "first_fit_requests", "own_patch_acceptances"] as const;
 
 /**
  * The tables with one open row a client and thing, where the other's passes unless the kept one has that thing too, as
@@ -79,7 +79,7 @@ export const STAYS: Readonly<Record<string, string>> = {
   usage_keys: "PostHog is told to forget the record let go by its own key.",
 };
 
-/** What moves in a way of its own: credits, the look kept in the app, what they asked to be made. */
+/** What moves in a way of its own: credits, the look kept in the app, a patch of their own, what they asked to be made. */
 function ownWays(db: D1Database, pair: Pair): D1PreparedStatement[] {
   const ofPair = (sql: string) => db.prepare(sql).bind(pair.merged, pair.kept);
   return [
@@ -88,6 +88,12 @@ function ownWays(db: D1Database, pair: Pair): D1PreparedStatement[] {
     ofPair(
       `UPDATE tryon_jobs SET kept_at = NULL WHERE person_id = ?1 AND kept_at IS NOT NULL
          AND EXISTS (SELECT 1 FROM tryon_jobs own WHERE own.person_id = ?2 AND own.kept_at IS NOT NULL)`,
+    ),
+    // What they accepted first stands, whichever record they accepted it on: the kept one's later or open one gives way.
+    ofPair(
+      `DELETE FROM own_patch_acceptances WHERE person_id = ?2 AND EXISTS (
+         SELECT 1 FROM own_patch_acceptances first WHERE first.person_id = ?1 AND first.accepted_at IS NOT NULL
+           AND first.accepted_at < COALESCE(own_patch_acceptances.accepted_at, '9999'))`,
     ),
     ofPair(
       `DELETE FROM made_to_order_asks WHERE person_id = ?1 AND settled_at IS NULL AND EXISTS (
@@ -167,6 +173,33 @@ export function moveStatements(db: D1Database, pair: Pair, at: string): D1Prepar
     ...MOVED.map((table) => ofPair(`UPDATE ${table} SET person_id = ?2 WHERE person_id = ?1`)),
   ];
 }
+
+/** What else the hourly pass would move or end, as the column naming the person, and which rows. */
+const ALSO_LATE = [
+  ["credit_ledger", "person_id"],
+  ["made_to_order_asks", "person_id"],
+  ["person_attribution", "person_id"],
+  ["last_visits", "person_id"],
+  ["usage_cohort_members", "person_id"],
+  ["referral_attributions", "referred_person_id"],
+  ["channel_attributions", "referred_person_id"],
+  ["sessions", "subject_id", "subject_kind = 'client' AND revoked_at IS NULL"],
+  ["otp_challenges", "person_id", "voided_at IS NULL"],
+  ["number_change_requests", "person_id", "state IN ('verifying', 'awaiting_ops')"],
+  ["usage_keys", "person_id", "facts_sent IS NOT NULL"],
+] as const;
+
+/** In SQL, whether anything has reached the merged record `record` since: what ./late-rows.ts looks for first. */
+export const reachedSinceSql = (record: string): string =>
+  `(${[
+    ...[...MOVED, ...ONE_EACH, ...Object.keys(ONE_OF_EACH)].map((table) => [table, "person_id"] as const),
+    ...ALSO_LATE,
+  ]
+    .map(
+      ([table, person, where]) =>
+        `EXISTS (SELECT 1 FROM ${table} WHERE ${person} = ${record}${where === undefined ? "" : ` AND ${where}`})`,
+    )
+    .join(" OR ")})`;
 
 /** The statements that make the two records one, for the caller's batch. They fail whole where either no longer stands. */
 export function mergeStatements(db: D1Database, pair: Pair, now: Date): D1PreparedStatement[] {

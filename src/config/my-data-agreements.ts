@@ -73,12 +73,24 @@ export const USAGE_PARTS = {
   usage_events: USAGE_EVENTS_PART,
 };
 
-export const TERMS_PART: Part = {
-  title: "The terms you agreed to",
-  fields: {
-    terms_version: text("Terms and Conditions version"),
-    privacy_version: text("Privacy Policy version"),
-    source: words("Where"),
-    created_at: time("When"),
+/** What they agreed to: our terms, and that we cannot guarantee a patch we did not supply. */
+export const TERMS_PARTS = {
+  terms_acceptances: {
+    title: "The terms you agreed to",
+    fields: {
+      terms_version: text("Terms and Conditions version"),
+      privacy_version: text("Privacy Policy version"),
+      source: words("Where"),
+      created_at: time("When"),
+    },
   },
-};
+  own_patch_acceptances: {
+    title: "Having your own patch serviced",
+    fields: {
+      accepted_at: time("You accepted that we can’t guarantee a patch we didn’t supply"),
+      terms_version: text("Version of those words"),
+      asked_at: time("Last asked at a visit"),
+      asks: text("Times asked"),
+    },
+  },
+} satisfies Readonly<Record<string, Part>>;

@@ -92,7 +92,10 @@ export type EventKind =
   | "sign_off_declined"
   // A one visit's hair system sent to the client to approve and pay for in their app (docs/decisions/0358-the-fit-is-
   // paid-before-it-starts.md): no step of the job either.
-  | "fit_approval";
+  | "fit_approval"
+  // The line on a patch we did not supply, sent to the client to accept (docs/decisions/0406-service-your-own-patch.md):
+  // no step of the job either.
+  | "own_patch_request";
 
 /** The route one of the outbox's events is sent to. Both photograph sets go to the one route. */
 const ROUTE_OF = {
@@ -110,6 +113,7 @@ const ROUTE_OF = {
   sign_off_request: "sign-off-request",
   sign_off_declined: "sign-off-declined",
   fit_approval: "fit-approval",
+  own_patch_request: "own-patch-request",
 } as const satisfies Record<EventKind, string>;
 
 type EventRoute<K extends EventKind> = paths[`/api/tech/jobs/{id}/${(typeof ROUTE_OF)[K]}`]["post"];

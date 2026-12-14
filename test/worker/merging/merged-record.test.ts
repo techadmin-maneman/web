@@ -5,6 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { latestProfile } from "../../../src/domain/clients/hair-profiles.ts";
+import { acceptOwnPatch, askOwnPatch } from "../../../src/domain/clients/own-patch.ts";
 import { leadGroupOf } from "../../../src/domain/leads/lead-groups.ts";
 import { moveLateRows } from "../../../src/domain/merging/late-rows.ts";
 import { stopLink, withdraw } from "../../../src/domain/messages/stop-messages.ts";
@@ -211,7 +212,7 @@ describe("what reaches it late", () => {
     expect(await pass(later(2))).toBe(0);
   });
 
-  it("is moved for the others where one fails, which is said", async () => {
+  it("is moved for the others, an hour each, where one fails, which is said", async () => {
     const { id: kept = "" } = await aPerson({ name: "Kabir" });
     const { id: merged = "" } = await aPerson({ name: "Kabir S" });
     await merge();
@@ -219,8 +220,15 @@ describe("what reaches it late", () => {
     await aLead(MERGED);
     await aLead(merged);
     const logs = captureLogs();
-    expect(await pass(later(2), failingOnce())).toBe(1);
+    expect(await pass(later(2), failingOnce())).toBe(0);
     expect(logs.lines().filter((line) => line.event === "late_rows_failed")).toHaveLength(1);
+    // One record's an hour, whichever the last pass failed on.
+    expect(await pass(later(3))).toBe(1);
+    expect(await pass(later(4))).toBe(1);
+    expect(await rows(`SELECT person_id FROM leads ORDER BY person_id = '${KEPT}'`)).toEqual([
+      { person_id: kept },
+      { person_id: KEPT },
+    ]);
   });
 });
 
@@ -365,5 +373,23 @@ describe("the client erased", () => {
     await merge();
     expect(await erasePerson({ env, personId: MERGED, now: later(1), log: createLogger() })).toBeNull();
     expect(await rows("SELECT name FROM people WHERE erased_at IS NULL")).toEqual([{ name: "Arjun Mehta" }]);
+  });
+});
+
+describe("the line accepted on a patch of their own, on either record", () => {
+  const acceptances = () => rows("SELECT person_id, accepted_at FROM own_patch_acceptances");
+
+  it.each([
+    ["the merged one's, accepted first", later(2), later(1), later(1)],
+    ["the kept one's, accepted first", later(1), later(2), later(1)],
+    ["the merged one's alone", null, later(1), later(1)],
+    ["the kept one's alone", later(1), null, later(1)],
+  ])("is %s", async (_, kept, merged, stands) => {
+    await aVisit({ id: "visit-kept", person_id: KEPT });
+    await askOwnPatch(env.DB, { personId: KEPT, appointmentId: "visit-kept", eventId: "event-ask-01", now: NOW });
+    if (kept !== null) await acceptOwnPatch(env.DB, KEPT, kept);
+    if (merged !== null) await acceptOwnPatch(env.DB, MERGED, merged);
+    await merge();
+    expect(await acceptances()).toMatchObject([{ person_id: KEPT, accepted_at: stands.toISOString() }]);
   });
 });

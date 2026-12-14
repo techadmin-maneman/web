@@ -264,7 +264,8 @@ describe("ops, when the audit entry cannot be written", () => {
     expect((await send(ops, "POST", "/api/prices/correct", correction)).status).toBe(500);
     expect(
       await one(
-        "SELECT group_concat(valid_from) AS days FROM price_book WHERE item = 'service' AND valid_from > '2026-09-30'",
+        `SELECT group_concat(valid_from) AS days FROM price_book
+          WHERE item = 'service' AND tier = 'standard' AND valid_from > '2026-09-30'`,
       ),
     ).toEqual({ days: "2026-10-01" });
   });

@@ -1,6 +1,7 @@
 // The technician API's schemas (./jobs.ts): what each call takes and answers.
 
 import { FitApprovalSchema } from "../schemas/fit-approval.ts";
+import { OwnPatchSchema } from "../schemas/own-patch.ts";
 import { SignOffSchema } from "../schemas/sign-off.ts";
 import { RescheduleAskedSchema } from "../schemas/reschedule.ts";
 import { z } from "@hono/zod-openapi";
@@ -282,6 +283,11 @@ export const JobDetailSchema = JobSummarySchema.extend({
   fit_approval: z
     .union([FitApprovalSchema, z.null()])
     .openapi({ description: "That approval; null before it is asked." }),
+  own_patch: z.union([OwnPatchSchema, z.null()]).openapi({
+    description:
+      "On the service of a patch we did not supply, whether the client has accepted its line (ADR 0406): the " +
+      "checklist waits until they have. Null for every other visit.",
+  }),
   sign_off: z.union([SignOffSchema, z.null()]).openapi({
     description:
       "A fit's sign-off (ADR 0254): asked, flagged with the client's words, signed or declined. Null before it is " +

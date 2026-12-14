@@ -65,7 +65,8 @@ export const ERROR_CODES = [
   "address_required",
   // An address in a pincode we do not come to: no visit is booked there, and the app saves no such address.
   "not_served",
-  // Ops booking a consultation or first fit for a client who has one still to come, or a payment link open for one.
+  // Ops booking a visit a client has one at a time of (a consultation, a first fit, a service of their own patch) while
+  // one is still to come, or a payment link is open for one.
   "already_booked",
   // Moving or cancelling a visit (docs/decisions/0046-moving-and-cancelling.md): it has started, passed or gone;
   // or the 24 hours ran out between showing the terms and confirming them.
@@ -78,6 +79,9 @@ export const ERROR_CODES = [
   "not_consulted",
   "not_fitted",
   "not_paid",
+  // The service of a patch we did not supply, before the client has accepted its one line
+  // (docs/decisions/0406-service-your-own-patch.md).
+  "own_patch_not_accepted",
   // The technician app (docs/decisions/0052-technician-sessions.md, 0038-offline-writes.md):
   // ops revoked this phone, so it drops its cached jobs; the job moved under it while it
   // was offline; the step before this one has not been sent; a check-in or start on a day
@@ -317,6 +321,7 @@ export const ERROR_STATUS = {
   not_consulted: 403,
   not_fitted: 403,
   not_paid: 409,
+  own_patch_not_accepted: 409,
   device_revoked: 401,
   sign_in_stopped: 403,
   superseded: 409,

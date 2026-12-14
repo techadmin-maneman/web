@@ -77,6 +77,7 @@ describe("the session", () => {
         one_visit: null,
       },
       next_visit: null,
+      own_patch: null,
       // No consultation is done yet.
       consulted: null,
       // Nothing paid for or booked in the app is waiting for FSM (docs/decisions/0095-a-booking-fsm-refuses-is-held.md).
@@ -99,7 +100,7 @@ describe("the session", () => {
       booking: {
         self_serve: true,
         self_serve_kinds: ["consultation", "first_fit", "service", "replacement"],
-        types: ["consultation"],
+        types: ["consultation", "service"],
         services: [
           {
             type: "consultation",
@@ -192,7 +193,7 @@ describe("the session", () => {
       expect(await home(cookie)).toMatchObject({ consultation: { date: "2026-09-25", requested: true } });
 
       useClock(new Date("2026-09-25T18:30:00Z")); // midnight in India: the day has passed
-      expect(await home(cookie)).toMatchObject({ consultation: null, booking: { types: ["consultation"] } });
+      expect(await home(cookie)).toMatchObject({ consultation: null, booking: { types: ["consultation", "service"] } });
     });
 
     it("shows the slot it held as booked, in its window", async () => {

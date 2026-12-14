@@ -1,7 +1,8 @@
 // Whether the technician is signed in, and what ends it (../App.tsx says why each case is as it is).
 //
 // Only the API can say there is a session. With no answer from it the phone works from what it holds; a 401 from any
-// call ends the session, whatever screen is showing.
+// call ends the session, whatever screen is showing. An API that answers but cannot say, busy or failing, is asked again
+// shortly, and is not taken for no signal.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, DEVICE_REVOKED, onSessionEnded, TECHNICIAN_INACTIVE, type Me } from "../api.ts";
@@ -68,9 +69,25 @@ async function goOnAs(me: Me, still: () => boolean): Promise<void> {
   await setAsideNoMore(still);
 }
 
+/** How soon an API that could not say who is signed in is asked again. */
+const ASK_AGAIN_MS = 30_000;
+
+/** Asks again shortly each time the API answers and cannot say: `unsaid` is how many times it has. */
+function useAskAgain(unsaid: number, check: () => Promise<void>): void {
+  useEffect(() => {
+    if (unsaid === 0) return;
+    const again = setTimeout(() => void check(), ASK_AGAIN_MS);
+    return () => {
+      clearTimeout(again);
+    };
+  }, [unsaid, check]);
+}
+
 export function useSessionLifecycle(): Lifecycle {
   const [state, setState] = useState<SessionState>({ kind: "checking" });
   const [keeping, setKeeping] = useState<Keeping>("asking");
+  // How many times the API has answered and not said who they are, since it last did.
+  const [unsaid, setUnsaid] = useState(0);
 
   /*
    * The session has ended: nothing of ours stays on this phone, but for a
@@ -119,6 +136,7 @@ export function useSessionLifecycle(): Lifecycle {
       if (!still()) return;
       void enrolled().catch(() => undefined);
       void askToKeep().then(setKeeping, () => undefined);
+      setUnsaid(0);
       setState({ kind: "in", me: answer.body, offline: false });
       replayInTurn();
       return;
@@ -126,11 +144,13 @@ export function useSessionLifecycle(): Lifecycle {
     // The 401 has already ended the session (`end` above).
     if (answer.status === 401) return;
     // No signal, or the API is having a bad minute: the app opens on what the phone holds.
+    const offline = answer.code === "offline";
+    if (!offline) setUnsaid((times) => times + 1);
     const kept = isNoOnes() ? await whoItSays() : null;
     if (!still()) return;
     // Whoever is in stays in, as who they are, whatever the phone's store says by now or will not say.
     if (!isNoOnes()) {
-      setState((was) => (was.kind === "in" ? { ...was, offline: true } : was));
+      setState((was) => (was.kind === "in" ? { ...was, offline } : was));
       return;
     }
     if (kept === null) {
@@ -140,8 +160,10 @@ export function useSessionLifecycle(): Lifecycle {
     await settleFirst(() => goOnAs(kept, still)).catch(() => undefined);
     if (!still()) return;
     void askToKeep().then(setKeeping, () => undefined);
-    setState({ kind: "in", me: kept, offline: true });
+    setState({ kind: "in", me: kept, offline });
   }, []);
+
+  useAskAgain(state.kind === "in" ? unsaid : 0, check);
 
   useEffect(() => {
     noOnes();

@@ -10,11 +10,10 @@ import { codeAsRead, codeOnVisit, priceAfterCode, type Entered, type Removed } f
 import { enterOnVisit, removeFromVisit } from "./discount-code-visits.ts";
 import type { Price } from "./price-book.ts";
 import type { PriceParts } from "../../policy/packages.ts";
-import { askRefund, refundLeftToOps, refundReceipt, type RefundRecord } from "./refunds.ts";
+import { giveBackInFull, type GivingBack } from "./visit-given-back.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { queueMessageOnce } from "../messages/queued-messages.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import { rupees } from "@maneman/web-kit/money";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
 
@@ -99,17 +98,6 @@ export async function fitMayStart(db: D1Database, appointmentId: string, product
   const row = await rowOf(db, appointmentId);
   if (row?.tier !== product) return false;
   return row.state === "free" || (row.state === "paid" && row.given_back !== 1);
-}
-
-/** What is left of a payment once refunds are taken off; 0 for one not captured. */
-async function leftOf(db: D1Database, razorpayPaymentId: string): Promise<number> {
-  const paid = await db
-    .prepare(
-      "SELECT amount - refunded_amount AS left FROM payments WHERE razorpay_payment_id = ?1 AND status = 'captured'",
-    )
-    .bind(razorpayPaymentId)
-    .first<{ left: number }>();
-  return paid?.left ?? 0;
 }
 
 /** The technician's ask: whose, which visit, which hair system, under which of their phone's events, and when. */
@@ -418,12 +406,6 @@ export async function checkFitPayment(
   return fitApprovalOf(db, given.appointmentId);
 }
 
-/** What closing a one visit that fitted nothing today needs: how to give a payment back, and to tell ops. */
-export interface UnfittedDeps {
-  readonly payments: PaymentsProvider;
-  readonly alertOnce: AlertOnce;
-}
-
 /**
  * At the close of a one visit that fitted nothing today: an ask not paid is withdrawn. A payment made is given back in
  * full where the client decided against the fit; where the fit is booked for another day, the Tasks board asks ops to
@@ -431,7 +413,7 @@ export interface UnfittedDeps {
  */
 export async function settleUnfitted(
   db: D1Database,
-  deps: UnfittedDeps,
+  deps: GivingBack,
   visit: { readonly appointmentId: string; readonly fitLater: boolean },
   now: Date,
 ): Promise<void> {
@@ -444,43 +426,12 @@ export async function settleUnfitted(
     .run();
   const row = await rowOf(db, visit.appointmentId);
   if (row?.state !== "paid" || row.razorpay_payment_id === null || visit.fitLater) return;
-  const paid = { left: await leftOf(db, row.razorpay_payment_id) };
-  if (paid.left <= 0) return;
-  const record: RefundRecord = { db, now };
-  const refund = {
-    amount: paid.left,
-    notes: { appointment_id: visit.appointmentId },
-    receipt: refundReceipt({ kind: "not_fitted", appointmentId: visit.appointmentId }),
-  };
-  const outcome = await askRefund(deps.payments, row.razorpay_payment_id, refund, { record });
-  if (outcome.kind === "refunded") {
-    await toldOfRefund(db, visit.appointmentId, now);
-    return;
-  }
-  await deps.alertOnce({
-    key: `fit_refund:${visit.appointmentId}`,
-    message: refundLeftToOps(
-      outcome.kind,
-      `${rupees(paid.left)} for visit ${visit.appointmentId}`,
-      row.razorpay_payment_id,
-      paid.left,
-    ),
-  });
-}
-
-/** The client's word that the fit's payment is on its way back, queued once. */
-async function toldOfRefund(db: D1Database, appointmentId: string, now: Date): Promise<void> {
-  const visit = await visitOf(db, appointmentId, null);
-  if (visit === null) return;
-  const subject = { kind: "appointment", id: appointmentId };
-  const at = now.toISOString();
-  await queueMessageOnce(db, {
-    id: crypto.randomUUID(),
-    personId: visit.personId,
-    kind: "fit_refunded",
-    subject,
-    at,
-  }).run();
+  await giveBackInFull(
+    db,
+    deps,
+    { appointmentId: visit.appointmentId, razorpayPaymentId: row.razorpay_payment_id },
+    now,
+  );
 }
 
 /** How long an ask may wait unpaid before ops are told: a quarter of an hour. */

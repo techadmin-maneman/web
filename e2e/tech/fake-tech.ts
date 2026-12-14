@@ -115,6 +115,10 @@ export interface Fake {
   /** Whether the one visit's client pays in their app before the fit (ADR 0358), and that approval as it stands. */
   payBeforeFit: boolean;
   fitApproval: Card["fit_approval"];
+  /** Whether the client accepted the line on a patch we did not supply (ADR 0406); null for any other visit. */
+  ownPatch: Card["own_patch"];
+  /** How the visit is paid; null for the fixture's own. */
+  badge: Card["badge"] | null;
   /** The fit's sign-off as it stands; none asked for until a test gives one. */
   signOff: Card["sign_off"];
   /** The client's pieces on the card. */
@@ -303,6 +307,8 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
     clientChoice: null,
     payBeforeFit: false,
     fitApproval: null,
+    ownPatch: null,
+    badge: null,
     signOff: null,
     pieces: [],
     kitHairSystems: [],
@@ -425,6 +431,8 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       clientChoice: fake.clientChoice,
       payBeforeFit: fake.payBeforeFit,
       fitApproval: fake.fitApproval,
+      ownPatch: fake.ownPatch,
+      badge: fake.badge,
       signOff: fake.signOff,
       kitHairSystems: fake.kitHairSystems,
       alerts: fake.alerts,
@@ -667,6 +675,15 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
           guarantee_days: null,
         };
         return reply(route, 200, fake.signOff);
+      }
+      // The client asked to accept the line on their own patch (docs/decisions/0406-service-your-own-patch.md).
+      if (path.endsWith("/own-patch-request")) {
+        fake.ownPatch = {
+          accepted_at: fake.ownPatch?.accepted_at ?? null,
+          asked_at: new Date().toISOString(),
+          asks: (fake.ownPatch?.asks ?? 0) + 1,
+        };
+        return reply(route, 200, fake.ownPatch);
       }
       if (path.endsWith("/fit-approval/check")) {
         return fake.fitApproval === null ? refuse(route, 404, "not_found") : reply(route, 200, fake.fitApproval);

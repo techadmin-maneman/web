@@ -106,7 +106,7 @@ node scripts/release/mark-database.ts <env> --check
 
 `test/worker/platform/restore-carry.test.ts` runs the same steps on a row in every table, so a migration the carry-back cannot pass fails its pull request.
 
-A table dropped since `<T>` is not in `now.sql`, so it stays as it was at `<T>`, named or not. The file runs whole or not at all: D1 loads it as several transactions, checking foreign keys at the end of each, so each of its statements leaves them whole, and D1 rolls the file back if one fails. It fails, and changes nothing, when a migration ran after `<T>`, as its rows then name tables or columns the restored database lacks (leave out the tables that migration changed), or when a table left at `<T>` points at a row a carried table no longer has (carry it too, or leave out the one it points at). Anything written between the restore and the carry-back is lost.
+A table dropped since `<T>` is not in `now.sql`, so it stays as it was at `<T>`, named or not. The file runs whole or not at all: D1 loads it as several transactions, checking foreign keys at the end of each, so each of its statements leaves them whole, and D1 rolls the file back if one fails. It fails, and changes nothing, when a migration ran after `<T>`, as its rows then name tables or columns the restored database lacks (leave out the tables that migration changed), when a table left at `<T>` points at a row a carried table no longer has (carry it too, or leave out the one it points at), or when `people` is left at `<T>` and two records were merged since (carry it too). Anything written between the restore and the carry-back is lost.
 
 Then:
 

@@ -193,7 +193,7 @@
     "tests"
    ],
    "check": "manual",
-   "text": "every guard that walks a whole folder the diff touches (a stylesheet, a component), found by what it reads, not by its name or place (the console's styles are checked by a test filed under the client app)",
+   "text": "every guard that walks a whole folder the diff touches (a stylesheet, a component), found by what it reads, not by its name or place (the console's styles are checked by a test filed under the client app); they stand in test/dom and test/worker as well as test/node",
    "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
    "added": "2026-12-13"
   },
@@ -1008,6 +1008,230 @@
    "source": "ci/health-report, security-reviewer and code-reviewer FAIL round 2",
    "added": "2026-12-14",
    "ref": "test/node/tooling/ci-health.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M176",
+   "class": "money",
+   "triggers": [
+    "write",
+    "money",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a side effect of a write sent again (a refund, a payment link, a message) acts on what the database holds, never on the request: an event ID used again carries another body, and the first write's answer stands",
+   "source": "feat/own-patch, round 1, security-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/field/own-patch-visit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M177",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "what is left of a payment to give back leaves out every refund asked for and not failed, not only the ones Razorpay has finished",
+   "source": "feat/own-patch, round 1, code-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/field/own-patch-visit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M178",
+   "class": "data",
+   "triggers": [
+    "write",
+    "data",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a limit on what a person may have at once (one such visit to come): every way to make one keeps it, the app, the console, a payment link and a payment heard of late, not only the screen that stops offering it",
+   "source": "feat/own-patch, round 1, code-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/ops/ops-visits-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M179",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a screen that turns into another by itself as an answer comes in: one frame stands through it, so a sheet open over it, a camera, or a button being held (the SOS) is not lost",
+   "source": "feat/own-patch, round 1, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M180",
+   "class": "jobs",
+   "triggers": [
+    "jobs",
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a write the API refused stays in the phone's queue and holds back all that job sends after it: the way to put it right opens on what stopped it, and going on without it lets it go",
+   "source": "feat/own-patch, round 1, code-reviewer and ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M181",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "something a person at the door is waiting on the client for leads Home's live card; beneath the card it is missed",
+   "source": "feat/own-patch, round 1, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/app/own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M182",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a new way to book: one way to the same visit on a screen (not beside a prompt that offers it), and one on every screen where that client may book it",
+   "source": "feat/own-patch, round 1, ui-reviewer and code-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/app/own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M183",
+   "class": "style",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "controls in one form that go grey together (days, cards, boxes) share one disabled ground in each theme",
+   "source": "feat/own-patch, round 1, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/node/apps/ops/ops-theme-contrast.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M184",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a write put right on another step than its kind names (a close made from the checklist): every screen that lists steps, says what stopped or offers the way back goes by the step it is put right on, never by the kind",
+   "source": "feat/own-patch, round 2, code-reviewer and ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M185",
+   "class": "state",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "what the phone keeps for a write that is let go or never made (the kept close, a photograph, the line saying what stopped it) goes with it: nothing later counts, sends or says it, and a record kept again keeps every mark it had",
+   "source": "feat/own-patch, round 2, code-reviewer and ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M186",
+   "class": "copy",
+   "triggers": [
+    "money",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "words that say what happens to money are keyed by how the visit was paid (paid, free visit, no charge, pays at the visit), before the tap and after it",
+   "source": "feat/own-patch, round 2, code-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M187",
+   "class": "data",
+   "triggers": [
+    "api",
+    "write",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a code the app acts on by itself in a list ops write (a reason that refunds): one made from ops' own words can never equal it, and the act checks the record it is for as well as the code, which the ordinary way of sending a reason refuses",
+   "source": "feat/own-patch, round 2, security-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/ops/job-sheet-settings.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M188",
+   "class": "data",
+   "triggers": [
+    "write",
+    "api",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a payment link still open counts as the thing it will book in every reader that offers, refuses or lists such a thing, not only where the link is sent",
+   "source": "feat/own-patch, round 2, code-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/booking/own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M189",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a write that stopped after its parts had gone up (a close whose photograph is already with us): the screen it is put right on counts those parts as done, its button works, and sent again as it was it keeps its event ID",
+   "source": "feat/own-patch, round 3, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M190",
+   "class": "evidence",
+   "triggers": [
+    "ui",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a state made in a browser test or a picture by altering one answer of the API: alter every other answer that state changes too (a booking held on a payment link is also in /api/me/held-bookings), or what is drawn is a screen nobody can reach",
+   "source": "feat/own-patch, round 4, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/app/own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M191",
+   "class": "data",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "a migration that adds rows to a table ops' lists read (services, price_book): main's own tests that name every row fail on it in CI (deployed code on these migrations). Before the push, read what the deployed code does with the new row, run main's test files that read the table on the branch's migrations, and name in NEWER_SCHEMA_TESTS those the row rightly fails",
+   "source": "feat/own-patch, #1110's CI",
+   "added": "2026-12-14",
+   "ref": "scripts/ci/old-code-on-new-schema.ts",
    "automate": "test"
   }
  ]

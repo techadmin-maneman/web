@@ -107,7 +107,7 @@ async function toCome(db: D1Database, personId: string, now: Date): Promise<"fit
   const [fit, consultation, link] = await Promise.all([
     liveVisitOf(db, personId, { type: "first_fit", now }),
     liveVisitOf(db, personId, { type: "consultation", now }),
-    linkStillOpen(db, personId, "first_fit", now),
+    linkStillOpen(db, personId, { type: "first_fit", tier: null, now }),
   ]);
   if (fit !== null) return "fit_booked";
   return consultation !== null || link ? "visit_to_come" : null;

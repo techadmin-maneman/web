@@ -123,6 +123,7 @@ describe("the account of what has not reached us", () => {
         waiting: 1,
         stopped: {
           kind: "checklist",
+          step: "checklist",
           state: "superseded",
           note: "superseded",
           fields: ["technician"],

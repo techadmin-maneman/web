@@ -1,7 +1,7 @@
-// The photograph of the door a no-show is sent with (../job/DoorScreen.tsx), on a screen of its own as the brief draws
-// it ("Door and flat number in the frame"): taken as every photograph here is, from the back camera into a canvas,
-// re-encoded, and kept on the phone, never in the gallery, until the outbox sends it with the close (./capture.ts,
-// ../store/outbox.ts).
+// One photograph on a screen of its own, as the brief draws the door's ("Door and flat number in the frame"): the door
+// a no-show is sent with (../job/DoorScreen.tsx), or a patch that can't be serviced (../steps/CannotService.tsx). Taken
+// as every photograph here is, from the back camera into a canvas, re-encoded, and kept on the phone, never in the
+// gallery, until the outbox sends it with the close (./capture.ts, ../store/outbox.ts).
 
 import { ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
@@ -10,17 +10,57 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { Shutter } from "@maneman/ui/Shutter";
 import { useCamera } from "@maneman/ui/useCamera";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { useCallback, useId, useRef, useState } from "react";
-import { notHome } from "../content.ts";
+import { useCallback, useId, useRef, useState, type Ref } from "react";
+import { onePhoto as copy } from "../content.ts";
 import { StorageFull, Unsaved } from "../frame/Banners.tsx";
-import { captureFrame, openCamera } from "./capture.ts";
-import styles from "./door-camera.module.css";
+import { captureFrame, openCamera, type Captured } from "./capture.ts";
+import styles from "./one-photo.module.css";
 
-const copy = notHome.camera;
+/** What it is of: the screen's title, what to have in the frame, and what its picture is called. */
+interface Words {
+  readonly title: string;
+  readonly prompt: string;
+  readonly view: string;
+}
+
+/** The camera's picture, its frame and the prompt over it. */
+function Picture(props: {
+  readonly words: Words;
+  readonly missed: boolean;
+  readonly videoRef: Ref<HTMLVideoElement>;
+  readonly onReady: () => void;
+}) {
+  return (
+    <>
+      {/* Muted and inline: a technician's phone never plays sound, and never goes full screen. */}
+      <video
+        className={styles.video}
+        ref={props.videoRef}
+        aria-label={props.words.view}
+        autoPlay
+        muted
+        playsInline
+        onLoadedMetadata={props.onReady}
+      />
+      <span className={styles.guide} aria-hidden="true" />
+      <p className={styles.prompt} role={props.missed ? "alert" : undefined}>
+        {props.missed ? copy.missed : props.words.prompt}
+      </p>
+    </>
+  );
+}
 
 /** `onTaken` keeps the photograph; where the phone would not, the technician is asked for it again. */
-export function DoorCamera({ onTaken, onCancel }: { onTaken: (photo: Blob) => Promise<void>; onCancel: () => void }) {
-  // Over the door's screen, so its heading takes the focus wherever it was.
+export function OnePhoto({
+  words,
+  onTaken,
+  onCancel,
+}: {
+  readonly words: Words;
+  readonly onTaken: (taken: Captured) => Promise<void>;
+  readonly onCancel: () => void;
+}) {
+  // Over the screen that asked, so its heading takes the focus wherever it was.
   const heading = useCallback((element: HTMLHeadingElement | null) => {
     element?.focus({ preventScroll: true });
   }, []);
@@ -44,7 +84,7 @@ export function DoorCamera({ onTaken, onCancel }: { onTaken: (photo: Blob) => Pr
     void once(async () => {
       if (video.current === null) return;
       try {
-        await onTaken((await captureFrame(video.current)).photo.blob);
+        await onTaken(await captureFrame(video.current));
       } catch {
         setMissed(true);
       }
@@ -58,7 +98,7 @@ export function DoorCamera({ onTaken, onCancel }: { onTaken: (photo: Blob) => Pr
         <header className={styles.head}>
           <IconButton className={styles.close} d={ICONS.cross} size="lg" label={copy.cancel} onClick={onCancel} />
           <h2 className={styles.title} id={titleId} ref={heading} tabIndex={-1}>
-            {notHome.camera.title}
+            {words.title}
           </h2>
         </header>
         <div className={styles.view}>
@@ -70,24 +110,14 @@ export function DoorCamera({ onTaken, onCancel }: { onTaken: (photo: Blob) => Pr
               </Button>
             </div>
           ) : (
-            <>
-              {/* Muted and inline: a technician's phone never plays sound, and never goes full screen. */}
-              <video
-                className={styles.video}
-                ref={attach}
-                aria-label={copy.view}
-                autoPlay
-                muted
-                playsInline
-                onLoadedMetadata={() => {
-                  setReady(true);
-                }}
-              />
-              <span className={styles.guide} aria-hidden="true" />
-              <p className={styles.prompt} role={missed ? "alert" : undefined}>
-                {missed ? copy.missed : copy.prompt}
-              </p>
-            </>
+            <Picture
+              words={words}
+              missed={missed}
+              videoRef={attach}
+              onReady={() => {
+                setReady(true);
+              }}
+            />
           )}
         </div>
         <div className={styles.foot}>

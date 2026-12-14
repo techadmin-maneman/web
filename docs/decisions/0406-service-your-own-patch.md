@@ -1,0 +1,43 @@
+# 0406. Service your own patch
+
+- Status: accepted, on the owner's rulings and approval of 13 December 2026
+- Date: 2026-12-14
+- Topic: Booking and visits
+- Amends [0085](0085-services-ops-can-edit.md): a service visit's service is also chosen by whether we fitted the client
+- Amends [0358](0358-the-fit-is-paid-before-it-starts.md): a visit closed as "Can't be serviced" gives its payment back too
+
+## Context
+
+Someone who wears a hair patch from elsewhere could book nothing but a consultation: a service visit was for a client we
+had fitted. Some want their patch serviced first, and may move to ours later.
+
+## Decision
+
+1. **One service of its own.** A service visit, "Service, your own patch", its tier `own_patch`: Rs. 1,200 with GST and an
+   hour to begin with, both ops' in Settings. It is offered only to a client we have not fitted, and is the only service
+   visit they are offered; the others only to one we have. One rule decides it for the app, the console and the API
+   (`servicesFor`, `src/policy/own-patch.ts`).
+2. **It fits nobody.** A service of a patch we did not supply makes nobody a fitted client: they may still book a
+   consultation or a first fit, and hair patch prices still follow the consultation. They may refer, as anyone whose
+   visit is done. One is to come at a time, whoever books it: the console is told of the one that stands in the way, and
+   a payment that lands late for a second goes back.
+3. **Paid when it is booked:** in the app at checkout, from the console by payment link.
+4. **One line is accepted first.** "We'll handle it with care. We can't guarantee a patch we didn't supply." The client
+   accepts it once, in their own app, for every such visit; which wording and when is kept. Until they have, the visit's
+   tasks do not start: the technician's phone waits and may ask again, which is an alert in the client's app, and the API
+   refuses the tasks too. Home asks for it beneath the visit, and first of all once the visit is under way. Nobody accepts
+   it for them.
+5. **A patch too worn to service.** Before the first task is done, the line accepted or not, the technician may close the
+   visit as "Can't be serviced", with a photograph of the patch, kept as the visit's after photograph of it. What the
+   client paid goes back in full at the close, once however often the phone sends it, and they are told; a free visit it
+   was booked on goes back too. One Razorpay refuses is left to ops. The console's record of the visit says it couldn't
+   be serviced.
+6. **The record of it** is kept as the terms agreed to are: given in their data, and left by an erasure, as it says which
+   wording and when and nothing about them. Where two records are merged, the first accepted stands.
+
+## Consequences
+
+- The site and WhatsApp offer it in a release after this one; until then only the app and the console do.
+- The technician's Options at a visit leave it out: it is sold before the visit, never at one.
+- The console's stage and the retention figures count a client we service this way as active, as they do any client we
+  service. One who then stays away reads "Fitted", the stage every lapsed client has, though we fitted them nothing.

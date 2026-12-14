@@ -52,6 +52,12 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     putBackBy: "Adding the rows since `<T>`: they are only ever added",
   },
   {
+    what: "That we cannot guarantee a patch we did not supply",
+    tables: ["own_patch_acceptances"],
+    leftAtT: "A client who accepted it since `<T>` is asked again on their Home, and at the visit",
+    putBackBy: "Adding the rows accepted since `<T>`: the first acceptance stands",
+  },
+  {
     what: "Erasures still to finish in the CRM",
     tables: ["erasure_follow_ups"],
     leftAtT: "An erasure made since `<T>` is not on Tasks for Care to finish in Zoho, and one finished since is again",
@@ -153,8 +159,10 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
   {
     what: "Two records of one client merged",
     tables: ["second_numbers", "people"],
-    leftAtT: "Two records merged since `<T>` are two again, each with what it held then",
-    putBackBy: "Merging them again from the client's page in the console",
+    leftAtT:
+      "A second number added since is nobody's, and one taken off since signs its client in again. Where two records were merged since `<T>`, `people` cannot be left: the file fails, and changes nothing",
+    putBackBy:
+      "The number from the client's page in the console. After a merge, carry `people` too, and put right what was damaged in it by hand",
   },
   {
     what: "Payments and refunds",

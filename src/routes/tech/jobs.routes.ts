@@ -285,6 +285,10 @@ export const checklistRoute = techRoute({
   responses: {
     202: RECORDED,
     ...STEP_REFUSALS,
+    409: errorResponse(
+      `superseded: the job changed under the phone; out_of_order: send the step before this one first; ${CLOSED}; ` +
+        "own_patch_not_accepted: a patch we did not supply, before the client has accepted its line in their app",
+    ),
   },
 });
 

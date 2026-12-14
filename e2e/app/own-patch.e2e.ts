@@ -1,0 +1,238 @@
+// The line a client accepts on Home before we service a patch we did not supply
+// (docs/decisions/0406-service-your-own-patch.md), and the way in to booking one. Home's answer is altered on its way,
+// as the local database books no such service; what is accepted, and when it is asked, is
+// test/worker/booking/own-patch.test.ts's.
+
+import type { Page } from "@playwright/test";
+import { shortDate, todayInIndia } from "../../packages/web-kit/dates.ts";
+import { expect, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
+import { saveAddress } from "./booking-fixtures.ts";
+import { fittedClient } from "./fitted.ts";
+import { continueToPayment, OPEN_TIMES, WHEN_STEP } from "./picking.ts";
+import { onTheDay } from "./on-the-day.ts";
+import { logIn, signIn } from "./signed-in.ts";
+import * as appCopy from "../../apps/app/src/content.ts";
+
+const line = appCopy.home.ownPatch;
+const ACCEPT = "**/api/me/own-patch/accept";
+
+/** Home with a service of their own patch booked; `accepted` answers each reading of it. */
+async function homeWith(page: Page, accepted: () => boolean | null): Promise<void> {
+  await logIn(page, fittedClient().mobile);
+  await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
+  const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
+  await page.route("**/api/me", (route) => {
+    const said = accepted();
+    return route.fulfill({ json: { ...me, prompt: null, own_patch: said === null ? null : { accepted: said } } });
+  });
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
+}
+
+const card = (page: Page) => page.getByRole("region", { name: line.title });
+const agree = (page: Page) => card(page).getByRole("button", { name: line.agree });
+
+test("Home with nothing booked offers the service of their own patch beneath a consultation, at its own price", async ({
+  page,
+}) => {
+  await signIn(page);
+  await saveAddress(page);
+  const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
+  const nothing = { ...me, state: "nothing_booked", consultation: null, next_visit: null, prompt: null };
+  await page.route("**/api/me", (route) => route.fulfill({ json: nothing }));
+  await page.reload();
+  const consult = page.getByRole("button", { name: appCopy.home.nothing.book });
+  const own = page.getByRole("button", { name: appCopy.home.nothing.ownPatch });
+  const [first, second] = await Promise.all([consult.boundingBox(), own.boundingBox()]);
+  expect([second?.width, second?.height]).toEqual([first?.width, first?.height]);
+  expect(second?.y ?? 0).toBeGreaterThan((first?.y ?? 0) + (first?.height ?? 0));
+  expect(await axeViolations(page)).toEqual([]);
+
+  const asked = page.waitForRequest((sent) => sent.url().includes("/api/availability"));
+  await own.click();
+  expect(new URL((await asked).url()).searchParams.get("type")).toBe("service");
+  // One service alone, so nothing to choose but the time.
+  await expect(page.getByRole("dialog", { name: WHEN_STEP }).locator(OPEN_TIMES).first()).toBeVisible();
+  await continueToPayment(page);
+  const review = page.getByRole("dialog", { name: appCopy.booking.pay.title });
+  await expect(review).toContainText("Service, your own patch");
+  await expect(review.getByRole("button", { name: appCopy.booking.pay.pay("Rs. 1,200") })).toBeVisible();
+});
+
+interface Bookable {
+  readonly booking: { readonly types: string[]; readonly services: { readonly type: string }[] };
+}
+
+/** Home as a client with nothing booked reads it, what `change` makes of its answer laid over it. */
+async function nothingBooked(page: Page, change: (me: Bookable) => Record<string, unknown>): Promise<void> {
+  await signIn(page);
+  const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Bookable>);
+  const nothing = { ...me, state: "nothing_booked", consultation: null, next_visit: null, prompt: null, ...change(me) };
+  await page.route("**/api/me", (route) => route.fulfill({ json: nothing }));
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+}
+
+const ownPatchButton = (page: Page) => page.getByRole("button", { name: appCopy.home.nothing.ownPatch });
+
+test("Home's prompt is the one way to book their own patch's next service", async ({ page }) => {
+  const prompt = {
+    kind: "next_visit",
+    type: "service",
+    tier: "own_patch",
+    due_on: "2030-09-10",
+    date: "2030-09-10",
+    window: null,
+    replacement_bookable: false,
+  };
+  await nothingBooked(page, () => ({ prompt }));
+  await expect(page.getByRole("button", { name: appCopy.home.nothing.book })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Book/ })).toHaveCount(2);
+  await expect(ownPatchButton(page)).toHaveCount(0);
+});
+
+test("Home has the payment link ops sent for the next one, and no other way to book it meanwhile", async ({ page }) => {
+  const day = todayInIndia(Date.now() + 3 * 24 * 60 * 60_000);
+  const held = {
+    type: "service",
+    date: day,
+    starts_at: `${day}T05:30:00.000Z`,
+    amount: 120_000,
+    pay_url: "https://rzp.io/i/made-up",
+    open_until: `${day}T01:30:00.000Z`,
+  };
+  await page.route("**/api/me/held-bookings", (route) => route.fulfill({ json: { held: [held] } }));
+  // As the API answers then: no service among what they may book, none prompted for.
+  await nothingBooked(page, ({ booking }) => ({
+    booking: {
+      ...booking,
+      types: booking.types.filter((type) => type !== "service"),
+      services: booking.services.filter((service) => service.type !== "service"),
+      next: null,
+    },
+  }));
+  const { line, pay, thatDay } = appCopy.home.heldBooking;
+  await expect(page.getByText(line("service visit", `${shortDate(day)} at 11 am`, thatDay("7 am")))).toBeVisible();
+  await expect(page.getByRole("link", { name: pay("Rs. 1,200") })).toHaveAttribute("href", held.pay_url);
+  await expect(ownPatchButton(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Book/ })).toHaveText([appCopy.home.nothing.book]);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("Home offers it beneath the first fit too, once the consultation is done", async ({ page }) => {
+  await signIn(page);
+  const me = await page.evaluate(
+    async () => (await fetch("/api/me")).json() as Promise<{ booking: { services: object[] } }>,
+  );
+  const fit = { ...me.booking.services[0], type: "first_fit", tier: "natural", name: "Mane Man Natural" };
+  const own = { ...me.booking.services[0], type: "service", tier: "own_patch", name: "Service, your own patch" };
+  const consulted = {
+    ...me,
+    state: "nothing_booked",
+    consultation: null,
+    next_visit: null,
+    prompt: null,
+    consulted: { date: "2026-10-08", technician: null, recommended: null },
+    booking: { ...me.booking, types: ["first_fit", "service"], services: [fit, own] },
+  };
+  await page.route("**/api/me", (route) => route.fulfill({ json: consulted }));
+  await page.reload();
+  const card = page.getByRole("region", { name: appCopy.home.consulted.label });
+  await expect(card.getByRole("button", { name: appCopy.home.next.bookFirstFit })).toBeVisible();
+  await expect(card.getByRole("button", { name: appCopy.home.nothing.ownPatch })).toBeVisible();
+});
+
+test("Home asks for the line on their own patch once, beneath the visit it is for", async ({ page }) => {
+  let accepted = false;
+  let sent = 0;
+  await homeWith(page, () => accepted);
+  await page.route(ACCEPT, (route) => {
+    sent += 1;
+    accepted = true;
+    return route.fulfill({ status: 204 });
+  });
+  await expect(card(page)).toContainText(line.line);
+  const [visit, ask] = await Promise.all([
+    page.getByRole("region", { name: appCopy.home.next.label }).boundingBox(),
+    card(page).boundingBox(),
+  ]);
+  expect(ask?.y ?? 0).toBeGreaterThanOrEqual((visit?.y ?? 0) + (visit?.height ?? 0));
+  expect(await axeViolations(page)).toEqual([]);
+
+  await agree(page).dblclick();
+  await expect(card(page)).toHaveCount(0);
+  expect(sent).toBe(1);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
+test("Home says why the line could not be accepted, and takes it when tapped again", async ({ page }) => {
+  let accepted = false;
+  await homeWith(page, () => accepted);
+  await page.route(ACCEPT, (route) => route.abort());
+  await agree(page).click();
+  await expect(card(page).getByRole("alert")).toHaveText(line.failed);
+  await expect(agree(page)).toBeEnabled();
+
+  await page.unroute(ACCEPT);
+  await page.route(ACCEPT, (route) => {
+    accepted = true;
+    return route.fulfill({ status: 204 });
+  });
+  await agree(page).click();
+  await expect(card(page)).toHaveCount(0);
+});
+
+test("Home lets the line go once it is accepted, though it cannot be read again", async ({ page }) => {
+  await homeWith(page, () => false);
+  await page.route(ACCEPT, (route) => route.fulfill({ status: 204 }));
+  await page.route("**/api/me", (route) => route.abort());
+  await agree(page).click();
+  await expect(card(page)).toHaveCount(0);
+});
+
+test("Home asks for it first once the technician is waiting, and goes back to the visit once accepted", async ({
+  page,
+}) => {
+  await onTheDay(page, (visit) => ({ ...visit, type: "service", stage: "in_progress", step: null }));
+  const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
+  await page.route("**/api/me", (route) => route.fulfill({ json: { ...me, own_patch: { accepted: false } } }));
+  await page.reload();
+  const visit = page.getByRole("region", { name: appCopy.live.today });
+  await expect(visit).toContainText(line.title);
+  await expect(visit).toContainText(line.line);
+  await expect(page.getByRole("button", { name: line.agree })).toHaveCount(1);
+  await expect(page.getByText(appCopy.live.inProgress)).toHaveCount(0);
+  // On the first screen of a phone, above the tabs.
+  await expect(visit.getByRole("button", { name: line.agree })).toBeInViewport({ ratio: 1 });
+  expect(await axeViolations(page)).toEqual([]);
+
+  // With no signal the screen's own line says so, and a tap that failed is not said beside it.
+  await page.route(ACCEPT, (route) => route.abort());
+  await visit.getByRole("button", { name: line.agree }).click();
+  await expect(visit.getByRole("alert")).toHaveText(line.failed);
+  await page.context().setOffline(true);
+  await expect(visit.getByRole("alert")).toHaveCount(0);
+  await expect(visit.getByRole("button", { name: line.agree })).toBeDisabled();
+  await page.context().setOffline(false);
+  await expect(visit.getByRole("button", { name: line.agree })).toBeEnabled();
+
+  // Accepted, it goes at once, though Home cannot be read again.
+  await page.unroute(ACCEPT);
+  await page.route(ACCEPT, (route) => route.fulfill({ status: 204 }));
+  await page.route("**/api/me", (route) => route.abort());
+  await visit.getByRole("button", { name: line.agree }).click();
+  await expect(visit).toContainText(appCopy.live.inProgress);
+  await expect(page.getByRole("button", { name: line.agree })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
+test("Home asks nobody who has accepted it, or has no such visit", async ({ page }) => {
+  let accepted: boolean | null = true;
+  await homeWith(page, () => accepted);
+  await expect(card(page)).toHaveCount(0);
+  accepted = null;
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+});

@@ -6,6 +6,7 @@
 import { onAllowlist, type MessagingSettings } from "../../config/settings.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { failureReason, type Logger } from "../../log.ts";
+import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { liveVisitOf, type LiveVisit } from "./availability.ts";
 import { BOOKING_LEASE_MS } from "./bookings.ts";
@@ -106,7 +107,8 @@ export async function inTheWay(
 ): Promise<InTheWay> {
   const { personId, kind, oneVisit, now } = asked;
   const [visit, consultation, held] = await Promise.all([
-    liveVisitOf(db, personId, { type: kind, now }),
+    // A service visit is refused so only where it is of a patch we did not supply.
+    liveVisitOf(db, personId, { type: kind, tier: kind === "service" ? OWN_PATCH_TIER : null, now }),
     oneVisit ? liveVisitOf(db, personId, { type: "consultation", now }) : null,
     heldBookingsOf(db, personId, now, kind),
   ]);

@@ -10,6 +10,8 @@ export interface WorkableJob {
   readonly id: string;
   readonly personId: string;
   readonly type: VisitType;
+  /** Which service of its type it is sold as; null where none is kept. */
+  readonly tier: string | null;
   /** Where a consultation and fit in one visit stands; null for any other visit. */
   readonly oneVisit: OneVisitState | null;
   readonly fsmId: string;
@@ -25,7 +27,7 @@ export interface WorkableJob {
 export async function workableJob(db: D1Database, jobId: string): Promise<WorkableJob | null> {
   const row = await db
     .prepare(
-      `SELECT id, person_id, type, one_visit, fsm_id, status, window_start, technician_id, service_city,
+      `SELECT id, person_id, type, tier, one_visit, fsm_id, status, window_start, technician_id, service_city,
          (SELECT json_group_object(s.key, json(s.value)) FROM city_settings s WHERE s.city = appointments.service_city)
            AS city_rules
        FROM appointments
@@ -37,6 +39,7 @@ export async function workableJob(db: D1Database, jobId: string): Promise<Workab
       id: string;
       person_id: string;
       type: VisitType;
+      tier: string | null;
       one_visit: OneVisitState | null;
       fsm_id: string;
       status: AppointmentStatus;
@@ -51,6 +54,7 @@ export async function workableJob(db: D1Database, jobId: string): Promise<Workab
     id: row.id,
     personId: row.person_id,
     type: row.type,
+    tier: row.tier,
     oneVisit: row.one_visit,
     fsmId: row.fsm_id,
     status: row.status,

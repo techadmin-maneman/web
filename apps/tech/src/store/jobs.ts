@@ -16,7 +16,7 @@ import { all, clear, put, remove, update } from "./db.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { synced } from "./last-sync.ts";
 import { allKnown, keepKnown, oneKnown } from "./last-known.ts";
-import type { KeptArrival, KeptClosure, KeptDay } from "./records.ts";
+import { isOfPatch, type KeptArrival, type KeptClosure, type KeptDay } from "./records.ts";
 import { allOfTheirs, oneOfTheirs } from "./settled.ts";
 
 const keptDays = () => allKnown("days", (day: KeptDay) => day.date);
@@ -174,10 +174,13 @@ export async function forgetStartAtCheckIn(jobId: string): Promise<void> {
   await remove("starts", jobId);
 }
 
+/** A close the technician went on without: when it was made and what was chosen go with it. */
+export const forgetClosed = (jobId: string): Promise<void> => remove("closures", jobId);
+
 /** A job whose unsent work the technician let go of: its arrival and close-out go too, so only what landed speaks. */
 export async function forgetMarks(jobId: string): Promise<void> {
   await remove("arrivals", jobId);
-  await remove("closures", jobId);
+  await forgetClosed(jobId);
 }
 
 /** Each job whose card the phone holds, by its client's name: what the close-out reads. */
@@ -260,5 +263,9 @@ export async function forgetOld(today: string, unsent: ReadonlySet<string>): Pro
   for (const card of await all("cards")) if (!jobs.has(card.id)) await remove("cards", card.id);
   for (const name of ["arrivals", "closures", "starts"] as const) {
     for (const mark of await all(name)) if (!jobs.has(mark.job_id)) await remove(name, mark.job_id);
+  }
+  // A photograph of a patch, taken and its sheet put away, keeps no card (./outbox.ts, unsentJobs), and goes with it.
+  for (const frame of await all("frames")) {
+    if (isOfPatch(frame) && !jobs.has(frame.job_id)) await remove("frames", frame.id);
   }
 }

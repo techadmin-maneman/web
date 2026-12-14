@@ -1,0 +1,23 @@
+// A service of a hair patch we did not supply (docs/decisions/0406-service-your-own-patch.md): the one service a client
+// we have not fitted may book, and the line they accept once, in their own app, before the first starts.
+
+import type { VisitType } from "../config/visit-types.ts";
+
+/** The service's tier: never offered to a client we fitted. */
+export const OWN_PATCH_TIER = "own_patch";
+
+/** The wording clients accept, named by its date: a later one is asked for again only where we say so. */
+export const OWN_PATCH_TERMS = "2026-12-14";
+
+/** Whether a visit is the service of a patch we did not supply. */
+export const isOwnPatch = (type: VisitType | null, tier: string | null): boolean =>
+  type === "service" && tier === OWN_PATCH_TIER;
+
+/**
+ * The services a client may be sold: an own-patch service to one we have not fitted, and the rest of the service visits
+ * to one we have. Every other kind passes as it is.
+ */
+export const servicesFor = <T extends { readonly kind: VisitType; readonly tier: string }>(
+  services: readonly T[],
+  fitted: boolean,
+): T[] => services.filter((each) => each.kind !== "service" || isOwnPatch(each.kind, each.tier) !== fitted);

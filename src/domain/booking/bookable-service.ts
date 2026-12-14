@@ -3,8 +3,10 @@
 // and priced on the day.
 
 import { hasStandardService, STANDARD_TIER, type VisitType } from "../../config/visit-types.ts";
+import { servicesFor } from "../../policy/own-patch.ts";
 import { forPackage, replacementChoices, retiredPackagesOn } from "../../policy/services.ts";
 import { clientPackage } from "../clients/client-package.ts";
+import { isFitted } from "../visits/client-visits.ts";
 import { offeredAmong, offeredServices, servicesOnDay, type PricedService } from "./services.ts";
 
 /**
@@ -24,13 +26,20 @@ export async function bookableService(
     readonly onPackage?: string | null;
     /** Where the visit is, whose own price comes first; null for the book's. */
     readonly city?: string | null;
-    /** The client, whose own package's replacement stays theirs to choose once that package is no longer sold. */
+    /**
+     * The client, whose own package's replacement stays theirs to choose once that package is no longer sold, and who
+     * is sold a service of their own patch until we have fitted them.
+     */
     readonly personId?: string;
   },
 ): Promise<PricedService | null> {
-  const { kind, tier } = wanted;
+  const { kind, tier, personId } = wanted;
   if (kind === "replacement") return bookableReplacement(db, wanted);
-  const offered = await offeredServices(db, wanted.on, [kind], wanted.city ?? null);
+  const [onSale, fitted] = await Promise.all([
+    offeredServices(db, wanted.on, [kind], wanted.city ?? null),
+    kind !== "service" || personId === undefined ? true : isFitted(db, personId),
+  ]);
+  const offered = servicesFor(onSale, fitted);
   if (tier !== undefined) return offered.find((service) => service.tier === tier) ?? null;
   if (!hasStandardService(kind)) return null;
   if (kind === "service") return forPackage(offered, wanted.onPackage ?? null)[0] ?? null;

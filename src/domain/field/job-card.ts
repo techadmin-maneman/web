@@ -8,6 +8,8 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { cardStepsFor, SIGN_OFF_STEP, type CardStep, type JobEventKind } from "../../policy/in-job-steps.ts";
 import { signOffOf, type SignOff } from "./sign-offs.ts";
 import { fitApprovalOf, type FitApproval } from "../money/fit-approvals.ts";
+import { ownPatchOf, type OwnPatchAcceptance } from "../clients/own-patch.ts";
+import { isOwnPatch } from "../../policy/own-patch.ts";
 import { noShowWaitEnds, type Waits } from "../../policy/no-show.ts";
 import { unlocked } from "../../policy/job-visibility.ts";
 import type { Decision } from "../../policy/one-visit.ts";
@@ -133,6 +135,8 @@ interface JobDetail extends JobSummary {
    */
   readonly pay_before_fit: boolean;
   readonly fit_approval: FitApproval | null;
+  /** On the service of a patch we did not supply, whether the client has accepted its line; null for any other visit. */
+  readonly own_patch: OwnPatchAcceptance | null;
 }
 
 /** A one visit's discount code, and who gave it: the client as they booked, ops, or the technician. */
@@ -183,6 +187,10 @@ async function oneVisitPartsOf(db: D1Database, oneVisitId: string | null, payBef
   };
 }
 
+/** Where the client's acceptance stands on the service of a patch we did not supply; null for any other visit. */
+const ownPatchPartOf = async (db: D1Database, row: JobRow): Promise<OwnPatchAcceptance | null> =>
+  isOwnPatch(row.type, row.tier) ? ownPatchOf(db, { personId: row.person_id, appointmentId: row.id }) : null;
+
 /**
  * One job of this technician's, with everything the day-before unlock allows. Each read is a trip to D1 and back, so
  * the reads that need nothing from each other go together: the job and the day's times, then all the job leads to.
@@ -213,10 +221,11 @@ export async function jobDetail(
   const oneVisit = row.one_visit !== null;
   const windowStart = new Date(row.window_start);
   const job = { id: row.id, type, windowStart, technicianId: options.technicianId };
-  const [progress, products, oneVisitParts, sentBack, unlockedParts] = await Promise.all([
+  const [progress, products, oneVisitParts, ownPatch, sentBack, unlockedParts] = await Promise.all([
     progressOf(db, job, options.waits),
     takesProfile(type, oneVisit) ? productsOn(db, indiaDate(windowStart)) : [],
     oneVisitPartsOf(db, oneVisit ? row.id : null, options.payBeforeFit),
+    ownPatchPartOf(db, row),
     sentBackOf(db, row.id),
     unlocked(windowStart, options.now, options.unlockHour) ? unlockedPartsOf(db, row) : null,
   ]);
@@ -241,6 +250,7 @@ export async function jobDetail(
     reminder: null,
     products,
     ...oneVisitParts,
+    own_patch: ownPatch,
     profile: null,
     client_alerts: [],
     handoff: null,

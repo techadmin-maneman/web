@@ -84,6 +84,8 @@ const PAIRS = [
   ["--ui-text-soft", "--strip-off-ground"] as const,
   ["--time-taken-text", "--time-taken-ground"] as const,
   ["--choice-on-text", "--choice-on"] as const,
+  ["--ui-text-muted", "--choice-off"] as const,
+  ["--ui-text-soft", "--choice-off"] as const,
   ["--time-name-colour", "--ui-raised"] as const,
   // A person's initials on their circle (packages/ui/initials.module.css).
   ["--initials-text", "--initials-ground"] as const,
@@ -105,6 +107,11 @@ describe.each([
       expect(ratio(hexOf(theme, edge), hexOf(theme, ground))).toBeGreaterThanOrEqual(3);
     },
   );
+
+  // Both stand in one form, Book a visit, and go grey together as it is sent.
+  it("greys a day and a choice that cannot be picked on one ground", () => {
+    expect(hexOf(theme, "--strip-off-ground")).toBe(hexOf(theme, "--choice-off"));
+  });
 });
 
 describe("the dark theme", () => {

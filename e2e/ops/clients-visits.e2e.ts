@@ -362,6 +362,19 @@ test("says why a fit closed with Can’t fit today was not fitted", async ({ pag
   await expect(visitRow(page, "22 Aug 2027")).toContainText(opsCopy.clients.visits.notFitted("Piece damaged"));
 });
 
+// It said only "Partly done", beside a payment given back in full (docs/decisions/0406-service-your-own-patch.md).
+test("says a patch we did not supply couldn’t be serviced", async ({ page }) => {
+  const [done] = RECORD.visits.past;
+  if (done === undefined) throw new Error("the record has a visit done");
+  const unserviced = { ...done, service: "Service, your own patch", outcome: "partial" as const, cannot_service: true };
+  await openClient(page, `/clients/${CLIENT.id}/visits`, {
+    [READ_RECORD]: json({ ...RECORD, visits: { ...RECORD.visits, past: [unserviced] } }),
+  });
+  const row = visitRow(page, "22 Aug 2027");
+  await expect(row).toContainText(opsCopy.clients.visits.cannotService);
+  await expect(row.getByRole("cell", { name: unserviced.service, exact: true })).toBeVisible();
+});
+
 // On 25 Oct, a 20 Oct visit nobody arrived for sat under "To come".
 test("puts a visit past its day and not closed first, ahead of those to come", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2027-09-24T06:00:00.000Z"));

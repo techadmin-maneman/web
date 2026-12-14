@@ -158,6 +158,15 @@ describe("the no-show", () => {
     expect(cases?.n).toBe(0);
   });
 
+  it("opens no case under the ID of a step that landed before it, the visit going ahead", async () => {
+    await startJob();
+
+    const answer = await postAt(minutesAfterStart(16), `/api/tech/jobs/${TODAY_JOB}/no-show`, {}, "event-start-01");
+
+    expect(answer.status).toBe(409);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM no_show_cases").first("n")).toBe(0);
+  });
+
   // ADR 0036: "An address with no coordinates cannot be measured against ... It is
   // never silently treated as a pass at zero metres." The row names no address and
   // holds no distance (migration 0035), where it once held a filler 0.

@@ -48,6 +48,15 @@ function apiSays(me: Me | null, first: () => Promise<unknown> = () => Promise.re
   return writes;
 }
 
+/** The API having a bad minute: it answers, and cannot say who is signed in. */
+function apiIsFailing(): void {
+  const failing = { error: { code: "internal_error", request_id: "failing-1", fields: [] } };
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("tech", () => Promise.resolve(Response.json(failing, { status: 500 }))),
+  );
+}
+
 /** The app opened, once it has said whether they are signed in. */
 async function opened() {
   const hook = renderHook(() => useSessionLifecycle());
@@ -144,6 +153,35 @@ describe("the phone, once someone signs in", () => {
     // Nor does saying there is no signal wait for it.
     expect(read).not.toHaveBeenCalled();
     hook.unmount();
+  });
+
+  it("is not taken for one with no signal while the API is failing, and asks again shortly", async () => {
+    apiSays(SAMEER);
+    const hook = renderHook(() => useSessionLifecycle());
+    await turns();
+    const timers = vi.spyOn(globalThis, "setTimeout");
+    const again = () => timers.mock.calls.filter(([, after]) => after === 30_000);
+
+    apiIsFailing();
+    for (const times of [1, 2]) {
+      await act(() => hook.current().check());
+      expect(hook.current().state).toEqual({ kind: "in", me: SAMEER, offline: false });
+      expect(again()).toHaveLength(times);
+    }
+
+    const renamed = { ...SAMEER, name: "Sameer Rao Singh" };
+    apiSays(renamed);
+    (again().at(-1)?.[0] as () => void)();
+    await turns();
+    expect(hook.current().state).toEqual({ kind: "in", me: renamed, offline: false });
+    expect(again()).toHaveLength(2);
+    hook.unmount();
+  });
+
+  it("opens on what they left while the API is failing, without saying there is no signal", async () => {
+    await keepMe(IMRAN);
+    apiIsFailing();
+    expect(await opened()).toMatchObject({ kind: "in", me: { id: IMRAN.id }, offline: false });
   });
 
   it("keeps them in where the API said who they are while the phone was still being asked", async () => {

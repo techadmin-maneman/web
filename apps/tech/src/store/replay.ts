@@ -106,6 +106,13 @@ export function nextToSend(queue: readonly Queued[], now = Date.now()): Queued |
   return sendable(queue, now)[0] ?? null;
 }
 
+/** Whether a write closes its visit as "Can't be serviced" (docs/decisions/0406-service-your-own-patch.md). */
+export const closesUnserviced = (event: Queued): boolean =>
+  event.kind === "outcome" && (event.body as { readonly cannot_service?: unknown } | null)?.cannot_service === true;
+
+/** The step a write is put right on: its own, or, for a close as "Can't be serviced", the checklist it is made from. */
+export const putRightOn = (event: Queued): EventKind => (closesUnserviced(event) ? "checklist" : event.kind);
+
 export interface JobAccount {
   readonly job_id: string;
   /** How many of this job's writes have not reached us. */
@@ -113,6 +120,8 @@ export interface JobAccount {
   /** Set when the job's queue stopped: the write it stopped at, the API's code, and the fields behind it. */
   readonly stopped: {
     readonly kind: EventKind;
+    /** The step it is put right on (putRightOn). */
+    readonly step: EventKind;
     readonly state: Stopping;
     readonly note: string | null;
     readonly fields: readonly string[];
@@ -120,6 +129,8 @@ export interface JobAccount {
     readonly requestId: string | null;
     /** The job's start as the phone held it when the write was queued. */
     readonly startsAt: string | null;
+    /** A close as "Can't be serviced", which sends one photograph and not a set. */
+    readonly unserviced?: true;
   } | null;
 }
 
@@ -136,12 +147,14 @@ export function account(queue: readonly Queued[]): JobAccount[] {
     else if (stops(event)) {
       held.stopped ??= {
         kind: event.kind,
+        step: putRightOn(event),
         state: event.state,
         note: event.note,
         fields: event.fields,
         moved: event.moved ?? null,
         requestId: event.request_id ?? null,
         startsAt: event.starts_at ?? null,
+        ...(closesUnserviced(event) ? { unserviced: true } : {}),
       };
     }
     accounts.set(event.job_id, held);
