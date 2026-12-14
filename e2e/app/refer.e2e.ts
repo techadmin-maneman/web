@@ -15,6 +15,7 @@ import { fittedClient } from "./fitted.ts";
 import { nextVisitClients } from "./next-visit.ts";
 import { logIn, signIn } from "./signed-in.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
+import { lockupPlaces } from "../../apps/app/src/refer/card-layout.ts";
 
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
@@ -316,6 +317,36 @@ async function firstFitPair(page: Page, before: string, after: string) {
     }),
   );
 }
+
+// The card's lockup is drawn by the card's own measure, so it is no larger here than on the card that is made
+// (apps/app/src/refer/card-layout.ts), over the photographs and over the ink before they come.
+test("draws the lockup on their own card, before it is made, where the made one has it", async ({ page }) => {
+  await firstFitPair(page, "/e2e/before.jpg", "/e2e/after.jpg");
+  await toRefer(page);
+  await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
+  const choice = page.getByRole("radio", { name: /My before and after/ });
+  await expect(choice).toBeVisible();
+  const drawn = await page.locator('svg[viewBox="0 0 1200 630"]').evaluate((lockup) => {
+    const card = lockup.parentElement?.getBoundingClientRect() ?? new DOMRect();
+    return [...lockup.querySelectorAll("path")].map((path) => {
+      const box = path.getBoundingClientRect();
+      const share = 1200 / card.width;
+      return { left: (box.left - card.left) * share, width: box.width * share, height: box.height * share };
+    });
+  });
+  const places = Object.values(lockupPlaces());
+  expect(drawn).toHaveLength(places.length);
+  places.forEach(({ left, width, height }, index) => {
+    const part = drawn[index];
+    for (const [is, meant] of [
+      [part?.left, left],
+      [part?.width, width],
+      [part?.height, height],
+    ] as const) {
+      expect(Math.abs((is ?? Infinity) - meant)).toBeLessThan(4);
+    }
+  });
+});
 
 // "Without consent, the first option opens F3 instead of selecting." The consent goes first, then the API is asked
 // for the card; here it cannot make one, and the example is sent instead.

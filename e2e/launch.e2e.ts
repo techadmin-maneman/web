@@ -6,6 +6,7 @@ import { gzipSync } from "node:zlib";
 import sharp from "sharp";
 import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
 import { usageChunkOf } from "../packages/web-kit/usage-chunk.ts";
+import { LINK_CARD } from "../site/src/lib/link-card.ts";
 import { expect, fakeTurnstile, test } from "./support.ts";
 
 const JS_BUDGET_BYTES = 60 * 1024;
@@ -63,7 +64,10 @@ for (const { path, title } of ROUTES) {
     // Kept-whole spaces are for the page alone: a search result's words are plain.
     await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", /\u00a0/);
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://maneman.in/og.png");
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      `https://maneman.in${LINK_CARD}`,
+    );
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
   });
 }
@@ -161,6 +165,18 @@ test("the tab icons are the mark on its own ground, and carry nothing else", asy
     expect([...data.subarray(0, 4)]).toEqual([0x16, 0x23, 0x3a, 255]);
     expect(png.includes("c2pa")).toBe(false);
   }
+});
+
+// The company's mark as search engines have it (site/src/lib/structured-data.ts): navy, on white to its corners.
+test("the mark search engines are given is served, on white", async ({ request }) => {
+  const response = await request.get("/logo-512.png");
+  expect(response.headers()["content-type"]).toBe("image/png");
+  const { data, info } = await sharp(await response.body())
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  expect([info.width, info.height]).toEqual([512, 512]);
+  expect([...data.subarray(0, 4)]).toEqual([253, 253, 251, 255]);
 });
 
 // The icon's own style is served under the site's policy, which refuses a page's.

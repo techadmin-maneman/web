@@ -15,6 +15,7 @@ import { skipLinkLook } from "@maneman/ui/SkipLink";
 import { ENVIRONMENT, IS_PRODUCTION } from "../lib/build.ts";
 import { FAVICON_SIZES, OG_IMAGE, token } from "../lib/brand-images.ts";
 import tabIconUrl from "../../../design/brand/icon.svg?url";
+import { LINK_CARD } from "../lib/link-card.ts";
 import { SITE_ORIGIN } from "../lib/site-origin.ts";
 import { jsonLd } from "../lib/structured-data.ts";
 import { plainSpaces } from "@maneman/web-kit/kept-whole";
@@ -51,7 +52,7 @@ const {
   noindex = false,
   structuredData = [],
   ogType = "website",
-  image = { path: "/og.png", type: "image/png" },
+  image = { path: LINK_CARD, type: "image/png" },
 } = Astro.props;
 // Read by search engines and chats, not drawn here: plain spaces, whatever the page keeps whole.
 const shared = description === undefined ? undefined : plainSpaces(description);

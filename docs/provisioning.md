@@ -504,7 +504,7 @@ Payments and refunds are mirrored from Razorpay's webhook (docs/decisions/0044-p
    - Payment links on: the one visit's link is made through the API (`POST /v1/payment_links`), which the account must allow (open point 166).
    - On staging, the hooks path already has its Access bypass (step 12, point 3).
 
-4. **The logo on a link's page,** in Razorpay's dashboard, in each mode: Account & Settings → Branding → upload the site's `icon-512.png` (`https://maneman.in/icon-512.png`). The API cannot set it, and without it a link's page shows a blank square. Every link already carries the client's name and number.
+4. **The logo on a link's page,** in Razorpay's dashboard, in each mode: Account & Settings → Branding → upload the site's `logo-512.png`, the mark navy on white (`https://maneman.in/logo-512.png`). The API cannot set it, and without it a link's page shows a blank square. Every link already carries the client's name and number.
 
 ## 12. WhatsApp delivery receipts and STOP replies (Evolution)
 

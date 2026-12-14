@@ -13,6 +13,7 @@ import { referral } from "../../../site/src/content/referral.ts";
 import * as site from "../../../site/src/content/site.ts";
 import { siteEnvironment } from "../../../site/src/lib/environment.ts";
 import { HOUSE_CARD, HOUSE_CARD_PAGE, HOUSE_CARD_VERSION } from "../../../site/src/lib/invite.ts";
+import { LINK_CARD, LINK_CARD_VERSION } from "../../../site/src/lib/link-card.ts";
 import { publishProblems } from "../../../site/src/lib/publish-gate.ts";
 import { headersFile, robotsFile } from "../../../site/src/lib/static-files.ts";
 import { fill, withLinks } from "../../../site/src/lib/text.ts";
@@ -576,7 +577,7 @@ describe("site helpers", () => {
       // One field of the deep ink with the mark and wordmark at its centre, with no photographs to wait for.
       3: "8a2fb1e218698abce3ad056efd570369884a99df508da47f5379e05fc9280893",
       // The new logo (docs/decisions/0409-the-new-logo.md).
-      4: "4fd60e1e7ec92f4f7dbbf443101ec4a1cfc11c200e63456a67632f85c0a1c782",
+      4: "a8a54cd07640985a922868bcc658451fd011b8cc04fb03fd03836b9f1fa1f6af",
     };
     const file = createHash("sha256").update(readFileSync("site/public/images/invite-house.jpg")).digest("hex");
     expect(file, "invite-house.jpg changed: raise HOUSE_CARD_VERSION and record the new file here").toBe(
@@ -590,7 +591,7 @@ describe("site helpers", () => {
   it("draws the house card on the invite's page from its WebP, the lighter file, under the same version", () => {
     const PAGE_CARDS: Record<number, string> = {
       3: "5b915b7e5fa58f24838a53d61f926d00ef963ce4ae927f96973b821cdbe62bb7",
-      4: "4fa40922aceee9e0f01c017997024ffab15d4fa2cabb01681e5286473856c107",
+      4: "2f343a6f078bb2f89bab24d6e17bfb9e974a3e9c7233caeeb816b4b549c77071",
     };
     const file = createHash("sha256").update(readFileSync("site/public/images/invite-house.webp")).digest("hex");
     expect(file, "invite-house.webp changed: make both files again, raise HOUSE_CARD_VERSION and record them").toBe(
@@ -599,5 +600,15 @@ describe("site helpers", () => {
     expect(HOUSE_CARD_PAGE).toBe(`/images/invite-house.webp?v=${String(HOUSE_CARD_VERSION)}`);
     const webp = statSync("site/public/images/invite-house.webp").size;
     expect(webp).toBeLessThan(statSync("site/public/images/invite-house.jpg").size / 2);
+  });
+
+  // The card a shared page shows is drawn at build time (site/src/lib/brand-images.ts) from the logo's file.
+  it("gives the card a shared page shows a new version whenever the logo it draws changes", () => {
+    const LOGOS: Record<number, string> = {
+      2: "4942b5cfa1c1eb3fb4d8b607de6abb226c32a44e9a6beaab6d414a36fcada415",
+    };
+    const logo = createHash("sha256").update(readFileSync("design/brand/logo-gilt.svg")).digest("hex");
+    expect(logo, "logo-gilt.svg changed: raise LINK_CARD_VERSION and record it here").toBe(LOGOS[LINK_CARD_VERSION]);
+    expect(LINK_CARD).toBe(`/og.png?v=${String(LINK_CARD_VERSION)}`);
   });
 });

@@ -6,7 +6,7 @@
 //
 //   node scripts/build/make-brand.ts
 //
-// Writes design/brand/*.svg and packages/brand/marks.ts. The referral card is made from them in turn
+// A kit drawn any other way is refused, never drawn in part. Writes design/brand/*.svg and packages/brand/marks.ts. The referral card is made from them in turn
 // (./make-house-card.ts).
 
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -17,8 +17,8 @@ import { TAB_MARK } from "../../packages/brand/images.ts";
 const BRAND = "design/brand";
 const WIDTH = 1000;
 
-/** The kit is traced: each file draws its shapes in one group, moved and turned over by this. */
-const TRACED = { transform: "translate(0.000000,3762.000000) scale(0.100000,-0.100000)", down: 3762, scale: 0.1 };
+/** The kit is traced: each file draws its shapes in a group for each colour, all moved and turned over by this. */
+const TRACED = "translate(0.000000,3762.000000) scale(0.100000,-0.100000)";
 
 type Point = readonly [number, number];
 /** A shape's outline: where each line or curve of it goes, in the kit's own points. */
@@ -123,14 +123,39 @@ function draw(steps: readonly Step[]): Drawn {
   return { d, height: Math.ceil((box.high - box.low) * unit) };
 }
 
-function fromKit(file: string): Drawn {
-  const svg = readFileSync(`${BRAND}/kit/${file}`, "utf8");
-  if (!svg.includes(`transform="${TRACED.transform}"`)) throw new Error(`${file} is not drawn as the kit was`);
-  return draw([...svg.matchAll(/<path d="([^"]+)"/g)].flatMap((match) => [...stepsOf(match[1] ?? "")]));
+/** One colour of a kit file: what it draws, and in which colour. */
+interface Group {
+  readonly steps: readonly Step[];
+  readonly fill: string;
 }
 
-const mark = fromKit("ManeMan_mark_navy.svg");
-const wordmark = fromKit("ManeMan_wordmark_navy.svg");
+/** A kit file's colours in turn, `count` of them, each group whole or the file refused: a shape missed is a logo cut. */
+function groupsOf(file: string, count: number): Group[] {
+  const svg = readFileSync(`${BRAND}/kit/${file}`, "utf8");
+  const refuse = (why: string): never => {
+    throw new Error(`design/brand/kit/${file} is not drawn as the kit was: ${why}`);
+  };
+  const groups = [...svg.matchAll(/<g transform="([^"]+)"\s+fill="(#[0-9A-F]{6})"[^>]*>(.*?)<\/g>/gs)];
+  if (groups.length !== count) refuse(`${String(groups.length)} groups, not ${String(count)}`);
+  const drawn = groups.map(([, transform, fill = "", inside = ""]) => {
+    if (transform !== TRACED) refuse(`a group moved by ${String(transform)}`);
+    return { fill, paths: [...inside.matchAll(/<path d="([^"]+)"\s*\/>/g)].map((match) => match[1] ?? "") };
+  });
+  const tags = [...svg.matchAll(/<(?!\/|\?|!)([\w:-]+)/g)].map((match) => match[1]);
+  const read = 1 + count + drawn.reduce((total, { paths }) => total + paths.length, 0);
+  if (tags.length !== read || drawn.some(({ paths }) => paths.length === 0)) refuse("a shape that was not read");
+  return drawn.map(({ fill, paths }) => ({ fill, steps: paths.flatMap((path) => [...stepsOf(path)]) }));
+}
+
+/** A kit file of one colour. */
+function fromKit(file: string): Group {
+  const [only] = groupsOf(file, 1);
+  if (only === undefined) throw new Error(`${file} draws nothing`);
+  return only;
+}
+
+const mark = draw(fromKit("ManeMan_mark_navy.svg").steps);
+const wordmark = draw(fromKit("ManeMan_wordmark_navy.svg").steps);
 
 /** Where each part of a logo stands: how wide it is drawn, from where. */
 interface Part {
@@ -140,16 +165,30 @@ interface Part {
   readonly width: number;
 }
 
-/** The mark above the wordmark, as the kit's own logo measures. */
-const STACKED = { width: WIDTH, height: 724.5 };
+/** The mark above the wordmark, each where the kit's own logo has it: gilt, then white, in one picture. */
+const [aboveName, name] = groupsOf("ManeMan_logo_on-navy_transparent.svg", 2).map(({ steps }) => boxOf(steps));
+if (aboveName === undefined || name === undefined) throw new Error("the kit's logo has no mark or no name");
+const logo = {
+  left: Math.min(aboveName.left, name.left),
+  right: Math.max(aboveName.right, name.right),
+  low: Math.min(aboveName.low, name.low),
+  high: Math.max(aboveName.high, name.high),
+};
+const unit = WIDTH / (logo.right - logo.left);
 const stacked: readonly Part[] = [
-  { drawn: mark, x: 184.3, y: 0, width: 622 },
-  { drawn: wordmark, x: 0, y: 592.5, width: WIDTH },
-];
+  { drawn: mark, box: aboveName },
+  { drawn: wordmark, box: name },
+].map(({ drawn, box }) => ({
+  drawn,
+  x: (box.left - logo.left) * unit,
+  y: (logo.high - box.high) * unit,
+  width: (box.right - box.left) * unit,
+}));
 
 /**
- * The mark beside the wordmark, as a header has them, the mark 100 tall (LOCKUP, which the site and the apps draw by):
- * the wordmark a third of its height, set a third of its width apart, each on the other's middle.
+ * The mark beside the wordmark, as a header has them, the mark 100 tall: the wordmark about a third of its height, set a
+ * third of its width apart, each on the other's middle. LOCKUP says so to the site, the client app's sign-in and the
+ * console; the referral card has the places its board gave it (apps/app/src/refer/card-layout.ts).
  */
 const WORD = 36;
 const markWidth = (100 * WIDTH) / mark.height;
@@ -178,7 +217,7 @@ ${parts
 const tokens = readFileSync("packages/brand/tokens.css", "utf8");
 const [navy, gilt] = [colourOf("--ink", tokens), colourOf("--gilt", tokens)].map((colour) => colour.toUpperCase());
 /** The kit's white, which is the site's paper-white and not #FFFFFF. */
-const white = /fill="(#[0-9A-F]{6})"/.exec(readFileSync(`${BRAND}/kit/ManeMan_wordmark_white.svg`, "utf8"))?.[1] ?? "";
+const white = fromKit("ManeMan_wordmark_white.svg").fill;
 
 const files: Record<string, string> = {};
 const alone = (name: string, drawn: Drawn, fills: Readonly<Record<string, string>>) => {
@@ -191,7 +230,7 @@ alone("mark", mark, { navy: navy ?? "", gilt: gilt ?? "", white, black: "#000000
 alone("wordmark", wordmark, { navy: navy ?? "", gilt: gilt ?? "", white });
 const both = { navy: [navy ?? ""], gilt: [gilt ?? "", white], white: [white] };
 for (const [colour, fills] of Object.entries(both)) {
-  files[`logo-${colour}.svg`] = svgOf(STACKED, stacked, fills);
+  files[`logo-${colour}.svg`] = svgOf({ width: WIDTH, height: (logo.high - logo.low) * unit }, stacked, fills);
   files[`lockup-${colour}.svg`] = svgOf({ width: markWidth + gap + wordWidth, height: 100 }, beside, fills);
 }
 /**

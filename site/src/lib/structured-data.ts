@@ -12,6 +12,7 @@ import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { CARE_CLOSES, CARE_OPENS } from "./care-times.ts";
 import { fullName, hairSystemPath } from "./hair-systems.ts";
 import { SERVED_CITIES } from "./served-cities.ts";
+import { LINK_CARD } from "./link-card.ts";
 import { SITE_ORIGIN } from "./site-origin.ts";
 
 const CONTEXT = "https://schema.org";
@@ -90,7 +91,7 @@ export function localBusiness(): object {
     name: business.name,
     description: business.description,
     url: `${SITE_ORIGIN}/`,
-    image: `${SITE_ORIGIN}/og.png`,
+    image: `${SITE_ORIGIN}${LINK_CARD}`,
     logo: LOGO,
     parentOrganization: { "@id": ORGANIZATION_ID },
     areaServed: SERVED_CITIES.map((name) => ({ "@type": "City", name })),
@@ -125,7 +126,7 @@ export function guideArticle(guide: Guide): object {
     dateModified: guide.updated,
     author: company(),
     publisher: { ...company(), logo: LOGO },
-    image: `${SITE_ORIGIN}/og.png`,
+    image: `${SITE_ORIGIN}${LINK_CARD}`,
     mainEntityOfPage: url,
     url,
   };

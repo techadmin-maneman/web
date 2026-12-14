@@ -6,6 +6,7 @@
 // records what it was opened with.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CHECKOUT_MARK } from "../../../packages/web-kit/pwa.ts";
 
 type Loader = typeof import("../../../apps/app/src/booking/checkout.ts");
 
@@ -162,7 +163,7 @@ describe("paying in Checkout", () => {
       prefill: { name: "Rohit Malhotra", contact: "+919810000001" },
       retry: { enabled: false },
       theme: { color: "#16233a" },
-      image: "https://app.maneman.test/checkout-mark.png",
+      image: `https://app.maneman.test/${CHECKOUT_MARK.file}`,
     });
     razorpay.options().handler();
     expect(await paying).toBe("paid");
