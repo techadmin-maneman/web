@@ -2,14 +2,15 @@
 // the first card at the right of their page until we have fitted them, and Care's call four weeks before it ends, on
 // Tasks.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
+import { LATEST } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { openClient, READ_RECORD, RECORD_PATH } from "./clients-fixtures.ts";
 import { changedBy, CLIENT, fails, json, RECORD, type Answers, type Call, type OpsReply } from "./fixtures.ts";
 import { NEW_RECORD } from "./fixtures/clients.ts";
-import { allBut } from "./fixtures/whoami.ts";
+import { allBut, signedInLocally } from "./fixtures/whoami.ts";
 import { CLOSABLE, detail, open, row } from "./tasks-fixtures.ts";
 
 const copy = clients.currentPatch;
@@ -73,6 +74,33 @@ test("is recorded from its card, the month it ends worked out, and says when Car
   expect(await axeViolations(page)).toEqual([]);
 });
 
+// Known by its end alone, the month was cleared as the type was put right.
+test("keeps an end set by hand where its type and month give none, and drops one they gave", async ({ page }) => {
+  await openWearing(page, NEW_RECORD.current_patch);
+  await change(page).click();
+  const [kind, fitted, ends] = [copy.kind, copy.fitted, copy.ends].map((box) => drawer(page).getByLabel(box)) as [
+    Locator,
+    Locator,
+    Locator,
+  ];
+  await kind.selectOption("not_known");
+  await ends.fill("2028-02");
+  await kind.selectOption("silk");
+  await expect(ends).toHaveValue("2028-02");
+  // Both known, its end is theirs.
+  await fitted.fill("2027-09");
+  await expect(ends).toHaveValue("2028-03");
+  await kind.selectOption("not_known");
+  await expect(ends).toHaveValue("");
+});
+
+test("says nothing of calls for someone who wears none", async ({ page }) => {
+  const none = { kind: "none", fitted_month: null, ends_month: null } as const;
+  await openWearing(page, { ...WORN, patch: none, calls_stopped: true, call_on: null });
+  await expect(card(page)).toContainText(`${copy.kind}${copy.kinds.none}`);
+  await expect(card(page)).not.toContainText(copy.call);
+});
+
 test("stops the calls for someone who asks, and says so in the day's place", async ({ page }) => {
   await openToSave(page, WORN, { ...WORN, calls_stopped: true, call_on: null });
   await change(page).click();
@@ -94,6 +122,22 @@ test("says beside its box what could not be saved, and keeps what was picked", a
   expect(await axeViolations(page)).toEqual([]);
 });
 
+// Fitted, erased or merged while the drawer was open: the page is read again in place, with no such card, and its frame
+// says why.
+test("goes where they are ours by now, the page saying so above what it has", async ({ page }) => {
+  const record = changedBy(wearing(WORN), wearing(null), fails(404, "not_found"));
+  await openWearing(page, WORN, { [READ_RECORD]: record.read, [SAVE]: record.write });
+  await change(page).click();
+  await drawer(page).getByLabel(copy.kind).selectOption("silk");
+  await save(page).click();
+  await expect(page.getByText(`${copy.errors.not_found} ${LATEST}`)).toBeVisible();
+  await expect(drawer(page)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: clients.glance.title })).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  expect(await axeViolations(page)).toEqual([]);
+});
+
 test("is read and not changed by someone who may only look", async ({ page }) => {
   await openWearing(page, WORN, { "GET /api/whoami": allBut((call) => call.endsWith("/current-patch")) });
   await expect(card(page)).toContainText("2 Feb 2028");
@@ -106,44 +150,50 @@ test("is not on the page of a client we have fitted", async ({ page }) => {
   await expect(card(page)).toHaveCount(0);
 });
 
-test("comes up on Tasks to be called about, and closes with what came of it", async ({ page }) => {
-  const DEV = { id: "22000000-0000-4000-8000-000000000021", name: "Dev Malhotra", mobile: "+919810000021" };
-  let closed: unknown = null;
-  await open(
-    page,
+const DEV = { id: "22000000-0000-4000-8000-000000000021", name: "Dev Malhotra", mobile: "+919810000021" };
+
+/** The Tasks board with one call to make. */
+const toCall = (person: typeof DEV): OpsReply<"/api/tasks"> => ({
+  ...{ overdue: 0, truncated: false, low_stock_places: 0, lapsed: 0, staff: [] },
+  groups: [
     {
-      overdue: 0,
-      truncated: false,
-      low_stock_places: 0,
-      lapsed: 0,
-      staff: [],
-      groups: [
+      group: "patch_ending",
+      count: 1,
+      ...CLOSABLE,
+      tasks: [
         {
-          group: "patch_ending",
-          count: 1,
-          ...CLOSABLE,
-          tasks: [
-            {
-              id: "96000000-0000-4000-8000-000000000021",
-              person: DEV,
-              facts: { group: "patch_ending", kind: "french_lace", ends_month: "2027-10" },
-              detail: "french_lace 2027-10",
-              since: "2027-09-21T18:30:00.000Z",
-              due: "2027-09-23T18:30:00.000Z",
-              owner: null,
-            },
-          ],
+          id: "96000000-0000-4000-8000-000000000021",
+          person,
+          facts: { group: "patch_ending", kind: "french_lace", ends_month: "2027-10" },
+          detail: "french_lace 2027-10",
+          since: "2027-09-21T18:30:00.000Z",
+          due: "2027-09-23T18:30:00.000Z",
+          owner: null,
         },
       ],
     },
-    undefined,
-    {
-      "POST /api/tasks/{group}/{id}/close": (route) => {
-        closed = { path: new URL(route.request().url()).pathname, body: route.request().postDataJSON() as unknown };
-        return route.fulfill({ status: 204 });
-      },
+  ],
+});
+
+// Their number went with a record merged or a number given up: a call to "released:…" was the row's one action.
+test("offers no call to a number that is theirs no longer, and is taken as any task is", async ({ page }) => {
+  const board = toCall({ ...DEV, mobile: "released:22000000-0000-4000-8000-000000000021" });
+  const signedIn = { "GET /api/whoami": signedInLocally([]) };
+  await open(page, { ...board, staff: ["ops@localhost"] }, undefined, signedIn);
+  const call = row(page, DEV.name);
+  await expect(call).toContainText("French lace, ends Oct 2027");
+  await expect(call.getByRole("link", { name: /^Call/ })).toHaveCount(0);
+  await expect(call.getByRole("button", { name: new RegExp(`^${tasks.owner.take}`) })).toBeVisible();
+});
+
+test("comes up on Tasks to be called about, and closes with what came of it", async ({ page }) => {
+  let closed: unknown = null;
+  await open(page, toCall(DEV), undefined, {
+    "POST /api/tasks/{group}/{id}/close": (route) => {
+      closed = { path: new URL(route.request().url()).pathname, body: route.request().postDataJSON() as unknown };
+      return route.fulfill({ status: 204 });
     },
-  );
+  });
   const call = row(page, DEV.name);
   await expect(call).toContainText(tasks.groups.patch_ending);
   await expect(call).toContainText("French lace, ends Oct 2027");
