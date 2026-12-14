@@ -1,7 +1,7 @@
 // The key a proved number is measured under in PostHog, kept in this browser for the pages after (./usage.ts), and let
 // go at a Decline on the cookie bar (./analytics.ts).
 
-const KEY_KEPT = "mm-usage-key";
+export const KEY_KEPT = "mm-usage-key";
 
 export function keptKey(): string | null {
   try {

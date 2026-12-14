@@ -4,6 +4,7 @@
 // number is proved the visitor is joined to the key the API gave, and a later page asks before it uses that key again.
 
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+import type { UsageStart } from "../../packages/web-kit/usage.ts";
 import type { SiteUsageEvent } from "../../site/src/lib/usage.ts";
 import { contractChecked } from "./contract-fetch.ts";
 
@@ -91,6 +92,27 @@ describe("startSiteUsage", () => {
     expect(usage.stopUsage).toHaveBeenCalled();
     expect(usage.forgetUsage).toHaveBeenCalled();
   });
+
+  // Once one tab let the key go, the other found none to ask about, and went on under it until its page was left.
+  it("goes on as nobody in particular once another tab lets the visitor's key go", () => {
+    startSiteUsage();
+    window.dispatchEvent(new StorageEvent("storage", { key: KEY_KEPT, newValue: KEY }));
+    expect(usage.forgetUsage).not.toHaveBeenCalled();
+    window.dispatchEvent(new StorageEvent("storage", { key: KEY_KEPT, newValue: null }));
+    expect(usage.forgetUsage).toHaveBeenCalled();
+    expect(usage.stopUsage).not.toHaveBeenCalled();
+  });
+
+  it("reads afresh whether the visitor declined, and whether they are who they were as the page opened", () => {
+    startSiteUsage();
+    const { declined, firstView } = usage.startUsage.mock.calls[0]?.[0] as UsageStart;
+    expect([declined?.(), firstView?.sameVisitor()]).toEqual([false, true]);
+    // Their number proved meanwhile, they are the visitor the page opened with.
+    localStorage.setItem(KEY_KEPT, KEY);
+    expect(firstView?.sameVisitor()).toBe(true);
+    localStorage.setItem(CONSENT_KEY, "denied");
+    expect(declined?.()).toBe(true);
+  });
 });
 
 describe("a visitor whose number was proved", () => {
@@ -163,6 +185,11 @@ describe("a visitor whose number was proved", () => {
     expect(asked.mock.calls[0]?.[1].body).toBe(JSON.stringify({ key: KEY }));
     expect(usage.forgetUsage).not.toHaveBeenCalled();
     expect(localStorage.getItem(KEY_KEPT)).toBe(KEY);
+    // Let go on another page meanwhile, they are told of no more from this one.
+    const { firstView } = usage.startUsage.mock.calls[0]?.[0] as UsageStart;
+    expect(firstView?.sameVisitor()).toBe(true);
+    localStorage.removeItem(KEY_KEPT);
+    expect(firstView?.sameVisitor()).toBe(false);
   });
 
   it.each([

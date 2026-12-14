@@ -19,7 +19,7 @@ import { CONSENT_KEY, consentAnswer, tagsStartHere } from "./analytics.ts";
 import { checkUsageKey } from "./api.ts";
 import { ENVIRONMENT } from "./build.ts";
 import { INVITE_PATH_IN_URL } from "./invite.ts";
-import { keep, keptKey } from "./usage-key-kept.ts";
+import { keep, KEY_KEPT, keptKey } from "./usage-key-kept.ts";
 
 /** Which booking page: the site's own /book, a friend's invite at /r/:code, or a city's page, whose hero books. */
 export type BookingPage = "book" | "invite" | "city";
@@ -104,18 +104,21 @@ export function startSiteUsage(): void {
   // A Decline in another tab: this tab's PostHog, which still knows whom it was told, lets go too, or it would write
   // them back to the storage the tabs share.
   window.addEventListener("storage", (event) => {
-    if (event.key !== CONSENT_KEY || event.newValue !== "denied") return;
-    stopUsage();
+    if (event.key === CONSENT_KEY && event.newValue === "denied") stopUsage();
+    // A key let go in another tab, as once measurement is turned off in the app, is let go here.
+    else if (event.key !== KEY_KEPT || event.newValue !== null) return;
     forgetUsage();
   });
   if (consentAnswer() === "denied") return;
   const start = () => {
+    const under = keptKey();
     startUsage({
       project: USAGE_PROJECTS[ENVIRONMENT],
       maskAllText: bookingPage() === "invite",
+      declined: () => consentAnswer() === "denied",
       firstView: {
         chunk: () => import("@maneman/web-kit/usage-first-view"),
-        allowed: () => consentAnswer() !== "denied",
+        sameVisitor: () => under === null || keptKey() === under,
       },
     });
   };

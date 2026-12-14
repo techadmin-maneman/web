@@ -143,7 +143,12 @@ describe("tellFirstView", () => {
     tellHere();
     const body = JSON.stringify(told());
     for (const personal of ["IwAR_click", "Rohan", "#x", "alopecia"]) expect(body).not.toContain(personal);
-    expect(told().properties).toMatchObject({ $session_entry_search_engine: "bing" });
+    const engine = { $search_engine: "bing", $session_entry_search_engine: "bing" };
+    expect(told().properties).toMatchObject(engine);
+    // Over the tab's next pages too.
+    goOn("/book");
+    tellHere();
+    expect(told().properties).toMatchObject(engine);
   });
 
   // Left unread, the request stays open, and Lighthouse measured PostHog's own start as the page's: 124 ms of blocking
@@ -191,6 +196,35 @@ describe("tellFirstView", () => {
       sent.mockResolvedValueOnce(refused(429)).mockResolvedValueOnce(refused(400));
       tellHere();
       await vi.advanceTimersByTimeAsync(600_000);
+      expect(sent).toHaveBeenCalledTimes(2);
+    });
+
+    it("is sent at once as the page goes, where it waits for its next try, and not where they declined", async () => {
+      sent.mockResolvedValue(refused(503));
+      tellHere();
+      await vi.advanceTimersByTimeAsync(1_000);
+      window.dispatchEvent(new Event("pagehide"));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sent).toHaveBeenCalledTimes(2);
+      still.mockReturnValue(false);
+      window.dispatchEvent(new Event("pagehide"));
+      await vi.advanceTimersByTimeAsync(600_000);
+      expect(sent).toHaveBeenCalledTimes(2);
+    });
+
+    it("is sent again after a try that hangs", async () => {
+      sent.mockImplementationOnce(
+        (_url, { signal }) =>
+          new Promise((_answer, lost) => {
+            signal?.addEventListener("abort", () => {
+              lost(new DOMException("gave up", "AbortError"));
+            });
+          }),
+      );
+      tellHere();
+      await vi.advanceTimersByTimeAsync(17_000);
+      expect(sent).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_000);
       expect(sent).toHaveBeenCalledTimes(2);
     });
 
@@ -331,8 +365,13 @@ describe("PostHog, once it arrives", () => {
   const ITS_OWN =
     /^\$(sdk_|lib|config|initialization_time|configured_|recording_|session_recording|autocapture_|window_id|pageview_id|browser_type|insert_id|time$|process_person_profile)/;
 
-  it.each(["a visitor's first page", "their next"])("is told of %s as it would tell it itself", async (page) => {
-    if (page === "their next") {
+  it.each([
+    ["a visitor's first page", "https://l.facebook.com/l.php?u=ours"],
+    ["their next", "https://l.facebook.com/l.php?u=ours"],
+    ["the next of one who searched", "https://www.google.com/search?q=alopecia"],
+  ])("is told of %s as it would tell it itself", async (page, from) => {
+    vi.spyOn(document, "referrer", "get").mockReturnValue(from);
+    if (page !== "a visitor's first page") {
       tellHere();
       goOn("/book");
     }
