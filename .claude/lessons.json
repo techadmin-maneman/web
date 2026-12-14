@@ -1905,6 +1905,34 @@
    "added": "2026-12-14",
    "ref": "test/worker/care/chat-photos.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M240",
+   "class": "ci",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a .tsx or a stylesheet of an app added or changed: run app-tokens by name (no style in the markup, which the policy refuses; only defined tokens), with css-module-classes; a size that must come from data is set with setProperty in a layout effect",
+   "source": "PR #1116, CI (14 Dec 2026): an inline aspect-ratio passed three reviews",
+   "added": "2026-12-14",
+   "ref": "test/node/apps/app/app-tokens.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M241",
+   "class": "ci",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a new alert key, or any literal passed as key: on the server (an uploader's, a counter's): name it in docs/runbook/alerts.md and run runbook-alerts by name",
+   "source": "PR #1116, CI (14 Dec 2026): the chats' upload limit",
+   "added": "2026-12-14",
+   "ref": "test/node/tooling/runbook-alerts.test.ts",
+   "automate": "test"
   }
  ]
 }

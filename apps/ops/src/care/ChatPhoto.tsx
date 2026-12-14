@@ -10,7 +10,7 @@ import { useNearView } from "@maneman/ui/useNearView";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { openDocument } from "@maneman/web-kit/documents";
 import { smallJpeg } from "@maneman/web-kit/small-jpeg";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { care as copy } from "../content/care.ts";
 import { careApi, chatPhotoPath, type ThreadItem } from "./care-api.ts";
 import styles from "./thread.module.css";
@@ -57,6 +57,11 @@ export function ChatPhoto({ chat, photo }: { readonly chat: string; readonly pho
   const [unopened, setUnopened] = useState(false);
   const [opening, once] = useOneAtATime();
   const picture = useRef<HTMLButtonElement>(null);
+  // Before it is first drawn, as the page's policy takes no style written in the markup.
+  const shape = shapeOf(photo);
+  useLayoutEffect(() => {
+    room.current?.style.setProperty("--shape", String(shape));
+  }, [room, shape]);
   /** Whether someone pressed Show the photo: the keyboard is then on a button that goes as the photo comes. */
   const asked = useRef(false);
   // Show the photo goes as the photo comes: the keyboard goes on from the photo.
@@ -70,7 +75,7 @@ export function ChatPhoto({ chat, photo }: { readonly chat: string; readonly pho
     });
   return (
     <>
-      <span ref={room} className={styles.photo} style={{ aspectRatio: String(shapeOf(photo)) }}>
+      <span ref={room} className={styles.photo}>
         {url !== null && (
           <TextButton
             ref={picture}

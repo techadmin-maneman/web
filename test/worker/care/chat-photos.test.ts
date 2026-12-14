@@ -334,7 +334,7 @@ describe("a photograph sent with a reply", () => {
 
   it("is refused past the day's uploads, whoever's they are, which keeps nothing and tells ops once", async () => {
     await env.DB.prepare(
-      "INSERT INTO counters (scope, key, window_start, count) VALUES ('photo_upload:chat', 'chats', ?1, ?2)",
+      "INSERT INTO counters (scope, key, window_start, count) VALUES ('photo_upload:chat', 'messages', ?1, ?2)",
     )
       .bind(indiaDate(NOW), CHAT_PHOTO_UPLOADS_DAILY)
       .run();
@@ -348,6 +348,7 @@ describe("a photograph sent with a reply", () => {
     const refused = await past();
     expect(refused.status).toBe(503);
     expect(await refused.json()).toMatchObject({ error: { code: "busy" } });
+    await past();
     expect(deps.alerts).toEqual([expect.stringContaining("the photographs sent in chats reached the day's limit")]);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_photos").first("n")).toBe(0);
     expect((await env.CLIENT_PHOTOS.list()).objects).toEqual([]);

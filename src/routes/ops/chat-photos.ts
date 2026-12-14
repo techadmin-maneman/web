@@ -52,7 +52,7 @@ export function registerOpsChatPhotos(app: App): void {
     const bytes = await cappedBody(c.req.raw, MAX_PHOTO_BYTES);
     if (bytes === null) return refuse(c, "photo_invalid_file");
     const now = c.var.deps.now();
-    const uploader = { scope: "photo_upload:chat", key: "chats", now, settings: c.var.config.settings } as const;
+    const uploader = { scope: "photo_upload:chat", key: "messages", now, settings: c.var.config.settings } as const;
     if (!(await mayUpload(c.env.DB, c.var.deps.alertOnce, uploader))) return refuse(c, "busy");
     const kept = await keepForReply(
       { db: c.env.DB, bucket: c.env.CLIENT_PHOTOS },

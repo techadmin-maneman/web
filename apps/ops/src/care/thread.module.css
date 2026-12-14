@@ -248,10 +248,14 @@
 /* A photograph in a message, over its words: as wide as a phone draws one, its room kept in its own shape until it
    comes, opened whole at a press. */
 .photo {
+  /* Its own, width to height, set by ./ChatPhoto.tsx. */
+  --shape: 1;
+
   display: grid;
   place-items: center;
   width: calc(var(--sp-48) * 4);
   max-width: 100%;
+  aspect-ratio: var(--shape);
   background: var(--ui-tint);
 }
 
