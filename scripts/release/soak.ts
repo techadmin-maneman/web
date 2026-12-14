@@ -100,10 +100,7 @@ async function routeCeilings(): Promise<{
   if ("unreadable" in visits) {
     cannotRead("the dispatch board's reads", visits.unreadable);
     unjudgeable.push("/api/dispatch");
-  } else {
-    boardVisits = busiestWeek(visits.byDay);
-    console.log(`the dispatch board's busiest week holds ${String(boardVisits)} visits`);
-  }
+  } else boardVisits = busiestWeek(visits.byDay);
   let size = { people: 0, newLeads: 0 };
   if ("unreadable" in onRecord) {
     cannotRead("Leads' and Tasks' reads", onRecord.unreadable);

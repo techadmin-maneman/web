@@ -175,8 +175,8 @@ export function busiestWeek(visitsByDay: Readonly<Record<string, number>>): numb
   return most;
 }
 
-/** Whose ceilings would tell how many people are on record, or write to us in a week: the release's log is public. */
-const UNSAID: ReadonlySet<string> = new Set(["/api/leads/find", "/api/tasks"]);
+/** Whose ceilings would tell how many visits or people we have, or who left their details of late: the log is public. */
+const UNSAID: ReadonlySet<string> = new Set(["/api/dispatch", "/api/leads/find", "/api/tasks"]);
 
 const perRequest = ({ requests, rowsRead }: RouteReads): number => rowsRead / requests;
 
