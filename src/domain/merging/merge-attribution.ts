@@ -9,7 +9,7 @@ import type { Pair } from "../clients/merged-people.ts";
 /** What the kept record has, else the other's: the answer to "how did you hear of us", and why they were lost. */
 const TOGETHER = [
   ["heard_from", "heard_from_other", "heard_from_by", "heard_from_at"],
-  ["lost_reason", "lost_objection", "lost_at"],
+  ["lost_reason", "lost_objection", "lost_at", "lost_try_on", "lost_no_contact"],
 ] as const;
 
 /** The statements, to follow the touches' own move in the merge's batch. */

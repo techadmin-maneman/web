@@ -135,6 +135,7 @@ const CHAT: OpsReply<"/api/conversations">["conversations"][number] = {
   state: "open",
   care_person: "asha@maneman.test",
   care_name: null,
+  lead: false,
   covered_by: null,
   technician: null,
   last_message_at: "2026-09-21T05:12:00.000Z",

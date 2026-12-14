@@ -68,6 +68,10 @@ export function pincodeTold(db: D1Database, personId: string, pincode: string | 
     .bind(personId, pincode ?? null);
 }
 
+/** They asked us not to contact them again, for a batch of the caller's: they are on no list to call. */
+export const notContactable = (db: D1Database, personId: string): D1PreparedStatement =>
+  db.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(personId);
+
 /**
  * When each person `whose` selects became a client: stamped `at`, the write's own time, the first time a visit of
  * theirs is on the books, and never again. `whose` is SQL over ?1, which `list` binds, as a visit's write names the

@@ -32,8 +32,8 @@ import {
 
 type Entry = components["schemas"]["ActivityEntry"];
 
-/** A call under a client's or a visit's address: the log names the record it opens (src/http/audit.ts). */
-const NAMES_A_RECORD = /^[A-Z]+ \/api\/(clients|visits)\/\{id\}\//;
+/** A call under a client's, a lead's or a visit's address: the log names the record it opens (src/http/audit.ts). */
+const NAMES_A_RECORD = /^[A-Z]+ \/api\/(clients|leads|visits)\/\{id\}\//;
 
 const entry = (over: Partial<Entry>): Entry => ({
   id: 1,

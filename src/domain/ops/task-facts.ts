@@ -30,6 +30,15 @@ interface CountedItem {
 
 export type TaskFacts =
   | { readonly group: "unanswered_chat"; readonly mobile: string }
+  | { readonly group: "lead_chat"; readonly mobile: string }
+  | { readonly group: "lead_to_contact"; readonly mobile: string }
+  | {
+      readonly group: "lead_follow_up";
+      readonly at: Instant;
+      /** Set with a contact, or the day a lead lost is tried again. */
+      readonly why: "contact" | "try_again";
+      readonly mobile: string;
+    }
   | { readonly group: "city_matter"; readonly note: string | null }
   | { readonly group: "remedy_approval"; readonly visits: number; readonly reason: string }
   | { readonly group: "untold_move"; readonly starts_at: Instant; readonly reason: "no_consent" | "not_sent" }

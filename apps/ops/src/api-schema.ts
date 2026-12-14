@@ -137,6 +137,18 @@ export interface paths {
                     /** @description The leads, those with a visit to come, those fitted, those with none to come, or those a task on the caller's board waits on; everyone, left out. */
                     view?: "lead" | "booked" | "fitted" | "nothing_booked" | "needs";
                     city?: string;
+                    /** @description The channel that brought them. */
+                    source?: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
+                    /** @description One of `packages`, by its code. */
+                    package?: string;
+                    /** @description One of `care_people`, by e-mail. */
+                    care_person?: string;
+                    /** @description When their last visit was done: in the last 30 days, 31 to 90 days ago, longer ago, or never. */
+                    last_visit?: "within_30" | "within_90" | "over_90" | "none";
+                    /** @description India's day they were first on record, or after. */
+                    joined_from?: string;
+                    /** @description That day, or before. */
+                    joined_to?: string;
                     /** @description The next page: `next_cursor` from the last one. Left out, the first. */
                     cursor?: string;
                 };
@@ -1650,6 +1662,366 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leads/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The leads, the next to contact first: those still open, or at one step, narrowed and searched */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LeadFind"];
+                };
+            };
+            responses: {
+                /** @description A page of 50 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Leads"];
+                    };
+                };
+                /** @description invalid_request: a cursor this list did not give, or a field that is not one */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One lead: where they stand, what has passed between us, and what logging a contact may pick */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The lead */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LeadRecord"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such lead in the caller's cities: nobody, a client by now, or erased */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leads/{id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log a contact with a lead: how, what came of it, when next, and what they told us of themselves */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LeadContact"];
+                };
+            };
+            responses: {
+                /** @description The lead as they now stand */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Lead"];
+                    };
+                };
+                /** @description invalid_request: fields names follow_up_at for a time gone by or over a year off, city for none of ours, lost.reason for a code not offered, lost.try_on for a day gone by */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such lead in the caller's cities: nobody, a client by now, or erased */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leads/{id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a lead to another of the Growth team */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LeadOwnerMove"];
+                };
+            };
+            responses: {
+                /** @description The lead as they now stand */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Lead"];
+                    };
+                };
+                /** @description invalid_request: fields names email when it is not one of the Growth team */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such lead in the caller's cities: nobody, a client by now, or erased */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -11052,7 +11424,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallLeadTaken"];
                     };
                 };
-                /** @description invalid_request */
+                /** @description invalid_request: fields names city for none of ours */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -11314,7 +11686,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description invalid_request: fields names lost_reason for a code the job sheet never listed */
+                /** @description invalid_request: fields names lost_reason for a code never listed, try_on for a day gone by */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -14192,7 +14564,7 @@ export interface paths {
                     /** @description automatic: what nobody did, a job of ours or another system's token. */
                     actor_kind?: "staff" | "service" | "client" | "technician" | "system" | "automatic";
                     actor?: string;
-                    action?: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "client.heard_from" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "payment.refund" | "payment.upi_record" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back";
+                    action?: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.heard_from" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "payment.refund" | "payment.upi_record" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back";
                     /** @description The part of the business it is about. */
                     area?: "campaigns" | "cities" | "clients" | "discount_codes" | "messages" | "money" | "prices" | "referrals" | "settings" | "staff" | "stock" | "tasks" | "technicians" | "visits";
                     /** @description What was done. refused: what the API refused, which none of the others holds. */
@@ -17224,7 +17596,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+                    group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
                     id: string;
                 };
                 cookie?: never;
@@ -17507,7 +17879,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+                    group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
                     id: string;
                 };
                 cookie?: never;
@@ -17598,7 +17970,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+                    group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
                     id: string;
                 };
                 cookie?: never;
@@ -20065,7 +20437,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_group_days" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+                    name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_group_days" | "lead_follow_up" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
                 };
                 cookie?: never;
             };
@@ -24554,6 +24926,102 @@ export interface paths {
                     };
                 };
                 /** @description invalid_request: not a name */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such client within the caller's cities, or they were erased */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clients/{id}/city": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set the city a client is in, which their address's wins over */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClientCity"];
+                };
+            };
+            responses: {
+                /** @description Where they are now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CityOfClient"];
+                    };
+                };
+                /** @description invalid_request: fields names city for none of ours */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -33371,6 +33839,12 @@ export interface components {
             next_cursor: string | null;
             /** @description The cities served that the caller reaches, by name. */
             cities: string[];
+            packages: {
+                code: string;
+                name: string;
+            }[];
+            /** @description Whoever is a client's Care person, by e-mail. */
+            care_people: string[];
         };
         ClientSearch: {
             mobile: string;
@@ -33441,6 +33915,7 @@ export interface components {
             not_a_client: boolean;
             /** @description The address visits go to now. */
             address: components["schemas"]["ClientAddress"] | null;
+            city: components["schemas"]["CityOfClient"];
             /** @description The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md); null once we have fitted them, as they wear ours. */
             current_patch: components["schemas"]["CurrentPatch"] | null;
             /** @description Service visits left, when the soonest expires and where they came from; null with none left. */
@@ -33514,6 +33989,16 @@ export interface components {
                 at: string;
             } | null;
         };
+        CityOfClient: {
+            /** @description Their address's city, else the one staff set, else where they last booked or asked to be told. */
+            name: string | null;
+            /** @description The one staff set: one of ours, or elsewhere; null until they do. */
+            set: string | null;
+            /** @description Whether it is their address's, which wins over the one set. */
+            by_address: boolean;
+            /** @description The cities that may be set, in the console's order. */
+            choices: string[];
+        };
         CurrentPatch: {
             /** @description Null until it is recorded. */
             patch: {
@@ -33525,7 +34010,7 @@ export interface components {
             } | null;
             /** @description They asked not to be called about it. */
             calls_stopped: boolean;
-            /** @description India's day Care call about it, the days ops set before the month it ends; null with nothing to call for. */
+            /** @description India's day we call about it, the days ops set before the month it ends; null with nothing to call for. */
             call_on: string | null;
             /** @description How many months each type is worn, as ops set it, for the end of one picked. */
             months_worn: {
@@ -34198,7 +34683,7 @@ export interface components {
                 /** @description When they last switched it. */
                 at: string | null;
                 /** @description Where they last switched it. null when never switched, or when no place was kept: given before this release reached the environment on a notice shown in more than one place, written by the Worker it replaced between its migration and its deploy, or switched from a copy of the app loaded before it, which names no screen. */
-                source: ("site_booking" | "site_waitlist" | "referral_landing" | "whatsapp_booking" | "whatsapp_try_on" | "try_on" | "app_booking" | "app_profile" | "app_share_sheet" | "technician" | "erasure" | "message_link" | "whatsapp_stop") | null;
+                source: ("site_booking" | "site_waitlist" | "referral_landing" | "whatsapp_booking" | "whatsapp_try_on" | "try_on" | "app_booking" | "app_profile" | "app_share_sheet" | "technician" | "erasure" | "message_link" | "whatsapp_stop" | "told_staff") | null;
             }[];
             /** @description Their latest deletion request. A processed one leaves no client to read. */
             deletion: {
@@ -34344,6 +34829,215 @@ export interface components {
             /** @enum {string} */
             template: "cohort_consultation_v1";
             confirm: boolean;
+        };
+        Leads: {
+            leads: components["schemas"]["Lead"][];
+            /** @description How many stand at each step, over the rest of what was asked. */
+            counts: {
+                open: number;
+                new: number;
+                trying: number;
+                talking: number;
+                booked: number;
+                deciding: number;
+                lost: number;
+            };
+            /** @description How many of those open are to be contacted today, or were. */
+            due: number;
+            /** @description Whoever has a lead the caller reaches, by e-mail. */
+            owners: string[];
+            choices: components["schemas"]["LeadChoices"];
+            /** @description Asked as `cursor`, the next page; null on the last. */
+            next_cursor: string | null;
+        };
+        Lead: {
+            /** Format: uuid */
+            id: string;
+            /** @description Empty for someone who has given us none: their number stands in. */
+            name: string;
+            mobile: string;
+            /**
+             * Format: date-time
+             * @description When they first reached us.
+             */
+            joined_at: string;
+            /** @description Their address's, else the one staff set, else where they last booked or asked. */
+            city: string | null;
+            /** @description The channel that brought them. */
+            channel: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email") | null;
+            /** @description The friend who invited them, or the campaign; null where neither is known. */
+            brought_by: string | null;
+            /** @description The patch they wear that we did not supply, none among its kinds; null until they are asked. */
+            patch: {
+                /** @enum {string} */
+                kind: "none" | "french_lace" | "mono" | "silk" | "skin" | "not_known";
+                ends_month: string | null;
+            } | null;
+            /**
+             * @description new: nobody has answered them; trying: called, not reached; talking: reached, or they wrote and were answered; booked: a visit is to come; deciding: consulted, no fit booked; lost: staff said so.
+             * @enum {string}
+             */
+            step: "new" | "trying" | "talking" | "booked" | "deciding" | "lost";
+            /** @description Their next visit. */
+            visit: {
+                /** @enum {string} */
+                type: "consultation" | "first_fit" | "service" | "replacement";
+                /** Format: date-time */
+                starts_at: string;
+            } | null;
+            /** @description The calls unanswered since they were last reached. */
+            tries: number;
+            /** @description The last time we were in touch: a contact logged, their message or our reply. */
+            last: {
+                /** @enum {string} */
+                kind: "contact" | "wrote" | "replied";
+                /** Format: date-time */
+                at: string;
+                way: ("call" | "whatsapp" | "met") | null;
+                outcome: ("spoke" | "later" | "no_answer" | "wrong" | "not_interested") | null;
+            } | null;
+            /** @description When they are contacted next, and why; null for nothing set, a visit booked, or one lost. */
+            next: {
+                /** Format: date-time */
+                at: string;
+                /** @enum {string} */
+                why: "new" | "reply" | "follow_up" | "try_again" | "patch_ending";
+                late: boolean;
+            } | null;
+            /** @description Who in Growth has them, by e-mail; null while nobody does. */
+            owner: string | null;
+            lost: {
+                reason: string;
+                /** @description The reason's words. */
+                label: string;
+                objection: string | null;
+                /** Format: date-time */
+                at: string;
+                /** @description India's day they are tried again. */
+                try_on: string | null;
+                /** @description They asked us not to contact them again. */
+                no_contact: boolean;
+            } | null;
+        };
+        LeadChoices: {
+            /** @description The cities that may be set, in the console's order. */
+            cities: string[];
+            lost_reasons: {
+                code: string;
+                label: string;
+            }[];
+            /** @description After how many calls unanswered the console offers to mark one lost. */
+            tries: number;
+            /** @description How many months each type is worn, as ops set it, for the end of one picked. */
+            months_worn: {
+                french_lace: number;
+                mono: number;
+                silk: number;
+                skin: number;
+            };
+        };
+        LeadFind: {
+            /**
+             * @description Left out, every lead still open.
+             * @enum {string}
+             */
+            step?: "new" | "trying" | "talking" | "booked" | "deciding" | "lost";
+            /** @description Any part of a name, or of a number typed any of the usual ways. */
+            text?: string;
+            city?: string;
+            /** @enum {string} */
+            source?: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
+            /** @description By e-mail; empty for those nobody has. */
+            owner?: string;
+            /**
+             * @description Whether they wear a patch now.
+             * @enum {string}
+             */
+            patch?: "wears" | "none" | "not_asked";
+            /**
+             * @description due: today, or before; overdue: its time has passed; none: nothing is set.
+             * @enum {string}
+             */
+            follow_up?: "due" | "overdue" | "none";
+            /**
+             * Format: date
+             * @description India's day they reached us, or after.
+             */
+            joined_from?: string;
+            /**
+             * Format: date
+             * @description That day, or before.
+             */
+            joined_to?: string;
+            /** @description The next page: `next_cursor` from the last one. Left out, the first. */
+            cursor?: string;
+        };
+        LeadRecord: {
+            lead: components["schemas"]["Lead"];
+            /** @description The newest first. */
+            log: components["schemas"]["LeadLogItem"][];
+            /** @description Whether more than these 100 have passed: the rest is in the chat. */
+            more: boolean;
+            choices: components["schemas"]["LeadChoices"];
+            /** @description The Growth team, by e-mail, the fewest leads first. */
+            team: string[];
+        };
+        LeadLogItem: {
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            kind: "contact" | "wrote" | "replied" | "noted" | "reached_us" | "lost";
+            /** @description The member of staff, by e-mail; null for the lead's own. */
+            by: string | null;
+            /** @description The contact's note, the message, the chat's note, or a lost lead's objection. */
+            text: string | null;
+            way: ("call" | "whatsapp" | "met") | null;
+            outcome: ("spoke" | "later" | "no_answer" | "wrong" | "not_interested") | null;
+            /** @description How they reached us, for that alone. */
+            source: ("form" | "tryon" | "waitlist" | "whatsapp" | "phone") | null;
+            channel: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email") | null;
+            campaign: string | null;
+        };
+        LeadContact: {
+            /** @enum {string} */
+            way: "call" | "whatsapp" | "met";
+            /** @enum {string} */
+            outcome: "spoke" | "later" | "no_answer" | "wrong" | "not_interested";
+            note?: string;
+            /**
+             * Format: date-time
+             * @description When to contact them next, within a year; left out for none. In place of the one before, either way.
+             */
+            follow_up_at?: string;
+            /** @description The patch they wear, as they just said. */
+            patch?: {
+                kind: components["schemas"]["PatchKind"];
+                /** @description The month it was fitted, as 2026-09; null where they do not know. */
+                fitted_month: string | null;
+                /** @description The month it ends, as 2027-03; null where nobody can say. */
+                ends_month: string | null;
+            };
+            /** @description The city they are in: one of `cities`, or elsewhere. */
+            city?: string;
+            lost?: components["schemas"]["LostLead"];
+        };
+        /** @description Why they are lost: asked of someone not interested and of a wrong number, and allowed of no answer. */
+        LostLead: {
+            /** @description One of `lost_reasons`, by its code. */
+            reason: string;
+            objection?: string;
+            /**
+             * Format: date
+             * @description India's day to try them again, when they are a lead once more; left out, they are let go.
+             */
+            try_on?: string;
+            /** @description They asked us not to contact them again: our messages stop, and they are on no list to call. */
+            no_contact?: boolean;
+        };
+        LeadOwnerMove: {
+            /** Format: email */
+            email: string;
         };
         CreditBalance: {
             visits: number;
@@ -35752,8 +36446,10 @@ export interface components {
             second_number: boolean;
             /** @enum {string} */
             state: "open" | "waiting" | "closed";
-            /** @description The client's Care person, by e-mail; null for a number we do not know, or a client not given one. */
+            /** @description Who answers the client, by e-mail: their Care person, or a lead's owner in Growth; null for a number we do not know, or someone given neither. */
             care_person: string | null;
+            /** @description Whether it is a lead's, whose owner in Growth answers it. */
+            lead: boolean;
             /** @description The first name clients know the Care person by, once a manager has set it; null until then. */
             care_name: string | null;
             /** @description Whether Care marked them not a client; null where they may not be: they have done more than write, or we have no record of them. */
@@ -36135,6 +36831,21 @@ export interface components {
             }[];
             /** @description First looks at the try-on in the period. */
             tryons: number;
+            /** @description Why the leads lost in the period were lost, the commonest first, each with where they came from and are; a null city for one we do not know, or none of ours. */
+            lost: {
+                /** @description In words, as staff pick it. */
+                reason: string;
+                leads: number;
+                sources: {
+                    /** @enum {string} */
+                    channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
+                    leads: number;
+                }[];
+                cities: {
+                    city: string | null;
+                    leads: number;
+                }[];
+            }[];
         };
         CallLeadTaken: {
             /** Format: uuid */
@@ -36153,6 +36864,8 @@ export interface components {
             channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "partner" | "society" | "organic_search" | "business_profile" | "organic_social" | "direct";
             /** @description Where they are, as they said: their city until they give an address. */
             pincode?: string;
+            /** @description The city they said, one of ours by its name or elsewhere: it wins over the pincode's. */
+            city?: string;
         };
         ClientAttribution: {
             attributed_channel: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email") | null;
@@ -36171,9 +36884,9 @@ export interface components {
             qualified_at: string | null;
             attended_at: string | null;
             fitted_at: string | null;
-            /** @description One of the job sheet's lost_reasons, by its code. */
+            /** @description One of a lead's lost reasons, by its code. */
             lost_reason: string | null;
-            /** @description The reason's words on the job sheet, a reason ops have since taken off the list included. */
+            /** @description The reason's words, a reason ops have since taken off the list included. */
             lost_reason_label: string | null;
             lost_objection: string | null;
             lost_at: string | null;
@@ -36199,9 +36912,16 @@ export interface components {
             heard_from_other?: string;
         };
         LeadLost: {
-            /** @description One of the job sheet's lost_reasons, by its code; null takes a lead lost back. */
+            /** @description One of a lead's lost reasons, by its code; null takes a lead lost back. */
             lost_reason: string | null;
             lost_objection?: string;
+            /**
+             * Format: date
+             * @description India's day to try them again; left out, they are let go.
+             */
+            try_on?: string;
+            /** @description They asked us not to contact them again: our messages stop, and they are on no list to call. */
+            no_contact?: boolean;
         };
         CampaignLinks: {
             links: components["schemas"]["CampaignLink"][];
@@ -36680,7 +37400,7 @@ export interface components {
                 name: string | null;
             };
             /** @enum {string} */
-            action: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "client.heard_from" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "payment.refund" | "payment.upi_record" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back";
+            action: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.heard_from" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "payment.refund" | "payment.upi_record" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back";
             subject: {
                 kind: string;
                 id: string;
@@ -37447,7 +38167,7 @@ export interface components {
             snoozed: components["schemas"]["SnoozedTask"][];
             groups: {
                 /** @enum {string} */
-                group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+                group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
                 /** @description How many are waiting in the group in the caller's cities, all of them. */
                 count: number;
                 /** @description Of those, how many are past their day in India. */
@@ -37466,7 +38186,7 @@ export interface components {
         };
         SnoozedTask: {
             /** @enum {string} */
-            group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+            group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
             task: components["schemas"]["Task"];
             /**
              * Format: date-time
@@ -37517,6 +38237,25 @@ export interface components {
         TaskFacts: {
             /** @enum {string} */
             group: "unanswered_chat";
+            mobile: string;
+        } | {
+            /** @enum {string} */
+            group: "lead_chat";
+            mobile: string;
+        } | {
+            /** @enum {string} */
+            group: "lead_to_contact";
+            mobile: string;
+        } | {
+            /** @enum {string} */
+            group: "lead_follow_up";
+            /** Format: date-time */
+            at: string;
+            /**
+             * @description Set with the last contact, or the day a lead lost is tried again.
+             * @enum {string}
+             */
+            why: "contact" | "try_again";
             mobile: string;
         } | {
             /** @enum {string} */
@@ -38358,7 +39097,7 @@ export interface components {
         OpsSetting: components["schemas"]["NumberRule"] | components["schemas"]["ChoiceRule"];
         NumberRule: {
             /** @enum {string} */
-            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_group_days" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_group_days" | "lead_follow_up" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
             title: string;
             note: string;
             set_by: string | null;
@@ -38391,7 +39130,7 @@ export interface components {
         };
         ChoiceRule: {
             /** @enum {string} */
-            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_group_days" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_group_days" | "lead_follow_up" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
             title: string;
             note: string;
             set_by: string | null;
@@ -38919,6 +39658,10 @@ export interface components {
         ClientName: {
             /** @description Letters, spaces, dots, apostrophes and hyphens, starting with a letter. */
             name: string;
+        };
+        ClientCity: {
+            /** @description One of ours, by its name, or elsewhere; null to go by their visits and pincodes. */
+            city: string | null;
         };
         SecondNumber: {
             mobile: string;
@@ -40294,6 +41037,13 @@ export interface components {
                  *     ]
                  */
                 may_call: string[];
+                /**
+                 * @description Those that go ahead besides, about a client who is still a lead: Growth's, left out for anyone else.
+                 * @example [
+                 *       "POST /api/visits"
+                 *     ]
+                 */
+                may_call_for_leads?: string[];
             };
             /**
              * @description The cities the header's picker offers, in the console's order: each city ops serve or with a technician at work that the caller's roles reach, every one for a role that reaches everywhere.

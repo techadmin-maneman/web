@@ -54,6 +54,13 @@ const reasonOf = (reason: string): string | null =>
 
 const SUBS: { readonly [G in Group]: Sub<G> } = {
   unanswered_chat: (_, task) => copy.unanswered_chat(dayAndTime(task.since)),
+  lead_chat: (_, task) => copy.unanswered_chat(dayAndTime(task.since)),
+  lead_to_contact: (_, task) => copy.lead_to_contact(dayAndTime(task.since)),
+  lead_follow_up: (facts) =>
+    copy.lead_follow_up(
+      facts.why === "try_again" ? shortDate(indiaDate(facts.at)) : dayAndTime(facts.at),
+      facts.why === "try_again",
+    ),
   city_matter: (facts) => (facts.note === null ? tasks.unknown : copy.city_matter(facts.note)),
   // The visits and why Care gave them, as the approver decides from the drawer.
   remedy_approval: (facts) => copy.remedy_approval(facts.visits, reasonOf(facts.reason)),

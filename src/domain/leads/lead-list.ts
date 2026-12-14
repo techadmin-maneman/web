@@ -1,0 +1,281 @@
+// The Leads page's list (docs/decisions/0413-leads-for-growth.md): every lead the caller reaches, the next to contact
+// first, a page at a time, narrowed by where they stand, their city, source, owner, patch, follow-up and the day they
+// joined. Each lead is read once, light, and sorted here, as when each is contacted next is the policy's to say
+// (./next-contact.ts); what a row shows besides is read for its page alone.
+
+import type { PatchKind } from "../../config/patch-kinds.ts";
+import type { VisitType } from "../../config/visit-types.ts";
+import { indiaDate } from "../../lib/india-time.ts";
+import type { ChannelCode } from "../../policy/channels.ts";
+import { LEAD_STEPS, type ContactOutcome, type ContactWay, type LeadStep } from "../../policy/leads.ts";
+import { waitsOnUs } from "../care/waiting-chats.ts";
+import { leadSql } from "../clients/leads.ts";
+import { clientCityOf, withinReach } from "../clients/places.ts";
+import {
+  followUpStandsSql,
+  lastRepliedSql,
+  lastWroteSql,
+  leftDetailsSql,
+  nextVisitSql,
+  stepSql,
+  triesSql,
+} from "./lead-steps.ts";
+import { dueToday, nextContact, type ContactClock, type ContactFacts, type NextContact } from "./next-contact.ts";
+
+/** How many leads a page lists. */
+export const LEADS_PER_PAGE = 50;
+/** The most leads one look reads, the latest to reach us first. */
+const LEADS_READ = 5000;
+
+export const LEAD_PATCHES = ["wears", "none", "not_asked"] as const;
+export const LEAD_FOLLOW_UPS = ["due", "overdue", "none"] as const;
+
+/** What the list is narrowed to; everything left out narrows nothing. */
+export interface LeadFilter {
+  readonly step?: LeadStep | undefined;
+  readonly city?: string | undefined;
+  readonly source?: ChannelCode | undefined;
+  /** A member of staff by e-mail, or "" for those nobody has. */
+  readonly owner?: string | undefined;
+  readonly patch?: (typeof LEAD_PATCHES)[number] | undefined;
+  readonly followUp?: (typeof LEAD_FOLLOW_UPS)[number] | undefined;
+  /** India's days they reached us, each included. */
+  readonly joinedFrom?: string | undefined;
+  readonly joinedTo?: string | undefined;
+  /** Part of a name, or of a number's digits. */
+  readonly search?: { readonly by: "name" | "number"; readonly text: string } | undefined;
+}
+
+/** A lead as the list sorts and narrows it. */
+interface LightRow extends ContactFacts {
+  readonly id: string;
+  readonly joined_at: string;
+  readonly city: string | null;
+  readonly owner: string | null;
+  readonly channel: ChannelCode | null;
+  readonly patch_kind: PatchKind | null;
+}
+
+const JOINED = `COALESCE((SELECT MIN(j.created_at) FROM leads j WHERE j.person_id = p.id), p.created_at)`;
+
+const LIGHT = `SELECT p.id, ${JOINED} AS joined_at, ${clientCityOf("p")} AS city, o.email AS owner,
+    pa.attributed_channel AS channel, ${stepSql("p.id", "pa.lost_reason")} AS step, f.at AS follow_up_at,
+    f.why AS follow_up_why, ${leftDetailsSql("p.id")} AS left_details_at,
+    (SELECT MAX(c.last_inbound_at) FROM conversations c WHERE c.person_id = p.id AND ${waitsOnUs("c")}) AS waiting_since,
+    cp.kind AS patch_kind, iif(cp.calls_stopped_at IS NULL, cp.ends_month, NULL) AS patch_ends
+  FROM people p LEFT JOIN person_attribution pa ON pa.person_id = p.id
+    LEFT JOIN lead_owners o ON o.person_id = p.id
+    LEFT JOIN lead_follow_ups f ON f.person_id = p.id AND ${followUpStandsSql("f")}
+    LEFT JOIN current_patches cp ON cp.person_id = p.id AND cp.replaced_at IS NULL
+  WHERE ${leadSql("p")} AND ${withinReach("client", "p", "?1")}
+    AND (?2 IS NULL OR instr(lower(iif(?3 = 'number', p.mobile_e164, p.name)), lower(?2)) > 0
+      OR (?3 = 'number' AND EXISTS (SELECT 1 FROM second_numbers s
+        WHERE s.person_id = p.id AND instr(s.mobile_e164, ?2) > 0)))`;
+
+/** What a row shows, read for the page's leads alone. */
+const SHOWN = `SELECT p.id, p.name, p.mobile_e164, ${triesSql("p.id")} AS tries,
+    ${nextVisitSql("p.id", "type")} AS visit_type, ${nextVisitSql("p.id", "window_start")} AS visit_at,
+    (SELECT COALESCE((SELECT l.name FROM campaign_links l WHERE l.id = t.link_id), t.utm_campaign)
+       FROM touches t WHERE t.id = pa.first_touch_id) AS campaign,
+    (SELECT r.name FROM referral_attributions ra JOIN referral_codes rc ON rc.code = ra.code
+       JOIN people r ON r.id = rc.person_id WHERE ra.referred_person_id = p.id AND r.erased_at IS NULL) AS invited_by,
+    cp.ends_month AS patch_ends_month,
+    pa.lost_reason, pa.lost_objection, pa.lost_at, pa.lost_try_on, pa.lost_no_contact,
+    (SELECT json_object('way', k.way, 'outcome', k.outcome, 'at', k.at) FROM lead_contacts k
+       WHERE k.person_id = p.id ORDER BY k.at DESC LIMIT 1) AS contact,
+    ${lastWroteSql("p.id")} AS wrote_at, ${lastRepliedSql("p.id")} AS replied_at
+  FROM people p LEFT JOIN person_attribution pa ON pa.person_id = p.id
+    LEFT JOIN current_patches cp ON cp.person_id = p.id AND cp.replaced_at IS NULL
+  WHERE p.id IN (SELECT value FROM json_each(?1))`;
+
+interface ShownRow {
+  readonly id: string;
+  readonly name: string;
+  readonly mobile_e164: string;
+  readonly tries: number;
+  readonly visit_type: VisitType | null;
+  readonly visit_at: string | null;
+  readonly campaign: string | null;
+  readonly invited_by: string | null;
+  readonly patch_ends_month: string | null;
+  readonly lost_reason: string | null;
+  readonly lost_objection: string | null;
+  readonly lost_at: string | null;
+  readonly lost_try_on: string | null;
+  readonly lost_no_contact: number | null;
+  readonly contact: string | null;
+  readonly wrote_at: string | null;
+  readonly replied_at: string | null;
+}
+
+/** The last time we and the lead were in touch: a contact logged, a message of theirs, or a reply of ours. */
+export type LastContact =
+  | { readonly kind: "contact"; readonly at: string; readonly way: ContactWay; readonly outcome: ContactOutcome }
+  | { readonly kind: "wrote" | "replied"; readonly at: string };
+
+export interface ListedLead {
+  readonly id: string;
+  readonly name: string;
+  readonly mobile: string;
+  readonly joined_at: string;
+  readonly city: string | null;
+  readonly channel: ChannelCode | null;
+  /** The campaign, the society or the friend that brought them; null where none is known. */
+  readonly brought_by: string | null;
+  readonly patch: { readonly kind: PatchKind; readonly ends_month: string | null } | null;
+  readonly step: LeadStep;
+  readonly visit: { readonly type: VisitType; readonly starts_at: string } | null;
+  /** The calls unanswered since they were last reached. */
+  readonly tries: number;
+  readonly last: LastContact | null;
+  readonly next: NextContact | null;
+  readonly owner: string | null;
+  readonly lost: {
+    readonly reason: string;
+    readonly objection: string | null;
+    readonly at: string;
+    readonly try_on: string | null;
+    readonly no_contact: boolean;
+  } | null;
+}
+
+function lastOf(row: ShownRow): LastContact | null {
+  const contact =
+    row.contact === null ? null : (JSON.parse(row.contact) as { way: ContactWay; outcome: ContactOutcome; at: string });
+  const all: LastContact[] = [
+    ...(contact === null ? [] : [{ kind: "contact" as const, ...contact }]),
+    ...(row.wrote_at === null ? [] : [{ kind: "wrote" as const, at: row.wrote_at }]),
+    ...(row.replied_at === null ? [] : [{ kind: "replied" as const, at: row.replied_at }]),
+  ];
+  return all.sort((one, other) => other.at.localeCompare(one.at))[0] ?? null;
+}
+
+type Sorted = LightRow & { readonly next: NextContact | null };
+
+const listedOf = (lead: Sorted, row: ShownRow): ListedLead => ({
+  id: lead.id,
+  name: row.name,
+  mobile: row.mobile_e164,
+  joined_at: lead.joined_at,
+  city: lead.city,
+  channel: lead.channel,
+  brought_by: row.invited_by ?? row.campaign,
+  patch: lead.patch_kind === null ? null : { kind: lead.patch_kind, ends_month: row.patch_ends_month },
+  step: lead.step,
+  visit: row.visit_type === null || row.visit_at === null ? null : { type: row.visit_type, starts_at: row.visit_at },
+  tries: row.tries,
+  last: lastOf(row),
+  next: lead.next,
+  owner: lead.owner,
+  lost:
+    row.lost_reason === null || row.lost_at === null
+      ? null
+      : {
+          reason: row.lost_reason,
+          objection: row.lost_objection,
+          at: row.lost_at,
+          try_on: row.lost_try_on,
+          no_contact: row.lost_no_contact === 1,
+        },
+});
+
+const patchOf = ({ patch_kind: kind }: LightRow): (typeof LEAD_PATCHES)[number] => {
+  if (kind === null) return "not_asked";
+  return kind === "none" ? "none" : "wears";
+};
+
+/** Whether a lead is one the filter keeps, where they stand aside: the steps count what the rest of it finds. */
+function kept(lead: Sorted, filter: LeadFilter, now: Date): boolean {
+  const joined = indiaDate(new Date(lead.joined_at));
+  const { next } = lead;
+  return (
+    (filter.city === undefined || lead.city === filter.city) &&
+    (filter.source === undefined || (lead.channel ?? "direct") === filter.source) &&
+    (filter.owner === undefined || (lead.owner ?? "") === filter.owner) &&
+    (filter.patch === undefined || patchOf(lead) === filter.patch) &&
+    (filter.joinedFrom === undefined || joined >= filter.joinedFrom) &&
+    (filter.joinedTo === undefined || joined <= filter.joinedTo) &&
+    (filter.followUp === undefined ||
+      (filter.followUp === "none" && next === null) ||
+      (filter.followUp === "due" && dueToday(next, now)) ||
+      (filter.followUp === "overdue" && next?.late === true))
+  );
+}
+
+/** The next to contact first; then those with nothing set, the latest to reach us first; those lost, the latest first. */
+function inTurn(one: Sorted, other: Sorted): number {
+  if (one.next !== null && other.next !== null) return one.next.at.localeCompare(other.next.at);
+  if (one.next !== null || other.next !== null) return one.next === null ? 1 : -1;
+  return other.joined_at.localeCompare(one.joined_at);
+}
+
+export interface LeadsPage {
+  readonly leads: ListedLead[];
+  readonly more: boolean;
+  /** How many stand at each step, and how many are open, over the rest of the filter. */
+  readonly counts: Readonly<Record<LeadStep | "open", number>>;
+  /** How many of those open are to be contacted today, or were before. */
+  readonly due: number;
+  /** Whoever has a lead the caller reaches, by e-mail, for the filter to offer. */
+  readonly owners: string[];
+}
+
+export async function listLeads(
+  db: D1Database,
+  asked: {
+    readonly filter: LeadFilter;
+    readonly reach: string | null;
+    readonly page: number;
+    readonly clock: ContactClock;
+  },
+): Promise<LeadsPage> {
+  const { filter, clock } = asked;
+  const { results } = await db
+    .prepare(`${LIGHT} ORDER BY p.created_at DESC LIMIT ${String(LEADS_READ)}`)
+    .bind(asked.reach, filter.search?.text ?? null, filter.search?.by ?? "name")
+    .all<LightRow>();
+  const all: Sorted[] = results.map((row) => ({ ...row, next: nextContact(row, clock) }));
+  const found = all.filter((lead) => kept(lead, filter, clock.now));
+  const open = found.filter((lead) => lead.step !== "lost");
+  const counts = {
+    open: open.length,
+    ...Object.fromEntries(LEAD_STEPS.map((step) => [step, found.filter((lead) => lead.step === step).length])),
+  } as LeadsPage["counts"];
+  const listed = (filter.step === undefined ? open : found.filter((lead) => lead.step === filter.step)).sort(inTurn);
+  const from = asked.page * LEADS_PER_PAGE;
+  const page = listed.slice(from, from + LEADS_PER_PAGE);
+  return {
+    leads: await shown(db, page),
+    more: listed.length > from + LEADS_PER_PAGE,
+    counts,
+    due: open.filter((lead) => dueToday(lead.next, clock.now)).length,
+    owners: [...new Set(all.flatMap(({ owner }) => (owner === null ? [] : [owner])))].sort(),
+  };
+}
+
+async function shown(db: D1Database, page: readonly Sorted[]): Promise<ListedLead[]> {
+  if (page.length === 0) return [];
+  const { results } = await db
+    .prepare(SHOWN)
+    .bind(JSON.stringify(page.map(({ id }) => id)))
+    .all<ShownRow>();
+  const rows = new Map(results.map((row) => [row.id, row]));
+  return page.flatMap((lead) => {
+    const row = rows.get(lead.id);
+    return row === undefined ? [] : [listedOf(lead, row)];
+  });
+}
+
+/** One lead as the list has them; null for anyone who is none, or whom the caller does not reach. */
+export async function oneLead(
+  db: D1Database,
+  asked: { readonly personId: string; readonly reach: string | null; readonly clock: ContactClock },
+): Promise<ListedLead | null> {
+  const row = await db
+    .prepare(`${LIGHT} AND p.id = ?4`)
+    .bind(asked.reach, null, "name", asked.personId)
+    .first<LightRow>();
+  if (row === null) return null;
+  const [lead] = await shown(db, [{ ...row, next: nextContact(row, asked.clock) }]);
+  return lead ?? null;
+}

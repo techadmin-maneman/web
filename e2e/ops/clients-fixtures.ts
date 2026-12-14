@@ -77,6 +77,8 @@ export const NOBODY_LISTED = {
   counts: { all: 0, lead: 0, booked: 0, fitted: 0, nothing_booked: 0, needs: 0 },
   next_cursor: null,
   cities: [],
+  packages: [],
+  care_people: [],
 } satisfies OpsReply<"/api/clients">;
 
 /** The opening the API logs, at India's 10:42 by its own clock, and one before it. */

@@ -70,6 +70,20 @@ const FIGURES = {
     { heard_from: "not_asked", channel: "referral", clients: 1 },
   ],
   tryons: 40,
+  lost: [
+    {
+      reason: "The price",
+      leads: 3,
+      sources: [
+        { channel: "google_ads", leads: 2 },
+        { channel: "referral", leads: 1 },
+      ],
+      cities: [
+        { city: "Gurgaon", leads: 2 },
+        { city: null, leads: 1 },
+      ],
+    },
+  ],
 } satisfies OpsReply<"/api/growth/acquisition">;
 
 // Beside the steps: the period's spend with each first fit's cost, its return, and the first fits' revenue told from

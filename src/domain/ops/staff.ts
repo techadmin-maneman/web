@@ -6,6 +6,7 @@ import { LEVELS, NATIONAL, type CallerAccess, type Level, type Place, type ZoneO
 import { AREAS, type Area } from "../../policy/areas.ts";
 import { BUILT_IN_ROLES, type BuiltInRole, type HeldRole } from "../../policy/roles.ts";
 import type { AccessIdentity } from "../../providers/cloudflare-access.ts";
+import { leadsOfTheDeleted } from "../leads/lead-owners.ts";
 import { auditStatement, auditStatementWhen, type AuditActor } from "../platform/audit.ts";
 import { guardOf, wentThrough } from "./last-admin.ts";
 import { isOneOf } from "../../lib/one-of.ts";
@@ -316,6 +317,7 @@ export async function deleteStaffMember(
       now,
       { sql: "NOT EXISTS (SELECT 1 FROM staff WHERE email = ?10)", binds: [email] },
     ),
+    leadsOfTheDeleted(db, email, now.toISOString()),
     db.prepare("SELECT NOT EXISTS (SELECT 1 FROM staff WHERE email = ?1) AS kept").bind(email),
   ]);
   return wentThrough(results);

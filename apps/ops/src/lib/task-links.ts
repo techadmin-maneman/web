@@ -24,6 +24,8 @@ const CLIENT_TAB: Partial<Record<Group, ClientTab>> = {
   erasure_request: "consents",
   grievance: "consents",
   heard_from_missing: "referrals",
+  lead_to_contact: "follow-up",
+  lead_follow_up: "follow-up",
 };
 
 /** The tab of the client's page a task of the group is about: Visits, unless the group is about something else. */
@@ -38,6 +40,9 @@ function onTheBoard(task: Task): string {
   return dispatchPath({ from: indiaDate(task.visit.starts_at), visit: task.visit.id });
 }
 
+/** The groups done on the client's own page. */
+const DONE_ON_THEIR_PAGE: readonly Group[] = ["fit_details_missing", "lead_to_contact", "lead_follow_up"];
+
 /** The section and row a task is decided on; null for a group done from its row or on the client's page. */
 export function decidedAt(group: Group, task: Task): string | null {
   // A paid custom order is sent from its purchase order, on Purchasing.
@@ -47,8 +52,8 @@ export function decidedAt(group: Group, task: Task): string | null {
     const chat = task.facts.conversation_id;
     return chat === null ? null : rowPath("/messages", "chat", chat);
   }
-  // Filled in on their hair profile, beside the stock it is then matched to.
-  if (group === "fit_details_missing" && task.person !== null) return taskClientPath(group, task.person.id);
+  // Filled in on their hair profile, beside the stock it is then matched to; a lead's contact logged on theirs.
+  if (DONE_ON_THEIR_PAGE.includes(group) && task.person !== null) return taskClientPath(group, task.person.id);
   // What a technician is missing, and a kit to issue, on their Kit tab: the task's ID is theirs.
   if (group === "items_missing" || group === "kit_to_issue") return technicianPath(task.id, "kit");
   const where = DECIDED_IN[group];
@@ -76,7 +81,7 @@ export function subjectOf(group: Group, task: Task): string {
   const technician = technicianOf(task);
   if (technician !== null) return technician;
   if (group === "no_show_dispute") return tasks.disputeErased;
-  if (task.facts.group === "unanswered_chat") return task.facts.mobile;
+  if (task.facts.group === "unanswered_chat" || task.facts.group === "lead_chat") return task.facts.mobile;
   if (isWrittenTask(group)) return tasks.write.noClient;
   return tasks.visit(shortDate(indiaDate(task.since)));
 }

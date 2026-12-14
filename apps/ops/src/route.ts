@@ -184,9 +184,10 @@ export type PlainPage = Exclude<Page, "clients" | "technicians" | "stock">;
 
 /**
  * The tabs of the design's eight that a client's page carries, in its order, after the Overview, which the board draws
- * no tab for: the page opens on it.
+ * no tab for: the page opens on it. Follow-up is a lead's alone (docs/decisions/0413-leads-for-growth.md).
  */
 export const CLIENT_TABS = [
+  "follow-up",
   "visits",
   "pieces",
   "payments",

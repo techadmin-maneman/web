@@ -93,6 +93,9 @@ export const TASK_GROUPS = [
   "leave_request",
   "fit_details_missing",
   "address_to_confirm",
+  "lead_to_contact",
+  "lead_follow_up",
+  "lead_chat",
   "consultation_request",
   "first_fit_to_book",
   "patch_ending",
@@ -202,9 +205,14 @@ export const TASK_SLA_HOURS: Slas = {
   // These two are never later than the visit itself (src/domain/ops/tasks.ts).
   leave_conflict: 48,
   address_to_confirm: 48,
+  // A new lead is called by the minutes of working hours ops set, a follow-up at its time, and a lead's message is
+  // answered by the reply clock: each always comes before the day here (docs/decisions/0413-leads-for-growth.md).
+  lead_to_contact: 24,
+  lead_follow_up: 24,
+  lead_chat: 24,
   consultation_request: 48,
   first_fit_to_book: 48,
-  // A patch we did not supply, near its end: Care call within the two days
+  // A patch we did not supply, near its end: called about within the two days
   // (docs/decisions/0407-the-patch-they-wear.md).
   patch_ending: 48,
   // How a client heard of us, asked at their consultation: kept within two days, while they remember (ADR 0288).

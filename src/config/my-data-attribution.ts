@@ -1,7 +1,7 @@
 // The readable copy's parts for how a client reached us and found us, and what Google and Meta were told
 // (./my-data.ts; docs/decisions/0288-attribution-and-conversions.md).
 
-import { day, money, named, text, time, words, type Part } from "./my-data-fields.ts";
+import { day, money, named, text, time, words, type Part, yesNo } from "./my-data-fields.ts";
 
 /** The cookie bar's answer, as its buttons put it (site/src/content/site/contact.ts). */
 export const COOKIE_ANSWERS = { granted: "Accepted", denied: "Declined" };
@@ -78,6 +78,8 @@ const ATTRIBUTION_PART: Part = {
     lost_reason: words("Why you held back"),
     lost_objection: text("Why you held back, as we noted it"),
     lost_at: time("Noted"),
+    lost_try_on: text("When we would try again"),
+    lost_no_contact: yesNo("You asked us not to contact you again"),
   },
 };
 

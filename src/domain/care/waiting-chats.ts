@@ -5,6 +5,7 @@
 import { addDays, indiaDateSql, indiaInstant } from "../../lib/india-time.ts";
 import { LIVE_VISIT_STATUSES } from "../../policy/account-deletion.ts";
 import type { PriorityFacts } from "../../policy/message-alerts.ts";
+import { leadSql } from "../clients/leads.ts";
 import { idWithinReach } from "../clients/places.ts";
 import { AUTO_REPLY } from "./after-hours.ts";
 import { FROM_APP } from "./chat-opened.ts";
@@ -69,6 +70,8 @@ export interface WaitingChat extends PriorityFacts {
   readonly everyone_rang_at: string | null;
   /** Whether its client is in one of the cities asked for. */
   readonly within: boolean;
+  /** Their owner in Growth, by e-mail, where the client is a lead of theirs, who answers first; null for anyone else. */
+  readonly lead_owner: string | null;
   /** One of our technicians', which Operations answer: never a priority, and it rings no phone of Care's. */
   readonly technician: boolean;
 }
@@ -84,6 +87,7 @@ const WAITING = `SELECT c.id, c.person_id, p.name, c.mobile_e164 AS mobile, c.la
        AND f.sent_at > COALESCE(${lastReplyAt("c")}, '') AND f.sent_at >= c.opened_at) AS first_waiting_at,
     c.rang_at, c.rang_for, c.everyone_rang_at, ${priorityColumns("c", "?1", "?2")},
     ${idWithinReach("client", "c.person_id", "?3")} AS within,
+    (SELECT had.email FROM lead_owners had WHERE had.person_id = c.person_id AND ${leadSql("p")}) AS lead_owner,
     EXISTS (SELECT 1 FROM technicians t WHERE t.mobile_e164 = c.mobile_e164 AND t.active = 1) AS technician
   FROM conversations c LEFT JOIN people p ON p.id = c.person_id
   WHERE ${waitsOnUs("c")} ORDER BY c.last_inbound_at`;

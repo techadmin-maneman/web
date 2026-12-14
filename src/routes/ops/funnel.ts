@@ -6,6 +6,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { acquisition, NO_FIGURES } from "../../domain/analytics/acquisition.ts";
 import { funnelSteps, type Steps } from "../../domain/analytics/funnel-steps.ts";
+import { lostLeads } from "../../domain/analytics/lost-leads.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import type { App } from "../../http/context.ts";
 import { json } from "../../http/openapi.ts";
@@ -74,6 +75,22 @@ const AcquisitionSchema = z
         .strict(),
     ),
     tryons: z.number().int().openapi({ description: "First looks at the try-on in the period." }),
+    lost: z
+      .array(
+        z
+          .object({
+            reason: z.string().openapi({ description: "In words, as staff pick it." }),
+            leads: z.number().int(),
+            sources: z.array(z.object({ channel: z.enum(CHANNEL_CODES), leads: z.number().int() }).strict()),
+            cities: z.array(z.object({ city: z.union([z.string(), z.null()]), leads: z.number().int() }).strict()),
+          })
+          .strict(),
+      )
+      .openapi({
+        description:
+          "Why the leads lost in the period were lost, the commonest first, each with where they came from and are; a " +
+          "null city for one we do not know, or none of ours.",
+      }),
   })
   .strict()
   .openapi("Acquisition");
@@ -111,9 +128,10 @@ export function registerOpsFunnel(app: App): void {
     const { from, next } = periodOf(period, starting ?? indiaDate(now));
     const range = { from: indiaInstant(from, "00:00").toISOString(), to: indiaInstant(next, "00:00").toISOString() };
     const { careHours } = await opsInputs(c);
-    const [figures, steps] = await Promise.all([
+    const [figures, steps, lost] = await Promise.all([
       acquisition(c.env.DB, { ...range, fromDate: from, toDate: next }, { by, channel: channel ?? null, now }),
       funnelSteps(c.env.DB, range, { by, hours: careHours }),
+      lostLeads(c.env.DB, range, { by, channel: channel ?? null }),
     ]);
     // A channel with steps and no money in the period has its row too.
     const rows = CHANNELS.flatMap(({ code }) => {
@@ -139,6 +157,7 @@ export function registerOpsFunnel(app: App): void {
           steps: { ...totalSteps, tiers: [...totalSteps.tiers], lost: [...totalSteps.lost] },
         },
         cohorts: [...figures.cohorts],
+        lost: lost.map((each) => ({ ...each, sources: [...each.sources], cities: [...each.cities] })),
         heard: figures.heard.map((row) => ({
           ...row,
           heard_from: HEARD_FROM_CODES.find((code) => code === row.heard_from) ?? ("not_asked" as const),

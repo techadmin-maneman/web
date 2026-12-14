@@ -28,6 +28,7 @@ const CHAT: Chat = {
   state: "open",
   care_person: "priya@maneman.in",
   care_name: "Priya",
+  lead: false,
   covered_by: null,
   technician: null,
   last_message_at: "2027-09-21T05:12:00.000Z",

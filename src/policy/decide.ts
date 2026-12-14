@@ -13,6 +13,7 @@ import {
 import { AREAS, type Area } from "./areas.ts";
 import { routeNeed, ROUTES, SIGNED_IN, type RouteNeed } from "./console-routes.ts";
 import { rolesAllow, type HeldRole } from "./roles.ts";
+import { forALead } from "./route-need.ts";
 
 /** The areas a need is asked in; a need that names none is met by no role. */
 function areasOf(need: RouteNeed): readonly Area[] {
@@ -66,6 +67,18 @@ export function routesOpen(access: CallerAccess): string[] {
   return ROUTES.filter((route) => {
     const need = routeNeed(route);
     return !access.enforced || need === SIGNED_IN || (need !== undefined && meetsNeed(access, need));
+  });
+}
+
+/**
+ * The routes the caller's calls go ahead on for a client still a lead, beside those of routesOpen: what Growth do for
+ * one they follow up (docs/decisions/0413-leads-for-growth.md).
+ */
+export function routesOpenForLeads(access: CallerAccess): string[] {
+  return ROUTES.filter((route) => {
+    const need = routeNeed(route);
+    if (need === undefined || need === SIGNED_IN || need.leadsToo !== true) return false;
+    return access.enforced && !meetsNeed(access, need) && meetsNeed(access, forALead(need));
   });
 }
 

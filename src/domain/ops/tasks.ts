@@ -31,7 +31,8 @@ import { closedIfSentBy } from "../../policy/one-visit.ts";
 import { dueAt, TASK_LAPSE_DAYS, type Slas, type TaskGroup } from "../../policy/tasks.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { CARE_HOURS, type CareHours } from "../../policy/care-hours.ts";
-import { overdueChats } from "../care/chat-tasks.ts";
+import { dueByTheClock, LEAD_OWNERS_GROUPS } from "../leads/lead-tasks.ts";
+import { LEAD_RULES, NEW_LEAD_TASK_DAYS, type LeadRules } from "../../policy/leads.ts";
 import { reachBinding } from "../clients/places.ts";
 import { EVERYWHERE, type PlacesReached } from "../../policy/access.ts";
 import { LOST_AFTER_DAYS, lostIfDoneBy } from "../../policy/client-standing.ts";
@@ -95,8 +96,8 @@ export const READ_CAP = 2000;
 /**
  * The visit a task settled on the dispatch board is about, so the task links to it there: a move's visit, found by
  * the move, a technician's ask to move one, found by the ask, and a job on leave, which is the task's own row. A move
- * also carries its client's mobile, for the call, as a patch ending soon does, and a task about someone with no name
- * theirs, to name them by.
+ * also carries its client's mobile, for the call, as a patch ending soon and a lead to contact do, and a task about
+ * someone with no name theirs, to name them by.
  */
 const BOARD_VISIT = `
   LEFT JOIN dispatch_moves m ON t."group" = 'untold_move' AND m.id = t.id
@@ -104,14 +105,16 @@ const BOARD_VISIT = `
   LEFT JOIN appointments v ON v.id = COALESCE(m.appointment_id, rr.appointment_id,
     CASE WHEN t."group" IN ('leave_conflict', 'move_unanswered', 'unassigned_visit', 'visit_left_open', 'visit_not_begun') THEN t.id END)
   LEFT JOIN people caller ON caller.id = CASE WHEN m.id IS NOT NULL OR t."group" = 'move_unanswered' THEN v.person_id
-    WHEN t.person_name = '' OR t."group" = 'patch_ending' THEN t.person_id END`;
+    WHEN t.person_name = '' OR t."group" IN ('patch_ending', 'lead_to_contact', 'lead_follow_up') THEN t.person_id END
+  LEFT JOIN lead_owners had ON had.person_id = t.person_id AND t."group" IN (${LEAD_OWNERS_GROUPS.map((group) => `'${group}'`).join(", ")})`;
 
 /**
  * One statement's arms, the tasks `kept` keeps, each with the member of staff ops made it theirs, the longest wait
  * first. A task's owner is found by its group, its row's id and its episode (docs/decisions/0092-task-owners.md), so
- * one left behind by a task since done lands on no new task about the same row.
+ * one left behind by a task since done lands on no new task about the same row. A lead's, taken by nobody, is their
+ * owner's in Growth.
  */
-const withOwners = (arms: string, kept: string) => `SELECT t.*, o.owner,
+const withOwners = (arms: string, kept: string) => `SELECT t.*, COALESCE(o.owner, had.email) AS owner,
        v.id AS visit_id, v.window_start AS visit_start, caller.mobile_e164 AS person_mobile
   FROM (${arms}) t
   LEFT JOIN task_owners o ON o.task_group = t."group" AND o.subject_id = t.id AND o.episode = t.episode
@@ -217,6 +220,8 @@ interface BoardScope {
   readonly days?: NextVisitDays;
   /** Care's hours (src/policy/care-hours.ts), which a chat's reply-by time is counted by. */
   readonly hours?: CareHours;
+  /** How soon a new lead is called (src/policy/leads.ts). */
+  readonly leadRules?: LeadRules;
   /** The days lapsed before a client counts as lost, and leaves At-risk client (src/policy/client-standing.ts). */
   readonly lostAfter?: number;
   /** Days before a patch we did not supply ends that Care call (src/policy/current-patch.ts). */
@@ -306,6 +311,8 @@ function readAt(
     toBookBefore: after(firstFitToBookIfConsultedBy(today, days)),
     linksClosedIfSentBy: closedIfSentBy(now).toISOString(),
     lapsedBefore: new Date(now.getTime() - lapseDays * DAY_MS).toISOString(),
+    newLeadsFrom: new Date(now.getTime() - NEW_LEAD_TASK_DAYS * DAY_MS).toISOString(),
+    tomorrowStarts: after(today),
     arrival,
   };
 }
@@ -332,7 +339,8 @@ export async function outstandingTasks(
   const truncated = answers.some((answer) => answer.results.length >= READ_CAP);
   // Each queue sorted its own rows; the board wants one list, so they are merged on the same column.
   const read = answers.flatMap((answer) => answer.results).map((row) => nextVisitDays(row, days));
-  const results = overdueChats(read, hours, now).sort((a, b) => a.since.localeCompare(b.since));
+  const rules = scope.leadRules ?? LEAD_RULES;
+  const results = dueByTheClock(read, { hours, rules, now }).sort((a, b) => a.since.localeCompare(b.since));
   const counts = await countsOf(db, answers, { kept: results, at, scope });
   const tasks = results.map((row) => taskOf(row, sla, schedule));
   if (asleep === null) return { tasks, snoozed: [], counts, truncated };

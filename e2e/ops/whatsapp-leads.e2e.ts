@@ -80,6 +80,7 @@ async function openTheirChat(page: Page, size: { width: number; height: number }
         not_a_client: held.not_a_client === true,
         address: null,
         current_patch: NEW_RECORD.current_patch,
+        city: NEW_RECORD.city,
         credits: null,
         visits: { ...RECORD.visits, upcoming: [], past: [] },
       } satisfies OpsReply<"/api/clients/{id}">)(route),

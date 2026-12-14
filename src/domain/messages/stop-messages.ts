@@ -1,7 +1,8 @@
 // Stopping our WhatsApp messages without signing in, as easily as agreeing to them: the signed link a reminder or
 // the launch alert ends with withdraws the consent it was sent under, and a STOP reply withdraws both WhatsApp
 // consents and is answered once. A withdrawal is written only while the purpose is given, with its audit entry in
-// the same batch; a STOP also records a no, in that batch, to each purpose its sender had not answered.
+// the same batch; a STOP also records a no, in that batch, to each purpose its sender had not answered, as does a lead
+// who tells staff not to contact them again.
 
 import type { Composed } from "./visit-message-text.ts";
 import { DAY_MS } from "../../lib/durations.ts";
@@ -9,7 +10,7 @@ import { firstNameOf } from "../../lib/names.ts";
 import { hasName } from "../../lib/person-name.ts";
 import { signToken, verifyToken, type SigningSecret } from "../../lib/signed-token.ts";
 import { isMessagePurpose, MESSAGE_PURPOSES, type ConsentSource, type MessagePurpose } from "../../policy/consents.ts";
-import { auditStatementIfWritten } from "../platform/audit.ts";
+import { auditStatementIfWritten, type AuditActor } from "../platform/audit.ts";
 import { recordConsent, type ConsentRule } from "../privacy/consents.ts";
 import { queueMessage } from "./queued-messages.ts";
 import { personOfNumber, standingRecord } from "../../lib/second-numbers.ts";
@@ -58,7 +59,9 @@ export async function readStopToken(
 interface Withdrawal {
   readonly personId: string;
   readonly purposes: readonly MessagePurpose[];
-  readonly source: Extract<ConsentSource, "message_link" | "whatsapp_stop">;
+  readonly source: Extract<ConsentSource, "message_link" | "whatsapp_stop" | "told_staff">;
+  /** The member of staff they told; left out where they withdrew it themselves. */
+  readonly staff?: AuditActor;
   readonly ipHash: string | null;
   readonly requestId: string | null;
   readonly now: Date;
@@ -87,8 +90,9 @@ function withdrawalStatements(
   const audit = auditStatementIfWritten(
     db,
     {
-      surface: "public",
-      actor: { kind: "client", id: withdrawal.personId },
+      surface: withdrawal.staff === undefined ? "public" : "ops",
+      actor: withdrawal.staff ?? { kind: "client", id: withdrawal.personId },
+      ...(withdrawal.staff === undefined ? {} : { subject: { kind: "person", id: withdrawal.personId } }),
       action: "consent.switch",
       requestId: withdrawal.requestId,
       detail: { purpose, granted: false, source: withdrawal.source },
@@ -129,7 +133,7 @@ const stopOf = (said: { readonly personId: string; readonly requestId: string; r
   ipHash: null,
 });
 
-/** A STOP's no to each purpose its sender has not answered. */
+/** A no to each purpose its sender has not answered. */
 const noToUnanswered = (db: D1Database, stop: Withdrawal): Write[] =>
   stop.purposes.map((purpose) => withdrawalStatements(db, stop, purpose, "if_undecided"));
 
@@ -142,6 +146,16 @@ export const stopBeforeKnown = (
   stop: { readonly personId: string; readonly requestId: string; readonly sentAt: Date },
 ): D1PreparedStatement[] =>
   statementsOf(noToUnanswered(db, stopOf({ personId: stop.personId, requestId: stop.requestId, now: stop.sentAt })));
+
+/** A lead told staff not to contact them again: their no to each of our WhatsApp messages, for a batch of the caller's. */
+export function toldStaffToStop(
+  db: D1Database,
+  told: { readonly personId: string; readonly staff: AuditActor; readonly requestId: string; readonly now: Date },
+): D1PreparedStatement[] {
+  const no: Withdrawal = { ...told, purposes: MESSAGE_PURPOSES, source: "told_staff", ipHash: null };
+  const given = no.purposes.map((purpose) => withdrawalStatements(db, no, purpose));
+  return statementsOf([...given, ...noToUnanswered(db, no)]);
+}
 
 /**
  * A STOP reply from a number: withdraws what its person still gives, and queues the one answer saying so; and records

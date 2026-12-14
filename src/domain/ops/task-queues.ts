@@ -9,6 +9,7 @@ import { CANNOT_SERVICE } from "../../policy/in-job-steps.ts";
 import type { NextVisitDays } from "../../policy/next-visit.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { CARE_QUEUES } from "../care/chat-tasks.ts";
+import { LEAD_QUEUES, lostSql } from "../leads/lead-tasks.ts";
 import { MADE_TO_ORDER_QUEUES } from "./custom-order-tasks.ts";
 import { FIT_DETAILS_QUEUE } from "./fit-details-tasks.ts";
 import { PATCH_QUEUE } from "./patch-tasks.ts";
@@ -77,6 +78,9 @@ export interface ReadAt {
   readonly linksClosedIfSentBy: string;
   /** The first moment a task that started then has not yet lapsed off the board. */
   readonly lapsedBefore: string;
+  /** The first moment of a lead still new enough for a task (src/policy/leads.ts), and India's next midnight. */
+  readonly newLeadsFrom: string;
+  readonly tomorrowStarts: string;
   /** The arrival window's minutes after a visit's start (src/policy/start-times.ts). */
   readonly arrival: number;
 }
@@ -98,6 +102,8 @@ export interface Queue {
 export const QUEUES: readonly Queue[] = [
   // Customer Care's: chats past their reply-by time, City matters and remedies awaiting a manager.
   ...CARE_QUEUES,
+  // Growth's: new leads to call, follow-ups due and leads' chats past their reply-by time.
+  ...LEAD_QUEUES,
   // A hair system made to a client's size: the ask, the paid order to send, the arrived piece to fit.
   ...MADE_TO_ORDER_QUEUES,
   // A move is still to be told of while its visit is today or later.
@@ -143,30 +149,6 @@ export const QUEUES: readonly Queue[] = [
   },
   // Items technicians asked for, did not receive, or cannot find, and kits to issue.
   ...KIT_QUEUES,
-  // A consultation asked for is read only while the client has no consultation booked or done, `booked`, which the
-  // database keeps as their consultations are written (migration 0056). One asked for as a consultation and fit in
-  // one visit is booked too once ops have booked the client's first fit (migration 0061).
-  {
-    group: "consultation_request",
-    sql: `SELECT 'consultation_request' AS "group", r.id AS id, r.person_id AS person_id, pe.name AS person_name,
-         r.requested_date || ' ' || r.requested_window
-           || CASE WHEN r.one_visit = 1 THEN ' one_visit' || COALESCE(' ' || r.discount_code, '')
-                   WHEN f.id IS NULL THEN ''
-                   ELSE ' first_fit ' || COALESCE(f.preferred_window, 'any') END AS detail,
-         json_object('date', r.requested_date, 'window', r.requested_window,
-           'one_visit', json(CASE WHEN r.one_visit = 1 THEN 'true' ELSE 'false' END),
-           'discount_code', CASE WHEN r.one_visit = 1 THEN r.discount_code END,
-           'first_fit', json(CASE WHEN r.one_visit = 0 AND f.id IS NOT NULL
-             THEN json_object('window', NULLIF(f.preferred_window, 'any')) ELSE 'null' END)) AS facts,
-         r.created_at AS since, NULL AS due_by, '' AS episode
-    FROM consultation_requests r JOIN people pe ON pe.id = r.person_id
-    LEFT JOIN first_fit_requests f ON f.person_id = r.person_id
-   WHERE r.booked = 0 AND pe.erased_at IS NULL
-     AND NOT (r.one_visit = 1 AND EXISTS (
-       SELECT 1 FROM appointments fit
-        WHERE fit.person_id = r.person_id AND fit.type = 'first_fit' AND fit.deleted_at IS NULL
-          AND ${statusNotIn("fit.status", VISIT_CALLED_OFF)}))`,
-  },
   // A hair system is to be ordered once it falls due within the lead time ops set, and waits from the day it came
   // within it; a piece is read only while no replacement is booked for it, `replacement_booked`.
   {
@@ -449,7 +431,7 @@ export const QUEUES: readonly Queue[] = [
          s.consulted_start AS since, NULL AS due_by,
          ${FIRST_FIT_EPISODE} AS episode
     FROM last_visits s JOIN people pe ON pe.id = s.person_id
-   WHERE s.consulted_start < ?1 AND ${NOT_FITTED_SINCE_CONSULTED} AND pe.erased_at IS NULL
+   WHERE s.consulted_start < ?1 AND ${NOT_FITTED_SINCE_CONSULTED} AND pe.erased_at IS NULL AND NOT ${lostSql("s.person_id")}
      AND NOT EXISTS (
        SELECT 1 FROM appointments live
         WHERE live.person_id = s.person_id AND ${statusIn("live.status", VISIT_LIVE)}

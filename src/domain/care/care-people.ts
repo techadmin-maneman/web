@@ -3,6 +3,8 @@
 // fewest clients, and a Customer Care manager can move a client to another. Each move is audited.
 
 import { CARE_ROLES } from "../../policy/roles.ts";
+import { fittedSql } from "../clients/fitted.ts";
+import { GROWTH_IS_STAFFED, leadSql } from "../clients/leads.ts";
 import { notAClientSql } from "../clients/not-a-client.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 
@@ -33,7 +35,9 @@ export async function careTeam(db: D1Database): Promise<CareMember[]> {
 
 /**
  * Gives a client with no Care person the Care team member with the fewest clients, as at their first chat. Nothing
- * where they have one already or are marked not a client, or the team is empty: their chats then wait for whoever is on shift.
+ * where they have one already or are marked not a client, or the team is empty: their chats then wait for whoever is on
+ * shift. Nor is a lead given one while there is a Growth team, who answer them (docs/decisions/0413-leads-for-growth.md):
+ * they get theirs once they are fitted.
  */
 export async function giveCarePerson(db: D1Database, personId: string, now: Date): Promise<void> {
   await carePersonStatement(db, personId, now).run();
@@ -45,11 +49,38 @@ export const carePersonStatement = (db: D1Database, personId: string, now: Date)
     .prepare(
       `INSERT INTO care_owners (person_id, email, since, assigned_by)
        SELECT ?1, t.email, ?2, 'system' FROM (${CARE_TEAM}) t
-       WHERE EXISTS (SELECT 1 FROM people p WHERE p.id = ?1 AND NOT ${notAClientSql("p")})
+       WHERE EXISTS (SELECT 1 FROM people p WHERE p.id = ?1 AND NOT ${notAClientSql("p")}
+           AND NOT (${leadSql("p")} AND ${GROWTH_IS_STAFFED}))
        ORDER BY (SELECT COUNT(*) FROM care_owners o WHERE o.email = t.email), t.email LIMIT 1
        ON CONFLICT (person_id) DO NOTHING`,
     )
     .bind(personId, now.toISOString());
+
+/** How many fitted clients one run gives a Care person. */
+const GIVEN_PER_RUN = 50;
+
+/**
+ * Gives a Care person to each client fitted from the instant `since` who has none, as one Growth had until their first
+ * fit has. How many were looked at.
+ */
+export async function careForTheFitted(
+  db: D1Database,
+  { since, now }: { readonly since: string; readonly now: Date },
+): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT a.person_id FROM appointments a INDEXED BY appointments_by_window_start
+         JOIN people p ON p.id = a.person_id
+       WHERE a.window_start >= ?1 AND a.status = 'completed' AND a.deleted_at IS NULL AND p.erased_at IS NULL
+         AND ${fittedSql("a.person_id")} AND NOT EXISTS (SELECT 1 FROM care_owners o WHERE o.person_id = a.person_id)
+       LIMIT ${String(GIVEN_PER_RUN)}`,
+    )
+    .bind(since)
+    .all<{ person_id: string }>();
+  // One at a time: each given counts towards who has the fewest for the next.
+  for (const { person_id: personId } of results) await giveCarePerson(db, personId, now);
+  return results.length;
+}
 
 /** The first name a client knows their Care person by; null until they have one with a name. */
 export async function careNameOf(db: D1Database, personId: string): Promise<string | null> {

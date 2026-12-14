@@ -2125,6 +2125,478 @@ The people in a cohort who have not booked yet, reached by a call and not on Wha
 }
 ```
 
+### POST /api/leads/find
+
+The leads, the next to contact first: those still open, or at one step, narrowed and searched
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/LeadFind"
+}
+```
+
+**200**: A page of 50
+
+```json
+{
+  "$ref": "#/components/schemas/Leads"
+}
+```
+
+**400**: invalid_request: a cursor this list did not give, or a field that is not one
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/leads/{id}
+
+One lead: where they stand, what has passed between us, and what logging a contact may pick
+
+**200**: The lead
+
+```json
+{
+  "$ref": "#/components/schemas/LeadRecord"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such lead in the caller's cities: nobody, a client by now, or erased
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/leads/{id}/contacts
+
+Log a contact with a lead: how, what came of it, when next, and what they told us of themselves
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/LeadContact"
+}
+```
+
+**200**: The lead as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/Lead"
+}
+```
+
+**400**: invalid_request: fields names follow_up_at for a time gone by or over a year off, city for none of ours, lost.reason for a code not offered, lost.try_on for a day gone by
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such lead in the caller's cities: nobody, a client by now, or erased
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/leads/{id}/owner
+
+Move a lead to another of the Growth team
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/LeadOwnerMove"
+}
+```
+
+**200**: The lead as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/Lead"
+}
+```
+
+**400**: invalid_request: fields names email when it is not one of the Growth team
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such lead in the caller's cities: nobody, a client by now, or erased
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/credits
 
 Add service-visit credits to a client, or take them away, with the reason
@@ -14845,7 +15317,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: fields names city for none of ours
 
 ```json
 {
@@ -15176,7 +15648,7 @@ Request body:
 
 **204**: Kept
 
-**400**: invalid_request: fields names lost_reason for a code the job sheet never listed
+**400**: invalid_request: fields names lost_reason for a code never listed, try_on for a day gone by
 
 ```json
 {
@@ -33561,6 +34033,135 @@ Request body:
 }
 ```
 
+### POST /api/clients/{id}/city
+
+Set the city a client is in, which their address's wins over
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ClientCity"
+}
+```
+
+**200**: Where they are now
+
+```json
+{
+  "$ref": "#/components/schemas/CityOfClient"
+}
+```
+
+**400**: invalid_request: fields names city for none of ours
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client within the caller's cities, or they were erased
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/second-number/release
 
 Take a second number off a client: whoever writes from it next is a new lead, and its chat closes
@@ -45792,13 +46393,41 @@ Request body:
         "type": "string"
       },
       "description": "The cities served that the caller reaches, by name."
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "care_people": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Whoever is a client's Care person, by e-mail."
     }
   },
   "required": [
     "clients",
     "counts",
     "next_cursor",
-    "cities"
+    "cities",
+    "packages",
+    "care_people"
   ],
   "additionalProperties": false
 }
@@ -46049,6 +46678,9 @@ Request body:
       ],
       "description": "The address visits go to now."
     },
+    "city": {
+      "$ref": "#/components/schemas/CityOfClient"
+    },
     "current_patch": {
       "anyOf": [
         {
@@ -46292,6 +46924,7 @@ Request body:
     "lead",
     "not_a_client",
     "address",
+    "city",
     "current_patch",
     "credits",
     "visits",
@@ -46445,6 +47078,56 @@ Request body:
 }
 ```
 
+### CityOfClient
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Their address's city, else the one staff set, else where they last booked or asked to be told."
+    },
+    "set": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The one staff set: one of ours, or elsewhere; null until they do."
+    },
+    "by_address": {
+      "type": "boolean",
+      "description": "Whether it is their address's, which wins over the one set."
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The cities that may be set, in the console's order."
+    }
+  },
+  "required": [
+    "name",
+    "set",
+    "by_address",
+    "choices"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### CurrentPatch
 
 ```json
@@ -46511,7 +47194,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "India's day Care call about it, the days ops set before the month it ends; null with nothing to call for."
+      "description": "India's day we call about it, the days ops set before the month it ends; null with nothing to call for."
     },
     "months_worn": {
       "type": "object",
@@ -49269,7 +49952,8 @@ Request body:
                   "technician",
                   "erasure",
                   "message_link",
-                  "whatsapp_stop"
+                  "whatsapp_stop",
+                  "told_staff"
                 ]
               },
               {
@@ -49924,6 +50608,944 @@ Request body:
   "required": [
     "template",
     "confirm"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Leads
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "leads": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/Lead"
+      }
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "integer"
+        },
+        "new": {
+          "type": "integer"
+        },
+        "trying": {
+          "type": "integer"
+        },
+        "talking": {
+          "type": "integer"
+        },
+        "booked": {
+          "type": "integer"
+        },
+        "deciding": {
+          "type": "integer"
+        },
+        "lost": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "open",
+        "new",
+        "trying",
+        "talking",
+        "booked",
+        "deciding",
+        "lost"
+      ],
+      "additionalProperties": false,
+      "description": "How many stand at each step, over the rest of what was asked."
+    },
+    "due": {
+      "type": "integer",
+      "description": "How many of those open are to be contacted today, or were."
+    },
+    "owners": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Whoever has a lead the caller reaches, by e-mail."
+    },
+    "choices": {
+      "$ref": "#/components/schemas/LeadChoices"
+    },
+    "next_cursor": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Asked as `cursor`, the next page; null on the last."
+    }
+  },
+  "required": [
+    "leads",
+    "counts",
+    "due",
+    "owners",
+    "choices",
+    "next_cursor"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Lead
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "name": {
+      "type": "string",
+      "description": "Empty for someone who has given us none: their number stands in."
+    },
+    "mobile": {
+      "type": "string"
+    },
+    "joined_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When they first reached us."
+    },
+    "city": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Their address's, else the one staff set, else where they last booked or asked."
+    },
+    "channel": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "google_ads",
+            "meta_ads",
+            "chatgpt_ads",
+            "reddit_ads",
+            "other_ads",
+            "referral",
+            "organic_search",
+            "business_profile",
+            "direct",
+            "partner",
+            "society",
+            "organic_social",
+            "referral_site",
+            "whatsapp",
+            "phone",
+            "email"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The channel that brought them."
+    },
+    "brought_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The friend who invited them, or the campaign; null where neither is known."
+    },
+    "patch": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "none",
+                "french_lace",
+                "mono",
+                "silk",
+                "skin",
+                "not_known"
+              ]
+            },
+            "ends_month": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "ends_month"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The patch they wear that we did not supply, none among its kinds; null until they are asked."
+    },
+    "step": {
+      "type": "string",
+      "enum": [
+        "new",
+        "trying",
+        "talking",
+        "booked",
+        "deciding",
+        "lost"
+      ],
+      "description": "new: nobody has answered them; trying: called, not reached; talking: reached, or they wrote and were answered; booked: a visit is to come; deciding: consulted, no fit booked; lost: staff said so."
+    },
+    "visit": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "consultation",
+                "first_fit",
+                "service",
+                "replacement"
+              ]
+            },
+            "starts_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "type",
+            "starts_at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Their next visit."
+    },
+    "tries": {
+      "type": "integer",
+      "description": "The calls unanswered since they were last reached."
+    },
+    "last": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "contact",
+                "wrote",
+                "replied"
+              ]
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "way": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "call",
+                    "whatsapp",
+                    "met"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "outcome": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "spoke",
+                    "later",
+                    "no_answer",
+                    "wrong",
+                    "not_interested"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "at",
+            "way",
+            "outcome"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The last time we were in touch: a contact logged, their message or our reply."
+    },
+    "next": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "why": {
+              "type": "string",
+              "enum": [
+                "new",
+                "reply",
+                "follow_up",
+                "try_again",
+                "patch_ending"
+              ]
+            },
+            "late": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "at",
+            "why",
+            "late"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When they are contacted next, and why; null for nothing set, a visit booked, or one lost."
+    },
+    "owner": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Who in Growth has them, by e-mail; null while nobody does."
+    },
+    "lost": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string",
+              "description": "The reason's words."
+            },
+            "objection": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "try_on": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "India's day they are tried again."
+            },
+            "no_contact": {
+              "type": "boolean",
+              "description": "They asked us not to contact them again."
+            }
+          },
+          "required": [
+            "reason",
+            "label",
+            "objection",
+            "at",
+            "try_on",
+            "no_contact"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "mobile",
+    "joined_at",
+    "city",
+    "channel",
+    "brought_by",
+    "patch",
+    "step",
+    "visit",
+    "tries",
+    "last",
+    "next",
+    "owner",
+    "lost"
+  ],
+  "additionalProperties": false
+}
+```
+
+### LeadChoices
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The cities that may be set, in the console's order."
+    },
+    "lost_reasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "tries": {
+      "type": "integer",
+      "description": "After how many calls unanswered the console offers to mark one lost."
+    },
+    "months_worn": {
+      "type": "object",
+      "properties": {
+        "french_lace": {
+          "type": "integer"
+        },
+        "mono": {
+          "type": "integer"
+        },
+        "silk": {
+          "type": "integer"
+        },
+        "skin": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "french_lace",
+        "mono",
+        "silk",
+        "skin"
+      ],
+      "additionalProperties": false,
+      "description": "How many months each type is worn, as ops set it, for the end of one picked."
+    }
+  },
+  "required": [
+    "cities",
+    "lost_reasons",
+    "tries",
+    "months_worn"
+  ],
+  "additionalProperties": false
+}
+```
+
+### LeadFind
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "step": {
+      "type": "string",
+      "enum": [
+        "new",
+        "trying",
+        "talking",
+        "booked",
+        "deciding",
+        "lost"
+      ],
+      "description": "Left out, every lead still open."
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Any part of a name, or of a number typed any of the usual ways."
+    },
+    "city": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "google_ads",
+        "meta_ads",
+        "chatgpt_ads",
+        "reddit_ads",
+        "other_ads",
+        "referral",
+        "organic_search",
+        "business_profile",
+        "direct",
+        "partner",
+        "society",
+        "organic_social",
+        "referral_site",
+        "whatsapp",
+        "phone",
+        "email"
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "maxLength": 320,
+      "description": "By e-mail; empty for those nobody has."
+    },
+    "patch": {
+      "type": "string",
+      "enum": [
+        "wears",
+        "none",
+        "not_asked"
+      ],
+      "description": "Whether they wear a patch now."
+    },
+    "follow_up": {
+      "type": "string",
+      "enum": [
+        "due",
+        "overdue",
+        "none"
+      ],
+      "description": "due: today, or before; overdue: its time has passed; none: nothing is set."
+    },
+    "joined_from": {
+      "type": "string",
+      "format": "date",
+      "description": "India's day they reached us, or after."
+    },
+    "joined_to": {
+      "type": "string",
+      "format": "date",
+      "description": "That day, or before."
+    },
+    "cursor": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,200}$",
+      "description": "The next page: `next_cursor` from the last one. Left out, the first."
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+### LeadRecord
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "lead": {
+      "$ref": "#/components/schemas/Lead"
+    },
+    "log": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/LeadLogItem"
+      },
+      "description": "The newest first."
+    },
+    "more": {
+      "type": "boolean",
+      "description": "Whether more than these 100 have passed: the rest is in the chat."
+    },
+    "choices": {
+      "$ref": "#/components/schemas/LeadChoices"
+    },
+    "team": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The Growth team, by e-mail, the fewest leads first."
+    }
+  },
+  "required": [
+    "lead",
+    "log",
+    "more",
+    "choices",
+    "team"
+  ],
+  "additionalProperties": false
+}
+```
+
+### LeadLogItem
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "contact",
+        "wrote",
+        "replied",
+        "noted",
+        "reached_us",
+        "lost"
+      ]
+    },
+    "by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The member of staff, by e-mail; null for the lead's own."
+    },
+    "text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The contact's note, the message, the chat's note, or a lost lead's objection."
+    },
+    "way": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "call",
+            "whatsapp",
+            "met"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outcome": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "spoke",
+            "later",
+            "no_answer",
+            "wrong",
+            "not_interested"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "form",
+            "tryon",
+            "waitlist",
+            "whatsapp",
+            "phone"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How they reached us, for that alone."
+    },
+    "channel": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "google_ads",
+            "meta_ads",
+            "chatgpt_ads",
+            "reddit_ads",
+            "other_ads",
+            "referral",
+            "organic_search",
+            "business_profile",
+            "direct",
+            "partner",
+            "society",
+            "organic_social",
+            "referral_site",
+            "whatsapp",
+            "phone",
+            "email"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "campaign": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "at",
+    "kind",
+    "by",
+    "text",
+    "way",
+    "outcome",
+    "source",
+    "channel",
+    "campaign"
+  ],
+  "additionalProperties": false
+}
+```
+
+### LeadContact
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "way": {
+      "type": "string",
+      "enum": [
+        "call",
+        "whatsapp",
+        "met"
+      ]
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "spoke",
+        "later",
+        "no_answer",
+        "wrong",
+        "not_interested"
+      ]
+    },
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "follow_up_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When to contact them next, within a year; left out for none. In place of the one before, either way."
+    },
+    "patch": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/components/schemas/PatchKind"
+        },
+        "fitted_month": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The month it was fitted, as 2026-09; null where they do not know."
+        },
+        "ends_month": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The month it ends, as 2027-03; null where nobody can say."
+        }
+      },
+      "required": [
+        "kind",
+        "fitted_month",
+        "ends_month"
+      ],
+      "additionalProperties": false,
+      "description": "The patch they wear, as they just said."
+    },
+    "city": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "The city they are in: one of `cities`, or elsewhere."
+    },
+    "lost": {
+      "$ref": "#/components/schemas/LostLead"
+    }
+  },
+  "required": [
+    "way",
+    "outcome"
+  ],
+  "additionalProperties": false
+}
+```
+
+### LostLead
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "One of `lost_reasons`, by its code."
+    },
+    "objection": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "try_on": {
+      "type": "string",
+      "format": "date",
+      "description": "India's day to try them again, when they are a lead once more; left out, they are let go."
+    },
+    "no_contact": {
+      "type": "boolean",
+      "description": "They asked us not to contact them again: our messages stop, and they are on no list to call."
+    }
+  },
+  "required": [
+    "reason"
+  ],
+  "additionalProperties": false,
+  "description": "Why they are lost: asked of someone not interested and of a wrong number, and allowed of no answer."
+}
+```
+
+### LeadOwnerMove
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "format": "email"
+    }
+  },
+  "required": [
+    "email"
   ],
   "additionalProperties": false
 }
@@ -56277,7 +57899,11 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The client's Care person, by e-mail; null for a number we do not know, or a client not given one."
+      "description": "Who answers the client, by e-mail: their Care person, or a lead's owner in Growth; null for a number we do not know, or someone given neither."
+    },
+    "lead": {
+      "type": "boolean",
+      "description": "Whether it is a lead's, whose owner in Growth answers it."
     },
     "care_name": {
       "anyOf": [
@@ -56415,6 +58041,7 @@ Request body:
     "second_number",
     "state",
     "care_person",
+    "lead",
     "care_name",
     "not_a_client",
     "technician",
@@ -58064,6 +59691,92 @@ Request body:
     "tryons": {
       "type": "integer",
       "description": "First looks at the try-on in the period."
+    },
+    "lost": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "In words, as staff pick it."
+          },
+          "leads": {
+            "type": "integer"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "google_ads",
+                    "meta_ads",
+                    "chatgpt_ads",
+                    "reddit_ads",
+                    "other_ads",
+                    "referral",
+                    "organic_search",
+                    "business_profile",
+                    "direct",
+                    "partner",
+                    "society",
+                    "organic_social",
+                    "referral_site",
+                    "whatsapp",
+                    "phone",
+                    "email"
+                  ]
+                },
+                "leads": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "channel",
+                "leads"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "cities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "leads": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "city",
+                "leads"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "reason",
+          "leads",
+          "sources",
+          "cities"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Why the leads lost in the period were lost, the commonest first, each with where they came from and are; a null city for one we do not know, or none of ours."
     }
   },
   "required": [
@@ -58076,7 +59789,8 @@ Request body:
     "cohorts",
     "cohort_complete",
     "heard",
-    "tryons"
+    "tryons",
+    "lost"
   ],
   "additionalProperties": false
 }
@@ -58143,6 +59857,12 @@ Request body:
       "type": "string",
       "pattern": "^[1-8]\\d{5}$",
       "description": "Where they are, as they said: their city until they give an address."
+    },
+    "city": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "The city they said, one of ours by its name or elsewhere: it wins over the pincode's."
     }
   },
   "required": [
@@ -58358,7 +60078,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "One of the job sheet's lost_reasons, by its code."
+      "description": "One of a lead's lost reasons, by its code."
     },
     "lost_reason_label": {
       "anyOf": [
@@ -58369,7 +60089,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The reason's words on the job sheet, a reason ops have since taken off the list included."
+      "description": "The reason's words, a reason ops have since taken off the list included."
     },
     "lost_objection": {
       "anyOf": [
@@ -58583,12 +60303,21 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "One of the job sheet's lost_reasons, by its code; null takes a lead lost back."
+      "description": "One of a lead's lost reasons, by its code; null takes a lead lost back."
     },
     "lost_objection": {
       "type": "string",
       "minLength": 1,
       "maxLength": 200
+    },
+    "try_on": {
+      "type": "string",
+      "format": "date",
+      "description": "India's day to try them again; left out, they are let go."
+    },
+    "no_contact": {
+      "type": "boolean",
+      "description": "They asked us not to contact them again: our messages stop, and they are on no list to call."
     }
   },
   "required": [
@@ -60899,6 +62628,9 @@ Request body:
         "campaign_link.retire",
         "campaign_link.delete",
         "lead.call",
+        "lead.contact",
+        "lead.owner",
+        "client.city",
         "client.heard_from",
         "client.named",
         "client.rename",
@@ -64233,6 +65965,9 @@ Request body:
               "leave_request",
               "fit_details_missing",
               "address_to_confirm",
+              "lead_to_contact",
+              "lead_follow_up",
+              "lead_chat",
               "consultation_request",
               "first_fit_to_book",
               "patch_ending",
@@ -64353,6 +66088,9 @@ Request body:
         "leave_request",
         "fit_details_missing",
         "address_to_confirm",
+        "lead_to_contact",
+        "lead_follow_up",
+        "lead_chat",
         "consultation_request",
         "first_fit_to_book",
         "patch_ending",
@@ -64542,6 +66280,77 @@ Request body:
       },
       "required": [
         "group",
+        "mobile"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "lead_chat"
+          ]
+        },
+        "mobile": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "mobile"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "lead_to_contact"
+          ]
+        },
+        "mobile": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "mobile"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "lead_follow_up"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "why": {
+          "type": "string",
+          "enum": [
+            "contact",
+            "try_again"
+          ],
+          "description": "Set with the last contact, or the day a lead lost is tried again."
+        },
+        "mobile": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "at",
+        "why",
         "mobile"
       ],
       "additionalProperties": false
@@ -67981,6 +69790,7 @@ Request body:
         "tryon_look_days",
         "cohort_message_days",
         "lead_group_days",
+        "lead_follow_up",
         "whatsapp_menu",
         "leave_notice_min",
         "day_ahead_hour",
@@ -68193,6 +70003,7 @@ Request body:
         "tryon_look_days",
         "cohort_message_days",
         "lead_group_days",
+        "lead_follow_up",
         "whatsapp_menu",
         "leave_notice_min",
         "day_ahead_hour",
@@ -70484,6 +72295,33 @@ Request body:
   },
   "required": [
     "name"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ClientCity
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "city": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "One of ours, by its name, or elsewhere; null to go by their visits and pincodes."
+    }
+  },
+  "required": [
+    "city"
   ],
   "additionalProperties": false
 }
@@ -76989,6 +78827,16 @@ Request body:
             "GET /api/health",
             "GET /api/whoami",
             "GET /api/tasks"
+          ]
+        },
+        "may_call_for_leads": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Those that go ahead besides, about a client who is still a lead: Growth's, left out for anyone else.",
+          "example": [
+            "POST /api/visits"
           ]
         }
       },

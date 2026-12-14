@@ -34,6 +34,15 @@ const facts = <Group extends string, Shape extends z.ZodRawShape>(group: Group, 
 const TaskFactsSchema = z
   .discriminatedUnion("group", [
     facts("unanswered_chat", { mobile: z.string() }),
+    facts("lead_chat", { mobile: z.string() }),
+    facts("lead_to_contact", { mobile: z.string() }),
+    facts("lead_follow_up", {
+      at: instant,
+      why: z.enum(["contact", "try_again"]).openapi({
+        description: "Set with the last contact, or the day a lead lost is tried again.",
+      }),
+      mobile: z.string(),
+    }),
     facts("city_matter", { note: z.string().nullable() }),
     facts("remedy_approval", { visits: z.number().int(), reason: z.string() }),
     facts("untold_move", {

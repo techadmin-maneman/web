@@ -1036,6 +1036,7 @@ export const clients = {
       erasure: "Erasure",
       message_link: "Stop link",
       whatsapp_stop: "STOP reply",
+      told_staff: "Told staff",
     },
     /**
      * A consent with no place kept: given before this release on a notice several places showed, written

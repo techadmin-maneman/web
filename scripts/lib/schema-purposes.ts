@@ -126,6 +126,12 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "A matter Customer Care sent from a chat to the client's city, on that city's Tasks until it is closed (ADR 0135).",
   care_owners:
     "Each client's named Care person, given at their first chat and moved by a Customer Care manager (ADR 0131).",
+  lead_owners:
+    "Each lead's owner in Growth, given as they reach us and moved by a Growth manager; none while they wait for one (ADR 0413).",
+  lead_contacts:
+    "Each contact with a lead as staff logged it: how, what came of it, their note, who and when (ADR 0413).",
+  lead_follow_ups:
+    "When a lead is contacted next, one row a person: set with a contact, or the day one lost is tried again (ADR 0413).",
   crm_contact_updates:
     "A client's contact change still owed to their CRM lead, which the sweeper sends again until the lead has it (ADR 0203).",
   erasure_follow_ups:
@@ -170,7 +176,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   fit_approvals:
     "A one visit's hair system the technician chose, for the client to approve and pay for in their app before the fit starts: one row a visit, asked, asked for another, paid, free by a code, or withdrawn, with Checkout's order and the payment that paid it (ADR 0358).",
   current_patches:
-    "The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Care's call comes four weeks before, and that they asked not to be called (ADR 0407).",
+    "The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Growth's call comes two weeks before, and that they asked not to be called (ADR 0407).",
   own_patch_acceptances:
     "That a client accepts we cannot guarantee a patch we did not supply: one row a client, once for every such service, with which wording and when, and the last ask for it from a visit (ADR 0406).",
   fit_sign_offs:

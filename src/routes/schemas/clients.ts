@@ -12,6 +12,18 @@ export const unknownClient = errorResponse(
 
 const nullable = z.union([z.string(), z.null()]);
 
+export const CityOfClientSchema = z
+  .object({
+    name: nullable.openapi({
+      description: "Their address's city, else the one staff set, else where they last booked or asked to be told.",
+    }),
+    set: nullable.openapi({ description: "The one staff set: one of ours, or elsewhere; null until they do." }),
+    by_address: z.boolean().openapi({ description: "Whether it is their address's, which wins over the one set." }),
+    choices: z.array(z.string()).openapi({ description: "The cities that may be set, in the console's order." }),
+  })
+  .strict()
+  .openapi("CityOfClient");
+
 export const ClientAddressSchema = z
   .object({
     line1: z.string(),

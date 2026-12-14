@@ -77,6 +77,13 @@ export type BuiltInRole = keyof typeof BUILT_IN_ROLES;
  */
 export const CARE_ROLES: readonly BuiltInRole[] = ["care_agent", "care_manager"];
 
+/**
+ * The built-in roles whose work is following up leads: with the business's own roles that reach Growth at Act, given
+ * nationally, the Growth team (docs/decisions/0413-leads-for-growth.md). Admin reaches Growth too, but no lead is given
+ * to them.
+ */
+export const GROWTH_ROLES: readonly BuiltInRole[] = ["growth"];
+
 /** The built-in roles given only at one kind of place, as the design's table has them; any other at any place. */
 export const ROLE_PLACES: Readonly<Partial<Record<BuiltInRole, Place["geography"]>>> = {
   city_manager: "city",

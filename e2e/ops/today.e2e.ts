@@ -32,6 +32,7 @@ const KUNAL = {
   state: "open",
   care_person: null,
   care_name: null,
+  lead: false,
   technician: null,
   covered_by: null,
   last_message_at: "2025-09-19T05:30:00.000Z",

@@ -37,6 +37,8 @@ const LISTED = {
   counts: { all: 62, lead: 60, booked: 1, fitted: 1, nothing_booked: 61, needs: 7 },
   next_cursor: "MQ",
   cities: ["Gurgaon", "Noida"],
+  packages: [{ code: "essential", name: "Mane Man Essential" }],
+  care_people: ["asha@maneman.test"],
 } satisfies OpsReply<"/api/clients">;
 
 const listed = (request: Request) => new URL(request.url()).pathname === "/api/clients";

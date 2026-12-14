@@ -1,0 +1,57 @@
+# 0413. Leads are Growth's until their first fit
+
+- Status: accepted, on the owner's approval of the drawings on 14 December 2026
+- Date: 2026-12-14
+- Topic: The ops console
+- Amends [0407](0407-the-patch-they-wear.md), point 3: the call about a patch that ends is Growth's, two weeks before
+- Amends [0131](0131-care-people.md): a lead has no Care person while there is a Growth team, and gets one once fitted
+- Amends [0320](0320-lead-stages.md): a lead lost may be tried again on a day, or never contacted
+- Amends [0388](0388-every-message-in-the-chat.md): a lead's message rings their owner in Growth first
+
+## Context
+
+Everyone who reached us and was not yet fitted sat among the clients, with nothing to say who was calling them, what had
+been said, or when to call next. Care answered their chats, Zoho CRM held a copy nobody worked from, and a lead went
+quiet without anyone deciding it should.
+
+## Decision
+
+1. **A lead is anyone on record who was never fitted and is not marked not a client** (`src/domain/clients/leads.ts`). At
+   their first fit they leave Leads and get a Care person.
+2. **Each has one owner, in Growth**: the active staff holding the Growth role, or one of the business's own that reaches
+   Growth at Act, given nationally. A lead is given the one with the fewest still open, within a minute of reaching us; a
+   Growth manager may move them. With nobody in Growth a lead waits, and Care answer it meanwhile. The leads of someone
+   who leaves wait for another.
+3. **Where each stands is read from what happened**: new, trying to reach, in touch, consultation booked, deciding. Only
+   lost is said by staff. Nothing is moved by hand (`src/domain/leads/lead-steps.ts`).
+4. **When each is contacted next** is the soonest of: the follow-up set with their last contact; the first call to someone
+   who left their details, within 15 minutes of working hours; the answer to a message, by Care's reply time; and two
+   weeks before a patch we did not supply ends. One with a visit booked waits for it. A follow-up stands until a visit
+   after it is done, so one whose visit is cancelled is called (`src/domain/leads/next-contact.ts`).
+5. **A contact is logged** with how, what came of it, a note, when next, and what they told us: the patch they wear, the
+   city they are in, or why they are lost. After six calls unanswered the console offers Mark lost. The 15 minutes and the
+   six are ops' to change.
+6. **Lost** is for one of the job sheet's reasons or two of Leads' own, "Never answered" and "Wrong number", which
+   technicians are not offered. It takes them off every list. With a day to try again they are open that morning, as a
+   follow-up. With "They asked us not to contact them again", our WhatsApp messages stop, as a STOP stops them, and they
+   are on no list to call, until they agree again. One who writes, books or leaves their details again is lost no more.
+7. **Their chats and alerts are their owner's**: Mine in Messages, and the phone that rings first. After 15 minutes, or
+   where the owner has no phone that rings, it goes as any other does. Care may still answer.
+8. **Growth's tasks**: new lead to contact, follow-up due, lead to answer, consultation request, first fit to book and
+   patch ending soon. Each is its lead's owner's until given to someone else.
+9. **The Growth role acts on a lead and on nobody else.** It views clients, as before. A route marked `leadsToo`
+   (`src/policy/console-routes.ts`) also lets in Growth at its level while the person the call is about is still a lead,
+   which the API looks up each time: their chat, their city, address and patch, why they are lost, and booking them.
+10. **A city staff set** for a client, one of ours or elsewhere, is believed over what their visits and pincodes say; the
+    address we visit wins over it.
+11. **Nothing is downloaded.** A file of everyone's numbers would leave the console's access rules behind.
+
+## Consequences
+
+- Someone who has only written to us is answered in the chat, not called: they have agreed to no call.
+- The list reads every open lead at each look and is sorted in the Worker, as when one is contacted next is a rule, not a
+  column: 5,000 at most, far above what we hold.
+- Zoho CRM goes on getting its copy for a month after this is live, then is dropped.
+- What was logged goes with an erasure, and moves with a merge. The client's data says when we were in touch and what came
+  of it, never staff's note.
+- Tests: `test/worker/leads/leads.test.ts`, `test/worker/care/message-alerts.test.ts`, `test/node/policy/leads.test.ts`.

@@ -4,15 +4,25 @@
 // WhatsApp lead is (docs/decisions/0396-whoever-writes-is-a-lead.md); a number one of our people has is a touch of
 // theirs, their first touch left as it was; one whose name came with no proof of the number takes the pincode and, until
 // they have a visit on the books, the name. Someone marked not a client who then calls is a phone lead too. Both are
-// audited.
+// audited. The call is logged with a lead's contacts, and the city they said is kept
+// (docs/decisions/0413-leads-for-growth.md).
 
 import type { DeclaredChannel } from "../../policy/channels.ts";
+import { isLead } from "../clients/leads.ts";
 import { notAClientSql } from "../clients/not-a-client.ts";
 import { nameTyped, personByMobile, pincodeTold } from "../clients/people.ts";
+import { saidCityStatements } from "../clients/said-city.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
-import { withAttribution } from "./attribution.ts";
-import { NOTHING_CARRIED, NO_CODES, numberClaimStatements, resolveCodes, touchStatement } from "./touches.ts";
+import { withAttribution } from "../attribution/attribution.ts";
+import {
+  NOTHING_CARRIED,
+  NO_CODES,
+  numberClaimStatements,
+  resolveCodes,
+  touchStatement,
+} from "../attribution/touches.ts";
 import { personOfNumberSql } from "../../lib/second-numbers.ts";
+import { contactStatements } from "./lead-contacts.ts";
 
 export interface CallLead {
   readonly name: string;
@@ -20,6 +30,8 @@ export interface CallLead {
   readonly channel: DeclaredChannel;
   /** Where they are, as they said; a known number keeps the pincode it has. */
   readonly pincode?: string | undefined;
+  /** The city they said, one that may be set (src/domain/clients/said-city.ts); what is known stands without one. */
+  readonly city?: string | undefined;
   readonly testRecord: boolean;
   readonly actor: AuditActor;
   readonly requestId: string;
@@ -86,6 +98,18 @@ async function knownCaller(
   return leadId;
 }
 
+/** What a call from a lead leaves on their record: the contact, and the city they said. */
+async function callLogged(db: D1Database, call: CallLead, personId: string): Promise<void> {
+  const { actor, requestId, now, city } = call;
+  const by = { personId, actor, requestId, now };
+  const contact = { ...by, way: "call", outcome: "spoke", note: null, followUpAt: "as_set" } as const;
+  const statements = [
+    ...(city === undefined ? [] : saidCityStatements(db, { ...by, city })),
+    ...((await isLead(db, personId)) ? contactStatements(db, contact) : []),
+  ];
+  if (statements.length > 0) await db.batch(statements);
+}
+
 /** Takes the call: the person it is, and the lead it made, which the CRM is to hear of; none for one we know. */
 export async function leadFromCall(
   db: D1Database,
@@ -113,6 +137,7 @@ export async function leadFromCall(
     const leadId = await knownCaller(db, call, known);
     await callTouch(db, call, known.id, leadId);
     await audited(known.id, true).run();
+    await callLogged(db, call, known.id);
     return { personId: known.id, leadId };
   }
   const personId = crypto.randomUUID();
@@ -132,5 +157,6 @@ export async function leadFromCall(
     audited(personId, false),
   ]);
   await callTouch(db, call, personId, leadId);
+  await callLogged(db, call, personId);
   return { personId, leadId };
 }

@@ -102,6 +102,12 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
     `DELETE FROM care_owners WHERE person_id IN (${persons})
        AND person_id NOT IN (SELECT person_id FROM hair_profiles)
        AND person_id NOT IN (SELECT person_id FROM appointments WHERE person_id IS NOT NULL);`,
+    // What Growth kept as they followed them up (docs/decisions/0413-leads-for-growth.md).
+    ...["lead_owners", "lead_contacts", "lead_follow_ups"].map(
+      (table) => `DELETE FROM ${table} WHERE person_id IN (${persons})
+       AND person_id NOT IN (SELECT person_id FROM hair_profiles)
+       AND person_id NOT IN (SELECT person_id FROM appointments WHERE person_id IS NOT NULL);`,
+    ),
     // What PostHog was to hear of them (src/domain/attribution/usage-events.ts), on the same terms.
     `DELETE FROM usage_events WHERE person_id IN (${persons})
        AND person_id NOT IN (SELECT person_id FROM hair_profiles)

@@ -9,6 +9,7 @@ import { COHORT_MESSAGE_DAYS } from "./cohort-messages.ts";
 import { MOVE_PROPOSAL_HOURS } from "./dispatch.ts";
 import { GUARANTEE_DAYS } from "./fit-guarantee.ts";
 import { LEAD_GROUP_DAYS } from "./lead-groups.ts";
+import { LEAD_RULE_KEYS, LEAD_RULES } from "./leads.ts";
 import { RATING_KEYS, RATINGS } from "./ratings.ts";
 import { REFERRAL_MONTHLY_CAP } from "./fraud-holds.ts";
 import type { OpsSetting } from "./ops-settings.ts";
@@ -175,6 +176,21 @@ export const CLIENT_SETTINGS = [
     max: 365,
     keys: null,
     fallback: LEAD_GROUP_DAYS,
+  },
+  {
+    // docs/decisions/0413-leads-for-growth.md.
+    name: "lead_follow_up",
+    title: "Following up leads",
+    note: "How soon a new lead is called, in working hours, and after how many unanswered calls the console offers Mark lost.",
+    unit: "minutes",
+    min: 1,
+    max: 1440,
+    keys: LEAD_RULE_KEYS,
+    bounds: {
+      first_contact: { min: 5, max: 720, unit: "minutes" },
+      tries: { min: 1, max: 20, unit: "calls" },
+    },
+    fallback: LEAD_RULES,
   },
   {
     // docs/decisions/0375-the-whatsapp-menu.md.

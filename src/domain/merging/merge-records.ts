@@ -34,6 +34,7 @@ const MOVED = [
   "grievances",
   "hair_profiles",
   "handoff_notes",
+  "lead_contacts",
   "leads",
   "no_show_disputes",
   "outbound_messages",
@@ -58,7 +59,13 @@ const MOVED = [
 ] as const;
 
 /** The tables with one row a client, where the kept one's own stands and the other's passes only where there is none. */
-const ONE_EACH = ["care_owners", "first_fit_requests", "own_patch_acceptances"] as const;
+const ONE_EACH = [
+  "care_owners",
+  "first_fit_requests",
+  "lead_follow_ups",
+  "lead_owners",
+  "own_patch_acceptances",
+] as const;
 
 /**
  * The tables with one open row a client and thing, where the other's passes unless the kept one has that thing too, as
