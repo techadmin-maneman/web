@@ -154,6 +154,14 @@ test("opens a recall from its row on a phone, in view while it is read, and says
   await expect(opened.getByRole("alert")).toContainText(states.failed);
   await opened.getByRole("button", { name: states.retry }).click();
   await expect(opened).toContainText("Rohit Malhotra");
+
+  // Pressed again, back up the page, its row brings it into view again.
+  const row = page.getByRole("button", { name: copy.view(copy.number(1)) });
+  await row.focus();
+  await expect(heading).not.toBeInViewport();
+  await row.click();
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
 });
 
 // Said under the list, it was off the screen of whoever had pressed Close at the foot of the recall.

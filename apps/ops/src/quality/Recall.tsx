@@ -36,6 +36,9 @@ export type Quality = Success<paths["/api/recalls"]["get"]>;
 export type Recalled = Quality["recalls"][number];
 type Detail = Success<paths["/api/recalls/{id}"]["get"]>;
 
+/** The open recall's heading, by its id. */
+export const RECALL_TITLE = "recall-detail";
+
 /** Takes a recall as a step left it, and what to say of it. */
 type OnRecall = (recall: Detail, said: string) => void;
 
@@ -195,7 +198,7 @@ export function OpenRecall({ id, recall, onClosed }: { id: string; recall: Recal
   const focusHeading = useHeadingAfter(heading);
   const title = `${copy.number(recall.number)} · ${copy.lotLabel(recall.name, recall.lot_code)}`;
   return (
-    <Panel id={id} headingRef={heading} titleId="recall-detail" title={title}>
+    <Panel id={id} headingRef={heading} titleId={RECALL_TITLE} title={title}>
       <Note>{recall.reason}</Note>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}

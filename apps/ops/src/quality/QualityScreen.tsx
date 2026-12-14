@@ -26,7 +26,7 @@ import { ExpiryRiskPanel } from "./ExpiryRisk.tsx";
 import { FailuresPanel } from "./Failures.tsx";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { PageActions } from "../frame/PageHead.tsx";
-import { OpenRecall, RaiseRecall, type Quality, type Recalled } from "./Recall.tsx";
+import { OpenRecall, RaiseRecall, RECALL_TITLE, type Quality, type Recalled } from "./Recall.tsx";
 import { RowHead } from "@maneman/ui/RowHead";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { qualityApi } from "./quality-api.ts";
@@ -121,6 +121,11 @@ export function QualityScreen() {
   const access = useAccess();
   const current = valueOfLoad(loaded);
   const opened = current?.recalls.find((recall) => recall.id === open);
+  /** A phone's row: the recall it has open already stands beneath the other panels, so it is brought into view again. */
+  const openRow = (id: string) => {
+    if (id === open) document.getElementById(RECALL_TITLE)?.focus();
+    else setOpen(id);
+  };
   return (
     <>
       {loaded.state === "loading" && <PanelLoading />}
@@ -149,7 +154,7 @@ export function QualityScreen() {
             </PageActions>
           )}
           <Panel titleId="quality-recalls" title={copy.recalls}>
-            <Recalls quality={current} opener={opener} onOpen={setOpen} />
+            <Recalls quality={current} opener={opener} onOpen={openRow} />
           </Panel>
           <FailuresPanel />
           {access.mayCall("GET /api/stock/expiry-risk") && <ExpiryRiskPanel />}
