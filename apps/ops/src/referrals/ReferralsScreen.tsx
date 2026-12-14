@@ -27,6 +27,7 @@ import { clientPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
+import form from "@maneman/ui/forms.module.css";
 import styles from "./referrals.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { describedBy, Missing } from "@maneman/ui/Missing";
@@ -224,12 +225,36 @@ const referrersOf = (page: { readonly referrers: readonly Referrer[] }) =>
   page.referrers.map((referrer) => ({ ...referrer, id: referrer.code }));
 const readReferrers = (cursor?: string) => referralsApi.referrers(cursor);
 
+/** Beneath the referrers read so far: why the next page did not come, and the way to ask for it. */
+function More(props: {
+  readonly loading: boolean;
+  readonly failed: { readonly requestId: string | null } | null;
+  readonly onMore: () => void;
+}) {
+  return (
+    <>
+      {props.failed !== null && <PanelFailed onRetry={props.onMore} requestId={props.failed.requestId} />}
+      <div className={form.recordFoot}>
+        <Button
+          icon={ACTION_ICONS.chevronDown}
+          variant="outline"
+          size="small"
+          disabled={props.loading}
+          onClick={props.onMore}
+        >
+          {props.loading ? referrals.table.loading : referrals.table.more}
+        </Button>
+      </div>
+    </>
+  );
+}
+
 /**
  * The referrers, the busiest first, a page at a time. Read again after each decision above, which may have moved a
  * figure.
  */
 function ReferrersTable() {
-  const { loaded, retry, loadingOlder, showOlder } = useLog(readReferrers, referrersOf);
+  const { loaded, retry, loadingOlder, olderFailed, showOlder } = useLog(readReferrers, referrersOf);
   const copy = referrals.table;
   const figure = (label: string, of: (row: Referrer) => number): Column<Referrer> => ({
     label,
@@ -295,19 +320,7 @@ function ReferrersTable() {
           <TableEnd view={view} />
         </>
       )}
-      {next !== null && (
-        <div className={styles.actions}>
-          <Button
-            icon={ACTION_ICONS.chevronDown}
-            variant="outline"
-            size="small"
-            disabled={loadingOlder}
-            onClick={() => void showOlder()}
-          >
-            {loadingOlder ? copy.loading : copy.more}
-          </Button>
-        </div>
-      )}
+      {next !== null && <More loading={loadingOlder} failed={olderFailed} onMore={() => void showOlder()} />}
     </Panel>
   );
 }

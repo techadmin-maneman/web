@@ -34,21 +34,23 @@ interface Depth {
 export const useDepth = (pages = 1): RefObject<Depth> => useRef<Depth>({ pages, starts: [], failed: null });
 
 /**
- * The pages one after another, each from where the one before it ends. Where no row has come or gone since, each begins
- * where it did, so they are all asked for at once, and only one that begins elsewhere now is asked for again.
+ * The latest page, then those after it, each from where the one before it ends. Where the latest ends where it did, so
+ * most likely does each after it: those are asked for at once, and only one that begins elsewhere now is asked for
+ * again. Where it does not, as once an entry has come in at the top, they are read in turn.
  */
 async function readPages<P extends Page, Row extends { readonly id: string | number }>(
   depth: RefObject<Depth>,
   read: (cursor?: string) => Promise<Answered<P>>,
   rowsOf: (page: P) => readonly Row[],
 ): Promise<Answered<Deep<P, Row>>> {
-  const { pages } = depth.current;
-  const asked = depth.current.starts.slice(0, pages - 1);
-  const [latest, ...atOnce] = await Promise.all([read(), ...asked.map((start) => read(start))]);
+  const latest = await read();
   if (!latest.ok) return latest;
   const rows = new Map(rowsOf(latest.body).map((row) => [row.id, row]));
   const starts: string[] = [];
   let next = latest.body.next_cursor;
+  const { pages, starts: before } = depth.current;
+  const asked = next !== null && next === before[0] ? before.slice(0, pages - 1) : [];
+  const atOnce = await Promise.all(asked.map((start) => read(start)));
   for (let at = 0; at < pages - 1 && next !== null; at += 1) {
     starts.push(next);
     const page = (asked[at] === next ? atOnce[at] : undefined) ?? (await read(next));
@@ -67,7 +69,9 @@ export async function readDeep<P extends Page, Row extends { readonly id: string
   rowsOf: (page: P) => readonly Row[],
 ): Promise<Answered<Deep<P, Row>>> {
   const answer = await readPages(depth, read, rowsOf);
-  depth.current.failed = answer.ok ? null : { requestId: answer.requestId, refused: isRefused(answer.status) };
+  // Refused by the API, whose ID the answer carries, and not by what stands before it.
+  const refused = !answer.ok && isRefused(answer.status) && answer.requestId !== null;
+  depth.current.failed = answer.ok ? null : { requestId: answer.requestId, refused };
   return answer;
 }
 
