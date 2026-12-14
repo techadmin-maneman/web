@@ -1928,10 +1928,137 @@
     "write"
    ],
    "check": "automated",
-   "text": "a new alert key, or any literal passed as key: on the server (an uploader's, a counter's): name it in docs/runbook/alerts.md and run runbook-alerts by name",
+   "text": "a new alert key has its row in docs/runbook/alerts.md; and any other literal passed as key: on the server (an uploader's, a counter's) is read as one by its start, so give it a start the runbook has; run runbook-alerts by name",
    "source": "PR #1116, CI (14 Dec 2026): the chats' upload limit",
    "added": "2026-12-14",
    "ref": "test/node/tooling/runbook-alerts.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M242",
+   "class": "access",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a check on whom a call is about (leadsToo, a reach) reads the same place its route acts on: the query on a GET, the body otherwise; tested with the two naming different people",
+   "source": "feat/leads review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/leads/lead-back.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M243",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "query",
+    "list"
+   ],
+   "check": "automated",
+   "text": "two screens that say who to call or message (a list and the board's task) read it from one SQL rule, with contactable, a STOP and each lead source in it; tested on both with one who only tried a look on, a waitlist joiner, one who said never and one who sent STOP",
+   "source": "feat/leads review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/leads/lead-back.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M244",
+   "class": "data",
+   "triggers": [
+    "query",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a list read whole and again each minute has a ceiling in usage-budget.ts's routeRowsRead and a test of rows a person at two sizes: a look-up for each row by a state's index reads every open row for every row (INDEXED BY the person's)",
+   "source": "feat/leads review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/leads/lead-reads.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M245",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a rule a trigger keeps from now on is applied in the same migration to the rows that broke it before, tested on a database that already holds them",
+   "source": "feat/leads review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/node/database/migration-0284.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M246",
+   "class": "person",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a column on a person, or a new meaning of one (contactable 0, a loss), has its line in a merge: which record's stands, a no on either kept, and nothing that closes the kept record passed to it while it is open",
+   "source": "feat/leads review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/leads/lead-back.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M247",
+   "class": "state",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a state that comes back (a lead lost, then returned) is tested by every way back (form, call, message, booking, merge, the day named) for what is owed next, not only that the state cleared",
+   "source": "feat/leads review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/leads/lead-back.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M248",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "form",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a mark that forbids something (asked us not to contact them) is read by one SQL rule in everything that could ask for it (each of the board's queues, found by their SQL's person_id, a form's filled-in follow-up, a patch's call, a day to try again, a merge, every form that marks them lost, and the words on a screen that say to call), no save that leaves it out clears it, and nothing typed without proof of the number takes it back",
+   "source": "feat/leads review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/leads/lead-back.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M249",
+   "class": "privacy",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a figure worked out from how many people or leads we have is never printed by a workflow: its log is public (a ceiling, a count, a rate)",
+   "source": "feat/leads review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/node/tooling/soak.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M250",
+   "class": "ci",
+   "triggers": [
+    "write",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a new column that names a city, or a new job of the cron, is in city-columns.test.ts and entrypoints.test.ts, run by name before the review: CI alone runs them otherwise",
+   "source": "#1117 CI (15 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/node/database/city-columns.test.ts",
    "automate": "test"
   }
  ]

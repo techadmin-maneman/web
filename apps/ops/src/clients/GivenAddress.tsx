@@ -21,13 +21,14 @@ import {
   type AddressPart,
 } from "@maneman/web-kit/address";
 import { type AddressGiven, type ClientRecord } from "../api.ts";
-import { clients, NOT_PERMITTED, OFFLINE } from "../content.ts";
+import { NOT_PERMITTED, OFFLINE } from "../content.ts";
+import { givenAddress } from "../content/given-address.ts";
 import styles from "./address.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { InDrawer } from "@maneman/ui/FormDrawer";
 import { clientsApi } from "./clients-api.ts";
 
-const copy = clients.visits.given;
+const copy = givenAddress;
 
 type Draft = Omit<AddressGiven, "session_token">;
 

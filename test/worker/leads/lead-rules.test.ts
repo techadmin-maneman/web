@@ -1,0 +1,255 @@
+// Who is a lead, where each stands and what is read of them, rule by rule (docs/decisions/0413-leads-for-growth.md):
+// each test holds one condition of the queries under src/domain/leads/ and src/domain/clients/leads.ts. NOW is noon on a
+// Monday in India. Every name and number is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { giveLeadOwners, growthTeam, leadsLeftBehind } from "../../../src/domain/leads/lead-owners.ts";
+import { OWN_PATCH_TIER } from "../../../src/policy/own-patch.ts";
+import { aLead, aPerson, aVisit } from "../fixtures/index.ts";
+import { NOW } from "../helpers.ts";
+import { post } from "../ops/staff-fixtures.ts";
+import {
+  aChatWith,
+  aFormLead,
+  ago,
+  contact,
+  growthTeamOfTwo,
+  inDays,
+  type Lead,
+  leadOf,
+  neha,
+  NEHA,
+  OURS,
+  ownerOf,
+  POOJA,
+  recordOf,
+  tasks,
+  THEIRS,
+} from "./lead-fixtures.ts";
+
+beforeEach(growthTeamOfTwo);
+
+describe("the Growth team", () => {
+  it("is those given a Growth role everywhere, not in one city", async () => {
+    await env.DB.prepare("UPDATE staff_roles SET geography = 'city', place = 'Gurgaon' WHERE email = ?1")
+      .bind(POOJA)
+      .run();
+    expect((await growthTeam(env.DB)).map(({ email }) => email)).toEqual([NEHA]);
+  });
+
+  it("shares by the leads each has open, one lost counting for nobody", async () => {
+    const [one, two] = [await aFormLead(40), await aFormLead(30)];
+    await giveLeadOwners(env.DB, NOW);
+    expect([await ownerOf(one), await ownerOf(two)]).toEqual([NEHA, POOJA]);
+    await contact(two, { outcome: "not_interested", lost: { reason: "price" } });
+    const three = await aFormLead(5);
+    await giveLeadOwners(env.DB, NOW);
+    expect(await ownerOf(three)).toBe(POOJA);
+  });
+
+  it("lets go of the leads of one switched off, whose role stands", async () => {
+    const id = await aFormLead();
+    await giveLeadOwners(env.DB, NOW);
+    await env.DB.prepare("UPDATE staff SET active = 0 WHERE email = ?1").bind(NEHA).run();
+    expect(await leadsLeftBehind(env.DB, NOW)).toBe(1);
+    expect(await ownerOf(id)).toBeNull();
+  });
+
+  it("answers the chats of the leads it has: one nobody has yet, and a client’s, are Care’s", async () => {
+    const waiting = [300, THEIRS] as const;
+    const theirs = await aFormLead(400);
+    await giveLeadOwners(env.DB, NOW);
+    const chat = await aChatWith(theirs, waiting);
+    const nobodys = await aChatWith(await aFormLead(400), waiting);
+    const client = await aFormLead(400);
+    await env.DB.prepare("UPDATE lead_owners SET email = ?2 WHERE person_id = ?1").bind(client, NEHA).run();
+    await aVisit({ person_id: client, type: "first_fit", status: "completed", window_start: ago(900) });
+    const clients = await aChatWith(client, waiting);
+    await env.DB.prepare("UPDATE conversations SET state = 'open', last_inbound_at = ?1").bind(ago(300)).run();
+    expect(await tasks("lead_chat")).toEqual([chat]);
+    expect((await tasks("unanswered_chat")).sort()).toEqual([nobodys, clients].sort());
+  });
+});
+
+describe("where a lead stands", () => {
+  it("is not booked by a visit deleted, nor deciding after a visit that was no consultation", async () => {
+    const gone = await aFormLead();
+    await aVisit({
+      person_id: gone,
+      type: "consultation",
+      status: "scheduled",
+      window_start: inDays(1),
+      deleted_at: ago(1),
+    });
+    expect((await leadOf(gone)).step).toBe("new");
+    const serviced = await aFormLead();
+    // A patch that was not ours, serviced: no fit, and no consultation.
+    await aVisit({
+      person_id: serviced,
+      type: "service",
+      tier: OWN_PATCH_TIER,
+      status: "completed",
+      window_start: ago(300),
+    });
+    expect((await leadOf(serviced)).step).toBe("new");
+  });
+
+  it("is in touch for one taken on a call, and for one who wrote and was then called, reached or not", async () => {
+    const caller = (await aPerson({ created_at: ago(60) })).id ?? "";
+    await aLead(caller, { source: "phone", created_at: ago(60) });
+    expect((await leadOf(caller)).step).toBe("talking");
+    const writer = await aFormLead();
+    await aChatWith(writer, [60, THEIRS]);
+    expect((await leadOf(writer)).step).toBe("new");
+    await contact(writer, { outcome: "no_answer" });
+    expect((await leadOf(writer)).step).toBe("talking");
+  });
+
+  it("is tried once we have written to them, by a message that went and somebody wrote", async () => {
+    const id = await aFormLead();
+    await aChatWith(id, [40, { ...OURS, delivery: "failed" }], [30, { ...OURS, author: "system" }]);
+    expect((await leadOf(id)).step).toBe("new");
+    await aChatWith(id, [20, OURS]);
+    expect((await leadOf(id)).step).toBe("trying");
+  });
+
+  it("counts the calls nobody answered, and none that were", async () => {
+    const id = await aFormLead();
+    await contact(id, { outcome: "wrong", lost: { reason: "wrong_number" } });
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: null });
+    await contact(id, { outcome: "no_answer" });
+    expect((await leadOf(id)).tries).toBe(1);
+  });
+
+  it("keeps a follow-up set after a visit, and not one set before it was done", async () => {
+    const id = await aFormLead();
+    await aVisit({ person_id: id, type: "consultation", status: "completed", window_start: ago(300) });
+    await contact(id, { follow_up_at: inDays(2) });
+    expect((await leadOf(id)).next).toMatchObject({ at: inDays(2), why: "follow_up" });
+    await env.DB.prepare("UPDATE lead_follow_ups SET set_at = ?1").bind(ago(400)).run();
+    expect((await leadOf(id)).next?.at).not.toBe(inDays(2));
+  });
+});
+
+describe("what is read of a lead", () => {
+  it("is the patch they wear now, each lead once, those before it left out", async () => {
+    const id = await aFormLead();
+    const worn = { fitted_month: null, ends_month: null };
+    await contact(id, { patch: { kind: "mono", ...worn } });
+    await post(neha(), `/api/clients/${id}/current-patch`, { kind: "silk", ...worn, calls_stopped: false });
+    const { leads } = await (await post(neha(), "/api/leads/find", {})).json<{ leads: Lead[] }>();
+    expect(leads).toHaveLength(1);
+    expect(leads[0]?.patch?.kind).toBe("silk");
+  });
+
+  it("finds them by a second number of theirs", async () => {
+    const id = await aFormLead();
+    await aFormLead();
+    await env.DB.prepare(
+      "INSERT INTO second_numbers (mobile_e164, person_id, added_at) VALUES ('+919810077777', ?1, ?2)",
+    )
+      .bind(id, ago(1))
+      .run();
+    const { leads } = await (
+      await post(neha(), "/api/leads/find", { text: "98100 77777" })
+    ).json<{
+      leads: { id: string }[];
+    }>();
+    expect(leads.map((lead) => lead.id)).toEqual([id]);
+  });
+
+  it("names the friend who invited them, and nobody once that friend is erased", async () => {
+    const [friend, id] = [(await aPerson({ name: "Vikram Sethi" })).id ?? "", await aFormLead()];
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO referral_codes (code, person_id, created_at, updated_at) VALUES ('VIKRAM-SETHI-TEST', ?1, ?2, ?2)",
+      ).bind(friend, ago(60)),
+      env.DB.prepare(
+        `INSERT INTO referral_attributions (id, code, referred_person_id, first_touch_at, via, created_at, updated_at)
+         VALUES ('r1', 'VIKRAM-SETHI-TEST', ?1, ?2, 'consultation', ?2, ?2)`,
+      ).bind(id, ago(50)),
+    ]);
+    expect((await leadOf(id)).brought_by).toBe("Vikram Sethi");
+    await env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(friend, ago(1)).run();
+    expect((await leadOf(id)).brought_by).toBeNull();
+  });
+
+  it("leaves a button they pressed out of the log, beside what they wrote", async () => {
+    const id = await aFormLead();
+    await aChatWith(
+      id,
+      [50, { ...THEIRS, text: "Talk to us", menu: "talk" }],
+      [40, { ...THEIRS, text: "Where are you?" }],
+    );
+    const { log } = await recordOf(id);
+    expect(log.filter(({ kind }) => kind === "wrote").map(({ text }) => text)).toEqual(["Where are you?"]);
+  });
+});
+
+describe("a new lead to contact", () => {
+  it("is one who left their details and agreed to a call, not one waiting for their area", async () => {
+    const asked = await aFormLead();
+    await aFormLead(5, { contactable: 0 });
+    const waiting = (await aPerson({ contactable: 1, created_at: ago(5) })).id ?? "";
+    await aLead(waiting, { source: "waitlist", created_at: ago(5) });
+    expect(await tasks("lead_to_contact")).toEqual([asked]);
+  });
+
+  it("goes once they are called, answered, booked, seen, fitted or lost", async () => {
+    const [called, answered, booked, seen, fitted, lost] = [
+      ...[await aFormLead(), await aFormLead(), await aFormLead()],
+      ...[await aFormLead(), await aFormLead(), await aFormLead()],
+    ];
+    expect(await tasks("lead_to_contact")).toHaveLength(6);
+    await contact(called ?? "", { outcome: "no_answer" });
+    await aChatWith(answered ?? "", [3, OURS]);
+    await aVisit({ person_id: booked, type: "consultation", status: "scheduled", window_start: inDays(1) });
+    await aVisit({ person_id: seen, type: "consultation", status: "completed", window_start: ago(2) });
+    await aVisit({ person_id: fitted, type: "first_fit", status: "completed", window_start: ago(60) });
+    await post(neha(), `/api/clients/${lost ?? ""}/lost`, { lost_reason: "price" });
+    expect(await tasks("lead_to_contact")).toEqual([]);
+  });
+
+  it("is not for one who asked for a consultation, which is a task of its own, nor for one erased", async () => {
+    const asked = await aFormLead();
+    await env.DB.prepare(
+      `INSERT INTO consultation_requests (id, person_id, pincode, requested_date, requested_window, created_at)
+       VALUES ('asked', ?1, '122018', ?2, 'morning', ?3)`,
+    )
+      .bind(asked, inDays(2).slice(0, 10), ago(4))
+      .run();
+    const erased = await aFormLead();
+    expect(await tasks("lead_to_contact")).toEqual([erased]);
+    await env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(erased, ago(1)).run();
+    expect(await tasks("lead_to_contact")).toEqual([]);
+    expect(await tasks("consultation_request")).toEqual(["asked"]);
+  });
+
+  it("stays where all we sent was the menu or a message by itself", async () => {
+    const id = await aFormLead();
+    await aChatWith(id, [4, { ...OURS, author: "system", menu: "menu" }], [3, { ...OURS, author: "auto" }]);
+    expect(await tasks("lead_to_contact")).toEqual([id]);
+  });
+});
+
+describe("a follow-up due", () => {
+  it("is today's or before, and goes once they are lost, booked, or seen since it was set", async () => {
+    const ids = [await aFormLead(), await aFormLead(), await aFormLead(), await aFormLead(), await aFormLead()];
+    const [due = "", later = "", lost = "", booked = "", seen = ""] = ids;
+    for (const id of ids) await contact(id, { outcome: "no_answer", follow_up_at: inDays(id === later ? 2 : 0.1) });
+    expect((await tasks("lead_follow_up")).sort()).toEqual([due, lost, booked, seen].sort());
+    await post(neha(), `/api/clients/${lost}/lost`, { lost_reason: "price" });
+    await aVisit({ person_id: booked, type: "consultation", status: "scheduled", window_start: inDays(1) });
+    await aVisit({ person_id: seen, type: "consultation", status: "completed", window_start: inDays(0.05) });
+    expect(await tasks("lead_follow_up")).toEqual([due]);
+    // Marked lost with the follow-up left standing, as nothing in the code does.
+    await env.DB.prepare(
+      `INSERT INTO person_attribution (person_id, lost_reason, lost_at, updated_at) VALUES (?1, 'price', ?2, ?2)
+       ON CONFLICT (person_id) DO UPDATE SET lost_reason = 'price', lost_at = ?2`,
+    )
+      .bind(due, NOW.toISOString())
+      .run();
+    expect(await tasks("lead_follow_up")).toEqual([]);
+  });
+});

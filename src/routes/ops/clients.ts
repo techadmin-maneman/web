@@ -12,8 +12,14 @@
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
-import { typedDigits } from "@maneman/web-kit/mobile";
-import { CLIENT_VIEWS, CLIENTS_PER_PAGE, listClients, type ListedClient } from "../../domain/clients/client-list.ts";
+import {
+  CLIENT_VIEWS,
+  CLIENTS_PER_PAGE,
+  LAST_VISITS,
+  listClients,
+  narrowingChoices,
+  type ListedClient,
+} from "../../domain/clients/client-list.ts";
 import { CLIENT_STAGES } from "../../domain/clients/client-stage.ts";
 import { CLIENTS_FOUND, findClients, type FoundClient } from "../../domain/clients/find-clients.ts";
 import { reachBinding } from "../../domain/clients/places.ts";
@@ -25,6 +31,8 @@ import { json } from "../../http/openapi.ts";
 import { countOf, CursorQuery, cursorOf, NextCursor } from "../../http/paging.ts";
 import { clientInReach, routeReach, withinRouteReach, type PersonRow } from "../../http/staff-access.ts";
 import { INDIAN_MOBILE_PATTERN, toE164 } from "../../lib/mobile.ts";
+import { CHANNEL_CODES } from "../../policy/channels.ts";
+import { ClientSearchSchema, searchOf } from "../schemas/client-search.ts";
 import { unknownClient } from "../schemas/clients.ts";
 import { clientCities } from "../../domain/cities/cities.ts";
 import { personOfNumberSql } from "../../lib/second-numbers.ts";
@@ -59,10 +67,6 @@ const searchRoute = opsRoute({
   },
 });
 
-/** A name is searched from two letters, a number from four digits, so no search lists everybody. */
-const NAME_MIN = 2;
-const DIGITS_MIN = 4;
-
 const findRoute = opsRoute({
   method: "post",
   path: "/api/clients/find",
@@ -74,12 +78,7 @@ const findRoute = opsRoute({
       ...json(
         z
           .object({
-            text: z
-              .string()
-              .trim()
-              .max(60)
-              .refine((text) => searchOf(text) !== null, `${String(NAME_MIN)} letters or ${String(DIGITS_MIN)} digits`)
-              .openapi({ description: "Any part of a name, or of a number typed any of the usual ways." }),
+            text: ClientSearchSchema,
             beside: z
               .uuid()
               .optional()
@@ -143,6 +142,14 @@ const listRoute = opsRoute({
             "caller's board waits on; everyone, left out.",
         }),
       city: z.string().trim().min(1).max(60).optional(),
+      source: z.enum(CHANNEL_CODES).optional().openapi({ description: "The channel that brought them." }),
+      package: z.string().max(60).optional().openapi({ description: "One of `packages`, by its code." }),
+      care_person: z.string().max(320).optional().openapi({ description: "One of `care_people`, by e-mail." }),
+      last_visit: z.enum(LAST_VISITS).optional().openapi({
+        description: "When their last visit was done: in the last 30 days, 31 to 90 days ago, longer ago, or never.",
+      }),
+      joined_from: z.iso.date().optional().openapi({ description: "India's day they were first on record, or after." }),
+      joined_to: z.iso.date().optional().openapi({ description: "That day, or before." }),
       cursor: CursorQuery,
     }),
   },
@@ -198,6 +205,8 @@ const listRoute = opsRoute({
               description: `The next page of ${String(CLIENTS_PER_PAGE)}; null on the last.`,
             }),
             cities: z.array(z.string()).openapi({ description: "The cities served that the caller reaches, by name." }),
+            packages: z.array(z.object({ code: z.string(), name: z.string() }).strict()),
+            care_people: z.array(z.string()).openapi({ description: "Whoever is a client's Care person, by e-mail." }),
           })
           .strict()
           .openapi("ClientList"),
@@ -206,15 +215,6 @@ const listRoute = opsRoute({
     400: errorResponse("invalid_request: a cursor this list did not give"),
   },
 });
-
-/** What a search looks in: the number, when it is digits as a number is typed, else the name. */
-type Search = { readonly by: "number" | "name"; readonly text: string };
-
-function searchOf(typed: string): Search | null {
-  const digits = typed.replace(/[\s+-]/g, "");
-  if (/^\d+$/.test(digits)) return digits.length >= DIGITS_MIN ? { by: "number", text: typedDigits(digits) } : null;
-  return typed.length >= NAME_MIN ? { by: "name", text: typed } : null;
-}
 
 /** A client as the list answers them. */
 const listedBody = (client: ListedClient) => ({
@@ -245,7 +245,7 @@ const foundBody = (client: FoundClient) => ({
 
 export function registerOpsClients(app: App): void {
   app.openapi(listRoute, async (c) => {
-    const { view, city, cursor } = c.req.valid("query");
+    const { view, city, cursor, ...asked } = c.req.valid("query");
     const page = countOf(cursor);
     if (page === null) return refuse(c, "invalid_request");
     const reach = reachBinding(await routeReach(c));
@@ -254,9 +254,14 @@ export function registerOpsClients(app: App): void {
       stageDays(c),
       page === 0 || view === "needs" ? clientsWaitedOn(c, city) : null,
     ]);
-    const [listed, served] = await Promise.all([
-      listClients(c.env.DB, { view, needs: waited?.ids, city, page, reach, days }),
+    const narrowed = {
+      ...{ source: asked.source, package: asked.package, carePerson: asked.care_person, lastVisit: asked.last_visit },
+      ...{ joinedFrom: asked.joined_from, joinedTo: asked.joined_to },
+    };
+    const [listed, served, offered] = await Promise.all([
+      listClients(c.env.DB, { view, needs: waited?.ids, city, page, reach, days, narrowed }),
       clientCities(c.env.DB, reach),
+      narrowingChoices(c.env.DB),
     ]);
     return c.json(
       {
@@ -268,6 +273,8 @@ export function registerOpsClients(app: App): void {
             : { ...listed.counts, needs: waited?.truncated === false ? listed.counts.needs : null },
         next_cursor: listed.more ? cursorOf(String(page + 1)) : null,
         cities: served,
+        packages: offered.packages,
+        care_people: offered.carePeople,
       },
       200,
     );

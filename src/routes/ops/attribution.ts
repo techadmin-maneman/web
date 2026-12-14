@@ -1,6 +1,6 @@
 // Attribution in the console (docs/decisions/0288-attribution-and-conversions.md), behind Access:
 //
-// - POST /api/leads/call: a lead taken on a call, its channel picked (Customer Care · Act).
+// - POST /api/leads/call: a lead taken on a call, its channel picked (Customer Care or Growth · Act).
 // - GET /api/clients/{id}/attribution: how a client found us, and what they told ops (Customer Care · View).
 // - POST /api/clients/{id}/heard-from: what they told ops, asked at the consultation (Customer Care · Act).
 // - POST /api/clients/{id}/lost: the lead lost, why and in what words, or taken back (Customer Care · Act).
@@ -10,15 +10,18 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { clientAttribution, setHeardFrom, stopSharing } from "../../domain/attribution/attribution.ts";
-import { jobSheet } from "../../domain/field/job-sheet-settings.ts";
+import { isCityToSay } from "../../domain/clients/said-city.ts";
 import { leadStages, setLost } from "../../domain/leads/lead-stages.ts";
-import { leadFromCall } from "../../domain/attribution/call-lead.ts";
+import { leadLostReasons } from "../../domain/leads/lost-words.ts";
+import { leadFromCall } from "../../domain/leads/call-lead.ts";
 import { enqueue } from "../../domain/platform/enqueue.ts";
 import { actorOf } from "../../http/audit.ts";
+import { queueCrmContact } from "../../http/contact-sync.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json, PersonNameSchema } from "../../http/openapi.ts";
 import { clientInReach } from "../../http/staff-access.ts";
+import { indiaDate } from "../../lib/india-time.ts";
 import { INDIAN_MOBILE_PATTERN, toE164 } from "../../lib/mobile.ts";
 import { CHANNEL_CODES, DECLARED_CHANNELS } from "../../policy/channels.ts";
 import { HEARD_FROM_CODES, HEARD_FROM_OTHER_MAX } from "../../policy/heard-from.ts";
@@ -48,6 +51,9 @@ const callRoute = opsRoute({
               .regex(/^[1-8]\d{5}$/)
               .optional()
               .openapi({ description: "Where they are, as they said: their city until they give an address." }),
+            city: z.string().trim().min(1).max(60).optional().openapi({
+              description: "The city they said, one of ours by its name or elsewhere: it wins over the pincode's.",
+            }),
           })
           .strict()
           .openapi("CallLead"),
@@ -67,7 +73,7 @@ const callRoute = opsRoute({
           .openapi("CallLeadTaken"),
       ),
     },
-    400: errorResponse("invalid_request"),
+    400: errorResponse("invalid_request: fields names city for none of ours"),
   },
 });
 
@@ -119,9 +125,9 @@ const readRoute = opsRoute({
             fitted_at: z.union([z.iso.datetime(), z.null()]),
             lost_reason: z
               .union([z.string(), z.null()])
-              .openapi({ description: "One of the job sheet's lost_reasons, by its code." }),
+              .openapi({ description: "One of a lead's lost reasons, by its code." }),
             lost_reason_label: z.union([z.string(), z.null()]).openapi({
-              description: "The reason's words on the job sheet, a reason ops have since taken off the list included.",
+              description: "The reason's words, a reason ops have since taken off the list included.",
             }),
             lost_objection: z.union([z.string(), z.null()]),
             lost_at: z.union([z.iso.datetime(), z.null()]),
@@ -172,18 +178,32 @@ const lostRoute = opsRoute({
         z
           .object({
             lost_reason: z.union([z.string().min(1).max(64), z.null()]).openapi({
-              description: "One of the job sheet's lost_reasons, by its code; null takes a lead lost back.",
+              description: "One of a lead's lost reasons, by its code; null takes a lead lost back.",
             }),
             lost_objection: z.string().trim().min(1).max(LOST_OBJECTION_MAX).optional(),
+            try_on: z.iso
+              .date()
+              .optional()
+              .openapi({ description: "India's day to try them again; left out, they are let go." }),
+            no_contact: z.boolean().optional().openapi({
+              description:
+                "They asked us not to contact them again: our messages stop, and they are on no list to call.",
+            }),
           })
           .strict()
+          .refine(({ try_on: tryOn, no_contact: noContact }) => tryOn === undefined || noContact !== true, {
+            message: "someone not to be contacted is not tried again",
+            path: ["try_on"],
+          })
           .openapi("LeadLost"),
       ),
     },
   },
   responses: {
     204: { description: "Kept" },
-    400: errorResponse("invalid_request: fields names lost_reason for a code the job sheet never listed"),
+    400: errorResponse(
+      "invalid_request: fields names lost_reason for a code never listed, try_on for a day gone by, or for one who asked us not to contact them",
+    ),
     404: NotFound,
   },
 });
@@ -221,12 +241,15 @@ export function registerOpsAttribution(app: App): void {
     const body = c.req.valid("json");
     const mobileE164 = toE164(body.mobile);
     if (mobileE164 === null) return refuse(c, "invalid_request", ["mobile"]);
+    const { city } = body;
+    if (city !== undefined && !(await isCityToSay(c.env.DB, city))) return refuse(c, "invalid_request", ["city"]);
     const taken = await leadFromCall(c.env.DB, {
       ...changeOf(c),
       name: body.name,
       mobileE164,
       channel: body.channel,
       pincode: body.pincode,
+      city,
       testRecord: testRecordAtCreation(c.var.config.environment, body.name),
     });
     if (taken.leadId !== null) {
@@ -239,14 +262,12 @@ export function registerOpsAttribution(app: App): void {
   app.openapi(readRoute, async (c) => {
     const { id } = c.req.valid("param");
     if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
-    const [found, stages, sheet] = await Promise.all([
+    const [found, stages, { words }] = await Promise.all([
       clientAttribution(c.env.DB, id),
       leadStages(c.env.DB, id),
-      jobSheet(c.env.DB),
+      leadLostReasons(c.env.DB),
     ]);
     const attribution = found ?? EMPTY;
-    const { items, retired } = sheet.lostReasons;
-    const words = new Map([...retired, ...items].map((item) => [item.id, item.label]));
     const reason = attribution.lost_reason;
     const label = reason === null ? null : (words.get(reason) ?? reason);
     return c.json({ ...attribution, ...stages, lost_reason_label: label }, 200);
@@ -269,13 +290,13 @@ export function registerOpsAttribution(app: App): void {
     const { id } = c.req.valid("param");
     if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
     const body = c.req.valid("json");
-    const set = await setLost(c.env.DB, {
-      ...changeOf(c),
-      personId: id,
-      reason: body.lost_reason,
-      objection: body.lost_objection ?? null,
-    });
+    const { lost_reason: reason, lost_objection: objection = null, try_on: tryOn = null, no_contact: no } = body;
+    if (tryOn !== null && tryOn <= indiaDate(c.var.deps.now())) return refuse(c, "invalid_request", ["try_on"]);
+    const lost = reason === null ? null : { reason, objection, tryOn, noContact: no === true };
+    const set = await setLost(c.env.DB, { ...changeOf(c), personId: id, lost });
     if (set === "unknown_reason") return refuse(c, "invalid_request", ["lost_reason"]);
+    if (set === "asked_not") return refuse(c, "invalid_request", ["try_on"]);
+    if (no === true) await queueCrmContact(c, id);
     return c.body(null, 204);
   });
 

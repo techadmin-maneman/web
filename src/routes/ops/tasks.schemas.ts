@@ -31,9 +31,26 @@ const counted = {
 const facts = <Group extends string, Shape extends z.ZodRawShape>(group: Group, shape: Shape) =>
   z.object({ group: z.literal(group), ...shape }).strict();
 
+/** On a task that stays though they asked so, for the stock or for what they paid. */
+const askedNot = z.boolean().openapi({
+  description: "They asked us not to contact them: the row says so, and nothing is booked from it.",
+});
+
 const TaskFactsSchema = z
   .discriminatedUnion("group", [
     facts("unanswered_chat", { mobile: z.string() }),
+    facts("lead_chat", { mobile: z.string() }),
+    facts("lead_to_contact", { mobile: z.string() }),
+    facts("lead_follow_up", {
+      at: instant,
+      why: z.enum(["contact", "try_again"]).openapi({
+        description: "Set with the last contact, or the day a lead lost is tried again.",
+      }),
+      was_lost: z.string().nullable().openapi({
+        description: "Why one tried again was lost, in our words; null for any other.",
+      }),
+      mobile: z.string(),
+    }),
     facts("city_matter", { note: z.string().nullable() }),
     facts("remedy_approval", { visits: z.number().int(), reason: z.string() }),
     facts("untold_move", {
@@ -50,7 +67,7 @@ const TaskFactsSchema = z
         description: "A first fit asked for with it, and the window wanted, null for either; null for none.",
       }),
     }),
-    facts("replacement_order", { piece_code: z.string(), due_on: day }),
+    facts("replacement_order", { piece_code: z.string(), due_on: day, no_contact: askedNot }),
     facts("made_to_order_ask", {
       kind: z.enum(["first_fit", "replacement"]).openapi({ description: "The visit it was asked at." }),
       name: z.string().openapi({ description: "The hair system, by its package's name." }),
@@ -68,6 +85,7 @@ const TaskFactsSchema = z
       fit: z
         .enum(["first_fit", "replacement"])
         .openapi({ description: "The visit to book to fit it: a replacement for a client fitted before." }),
+      no_contact: askedNot,
     }),
     facts("recall_call", { piece_codes: z.array(z.string()) }),
     facts("stock_at_risk", { consumable_code: z.string().nullable(), name: z.string().nullable() }),
@@ -147,6 +165,7 @@ const TaskFactsSchema = z
         .enum(FINISH_ASKS)
         .nullable()
         .openapi({ description: "How the technician suggested finishing it: a time, or ops to call; null for none." }),
+      no_contact: askedNot,
     }),
     facts("consumables_short", {
       kind,

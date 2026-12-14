@@ -13,6 +13,7 @@ import { type Conversation } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
+import { staffName } from "../lib/who.ts";
 import { technicianPath } from "../route.ts";
 import { CareMove, careWords, type Named } from "./CarePerson.tsx";
 import { CityMatter } from "./CityMatter.tsx";
@@ -61,19 +62,22 @@ function ClientSide({ conversation, mayAct }: { conversation: Conversation; mayA
   const read = email === null ? null : { email, name };
   const carePerson = moved !== null && moved.from === email ? moved.to : read;
   const marked = conversation.not_a_client === true;
+  const theirs = marked ? copy.panel.none : careWords(carePerson, conversation.care_person, conversation.covered_by);
+  // A lead's is their owner in Growth, moved on their own page.
+  const answers =
+    conversation.lead && email !== null
+      ? ([copy.panel.owner, staffName(email)] as const)
+      : ([copy.carePerson.label, theirs] as const);
   return (
     <>
-      <ClientPanel
-        personId={personId}
-        carePerson={marked ? copy.panel.none : careWords(carePerson, conversation.care_person, conversation.covered_by)}
-      />
+      <ClientPanel personId={personId} answers={answers} />
       <div className={care.panelLinks}>
         <ClientLinks personId={personId} />
         {mayAct && <RemedyForm personId={personId} />}
         {mayAct && <CityMatter conversationId={conversation.id} />}
       </div>
       <ReportPhotos conversationId={conversation.id} />
-      {!marked && (
+      {!marked && !conversation.lead && (
         <CareMove
           personId={personId}
           now={carePerson}

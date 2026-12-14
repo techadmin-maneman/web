@@ -1,0 +1,64 @@
+/* What the Leads page and a lead's Follow-up tab place (./LeadsScreen.tsx, ./LeadFollowUp.tsx). */
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+}
+
+.quiet {
+  color: var(--ui-text-muted);
+}
+
+.late {
+  color: var(--status-error);
+}
+
+/* A day and its time stay on one line until the table has no room for it. */
+.whole {
+  white-space: nowrap;
+}
+
+@container table (width < 40rem) {
+  .whole {
+    white-space: normal;
+  }
+}
+
+/* A lost lead's own words, which run on to a second line before the table scrolls. */
+.words {
+  min-width: calc(var(--sp-48) * 4);
+}
+
+/* When one is contacted next, on two lines rather than crowding their name. */
+.end {
+  display: block;
+  max-width: calc(var(--sp-48) * 2);
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.log {
+  padding: var(--sp-20);
+}
+
+/* Where what passed before these is. */
+.earlier {
+  margin: var(--sp-16) 0 0;
+  font-size: var(--fs-13);
+  color: var(--ui-text-muted);
+}
+
+/* On a phone the steps run along one line, scrolled sideways. */
+@media (max-width: 600px) {
+  .steps {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .steps > * {
+    flex-shrink: 0;
+  }
+}

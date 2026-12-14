@@ -8,15 +8,15 @@
 ## Context
 
 Care read that a photo came, never the photo (0381), so a client who sent a picture of a lifting hairline was asked to
-describe it. And Care could not show a client anything. MSG91's webhook gives a file's address in `url`, which it keeps
-for 30 days, and its session messages take an image by a link to it.
+describe it. And Care could not show a client anything. MSG91's webhook gives a file's address in `url`, and its log in
+`content.attachment_url`, at `whatsapp.phone91.com`, which it keeps for 30 days, and its session messages take an image by a link to it.
 
 ## Decision
 
 1. **A client's photo is copied as it comes.** The hook files the message with the line it always had, "Sent a photo" and
    the caption, keeps the photo's address beside it (`chat_photos`, migration 0283), answers MSG91, then copies the file
-   into the client photos bucket under its chat: two of one report's, the rest left to the cron (point 2). Our MSG91 key never goes with that call: the address is whatever the
-   webhook gave, taken and followed over https alone. Nothing over 5 MB, WhatsApp's own limit, and nothing but a JPEG or a PNG by its bytes, is kept.
+   into the client photos bucket under its chat: two of one report's, the rest left to the cron (point 2). Our MSG91 key never goes with that call: the address is the one the
+   webhook gave, taken only over https and at MSG91's own hosts (`src/config/msg91.ts`), and followed over https alone. Nothing over 5 MB, WhatsApp's own limit, and nothing but a JPEG or a PNG by its bytes, is kept.
 2. **One left, or that does not come, is asked for again** by the cron, after 5 minutes, 15, an hour, 6 hours, a day, 2
    and 4, then said to be lost. Until it is ours, and for good where it is lost, the message reads as it did.
 3. **Care send one with a reply.** The console makes it small in the browser, which leaves out its place, device and
@@ -40,8 +40,8 @@ for 30 days, and its session messages take an image by a link to it.
   more than 2 GB. Only the cost is at risk.
 - A data export says that a photo was sent, with its caption, not the photo.
 - A video, a voice note or a document is still a line alone, as 0381 has it.
-- Where MSG91 names an image and gives no address, the hook logs the fields' names (`msg91_photo_without_address`), never
-  what they hold.
+- Where MSG91 names an image and gives no address, or one that is not its own, the hook logs the fields' names and the
+  host (`msg91_photo_without_address`), never what they hold.
 - The bridge (Evolution) can send a photo and reads none: its messages carry the line alone.
 - Tests: `test/worker/care/chat-photos.test.ts`, `test/worker/messages/messaging-msg91.test.ts`,
   `e2e/ops/chat-photos.e2e.ts`.

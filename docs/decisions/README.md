@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0417. 0090 and 0091 and 0356 and 0413 and 0414 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0417. 0090 and 0091 and 0356 and 0414 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -446,6 +446,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0407](0407-the-patch-they-wear.md) The patch they wear that isn't ours
 - [0408](0408-hair-details-missing.md) Hair details missing before a fit
 - [0411](0411-snoozed-tasks-in-view.md) Snoozed tasks in view
+- [0413](0413-leads-for-growth.md) Leads are Growth's until their first fit
 
 ## Every decision, oldest first
 
@@ -579,7 +580,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0128](0128-messages-with-the-words-set.md) | Messages in the words set | 2026-10-11 | accepted |  |
 | [0129](0129-the-care-inbox.md) | The Care inbox | 2026-10-12 | accepted | [0207](0207-closed-chats-archived.md), [0381](0381-a-photo-sent-in-the-chat.md), [0388](0388-every-message-in-the-chat.md) |
 | [0130](0130-replies-from-the-care-inbox.md) | Replies from the Care inbox | 2026-10-12 | accepted |  |
-| [0131](0131-care-people.md) | Each client's Care person | 2026-10-12 | accepted |  |
+| [0131](0131-care-people.md) | Each client's Care person | 2026-10-12 | accepted | [0413](0413-leads-for-growth.md) |
 | [0132](0132-the-reply-clock.md) | The reply clock | 2026-10-12 | accepted | [0322](0322-care-times.md) |
 | [0133](0133-the-after-hours-reply.md) | The after-hours reply | 2026-10-12 | accepted | [0375](0375-the-whatsapp-menu.md) |
 | [0134](0134-care-cover.md) | Days off and cover for the Care team | 2026-10-12 | accepted |  |
@@ -768,7 +769,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0317](0317-targets-progress.md) | Targets progress | 2026-11-25 | accepted |  |
 | [0318](0318-care-team-beside-messages.md) | Care team beside Messages | 2026-11-25 | accepted |  |
 | [0319](0319-rules-that-hold-together.md) | Rules that hold together | 2026-11-25 | accepted |  |
-| [0320](0320-lead-stages.md) | A lead's stages, and a lead lost | 2026-11-25 | accepted |  |
+| [0320](0320-lead-stages.md) | A lead's stages, and a lead lost | 2026-11-25 | accepted | [0413](0413-leads-for-growth.md) |
 | [0321](0321-the-gurgaon-page.md) | The Gurgaon page paid ads land on | 2026-11-25 | accepted | [0326](0326-one-page-per-city.md), [0353](0353-the-gurgaon-heros-wide-cut.md) |
 | [0322](0322-care-times.md) | Customer Care's times, to the minute | 2026-11-25 | accepted |  |
 | [0323](0323-the-unanswered-lead-alert.md) | The unanswered-lead alert | 2026-11-25 | superseded by 0388 | [0388](0388-every-message-in-the-chat.md) |
@@ -835,7 +836,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0385](0385-the-questions-before-a-visit.md) | The questions before a visit | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 | [0395](0395-the-questions-once-booked.md) |
 | [0386](0386-the-sites-header-menu-and-footer.md) | The site's header, menu and footer | 2026-12-08 | accepted, on the owner's approval of 8 December 2026, from drawings of each beside the ones it replaces |  |
 | [0387](0387-hair-patch.md) | "Hair patch", everywhere a person reads it | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
-| [0388](0388-every-message-in-the-chat.md) | Every message in the chat, and an alert for each that waits | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 | [0412](0412-message-alerts-beside-the-theme.md) |
+| [0388](0388-every-message-in-the-chat.md) | Every message in the chat, and an alert for each that waits | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 | [0412](0412-message-alerts-beside-the-theme.md), [0413](0413-leads-for-growth.md) |
 | [0389](0389-how-they-heard-of-us-from-the-channel.md) | How they heard of us, from the channel | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
 | [0390](0390-a-clients-name-and-number-in-posthog.md) | A client's name and number in PostHog | 2026-12-13 | accepted, on the owner's ruling of 13 December 2026 |  |
 | [0391](0391-cohorts-before-a-booking.md) | Cohorts of people who have not booked yet | 2026-12-13 | accepted, on the owner's approval of the drawn page, 13 December 2026 |  |
@@ -854,11 +855,12 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0404](0404-two-profile-pages-and-a-silent-store.md) | The hair profile in two pages, and a phone whose store stops answering | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
 | [0405](0405-a-write-holds-its-drawer.md) | A write is sent once, and its drawer waits for the answer | 2026-12-13 | accepted |  |
 | [0406](0406-service-your-own-patch.md) | Service your own patch | 2026-12-14 | accepted, on the owner's rulings and approval of 13 December 2026 |  |
-| [0407](0407-the-patch-they-wear.md) | The patch they wear that isn't ours | 2026-12-14 | accepted, on the owner's approval of the drawings on 13 December 2026 |  |
+| [0407](0407-the-patch-they-wear.md) | The patch they wear that isn't ours | 2026-12-14 | accepted, on the owner's approval of the drawings on 13 December 2026 | [0413](0413-leads-for-growth.md) |
 | [0408](0408-hair-details-missing.md) | Hair details missing before a fit | 2026-12-14 | accepted, on the owner's rulings of 13 and 14 December 2026 |  |
 | [0409](0409-the-new-logo.md) | The new logo | 2026-12-14 | accepted, on the owner's ruling of 14 December 2026 |  |
 | [0410](0410-photos-in-the-chat.md) | Photos in the chat | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
 | [0411](0411-snoozed-tasks-in-view.md) | Snoozed tasks in view | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
 | [0412](0412-message-alerts-beside-the-theme.md) | Message alerts beside the theme | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
+| [0413](0413-leads-for-growth.md) | Leads are Growth's until their first fit | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 |  |
 | [0415](0415-gst-by-what-is-sold.md) | Each visit is taxed as what it sells | 2026-12-15 | accepted, on the CA's answer the owner gave on 15 December 2026 |  |
 | [0416](0416-the-try-on-notice-tells-of-a-call.md) | The try-on's notice tells of a call | 2026-12-15 | accepted, on the owner's approval of the words on 15 December 2026 |  |

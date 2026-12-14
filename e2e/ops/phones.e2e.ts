@@ -288,7 +288,7 @@ test("reads a client's visits as a list's rows, how each stands at its end", asy
       visits: { ...RECORD.visits, upcoming },
     } satisfies OpsReply<"/api/clients/{id}">),
   });
-  const visits = page.getByRole("region", { name: opsCopy.clients.tabs[0].label });
+  const visits = page.getByRole("region", { name: opsCopy.clients.visits.title });
   await expect(visits.getByText(/WEDDNG25/)).toBeVisible();
   const done = visits.getByRole("listitem").filter({ hasText: opsCopy.clients.visits.outcomes.done }).first();
   const badge = await done.getByText(opsCopy.clients.visits.outcomes.done, { exact: true }).boundingBox();
@@ -314,7 +314,7 @@ test("keeps a visit's form open, what was typed in it and its buttons' order, as
     } satisfies OpsReply<"/api/clients/{id}">),
   });
   const { code } = opsCopy.clients.visits;
-  const visits = page.getByRole("region", { name: opsCopy.clients.tabs[0].label });
+  const visits = page.getByRole("region", { name: opsCopy.clients.visits.title });
   const steps = () =>
     visits.locator("a[aria-label], button[aria-label]").evaluateAll((all) => all.map((each) => each.ariaLabel));
   await expect(

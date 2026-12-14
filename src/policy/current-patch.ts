@@ -15,7 +15,7 @@ export type PatchRule = Readonly<Record<(typeof PATCH_RULE_KEYS)[number], number
 /** The months alone, as the console works out an end before it is saved. */
 export type MonthsWorn = Pick<PatchRule, (typeof WORN_KINDS)[number]>;
 
-export const PATCH_RULE: PatchRule = { french_lace: 6, mono: 8, silk: 6, skin: 4, call_days: 28 };
+export const PATCH_RULE: PatchRule = { french_lace: 6, mono: 8, silk: 6, skin: 4, call_days: 14 };
 
 export const monthsWorn = ({ french_lace, mono, silk, skin }: PatchRule): MonthsWorn => ({
   french_lace,
@@ -33,8 +33,14 @@ export function endsMonth(kind: PatchKind, fittedMonth: string | null, worn: Mon
   return addMonths(fittedMonth, worn[kind]);
 }
 
-/** India's day Care call about a patch that ends in a month: "2027-02-01" for March 2027, at 28 days. */
+/** India's day we call about a patch that ends in a month: "2026-12-18" for January 2027, at 14 days. */
 export const callDay = (endsIn: string, callDays: number): string => addDays(`${endsIn}-01`, -callDays);
+
+/** The day that call comes up: the day the patch was recorded, where that was later than it was due. */
+export function callUpDay(endsIn: string, callDays: number, recordedOn: string): string {
+  const due = callDay(endsIn, callDays);
+  return due < recordedOn ? recordedOn : due;
+}
 
 /** The last month a patch can end in for its call to be due on a day. */
 export const endsForCallOn = (day: string, callDays: number): string => addDays(day, callDays).slice(0, 7);

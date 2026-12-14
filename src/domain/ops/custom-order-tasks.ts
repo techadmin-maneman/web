@@ -4,6 +4,7 @@
 // or a fit or replacement booked for the client.
 
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
+import { askedNotFact } from "../../lib/asked-not.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
 import { MADE_TO_ORDER_QUEUE } from "../booking/made-to-order-asks.ts";
@@ -40,13 +41,15 @@ const CUSTOM_ORDER_TO_SEND: { readonly group: TaskGroup; readonly sql: string } 
  * Arrived: a piece reserved to it is held, in the warehouse or a kit, and no first fit or replacement is booked, under
  * way or paid for the client to fit it at. Read from the pieces made for custom orders and held now, never all the
  * stock held or every piece ever received for a custom order. Where it is held, so ops know whether it must first go
- * to a technician's kit, and which fit to book.
+ * to a technician's kit, and which fit to book. It is paid for, so that of one who asked us not to contact them stays:
+ * the row says what they asked, and books nothing.
  */
 const CUSTOM_PIECE_TO_FIT: { readonly group: TaskGroup; readonly sql: string } = {
   group: "custom_piece_to_fit",
   sql: `SELECT 'custom_piece_to_fit' AS "group", k.id AS id, k.person_id AS person_id, pe.name AS person_name,
          ${ORDER_NUMBER} || ' · ' || ${HELD_AT} AS detail,
-         json_object('order', k.number, 'piece_code', u.code, 'held_at', ${HELD_AT}, 'fit', ${FIT}) AS facts,
+         json_object('order', k.number, 'piece_code', u.code, 'held_at', ${HELD_AT}, 'fit', ${FIT},
+           ${askedNotFact("k.person_id")}) AS facts,
          u.labelled_at AS since, NULL AS due_by, '' AS episode
     FROM stock_units u INDEXED BY stock_units_custom_held
     JOIN custom_orders k ON k.id = u.custom_order_id

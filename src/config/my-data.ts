@@ -5,6 +5,7 @@ import { code, day, money, named, text, time, words, yesNo, type Part } from "./
 import { CONSENTS_PART, TERMS_PARTS, USAGE_PARTS } from "./my-data-agreements.ts";
 import { CUSTOM_ORDERS_PART, MADE_TO_ORDER_PART } from "./my-data-orders.ts";
 import { CURRENT_PATCH_PART } from "./my-data-patch.ts";
+import { LEAD_PARTS } from "./my-data-leads.ts";
 import { ATTRIBUTION_PARTS, COOKIE_ANSWERS } from "./my-data-attribution.ts";
 import { CONCERNS_PART, REPORTS_PART } from "./my-data-reports.ts";
 import { RATINGS_PART, SIGN_OFFS_PART } from "./my-data-sign-offs.ts";
@@ -27,6 +28,7 @@ export const MY_DATA = {
         email: text("E-mail"),
         contactable: yesNo("We may contact you"),
         pincode: text("Pincode you gave us"),
+        said_city: text("City you told us"),
         created_at: time("With us since"),
         package_name: text("Your package"),
       },
@@ -254,6 +256,7 @@ export const MY_DATA = {
       title: "Your Care person",
       fields: { care_person: words("Who"), since: time("Since") },
     },
+    ...LEAD_PARTS,
     city_matters: { title: "Passed to your city team", fields: { city: text("City"), raised_at: time("When") } },
     pay_links: {
       title: "Payment links sent on WhatsApp",

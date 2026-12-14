@@ -1,7 +1,8 @@
 // What a client consents to (docs/decisions/0049-dpdp.md).
 // The purposes, each with its own date. A client switches each in src/domain/clients/profile.ts;
-// ops read them in the console (src/routes/ops/client-consents.ts) and never write one. Each consent also records where it
-// was given (docs/decisions/0094-where-a-consent-was-given.md).
+// ops read them in the console (src/routes/ops/client-consents.ts) and never write a yes: only a lead's no to our
+// messages, as they said it (docs/decisions/0413-leads-for-growth.md). Each consent also records where it was given
+// (docs/decisions/0094-where-a-consent-was-given.md).
 
 /** The five purposes, in the order the profile lists them. */
 export const CONSENT_PURPOSES = [
@@ -49,7 +50,7 @@ export function isTransactional(template: string): boolean {
  * Every place a consent is given, kept on its row, one for each screen or page:
  * the site's booking form, its waitlist and an invite's page; the booking form inside WhatsApp; the site's try-on; the
  * app's booking, profile and share sheet; the technician, where nothing asks for one yet; and the withdrawals: an
- * erasure's, the link a reminder or alert ends with, and a STOP reply on WhatsApp.
+ * erasure's, the link a reminder or alert ends with, a STOP reply on WhatsApp, and what a lead told staff.
  */
 export const CONSENT_SOURCES = [
   "site_booking",
@@ -65,6 +66,7 @@ export const CONSENT_SOURCES = [
   "erasure",
   "message_link",
   "whatsapp_stop",
+  "told_staff",
 ] as const;
 export type ConsentSource = (typeof CONSENT_SOURCES)[number];
 

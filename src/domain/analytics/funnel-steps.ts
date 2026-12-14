@@ -9,7 +9,7 @@ import { tierOf } from "../../config/visit-types.ts";
 import { careMinutesBetween, type CareHours } from "../../policy/care-hours.ts";
 import { CHANNELS, type ChannelCode } from "../../policy/channels.ts";
 import { AUTO_REPLY } from "../care/after-hours.ts";
-import { jobSheet } from "../field/job-sheet-settings.ts";
+import { leadLostReasons } from "../leads/lost-words.ts";
 import type { ChannelBy } from "./acquisition.ts";
 
 export interface Steps {
@@ -23,7 +23,7 @@ export interface Steps {
   readonly first_reply_minutes: number | null;
   /** The tiers of the clients fitted, the most first. */
   readonly tiers: readonly { readonly tier: string; readonly clients: number }[];
-  /** Why the leads lost in the period were lost, in the job sheet's words, the commonest three. */
+  /** Why the leads lost in the period were lost, in staff's words, the commonest three. */
   readonly lost: readonly { readonly reason: string; readonly clients: number }[];
 }
 
@@ -113,7 +113,7 @@ function readSteps(db: D1Database, range: Range, by: ChannelBy) {
       )
       .bind(range.from, range.to)
       .all<{ channel: string | null; reason: string; n: number }>(),
-    jobSheet(db),
+    leadLostReasons(db),
   ]);
 }
 
@@ -152,9 +152,7 @@ export async function funnelSteps(
   range: Range,
   { by, hours }: { readonly by: ChannelBy; readonly hours: CareHours },
 ): Promise<{ readonly byChannel: ReadonlyMap<ChannelCode, Steps>; readonly total: Steps }> {
-  const [fits, noShows, leads, lost, sheet] = await readSteps(db, range, by);
-  const { items, retired } = sheet.lostReasons;
-  const words = new Map([...retired, ...items].map((item) => [item.id, item.label]));
+  const [fits, noShows, leads, lost, { words }] = await readSteps(db, range, by);
   const tallies = new Map<ChannelCode, Tally>();
   const total = fresh();
   const each = (code: string | null, add: (tally: Tally) => void) => {

@@ -7,6 +7,7 @@ import type { Dependencies } from "../dependencies.ts";
 import type { ReadOpsInputs } from "../domain/platform/ops-settings.ts";
 import type { Session } from "../domain/sign-in/sessions.ts";
 import type { CallerAccess } from "../policy/access.ts";
+import type { RouteNeed } from "../policy/route-need.ts";
 import type { IdentityCheck, StaticConfig } from "../guard.ts";
 import type { Logger } from "../log.ts";
 import type { AccessIdentity } from "../providers/cloudflare-access.ts";
@@ -28,6 +29,8 @@ export type AppEnv = {
     accessIdentity?: AccessIdentity;
     /** The caller as the Staff list sees them, read once per call by src/http/staff-access.ts. */
     staffAccess?: CallerAccess;
+    /** What the route asks of its caller, Growth included where it is about a lead, read once by src/http/staff-access.ts. */
+    routeNeed?: RouteNeed;
     /** Set on the client surface's session routes by requireClientSession. */
     clientSession?: Session;
     /** Set on the technician surface's session routes by requireTechnicianSession. */

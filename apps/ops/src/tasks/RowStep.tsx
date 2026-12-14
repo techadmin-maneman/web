@@ -7,6 +7,7 @@ import { tasks } from "../content.ts";
 import { useAccess, useMayCall } from "../lib/access.ts";
 import { decidedAt } from "../lib/task-links.ts";
 import { mayFollow } from "../route.ts";
+import { AboutALead } from "./AboutALead.tsx";
 import { BookFromTask, booksFrom } from "./BookFromTask.tsx";
 import { CallClient, callsFrom } from "./CallClient.tsx";
 import { TakeButton } from "./TaskActions.tsx";
@@ -14,18 +15,21 @@ import { DecideLink } from "./DecideLink.tsx";
 import type { Acting } from "./TaskDetail.tsx";
 import type { Row } from "./task-views.ts";
 
+interface StepProps {
+  readonly row: Row;
+  readonly subject: string;
+  readonly acting: Acting;
+  readonly onBooked: (row: Row) => void;
+}
+
 /** The row's one action: the way to where it is decided, the booking or the call that does it, or else taking it. */
-export function RowStep({
-  row,
-  subject,
-  acting,
-  onBooked,
-}: {
-  row: Row;
-  subject: string;
-  acting: Acting;
-  onBooked: (row: Row) => void;
-}) {
+export const RowStep = (props: StepProps) => (
+  <AboutALead group={props.row.group}>
+    <Step {...props} />
+  </AboutALead>
+);
+
+function Step({ row, subject, acting, onBooked }: StepProps) {
   const mayCall = useMayCall();
   const mayBook = useAccess().mayCall("POST /api/visits");
   const { group, task } = row;

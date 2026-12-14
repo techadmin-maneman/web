@@ -1,0 +1,57 @@
+// A lead lost who comes back to us, a lead once more (docs/decisions/0413-leads-for-growth.md). Why one was lost is kept
+// beside their attribution (src/domain/leads/lead-stages.ts). That they asked us not to contact them is left as it is: it
+// stands until they agree again, which makes them contactable (askedNotSql, ../../lib/asked-not.ts). One who leaves
+// their details or books is lost no more by migration 0284's triggers.
+
+import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
+
+/** Whoever wrote to us from a number of theirs. */
+export const lostWhoWrote = (db: D1Database, mobileE164: string, at: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE person_attribution SET lost_reason = NULL, lost_objection = NULL, lost_at = NULL, lost_try_on = NULL,
+         updated_at = ?2
+       WHERE person_id = ${personOfNumberSql("?1")} AND lost_reason IS NOT NULL AND lost_at < ?2`,
+    )
+    .bind(mobileE164, at);
+
+/** Whoever called us. */
+export const lostWhoCalled = (db: D1Database, personId: string, at: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE person_attribution SET lost_reason = NULL, lost_objection = NULL, lost_at = NULL, lost_try_on = NULL,
+         updated_at = ?2
+       WHERE person_id = ?1 AND lost_reason IS NOT NULL AND lost_at < ?2`,
+    )
+    .bind(personId, at);
+
+/**
+ * Whoever left their details, booked or wrote with no STOP after it on another record of theirs since they were lost on
+ * this one, or was being followed up on it, once the two are one (../merging/merge-attribution.ts): one lost has no
+ * follow-up of their own.
+ */
+export const lostWhoCameBackElsewhere = (db: D1Database, personId: string, at: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE person_attribution SET lost_reason = NULL, lost_objection = NULL, lost_at = NULL, lost_try_on = NULL,
+         updated_at = ?2
+       WHERE person_id = ?1 AND lost_reason IS NOT NULL AND (
+         EXISTS (SELECT 1 FROM lead_follow_ups f WHERE f.person_id = ?1)
+         OR EXISTS (SELECT 1 FROM leads l WHERE l.person_id = ?1 AND l.created_at > person_attribution.lost_at)
+         OR EXISTS (SELECT 1 FROM appointments a WHERE a.person_id = ?1 AND a.deleted_at IS NULL
+           AND ${statusIn("a.status", VISIT_LIVE)}
+           AND COALESCE(a.first_seen_at, a.synced_at) > person_attribution.lost_at)
+         OR (EXISTS (SELECT 1 FROM conversations c WHERE c.person_id = ?1
+             AND c.last_inbound_at > person_attribution.lost_at)
+           AND NOT EXISTS (SELECT 1 FROM consents s WHERE s.person_id = ?1 AND s.source = 'whatsapp_stop'
+             AND s.created_at > person_attribution.lost_at)))`,
+    )
+    .bind(personId, at);
+
+/** Whether staff marked the person lost and they have not come back since. */
+export const isLost = async (db: D1Database, personId: string): Promise<boolean> =>
+  (await db
+    .prepare("SELECT 1 FROM person_attribution WHERE person_id = ?1 AND lost_reason IS NOT NULL")
+    .bind(personId)
+    .first()) !== null;

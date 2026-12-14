@@ -22,7 +22,7 @@ const THEIR_RECORDS = recordsOfSql("?1");
 
 /** Each part of the export one query reads, by its key in the file. */
 export const EXPORT_QUERIES = {
-  person: `SELECT name, mobile_e164 AS mobile, email, contactable, pincode, created_at,
+  person: `SELECT name, mobile_e164 AS mobile, email, contactable, pincode, said_city, created_at,
     (SELECT s.name FROM services s WHERE s.kind = 'first_fit' AND s.tier = people.package) AS package_name
     FROM people WHERE id = ?1`,
   // The numbers they write and call from beside the one they sign in with.
@@ -90,6 +90,10 @@ export const EXPORT_QUERIES = {
   // By the first name clients know them by, as the app says it; the team where they have none yet.
   care_person: `SELECT COALESCE(n.name, 'care_team') AS care_person, o.since FROM care_owners o
     LEFT JOIN care_names n ON n.email = o.email WHERE o.person_id = ?1`,
+  // Each time we were in touch before their first fit, and what came of it; never the note staff kept, nor who they were.
+  lead_contacts: "SELECT way, outcome, at FROM lead_contacts WHERE person_id = ?1 ORDER BY at",
+  lead_follow_ups: "SELECT at, set_at, lost_reason, lost_objection FROM lead_follow_ups WHERE person_id = ?1",
+  lead_owners: "SELECT since FROM lead_owners WHERE person_id = ?1 AND email IS NOT NULL",
   // That Care sent something to their city, and when; never Care's note.
   city_matters: "SELECT city, raised_at FROM city_matters WHERE person_id = ?1 ORDER BY raised_at",
   // Each hair system made for them, its spec, price and payment; never what the supplier charges us.
@@ -148,7 +152,7 @@ export const EXPORT_QUERIES = {
       declared_channel, declared_by, ad_consent, ad_notice, user_agent, client_ip, visitor_id
     FROM touches WHERE person_id = ?1 ORDER BY at`,
   attribution: `SELECT attributed_channel, last_touch_channel, settled_at, heard_from, heard_from_other, heard_from_at,
-      sharing_stopped_at, lost_reason, lost_objection, lost_at
+      sharing_stopped_at, lost_reason, lost_objection, lost_at, lost_try_on, lost_no_contact
     FROM person_attribution WHERE person_id = ?1`,
   ad_sends: `SELECT c.event, c.occurred_at, ${WORTH_BEFORE_GST} AS value_paise, c.attributed_channel,
       c.last_touch_channel, c.source_url, c.meta_state, c.meta_sent_at, c.google_state, c.google_sent_at, c.created_at

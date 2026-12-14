@@ -8,6 +8,7 @@ import { BOOKING_NOTICES } from "../../config/notices.ts";
 import { agreedByBooking, GIVEN_BY_BOOKING, type GivenByBooking } from "../../policy/booking.ts";
 import { auditStatementIfWritten } from "../platform/audit.ts";
 import { recordConsent } from "./consents.ts";
+import { contactableOnceBooked } from "../clients/people.ts";
 import { consentRecordsOf } from "../clients/profile.ts";
 import { graceEnds } from "../booking/hold-stages.ts";
 
@@ -69,10 +70,11 @@ function shownOn(hold: ConfirmedHold): GivenByBooking[] {
 }
 
 /**
- * Records the consents a booking gave, as given when it was confirmed. Nothing while it is not confirmed, and nothing
- * twice however often it runs.
+ * Records the consents a booking gave, as given when it was confirmed, and that an ask not to be contacted is over.
+ * Nothing while it is not confirmed, and nothing twice however often it runs.
  */
 export async function recordBookingConsents(db: D1Database, confirmation: Confirmation): Promise<void> {
+  await contactableOnceBooked(db, confirmation.holdId).run();
   const hold = await confirmedHold(db, confirmation.holdId);
   if (hold === null) return;
   const shown = shownOn(hold);

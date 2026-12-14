@@ -10,6 +10,7 @@ import type { App } from "../../../src/http/context.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request, savedAddress } from "../helpers.ts";
 import { person } from "./ops-clients-fixtures.ts";
 import { anAddress, aPackage, aPayment, aRefund } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { enforce, listStaff, opsAs, person as staffPerson } from "./staff-fixtures.ts";
 
 const ROHIT = "11111111-1111-4111-8111-111111111111";
@@ -123,6 +124,39 @@ describe("GET /api/clients", () => {
     expect(await names("?view=booked")).toEqual(["Vikram Sethi", "Rohit Malhotra"]);
     expect(await names("?view=fitted")).toEqual(["Rohit Malhotra", "Arjun Shah"]);
     expect(await names("?view=nothing_booked&city=Gurgaon")).toEqual(["Kabir Suri", "Arjun Shah"]);
+  });
+
+  it("narrows by how they found us, their package, Care person, last visit and the day they joined, all together", async () => {
+    await writeRow(
+      "person_attribution",
+      { person_id: KABIR, updated_at: NOW.toISOString() },
+      { attributed_channel: "meta_ads" },
+    );
+    await env.DB.prepare("INSERT INTO care_owners (person_id, email, since, assigned_by) VALUES (?1, ?2, ?3, 'system')")
+      .bind(ROHIT, "asha@maneman.test", NOW.toISOString())
+      .run();
+    await env.DB.prepare("UPDATE people SET created_at = '2026-09-01T20:00:00.000Z' WHERE id = ?1").bind(ANIL).run();
+    expect(await names("?source=meta_ads")).toEqual(["Kabir Suri"]);
+    expect(await names("?source=direct")).not.toContain("Kabir Suri");
+    expect(await names("?package=natural")).toEqual(["Rohit Malhotra", "Arjun Shah"]);
+    expect(await names("?care_person=asha%40maneman.test")).toEqual(["Rohit Malhotra"]);
+    // Kabir's was on 10 September, Rohit's on 20 August, Arjun's in March; the others have had none.
+    expect(await names("?last_visit=within_30")).toEqual(["Kabir Suri"]);
+    expect(await names("?last_visit=within_90")).toEqual(["Rohit Malhotra"]);
+    expect(await names("?last_visit=over_90")).toEqual(["Arjun Shah"]);
+    expect(await names("?last_visit=none")).toEqual(["Vikram Sethi", "Anil Kapoor"]);
+    // 1 September at 8 in the evening UTC is the 2nd in India.
+    expect(await names("?joined_from=2026-09-02&joined_to=2026-09-02")).toEqual(["Anil Kapoor"]);
+    expect(await names("?joined_from=2026-09-01&joined_to=2026-09-01")).toEqual([]);
+    expect(await names("?package=natural&last_visit=over_90")).toEqual(["Arjun Shah"]);
+    // The views count what is left.
+    expect(await counted("?package=natural")).toMatchObject({ all: 2, fitted: 2, lead: 0 });
+    expect((await request(ops, "/api/clients?last_visit=yesterday")).status).toBe(400);
+    const offered = await (await request(ops, "/api/clients")).json<{ packages: unknown; care_people: unknown }>();
+    expect(offered).toMatchObject({
+      packages: [{ code: "natural", name: "Natural hair patch" }],
+      care_people: ["asha@maneman.test"],
+    });
   });
 
   // 30 days and the week's grace after 14 August end on 20 September, so a fit on the 14th is fitted again today,

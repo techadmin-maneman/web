@@ -3,6 +3,8 @@
 // us come first, priority ones at the top (docs/decisions/0388-every-message-in-the-chat.md). One thread is
 // ./chat-thread.ts.
 
+import { askedNotSql } from "../../lib/asked-not.ts";
+import { leadSql } from "../clients/leads.ts";
 import { notAClientSql, onlyWroteSql } from "../clients/not-a-client.ts";
 import { idWithinReach } from "../clients/places.ts";
 import { replyBy, type CareHours } from "../../policy/care-hours.ts";
@@ -88,8 +90,13 @@ export interface ConversationRow {
   /** Whether it is on a number of the client's beside the one they sign in with, which has a chat of its own. */
   readonly second_number: boolean;
   readonly state: "open" | "waiting" | "closed";
-  /** The client's Care person, by e-mail; null for a number we don't know, or a client not given one. */
+  /**
+   * Who answers the client, by e-mail: their Care person, or their owner in Growth while they are a lead (`lead`); null
+   * for a number we don't know, or someone given neither.
+   */
   readonly care_person: string | null;
+  /** Whether it is a lead's, whose owner in Growth answers it (docs/decisions/0413-leads-for-growth.md). */
+  readonly lead: boolean;
   /** The first name clients know the Care person by, once a manager has set it; null until then. */
   readonly care_name: string | null;
   /** Who covers the Care person today, while they are off (src/domain/care/cover.ts); null while they are on. */
@@ -103,6 +110,8 @@ export interface ConversationRow {
   readonly priority: PriorityReason | null;
   /** Whether we have only ever written to them: nothing of ours but a template reaches them, so Care call. */
   readonly never_wrote: boolean;
+  /** Whether they asked us not to contact them, and it stands: the chat asks for no call to them. */
+  readonly no_contact: boolean;
   /** The last thing said or pressed in the chat; where nobody has, our latest automatic message. */
   readonly last_line: string | null;
   /** The kind of our latest automatic message, where the list has no words to show. */
@@ -122,6 +131,7 @@ export interface ChatRow extends PriorityRow {
   readonly on_second: number;
   readonly state: ConversationRow["state"];
   readonly care_person: string | null;
+  readonly growth_has: number;
   readonly care_name: string | null;
   readonly only_wrote: number | null;
   readonly marked: number | null;
@@ -129,6 +139,7 @@ export interface ChatRow extends PriorityRow {
   readonly technician_name: string | null;
   readonly last_message_at: string;
   readonly never_wrote: number;
+  readonly no_contact: number;
   readonly waiting_since: string | null;
   readonly last_line: string | null;
   readonly last_message: string | null;
@@ -141,15 +152,21 @@ export interface InboxContext {
   readonly cover: ReadonlyMap<string, string>;
 }
 
+/** Who answers the client of a chat `c`, beside their record `p`: Growth's owner of a lead first, then Care's person. */
+const ANSWERED_BY = `LEFT JOIN care_owners o ON o.person_id = c.person_id
+  LEFT JOIN lead_owners had ON had.person_id = c.person_id AND had.email IS NOT NULL AND ${leadSql("p")}`;
+const ANSWERS = "COALESCE(had.email, o.email)";
+
 /** Who a chat `c` is with, and where it stands. */
-export const CHAT_COLUMNS = `c.id, c.person_id, p.name, c.mobile_e164, c.state, o.email AS care_person,
-  (SELECT n.name FROM care_names n WHERE n.email = o.email) AS care_name,
+export const CHAT_COLUMNS = `c.id, c.person_id, p.name, c.mobile_e164, c.state, ${ANSWERS} AS care_person,
+  had.email IS NOT NULL AS growth_has,
+  (SELECT n.name FROM care_names n WHERE had.email IS NULL AND n.email = o.email) AS care_name,
   ${onlyWroteSql("p")} AS only_wrote, ${notAClientSql("p")} AS marked, t.id AS technician_id,
   t.name AS technician_name, c.last_message_at, ${neverWrittenIn("c")} AS never_wrote,
+  ${askedNotSql("c.person_id")} AS no_contact,
   EXISTS (SELECT 1 FROM second_numbers s WHERE s.mobile_e164 = c.mobile_e164) AS on_second,
   iif(${waitsOnUs("c")}, c.last_inbound_at, NULL) AS waiting_since`;
-export const CHATS = `conversations c LEFT JOIN people p ON p.id = c.person_id
-  LEFT JOIN care_owners o ON o.person_id = c.person_id
+export const CHATS = `conversations c LEFT JOIN people p ON p.id = c.person_id ${ANSWERED_BY}
   LEFT JOIN technicians t ON t.mobile_e164 = c.mobile_e164 AND t.active = 1`;
 
 /**
@@ -177,13 +194,15 @@ export function rowOf(row: ChatRow, { today, hours, cover }: InboxContext): Conv
     second_number: row.on_second === 1,
     state: row.state,
     care_person: row.care_person,
+    lead: row.growth_has === 1,
     care_name: row.care_name,
-    covered_by: row.care_person === null ? null : (cover.get(row.care_person) ?? null),
+    covered_by: row.care_person === null || row.growth_has === 1 ? null : (cover.get(row.care_person) ?? null),
     not_a_client: row.person_id !== null && row.only_wrote === 1 ? row.marked === 1 : null,
     technician: row.technician_id === null ? null : { id: row.technician_id, name: row.technician_name ?? "" },
     last_message_at: row.last_message_at,
     priority: since === null || row.technician_id !== null ? null : priorityOn(today, priorityFacts(row)),
     never_wrote: row.never_wrote === 1,
+    no_contact: row.no_contact === 1,
     last_line: row.last_line,
     last_message: row.last_line === null ? row.last_message : null,
     waiting_since: since,
@@ -244,8 +263,8 @@ export async function countConversations(
   const row = await db
     .prepare(
       `SELECT COALESCE(SUM(c.state = 'open'), 0) AS open, COALESCE(SUM(c.state = 'waiting'), 0) AS waiting,
-         COALESCE(SUM(o.email IN (SELECT value FROM json_each(?1))), 0) AS mine
-       FROM conversations c LEFT JOIN people p ON p.id = c.person_id LEFT JOIN care_owners o ON o.person_id = c.person_id
+         COALESCE(SUM(${ANSWERS} IN (SELECT value FROM json_each(?1))), 0) AS mine
+       FROM conversations c LEFT JOIN people p ON p.id = c.person_id ${ANSWERED_BY}
        WHERE c.state IN ('open', 'waiting') AND ${FOUND}`,
     )
     .bind(answeredFor(asked.me, context), ...foundBy(asked))
@@ -267,7 +286,7 @@ const placeOf = (row: ChatRow) => `${row.last_message_at}_${row.id}`;
  * they are erased, nor once a change of number has left it behind (chatsFollowNumber, ./automatic-messages.ts).
  */
 const IN_VIEW = `(?6 = 'all' OR c.state = ?6
-    OR (?6 = 'mine' AND o.email IN (SELECT value FROM json_each(?1)) AND c.state <> 'closed'))
+    OR (?6 = 'mine' AND ${ANSWERS} IN (SELECT value FROM json_each(?1)) AND c.state <> 'closed'))
   AND (p.id IS NULL OR c.mobile_e164 = p.mobile_e164 OR NOT ${neverWrittenIn("c")})`;
 
 const WAITING_ON_US = `SELECT ${CHAT_COLUMNS}, ${LAST_LINE}, ${priorityColumns("c", "?7", "?8")}
@@ -280,8 +299,8 @@ const THE_REST = `SELECT ${CHAT_COLUMNS}, ${LAST_LINE}, 0 AS asked_for_person, 0
 
 /**
  * A page of the threads of a view: on the first, every one waiting on us, priority ones first and the longest waiting
- * first in each; then the rest, the latest first. "mine" is the open and waiting threads of `me`'s clients, and of the
- * clients of whoever `me` covers today. A search finds a client's name, or a number, anywhere in it.
+ * first in each; then the rest, the latest first. "mine" is the open and waiting threads of `me`'s clients and leads, and
+ * of the clients of whoever `me` covers today. A search finds a client's name, or a number, anywhere in it.
  */
 export async function listConversations(db: D1Database, asked: InboxAsked, context: InboxContext): Promise<InboxPage> {
   const { view, me, before } = asked;

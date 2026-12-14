@@ -920,6 +920,30 @@ export interface Rows {
     readonly lead: string;
     readonly pushed_at: string;
   };
+  readonly lead_contacts: {
+    readonly id: string;
+    readonly person_id: string;
+    readonly way: string;
+    readonly outcome: string;
+    readonly note: string | null;
+    readonly logged_by: string;
+    readonly at: string;
+  };
+  readonly lead_follow_ups: {
+    readonly person_id: string;
+    readonly at: string;
+    readonly why: string;
+    readonly set_by: string;
+    readonly set_at: string;
+    readonly lost_reason: string | null;
+    readonly lost_objection: string | null;
+  };
+  readonly lead_owners: {
+    readonly person_id: string;
+    readonly email: string | null;
+    readonly since: string;
+    readonly assigned_by: string;
+  };
   readonly leads: {
     readonly id: string;
     readonly person_id: string;
@@ -1263,6 +1287,7 @@ export interface Rows {
     readonly not_client_at: string | null;
     readonly not_client_by: string | null;
     readonly merged_into: string | null;
+    readonly said_city: string | null;
   };
   readonly person_attribution: {
     readonly person_id: string;
@@ -1281,6 +1306,8 @@ export interface Rows {
     readonly lost_reason: string | null;
     readonly lost_objection: string | null;
     readonly lost_at: string | null;
+    readonly lost_try_on: string | null;
+    readonly lost_no_contact: number;
   };
   readonly photo_sets: {
     readonly id: string;

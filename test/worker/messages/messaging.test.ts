@@ -204,13 +204,28 @@ describe("messaging: sending a result", () => {
       attempts: MAX_SEND_ATTEMPTS,
       last_error: "HTTP 503 [redacted]",
     });
-    expect(deps.alerts).toEqual([expect.stringContaining("failed after 4 attempts") as string]);
+    expect(deps.alerts).toEqual([
+      expect.stringMatching(/again from Tasks, or reach the client another way: it failed after 4 attempts/) as string,
+    ]);
     // Kept for Tasks, where ops may send it again, with the client's page to act from.
     expect(
       await env.DB.prepare("SELECT key, link FROM alerts WHERE resolved_at IS NULL")
         .all()
         .then((answer) => answer.results),
     ).toEqual([{ key: "message_failed:m1", link: "/clients/p" }]);
+  });
+
+  it("asks for no other way to reach one who asked us not to contact them", async () => {
+    await queuedMessage();
+    await env.DB.prepare("UPDATE people SET contactable = 0").run();
+    await env.DB.prepare(
+      "INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) SELECT id, 1, created_at FROM people",
+    ).run();
+    const { provider } = recordingProvider({ ok: false, transient: true, detail: "HTTP 503" });
+    const deps = fakeDependencies({ messaging: provider });
+    for (let attempt = 1; attempt <= MAX_SEND_ATTEMPTS; attempt++)
+      await sendMessage({ db: env.DB, config: config(), deps, log, messageId: "m1" });
+    expect(deps.alerts).toEqual([expect.stringMatching(/again from Tasks: it failed after 4 attempts/) as string]);
   });
 
   it("fails a permanent refusal at once", async () => {

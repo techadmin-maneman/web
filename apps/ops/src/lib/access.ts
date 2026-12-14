@@ -2,7 +2,7 @@
 // leaves out the sections and the buttons that would be refused. Asked once per load of the console.
 
 import { dataChanged, useLoad } from "@maneman/ui/useLoad";
-import { useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import { NATIONAL, type CallerAccess, type Place } from "@rules/policy/access.ts";
 import type { RouteNeed } from "@rules/policy/console-routes.ts";
 import { meetsNeed, runsAccess } from "@rules/policy/decide.ts";
@@ -110,10 +110,13 @@ function callerOf(staff: Whoami["staff"]): CallerAccess {
   return { enforced: staff.enforced, caller: { kind: "person", active: staff.listed }, zoneOf: NO_ZONES, roles };
 }
 
-/** What whoami's answer lets them do: everything while the Staff list is not enforced, as the API lets it. */
-export function accessOf(staff: Whoami["staff"]): Access {
+/**
+ * What whoami's answer lets them do: everything while the Staff list is not enforced, as the API lets it; and, for a
+ * client still a lead, what it lets Growth do for one (docs/decisions/0413-leads-for-growth.md).
+ */
+export function accessOf(staff: Whoami["staff"], ofALead = false): Access {
   if (!staff.enforced) return EVERYTHING;
-  const open = new Set<string>(staff.may_call);
+  const open = new Set<string>([...staff.may_call, ...(ofALead ? (staff.may_call_for_leads ?? []) : [])]);
   const access = callerOf(staff);
   return {
     mayCall: (call) => open.has(call),
@@ -121,10 +124,14 @@ export function accessOf(staff: Whoami["staff"]): Access {
   };
 }
 
+/** Whether what is drawn beneath is about one client who is still a lead: their page, their chat, a task of theirs. */
+export const OfALead = createContext(false);
+
 /** What the person signed in may do: the calls the API lets through for them, and what their roles reach. */
 export function useAccess(): Access {
   const staff = useStaff();
-  return useMemo(() => (staff === undefined ? EVERYTHING : accessOf(staff)), [staff]);
+  const ofALead = useContext(OfALead);
+  return useMemo(() => (staff === undefined ? EVERYTHING : accessOf(staff, ofALead)), [staff, ofALead]);
 }
 
 /**

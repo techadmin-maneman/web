@@ -3,13 +3,14 @@
 // asked or shown of one once we have fitted them, as they then wear ours.
 
 import type { PatchKind } from "../../config/patch-kinds.ts";
-import { callDay, endsMonth, monthsWorn, type MonthsWorn, type PatchRule } from "../../policy/current-patch.ts";
+import { callUpDay, endsMonth, monthsWorn, type MonthsWorn, type PatchRule } from "../../policy/current-patch.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { FITTED } from "./fitted.ts";
+import { askedNotSql } from "../../lib/asked-not.ts";
 
 /** A patch as it is recorded: its type, and the months it was fitted and ends. */
-export interface PatchWorn {
+interface PatchWorn {
   readonly kind: PatchKind;
   readonly fitted_month: string | null;
   readonly ends_month: string | null;
@@ -19,6 +20,8 @@ export interface PatchWorn {
 interface CurrentPatch {
   readonly patch: PatchWorn | null;
   readonly calls_stopped: boolean;
+  /** Whether they asked us not to contact them at all, which is no patch's to say. */
+  readonly no_contact: boolean;
   /** When it was recorded; null before one is. */
   readonly recorded_at: string | null;
 }
@@ -33,11 +36,10 @@ export interface PatchForCare extends Omit<CurrentPatch, "recorded_at"> {
 export function patchForCare(current: CurrentPatch | null, rule: PatchRule): PatchForCare | null {
   if (current === null) return null;
   const { recorded_at: recordedAt, ...shown } = current;
-  const ends = shown.calls_stopped ? null : (shown.patch?.ends_month ?? null);
-  const due = ends === null ? null : callDay(ends, rule.call_days);
-  // Recorded later than its call was due, it comes up the day it was recorded.
+  const ends = shown.calls_stopped || shown.no_contact ? null : (shown.patch?.ends_month ?? null);
   const recordedOn = recordedAt === null ? "" : indiaDate(new Date(recordedAt));
-  return { ...shown, call_on: due !== null && due < recordedOn ? recordedOn : due, months_worn: monthsWorn(rule) };
+  const callOn = ends === null ? null : callUpDay(ends, rule.call_days, recordedOn);
+  return { ...shown, call_on: callOn, months_worn: monthsWorn(rule) };
 }
 
 /** A patch as a technician asks of it: never when it ends, which is worked out, nor whether Care may call. */
@@ -60,15 +62,17 @@ const PATCH_ROW = "id, kind, fitted_month, ends_month, calls_stopped_at, recorde
 
 /** The patch they wear now; null for one we have fitted. */
 export async function currentPatchOf(db: D1Database, personId: string): Promise<CurrentPatch | null> {
-  const [fitted, worn] = await db.batch<Record<string, unknown>>([
-    db.prepare(`SELECT ${FITTED} AS fitted`).bind(personId),
+  const [about, worn] = await db.batch<Record<string, unknown>>([
+    db.prepare(`SELECT ${FITTED} AS fitted, ${askedNotSql("?1")} AS asked_not`).bind(personId),
     db.prepare(`SELECT ${PATCH_ROW} FROM current_patches WHERE person_id = ?1 AND replaced_at IS NULL`).bind(personId),
   ]);
-  if (fitted?.results[0]?.fitted === 1) return null;
+  if (about?.results[0]?.fitted === 1) return null;
+  const noContact = about?.results[0]?.asked_not === 1;
   const row = worn?.results[0] as PatchRow | undefined;
-  if (row === undefined) return { patch: null, calls_stopped: false, recorded_at: null };
+  if (row === undefined) return { patch: null, calls_stopped: false, no_contact: noContact, recorded_at: null };
   const { kind, fitted_month, ends_month, recorded_at } = row;
-  return { patch: { kind, fitted_month, ends_month }, calls_stopped: row.calls_stopped_at !== null, recorded_at };
+  const stopped = row.calls_stopped_at !== null;
+  return { patch: { kind, fitted_month, ends_month }, calls_stopped: stopped, no_contact: noContact, recorded_at };
 }
 
 /** That the person, ?1, is not erased, and that nothing of it was recorded since ?2; null for whenever it was. */
@@ -119,25 +123,31 @@ const standing = (db: D1Database, personId: string): Promise<PatchRow | null> =>
 const same = (was: PatchRow, now: PatchWorn): boolean =>
   was.kind === now.kind && was.fitted_month === now.fitted_month && was.ends_month === now.ends_month;
 
+interface PatchSet {
+  readonly personId: string;
+  readonly patch: PatchWorn;
+  /** Whether they asked not to be called about it; "as_before" to leave that as it stands. */
+  readonly callsStopped: boolean | "as_before";
+  readonly now: Date;
+  readonly audit: Omit<AuditEntry, "action" | "subject" | "detail">;
+}
+
+/** Care's word on it, on its own. */
+export async function setCurrentPatch(db: D1Database, set: PatchSet): Promise<void> {
+  await db.batch(await currentPatchStatements(db, set));
+}
+
 /**
- * Care's word on it, audited by its row alone: what they wear is for their page, which an erasure clears, and the log is
- * kept. A patch that has not changed keeps its row, and so any call about it already closed; only whether they may be
- * called is then written.
+ * The same for a batch of the caller's, audited by its row alone: what they wear is for their page, which an erasure
+ * clears, and the log is kept. A patch that has not changed keeps its row, and so any call about it already closed; only
+ * whether they may be called is then written.
  */
-export async function setCurrentPatch(
-  db: D1Database,
-  input: {
-    readonly personId: string;
-    readonly patch: PatchWorn;
-    readonly callsStopped: boolean;
-    readonly now: Date;
-    readonly audit: Omit<AuditEntry, "action" | "subject" | "detail">;
-  },
-): Promise<void> {
-  const { personId, patch, now } = input;
+export async function currentPatchStatements(db: D1Database, input: PatchSet): Promise<D1PreparedStatement[]> {
+  const { personId, patch, now, callsStopped } = input;
   const at = now.toISOString();
   const was = await standing(db, personId);
-  const stopped = input.callsStopped ? (was?.calls_stopped_at ?? at) : null;
+  const stopping = callsStopped === "as_before" ? was !== null && was.calls_stopped_at !== null : callsStopped;
+  const stopped = stopping ? (was?.calls_stopped_at ?? at) : null;
   const kept = was !== null && same(was, patch) ? was.id : null;
   const id = kept ?? crypto.randomUUID();
   const entry = {
@@ -154,7 +164,7 @@ export async function setCurrentPatch(
             .bind(personId, stopped),
         ]
       : replaceStatements(db, personId, patch, { id, at, appointmentId: null, stopped, saidAt: null });
-  await db.batch([...written, auditStatement(db, entry, now)]);
+  return [...written, auditStatement(db, entry, now)];
 }
 
 /**

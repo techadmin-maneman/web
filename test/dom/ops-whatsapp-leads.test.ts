@@ -116,6 +116,7 @@ function answer(url: string, init?: RequestInit): Promise<Response> {
         id: NIKHIL.person?.id,
         stage: "lead",
         lead,
+        is_lead: held.not_a_client !== true,
         not_a_client: held.not_a_client === true,
       }),
     );

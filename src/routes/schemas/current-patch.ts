@@ -14,20 +14,37 @@ export const PatchWornSchema = z.object({
     .openapi({ description: "The month it ends, as 2027-03; null where nobody can say." }),
 });
 
+type Rule = [holds: (patch: z.infer<typeof PatchWornSchema>) => boolean, said: { message: string; path: string[] }];
+
+/** What a patch's months must agree on, for a schema's refine: none worn has none, and it ends no sooner than fitted. */
+export const NONE_HAS_NO_MONTHS: Rule = [
+  ({ kind, fitted_month: fitted, ends_month: ends }) => kind !== "none" || (fitted === null && ends === null),
+  { message: "no patch was fitted, or ends", path: ["kind"] },
+];
+export const ENDS_ONCE_FITTED: Rule = [
+  ({ fitted_month: fitted, ends_month: ends }) => fitted === null || ends === null || ends >= fitted,
+  { message: "it ends before it was fitted", path: ["ends_month"] },
+];
+
 const months = z.number().int();
+
+export const MonthsWornSchema = z
+  .object({ french_lace: months, mono: months, silk: months, skin: months })
+  .strict()
+  .openapi({ description: "How many months each type is worn, as ops set it, for the end of one picked." });
 
 export const CurrentPatchSchema = z
   .object({
     patch: z.union([PatchWornSchema.strict(), z.null()]).openapi({ description: "Null until it is recorded." }),
     calls_stopped: z.boolean().openapi({ description: "They asked not to be called about it." }),
+    no_contact: z.boolean().openapi({
+      description: "They asked us not to contact them at all, and have not agreed to it since: no call either.",
+    }),
     call_on: z.union([z.iso.date(), z.null()]).openapi({
       description:
-        "India's day Care call about it, the days ops set before the month it ends; null with nothing to call for.",
+        "India's day we call about it, the days ops set before the month it ends; null with nothing to call for.",
     }),
-    months_worn: z
-      .object({ french_lace: months, mono: months, silk: months, skin: months })
-      .strict()
-      .openapi({ description: "How many months each type is worn, as ops set it, for the end of one picked." }),
+    months_worn: MonthsWornSchema,
   })
   .strict()
   .openapi("CurrentPatch");

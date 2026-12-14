@@ -11,7 +11,7 @@ import { json } from "../../http/openapi.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach } from "../../http/staff-access.ts";
-import { PatchWornSchema, CurrentPatchSchema } from "../schemas/current-patch.ts";
+import { CurrentPatchSchema, ENDS_ONCE_FITTED, NONE_HAS_NO_MONTHS, PatchWornSchema } from "../schemas/current-patch.ts";
 
 const saveRoute = opsRoute({
   method: "post",
@@ -26,14 +26,8 @@ const saveRoute = opsRoute({
           calls_stopped: z.boolean().openapi({ description: "They asked not to be called about it." }),
         })
           .strict()
-          .refine((patch) => patch.kind !== "none" || (patch.fitted_month === null && patch.ends_month === null), {
-            message: "no patch was fitted, or ends",
-            path: ["kind"],
-          })
-          .refine(({ fitted_month: fitted, ends_month: ends }) => fitted === null || ends === null || ends >= fitted, {
-            message: "it ends before it was fitted",
-            path: ["ends_month"],
-          })
+          .refine(...NONE_HAS_NO_MONTHS)
+          .refine(...ENDS_ONCE_FITTED)
           .openapi("CurrentPatchSave"),
       ),
     },

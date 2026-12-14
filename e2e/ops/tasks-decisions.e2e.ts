@@ -115,3 +115,57 @@ test("approves a remedy past the limit from its drawer, with no way to Settings"
   await drawer.getByRole("button", { name: opsCopy.tasks.remedy.approve }).click();
   await expect.poll(() => approved).toEqual([expect.stringContaining(`/api/remedies/${id}/approve`)]);
 });
+
+test("books nothing from a hair patch to order or a custom piece of someone who asked us not to contact them", async ({
+  page,
+}) => {
+  const asked = { id: "22000000-0000-4000-8000-000000000015", name: "Arjun Sood" };
+  const task = { person: asked, owner: null, since: "2027-09-19T06:00:00.000Z", due: "2027-09-21T06:00:00.000Z" };
+  const order = { group: "replacement_order", piece_code: "MM-1", due_on: "2027-10-17", no_contact: true } as const;
+  const held = { order: 42, piece_code: "MM-0042", held_at: "Sandeep Yadav" };
+  const fit = { group: "custom_piece_to_fit", ...held, fit: "replacement", no_contact: true } as const;
+  const board: OpsReply<"/api/tasks"> = {
+    ...{ overdue: 0, truncated: false, low_stock_places: 0, snoozed: [], lapsed: 0, staff: [] },
+    groups: [order, fit].map((facts, at) => ({
+      ...{ group: facts.group, count: 1, ...PLAIN },
+      tasks: [{ ...task, id: `98000000-0000-4000-8000-00000000001${String(at)}`, facts, detail: facts.piece_code }],
+    })),
+  };
+  await open(page, board, NO_ALERTS);
+  await expect(page.getByText(opsCopy.tasks.subs.askedNot)).toHaveCount(2);
+  await expect(page.getByText(opsCopy.tasks.subs.custom_piece_to_fit("CU-0042", "Sandeep Yadav"))).toBeVisible();
+  await expect(page.getByRole("button", { name: new RegExp(`^${opsCopy.tasks.book} · `) })).toHaveCount(0);
+});
+
+test("books nothing from a first fit left partly done of someone who asked us not to contact them", async ({
+  page,
+}) => {
+  const board: OpsReply<"/api/tasks"> = {
+    ...{ overdue: 0, truncated: false, low_stock_places: 0, snoozed: [], lapsed: 0, staff: [] },
+    groups: [
+      {
+        ...{ group: "partial_visit", count: 1, ...PLAIN },
+        tasks: [
+          {
+            id: "98000000-0000-4000-8000-000000000009",
+            person: { id: "22000000-0000-4000-8000-000000000014", name: "Manish Tandon" },
+            facts: {
+              ...{ group: "partial_visit", kind: "first_fit", reason_code: "client_unwell", reason: "Client unwell" },
+              ...{ not_fitted: null, ask: "ops_call", no_contact: true },
+            },
+            ...{ detail: "first_fit Client unwell", owner: null },
+            ...{ since: "2027-09-19T06:00:00.000Z", due: "2027-09-21T06:00:00.000Z" },
+          },
+        ],
+      },
+    ],
+  };
+  await open(page, board, NO_ALERTS);
+  const fit = row(page, "Manish Tandon");
+  await expect(fit).toContainText(opsCopy.tasks.subs.askedNot);
+  // Nor how the technician suggested finishing it, which was to call them.
+  await expect(fit).not.toContainText(opsCopy.tasks.subs.finishAsks.ops_call);
+  const drawer = await detail(page, "Manish Tandon");
+  await expect(drawer).toContainText(opsCopy.tasks.subs.askedNot);
+  await expect(page.getByRole("button", { name: new RegExp(`^${opsCopy.tasks.bookFree}`) })).toHaveCount(0);
+});

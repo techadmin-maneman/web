@@ -14,6 +14,7 @@ const TECHNICIAN = { name: "Imran Qureshi", initials: "IQ" };
 const VISIT_ID = "33000000-0000-4000-8000-000000000001";
 
 export const RECORD = {
+  city: { name: "Gurgaon", set: null, by_address: true, choices: ["Gurgaon", "Delhi", "Noida"] },
   ...CLIENT,
   current_patch: null,
   stage: "active",
@@ -21,6 +22,7 @@ export const RECORD = {
   client_since: "2026-11-03T06:00:00.000Z",
   known_since: "2026-11-01T06:00:00.000Z",
   lead: null,
+  is_lead: false,
   not_a_client: false,
   address: {
     line1: "House 1204",
@@ -219,12 +221,15 @@ export const NEW_RECORD = {
   current_patch: {
     patch: null,
     calls_stopped: false,
+    no_contact: false,
     call_on: null,
     months_worn: { french_lace: 6, mono: 8, silk: 6, skin: 4 },
   },
   stage: "lead",
+  is_lead: true,
   client_since: null,
   address: null,
+  city: { name: null, set: null, by_address: false, choices: RECORD.city.choices },
   visits: { upcoming: [], past: [] },
   payments: [],
   payment_links: [],

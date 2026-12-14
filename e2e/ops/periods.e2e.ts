@@ -79,7 +79,7 @@ test("narrows the number changes to the days they were asked on", async ({ page 
 
 test("narrows a client's visits to a period", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/visits`);
-  const visits = page.getByRole("region", { name: clients.tabs[0].label, exact: true });
+  const visits = page.getByRole("region", { name: clients.visits.title, exact: true });
   expect(RECORD.visits.past[0]?.date).toBe("2027-08-22");
   await expectDaysNarrow(
     bar(page, clients.visits.narrow),

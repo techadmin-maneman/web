@@ -7,8 +7,8 @@
 // `customerName`, carries its words in `text`, or in the stringified JSON of `content`, `button` (a quick reply, STOP
 // among them) or `messages`; a button of the WhatsApp menu comes as WhatsApp's `interactive` reply
 // (docs/decisions/0375-the-whatsapp-menu.md). A photo, a voice note or another file is filed as a line that says it
-// came, with its caption (docs/decisions/0381-a-photo-sent-in-the-chat.md), and a photo is copied from the address in
-// `url` (docs/decisions/0410-photos-in-the-chat.md). Both go to the inbound port every provider
+// came, with its caption (docs/decisions/0381-a-photo-sent-in-the-chat.md), and a photo is copied from MSG91's address for
+// it (docs/decisions/0410-photos-in-the-chat.md). Both go to the inbound port every provider
 // feeds (src/domain/messages/inbound.ts).
 //
 // Staging has no number of its own, so production hands what the test phones send to staging's hook
@@ -19,6 +19,7 @@
 // chat, so the logger never writes it.
 
 import { FORM_MARK } from "../../config/whatsapp-forms.ts";
+import { MSG91_FILE_HOSTS } from "../../config/msg91.ts";
 import { webhookRefused, webhookTaken } from "../../domain/platform/hook-alerts.ts";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { App } from "../../http/context.ts";
@@ -127,10 +128,19 @@ const Captioned = z.looseObject({ caption: z.string().min(1) });
 /** WhatsApp's name for the kind of file they sent, or of message. */
 const kindOf = (event: Msg91Event): unknown => firstSent(event)?.type ?? event.contentType;
 
-/** Where MSG91 holds the photo they sent; null for anything else, and for one it gives no address for. */
+const Attached = z.looseObject({ attachment_url: z.string() });
+
+/** The address MSG91 gives for the photo they sent: `url` on the event, or `attachment_url` within it. */
+function photoAddress(event: Msg91Event): URL | null {
+  if (kindOf(event) !== "image") return null;
+  const within = Attached.safeParse(parsedJson(event.content)).data?.attachment_url;
+  return URL.parse([event.url, within].find((given) => given !== undefined && given !== null && given !== "") ?? "");
+}
+
+/** Where MSG91 holds the photo they sent; null for anything else, and for one whose address is not MSG91's own. */
 function photoUrlOf(event: Msg91Event): string | null {
-  const address = kindOf(event) === "image" && typeof event.url === "string" ? URL.parse(event.url) : null;
-  return address?.protocol === "https:" ? address.href : null;
+  const address = photoAddress(event);
+  return address?.protocol === "https:" && MSG91_FILE_HOSTS.test(address.hostname) ? address.href : null;
 }
 
 /** The line for a file they sent, then its caption; undefined for any other message. A caption of STOP stops. */
@@ -247,7 +257,10 @@ export function registerMsg91Hook(app: App): void {
     for (const event of kept.filter(isUnread)) log.info("msg91_message_unread", { fields: Object.keys(event) });
     for (const event of kept) {
       if (isMessage(event) && kindOf(event) === "image" && photoUrlOf(event) === null) {
-        log.warn("msg91_photo_without_address", { fields: Object.keys(event) });
+        log.warn("msg91_photo_without_address", {
+          fields: Object.keys(event),
+          host: photoAddress(event)?.hostname ?? null,
+        });
       }
     }
     log.info("msg91_inbound", { ...(await takeInbound(inboundContext(c), kept.flatMap(inboundOf))) });

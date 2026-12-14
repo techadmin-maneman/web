@@ -25,7 +25,7 @@ export async function isNotAClient(db: D1Database, personId: string): Promise<bo
 }
 
 /**
- * The mark on someone who only wrote, with the lead and the Care person they were given gone, for a caller's batch;
+ * The mark on someone who only wrote, with the lead and whoever they were given gone, for a caller's batch;
  * nothing for anyone who has done more, or is marked.
  */
 export function notAClientStatements(
@@ -39,6 +39,7 @@ export function notAClientStatements(
       .bind(marked.personId, marked.at, marked.by),
     db.prepare(`DELETE FROM leads WHERE person_id = ?1 AND source = 'whatsapp' AND ${isMarked}`).bind(marked.personId),
     db.prepare(`DELETE FROM care_owners WHERE person_id = ?1 AND ${isMarked}`).bind(marked.personId),
+    db.prepare(`DELETE FROM lead_owners WHERE person_id = ?1 AND ${isMarked}`).bind(marked.personId),
   ];
 }
 

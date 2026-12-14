@@ -15,6 +15,7 @@ import { longDate } from "@maneman/web-kit/dates";
 import { useRef, useState } from "react";
 import type { ClientRecord } from "../api.ts";
 import { clients } from "../content.ts";
+import { givenAddress } from "../content/given-address.ts";
 import { useAccess } from "../lib/access.ts";
 import { whoWords } from "../lib/who.ts";
 import styles from "./clients.module.css";
@@ -90,13 +91,13 @@ export function VisitAddress({
               setRecording(true);
             }}
           >
-            {address === null ? copy.given.open : copy.given.change}
+            {address === null ? givenAddress.open : givenAddress.change}
           </TextButton>
         )
       }
     >
       {recording && (
-        <FormDrawer title={copy.given.title} onClose={stopRecording}>
+        <FormDrawer title={givenAddress.title} onClose={stopRecording}>
           <GivenAddressForm
             clientId={clientId}
             address={address}
@@ -110,7 +111,7 @@ export function VisitAddress({
         </FormDrawer>
       )}
       {address === null ? <EmptyState look="line" line={copy.noAddress} /> : <AddressRows address={address} />}
-      {saved && <Toast>{copy.given.saved}</Toast>}
+      {saved && <Toast>{givenAddress.saved}</Toast>}
     </Panel>
   );
 }

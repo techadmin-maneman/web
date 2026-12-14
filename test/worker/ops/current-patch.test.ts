@@ -1,5 +1,5 @@
 // The patch a person wears that we did not supply (docs/decisions/0407-the-patch-they-wear.md): recorded and changed on
-// their page in the console, and Care's call four weeks before it ends, on the Tasks board. NOW is Monday 21 September
+// their page in the console, and Growth's call two weeks before it ends, on the Tasks board. NOW is Monday 21 September
 // 2026, noon in India. Every name here is made up.
 
 import { env } from "cloudflare:workers";
@@ -46,13 +46,19 @@ beforeEach(async () => {
 
 describe("the patch a client wears", () => {
   it("is none recorded at first, then as Care record it, with the day they call", async () => {
-    expect(await onPage()).toEqual({ patch: null, calls_stopped: false, call_on: null, months_worn: WORN });
+    expect(await onPage()).toEqual({
+      patch: null,
+      calls_stopped: false,
+      no_contact: false,
+      call_on: null,
+      months_worn: WORN,
+    });
     const saved = await record({ ends_month: "2027-03", fitted_month: "2026-09" });
     expect(saved.status).toBe(200);
     const now = {
       patch: { kind: "french_lace", fitted_month: "2026-09", ends_month: "2027-03" },
-      calls_stopped: false,
-      call_on: "2027-02-01",
+      ...{ calls_stopped: false, no_contact: false },
+      call_on: "2027-02-15",
       months_worn: WORN,
     };
     expect(await saved.json()).toEqual(now);
@@ -116,7 +122,7 @@ describe("the patch a client wears", () => {
     await seen("skin", null);
     expect(await onPage()).toEqual({
       ...{ patch: { kind: "skin", fitted_month: null, ends_month: null }, calls_stopped: true, call_on: null },
-      months_worn: WORN,
+      ...{ no_contact: false, months_worn: WORN },
     });
     // A phone that closes a visit late, of someone we have fitted meanwhile, records nothing.
     await aVisit({ id: "fitted", person_id: client, type: "first_fit", status: "completed" });
@@ -125,8 +131,8 @@ describe("the patch a client wears", () => {
   });
 });
 
-describe("Care's call before it ends", () => {
-  it("waits from four weeks before the month it ends, and not a day sooner", async () => {
+describe("the call before it ends", () => {
+  it("waits from two weeks before the month it ends, and not a day sooner", async () => {
     await record({ ends_month: "2026-11" });
     expect(await calls()).toEqual([]);
     // Recorded on 1 August, so it waits from the day the call was due.
@@ -141,7 +147,7 @@ describe("Care's call before it ends", () => {
           name: expect.any(String) as string,
           mobile: expect.stringMatching(/^\+91\d{10}$/) as string,
         },
-        since: "2026-09-02T18:30:00.000Z",
+        since: "2026-09-16T18:30:00.000Z",
       }),
     ]);
   });
@@ -162,7 +168,7 @@ describe("Care's call before it ends", () => {
   it("waits from when it was recorded, where that is later, as their page says", async () => {
     await record();
     expect((await calls())[0]?.since).toBe(NOW.toISOString());
-    // Their page gave 3 September, weeks gone, for a call that came up today.
+    // Not 17 September, days gone, for a call that came up today.
     expect(await onPage()).toMatchObject({ call_on: "2026-09-21" });
   });
 

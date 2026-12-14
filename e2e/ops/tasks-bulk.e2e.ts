@@ -34,6 +34,7 @@ const BOARD: OpsReply<"/api/tasks"> = {
           reason: "Client unwell",
           not_fitted: null,
           ask: null,
+          no_contact: false,
         },
         detail: "service Client unwell",
         since: "2027-09-18T06:00:00.000Z",

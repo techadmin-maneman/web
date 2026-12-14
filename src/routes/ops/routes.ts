@@ -46,6 +46,7 @@ import { registerOpsClientAlerts } from "./client-alerts.ts";
 import { registerOpsCurrentPatch } from "./current-patch.ts";
 import { registerOpsKitTemplates } from "./kit-templates.ts";
 import { registerOpsLeadGroups } from "./lead-groups.ts";
+import { registerOpsLeads } from "./leads.ts";
 import { registerOpsLeaveRequests } from "./leave-requests.ts";
 import { registerPincodeDirectory } from "./pincode-directory.ts";
 import { registerPincodeLaunches } from "./pincode-launches.ts";
@@ -134,6 +135,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   // The PostHog cohorts Growth marks for the console, and a client's use (docs/posthog/DESIGN.md).
   registerOpsCohorts,
   registerOpsLeadGroups,
+  registerOpsLeads,
   registerOpsCredits,
   // A visit ops book for a client: at once, or by a payment link.
   registerOpsVisits,

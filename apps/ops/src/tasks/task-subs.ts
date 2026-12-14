@@ -52,8 +52,18 @@ const consultationAsked: Sub<"consultation_request"> = (facts) => {
 const reasonOf = (reason: string): string | null =>
   Object.hasOwn(care.remedy.reasons, reason) ? care.remedy.reasons[reason as keyof typeof care.remedy.reasons] : null;
 
+/** A row's line, and last on it that the client asked us not to contact them, where the task stays all the same. */
+const saying = (facts: { readonly no_contact: boolean }, line: string): string =>
+  facts.no_contact ? `${line} · ${copy.askedNot}` : line;
+
 const SUBS: { readonly [G in Group]: Sub<G> } = {
   unanswered_chat: (_, task) => copy.unanswered_chat(dayAndTime(task.since)),
+  lead_chat: (_, task) => copy.unanswered_chat(dayAndTime(task.since)),
+  lead_to_contact: (_, task) => copy.lead_to_contact(dayAndTime(task.since)),
+  lead_follow_up: (facts) =>
+    facts.why === "try_again"
+      ? copy.lead_follow_up(shortDate(indiaDate(facts.at)), { wasLost: facts.was_lost })
+      : copy.lead_follow_up(dayAndTime(facts.at), null),
   city_matter: (facts) => (facts.note === null ? tasks.unknown : copy.city_matter(facts.note)),
   // The visits and why Care gave them, as the approver decides from the drawer.
   remedy_approval: (facts) => copy.remedy_approval(facts.visits, reasonOf(facts.reason)),
@@ -65,7 +75,7 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   consultation_request: consultationAsked,
   // The piece's label, and the day it falls due; the order goes in by the task's own day.
   replacement_order: (facts, task) =>
-    copy.replacement_order(facts.piece_code, plainDate(indiaDate(task.due)), plainDate(facts.due_on)),
+    saying(facts, copy.replacement_order(facts.piece_code, plainDate(indiaDate(task.due)), plainDate(facts.due_on))),
   recall_call: (facts) => copy.recall_call(facts.piece_codes.join(" ")),
   // The hair system to order in the client's size, and the visit it is for.
   made_to_order_ask: (facts) => copy.made_to_order_ask(facts.name, dispatch.typeNames[facts.kind]),
@@ -77,7 +87,8 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
       facts.approved,
     ),
   // The arrived piece's order, and where it is held, so ops know whether it must go to a kit first.
-  custom_piece_to_fit: (facts) => copy.custom_piece_to_fit(customOrderNumber(facts.order), facts.held_at),
+  custom_piece_to_fit: (facts) =>
+    saying(facts, copy.custom_piece_to_fit(customOrderNumber(facts.order), facts.held_at)),
   stock_at_risk: (facts) => copy.stock_at_risk(facts.name ?? facts.consumable_code ?? ""),
   referral_review: (facts) => SIGNALS[facts.signal ?? ""] ?? copy.unknown,
   grievance: () => copy.grievance,
@@ -113,15 +124,13 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
       (["size", "colour", "density"] as const).filter((each) => missing[each]),
     ),
   heard_from_missing: (facts) => copy.heard_from_missing(shortDate(indiaDate(facts.consulted_at))),
-  // The technician's reason in the job sheet's words, and the day they closed the visit.
+  // The technician's reason in the job sheet's words, the day they closed the visit, and how they suggest it is finished,
+  // or that the client asked us not to contact them.
   partial_visit: (facts, task) => {
     const notFitted = facts.not_fitted === null ? copy.noPiece : copy.notFitted(facts.not_fitted);
     const reason = facts.reason_code === NO_PIECE ? notFitted : (facts.reason ?? copy.noReason);
-    return copy.partial_visit(
-      reason,
-      shortDate(indiaDate(task.since)),
-      facts.ask === null ? null : copy.finishAsks[facts.ask],
-    );
+    const suggested = facts.ask === null ? null : copy.finishAsks[facts.ask];
+    return copy.partial_visit(reason, shortDate(indiaDate(task.since)), facts.no_contact ? copy.askedNot : suggested);
   },
   // Anything the client flagged first, why they did not sign, and whose job.
   fit_unsigned: (facts) => copy.fit_unsigned(facts.reason, facts.technician, facts.flag),

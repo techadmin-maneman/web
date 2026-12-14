@@ -27,6 +27,7 @@ const UNAUDITED_ROUTES = new Set(["/api/health", "/api/dispatch/version"]);
 /** The routes that open one client's record, one visit or one hold, and what the `:id` in them names. */
 const SUBJECT_ROUTES: readonly { readonly prefix: string; readonly kind: string }[] = [
   { prefix: "/api/clients/:id", kind: "person" },
+  { prefix: "/api/leads/:id", kind: "person" },
   { prefix: "/api/visits/:id", kind: "appointment" },
   // The client app's and the technician app's names for a visit, and a hold on a slot.
   { prefix: "/api/appointments/:id", kind: "appointment" },

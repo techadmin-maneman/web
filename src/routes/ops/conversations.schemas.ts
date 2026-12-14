@@ -20,8 +20,11 @@ export const ConversationSchema = z
     }),
     state: z.enum(["open", "waiting", "closed"]),
     care_person: z.union([z.string(), z.null()]).openapi({
-      description: "The client's Care person, by e-mail; null for a number we do not know, or a client not given one.",
+      description:
+        "Who answers the client, by e-mail: their Care person, or a lead's owner in Growth; null for a number we do not " +
+        "know, or someone given neither.",
     }),
+    lead: z.boolean().openapi({ description: "Whether it is a lead's, whose owner in Growth answers it." }),
     care_name: z.union([z.string(), z.null()]).openapi({
       description: "The first name clients know the Care person by, once a manager has set it; null until then.",
     }),
@@ -44,6 +47,9 @@ export const ConversationSchema = z
     }),
     never_wrote: z.boolean().openapi({
       description: "Whether we have only ever written to them: no reply of ours reaches them until they write.",
+    }),
+    no_contact: z.boolean().openapi({
+      description: "Whether they asked us not to contact them, and have not agreed to it since.",
     }),
     last_line: z.union([z.string(), z.null()]).openapi({
       description:

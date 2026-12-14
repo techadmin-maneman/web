@@ -172,7 +172,8 @@ async function provedPerson(
   if (mobileE164 === null || !(await provedNumber(c, given.codeId, mobileE164))) return {};
   const personId = await personWithMobile(c.env.DB, mobileE164);
   if (personId === null) return {};
-  await leadNumberProved(c.env.DB, { personId, now: c.var.deps.now() }).catch((error: unknown) => {
+  const { ipHash } = await visitorOf(c);
+  await leadNumberProved(c.env.DB, { personId, ipHash, now: c.var.deps.now() }).catch((error: unknown) => {
     c.var.log.warn("lead_not_marked", { code_id: given.codeId, error });
   });
   return given.measured ? { person_key: await usageKeyOf(c, personId) } : {};

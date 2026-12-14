@@ -13,6 +13,7 @@ import {
   clientRoutes,
   openClient,
   clientTab,
+  tabName,
 } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
@@ -73,7 +74,7 @@ test("moves between the tabs without reading the record again, and keeps the pho
   await page.getByRole("link", { name: opsCopy.clients.photos.angles.hair }).click();
   await expect(page.getByText("MM-STD-4417-C")).toBeVisible();
   // Visits, Payments and History are drawn from the record already loaded, so they ask the API for nothing.
-  await clientTab(page, opsCopy.clients.tabs[0].label).click();
+  await clientTab(page, tabName("visits")).click();
   await expect(page.getByText("Gate 4417, bay B")).toBeVisible();
   await clientTab(page, "Payments").click();
   await expect(page.getByRole("region", { name: opsCopy.clients.payments.title })).toContainText(
@@ -130,7 +131,7 @@ test("meets WCAG 2.2 AA finding a client, and on every tab, locked and open", as
   await expect(page.getByText("MM-STD-4417-C")).toBeVisible();
   await clean("pieces");
 
-  await clientTab(page, opsCopy.clients.tabs[0].label).click();
+  await clientTab(page, tabName("visits")).click();
   await expect(page.getByText("Gate 4417, bay B")).toBeVisible();
   await clean("visits");
 
@@ -138,7 +139,7 @@ test("meets WCAG 2.2 AA finding a client, and on every tab, locked and open", as
   await expect(page.getByRole("region", { name: opsCopy.clients.meta.credits })).toBeVisible();
   await clean("payments");
 
-  await clientTab(page, opsCopy.clients.tabs[4].label).click();
+  await clientTab(page, tabName("referrals")).click();
   await expect(page.getByRole("region", { name: opsCopy.clients.invite.title })).toBeVisible();
   await clean("referrals");
 

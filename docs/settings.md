@@ -186,7 +186,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `address_unlock_hour` | Address unlock | hour of the day, in India | `18` |
 | `reminder_hour` | Reminder time | hour of the day, in India | `18` |
 | `phone_clock` | Phone clock limits | minutes | `{"before_start":60,"held_offline":24}` |
-| `task_sla_hours` | Task deadlines | hours | `{"untold_move":4,"move_unanswered":4,"reschedule_request":4,"visit_not_begun":1,"visit_left_open":24,"unassigned_visit":24,"recall_call":24,"unanswered_chat":24,"message_undelivered":24,"city_matter":24,"remedy_approval":24,"leave_request":24,"fit_details_missing":4,"leave_conflict":48,"address_to_confirm":48,"consultation_request":48,"first_fit_to_book":48,"patch_ending":48,"heard_from_missing":48,"replacement_order":48,"made_to_order_ask":24,"custom_order_to_send":24,"custom_piece_to_fit":48,"stock_at_risk":48,"at_risk_client":48,"partial_visit":48,"consumables_short":48,"fit_unsigned":48,"fit_guarantee_claim":48,"low_rating":48,"erasure_follow_up":8,"kit_request":24,"items_missing":48,"kit_to_issue":48,"referral_review":48,"no_show_decision":48,"no_show_dispute":48,"number_change":48,"erasure_request":720,"grievance":720,"draft_invoice":48,"payment_owed":48,"upi_due":12,"payment_to_refund":24,"staff_task_operations":48,"staff_task_customer_care":48,"staff_task_finance":48,"staff_task_growth":48,"staff_task_admin":48}` |
+| `task_sla_hours` | Task deadlines | hours | `{"untold_move":4,"move_unanswered":4,"reschedule_request":4,"visit_not_begun":1,"visit_left_open":24,"unassigned_visit":24,"recall_call":24,"unanswered_chat":24,"message_undelivered":24,"city_matter":24,"remedy_approval":24,"leave_request":24,"fit_details_missing":4,"leave_conflict":48,"address_to_confirm":48,"lead_to_contact":24,"lead_follow_up":24,"lead_chat":24,"consultation_request":48,"first_fit_to_book":48,"patch_ending":48,"heard_from_missing":48,"replacement_order":48,"made_to_order_ask":24,"custom_order_to_send":24,"custom_piece_to_fit":48,"stock_at_risk":48,"at_risk_client":48,"partial_visit":48,"consumables_short":48,"fit_unsigned":48,"fit_guarantee_claim":48,"low_rating":48,"erasure_follow_up":8,"kit_request":24,"items_missing":48,"kit_to_issue":48,"referral_review":48,"no_show_decision":48,"no_show_dispute":48,"number_change":48,"erasure_request":720,"grievance":720,"draft_invoice":48,"payment_owed":48,"upi_due":12,"payment_to_refund":24,"staff_task_operations":48,"staff_task_customer_care":48,"staff_task_finance":48,"staff_task_growth":48,"staff_task_admin":48}` |
 | `task_lapse_days` | Tasks lapse after | days | `60` |
 | `payment_hold` | Payment hold | minutes | `{"countdown":10,"grace":2}` |
 | `dispute_window_days` | Dispute window | days | `30` |
@@ -213,11 +213,12 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `ratings` | Ratings | days | `{"low_below":4,"average_days":90,"shown_from":5,"rate_within_days":30}` |
 | `credit_reminder_days` | Free visit reminders | days | `{"first":30,"last":7}` |
 | `check_in_days` | Follow-ups after a fit | days | `{"first":2,"second":21}` |
-| `patch_wear` | Patches from elsewhere | months | `{"french_lace":6,"mono":8,"silk":6,"skin":4,"call_days":28}` |
+| `patch_wear` | Patches from elsewhere | months | `{"french_lace":6,"mono":8,"silk":6,"skin":4,"call_days":14}` |
 | `referral_monthly_cap` | Hold referral rewards above | fits a month | `5` |
 | `tryon_look_days` | One try-on look per number every | days | `30` |
 | `cohort_message_days` | Same cohort message again after | days | `30` |
 | `lead_group_days` | Leads stay in a cohort for | days | `30` |
+| `lead_follow_up` | Following up leads | minutes | `{"first_contact":15,"tries":6}` |
 | `whatsapp_menu` | WhatsApp menu | a choice | `{"new_people":"off"}` |
 | `leave_notice_min` | Time to leave | minutes | `10` |
 | `day_ahead_hour` | Day ahead | hour of the day, in India | `20` |

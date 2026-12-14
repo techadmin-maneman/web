@@ -2,13 +2,14 @@
 // decision 6), kept as they are told their size is made to order: one a client, visit and package while it is open, a
 // task on the board until ops close it, having ordered it, taken payment and booked the fitting (migration 0215).
 
+import { askedNotSql } from "../../lib/asked-not.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 
 export type MadeToOrderKind = "first_fit" | "replacement";
 
 /**
  * The board's queue of asks still open (src/domain/ops/task-queues.ts): the client, the hair system by its package's
- * name, and the visit it is for, from when it was asked.
+ * name, and the visit it is for, from when it was asked; none of one who asked us not to contact them since.
  */
 export const MADE_TO_ORDER_QUEUE: { readonly group: TaskGroup; readonly sql: string } = {
   group: "made_to_order_ask",
@@ -17,7 +18,7 @@ export const MADE_TO_ORDER_QUEUE: { readonly group: TaskGroup; readonly sql: str
          m.requested_at AS since, NULL AS due_by, '' AS episode
     FROM made_to_order_asks m INDEXED BY made_to_order_asks_open JOIN people pe ON pe.id = m.person_id
     LEFT JOIN services f ON f.kind = 'first_fit' AND f.tier = m.tier
-   WHERE m.settled_at IS NULL AND pe.erased_at IS NULL`,
+   WHERE m.settled_at IS NULL AND pe.erased_at IS NULL AND NOT ${askedNotSql("m.person_id")}`,
 };
 
 /**

@@ -5,6 +5,7 @@
 
 import { MEASUREMENTS, RETIRED_CENTIMETRES, RETIRED_FIELDS } from "./hair-profile.ts";
 import { AGREEMENTS } from "./personal-data-agreements.ts";
+import { LEAD_TABLES } from "./personal-data-leads.ts";
 
 export interface PersonalTable {
   /** The columns the client's data export leaves out. Every other column of the table is in it. */
@@ -76,8 +77,8 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     whyLeftOut:
       "Our keys to the client's record here and in the CRM and Books, how an erasure of it is going, and when they first had a visit or a payment, which decides how long the record is kept, whether staging made it for a test, the code of the package they are on, whose name the export gives, whether they gave their name with their number proved, whether staff marked them no client to be, and who, and which record of theirs this one was merged into.",
     erasure: {
-      blanks: ["name", "email", "mobile_e164", "contactable", "pincode"],
-      why: "The name, e-mail, number and pincode go. The row stays, marked erased, for the records that point at it.",
+      blanks: ["name", "email", "mobile_e164", "contactable", "pincode", "said_city"],
+      why: "The name, e-mail, number, pincode and city go. The row stays, marked erased, for the records that point at it.",
     },
   },
   second_numbers: {
@@ -165,6 +166,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     whyLeftOut: "Our key; the Care person's work e-mail, as their first name names them; who gave or moved them.",
     erasure: { deletes: true, why: "Deleted: nobody looks after an erased record." },
   },
+  ...LEAD_TABLES,
   channel_attributions: {
     leftOut: ["id", "channel_id", "referred_person_id", "first_fit_appointment_id", "commission", "updated_at"],
     whyLeftOut: "Our keys, and what the partner who recommended us earns for it.",
@@ -310,8 +312,8 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     leftOut: ["person_id", "first_touch_id", "last_touch_id", "heard_from_by", "sharing_stopped_by", "updated_at"],
     whyLeftOut: "Our keys to their touches, which are given, and which member of staff wrote down what they said.",
     erasure: {
-      blanks: ["heard_from_other", "lost_objection"],
-      why: "Their own words go, of how they heard of us and why they held back; channels and reasons stay, naming nobody.",
+      blanks: ["heard_from_other", "lost_objection", "lost_try_on"],
+      why: "Their own words go, of how they heard of us and why they held back, and the day to try them again; channels and reasons stay, naming nobody.",
     },
   },
   touches: {
@@ -388,11 +390,6 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     leftOut: ["appointment_id", "person_id", "technician_id", "body", "written_at"],
     whyLeftOut: "A technician's note for the next, as staff's notes are.",
     erasure: { deletes: true, why: "Deleted: the notes left on an erased record go." },
-  },
-  current_patches: {
-    leftOut: ["id", "person_id", "appointment_id"],
-    whyLeftOut: "Our keys: each record's, the client's and the visit's it was recorded at.",
-    erasure: { deletes: true, why: "Deleted: what they wear, and that they asked not to be called about it." },
   },
   hair_profiles: {
     leftOut: ["id", "person_id", "appointment_id", "event_id", "technician_id", "staff", ...RETIRED_CENTIMETRES],

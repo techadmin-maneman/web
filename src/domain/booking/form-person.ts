@@ -2,8 +2,8 @@
 // consent they gave on the page and the terms they agreed to there.
 
 import type { ConsentSource } from "../../policy/consents.ts";
-import { nameTyped } from "../clients/people.ts";
-import { recordConsent } from "../privacy/consents.ts";
+import { contactableByTyping, nameTyped } from "../clients/people.ts";
+import { recordConsent, WITHDRAWAL_NOTICE } from "../privacy/consents.ts";
 import { acceptTerms } from "../privacy/terms-acceptances.ts";
 import { personOfNumber } from "../../lib/second-numbers.ts";
 
@@ -54,7 +54,9 @@ export function formPerson(
             .bind(id, at, input.mobile, input.name, input.proved ? 0 : 1, input.testRecord ? 1 : 0),
         ]
       : [
-          db.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(id),
+          input.proved
+            ? db.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(id)
+            : contactableByTyping(db, id),
           nameTyped(db, { mobile: input.mobile, name: input.name, proved: input.proved }),
         ];
   const consent = recordConsent(db, {
@@ -73,5 +75,24 @@ export function formPerson(
     ipHash: input.ipHash,
     at,
   });
-  return { id, statements: [...person, consent.statement, ...(input.agreesToTerms === false ? [] : [terms])] };
+  // Typed by anyone: their ask, and the no to our messages it left, stand over it until the number is proved.
+  const askStands =
+    input.knownId === null || input.proved
+      ? []
+      : [
+          recordConsent(db, {
+            person: { id },
+            purpose: input.purpose,
+            granted: false,
+            notice: WITHDRAWAL_NOTICE,
+            source: "told_staff",
+            rule: "if_asked_not",
+            ipHash: null,
+            givenAt: at,
+          }).statement,
+        ];
+  return {
+    id,
+    statements: [...person, consent.statement, ...askStands, ...(input.agreesToTerms === false ? [] : [terms])],
+  };
 }
