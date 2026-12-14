@@ -32,6 +32,7 @@ import styles from "./consumables.module.css";
 import { fitsNothingToday } from "../lib/progress.ts";
 import { needsReason, shortfallOf, SHORT_REASONS, type ShortReason } from "@rules/policy/consumable-shortfall.ts";
 import { Chips } from "./ProfileFields.tsx";
+import { stoppedOf } from "./stopped.ts";
 
 type Offered = Job["consumables"][number];
 
@@ -262,7 +263,7 @@ function Counting({
       title={copy.titles.consumables}
       ready={!why.waiting}
       unfinished={copy.consumables.pickWhy}
-      notice={refused === null ? null : copy.corrected.other}
+      notice={stoppedOf(refused, copy.corrected.other)}
       onBack={onBack}
       onAction={() => onFinish(why.reason === null ? { items: used } : { items: used, short_reason: why.reason })}
     >

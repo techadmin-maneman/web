@@ -738,6 +738,8 @@ export const visit = localised({
   sentBack: (reason: string) => `Ops sent this back: ${reason}`,
   /** The same at the head of the step, as the prototype words it: that ops refused it, their reason, and the way on. */
   refused: "Ops couldn’t accept this step",
+  /** Over one the API kept failing at its end, which ops never saw. */
+  unsent: "Couldn’t send this step",
   fixIt: (reason: string) => `${reason} Fix it and tap Next.`,
 } as const);
 

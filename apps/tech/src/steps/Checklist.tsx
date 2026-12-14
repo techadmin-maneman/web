@@ -29,6 +29,7 @@ import { OwnPatchAsk, useUnsentAsk } from "./OwnPatchAsk.tsx";
 import { checklistSent } from "./sent-before.ts";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
+import { stoppedOf } from "./stopped.ts";
 import styles from "./steps.module.css";
 
 /** The list's title: a declined one visit's, a one visit's, the visit's kind, or the step's where it is not known. */
@@ -114,7 +115,7 @@ function Tasks({
       action={last && !waits ? undefined : visit.nextTask}
       ready={!waits}
       unfinished={unsentAsk ?? ownPatch.waiting}
-      notice={refused === null || waits ? null : copy.corrected.other}
+      notice={waits ? null : stoppedOf(refused, copy.corrected.other)}
       onBack={() => {
         if (at > 0) setAt(at - 1);
         else onBack();

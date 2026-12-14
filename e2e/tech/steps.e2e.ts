@@ -480,6 +480,7 @@ test("a refused outcome opens as it was chosen", async ({ page }) => {
   await page.getByRole("button", { name: techCopy.queue.correct }).click();
 
   await expect(page.getByRole("heading", { level: 1, name: techCopy.steps.titles.outcome })).toBeVisible();
+  await expect(page.getByText(techCopy.visit.refused, { exact: true })).toBeVisible();
   await expect(page.getByRole("radio", { name: techCopy.steps.outcome.partial, exact: true })).toBeChecked();
   await expect(page.getByRole("button", { name: "Client stopped it partway" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "More time needed" }).click();
@@ -488,6 +489,31 @@ test("a refused outcome opens as it was chosen", async ({ page }) => {
   await expect
     .poll(() => writesTo(fake, "outcome").at(-1)?.body)
     .toEqual({ outcome: "partial", reason: "more_time_needed" });
+});
+
+// Ops never saw it, and the box over it said they couldn't accept it.
+test("a step our end kept failing says it wasn’t sent, and goes again as it was", async ({ page }) => {
+  const fake = await fakeTech(page);
+  startedThrough(fake, "before_photos", "checklist", "consumables", "after_photos");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
+  const body = { outcome: "partial", reason: "client_stopped_it" };
+  await queuedOnPhone(page, [
+    {
+      id: "01000000-0000-7000-8000-00000000000d",
+      kind: "outcome",
+      route: "outcome",
+      body,
+      refused: { note: "stuck", fields: [] },
+    },
+  ]);
+  await page.goto(`/jobs/${JOB_ID}/outcome`);
+  await expect(page.getByText(techCopy.visit.unsent, { exact: true })).toBeVisible();
+  await expect(page.getByText(techCopy.whatStopped({ note: "stuck", fields: [] }), { exact: true })).toBeVisible();
+  await expect(page.getByText(techCopy.visit.refused)).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+  await stepAction(page).click();
+  await expect.poll(() => writesTo(fake, "outcome").at(-1)?.body).toEqual(body);
 });
 
 // The kit went to -4 strips with no word on the step.

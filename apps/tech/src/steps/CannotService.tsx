@@ -11,13 +11,14 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { useId, useState } from "react";
 import type { EventBody, Job } from "../api.ts";
 import { OnePhoto } from "../camera/index.ts";
-import { steps, visit, whatStopped } from "../content.ts";
+import { steps, whatStopped } from "../content.ts";
 import { buzz } from "../lib/haptics.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { clock } from "../lib/when.ts";
 import { redirect } from "../route.ts";
 import { dropFrame, keepFrame, STUCK, type Queued } from "../store/outbox.ts";
+import { stoppedOf, type Stopped } from "./stopped.ts";
 import styles from "./cannot-service.module.css";
 
 const copy = steps.cannotService;
@@ -47,7 +48,7 @@ function CannotServiceSheet(props: {
   /** When the photograph was taken, as the row says it; null before, and once it has left the phone. */
   readonly takenAt: string | null;
   /** What stopped the close when it was last sent; null where it was not. */
-  readonly problem: string | null;
+  readonly problem: Stopped | null;
   readonly onTake: () => void;
   readonly onClose: () => Promise<void>;
   readonly onCancel: () => void;
@@ -62,7 +63,7 @@ function CannotServiceSheet(props: {
         <h2 className={styles.title} id={titleId}>
           {copy.title}
         </h2>
-        {problem !== null && <ProblemCard title={visit.refused}>{problem}</ProblemCard>}
+        {problem !== null && <ProblemCard title={problem.title}>{problem.said}</ProblemCard>}
         <div className={styles.photo}>
           <StepMark state={taken ? "done" : "todo"} />
           <span className={styles.words}>
@@ -104,7 +105,8 @@ export function CannotService({
 }) {
   // What stopped the close was of the photograph before, never of one taken since.
   const [retaken, setRetaken] = useState(false);
-  const problem = refused === null || retaken ? null : whatStopped({ ...refused, unserviced: true });
+  const problem =
+    refused === null || retaken ? null : stoppedOf(refused, whatStopped({ ...refused, unserviced: true }));
   const [showing, setShowing] = useState<"sheet" | "camera" | null>(refused === null ? null : "sheet");
   const photo = usePatchPhoto(job.id);
   const standing = {

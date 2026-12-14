@@ -365,6 +365,9 @@ for (const recorded of [false, true]) {
 
     await page.goto(`/jobs/${JOB_ID}/plan`);
     await page.getByRole("button", { name: new RegExp(`^${visit.plan.needsFix}`) }).click();
+    // It never reached ops, so nothing says they would not take it.
+    await expect(sheetOf(page)).toContainText(visit.unsent);
+    await expect(sheetOf(page)).not.toContainText(visit.refused);
     await expect(sheetOf(page)).toContainText(STOPPED);
     await expect(sheetOf(page).getByText(copy.taken(null), { exact: true })).toBeVisible();
     await expect(sheetOf(page).getByRole("button", { name: copy.take, exact: true })).toHaveCount(0);

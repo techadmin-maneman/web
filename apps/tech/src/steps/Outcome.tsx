@@ -25,6 +25,7 @@ import { ownPatchOf } from "./own-patch-standing.ts";
 import { outcomeSent } from "./sent-before.ts";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
+import { stoppedOf } from "./stopped.ts";
 import shared from "./steps.module.css";
 import styles from "./outcome.module.css";
 
@@ -299,7 +300,7 @@ function Choosing({
       action={sendsLink ? copy.outcome.sendLinkAndClose : undefined}
       ready={ready}
       unfinished={stillToChoose(choice, unanswered, signOffWaits, mustSayWhy && lost === null)}
-      notice={refused === null ? null : copy.corrected.other}
+      notice={stoppedOf(refused, copy.corrected.other)}
       onBack={onBack}
       onAction={() =>
         choice === "partial" && reason !== null
