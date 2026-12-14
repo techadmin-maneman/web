@@ -90,6 +90,8 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `GOOGLE_MAPS_API_KEY`
 - `GOOGLE_SERVICE_ACCOUNT_KEY`
 - `HEARTBEAT_URL`
+- `INSTAGRAM_PAGE_TOKEN`
+- `INSTAGRAM_TEST_ACCOUNTS`
 - `IP_HASH_SALT`
 - `LEAD_WEBHOOK_URL`
 - `MESSAGING_ALLOWLIST`

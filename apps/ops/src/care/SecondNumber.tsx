@@ -9,9 +9,9 @@ import { phoneWords } from "../lib/phone.ts";
 import type { Conversation } from "./care-api.ts";
 import styles from "./care.module.css";
 
-/** Whether the chat is on the number its client signs in with, which then goes unsaid. */
+/** Whether the chat is on the number its client signs in with, or on no number at all, which then goes unsaid. */
 export const isOnTheirOwn = (chat: Conversation): boolean =>
-  !chat.second_number && phoneWords(chat.mobile) !== NO_NUMBER;
+  chat.instagram !== null || (!chat.second_number && phoneWords(chat.mobile) !== NO_NUMBER);
 
 export function SecondNumber({ chat }: { chat: Conversation }) {
   if (isOnTheirOwn(chat) || !hasName(chat.person?.name ?? "")) return null;

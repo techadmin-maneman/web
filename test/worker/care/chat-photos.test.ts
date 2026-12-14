@@ -166,10 +166,18 @@ describe("a client's photograph", () => {
 
     const now = provider();
     expect(
-      await copyDuePhotos(store, now.messaging, { now: later(4 * MINUTE_MS), budget: calls(), log }),
+      await copyDuePhotos(
+        store,
+        { messaging: now.messaging, instagram: null },
+        { now: later(4 * MINUTE_MS), budget: calls(), log },
+      ),
     ).toMatchObject({ kept: 0 });
     expect(
-      await copyDuePhotos(store, now.messaging, { now: later(5 * MINUTE_MS), budget: calls(), log }),
+      await copyDuePhotos(
+        store,
+        { messaging: now.messaging, instagram: null },
+        { now: later(5 * MINUTE_MS), budget: calls(), log },
+      ),
     ).toMatchObject({ kept: 1 });
     expect((await thread())[0]).toMatchObject({ text: "The front", photo: { state: "kept" } });
   });
@@ -179,7 +187,11 @@ describe("a client's photograph", () => {
     await sends(down.messaging);
     for (let day = 0; day <= 9; day += 1) {
       for (const hour of [1, 7, 13, 19]) {
-        await copyDuePhotos(store, down.messaging, { now: later(day * DAY_MS + hour * HOUR_MS), budget: calls(), log });
+        await copyDuePhotos(
+          store,
+          { messaging: down.messaging, instagram: null },
+          { now: later(day * DAY_MS + hour * HOUR_MS), budget: calls(), log },
+        );
       }
     }
     expect(down.asked.length).toBe(8);
@@ -248,7 +260,9 @@ describe("a client's photograph", () => {
       [1, 2, 3].map((n) => ({ ...one, uuid: `wamid.${String(n)}` })),
     );
     expect(asked).toHaveLength(2);
-    expect(await copyDuePhotos(store, messaging, { now: NOW, budget: calls(), log })).toMatchObject({ kept: 1 });
+    expect(
+      await copyDuePhotos(store, { messaging: messaging, instagram: null }, { now: NOW, budget: calls(), log }),
+    ).toMatchObject({ kept: 1 });
   });
 
   it("is not read through another chat", async () => {
@@ -394,7 +408,7 @@ describe("the photographs of a chat", () => {
         return { ok: true, bytes: PICTURE };
       },
     };
-    await copyDuePhotos(store, meanwhile, { now: later(DAY_MS), budget: calls(), log });
+    await copyDuePhotos(store, { messaging: meanwhile, instagram: null }, { now: later(DAY_MS), budget: calls(), log });
     expect(await files()).toEqual([]);
     expect(await rows()).toEqual([]);
   });
@@ -428,9 +442,17 @@ describe("the photographs of a chat", () => {
     for (const n of [1, 2, 3]) await sends(down.messaging, { uuid: `wamid.${String(n)}` });
     down.asked.length = 0;
     const at = later(5 * MINUTE_MS);
-    expect(await copyDuePhotos(store, down.messaging, { now: at, budget: calls(), log })).toMatchObject({ put_off: 1 });
+    expect(
+      await copyDuePhotos(store, { messaging: down.messaging, instagram: null }, { now: at, budget: calls(), log }),
+    ).toMatchObject({ put_off: 1 });
     expect(down.asked).toHaveLength(1);
-    expect(await copyDuePhotos(store, provider().messaging, { now: at, budget: calls(), log })).toMatchObject({
+    expect(
+      await copyDuePhotos(
+        store,
+        { messaging: provider().messaging, instagram: null },
+        { now: at, budget: calls(), log },
+      ),
+    ).toMatchObject({
       kept: 2,
     });
   });
@@ -450,14 +472,18 @@ describe("the photographs of a chat", () => {
       ]),
     );
     const { messaging, asked } = provider();
-    expect(await copyDuePhotos(store, messaging, { now: NOW, budget: calls(), log })).toEqual({
+    expect(
+      await copyDuePhotos(store, { messaging: messaging, instagram: null }, { now: NOW, budget: calls(), log }),
+    ).toEqual({
       kept: 5,
       lost: 0,
       put_off: 0,
     });
     expect(asked).toHaveLength(5);
     // And none past the calls the run has left for them.
-    expect(await copyDuePhotos(store, messaging, { now: NOW, budget: calls(1), log })).toMatchObject({ kept: 1 });
+    expect(
+      await copyDuePhotos(store, { messaging: messaging, instagram: null }, { now: NOW, budget: calls(1), log }),
+    ).toMatchObject({ kept: 1 });
     expect(asked).toHaveLength(6);
   });
 
@@ -474,12 +500,16 @@ describe("the photographs of a chat", () => {
       },
     };
     const at = later(5 * MINUTE_MS);
-    expect(await copyDuePhotos(store, failing, { now: at, budget: calls(), log })).toEqual({
+    expect(
+      await copyDuePhotos(store, { messaging: failing, instagram: null }, { now: at, budget: calls(), log }),
+    ).toEqual({
       kept: 1,
       lost: 0,
       put_off: 1,
     });
-    expect(await copyDuePhotos(store, failing, { now: at, budget: calls(), log })).toEqual({
+    expect(
+      await copyDuePhotos(store, { messaging: failing, instagram: null }, { now: at, budget: calls(), log }),
+    ).toEqual({
       kept: 0,
       lost: 0,
       put_off: 0,

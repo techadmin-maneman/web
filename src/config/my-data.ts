@@ -242,6 +242,7 @@ export const MY_DATA = {
       title: "Your chats with us",
       fields: {
         thread: time("Chat began"),
+        instagram_name: text("On Instagram as"),
         last_message_at: time("Last message"),
         closed_at: time("Closed"),
         close_reason: words("What it was about"),

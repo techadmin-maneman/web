@@ -179,6 +179,40 @@ describe("the activity log", () => {
     ]);
   });
 
+  // Named by whose the chat is now, the unlinking read as if it had been taken off the next one it was linked to.
+  it("names whom a chat was linked to and taken off, in their own record too, whoever it is with since", async () => {
+    const at = NOW.toISOString();
+    await env.DB.prepare(
+      `INSERT INTO conversations (id, person_id, mobile_e164, opened_at, last_message_at, created_at, updated_at)
+       VALUES ('cv-1', ?1, 'instagram:901', ?2, ?2, ?2, ?2)`,
+    )
+      .bind(OTHER_CLIENT, at)
+      .run();
+    const on = (action: AuditEntry["action"], person?: string) =>
+      ({
+        ...({ surface: "ops", subject: { kind: "conversation", id: "cv-1" } } as const),
+        ...{ actor: staff("care@maneman.in"), action },
+        ...(person === undefined ? {} : { detail: { person } }),
+      }) satisfies Omit<AuditEntry, "requestId">;
+    await logged([on("chat.link", CLIENT), on("chat.unlink", CLIENT), on("chat.link", OTHER_CLIENT), on("chat.reply")]);
+    const told = async (query: string) =>
+      (await read(query)).entries.map((entry) => [entry.action, entry.subject?.label]);
+    expect(await told("")).toEqual([
+      ["chat.reply", "Kabir Suri"],
+      ["chat.link", "Kabir Suri"],
+      ["chat.unlink", "Rohit Malhotra"],
+      ["chat.link", "Rohit Malhotra"],
+    ]);
+    expect(await told(`?person=${CLIENT}`)).toEqual([
+      ["chat.unlink", "Rohit Malhotra"],
+      ["chat.link", "Rohit Malhotra"],
+    ]);
+    expect(await told(`?person=${OTHER_CLIENT}`)).toEqual([
+      ["chat.reply", "Kabir Suri"],
+      ["chat.link", "Kabir Suri"],
+    ]);
+  });
+
   it("narrows to an area: its own actions, and the calls on its part of the API", async () => {
     const admin = { surface: "ops", actor: staff("admin@maneman.in") } as const;
     await logged([

@@ -33,6 +33,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "chat.note": "Chat note added",
   "chat.close": "Chat closed",
   "chat.link": "Chat linked to a client",
+  "chat.unlink": "Chat taken off a client",
   "chat.save": "Chat saved as someone new",
   "chat.not_a_client": "Marked not a client",
   "chat.a_lead_again": "Made a lead again",

@@ -26,6 +26,7 @@ const LOST = leadRecord(here(GAURAV), {
       ...{ id: "6", at: "2026-12-12T07:00:00.000Z", kind: "lost", by: "neha@maneman.test" },
       ...{
         text: "Waiting for my bonus in March",
+        wrote_on: null,
         way: null,
         outcome: null,
         source: null,
@@ -60,7 +61,7 @@ test("opens on where they stand and all that has passed, the newest first", asyn
   await expect(lines.nth(0)).toContainText(copy.page.toCome("Neha", null));
   await expect(lines.nth(1)).toContainText("Yesterday, 6:10 pm");
   await expect(lines.nth(2)).toContainText("Rings out. Try after 6 pm.");
-  await expect(lines.nth(3)).toContainText(copy.page.replied);
+  await expect(lines.nth(3)).toContainText(copy.page.replied.whatsapp);
   await expect(lines.last()).toContainText(copy.page.reached.form);
   // Opening the page takes the keyboard nowhere, so no button's name stands over it.
   await expect(act(page, copy.log.open)).not.toBeFocused();

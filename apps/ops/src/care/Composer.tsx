@@ -13,6 +13,8 @@ import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { quantity } from "@maneman/web-kit/figures";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { CAPTION_MAX_CHARS } from "@rules/policy/chat-photos.ts";
+import { hasNumber } from "@rules/lib/has-number.ts";
+import { fitsInstagram } from "@rules/policy/instagram.ts";
 import { useRef, useState, type Ref } from "react";
 import { PickedPhoto, smallPhoto } from "./ChatPhoto.tsx";
 import { careApi, type ChatThread, type CloseReason } from "./care-api.ts";
@@ -40,10 +42,10 @@ const REASONS: readonly CloseReason[] = [
 
 const isReason = (value: string): value is CloseReason => REASONS.some((reason) => reason === value);
 
-/** Whether the chat's last reply was refused. */
-function lastFailed(thread: ChatThread): boolean {
+/** What became of the chat's last reply. */
+function lastReply(thread: ChatThread) {
   const last = thread.items.findLast((item) => item.kind === "out");
-  return last?.kind === "out" && last.delivery === "failed";
+  return last?.kind === "out" ? last.delivery : null;
 }
 
 /** The reply's box, which a note uses too. */
@@ -117,16 +119,22 @@ const sendWords: Readonly<Record<Mode, string>> = { reply: compose.send, note: c
 
 /**
  * What is said once it went: a note added; a reply sent, or that it did not reach the client, with no call asked for to
- * one who asked us not to contact them.
+ * one who asked us not to contact them, or where the chat has no number, as on Instagram.
  */
 function saidOf(mode: Mode, thread: ChatThread): string {
   if (mode === "note") return compose.noted;
-  if (!lastFailed(thread)) return compose.sent;
-  return thread.conversation.no_contact ? compose.failedNoCall : compose.failed;
+  const became = lastReply(thread);
+  const { no_contact: never, mobile, instagram } = thread.conversation;
+  if (became === "unconfirmed") return instagram === null ? compose.unconfirmed : compose.unconfirmedThere;
+  if (became !== "failed") return compose.sent;
+  return never || !hasNumber(mobile) ? compose.failedNoCall : compose.failed;
 }
 
-/** Why a reply to one who asked us not to contact them was refused: the same, with no call asked for. */
-const ERRORS_NO_CALL = { ...copy.errors, window_closed: copy.windowClosedNoCall };
+/** Why a reply was refused: in Instagram's own words there, and with no call asked for to one who asked for none. */
+function errorsOf({ onInstagram, noContact }: { readonly onInstagram: boolean; readonly noContact: boolean }) {
+  if (onInstagram) return { ...copy.errors, ...copy.instagram.reply };
+  return noContact ? { ...copy.errors, window_closed: copy.windowClosedNoCall } : copy.errors;
+}
 
 /** The photograph picked for the reply, and the ID it was uploaded by once it was: sent again, it is not given twice. */
 interface Picked {
@@ -180,8 +188,19 @@ async function sent(
   return careApi.replyChat(conversationId, text, uploaded.body.id);
 }
 
+/** Why the words are too many to send as they are; null where they are not. A note stays here, and may run on. */
+function tooLongWords(written: { text: string; isReply: boolean; onInstagram: boolean; hasPhoto: boolean }) {
+  const { text } = written;
+  if (written.hasPhoto && text.length > CAPTION_MAX_CHARS) return compose.captionLong(quantity(CAPTION_MAX_CHARS));
+  return written.isReply && written.onInstagram && !fitsInstagram(text) ? copy.instagram.tooLong : null;
+}
+
 /** What is being written: its words, reply or note, its photograph, how Send stands, and why it was refused. */
-function useWriting(conversationId: string, onThread: (thread: ChatThread, said: string) => void) {
+function useWriting(
+  conversationId: string,
+  onInstagram: boolean,
+  onThread: (thread: ChatThread, said: string) => void,
+) {
   const [text, setText] = useState("");
   const [mode, setMode] = useState<Mode>("reply");
   const photo = usePicked();
@@ -191,7 +210,7 @@ function useWriting(conversationId: string, onThread: (thread: ChatThread, said:
   const picked = isReply ? photo.picked : null;
   const coming = isReply && photo.coming;
   const typed = text.trim();
-  const tooLong = picked !== null && typed.length > CAPTION_MAX_CHARS;
+  const tooLong = tooLongWords({ text: typed, isReply, onInstagram, hasPhoto: picked !== null });
   /**
    * What was said to be wrong goes as anything about the reply changes; a photograph that could not be read while a note
    * was being written has been said to nobody yet, and is as the reply is turned back to.
@@ -217,7 +236,7 @@ function useWriting(conversationId: string, onThread: (thread: ChatThread, said:
   return {
     ...{ text, setText, mode, picked, coming, busy, failure, tooLong, send },
     unread: photo.unread,
-    held: busy || coming || tooLong || (typed === "" && picked === null),
+    held: busy || coming || tooLong !== null || (typed === "" && picked === null),
     switchTo: (next: Mode) => {
       forgive();
       setMode(next);
@@ -238,11 +257,13 @@ export function Composer(props: {
   readonly conversationId: string;
   /** Whose chat it is, for a quick reply's {name} and {next_visit}. */
   readonly client: { readonly name: string | null; readonly personId: string | null };
+  /** Whether it is an Instagram chat, which takes words alone, and fewer. */
+  readonly onInstagram: boolean;
   /** They asked us not to contact them: nothing said here asks for a call. */
   readonly noContact: boolean;
   readonly onThread: (thread: ChatThread, said: string) => void;
 }) {
-  const writing = useWriting(props.conversationId, props.onThread);
+  const writing = useWriting(props.conversationId, props.onInstagram, props.onThread);
   const { mode, picked, coming, busy, failure, tooLong } = writing;
   const box = useRef<HTMLTextAreaElement>(null);
   return (
@@ -263,12 +284,12 @@ export function Composer(props: {
           ref={box}
           text={writing.text}
           onText={writing.setText}
-          error={tooLong ? compose.captionLong(quantity(CAPTION_MAX_CHARS)) : boxError(copy.errors, failure, "text")}
+          error={tooLong ?? boxError(copy.errors, failure, "text")}
         />
         <div className={styles.composeFoot}>
           <Segmented label={compose.label} options={MODES} value={mode} onChange={writing.switchTo} />
           <div className={styles.composeEnd}>
-            {mode === "reply" && (
+            {mode === "reply" && !props.onInstagram && (
               <PhotoPick
                 look="button"
                 icon={ACTION_ICONS.image}
@@ -294,7 +315,7 @@ export function Composer(props: {
         </div>
       </div>
       {writing.unread && mode === "reply" && <InlineMessage tone="error">{compose.photoUnread}</InlineMessage>}
-      <Refused failed={failure} errors={props.noContact ? ERRORS_NO_CALL : copy.errors} boxes={["text"]} />
+      <Refused failed={failure} errors={errorsOf(props)} boxes={["text"]} />
     </div>
   );
 }

@@ -71,22 +71,34 @@ interface Making {
  * The lead and its event, for a caller's batch: dated when they first wrote. Where `whose` is given, SQL over a person,
  * it is for someone it holds of, and the batch fails for anyone else.
  */
-export const whatsappLeadStatements = (
+export const chatLeadStatements = (
   db: D1Database,
-  lead: { readonly id: string; readonly personId: string; readonly wroteAt: Date; readonly requestId: string },
+  lead: {
+    readonly id: string;
+    readonly personId: string;
+    readonly wroteAt: Date;
+    readonly requestId: string;
+    /** Where they wrote; WhatsApp unless said. */
+    readonly source?: "whatsapp" | "instagram";
+  },
   whose: (alias: string) => string = () => "TRUE",
 ): D1PreparedStatement[] => [
   db
     .prepare(
       `INSERT INTO leads (id, person_id, created_at, source, request_id)
-       VALUES (?1, (SELECT p.id FROM people p WHERE p.id = ?2 AND ${whose("p")}), ?3, 'whatsapp', ?4)`,
+       VALUES (?1, (SELECT p.id FROM people p WHERE p.id = ?2 AND ${whose("p")}), ?3, ?5, ?4)`,
     )
-    .bind(lead.id, lead.personId, lead.wroteAt.toISOString(), lead.requestId),
+    .bind(lead.id, lead.personId, lead.wroteAt.toISOString(), lead.requestId, lead.source ?? "whatsapp"),
   db
     .prepare(
       "INSERT INTO events (id, created_at, name, subject_id, payload_json) VALUES (?1, ?2, 'lead_created', ?3, ?4)",
     )
-    .bind(crypto.randomUUID(), lead.wroteAt.toISOString(), lead.id, JSON.stringify({ source: "whatsapp", city: null })),
+    .bind(
+      crypto.randomUUID(),
+      lead.wroteAt.toISOString(),
+      lead.id,
+      JSON.stringify({ source: lead.source ?? "whatsapp", city: null }),
+    ),
 ];
 
 /** Makes a writer a person with their lead, in one batch, which gives them their chat too (migration 0163's trigger). */
@@ -103,7 +115,7 @@ async function makeLead(db: D1Database, writer: Writer, name: string, making: Ma
       contactable: "as_before",
       at: wroteAt.toISOString(),
     }),
-    ...whatsappLeadStatements(db, lead),
+    ...chatLeadStatements(db, lead),
     ...(stoppedAt === null ? [] : making.stopBeforeKnown(db, { ...lead, sentAt: stoppedAt })),
     carePersonStatement(db, lead.personId, making.now),
   ];

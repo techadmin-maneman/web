@@ -4,6 +4,7 @@
 // Each is its lead's owner's until it is given to someone else (../ops/tasks.ts).
 
 import { statusIn, statusNotIn, VISIT_CALLED_OFF, VISIT_LIVE } from "../../config/statuses.ts";
+import { accountNameSql } from "../../lib/instagram-account.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import { replyBy, type CareHours } from "../../policy/care-hours.ts";
 import { firstContactBy, type LeadRules } from "../../policy/leads.ts";
@@ -72,7 +73,8 @@ const CONSULTATIONS_ASKED = `SELECT 'consultation_request' AS "group", r.id AS i
 
 /** The chats waiting on us whose client is a lead of somebody's in Growth. */
 const LEAD_CHATS = `SELECT 'lead_chat' AS "group", c.id AS id, c.person_id AS person_id, p.name AS person_name,
-    c.mobile_e164 AS detail, json_object('mobile', c.mobile_e164) AS facts, c.last_inbound_at AS since, NULL AS due_by,
+    c.mobile_e164 AS detail, json_object('mobile', c.mobile_e164, 'instagram', ${accountNameSql("c")}) AS facts,
+    c.last_inbound_at AS since, NULL AS due_by,
     '' AS episode
   FROM conversations c JOIN people p ON p.id = c.person_id
  WHERE ${waitsOnUs("c")} AND ${growthHasSql("c.person_id")}`;

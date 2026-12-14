@@ -83,10 +83,18 @@
   gap: var(--sp-4) var(--sp-8);
 }
 
-.named > :first-child {
+.named > :first-child,
+.marked > :first-child {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* An account and Instagram's mark after it, on one line: the account shortens, the mark stays. */
+.marked {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
 }
 
 /* What was last said, where a narrow row runs it on: two lines of it, the chat holding the rest. */

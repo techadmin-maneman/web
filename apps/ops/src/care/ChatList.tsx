@@ -11,17 +11,17 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, minutesBetween, shortDate } from "@maneman/web-kit/dates";
 import { care as copy } from "../content/care.ts";
 import { today } from "../content/today.ts";
-import { calledOf, markOf } from "../lib/called.ts";
+import { markOf } from "../lib/called.ts";
 import { messageKindName } from "../lib/message-kind.ts";
 import type { Conversation } from "./care-api.ts";
+import { isByAccount, nameIn } from "../lib/chat-called.ts";
+import { InstagramMark } from "./chat-names.tsx";
 import { isOnTheirOwn, SecondNumber } from "./SecondNumber.tsx";
 import styles from "./messages-screen.module.css";
 
 /** Who the chat is with, as the list names them: the client, one of our technicians, or, with no name, the number. */
 const nameOf = (conversation: Conversation): string =>
-  conversation.technician === null
-    ? calledOf(conversation.person?.name ?? "", conversation.mobile)
-    : copy.technicianName(conversation.technician.name);
+  conversation.technician === null ? nameIn(conversation) : copy.technicianName(conversation.technician.name);
 
 /** What was last said; where only we have written and the words were never kept, the message's name. */
 function lineOf({ last_line: line, last_message: kind }: Conversation): string {
@@ -54,13 +54,20 @@ function ChatRow({ conversation, open, onOpen }: RowProps) {
   return (
     <ListRow
       id={rowId("chat", conversation.id)}
-      mark={<Initials name={markOf(name)} small />}
+      mark={<Initials name={isByAccount(conversation) ? "" : markOf(name)} small />}
       title={
-        priority === null && isOnTheirOwn(conversation) ? (
+        priority === null && isOnTheirOwn(conversation) && conversation.instagram === null ? (
           name
         ) : (
           <span className={styles.named}>
-            <span>{name}</span>
+            {conversation.instagram === null ? (
+              <span>{name}</span>
+            ) : (
+              <span className={styles.marked}>
+                <span>{name}</span>
+                <InstagramMark chat={conversation} />
+              </span>
+            )}
             <SecondNumber chat={conversation} /> {priority !== null && <Badge tone="error">{copy.why[priority]}</Badge>}
           </span>
         )

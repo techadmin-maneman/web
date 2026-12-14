@@ -28,6 +28,12 @@ const counted = {
   sku_size: z.number(),
 };
 
+/** Where a chat waiting on us is. */
+const CHAT = {
+  mobile: z.string(),
+  instagram: z.string().nullable().openapi({ description: "Their account's name, for a chat on Instagram." }),
+};
+
 const facts = <Group extends string, Shape extends z.ZodRawShape>(group: Group, shape: Shape) =>
   z.object({ group: z.literal(group), ...shape }).strict();
 
@@ -38,8 +44,8 @@ const askedNot = z.boolean().openapi({
 
 const TaskFactsSchema = z
   .discriminatedUnion("group", [
-    facts("unanswered_chat", { mobile: z.string() }),
-    facts("lead_chat", { mobile: z.string() }),
+    facts("unanswered_chat", CHAT),
+    facts("lead_chat", CHAT),
     facts("lead_to_contact", { mobile: z.string() }),
     facts("lead_follow_up", {
       at: instant,

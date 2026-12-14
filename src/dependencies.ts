@@ -14,6 +14,7 @@ import { createCardComposer, type CardComposer } from "./providers/cards.ts";
 import { createCrmProvider, type CrmProvider } from "./providers/crm/index.ts";
 import { createFormPhotos, type FormPhotos } from "./providers/form-photos.ts";
 import { createImageProvider, type ImageProvider } from "./providers/image/index.ts";
+import { createInstagram, type InstagramProvider } from "./providers/instagram.ts";
 import { createMessagingProvider, type MessagingProvider } from "./providers/messaging/index.ts";
 import { createPaymentsProvider, type PaymentsProvider } from "./providers/payments/index.ts";
 import { BACKGROUND_TIMEOUT_MS, WAITED_TIMEOUT_MS } from "./providers/zoho-http.ts";
@@ -29,6 +30,8 @@ export interface Dependencies {
   readonly crm: CrmProvider;
   readonly image: ImageProvider;
   readonly messaging: MessagingProvider;
+  /** Our Instagram account's messages; null where it is not linked (src/config/instagram.ts). */
+  readonly instagram: InstagramProvider | null;
   readonly alert: Alert;
   /** An alert kept in D1 and told once, with its IDs and console link (src/domain/platform/alerts.ts). */
   readonly alertOnce: AlertOnce;
@@ -92,13 +95,14 @@ function alertsFor(config: StaticConfig, deps: { db: D1Database; fetch: typeof f
   };
 }
 
-/** The vendors a key or a site's address picks, each made when first used: places, drive times, and HR. */
+/** The vendors a key, a token or a site's address picks, each made when first used: places, drive times, HR, Instagram. */
 function keyedVendorsFor(config: StaticConfig, deps: { fetch: typeof fetch; log: Logger }) {
   const { settings, providers } = config;
   return {
     geocode: lazily(() => createGeocodeProvider(providers.GEOCODE_PROVIDER, settings.geocode.apiKey, deps)),
     routes: lazily(() => createRoutesProvider(providers.ROUTES_PROVIDER, settings.routes.apiKey, deps)),
     hr: lazily(() => createHrProvider(providers.HR_PROVIDER, settings.frappe, deps)),
+    instagram: settings.instagram === null ? null : createInstagram(settings.instagram.token, deps),
   };
 }
 
@@ -115,13 +119,12 @@ export function productionDependencies(config: StaticConfig): DependencyFactory 
   return (env, log, caller) => {
     const timeoutMs = caller === "request" ? WAITED_TIMEOUT_MS : BACKGROUND_TIMEOUT_MS;
     const http = { fetch: httpFetch, log };
-    const zoho = { db: env.DB, fetch: httpFetch, now, log, timeoutMs };
+    const zoho = { ...http, db: env.DB, now, timeoutMs };
     const messaging = lazily(() => createMessagingProvider(settings.messaging, http));
     const { alert, alertOnce, resolveAlert } = alertsFor(config, { db: env.DB, fetch: httpFetch, now, log });
     const notifyLead = lazily(() => createLeadNotice({ webhookUrl: settings.leadWebhookUrl, environment, ...http }));
     const crm = lazily(() => createCrmProvider(settings.zohoCrm, zoho));
-    const { youcamApiKey, refsUrl } = settings.tryon;
-    const image = lazily(() => createImageProvider(youcamApiKey, { fetch: httpFetch, now, log, refsUrl }));
+    const image = lazily(() => createImageProvider(settings.tryon.youcamApiKey, { ...settings.tryon, ...http, now }));
     const codes = lazily(() =>
       createCodeSender(providers.SMS_PROVIDER, settings.login.sms, { messaging: messaging(), ...http }),
     );
@@ -130,7 +133,7 @@ export function productionDependencies(config: StaticConfig): DependencyFactory 
     const cards = lazily(() => createCardComposer(env.IMAGES));
     const formPhotos = lazily(() => createFormPhotos(env.IMAGES, http));
     const push = lazily(() => createPush({ keys: settings.push, fetch: httpFetch, log, now }));
-    const { geocode, routes, hr } = keyedVendorsFor(config, http);
+    const { geocode, routes, hr, instagram } = keyedVendorsFor(config, http);
     return {
       fetch: httpFetch,
       now,
@@ -144,6 +147,7 @@ export function productionDependencies(config: StaticConfig): DependencyFactory 
       get messaging() {
         return messaging();
       },
+      instagram,
       get alert() {
         return alert();
       },

@@ -16,10 +16,12 @@ export const ANSWER_ON_CALL: LeadStatus = "Phone — answer on the call";
 /** The statuses nobody chases: all that someone who is not contactable may be given. */
 const NEVER_CHASED: ReadonlySet<LeadStatus> = new Set([DELIVERY_ONLY, ANSWER_IN_CHAT, ANSWER_ON_CALL]);
 
+const isFromChat = ({ source }: CrmLead): boolean => source === "whatsapp" || source === "instagram";
+
 /** The status for a person's first CRM record. */
 export function statusForNewRecord(lead: CrmLead): LeadStatus {
   if (!lead.contactable && lead.source === "phone") return ANSWER_ON_CALL;
-  if (!lead.contactable) return lead.source === "whatsapp" ? ANSWER_IN_CHAT : DELIVERY_ONLY;
+  if (!lead.contactable) return isFromChat(lead) ? ANSWER_IN_CHAT : DELIVERY_ONLY;
   return lead.source === "waitlist" ? "Waitlist" : "New";
 }
 

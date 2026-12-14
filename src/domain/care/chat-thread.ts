@@ -12,9 +12,10 @@ import { openReportsOf } from "./issue-log.ts";
 import { CLOSE_REASON_OF, type CloseReason } from "./replies.ts";
 import { priorityColumns, visitBounds } from "./waiting-chats.ts";
 import { CHAT_PRESSES, NAMED_MESSAGES, type ChatPress, type NamedMessage } from "../../config/whatsapp-menu.ts";
+import { instagramAccountOf } from "../../lib/instagram-account.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 import { captionOf } from "../../policy/chat-photos.ts";
-import { refusalOf } from "../../policy/message-refusals.ts";
+import { refusalOf, UNCONFIRMED } from "../../policy/message-refusals.ts";
 import type { ProblemCategory } from "../../policy/problems.ts";
 import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
@@ -25,8 +26,8 @@ type ThreadItem =
       readonly at: string;
       readonly author: string;
       readonly text: string | null;
-      /** For a reply: sent, or failed; null for the client's messages and notes. */
-      readonly delivery: "sent" | "failed" | null;
+      /** For a reply: sent, failed, or "unconfirmed" where no answer came, so it may have gone; null for the rest. */
+      readonly delivery: "sent" | "failed" | "unconfirmed" | null;
       /** For a reply, when WhatsApp delivered it and when the client read it; null until then, and for the rest. */
       readonly delivered_at: string | null;
       readonly read_at: string | null;
@@ -83,7 +84,8 @@ function kindOf(menu: string | null): string {
 const buttonsOf = (kept: string | null): string[] =>
   kept === null ? [] : z.array(z.string()).catch([]).parse(JSON.parse(kept));
 
-interface ChatMessage extends Omit<SaidItem, "refusal" | "photo"> {
+interface ChatMessage extends Omit<SaidItem, "refusal" | "photo" | "delivery"> {
+  readonly delivery: "sent" | "failed" | null;
   readonly failure: string | null;
   readonly menu: string | null;
   readonly buttons: string | null;
@@ -112,7 +114,8 @@ function itemOf({ failure, menu, buttons, ...item }: ChatMessage, photo: PhotoSh
   }
   // The line that says a photograph came stays until there is one to show.
   const caption = photo?.state === "kept" && text !== null ? captionOf(text) : null;
-  return { ...item, text: caption ?? text, refusal: refusalOf(failure), photo };
+  const delivery = failure?.startsWith(UNCONFIRMED) === true ? "unconfirmed" : item.delivery;
+  return { ...item, delivery, text: caption ?? text, refusal: refusalOf(failure), photo };
 }
 
 export interface Thread {
@@ -190,7 +193,8 @@ export async function conversationThread(
            AND (state IN ('sent', 'queued') OR (state = 'failed' AND provider_message_id IS NOT NULL))
          ORDER BY created_at DESC LIMIT ?2`,
         )
-        .bind(row.person_id, THREAD_ITEMS),
+        // They go on WhatsApp, and stand in the chat there.
+        .bind(instagramAccountOf(row.mobile_e164) === null ? row.person_id : null, THREAD_ITEMS),
     ),
   });
   const photos = photosByMessage(photographs);

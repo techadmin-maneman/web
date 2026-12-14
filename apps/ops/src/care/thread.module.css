@@ -52,6 +52,19 @@
   align-items: center;
   gap: var(--sp-4) var(--sp-8);
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* An account and Instagram's mark after it, side by side as the list has them: the account wraps in its own room. */
+.marked {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+.marked > :first-child {
+  min-width: 0;
 }
 
 .state {

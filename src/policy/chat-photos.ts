@@ -27,6 +27,10 @@ export const nextTryAt = (tries: number, now: Date): Date | null => {
 /** What a photograph reads as wherever only words are shown, its caption after it: the inbox's list, an export. */
 export const PHOTO_LINE = "Sent a photo";
 
+/** What several in one message on Instagram read as: the first is kept, and the others are there. */
+export const photosLine = (count: number): string => `Sent ${String(count)} photos`;
+export const isSeveralPhotos = (words: string): boolean => /^Sent \d+ photos(?:: |$)/.test(words);
+
 export const photoWords = (caption: string | undefined): string =>
   caption === undefined || caption === "" ? PHOTO_LINE : `${PHOTO_LINE}: ${caption}`;
 

@@ -38,7 +38,7 @@ export interface GroupedLead {
  * a pincode we do not serve is outside our area, whatever city Book gave.
  */
 const STEP = `CASE l.source WHEN 'waitlist' THEN 'outside' WHEN 'tryon' THEN 'look' WHEN 'whatsapp' THEN 'wrote'
-    WHEN 'phone' THEN 'met' ELSE
+    WHEN 'instagram' THEN 'wrote' WHEN 'phone' THEN 'met' ELSE
       CASE WHEN l.pincode_served = 0 THEN 'outside'
         WHEN l.pincode_served = 1 OR l.city IS NOT NULL OR l.proposed_visit_date IS NOT NULL THEN 'times'
         WHEN l.number_proved_at IS NOT NULL THEN 'pincode' ELSE 'code' END END`;

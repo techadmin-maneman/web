@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
-import { fileInbound } from "../../../src/domain/care/inbox.ts";
+import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { leadsFromChats } from "../../../src/domain/care/leads-from-chats.ts";
 import { owedUpdate } from "../../../src/domain/clients/contact-updates.ts";
 import { stopBeforeKnown } from "../../../src/domain/messages/stop-messages.ts";

@@ -3,6 +3,7 @@
 
 import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { hasName } from "@rules/lib/person-name.ts";
 
 export const care = {
   title: "Chats",
@@ -72,9 +73,16 @@ export const care = {
     photoFailed: "Couldn’t load the photo.",
     photoUnopened: "The photo didn’t open. Try again.",
     /** Beneath one they sent that is not ours to show yet, or never will be. */
-    photo: { coming: "photo on its way", lost: "photo didn’t reach us" },
+    photo: {
+      coming: "photo on its way",
+      lost: "photo didn’t reach us",
+      /** Beneath the first of several sent together on Instagram. */
+      others: keptWhole("others on Instagram"),
+    },
     close: "Close",
     notSent: "Not sent",
+    /** Beneath one whose sending was never answered. */
+    unconfirmed: "May not have gone",
     /** "Not delivered · WhatsApp refused it (131047)". */
     refused: (code: string | null) =>
       keptWhole(`Not delivered · WhatsApp refused it${code === null ? "" : ` (${code})`}`),
@@ -96,8 +104,12 @@ export const care = {
     noted: "Note added.",
     closed: "Chat closed.",
     failed: "That didn’t send. Try again, or call the client.",
-    /** The same, of one who asked us not to contact them. */
+    /** The same, of one who asked us not to contact them, or whose chat has no number. */
     failedNoCall: "That didn’t send. Try again.",
+    /** No answer came in time: sent again unseen, they might get it twice. */
+    unconfirmed: "It may not have gone. Check with them before you send it again.",
+    /** On Instagram, where one that went is read back within a few minutes, and stands as sent then. */
+    unconfirmedThere: "It may not have gone. Look here again in a few minutes before you send it again.",
     addPhoto: "Add a photo",
     removePhoto: "Remove the photo",
     photoUnread: "That photo couldn’t be read. Try another.",
@@ -251,7 +263,14 @@ export const care = {
     leadSince: "Lead since",
     source: "Source",
     /** What made them a lead: the site's form, or what they did instead. */
-    sources: { form: "Site", waitlist: "Waitlist", tryon: "Try-on", whatsapp: "WhatsApp", phone: "Phone" },
+    sources: {
+      form: "Site",
+      waitlist: "Waitlist",
+      tryon: "Try-on",
+      whatsapp: "WhatsApp",
+      phone: "Phone",
+      instagram: "Instagram",
+    },
     /** Beside the chat of a number nobody is known by, as one that only wrote STOP. */
     noRecord: "No client record.",
     /** "Thu 24 Sep, 12 pm · Service visit": the dot held to the time, so a narrow column breaks after it. */
@@ -261,6 +280,58 @@ export const care = {
       payments: "Payments and links",
       pieces: "Hair patch",
       consents: "Consents",
+    },
+  },
+  /** A chat on Instagram, whose writer has given no number (docs/decisions/0414-instagram-in-the-inbox.md). */
+  instagram: {
+    /** The mark beside their name, and the name of one whose account has none to show. */
+    mark: "Instagram",
+    unnamed: "Instagram account",
+    /** Beneath an answer given in Instagram's own app. */
+    answeredThere: "In Instagram",
+    tooLong: "Too long for Instagram. Shorten it, or send it in two.",
+    /** What a reply there is refused with, in place of WhatsApp's words for it. */
+    reply: {
+      unavailable: "Replies can’t go from the console yet. Reply in Instagram.",
+      window_closed: "They last wrote over 24 hours ago. Instagram takes no reply until they write again.",
+    },
+    link: "Link this account to a client, or save it as someone new.",
+    linkTo: "Link to this client",
+    linking: "Linking…",
+    linked: "Linked.",
+    name: "Their name",
+    mobile: "Mobile number",
+    heard: "How they heard of us",
+    didNotSay: "Didn’t say",
+    save: "Save as someone new",
+    saving: "Saving…",
+    saved: "Saved.",
+    /** Saved under a number that was a client's already, whose the chat is then. */
+    known: (name: string) =>
+      hasName(name)
+        ? `That number is ${name}’s. Linked to\u00a0them.`
+        : "That number is a client’s already. Linked to\u00a0them.",
+    missing: { name: "Type their name.", mobile: "Type their mobile number." },
+    /** An account linked to the wrong client, taken off them. */
+    unlink: {
+      open: (name: string) => (hasName(name) ? `Unlink from ${name}` : "Unlink from this client"),
+      note: (name: string) =>
+        `The chat goes back to having no client, to link or save again. ${hasName(name) ? `${name}’s` : "Their"} record stays as it is.`,
+      go: "Unlink",
+      going: "Unlinking…",
+      done: "Unlinked.",
+      taken: changed("The chat isn’t linked to them any more."),
+    },
+    errors: {
+      name: "Type their name.",
+      mobile: "Type a ten-digit Indian mobile number.",
+      invalid_request: "Check the fields marked.",
+      taken: changed("The chat is somebody’s already."),
+      not_found: changed("Not found."),
+      not_permitted: NOT_PERMITTED,
+      offline: OFFLINE,
+      unconfirmed: UNCONFIRMED,
+      unknown: FAILED,
     },
   },
   /** The photographs the client sent with their reports, shown once asked for, as a viewing is logged. */

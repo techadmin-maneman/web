@@ -9,7 +9,7 @@ import {
   dropExpired,
   dropLaunchedWaitlist,
 } from "../../../src/domain/privacy/retention.ts";
-import { fileInbound } from "../../../src/domain/care/inbox.ts";
+import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { createLogger } from "../../../src/log.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";

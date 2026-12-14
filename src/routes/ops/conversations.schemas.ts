@@ -13,7 +13,12 @@ export const ConversationSchema = z
     person: z.union([z.object({ id: z.uuid(), name: z.string() }).strict(), z.null()]).openapi({
       description: "The client whose number it is; null for a number we do not know.",
     }),
-    mobile: z.string(),
+    mobile: z.string().openapi({
+      description: "The number it is on; for a chat on Instagram, which has none, what it is kept under.",
+    }),
+    instagram: z.union([z.string(), z.null()]).openapi({
+      description: "Their account's name, for a chat on Instagram; null for one on WhatsApp.",
+    }),
     second_number: z.boolean().openapi({
       description:
         "Whether the number is one of the client's beside the one they sign in with, each with its own chat.",
@@ -95,7 +100,9 @@ const ItemSchema = z
         at: z.iso.datetime(),
         author: z.string(),
         text: z.union([z.string(), z.null()]),
-        delivery: z.union([z.enum(["sent", "failed"]), z.null()]),
+        delivery: z.union([z.enum(["sent", "failed", "unconfirmed"]), z.null()]).openapi({
+          description: "For a reply; unconfirmed where the provider never answered, so it may have gone.",
+        }),
         delivered_at: z.union([z.iso.datetime(), z.null()]).openapi({
           description: "When WhatsApp delivered a reply; null until then, and for the client's messages and notes.",
         }),

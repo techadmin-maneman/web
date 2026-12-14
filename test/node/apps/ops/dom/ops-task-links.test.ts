@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "../../../../../apps/ops/src/api.ts";
 import { CLIENT_TABS } from "../../../../../apps/ops/src/route.ts";
-import { decidedAt, taskClientPath, taskTabOf } from "../../../../../apps/ops/src/lib/task-links.ts";
+import { nameIn } from "../../../../../apps/ops/src/lib/chat-called.ts";
+import { decidedAt, subjectOf, taskClientPath, taskTabOf } from "../../../../../apps/ops/src/lib/task-links.ts";
 import { subOf } from "../../../../../apps/ops/src/tasks/task-subs.ts";
 import { TASK_GROUPS } from "../../../../../src/policy/tasks.ts";
 import { plain } from "../../../front-ends/plain-text.ts";
@@ -46,6 +47,29 @@ describe("where a task leads", () => {
       "/number-changes#change-94000000-0000-4000-8000-000000000001",
     );
     expect(decidedAt("replacement_order", task("91000000-0000-4000-8000-000000000001"))).toBeNull();
+  });
+});
+
+// The key a chat on Instagram is kept under was drawn as its task's name where the account had none.
+describe("who a chat on Instagram is with (docs/decisions/0414-instagram-in-the-inbox.md)", () => {
+  const KEY = "instagram:901000000000001";
+
+  it("is the account, or that it is one, on a task for someone we don’t know", () => {
+    const asked = (instagram: string | null, mobile = KEY) =>
+      plain(
+        subjectOf("unanswered_chat", {
+          ...task("8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d8e"),
+          ...{ person: null, facts: { group: "unanswered_chat", mobile, instagram } },
+        }),
+      );
+    expect([asked("rahul.verma"), asked(""), asked(null, "+919810000001")]).toEqual([
+      ...["rahul.verma", "Instagram account", "+91 98100 00001"],
+    ]);
+  });
+
+  it("is the client once they have a name, and the account while they have none", () => {
+    const named = (name: string) => nameIn({ person: { name }, mobile: KEY, instagram: "rahul.verma" });
+    expect([named("Rahul Verma"), named("")]).toEqual(["Rahul Verma", "rahul.verma"]);
   });
 });
 

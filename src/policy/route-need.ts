@@ -1,7 +1,7 @@
 // The ways an ops route may ask for an area and a level of its caller, as ./console-routes.ts lists them.
 
 import type { Level } from "./access.ts";
-import { AREAS, type Area } from "./areas.ts";
+import { AREAS, SETTING_AREAS, type Area } from "./areas.ts";
 
 export interface RouteNeed {
   /** The area it is asked in, or any of several (./decide.ts). */
@@ -20,6 +20,9 @@ export interface RouteNeed {
    */
   readonly leadsToo?: true;
 }
+
+/** The areas Settings' rules are in: a route of rules asks any of them, and each rule its own (SETTING_AREAS). */
+export const RULES: readonly Area[] = [...new Set(Object.values(SETTING_AREAS))];
 
 type Asked = Area | readonly Area[];
 export const need = (area: Asked, level: Level): RouteNeed => ({ area, level });

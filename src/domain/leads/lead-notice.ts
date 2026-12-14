@@ -26,6 +26,8 @@ export function leadNotice(lead: NoticeLead): string {
   }
   if (lead.source === "waitlist") return `New waitlist sign-up: ${lead.city ?? "no city"}. ${reference}`;
   if (lead.source === "whatsapp") return `New WhatsApp lead: answered in the chat, not to be chased. ${reference}`;
+  if (lead.source === "instagram")
+    return `New Instagram lead, saved from its chat: answered there, not to be chased. ${reference}`;
   if (lead.source === "phone") return `New phone lead, taken on a call: answered there, not to be chased. ${reference}`;
   // Whether to call them is the console's to say: they may be a client, or have asked us not to.
   return `New try-on. ${reference}`;

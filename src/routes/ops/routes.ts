@@ -25,6 +25,7 @@ import { registerOpsClientReferral } from "./client-referral.ts";
 import { registerOpsClients } from "./clients.ts";
 import { registerOpsConsumables } from "./consumables.ts";
 import { registerOpsChatPhotos } from "./chat-photos.ts";
+import { registerOpsChatClient } from "./conversations.account.ts";
 import { registerOpsConversations } from "./conversations.ts";
 import { registerOpsCountTasks } from "./count-tasks.ts";
 import { registerOpsCredits } from "./credits.ts";
@@ -182,6 +183,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   // Partners who send us clients on their own code (docs/decisions/0123-partner-referral-channels.md).
   registerOpsPartnerStatements,
   registerOpsConversations,
+  registerOpsChatClient,
   registerOpsChatPhotos,
   registerOpsCarePeople,
   registerOpsCareRota,

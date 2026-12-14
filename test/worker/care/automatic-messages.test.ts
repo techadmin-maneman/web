@@ -7,7 +7,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { approvedTemplate } from "../../../src/config/approved-templates.ts";
 import { chatsFollowNumber } from "../../../src/domain/care/automatic-messages.ts";
-import { fileInbound } from "../../../src/domain/care/inbox.ts";
+import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import type { App } from "../../../src/http/context.ts";
 import { createLogger } from "../../../src/log.ts";
