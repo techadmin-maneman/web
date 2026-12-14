@@ -284,7 +284,8 @@ async function isBookedAt(context: BookingFormContext, asked: Of<"book">): Promi
   const of = ownPatch ? { type: "service" as const, tier: OWN_PATCH_TIER } : { type: "consultation" as const };
   const visit = await liveVisitOf(db, personId, { ...of, now });
   if (visit?.startsAt?.getTime() === at) return true;
-  return ownPatch && (await ownPatchOnLink(db, personId, now))?.startsAt.getTime() === at;
+  const waiting = ownPatch ? await ownPatchOnLink(db, personId, now) : null;
+  return waiting !== null && waiting.url !== null && waiting.startsAt.getTime() === at;
 }
 
 /**

@@ -5,6 +5,7 @@
 import type { BookingWindow } from "../../config/scheduling.ts";
 import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import { linkOpenUntil } from "../../policy/pay-by-link.ts";
+import { MINUTE_MS } from "../../lib/durations.ts";
 import { indiaInstant } from "../../lib/india-time.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { termsInForce } from "../visits/visit-changes.ts";
@@ -60,7 +61,7 @@ export async function heldFor(
   now: Date,
 ): Promise<{ readonly closesAt: Date; readonly holdSeconds: number; readonly graceSeconds: number } | null> {
   const inputs = await readOpsInputs(db, now);
-  // Before the start chosen, as the form offers it (siteDays), or the window's first with none.
+  // Before the start chosen, as the form offers it (openDays), or the window's first with none.
   const closesAt =
     asked.startsAt === null
       ? await linkClosesAt(db, asked, now, inputs.paymentLinks)
@@ -70,12 +71,14 @@ export async function heldFor(
   return { closesAt, holdSeconds, graceSeconds: inputs.paymentHold.grace * 60 };
 }
 
+/** How long a press may take to make its link; a hold with none by then was left by one cut off before it did. */
+const LINK_MADE_WITHIN_MS = 2 * MINUTE_MS;
+
 /** A service the person booked and has not paid for, its slot still held. */
 export interface WaitingOnLink {
   readonly id: string;
-  readonly url: string;
-  /** Whether its link still takes payment: for a few minutes after it closes, only one made in time still counts. */
-  readonly open: boolean;
+  /** Its link while it still takes payment; null once closed, for its few minutes' grace, or where none was made. */
+  readonly url: string | null;
   readonly date: string;
   readonly window: BookingWindow;
   readonly startsAt: Date;
@@ -83,40 +86,31 @@ export interface WaitingOnLink {
 
 /**
  * The service held for them on its link, so one person is never sent two links: the form sends them back to it for the
- * same time, and lets it go for another. Null with none held.
+ * same time, and lets it go for another. Null with none held, or while its link is being made.
  */
 export async function ownPatchOnLink(db: D1Database, personId: string, now: Date): Promise<WaitingOnLink | null> {
   const held = await db
     .prepare(
-      `SELECT id, payment_link_url AS url, expires_at > ?3 AS open, date, window_label AS window, starts_at FROM slot_holds
-       WHERE person_id = ?1 AND tier = ?2 AND confirmed_at IS NULL AND payment_link_url IS NOT NULL
-         AND starts_at IS NOT NULL AND ${heldOnLink("slot_holds", "?3")}
+      `SELECT id, CASE WHEN expires_at > ?3 THEN payment_link_url END AS url, date, window_label AS window, starts_at
+       FROM slot_holds
+       WHERE person_id = ?1 AND tier = ?2 AND confirmed_at IS NULL
+         AND (payment_link_url IS NOT NULL OR created_at <= ?4) AND starts_at IS NOT NULL AND ${heldOnLink("slot_holds", "?3")}
        ORDER BY created_at DESC LIMIT 1`,
     )
-    .bind(personId, OWN_PATCH_TIER, now.toISOString())
-    .first<Omit<WaitingOnLink, "startsAt" | "open"> & { readonly starts_at: string; readonly open: number }>();
+    .bind(personId, OWN_PATCH_TIER, now.toISOString(), new Date(now.getTime() - LINK_MADE_WITHIN_MS).toISOString())
+    .first<Omit<WaitingOnLink, "startsAt"> & { readonly starts_at: string }>();
   if (held === null) return null;
-  const { starts_at, open, ...rest } = held;
-  return { ...rest, open: open === 1, startsAt: new Date(starts_at) };
+  const { starts_at, ...rest } = held;
+  return { ...rest, startsAt: new Date(starts_at) };
 }
 
-/** The service they asked for before, to pay for where it is: asked for again at the same time. */
+/** The service they asked for before, to pay for where it is, by its link still open: asked for at the same time. */
 export function sameAgain(
-  { url, date, window, startsAt }: WaitingOnLink,
-  known: { personId: string; area: string },
+  { date, window, startsAt }: WaitingOnLink,
+  known: { readonly personId: string; readonly area: string; readonly payUrl: string },
 ): Booked {
   const nothingElse = { credits: false, invite: "unknown", discountCode: null } as const;
-  return {
-    ok: true,
-    ...known,
-    state: "to_pay",
-    payUrl: url,
-    date,
-    window,
-    startsAt,
-    plan: "own_patch",
-    ...nothingElse,
-  };
+  return { ok: true, ...known, state: "to_pay", date, window, startsAt, plan: "own_patch", ...nothingElse };
 }
 
 /**

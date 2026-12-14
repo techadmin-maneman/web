@@ -83,10 +83,15 @@ const isSaved = (saved: Address | null, typed: Address): boolean =>
   saved !== null && TYPED.every((part) => saved[part] === typed[part]);
 
 /** The same service at the same time, still to pay for. Another address typed for it changes nothing, which they are told. */
-async function askedAgain(form: FormRequest, request: ConsultationRequest, known: Known, waiting: WaitingOnLink) {
+async function askedAgain(
+  form: FormRequest,
+  request: ConsultationRequest,
+  known: Known,
+  waiting: WaitingOnLink & { readonly url: string },
+) {
   const { personId, area } = known;
   if (!isSaved(known.saved, request.address)) await tellPrivately(form, personId, "address_on_account");
-  return sameAgain(waiting, { personId, area });
+  return sameAgain(waiting, { personId, area, payUrl: waiting.url });
 }
 
 /** They may book: with the service held for them on its link, if any, which the new one takes the place of. */
@@ -105,15 +110,17 @@ export async function answerKnownNumber(
   const { personId } = known;
   // Read first: while it is held, a service of their own patch is none they may book (bookableTypes).
   const waiting = request.plan === "own_patch" ? await ownPatchOnLink(form.db, personId, form.now) : null;
-  const sameTime = waiting !== null && request.startsAt?.getTime() === waiting.startsAt.getTime();
-  if (waiting?.open === true && sameTime) return askedAgain(form, request, known, waiting);
+  const url = waiting?.url ?? null;
+  if (waiting !== null && url !== null && request.startsAt?.getTime() === waiting.startsAt.getTime()) {
+    return askedAgain(form, request, known, { ...waiting, url });
+  }
   const notBooked = await notBookedFor(form, request.plan, known, waiting !== null);
   if (notBooked !== null) {
     await tellPrivately(form, personId, notBooked.reason);
     form.log.info("consultation_not_booked", { reason: notBooked.reason, one_visit: request.plan === "one_visit" });
     return { ok: true, state: "not_booked", personId, ...notBooked };
   }
-  // Its link has closed, so there is nothing of it to keep while the new time is taken, which may be its own.
-  const stands = waiting?.open === false ? await letEarlierGo(form, waiting.id) : null;
-  return stands ?? { ok: true, state: "may_book", earlier: waiting?.open === true ? waiting.id : null };
+  // With no link open there is nothing of it to keep while the new time is taken, which may be its own.
+  const stands = waiting !== null && url === null ? await letEarlierGo(form, waiting.id) : null;
+  return stands ?? { ok: true, state: "may_book", earlier: url === null ? null : (waiting?.id ?? null) };
 }
