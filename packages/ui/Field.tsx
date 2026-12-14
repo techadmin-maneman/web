@@ -203,19 +203,24 @@ export function NumberInput({
   );
 }
 
-/** A day to pick, the whole date shown beside the picker's button. */
+/**
+ * A day to pick, the whole date shown beside the picker's button; or with `month`, a month, "2026-09", typed so where the
+ * browser offers no picker, in a box that fills the room it is given.
+ */
 export function DateInput({
   className,
   compact,
   onInk,
   width,
+  month = false,
   ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "width"> & Sized) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "width"> & Sized & { month?: boolean }) {
+  const wide = width ?? (month ? undefined : "date");
   return (
     <input
       {...rest}
-      type="date"
-      className={classes(styles.box, lineOf({ compact, onInk, width: width ?? "date" }), styles.figure, className)}
+      type={month ? "month" : "date"}
+      className={classes(styles.box, lineOf({ compact, onInk, width: wide }), styles.figure, className)}
     />
   );
 }
@@ -317,7 +322,7 @@ export function Checkbox({
   some = false,
   className,
   ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "id"> & {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "id" | "children"> & {
   readonly label?: ReactNode;
   readonly onInk?: boolean;
   /** Some of what it ticks is ticked, not all: a dash in place of the tick. */

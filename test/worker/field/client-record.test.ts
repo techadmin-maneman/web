@@ -111,6 +111,35 @@ describe("what a close leaves on the client's record", () => {
     });
   });
 
+  // docs/decisions/0407-the-patch-they-wear.md.
+  it("keeps the patch they wear that is not ours, once and not in the event, for the next job's card", async () => {
+    const job = await working("consultation");
+    await job.workTo("outcome");
+    const worn = { kind: "french_lace", fitted_month: "2026-09" };
+    const close = { outcome: "done", going_ahead: false, lost_reason: "price", current_patch: worn };
+    expect((await outcome(job, close)).status).toBe(202);
+    expect((await outcome(job, close)).status).toBe(202);
+
+    const kept = "SELECT kind, fitted_month, ends_month, appointment_id, calls_stopped_at FROM current_patches";
+    expect((await env.DB.prepare(kept).all()).results).toEqual([
+      { ...worn, ends_month: "2027-03", appointment_id: JOB, calls_stopped_at: null },
+    ]);
+    const event = await env.DB.prepare("SELECT body FROM job_events WHERE kind = 'outcome'").first<{ body: string }>();
+    expect(event?.body).not.toContain("french_lace");
+    expect(await (await job.get(`/api/tech/jobs/${JOB}`)).json()).toMatchObject({ current_patch: worn });
+  });
+
+  it("refuses a patch of no type with a month, and one it does not know", async () => {
+    const job = await working("consultation");
+    await job.workTo("outcome");
+    for (const patch of [
+      { kind: "none", fitted_month: "2026-09" },
+      { kind: "wig", fitted_month: null },
+    ])
+      expect((await outcome(job, { outcome: "done", going_ahead: false, current_patch: patch })).status).toBe(400);
+    expect((await env.DB.prepare("SELECT id FROM current_patches").all()).results).toEqual([]);
+  });
+
   it("refuses a note past its length", async () => {
     const job = await working("service");
     await job.workTo("outcome");

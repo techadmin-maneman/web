@@ -330,8 +330,8 @@ function ClientPage({
         <ClientAside
           clientId={clientId}
           record={record}
-          onAddress={(address) => {
-            onMade((was) => ({ ...was, address }));
+          onSaved={(saved) => {
+            onMade((was) => ({ ...was, ...saved }));
           }}
         />
       </PageAside>

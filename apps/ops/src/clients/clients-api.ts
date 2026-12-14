@@ -135,6 +135,9 @@ export const clientsApi = {
     client.post("/api/clients/{id}/notes", { path: { id }, body: { body, replaces } }),
   takeOffStaffNote: (id: string, note: string) =>
     client.post("/api/clients/{id}/notes/{note_id}/take-off", { path: { id, note_id: note } }),
+  /** The patch they wear that we did not supply, and whether they may be called about it; the answer is it as it stands. */
+  setCurrentPatch: (id: string, patch: components["schemas"]["CurrentPatchSave"]) =>
+    client.post("/api/clients/{id}/current-patch", { path: { id }, body: patch }),
   /** The alerts every technician reads before they start on the client. */
   clientAlerts: (id: string) => client.get("/api/clients/{id}/alerts", { path: { id } }),
   raiseClientAlert: (id: string, body: string) =>

@@ -36,6 +36,7 @@ export const closableAs = (group: Group): ClosableGroup | null =>
   group === "fit_guarantee_claim" ||
   group === "low_rating" ||
   group === "at_risk_client" ||
+  group === "patch_ending" ||
   group === "city_matter" ||
   group === "reschedule_request" ||
   group === "made_to_order_ask" ||
@@ -52,6 +53,7 @@ const CLOSE_WORDS: Readonly<Record<ClosableGroup, { readonly open: string; reado
   fit_guarantee_claim: tasks.close.guaranteeClaim,
   low_rating: tasks.close.lowRating,
   at_risk_client: tasks.close.atRisk,
+  patch_ending: tasks.close.patchEnding,
   city_matter: tasks.close.cityMatter,
   reschedule_request: tasks.close.reschedule,
   made_to_order_ask: tasks.close.madeToOrder,

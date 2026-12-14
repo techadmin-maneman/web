@@ -279,6 +279,7 @@ function opsWordsAbout(db: D1Database, personId: string): D1PreparedStatement[] 
         `UPDATE task_closures SET reason = NULL
          WHERE (task_group IN ('partial_visit', 'consumables_short', 'fit_unsigned', 'low_rating', 'at_risk_client')
                 AND subject_id IN (SELECT id FROM appointments WHERE person_id = ?1))
+            OR (task_group = 'patch_ending' AND subject_id IN (SELECT id FROM current_patches WHERE person_id = ?1))
             OR (task_group = 'city_matter' AND subject_id IN (SELECT id FROM city_matters WHERE person_id = ?1))
             OR (task_group = 'fit_guarantee_claim' AND subject_id IN (SELECT id FROM client_reports WHERE person_id = ?1))
             OR (task_group = 'made_to_order_ask' AND subject_id IN (SELECT id FROM made_to_order_asks WHERE person_id = ?1))
@@ -286,6 +287,8 @@ function opsWordsAbout(db: D1Database, personId: string): D1PreparedStatement[] 
                   SELECT 1 FROM outbound_messages m WHERE m.id = task_closures.subject_id AND m.person_id = ?1))`,
       )
       .bind(personId),
+    // What they wear (docs/decisions/0407-the-patch-they-wear.md), once the words its calls were closed with are gone.
+    db.prepare("DELETE FROM current_patches WHERE person_id = ?1").bind(personId),
     db
       .prepare(
         `UPDATE dispatch_moves SET blackout_reason = NULL

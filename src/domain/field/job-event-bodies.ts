@@ -7,6 +7,8 @@ import { z } from "@hono/zod-openapi";
 import { CONSUMABLE_BOUNDS } from "../../config/consumables.ts";
 import { SHORT_REASONS } from "../../policy/consumable-shortfall.ts";
 import { ALERT_MAX_CHARS, HANDOFF_MAX_CHARS } from "../../policy/client-record.ts";
+import { PATCH_KINDS } from "../../config/patch-kinds.ts";
+import { MONTH } from "../../policy/current-patch.ts";
 
 const QUANTITY = z.number().int().min(1).max(CONSUMABLE_BOUNDS.maxExpected);
 
@@ -133,9 +135,27 @@ export const ConsumablesRequestSchema = z
 /** One line of a consumables step: by code, or by name from before the codes. */
 export type UsedLine = z.infer<typeof ConsumablesRequestSchema>["items"][number];
 
+export const PatchKindSchema = z.enum(PATCH_KINDS).openapi("PatchKind");
+export const MonthSchema = z.string().regex(MONTH);
+
+/** The patch a client wears that we did not supply, as they tell the technician (docs/decisions/0407-the-patch-they-wear.md). */
+export const PatchSeenSchema = z
+  .object({
+    kind: PatchKindSchema.openapi({ description: "Its type; none for someone who wears none." }),
+    fitted_month: z
+      .union([MonthSchema, z.null()])
+      .openapi({ description: "The month it was fitted, as 2026-09; null where they do not know." }),
+  })
+  .strict()
+  .refine((patch) => patch.kind !== "none" || patch.fitted_month === null, {
+    message: "no patch was fitted",
+    path: ["kind"],
+  })
+  .openapi("PatchSeen");
+
 /**
  * What any close may leave on the client's record (docs/decisions/0242-client-record.md): a note for the next
- * technician, and an alert every technician reads before they start. Kept in their own tables, never in the event.
+ * technician, an alert every technician reads before they start, and the patch the client wears that is not ours. Kept in their own tables, never in the event.
  */
 const CLOSE_NOTES = {
   handoff_note: z.string().trim().min(1).max(HANDOFF_MAX_CHARS).optional().openapi({
@@ -143,6 +163,11 @@ const CLOSE_NOTES = {
   }),
   client_alert: z.string().trim().min(1).max(ALERT_MAX_CHARS).optional().openapi({
     description: "An alert every technician reads before they start, kept on the client until ops take it off.",
+  }),
+  current_patch: PatchSeenSchema.optional().openapi({
+    description:
+      "The patch the client wears that we did not supply, as they told the technician: at a consultation they are not " +
+      "going ahead after, or a service of it (docs/decisions/0407-the-patch-they-wear.md). Its end is worked out.",
   }),
 };
 

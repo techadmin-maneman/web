@@ -4985,6 +4985,134 @@ Take an alert off the client; it is kept, with who took it off and when, audited
 }
 ```
 
+### POST /api/clients/{id}/current-patch
+
+Record the patch a client wears that we did not supply, and whether they may be called about it, audited
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CurrentPatchSave"
+}
+```
+
+**200**: Recorded, as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/CurrentPatch"
+}
+```
+
+**400**: invalid_request: see error.fields
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access token, or a service token, which names no member of staff
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client, one we have fitted, who wears ours, or one erased or outside the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/leave-requests/{id}/decision
 
 Approve or decline a technician's ask for leave; an approval records the leave
@@ -45411,6 +45539,17 @@ Request body:
       ],
       "description": "The address visits go to now."
     },
+    "current_patch": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/CurrentPatch"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md); null once we have fitted them, as they wear ours."
+    },
     "credits": {
       "anyOf": [
         {
@@ -45643,6 +45782,7 @@ Request body:
     "lead",
     "not_a_client",
     "address",
+    "current_patch",
     "credits",
     "visits",
     "payments",
@@ -45792,6 +45932,101 @@ Request body:
     "given_to_ops"
   ],
   "additionalProperties": false
+}
+```
+
+### CurrentPatch
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "patch": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "$ref": "#/components/schemas/PatchKind"
+            },
+            "fitted_month": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The month it was fitted, as 2026-09; null where they do not know."
+            },
+            "ends_month": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The month it ends, as 2027-03; null where nobody can say."
+            }
+          },
+          "required": [
+            "kind",
+            "fitted_month",
+            "ends_month"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null until it is recorded."
+    },
+    "calls_stopped": {
+      "type": "boolean",
+      "description": "They asked not to be called about it."
+    },
+    "call_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "India's day Care call about it, four weeks before the month it ends; null with nothing to call for."
+    }
+  },
+  "required": [
+    "patch",
+    "calls_stopped",
+    "call_on"
+  ],
+  "additionalProperties": false
+}
+```
+
+### PatchKind
+
+```json
+{
+  "type": "string",
+  "enum": [
+    "none",
+    "french_lace",
+    "mono",
+    "silk",
+    "skin",
+    "not_known"
+  ],
+  "description": "Its type; none for someone who wears none."
 }
 ```
 
@@ -51778,6 +52013,54 @@ Request body:
   },
   "required": [
     "body"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CurrentPatchSave
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kind": {
+      "$ref": "#/components/schemas/PatchKind"
+    },
+    "fitted_month": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The month it was fitted, as 2026-09; null where they do not know."
+    },
+    "ends_month": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The month it ends, as 2027-03; null where nobody can say."
+    },
+    "calls_stopped": {
+      "type": "boolean",
+      "description": "They asked not to be called about it."
+    }
+  },
+  "required": [
+    "kind",
+    "fitted_month",
+    "ends_month",
+    "calls_stopped"
   ],
   "additionalProperties": false
 }
@@ -59992,6 +60275,7 @@ Request body:
         "client.merge",
         "client.number_remove",
         "client.sharing_stop",
+        "client.current_patch",
         "client.lost",
         "client.lost_taken_back",
         "cohort.send",
@@ -63312,6 +63596,7 @@ Request body:
               "address_to_confirm",
               "consultation_request",
               "first_fit_to_book",
+              "patch_ending",
               "heard_from_missing",
               "replacement_order",
               "made_to_order_ask",
@@ -63429,7 +63714,7 @@ Request body:
             },
             "mobile": {
               "type": "string",
-              "description": "On a move the client has not heard of, their mobile, for the call; and for one who has given no name, to name them by. Left out elsewhere."
+              "description": "On a move the client has not heard of, and a patch ending soon, their mobile, for the call; and for one who has given no name, to name them by. Left out elsewhere."
             }
           },
           "required": [
@@ -64844,6 +65129,31 @@ Request body:
         "group",
         "last_visit_at",
         "due_on"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "patch_ending"
+          ]
+        },
+        "kind": {
+          "$ref": "#/components/schemas/PatchKind"
+        },
+        "ends_month": {
+          "type": "string",
+          "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$",
+          "description": "The month it ends, as 2027-03."
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "ends_month"
       ],
       "additionalProperties": false
     },

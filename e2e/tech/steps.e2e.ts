@@ -104,11 +104,26 @@ test("a consultation’s outcome asks whether the client is going ahead, and why
   await expect(page.getByText(techCopy.steps.outcome.pickWhy, { exact: true })).toBeVisible();
   await expect(stepAction(page)).toBeDisabled();
   await page.getByRole("button", { name: "The price" }).click();
+  // Then the patch they wear: nothing is picked for them, and the month it was fitted is theirs to leave out.
+  const patch = techCopy.steps.currentPatch;
+  await expect(page.getByText(techCopy.steps.outcome.pickPatch, { exact: true })).toBeVisible();
+  await expect(stepAction(page)).toBeDisabled();
+  await expect(page.getByLabel(patch.fitted)).toHaveCount(0);
+  await page.getByRole("button", { name: patch.kinds.none, exact: true }).click();
+  await expect(page.getByLabel(patch.fitted)).toHaveCount(0);
+  await page.getByRole("button", { name: patch.kinds.french_lace, exact: true }).click();
+  await page.getByLabel(patch.fitted).fill("2026-09");
+  expect(await axeViolations(page)).toEqual([]);
   await stepAction(page).click();
 
   await expect
     .poll(() => writesTo(fake, "outcome").at(-1)?.body)
-    .toEqual({ outcome: "done", lost_reason: "price", going_ahead: false });
+    .toEqual({
+      outcome: "done",
+      lost_reason: "price",
+      going_ahead: false,
+      current_patch: { kind: "french_lace", fitted_month: "2026-09" },
+    });
   // The close-out repeats what was decided, ops' reason as it reads mid-line, and asks for nothing to pay.
   await expect(page.getByText(techCopy.closeOut.notNow("the price"), { exact: true })).toBeVisible();
   await expect(page.getByText(techCopy.closeOut.paymentRow, { exact: true })).toHaveCount(0);
@@ -127,6 +142,8 @@ test("a consultation’s outcome sends the client’s yes", async ({ page }) => 
   await expect(page.getByText(techCopy.steps.outcome.answerFirst, { exact: true })).toBeVisible();
   await expect(stepAction(page)).toBeDisabled();
   await page.getByRole("radio", { name: techCopy.steps.outcome.yes, exact: true }).click();
+  // Someone having one of ours fitted is not asked what they wear.
+  await expect(page.getByText(techCopy.steps.currentPatch.title, { exact: true })).toHaveCount(0);
   await stepAction(page).click();
   await expect.poll(() => writesTo(fake, "outcome").at(-1)?.body).toEqual({ outcome: "done", going_ahead: true });
 });

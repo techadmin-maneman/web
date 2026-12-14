@@ -69,6 +69,7 @@ const job = (over: Partial<Job> = {}, progress: Partial<Job["progress"]> = {}): 
   pay_before_fit: false,
   fit_approval: null,
   own_patch: null,
+  current_patch: null,
   client_visits: { count: 0, first: null },
   checklist: [],
   checklist_if_declined: [],

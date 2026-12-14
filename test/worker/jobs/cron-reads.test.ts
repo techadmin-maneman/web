@@ -304,6 +304,9 @@ const HISTORY = [
   `INSERT INTO fit_approvals (appointment_id, tier, state, asks, asked_at, paid_at, razorpay_payment_id, updated_at)
    SELECT 'a-' || i, 'mane_classic', 'paid', 1, '${AGO}', '${AGO}', 'pay_fa_' || i, '${AGO}' FROM n`,
   // What a client we only service accepted once, long ago, which the Tasks board must not read through.
+  // The patch each wears, ending years on, which the Tasks board must not read through.
+  `INSERT INTO current_patches (id, person_id, kind, fitted_month, ends_month, calls_stopped_at, recorded_at)
+   SELECT 'cp-' || i, 'p-' || i, 'silk', '2025-01', '2030-01', NULL, '${AGO}' FROM n`,
   `INSERT INTO own_patch_acceptances (person_id, terms_version, accepted_at)
    SELECT 'p-' || i, '2026-12-14', '${AGO}' FROM n`,
   `INSERT INTO consumables_used (id, appointment_id, job_event_id, name, quantity, created_at)

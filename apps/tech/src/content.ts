@@ -6,6 +6,7 @@
 import type { Moved } from "@maneman/web-kit/api";
 import { shortDate } from "@maneman/web-kit/dates";
 import { amountOf } from "@maneman/web-kit/figures";
+import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
 import type { Angle, FitSpec, History } from "./api.ts";
 import { apiDate, clock, dayAfter, dayMonth, todayInIndia } from "./lib/when.ts";
 import { localised, sayNow } from "./lang/words.ts";
@@ -1003,7 +1004,10 @@ export const steps = localised({
     reason: "Reason",
     pickWhy: "Pick a reason",
     answerFirst: "Pick yes or not now",
+    pickPatch: "Pick their current patch",
   },
+  /** The patch a client wears that we did not supply (docs/decisions/0407-the-patch-they-wear.md). */
+  currentPatch: { title: "Current patch", kinds: PATCH_NAMES, fitted: "Fitted" },
 } as const);
 
 /** The close-out, once the outcome is taken. */

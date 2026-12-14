@@ -8,9 +8,8 @@ import { axeViolations } from "../a11y.ts";
 import { JOB_ID, ONE_VISIT_CHECKLIST, ROHITS_PIECE, ROHITS_PROFILE, todayInIndia } from "./fixtures.ts";
 import { heldOnPhone, queuedOnPhone } from "./on-phone.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
-import { holding, startedThrough, writesTo, throughTheTasks } from "./steps-fixtures.ts";
+import { holding, startedThrough, stepAction, throughTheTasks, wearsNone, writesTo } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
-import { stepAction } from "./steps-fixtures.ts";
 
 /** "Type the code", and the code typed in. */
 async function typeCode(page: Page, code: string): Promise<void> {
@@ -769,10 +768,12 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     await expect(page.getByLabel(techCopy.oneVisit.code.label)).toHaveCount(0);
     expect(await axeViolations(page)).toEqual([]);
 
+    // Leaving without one of ours, they are asked what they wear.
+    const none = await wearsNone(page);
     await stepAction(page).click();
     await expect(page.getByText(/^Rohit M\. · .+ · free consultation$/)).toBeVisible();
     // Declined, the client is not going ahead with the fit, and the close says so.
-    expect(writesTo(fake, "outcome").at(-1)?.body).toEqual({ outcome: "done", going_ahead: false });
+    expect(writesTo(fake, "outcome").at(-1)?.body).toEqual({ outcome: "done", going_ahead: false, ...none });
   });
 
   test("names the product the payment link is for, once the client chose it", async ({ page }) => {

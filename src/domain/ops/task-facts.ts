@@ -2,6 +2,7 @@
 // as one JSON object, and the board answers them typed, so the console reads fields rather than words by position.
 
 import type { ShortReason } from "../../policy/consumable-shortfall.ts";
+import type { PatchKind } from "../../config/patch-kinds.ts";
 import type { FinishAsk } from "../../policy/finish-the-work.ts";
 import type { RequestReason } from "../../config/kit-requests.ts";
 import { NOT_FITTED_REASONS, PARTIAL_REASONS } from "../../config/job-sheet.ts";
@@ -164,6 +165,12 @@ export type TaskFacts =
       readonly kind: string;
       /** WhatsApp's code for why it refused, as 131049; null where the report gave none. */
       readonly code: string | null;
+    }
+  | {
+      readonly group: "patch_ending";
+      readonly kind: PatchKind;
+      /** The month it ends, "2027-03". */
+      readonly ends_month: string;
     }
   | {
       readonly group: "low_rating";

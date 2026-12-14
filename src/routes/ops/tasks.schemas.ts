@@ -8,6 +8,7 @@ import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { RESCHEDULE_REASONS } from "../../domain/dispatch/reschedule-requests.ts";
 import { HR_LEAVE_TYPES } from "../../providers/hr/index.ts";
+import { MonthSchema, PatchKindSchema } from "../../domain/field/job-event-bodies.ts";
 
 const instant = z.iso.datetime();
 const day = z.iso.date();
@@ -182,6 +183,10 @@ export const TaskFactsSchema = z
         .openapi({ description: "The claim's reports, as MM-ISS-0032, whose photographs its drawer shows." }),
     }),
     facts("at_risk_client", { last_visit_at: instant, due_on: day }),
+    facts("patch_ending", {
+      kind: PatchKindSchema,
+      ends_month: MonthSchema.openapi({ description: "The month it ends, as 2027-03." }),
+    }),
     facts("first_fit_to_book", {
       consulted_at: instant,
       fit_window: window

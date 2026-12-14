@@ -167,6 +167,8 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "A client's stars for a visit done, one a visit, kept with its technician for their figure on Me, and whether it was low when given, which opens a Tasks row for Care (ADR 0260).",
   fit_approvals:
     "A one visit's hair system the technician chose, for the client to approve and pay for in their app before the fit starts: one row a visit, asked, asked for another, paid, free by a code, or withdrawn, with Checkout's order and the payment that paid it (ADR 0358).",
+  current_patches:
+    "The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Care's call comes four weeks before, and that they asked not to be called (ADR 0407).",
   own_patch_acceptances:
     "That a client accepts we cannot guarantee a patch we did not supply: one row a client, once for every such service, with which wording and when, and the last ask for it from a visit (ADR 0406).",
   fit_sign_offs:

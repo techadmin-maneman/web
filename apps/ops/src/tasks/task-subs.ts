@@ -1,7 +1,7 @@
 // A task's second line: the one fact its group turns on, in ops' words, from the facts the API gives each task by its
 // group. The table is keyed by every group the API names, so the console builds only once each has its line.
 
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaClock, indiaDate, shortDate, shortMonth } from "@maneman/web-kit/dates";
 import { plainDate, plainRange, plainDay } from "@maneman/web-kit/plain-date";
 import { inSkus } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
@@ -145,6 +145,7 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
     ),
   at_risk_client: (facts, _, now) =>
     copy.at_risk_client(weeksBetween(facts.last_visit_at, now), shortDate(facts.due_on)),
+  patch_ending: (facts) => copy.patch_ending(facts.kind, shortMonth(facts.ends_month)),
   first_fit_to_book: (facts) =>
     copy.first_fit_to_book(shortDate(indiaDate(facts.consulted_at)), fitWindow(facts.fit_window), facts.picked),
   payment_owed: (facts) => copy.payment_owed(facts.product, rupees(facts.amount), facts.state),

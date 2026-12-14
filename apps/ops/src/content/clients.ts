@@ -4,6 +4,7 @@ import { quantity } from "@maneman/web-kit/figures";
 import type { DENSITIES } from "@maneman/web-kit/hair-profile";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
 
 export const clients = {
   title: "Clients",
@@ -182,6 +183,34 @@ export const clients = {
       invalid_request: "Write the note first.",
       /** Said on the box an empty note was refused on. */
       body: "Write the note first.",
+      offline: OFFLINE,
+      unknown: FAILED,
+    },
+  },
+  /** The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md). */
+  currentPatch: {
+    title: "Current patch",
+    none: "Not recorded yet.",
+    change: "Change",
+    kind: "Type",
+    choose: "Choose",
+    kinds: PATCH_NAMES,
+    fitted: "Fitted",
+    ends: "Ends",
+    notKnown: "Not known",
+    call: "Care call",
+    /** In the place of the day Care call. */
+    stopped: "Asked us not to",
+    stop: "They asked us not to call about it",
+    save: "Save",
+    saving: "Saving…",
+    saved: "Current patch saved.",
+    errors: {
+      not_permitted: NOT_PERMITTED,
+      kind: "Choose a type.",
+      fitted_month: "Pick a month.",
+      ends_month: "It can’t end before it was fitted.",
+      not_found: changed("We’ve fitted them since, or they’re gone."),
       offline: OFFLINE,
       unknown: FAILED,
     },

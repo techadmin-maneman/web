@@ -105,6 +105,7 @@ export const TASK_AREAS: Readonly<Record<TaskGroup, Area>> = {
   address_to_confirm: "clients_care",
   consultation_request: "clients_care",
   first_fit_to_book: "clients_care",
+  patch_ending: "clients_care",
   heard_from_missing: "clients_care",
   replacement_order: "supply_chain",
   made_to_order_ask: "supply_chain",

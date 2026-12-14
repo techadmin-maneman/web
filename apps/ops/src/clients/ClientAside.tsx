@@ -1,5 +1,5 @@
-// The right of a client's page: five figures at a glance, the address their visits go to, staff's notes, and their
-// Care person. Below a desk's width it stands beneath the tabs.
+// The right of a client's page: the patch they wear until we have fitted them, five figures at a glance, the address
+// their visits go to, staff's notes, and their Care person. Below a desk's width it stands beneath the tabs.
 
 import { FigureGrid, type FigureTone } from "@maneman/ui/FigureGrid";
 import { quantity } from "@maneman/web-kit/figures";
@@ -14,6 +14,7 @@ import { hairSystemOf } from "./History.tsx";
 import { paidToDate } from "./MoneyRecords.tsx";
 import { StaffNotes } from "./StaffNotes.tsx";
 import { ClientAlerts } from "./ClientAlerts.tsx";
+import { CurrentPatch } from "./CurrentPatch.tsx";
 import { VisitAddress } from "./VisitAddress.tsx";
 import { isFittedStage } from "./client-states.ts";
 
@@ -56,13 +57,29 @@ function Glance({ record }: { record: ClientRecord }) {
 export function ClientAside(props: {
   readonly clientId: string;
   readonly record: ClientRecord;
-  readonly onAddress: (address: NonNullable<ClientRecord["address"]>) => void;
+  /** What was saved here, for the record: their address, or the patch they wear. */
+  readonly onSaved: (saved: Partial<Pick<ClientRecord, "address" | "current_patch">>) => void;
 }) {
-  const { clientId, record } = props;
+  const { clientId, record, onSaved } = props;
   return (
     <aside className={styles.aside} aria-label={record.name}>
+      {record.current_patch !== null && (
+        <CurrentPatch
+          clientId={clientId}
+          current={record.current_patch}
+          onSaved={(saved) => {
+            onSaved({ current_patch: saved });
+          }}
+        />
+      )}
       <Glance record={record} />
-      <VisitAddress clientId={clientId} address={record.address} onAddress={props.onAddress} />
+      <VisitAddress
+        clientId={clientId}
+        address={record.address}
+        onAddress={(address) => {
+          onSaved({ address });
+        }}
+      />
       <ClientAlerts clientId={clientId} />
       <StaffNotes clientId={clientId} />
     </aside>

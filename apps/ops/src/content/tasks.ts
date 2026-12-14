@@ -6,6 +6,7 @@ import type { LinkState } from "../tasks/payment-link.ts";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
 import { DEPARTMENT_NAMES } from "./shell.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { PATCH_NAMES, type PatchKind } from "@rules/config/patch-kinds.ts";
 
 /** A task group as the API names it, from the generated schema, which the Worker-typed tests can read too. */
 type Group = components["schemas"]["Tasks"]["groups"][number]["group"];
@@ -124,6 +125,7 @@ export const tasks = {
     consultation_request: "Consultation request",
     // A group the board does not draw (docs/decisions/0086-the-next-visit-is-offered.md).
     first_fit_to_book: "First fit to book",
+    patch_ending: "Patch ending soon",
     heard_from_missing: "How they heard of us",
     replacement_order: "Replacement order",
     made_to_order_ask: "Made to order",
@@ -187,6 +189,7 @@ export const tasks = {
     address_to_confirm: "Before it unlocks for the technician",
     consultation_request: "Asked for a consultation, none booked",
     first_fit_to_book: "Consulted, no first fit booked",
+    patch_ending: "Another’s patch, four weeks from its end",
     heard_from_missing: "After a consultation",
     replacement_order: "Order before the replace-by date",
     made_to_order_ask: "Asked for a made-to-order piece",
@@ -387,6 +390,8 @@ export const tasks = {
     /** "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 100% density · none in their city", or the profile that matches none yet. */
     stock_at_risk: (hairSystem: string) =>
       keptWhole(hairSystem === "" ? "No hair patch matched to their profile" : `${hairSystem} · none in their city`),
+    /** "French lace, ends Jan 2027" */
+    patch_ending: (kind: PatchKind, ends: string) => `${PATCH_NAMES[kind]}, ${keptWhole(`ends ${ends}`)}`,
     /**
      * "9 weeks since the last visit · due Sat 19 Sep", as the Tasks design writes "9 weeks since service": the day the next
      * service fell due, from the cadence ops set. The task goes when the client books.
@@ -581,6 +586,8 @@ export const tasks = {
     cityMatter: { open: "Mark done", label: "What was done" },
     /** An at-risk client closes with what came of the call. */
     atRisk: { open: "Close", label: "What came of the call" },
+    /** A patch ending soon closes once Care have called, with what came of it. */
+    patchEnding: { open: "Called", label: "What came of the call" },
     /** Consumables short close once checked against the kit. */
     consumablesShort: { open: "Checked", label: "What the kit showed" },
     /** A fit closed without sign-off closes once Care have called the client. */

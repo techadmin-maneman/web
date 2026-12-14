@@ -57,8 +57,8 @@ export interface Task {
   /**
    * Whose it is; null for an erased client, whose record is gone, but for a payment to refund, which names them as
    * "Erased" and opens the record kept of their money, and an erasure to finish in the CRM, which names them so too.
-   * The mobile is there on a move the client has not heard of, for the call, and for somebody with no name yet, whom it
-   * stands for.
+   * The mobile is there on a move the client has not heard of and a patch ending soon, for the call, and for somebody
+   * with no name yet, whom it stands for.
    */
   readonly person: { readonly id: string; readonly name: string; readonly mobile: string | null } | null;
   /** The visit the dispatch board settles the task on: a move's, a job on leave's. Null for every other group. */
@@ -94,7 +94,8 @@ export const READ_CAP = 2000;
 /**
  * The visit a task settled on the dispatch board is about, so the task links to it there: a move's visit, found by
  * the move, a technician's ask to move one, found by the ask, and a job on leave, which is the task's own row. A move
- * also carries its client's mobile, for the call, and a task about someone with no name theirs, to name them by.
+ * also carries its client's mobile, for the call, as a patch ending soon does, and a task about someone with no name
+ * theirs, to name them by.
  */
 const BOARD_VISIT = `
   LEFT JOIN dispatch_moves m ON t."group" = 'untold_move' AND m.id = t.id
@@ -102,7 +103,7 @@ const BOARD_VISIT = `
   LEFT JOIN appointments v ON v.id = COALESCE(m.appointment_id, rr.appointment_id,
     CASE WHEN t."group" IN ('leave_conflict', 'move_unanswered', 'unassigned_visit', 'visit_left_open', 'visit_not_begun') THEN t.id END)
   LEFT JOIN people caller ON caller.id = CASE WHEN m.id IS NOT NULL OR t."group" = 'move_unanswered' THEN v.person_id
-    WHEN t.person_name = '' THEN t.person_id END`;
+    WHEN t.person_name = '' OR t."group" = 'patch_ending' THEN t.person_id END`;
 
 /**
  * One statement's arms, the tasks `kept` keeps, each with the member of staff ops made it theirs, the longest wait

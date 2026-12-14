@@ -1,7 +1,9 @@
 // What a refused step sent, read back so the screen putting it right starts from it rather than blank. The outbox
 // keeps a step's body as it was queued, with no type, so each part is checked before it is used.
 
-import type { ChecklistRequest, OutcomeRequest, PieceDeclined, PieceFitted } from "../api.ts";
+import { isOneOf } from "@rules/lib/one-of.ts";
+import { PATCH_KINDS } from "@rules/config/patch-kinds.ts";
+import type { ChecklistRequest, Job, OutcomeRequest, PieceDeclined, PieceFitted } from "../api.ts";
 import type { Queued } from "../store/outbox.ts";
 
 /** A request's fields by name, each still to be checked. */
@@ -71,13 +73,25 @@ interface OutcomeSent {
   /** The note for the next technician and the alert, as written; empty where none was. */
   readonly note: string;
   readonly alert: string;
+  /** The patch they wear, as it was picked; null where none was. */
+  readonly patch: Job["current_patch"];
+}
+
+/** The patch a refused close sent; null for one that sent none, or not as this build knows them. */
+function patchSent(sent: unknown): Job["current_patch"] {
+  const { kind, fitted_month: month } = fieldsOf(sent) ?? {};
+  return isOneOf(PATCH_KINDS, kind) ? { kind, fitted_month: typeof month === "string" ? month : null } : null;
 }
 
 /** The outcome the refused step sent, or null where there is none to start from. */
 export function outcomeSent(refused: Queued | null, offered: readonly string[]): OutcomeSent | null {
   const sent: Unchecked<PartialOutcome> | null = fieldsOf(refused?.body);
   if (sent?.outcome !== "done" && sent?.outcome !== "partial") return null;
-  const notes = { note: textOf(sent.handoff_note), alert: textOf(sent.client_alert) };
+  const notes = {
+    note: textOf(sent.handoff_note),
+    alert: textOf(sent.client_alert),
+    patch: patchSent(sent.current_patch),
+  };
   if (sent.outcome === "done") return { choice: "done", reason: null, ...notes };
   const reason = typeof sent.reason === "string" && offered.includes(sent.reason) ? sent.reason : null;
   return { choice: "partial", reason, ...notes };

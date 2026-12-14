@@ -79,6 +79,7 @@ async function openTheirChat(page: Page, size: { width: number; height: number }
         lead: held.not_a_client === true ? null : { since: LEAD.last_message_at, source: "whatsapp" },
         not_a_client: held.not_a_client === true,
         address: null,
+        current_patch: { patch: null, calls_stopped: false, call_on: null },
         credits: null,
         visits: { ...RECORD.visits, upcoming: [], past: [] },
       } satisfies OpsReply<"/api/clients/{id}">)(route),

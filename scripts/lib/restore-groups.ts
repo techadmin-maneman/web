@@ -84,6 +84,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "task_closures",
       "staff_notes",
       "client_alerts",
+      "current_patches",
       "handoff_notes",
       "step_send_backs",
     ],

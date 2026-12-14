@@ -58,6 +58,8 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
     `DELETE FROM visit_outcomes WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
     // The client's sign-off of a fit (docs/decisions/0254-client-signs-off-the-fit.md).
     `DELETE FROM fit_sign_offs WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
+    // The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md).
+    `DELETE FROM current_patches WHERE person_id IN (${persons});`,
     // What they accepted of a patch we did not supply (docs/decisions/0406-service-your-own-patch.md).
     `DELETE FROM own_patch_acceptances WHERE person_id IN (${persons});`,
     // A client's rating of the visit (docs/decisions/0260-ratings.md).

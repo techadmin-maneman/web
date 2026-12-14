@@ -125,7 +125,7 @@ describe("tasks", () => {
   });
 
   // Every other task leaves the board only when its thing is done.
-  it("lets ops close a partial visit's task, a City matter, an at-risk client, consumables short, a fit closed without sign-off, a fit guarantee claim, a technician's ask to move a visit, a client's ask for a size made to order, a message not delivered and an erasure's CRM leftovers, and no other", () => {
+  it("lets ops close a partial visit's task, a City matter, an at-risk client, a patch ending soon, consumables short, a fit closed without sign-off, a fit guarantee claim, a technician's ask to move a visit, a client's ask for a size made to order, a message not delivered and an erasure's CRM leftovers, and no other", () => {
     expect(CLOSABLE_TASK_GROUPS).toEqual([
       "erasure_follow_up",
       "partial_visit",
@@ -134,6 +134,7 @@ describe("tasks", () => {
       "fit_guarantee_claim",
       "low_rating",
       "at_risk_client",
+      "patch_ending",
       "city_matter",
       "reschedule_request",
       "made_to_order_ask",
@@ -150,6 +151,7 @@ describe("tasks", () => {
       "made_to_order_ask",
       "message_undelivered",
       "partial_visit",
+      "patch_ending",
       "reschedule_request",
     ]);
   });
