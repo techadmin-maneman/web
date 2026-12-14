@@ -14,8 +14,8 @@
   visibility: hidden;
 }
 
-/* Where the link they were sent on to is, beneath what the service costs. */
-.linkNote {
+/* Where the link they were sent on to is, beneath what the service costs and closer to it than a note of its own. */
+p.linkNote {
   margin-top: var(--sp-8);
   font-weight: var(--weight-semibold);
 }
