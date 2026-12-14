@@ -10,6 +10,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
+import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { indiaClock, longDate } from "@maneman/web-kit/dates";
 import { useRef, useState } from "react";
 import { type Device, type Technician } from "../api.ts";
@@ -61,6 +62,29 @@ function PhoneState({ phone }: { phone: Device }) {
   return <p className={shared.revoked}>{copy.signedOut}</p>;
 }
 
+/** What a revoke does, asked before it is sent: the question takes the keyboard, so its words are read first. */
+function RevokeAsked(props: { sending: boolean; onRevoke: () => void; onCancel: () => void }) {
+  const question = useFocusOnMount<HTMLDivElement>();
+  return (
+    <div className={shared.asking} ref={question} tabIndex={-1} role="group" aria-label={copy.confirm}>
+      <p className={shared.warning}>{copy.warning}</p>
+      <div className={shared.actions}>
+        <Button
+          icon={ACTION_ICONS.phoneOff}
+          variant="danger"
+          size="small"
+          className={shared.revoke}
+          disabled={props.sending}
+          onClick={props.onRevoke}
+        >
+          {props.sending ? copy.revoking : copy.confirm}
+        </Button>
+        <CancelButton disabled={props.sending} onClick={props.onCancel} />
+      </div>
+    </div>
+  );
+}
+
 function Phone(props: { phone: Device; technician: Technician; onTechnician: OnTechnician }) {
   const { phone, technician } = props;
   const [revoking, setRevoking] = useState<Revoking>({ step: "listed" });
@@ -84,7 +108,7 @@ function Phone(props: { phone: Device; technician: Technician; onTechnician: OnT
   const gone = phone.revoked_at !== null;
   const asking = !gone && (revoking.step === "asking" || sending);
   const offered = mayRevoke && !gone && !asking;
-  const { opener, question, safe } = useAskFocus(asking);
+  const { opener } = useAskFocus(asking);
 
   return (
     <li className={styles.phone} ref={line} tabIndex={-1}>
@@ -94,28 +118,13 @@ function Phone(props: { phone: Device; technician: Technician; onTechnician: OnT
       </div>
       <PhoneState phone={phone} />
       {asking && (
-        <div className={shared.asking} ref={question}>
-          <p className={shared.warning}>{copy.warning}</p>
-          <div className={shared.actions}>
-            <Button
-              icon={ACTION_ICONS.phoneOff}
-              variant="danger"
-              size="small"
-              className={shared.revoke}
-              disabled={sending}
-              onClick={() => void revoke()}
-            >
-              {sending ? copy.revoking : copy.confirm}
-            </Button>
-            <CancelButton
-              ref={safe}
-              disabled={sending}
-              onClick={() => {
-                setRevoking({ step: "listed" });
-              }}
-            />
-          </div>
-        </div>
+        <RevokeAsked
+          sending={sending}
+          onRevoke={() => void revoke()}
+          onCancel={() => {
+            setRevoking({ step: "listed" });
+          }}
+        />
       )}
       {offered && (
         <div className={shared.actions}>
