@@ -1,1724 +1,1724 @@
 {
-  "version": 1,
-  "cap_manual": 40,
-  "bundles": {
-    "person": {
-      "paths": [
-        "src/policy/personal-data/**"
-      ],
-      "diff": [
-        "eras(e|ure)|consent|personal.?data|\\bpii\\b|merged?_?(person|client)|phone_number"
-      ]
-    },
-    "vendor": {
-      "diff": [
-        "webhook|frappe|zoho|msg91|evolution|razorpay"
-      ]
-    },
-    "money": {
-      "paths": [
-        "src/domain/money/**"
-      ],
-      "diff": [
-        "refund|razorpay|\\bpaise\\b|crore|\\bamount\\b"
-      ]
-    },
-    "code": {
-      "paths": [
-        "**/*.{ts,tsx,js,jsx,mjs,sql}"
-      ]
-    },
-    "ci": {
-      "paths": [
-        ".github/**",
-        "scripts/ci/**"
-      ]
-    },
-    "lint": {
-      "paths": [
-        "eslint.config.ts"
-      ]
-    }
+ "version": 1,
+ "cap_manual": 40,
+ "bundles": {
+  "person": {
+   "paths": [
+    "src/policy/personal-data/**"
+   ],
+   "diff": [
+    "eras(e|ure)|consent|personal.?data|\\bpii\\b|merged?_?(person|client)|phone_number"
+   ]
   },
-  "lessons": [
-    {
-      "id": "M001",
-      "class": "data",
-      "triggers": [
-        "data",
-        "write"
-      ],
-      "check": "test",
-      "text": "rows written before the change that a new rule must cover (backfill or ruling)",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test"
-    },
-    {
-      "id": "M007",
-      "class": "vendor",
-      "triggers": [
-        "vendor"
-      ],
-      "check": "test",
-      "text": "a vendor's silence told from its refusal, so nothing goes twice",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test"
-    },
-    {
-      "id": "M013",
-      "class": "privacy",
-      "triggers": [
-        "always"
-      ],
-      "check": "lint",
-      "text": "private names (a supplier, a model, a price) in anything a public repo is sent, a test's ban list and commit messages included",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "lint",
-      "when": "supplier|vendor|model|price|cost|margin"
-    },
-    {
-      "id": "M025",
-      "class": "person",
-      "triggers": [
-        "person"
-      ],
-      "check": "test",
-      "text": "a past record read through something that has changed since (a client's address after a move), and what that gives away, at every place that reads it",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test"
-    },
-    {
-      "id": "M045",
-      "class": "tests",
-      "triggers": [
-        "ui"
-      ],
-      "check": "manual",
-      "text": "a script that walks the same screens outside CI (a timelapse, a seed)",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "when": "\\bsite/|apps/|screens?"
-    },
-    {
-      "id": "M047",
-      "class": "copy",
-      "triggers": [
-        "copy"
-      ],
-      "check": "manual",
-      "text": "a \"last changed\" date published with the words",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "when": "privacy|terms|policy|legal"
-    },
-    {
-      "id": "M051",
-      "class": "person",
-      "triggers": [
-        "person",
-        "messaging"
-      ],
-      "check": "test",
-      "text": "a person's name kept in somebody else's record or message when that person is erased, also in one being sent at the time",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test"
-    },
-    {
-      "id": "M052",
-      "class": "person",
-      "triggers": [
-        "person",
-        "query"
-      ],
-      "check": "test",
-      "text": "an erased or moved person in every new read that lists, counts, rings or alerts",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test"
-    },
-    {
-      "id": "M055",
-      "class": "vendor",
-      "triggers": [
-        "vendor"
-      ],
-      "check": "manual",
-      "text": "a behaviour proved only on the local provider, when production goes by another",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13"
-    },
-    {
-      "id": "M057",
-      "class": "person",
-      "triggers": [
-        "person",
-        "data"
-      ],
-      "check": "test",
-      "text": "a record a fix hides, moves or lets go, tried with everything that can already stand in its place (nothing, theirs, somebody else's, an old one), and the person still found afterwards on every screen",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test"
-    },
-    {
-      "id": "M067",
-      "class": "person",
-      "triggers": [
-        "person",
-        "data"
-      ],
-      "check": "test",
-      "text": "a stored value that stands for nothing (a number given up, an erased name), in every new place that reads it out",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test"
-    },
-    {
-      "id": "M071",
-      "class": "messaging",
-      "triggers": [
-        "messaging"
-      ],
-      "check": "test",
-      "text": "a message switched off, merged or replaced, and everything its row set going (an app alert, a push, a count), for the people that message does not reach",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test"
-    },
-    {
-      "id": "M074",
-      "class": "tests",
-      "triggers": [
-        "style",
-        "tests"
-      ],
-      "check": "manual",
-      "text": "every guard that walks a whole folder the diff touches (a stylesheet, a component), found by what it reads, not by its name or place (the console's styles are checked by a test filed under the client app); they stand in test/dom and test/worker as well as test/node",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13"
-    },
-    {
-      "id": "M076",
-      "class": "copy",
-      "triggers": [
-        "ui",
-        "copy"
-      ],
-      "check": "manual",
-      "text": "the written words of an approved drawing, read as definitions against the code",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "when": "design|figma|copy"
-    },
-    {
-      "id": "M078",
-      "class": "search",
-      "triggers": [
-        "search",
-        "person"
-      ],
-      "check": "test",
-      "text": "a number searched as shown and as pasted",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test",
-      "when": "phone|number|digits|\\+91"
-    },
-    {
-      "id": "M081",
-      "class": "code",
-      "triggers": [
-        "code"
-      ],
-      "check": "lint",
-      "text": "a number of the business's left in code, not a setting",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "lint",
-      "when": "\\b\\d{3,}\\b|\\b0\\.\\d+\\b"
-    },
-    {
-      "id": "M085",
-      "class": "money",
-      "triggers": [
-        "money",
-        "list"
-      ],
-      "check": "visual",
-      "text": "a table pictured with every kind of row it can hold (a refund, a kept charge, a code), with long names and amounts in crores",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "visual"
-    },
-    {
-      "id": "M086",
-      "class": "money",
-      "triggers": [
-        "money",
-        "ui"
-      ],
-      "check": "visual",
-      "text": "a total standing where its values stand at every fold, and on a phone naming only what adds up",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "visual"
-    },
-    {
-      "id": "M106",
-      "class": "person",
-      "triggers": [
-        "person",
-        "search"
-      ],
-      "check": "test",
-      "text": "someone marked on one screen still called the old thing in search, recents and pickers",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test"
-    },
-    {
-      "id": "M107",
-      "class": "messaging",
-      "triggers": [
-        "messaging"
-      ],
-      "check": "test",
-      "text": "a no or a STOP given before the person was known",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test",
-      "when": "STOP|opt.?out|unsubscribe|consent"
-    },
-    {
-      "id": "M115",
-      "class": "person",
-      "triggers": [
-        "person",
-        "ui"
-      ],
-      "check": "test",
-      "text": "someone with neither name nor number, drawn everywhere a person is (the title, the facts beneath it, the initials)",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test"
-    },
-    {
-      "id": "M120",
-      "class": "person",
-      "triggers": [
-        "person"
-      ],
-      "check": "test",
-      "text": "a signed link or token that names a record since merged or moved",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test"
-    },
-    {
-      "id": "M121",
-      "class": "person",
-      "triggers": [
-        "person",
-        "data"
-      ],
-      "check": "test",
-      "text": "every \"one at a time\" rule (the current address, what is worn, the kept choice, the latest version) once two records' rows are put together",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test"
-    },
-    {
-      "id": "M123",
-      "class": "person",
-      "triggers": [
-        "person",
-        "search"
-      ],
-      "check": "test",
-      "text": "every screen that finds a person by one number, once they may have two",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test"
-    },
-    {
-      "id": "M127",
-      "class": "tests",
-      "triggers": [
-        "jobs",
-        "tests"
-      ],
-      "check": "manual",
-      "text": "a guard that follows imports from an entry point (the cron), which a new job's imports join though no guard names them",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "when": "cron|job|worker|entry"
-    },
-    {
-      "id": "M128",
-      "class": "data",
-      "triggers": [
-        "data"
-      ],
-      "check": "test",
-      "text": "a new table's lines in every list of tables (purposes, restore groups, seeded history)",
-      "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-      "added": "2026-12-13",
-      "automate": "test",
-      "when": "create table|CREATE TABLE"
-    },
-    {
-      "id": "M129",
-      "class": "copy",
-      "triggers": [
-        "copy"
-      ],
-      "check": "automated",
-      "text": "a line of a console alert ending on \"no\" or \"not\" (each alert is drawn at 390 and no line may end there)",
-      "source": "PR #1099, ui-reviewer FAIL round 5 (G061)",
-      "added": "2026-12-13",
-      "ref": "e2e/ops/tasks-owners.e2e.ts",
-      "automate": "visual"
-    },
-    {
-      "id": "M130",
-      "class": "async",
-      "triggers": [
-        "write",
-        "ui"
-      ],
-      "check": "automated",
-      "text": "the console's close-visit panel left by its cross or Escape while the close is being sent",
-      "source": "PR #1099, found answering G125",
-      "added": "2026-12-13",
-      "ref": "test/dom/ops-visit-changes.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M131",
-      "class": "ci",
-      "triggers": [
-        "ci"
-      ],
-      "check": "automated",
-      "text": "the one check the branch rules require, held to every job a run has: one it does not wait on can fail and still merge",
-      "source": "ci/review-in-ci, code-reviewer FAIL round 1",
-      "added": "2026-12-13",
-      "ref": "test/node/tooling/ci-workflow.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M132",
-      "class": "ci",
-      "triggers": [
-        "ci"
-      ],
-      "check": "automated",
-      "text": "a job that waits a set time for something outside CI: what starts it again once that comes late, said where it fails",
-      "source": "ci/review-in-ci, code-reviewer FAIL round 1",
-      "added": "2026-12-13",
-      "ref": "test/node/tooling/ci-workflow.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M133",
-      "class": "ci",
-      "triggers": [
-        "ci"
-      ],
-      "check": "automated",
-      "text": "a workflow called by another, tried for each caller: the permissions the caller holds, and a job skipped there that skips every job behind it",
-      "source": "ci/review-in-ci, found before the review",
-      "added": "2026-12-13",
-      "ref": "test/node/tooling/ci-workflow.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M134",
-      "class": "async",
-      "triggers": [
-        "write",
-        "ui"
-      ],
-      "check": "automated",
-      "text": "a drawer left (cross, Escape, Back) while anything inside it is being sent, nested forms, confirmations and forms with a busy flag of their own included",
-      "source": "fix/console-sends, reviewers' round 1",
-      "added": "2026-12-13",
-      "ref": "test/dom/ui-held-drawer.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M135",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "write"
-      ],
-      "check": "automated",
-      "text": "a control that goes inert, disabled or away while it has the focus: where the focus lands once the answer is in, and the box usable only frames after it",
-      "source": "fix/console-sends, reviewers' round 1",
-      "added": "2026-12-13",
-      "ref": "test/dom/ui-held-drawer.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M136",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "style"
-      ],
-      "check": "automated",
-      "text": "a chosen control that is also off (sending): its words in the off look's colour, not the chosen one's, in every layout of the part",
-      "source": "fix/console-sends, found in round 2's pictures",
-      "added": "2026-12-13",
-      "ref": "e2e/ops/book-visit-sending.e2e.ts",
-      "automate": "visual"
-    },
-    {
-      "id": "M137",
-      "class": "async",
-      "triggers": [
-        "write",
-        "api"
-      ],
-      "check": "automated",
-      "text": "calls that share one answer while the first is out: a switch pressed on, off and on again, and a read asked for after a write shared with one from before it",
-      "source": "fix/console-sends, found re-reading the follow-up",
-      "added": "2026-12-13",
-      "ref": "test/node/front-ends/web-kit-api.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M138",
-      "class": "async",
-      "triggers": [
-        "write",
-        "api"
-      ],
-      "check": "automated",
-      "text": "a rule for every write, tried on the POSTs that change nothing: one that asks what it would do (confirm false) as a panel opens, and one the page sends by itself",
-      "source": "fix/console-sends, round 3",
-      "added": "2026-12-13",
-      "ref": "test/node/front-ends/web-kit-api.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M139",
-      "class": "tests",
-      "triggers": [
-        "shared",
-        "api"
-      ],
-      "check": "manual",
-      "text": "a shared part changed (the drawer, the API client): the tests of the screens that open it as their page loads, named and run though they import no changed file",
-      "source": "fix/console-sends, round 3: ops-cohorts.test.ts",
-      "added": "2026-12-13",
-      "why": "select lists only the tests that import a changed file; a screen's test that draws the shared part imports none, and every screen's suite may not be run locally"
-    },
-    {
-      "id": "M140",
-      "class": "tests",
-      "triggers": [
-        "tests",
-        "focus",
-        "async"
-      ],
-      "check": "automated",
-      "text": "a panel test that waits a zero timer for what a drawn frame does: it passes on Windows, whose timers take a frame, and fails on CI",
-      "source": "#1102 CI, ops-visit-changes.test.ts",
-      "added": "2026-12-13",
-      "ref": "test/dom/quick-timers.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M141",
-      "class": "async",
-      "triggers": [
-        "write",
-        "api"
-      ],
-      "check": "automated",
-      "text": "a page that keeps its last write's answer over what it reads later: a replayed or old answer then stands until the page is left",
-      "source": "fix/console-sends, round 4: Staff",
-      "added": "2026-12-13",
-      "ref": "test/dom/ui-hooks.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M142",
-      "class": "layout",
-      "triggers": [
-        "form",
-        "scroll"
-      ],
-      "check": "automated",
-      "text": "a refusal said on a row of a long list, tried on the row at the window's foot, not the first: the focus given back without scrolling leaves the reason out of sight",
-      "source": "fix/console-sends, round 4: CountClasses",
-      "added": "2026-12-13",
-      "ref": "e2e/ops/counts.e2e.ts",
-      "automate": "visual"
-    },
-    {
-      "id": "M143",
-      "class": "ci",
-      "triggers": [
-        "ci"
-      ],
-      "check": "automated",
-      "text": "A cache's key holds everything its reader goes by. hashFiles hashes what files hold and not their names: where the reader goes by names (wrangler knows an applied migration by its file name), hash the names into the key too, and name the action that makes the cache. The restored state must pass for what a fresh build makes.",
-      "source": "FAIL ci/cache-local-d1 round 1",
-      "added": "2026-12-13",
-      "ref": "test/node/tooling/ci-workflow.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M144",
-      "class": "async",
-      "triggers": [
-        "write",
-        "async"
-      ],
-      "check": "automated",
-      "text": "a write asked again after a time-out: every other write waiting on the same connection is given up and asked again with it, in order, so the older never lands over the newer",
-      "source": "feat/technician-profile, round 1, code-reviewer FAIL",
-      "added": "2026-12-13",
-      "ref": "test/node/front-ends/tech-store.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M145",
-      "class": "data",
-      "triggers": [
-        "write",
-        "ui"
-      ],
-      "check": "automated",
-      "text": "a name kept on the device (a draft's page, a step) given a new meaning by this build: what an earlier build kept under it opens somewhere that still asks everything",
-      "source": "feat/technician-profile, round 1, code-reviewer FAIL",
-      "added": "2026-12-13",
-      "ref": "e2e/tech/steps-hair-profile.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M146",
-      "class": "async",
-      "triggers": [
-        "write",
-        "ui"
-      ],
-      "check": "automated",
-      "text": "a keep whose failure is swallowed, then a line that says it was kept: the line follows what the store answered",
-      "source": "feat/technician-profile, round 1, code-reviewer FAIL",
-      "added": "2026-12-13",
-      "ref": "e2e/tech/store-silent.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M147",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "copy"
-      ],
-      "check": "automated",
-      "text": "a state in which nothing is saved, held to every other line on the screen at once with it: the no-signal line, a sheet's count, a field's note, and a screen drawn over the line that says why",
-      "source": "feat/technician-profile, round 1, ui-reviewer FAIL",
-      "added": "2026-12-13",
-      "ref": "e2e/tech/store-silent.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M148",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "async"
-      ],
-      "check": "automated",
-      "text": "a tap that can now take seconds: the button it was made on says it is working, and a wait the app goes into says what for",
-      "source": "feat/technician-profile, round 1, ui-reviewer should-fix",
-      "added": "2026-12-13",
-      "ref": "e2e/tech/store-silent.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M149",
-      "class": "async",
-      "triggers": [
-        "write",
-        "person"
-      ],
-      "check": "automated",
-      "text": "a sign-out while a call or a write is on its way: each write made after an answer asks first whether the device has been cleared since, the refused photograph and the re-read card as well as the landed one",
-      "source": "feat/technician-profile, round 1, security-reviewer note",
-      "added": "2026-12-13",
-      "ref": "test/node/front-ends/tech-cleared.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M150",
-      "class": "data",
-      "triggers": [
-        "write",
-        "person"
-      ],
-      "check": "automated",
-      "text": "a device whose wipe failed, signed into by somebody else: what the last one left is dropped before anything is read, shown or sent as theirs",
-      "source": "feat/technician-profile, round 1, security-reviewer note",
-      "added": "2026-12-13",
-      "ref": "test/dom/tech-session.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M151",
-      "class": "async",
-      "triggers": [
-        "write"
-      ],
-      "check": "automated",
-      "text": "a store that goes on answering reads while it refuses writes: a state of failure kept for all asks together is ended by the first read, and what could not be removed from a queue is sent again without end",
-      "source": "feat/technician-profile, round 2, code-reviewer FAIL",
-      "added": "2026-12-13",
-      "ref": "test/node/front-ends/tech-outbox-replay.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M152",
-      "class": "async",
-      "triggers": [
-        "ui"
-      ],
-      "check": "automated",
-      "text": "a screen that stands on what it last read keeps it when the read is asked again and fails, with no signal as well as with one",
-      "source": "feat/technician-profile, round 2, found with the fix",
-      "added": "2026-12-13",
-      "ref": "test/dom/tech-day-hook.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M153",
-      "class": "data",
-      "triggers": [
-        "write",
-        "person"
-      ],
-      "check": "automated",
-      "text": "a removal in several steps takes the mark that says whose it is last, so one that stops part-way is finished at the next ask",
-      "source": "feat/technician-profile, round 2, code-reviewer should-fix",
-      "added": "2026-12-13",
-      "ref": "test/node/front-ends/tech-set-aside.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M154",
-      "class": "ui",
-      "triggers": [
-        "ui"
-      ],
-      "check": "automated",
-      "text": "a sheet open over the line that says why its tap failed: the sheet closes, or says it itself",
-      "source": "feat/technician-profile, round 2, ui-reviewer FAIL",
-      "added": "2026-12-13",
-      "ref": "e2e/tech/store-silent.e2e.ts",
-      "automate": "visual"
-    },
-    {
-      "id": "M155",
-      "class": "ui",
-      "triggers": [
-        "ui"
-      ],
-      "check": "automated",
-      "text": "a line drawn over a camera or a full-height screen on a short phone: the action and what is framed stay in view at 360 x 640, with nothing drawn over the frame",
-      "source": "feat/technician-profile, round 2, ui-reviewer FAIL",
-      "added": "2026-12-13",
-      "ref": "e2e/tech/store-silent.e2e.ts",
-      "automate": "visual"
-    },
-    {
-      "id": "M156",
-      "class": "async",
-      "triggers": [
-        "write"
-      ],
-      "check": "automated",
-      "text": "a device that reads but refuses writes, opened again by its own user: a sign-in that has to write something first still shows and sends what was waiting",
-      "source": "feat/technician-profile, round 3, code-reviewer FAIL",
-      "added": "2026-12-13",
-      "ref": "test/dom/tech-session.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M157",
-      "class": "data",
-      "triggers": [
-        "write",
-        "person"
-      ],
-      "check": "automated",
-      "text": "a sign-out whose wipe the browser refused: nothing opens on the device with no signal until somebody signs in, and what says whose its work is goes only once its successor is kept",
-      "source": "feat/technician-profile, round 3, security-reviewer",
-      "added": "2026-12-13",
-      "ref": "test/dom/tech-session.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M158",
-      "class": "async",
-      "triggers": [
-        "async"
-      ],
-      "check": "automated",
-      "text": "a wait before sending again holds for every way a round starts by itself: the timer, a read answered again, the app brought to the front, signal coming back (that one in test/dom/tech-session.test.ts)",
-      "source": "feat/technician-profile, round 3, code-reviewer",
-      "added": "2026-12-13",
-      "ref": "test/dom/tech-outbox-hook.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M159",
-      "class": "async",
-      "triggers": [
-        "write",
-        "async"
-      ],
-      "check": "automated",
-      "text": "a read still out when a write lands: its older answer drawn, kept on the phone or shared with the read the landing asks for; and a watched value that comes and goes between two looks (kept, sent and let go before the screen is drawn), so nothing reads again",
-      "source": "technician release, an intermittent failure of job.e2e.ts",
-      "added": "2026-12-13",
-      "ref": "test/dom/tech-day-hook.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M160",
-      "class": "async",
-      "triggers": [
-        "async",
-        "person"
-      ],
-      "check": "automated",
-      "text": "a check of who is signed in that fails for want of signal, run again with somebody already in: they stay in as who they are, whatever the device's own store says or will not say, and a slower answer to an earlier check does not undo it",
-      "source": "feat/technician-profile, round 4, code-reviewer",
-      "added": "2026-12-13",
-      "ref": "test/dom/tech-session.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M161",
-      "class": "async",
-      "triggers": [
-        "write",
-        "person"
-      ],
-      "check": "automated",
-      "text": "an answer that comes once the next person has the device, to something kept by a number or a name theirs has taken since the wipe: it marks and removes nothing of theirs, and their own work still goes in its turn",
-      "source": "feat/technician-profile, round 4, security-reviewer",
-      "added": "2026-12-13",
-      "ref": "test/node/front-ends/tech-cleared.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M162",
-      "class": "data",
-      "triggers": [
-        "write",
-        "person"
-      ],
-      "check": "automated",
-      "text": "a mark that keeps work through one way a session ends, still there when it ends another way: a sign-out the person chose clears everything, and is marked before anything slow is waited for",
-      "source": "feat/technician-profile, round 4, security-reviewer",
-      "added": "2026-12-13",
-      "ref": "test/node/front-ends/tech-set-aside.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M163",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "async"
-      ],
-      "check": "automated",
-      "text": "a sheet whose answer is on its way: Close, Escape pressed twice, a tap around it and the phone's Back each leave it open until the answer is in",
-      "source": "feat/technician-profile, round 4, ui-reviewer",
-      "added": "2026-12-13",
-      "ref": "test/dom/ui-held-sheet.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M164",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "copy"
-      ],
-      "check": "automated",
-      "text": "a line that wraps at 390 or 360 px with its last word alone below the rest: measured over every line of the screen, in the state that makes the line longest",
-      "source": "feat/technician-profile, round 4, ui-reviewer",
-      "added": "2026-12-13",
-      "ref": "e2e/tech/today.e2e.ts",
-      "automate": "visual"
-    },
-    {
-      "id": "M165",
-      "class": "async",
-      "triggers": [
-        "async",
-        "form"
-      ],
-      "check": "automated",
-      "text": "a drawer with more than one thing to send (a name, each number's Remove, a step further): while one is on its way the rest of that drawer waits, or a close, an older answer or a second write loses what was said; a write from elsewhere on the page holds none of it",
-      "source": "feat/client-page, own check before round 3; ui-reviewer, round 3",
-      "added": "2026-12-13",
-      "ref": "e2e/ops/clients-edit.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M166",
-      "class": "privacy",
-      "triggers": [
-        "person",
-        "query"
-      ],
-      "check": "automated",
-      "text": "a number, address or chat held by a record that is later merged, erased or given up: what a stranger writes on it after that day must not join the old holder's log; every hold read from history has an end",
-      "source": "feat/client-page, round 3, security-reviewer",
-      "added": "2026-12-13",
-      "ref": "test/worker/care/issue-log.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M167",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "focus"
-      ],
-      "check": "automated",
-      "text": "a question drawn in the place of the button that asked it: the focus goes to its safe answer, and back to the button on Cancel or a refusal, never to the page",
-      "source": "feat/client-page, round 3, ui-reviewer",
-      "added": "2026-12-13",
-      "ref": "e2e/ops/clients-edit.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M168",
-      "class": "layout",
-      "triggers": [
-        "ui",
-        "style"
-      ],
-      "check": "automated",
-      "text": "a press area made larger than its control (a 44 px tick): measured at 390 and 1440 px, it stops short of the next control's",
-      "source": "feat/client-page, round 3, ui-reviewer",
-      "added": "2026-12-13",
-      "ref": "e2e/ops/clients-edit.e2e.ts",
-      "automate": "visual"
-    },
-    {
-      "id": "M169",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "list"
-      ],
-      "check": "automated",
-      "text": "two things in one switch or list that can carry the same label (two numbers taken off, two clients of one name): each is told apart by something shown, and the one that can be acted on comes first",
-      "source": "feat/client-page, round 3, ui-reviewer",
-      "added": "2026-12-13",
-      "ref": "e2e/ops/clients-people.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M170",
-      "class": "data",
-      "triggers": [
-        "write",
-        "jobs"
-      ],
-      "check": "automated",
-      "text": "a later pass that finishes what a write did (late rows moved each hour) runs every step the write runs, the statuses and links read off the rows included, not the moves alone",
-      "source": "feat/client-page, round 3, code-reviewer",
-      "added": "2026-12-13",
-      "ref": "test/worker/merging/merged-record.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M171",
-      "class": "data",
-      "triggers": [
-        "write",
-        "api"
-      ],
-      "check": "automated",
-      "text": "a preview of a write: every field it shows is worked out by the write's own rule, so what is promoted, kept or dropped is on screen before it is confirmed",
-      "source": "feat/client-page, round 3, security-reviewer",
-      "added": "2026-12-13",
-      "ref": "test/worker/merging/second-number.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M172",
-      "class": "a whole-database restore blocked by a new rule",
-      "triggers": [
-        "data",
-        "write"
-      ],
-      "check": "automated",
-      "text": "a trigger that refuses an update, a key between rows of one table, or a number that moves between rows: the whole-database restore writes whole rows back, the unchanged columns too, in an order of its own, so the new kind of write goes into WRITTEN_SINCE_T in restore-fixtures.ts, between rows that both stood at <T>; and what a rule set aside during a restore kept out is refused in code, since the API goes on answering",
-      "source": "CI on #1107, and round 5, code-reviewer",
-      "added": "2026-12-13",
-      "ref": "test/worker/platform/restore-carry.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M173",
-      "class": "ci",
-      "triggers": [
-        "ci"
-      ],
-      "check": "automated",
-      "text": "a figure said to cover a period, read from a list that is capped or given in pages: every item read, or the report says how many were not",
-      "source": "ci/health-report, code-reviewer FAIL round 1",
-      "added": "2026-12-14",
-      "ref": "test/node/tooling/ci-health.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M174",
-      "class": "ci",
-      "triggers": [
-        "ci"
-      ],
-      "check": "automated",
-      "text": "a name an outsider can choose (a fork's workflow or job, an issue's title) in anything the repository's own bot writes: forks left out, and the name written as text alone",
-      "source": "ci/health-report, security-reviewer FAIL round 1",
-      "added": "2026-12-14",
-      "ref": "test/node/tooling/ci-health.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M175",
-      "class": "ci",
-      "triggers": [
-        "ci"
-      ],
-      "check": "automated",
-      "text": "a test's stand-in for an outside service answers as the service does at its limits (the cap on a list, the page after the last, what it calls a timeout), checked against a real call: a warning tested on a kinder stand-in never printed",
-      "source": "ci/health-report, security-reviewer and code-reviewer FAIL round 2",
-      "added": "2026-12-14",
-      "ref": "test/node/tooling/ci-health.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M176",
-      "class": "money",
-      "triggers": [
-        "write",
-        "money",
-        "api"
-      ],
-      "check": "automated",
-      "text": "a side effect of a write sent again (a refund, a payment link, a message) acts on what the database holds, never on the request: an event ID used again carries another body, and the first write's answer stands",
-      "source": "feat/own-patch, round 1, security-reviewer",
-      "added": "2026-12-14",
-      "ref": "test/worker/field/own-patch-visit.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M177",
-      "class": "money",
-      "triggers": [
-        "money"
-      ],
-      "check": "automated",
-      "text": "what is left of a payment to give back leaves out every refund asked for and not failed, not only the ones Razorpay has finished",
-      "source": "feat/own-patch, round 1, code-reviewer",
-      "added": "2026-12-14",
-      "ref": "test/worker/field/own-patch-visit.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M178",
-      "class": "data",
-      "triggers": [
-        "write",
-        "data",
-        "money"
-      ],
-      "check": "automated",
-      "text": "a limit on what a person may have at once (one such visit to come): every way to make one keeps it, the app, the console, a payment link and a payment heard of late, not only the screen that stops offering it",
-      "source": "feat/own-patch, round 1, code-reviewer",
-      "added": "2026-12-14",
-      "ref": "test/worker/ops/ops-visits-links.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M179",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "async"
-      ],
-      "check": "automated",
-      "text": "a screen that turns into another by itself as an answer comes in: one frame stands through it, so a sheet open over it, a camera, or a button being held (the SOS) is not lost",
-      "source": "feat/own-patch, round 1, ui-reviewer",
-      "added": "2026-12-14",
-      "ref": "e2e/tech/steps-own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M180",
-      "class": "jobs",
-      "triggers": [
-        "jobs",
-        "async",
-        "ui"
-      ],
-      "check": "automated",
-      "text": "a write the API refused stays in the phone's queue and holds back all that job sends after it: the way to put it right opens on what stopped it, and going on without it lets it go",
-      "source": "feat/own-patch, round 1, code-reviewer and ui-reviewer",
-      "added": "2026-12-14",
-      "ref": "e2e/tech/steps-own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M181",
-      "class": "ui",
-      "triggers": [
-        "ui"
-      ],
-      "check": "automated",
-      "text": "something a person at the door is waiting on the client for leads Home's live card; beneath the card it is missed",
-      "source": "feat/own-patch, round 1, ui-reviewer",
-      "added": "2026-12-14",
-      "ref": "e2e/app/own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M182",
-      "class": "ui",
-      "triggers": [
-        "ui"
-      ],
-      "check": "automated",
-      "text": "a new way to book: one way to the same visit on a screen (not beside a prompt that offers it), and one on every screen where that client may book it",
-      "source": "feat/own-patch, round 1, ui-reviewer and code-reviewer",
-      "added": "2026-12-14",
-      "ref": "e2e/app/own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M183",
-      "class": "style",
-      "triggers": [
-        "style"
-      ],
-      "check": "automated",
-      "text": "controls in one form that go grey together (days, cards, boxes) share one disabled ground in each theme",
-      "source": "feat/own-patch, round 1, ui-reviewer",
-      "added": "2026-12-14",
-      "ref": "test/node/apps/ops/ops-theme-contrast.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M184",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "async"
-      ],
-      "check": "automated",
-      "text": "a write put right on another step than its kind names (a close made from the checklist): every screen that lists steps, says what stopped or offers the way back goes by the step it is put right on, never by the kind",
-      "source": "feat/own-patch, round 2, code-reviewer and ui-reviewer",
-      "added": "2026-12-14",
-      "ref": "e2e/tech/steps-own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M185",
-      "class": "state",
-      "triggers": [
-        "ui",
-        "async"
-      ],
-      "check": "automated",
-      "text": "what the phone keeps for a write that is let go or never made (the kept close, a photograph, the line saying what stopped it) goes with it: nothing later counts, sends or says it, and a record kept again keeps every mark it had",
-      "source": "feat/own-patch, round 2, code-reviewer and ui-reviewer",
-      "added": "2026-12-14",
-      "ref": "e2e/tech/steps-own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M186",
-      "class": "copy",
-      "triggers": [
-        "money",
-        "ui"
-      ],
-      "check": "automated",
-      "text": "words that say what happens to money are keyed by how the visit was paid (paid, free visit, no charge, pays at the visit), before the tap and after it",
-      "source": "feat/own-patch, round 2, code-reviewer",
-      "added": "2026-12-14",
-      "ref": "e2e/tech/steps-own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M187",
-      "class": "data",
-      "triggers": [
-        "api",
-        "write",
-        "money"
-      ],
-      "check": "automated",
-      "text": "a code the app acts on by itself in a list ops write (a reason that refunds): one made from ops' own words can never equal it, and the act checks the record it is for as well as the code, which the ordinary way of sending a reason refuses",
-      "source": "feat/own-patch, round 2, security-reviewer",
-      "added": "2026-12-14",
-      "ref": "test/worker/ops/job-sheet-settings.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M188",
-      "class": "data",
-      "triggers": [
-        "write",
-        "api",
-        "money"
-      ],
-      "check": "automated",
-      "text": "a payment link still open counts as the thing it will book in every reader that offers, refuses or lists such a thing, not only where the link is sent",
-      "source": "feat/own-patch, round 2, code-reviewer",
-      "added": "2026-12-14",
-      "ref": "test/worker/booking/own-patch.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M189",
-      "class": "async",
-      "triggers": [
-        "ui",
-        "async"
-      ],
-      "check": "automated",
-      "text": "a write that stopped after its parts had gone up (a close whose photograph is already with us): the screen it is put right on counts those parts as done, its button works, and sent again as it was it keeps its event ID",
-      "source": "feat/own-patch, round 3, ui-reviewer",
-      "added": "2026-12-14",
-      "ref": "e2e/tech/steps-own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M190",
-      "class": "evidence",
-      "triggers": [
-        "ui",
-        "tests"
-      ],
-      "check": "automated",
-      "text": "a state made in a browser test or a picture by altering one answer of the API: alter every other answer that state changes too (a booking held on a payment link is also in /api/me/held-bookings), or what is drawn is a screen nobody can reach",
-      "source": "feat/own-patch, round 4, ui-reviewer",
-      "added": "2026-12-14",
-      "ref": "e2e/app/own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M191",
-      "class": "data",
-      "triggers": [
-        "data"
-      ],
-      "check": "automated",
-      "text": "a migration that adds rows to a table ops' lists read (services, price_book): main's own tests that name every row fail on it in CI (deployed code on these migrations). Before the push, read what the deployed code does with the new row, run main's test files that read the table on the branch's migrations, and name in NEWER_SCHEMA_TESTS those the row rightly fails",
-      "source": "feat/own-patch, #1110's CI",
-      "added": "2026-12-14",
-      "ref": "scripts/ci/old-code-on-new-schema.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M192",
-      "class": "data",
-      "triggers": [
-        "ui",
-        "write"
-      ],
-      "check": "automated",
-      "text": "a write's answer kept in a screen's own state, beside its read or started from it, hides every read after it: it goes to useLoad's third value or useLiveLoad's answered, and each part of the page is checked, not only the one changed",
-      "source": "fix/pages-follow-their-reads, own checks",
-      "added": "2026-12-13",
-      "ref": "eslint.config.ts",
-      "automate": "lint"
-    },
-    {
-      "id": "M193",
-      "class": "concurrency",
-      "triggers": [
-        "ui",
-        "write",
-        "form"
-      ],
-      "check": "automated",
-      "text": "a page that reads itself again while a form is open: the save sends what changed from what the form opened on, and the version it opened on, never the version read since, or a colleague's change is undone unsaid",
-      "source": "fix/pages-follow-their-reads, own checks",
-      "added": "2026-12-13",
-      "ref": "e2e/ops/clients-visits.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M194",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "async"
-      ],
-      "check": "automated",
-      "text": "anything kept on screen over a failed read is kept only where no answer came or the API was down; a refusal (4xx), and Try again, show the failure",
-      "source": "fix/pages-follow-their-reads, own checks",
-      "added": "2026-12-13",
-      "ref": "test/dom/ui-hooks.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M195",
-      "class": "tests",
-      "triggers": [
-        "tests"
-      ],
-      "check": "manual",
-      "text": "an e2e fake that answers a write: the reads after it answer as that write left them (changedBy, keeping in e2e/ops/answer.ts), and the test waits for the write to be answered before it closes the drawer; checked once with SETTLE_MS = 0 in packages/ui/useLoad.ts and --repeat-each=3",
-      "source": "fix/pages-follow-their-reads, own checks",
-      "added": "2026-12-13",
-      "why": "a fake that forgets its write passes while the read after it is 250 ms away; only a build that reads again at once shows it, and that is one build, not a rule"
-    },
-    {
-      "id": "M196",
-      "class": "data",
-      "triggers": [
-        "ui",
-        "write",
-        "list"
-      ],
-      "check": "automated",
-      "text": "a change made on a page goes to useLoad's third value as a change to what is shown by then, never the page as it was drawn at the press with one part changed, nor laid over it as a map or a list of IDs, nor taken off a count read: a read that came in between is undone, the read after it already has the change, so it is counted twice, and a colleague's later one is hidden",
-      "source": "fix/pages-follow-their-reads, own checks",
-      "added": "2026-12-13",
-      "ref": "e2e/ops/tasks-owners.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M197",
-      "class": "concurrency",
-      "triggers": [
-        "ui",
-        "async",
-        "list"
-      ],
-      "check": "automated",
-      "text": "an effect that trims state works from the state as it stands (set's updater), never writes back the value its render drew: what was ticked or cleared between the draw and the effect is undone",
-      "source": "fix/pages-follow-their-reads, own checks",
-      "added": "2026-12-13",
-      "ref": "test/dom/ui-row-selection.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M198",
-      "class": "concurrency",
-      "triggers": [
-        "api",
-        "async",
-        "write"
-      ],
-      "check": "automated",
-      "text": "a read shared while it is out, outside packages/web-kit/api.ts: one begun before a write must not answer the read asked for after it; join it only while the client shares the same call",
-      "source": "fix/pages-follow-their-reads, own checks",
-      "added": "2026-12-13",
-      "ref": "test/dom/ops-task-read.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M199",
-      "class": "concurrency",
-      "triggers": [
-        "ui",
-        "form",
-        "list"
-      ],
-      "check": "automated",
-      "text": "a box open in a row of a list that is read again: the row can go from the read (a colleague changed or deleted it), so the box and what is typed in it are held apart from the row until saved or cancelled, and the save says why it was refused",
-      "source": "fix/pages-follow-their-reads, review of f0c2a6088",
-      "added": "2026-12-14",
-      "ref": "e2e/ops/client-changes-since.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M200",
-      "class": "concurrency",
-      "triggers": [
-        "ui",
-        "write",
-        "list"
-      ],
-      "check": "automated",
-      "text": "several writes sent one after another: reads are held until the last is answered (useHeldReads, packages/ui/useLoad.ts), or what the run came to is laid over a read from part way; rows a run adds are skipped where the list read since has them already",
-      "source": "fix/pages-follow-their-reads, review of f0c2a6088",
-      "added": "2026-12-14",
-      "ref": "e2e/ops/tasks-bulk.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M201",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "list",
-        "async"
-      ],
-      "check": "automated",
-      "text": "a count, a tab that goes at none, or an empty list is drawn only from a read that was answered: one still out, or that failed, is not zero; check each place that says it (the title's line, the tab, the navigation) with each read of the page answered first",
-      "source": "fix/pages-follow-their-reads, review of f0c2a6088",
-      "added": "2026-12-14",
-      "ref": "e2e/ops/tasks-owners.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M202",
-      "class": "concurrency",
-      "triggers": [
-        "ui",
-        "async"
-      ],
-      "check": "automated",
-      "text": "two reads of one page at once, as a drawer's and the page's own: the one asked for later has the last word, whichever is answered first",
-      "source": "fix/pages-follow-their-reads, review of f0c2a6088",
-      "added": "2026-12-14",
-      "ref": "test/dom/ui-hooks.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M203",
-      "class": "async",
-      "triggers": [
-        "ui",
-        "list",
-        "async"
-      ],
-      "check": "automated",
-      "text": "a list read a page at a time that is read again, on a timer or after a write: read it as deep as it is shown, as one answer (readDeep, apps/ops/src/lib/older-pages.ts). Older pages kept from the press and drawn beneath lose a row newer ones push off the latest page, and bring back one erased, closed or changed since, a client's name with it. A press for older rows keeps its depth until it fails, so one a write lands in the middle of is drawn by the read after it",
-      "source": "logic review of fix/pages-follow-their-reads, 14 Dec 2026",
-      "added": "2026-12-14",
-      "ref": "test/dom/ops-older-pages.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M204",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "async"
-      ],
-      "check": "automated",
-      "text": "a panel that leaves its loading to another's on the same page: once Try again, a tab or a fold shows it alone, its loading draws nothing; each panel that can stand alone draws its own",
-      "source": "UI review of fix/pages-follow-their-reads, 14 Dec 2026",
-      "added": "2026-12-14",
-      "ref": "e2e/ops/tasks-owners.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M205",
-      "class": "tests",
-      "triggers": [
-        "lint"
-      ],
-      "check": "manual",
-      "text": "a lint rule added or widened: lint every file it covers before the push, not only the changed files; a file nobody touched can break it",
-      "source": "fix/pages-follow-their-reads, 14 Dec 2026: the rule refused a file outside the change",
-      "added": "2026-12-14",
-      "why": "CI lints every file and catches it, but only after the push"
-    },
-    {
-      "id": "M206",
-      "class": "logic",
-      "triggers": [
-        "money",
-        "query"
-      ],
-      "check": "automated",
-      "text": "a visit paid for by link: every start offered is one its link can close before, on every day, not only today's lead time",
-      "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "test/worker/site/consultations-own-patch.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M207",
-      "class": "async",
-      "triggers": [
-        "money",
-        "write"
-      ],
-      "check": "automated",
-      "text": "replacing something a person holds (a slot, a link): take the new one first and let the old go only once the new is safe, or a refusal leaves them with neither",
-      "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "test/worker/site/consultations-own-patch.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M208",
-      "class": "logic",
-      "triggers": [
-        "write",
-        "person"
-      ],
-      "check": "automated",
-      "text": "a short path that answers a repeat (the same link given back) skips what the full path writes: follow each field of the request through it (an address typed again)",
-      "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "test/worker/site/consultations-own-patch.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M209",
-      "class": "logic",
-      "triggers": [
-        "query",
-        "vendor",
-        "api"
-      ],
-      "check": "automated",
-      "text": "a new kind of booking or plan: every reader of the old kinds by name (the CRM's window, start and plan, Home's card) reads the new one too",
-      "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "test/worker/site/consultations-own-patch.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M210",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "copy"
-      ],
-      "check": "automated",
-      "text": "a choice that changes a page's heading or words: go back past where it was made, and read the heading and words beside it there",
-      "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "e2e/book-own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M211",
-      "class": "copy",
-      "triggers": [
-        "copy",
-        "ui"
-      ],
-      "check": "automated",
-      "text": "a button that now pays: every line and label said beside it (an expired code, confirming a number, a press that did nothing) read for that button",
-      "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "e2e/book-own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M212",
-      "class": "copy",
-      "triggers": [
-        "copy",
-        "messaging"
-      ],
-      "check": "manual",
-      "text": "every line of a message or form a change words afresh: look for it in every approved drawing of the release first, and use those words",
-      "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "why": "words are judged against the approved drawings by eye; no test can know which drawing a line belongs to"
-    },
-    {
-      "id": "M213",
-      "class": "async",
-      "triggers": [
-        "async",
-        "ui"
-      ],
-      "check": "automated",
-      "text": "a timer set as the page leaves for another site: a page the browser kept carries on with it, so stop it on pageshow, and wait past its end in the test",
-      "source": "feat/own-patch-site, review 2 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "e2e/book-own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M214",
-      "class": "ui",
-      "triggers": [
-        "ui",
-        "async"
-      ],
-      "check": "automated",
-      "text": "a message kept apart from a form's own failure: it goes at the next press, another step and another choice, and never stands in front of what is wrong now",
-      "source": "feat/own-patch-site, review 2 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "e2e/book-own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M215",
-      "class": "vendor",
-      "triggers": [
-        "vendor",
-        "write",
-        "money"
-      ],
-      "check": "automated",
-      "text": "work cut off between two writes (a slot held, then its link asked of a vendor): what the half left behind does to the person's next try",
-      "source": "feat/own-patch-site, review 2 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "test/worker/site/consultations-own-patch.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M216",
-      "class": "evidence",
-      "triggers": [
-        "lint"
-      ],
-      "check": "manual",
-      "text": "a check called clean from a command that cut its output: read its exit code and its own result line (errors, warnings, passed), and quote that line in the brief",
-      "source": "feat/own-patch-site, review 3 (14 Dec 2026): check:site had 4 errors, reported as 0",
-      "added": "2026-12-14",
-      "why": "only the person running a check sees what their command cut off"
-    },
-    {
-      "id": "M217",
-      "class": "ci",
-      "triggers": [
-        "code"
-      ],
-      "check": "manual",
-      "text": "a server module added, moved or importing payments, a worker test added, a pinned file or an exported list changed: run by name start-here-map, layers, auto-merge, test-data, front-pinned and every test that names the changed list, before the review",
-      "source": "PR #1112, CI (14 Dec 2026): six guards failed after the review had passed",
-      "added": "2026-12-14",
-      "why": "the guards are in CI already; what escaped is which of them to run before the review"
-    },
-    {
-      "id": "M218",
-      "class": "vendor",
-      "triggers": [
-        "code"
-      ],
-      "check": "automated",
-      "text": "our own code doing one thing a vendor's library does: compare the whole of what each sends, on a second page as on the first, and what each does when the send fails",
-      "source": "fix/posthog-first-view, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "test/dom/web-kit-usage-first-view.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M219",
-      "class": "access",
-      "triggers": [
-        "code"
-      ],
-      "check": "automated",
-      "text": "a new task group: its city is read from the record its queue's id names, not from the person it is about, or the task is gone for city-limited staff and under a chosen city",
-      "source": "feat/current-patch, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "test/node/policy/task-reach.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M220",
-      "class": "replay",
-      "triggers": [
-        "write"
-      ],
-      "check": "automated",
-      "text": "a phone's write sent again after someone changed what it wrote: it must not write over the newer word, nor on a person erased meanwhile",
-      "source": "feat/current-patch, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "test/worker/field/client-record.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M221",
-      "class": "privacy",
-      "triggers": [
-        "write"
-      ],
-      "check": "automated",
-      "text": "an audit entry's detail outlives an erasure: it names the row written, never what the person said, wears or chose",
-      "source": "feat/current-patch, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "test/worker/ops/current-patch.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M222",
-      "class": "state",
-      "triggers": [
-        "ui"
-      ],
-      "check": "automated",
-      "text": "a line on a page about something the server holds (a link to pay, a time kept) read off another sign, such as the time being taken: ask the server of that very record, for it paid, closed and let go too",
-      "source": "feat/current-patch, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "e2e/book-own-patch.e2e.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M223",
-      "class": "vendor",
-      "triggers": [
-        "vendor"
-      ],
-      "check": "automated",
-      "text": "a vendor's 'cannot say' kept as its own answer: follow it through every caller, the next press within the minute and the job that catches up, not only the one it was added for",
-      "source": "feat/current-patch, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "test/worker/money/razorpay-catch-up.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M224",
-      "class": "evidence",
-      "triggers": [
-        "ui"
-      ],
-      "check": "manual",
-      "text": "a picture or test of a write refused because the record has changed: the read after it must answer as changed, or it shows a page that never happens",
-      "source": "feat/current-patch, review 1 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "why": "only a fake's author knows which read the refusal changes"
-    },
-    {
-      "id": "M225",
-      "class": "state",
-      "triggers": [
-        "write"
-      ],
-      "check": "automated",
-      "text": "a record a fix now keeps where it was let go before: every screen that must show or free it, what the next try meets, and what lets it go if nobody tries again",
-      "source": "feat/current-patch, review 2 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "test/worker/ops/ops-visits-links.test.ts",
-      "automate": "test"
-    },
-    {
-      "id": "M226",
-      "class": "focus",
-      "triggers": [
-        "ui"
-      ],
-      "check": "automated",
-      "text": "a rule that moves the keyboard for the whole frame: tried with it in the search box and the navigation, not only with it lost",
-      "source": "feat/current-patch, review 2 (14 Dec 2026)",
-      "added": "2026-12-14",
-      "ref": "e2e/ops/current-patch.e2e.ts",
-      "automate": "test"
-    }
-  ]
+  "vendor": {
+   "diff": [
+    "webhook|frappe|zoho|msg91|evolution|razorpay"
+   ]
+  },
+  "money": {
+   "paths": [
+    "src/domain/money/**"
+   ],
+   "diff": [
+    "refund|razorpay|\\bpaise\\b|crore|\\bamount\\b"
+   ]
+  },
+  "code": {
+   "paths": [
+    "**/*.{ts,tsx,js,jsx,mjs,sql}"
+   ]
+  },
+  "ci": {
+   "paths": [
+    ".github/**",
+    "scripts/ci/**"
+   ]
+  },
+  "lint": {
+   "paths": [
+    "eslint.config.ts"
+   ]
+  }
+ },
+ "lessons": [
+  {
+   "id": "M001",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "test",
+   "text": "rows written before the change that a new rule must cover (backfill or ruling)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M007",
+   "class": "vendor",
+   "triggers": [
+    "vendor"
+   ],
+   "check": "test",
+   "text": "a vendor's silence told from its refusal, so nothing goes twice",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M013",
+   "class": "privacy",
+   "triggers": [
+    "always"
+   ],
+   "check": "lint",
+   "text": "private names (a supplier, a model, a price) in anything a public repo is sent, a test's ban list and commit messages included",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "lint",
+   "when": "supplier|vendor|model|price|cost|margin"
+  },
+  {
+   "id": "M025",
+   "class": "person",
+   "triggers": [
+    "person"
+   ],
+   "check": "test",
+   "text": "a past record read through something that has changed since (a client's address after a move), and what that gives away, at every place that reads it",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M045",
+   "class": "tests",
+   "triggers": [
+    "ui"
+   ],
+   "check": "manual",
+   "text": "a script that walks the same screens outside CI (a timelapse, a seed)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "when": "\\bsite/|apps/|screens?"
+  },
+  {
+   "id": "M047",
+   "class": "copy",
+   "triggers": [
+    "copy"
+   ],
+   "check": "manual",
+   "text": "a \"last changed\" date published with the words",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "when": "privacy|terms|policy|legal"
+  },
+  {
+   "id": "M051",
+   "class": "person",
+   "triggers": [
+    "person",
+    "messaging"
+   ],
+   "check": "test",
+   "text": "a person's name kept in somebody else's record or message when that person is erased, also in one being sent at the time",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M052",
+   "class": "person",
+   "triggers": [
+    "person",
+    "query"
+   ],
+   "check": "test",
+   "text": "an erased or moved person in every new read that lists, counts, rings or alerts",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M055",
+   "class": "vendor",
+   "triggers": [
+    "vendor"
+   ],
+   "check": "manual",
+   "text": "a behaviour proved only on the local provider, when production goes by another",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "M057",
+   "class": "person",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "test",
+   "text": "a record a fix hides, moves or lets go, tried with everything that can already stand in its place (nothing, theirs, somebody else's, an old one), and the person still found afterwards on every screen",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M067",
+   "class": "person",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "test",
+   "text": "a stored value that stands for nothing (a number given up, an erased name), in every new place that reads it out",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M071",
+   "class": "messaging",
+   "triggers": [
+    "messaging"
+   ],
+   "check": "test",
+   "text": "a message switched off, merged or replaced, and everything its row set going (an app alert, a push, a count), for the people that message does not reach",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M074",
+   "class": "tests",
+   "triggers": [
+    "style",
+    "tests"
+   ],
+   "check": "manual",
+   "text": "every guard that walks a whole folder the diff touches (a stylesheet, a component), found by what it reads, not by its name or place (the console's styles are checked by a test filed under the client app); they stand in test/dom and test/worker as well as test/node",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13"
+  },
+  {
+   "id": "M076",
+   "class": "copy",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "manual",
+   "text": "the written words of an approved drawing, read as definitions against the code",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "when": "design|figma|copy"
+  },
+  {
+   "id": "M078",
+   "class": "search",
+   "triggers": [
+    "search",
+    "person"
+   ],
+   "check": "test",
+   "text": "a number searched as shown and as pasted",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "phone|number|digits|\\+91"
+  },
+  {
+   "id": "M081",
+   "class": "code",
+   "triggers": [
+    "code"
+   ],
+   "check": "lint",
+   "text": "a number of the business's left in code, not a setting",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "lint",
+   "when": "\\b\\d{3,}\\b|\\b0\\.\\d+\\b"
+  },
+  {
+   "id": "M085",
+   "class": "money",
+   "triggers": [
+    "money",
+    "list"
+   ],
+   "check": "visual",
+   "text": "a table pictured with every kind of row it can hold (a refund, a kept charge, a code), with long names and amounts in crores",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual"
+  },
+  {
+   "id": "M086",
+   "class": "money",
+   "triggers": [
+    "money",
+    "ui"
+   ],
+   "check": "visual",
+   "text": "a total standing where its values stand at every fold, and on a phone naming only what adds up",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "visual"
+  },
+  {
+   "id": "M106",
+   "class": "person",
+   "triggers": [
+    "person",
+    "search"
+   ],
+   "check": "test",
+   "text": "someone marked on one screen still called the old thing in search, recents and pickers",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M107",
+   "class": "messaging",
+   "triggers": [
+    "messaging"
+   ],
+   "check": "test",
+   "text": "a no or a STOP given before the person was known",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "STOP|opt.?out|unsubscribe|consent"
+  },
+  {
+   "id": "M115",
+   "class": "person",
+   "triggers": [
+    "person",
+    "ui"
+   ],
+   "check": "test",
+   "text": "someone with neither name nor number, drawn everywhere a person is (the title, the facts beneath it, the initials)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M120",
+   "class": "person",
+   "triggers": [
+    "person"
+   ],
+   "check": "test",
+   "text": "a signed link or token that names a record since merged or moved",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M121",
+   "class": "person",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "test",
+   "text": "every \"one at a time\" rule (the current address, what is worn, the kept choice, the latest version) once two records' rows are put together",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M123",
+   "class": "person",
+   "triggers": [
+    "person",
+    "search"
+   ],
+   "check": "test",
+   "text": "every screen that finds a person by one number, once they may have two",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test"
+  },
+  {
+   "id": "M127",
+   "class": "tests",
+   "triggers": [
+    "jobs",
+    "tests"
+   ],
+   "check": "manual",
+   "text": "a guard that follows imports from an entry point (the cron), which a new job's imports join though no guard names them",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "when": "cron|job|worker|entry"
+  },
+  {
+   "id": "M128",
+   "class": "data",
+   "triggers": [
+    "data"
+   ],
+   "check": "test",
+   "text": "a new table's lines in every list of tables (purposes, restore groups, seeded history)",
+   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
+   "added": "2026-12-13",
+   "automate": "test",
+   "when": "create table|CREATE TABLE"
+  },
+  {
+   "id": "M129",
+   "class": "copy",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a line of a console alert ending on \"no\" or \"not\" (each alert is drawn at 390 and no line may end there)",
+   "source": "PR #1099, ui-reviewer FAIL round 5 (G061)",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/tasks-owners.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M130",
+   "class": "async",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "the console's close-visit panel left by its cross or Escape while the close is being sent",
+   "source": "PR #1099, found answering G125",
+   "added": "2026-12-13",
+   "ref": "test/dom/ops-visit-changes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M131",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "the one check the branch rules require, held to every job a run has: one it does not wait on can fail and still merge",
+   "source": "ci/review-in-ci, code-reviewer FAIL round 1",
+   "added": "2026-12-13",
+   "ref": "test/node/tooling/ci-workflow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M132",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a job that waits a set time for something outside CI: what starts it again once that comes late, said where it fails",
+   "source": "ci/review-in-ci, code-reviewer FAIL round 1",
+   "added": "2026-12-13",
+   "ref": "test/node/tooling/ci-workflow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M133",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a workflow called by another, tried for each caller: the permissions the caller holds, and a job skipped there that skips every job behind it",
+   "source": "ci/review-in-ci, found before the review",
+   "added": "2026-12-13",
+   "ref": "test/node/tooling/ci-workflow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M134",
+   "class": "async",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a drawer left (cross, Escape, Back) while anything inside it is being sent, nested forms, confirmations and forms with a busy flag of their own included",
+   "source": "fix/console-sends, reviewers' round 1",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-held-drawer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M135",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a control that goes inert, disabled or away while it has the focus: where the focus lands once the answer is in, and the box usable only frames after it",
+   "source": "fix/console-sends, reviewers' round 1",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-held-drawer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M136",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a chosen control that is also off (sending): its words in the off look's colour, not the chosen one's, in every layout of the part",
+   "source": "fix/console-sends, found in round 2's pictures",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/book-visit-sending.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M137",
+   "class": "async",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "calls that share one answer while the first is out: a switch pressed on, off and on again, and a read asked for after a write shared with one from before it",
+   "source": "fix/console-sends, found re-reading the follow-up",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/web-kit-api.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M138",
+   "class": "async",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a rule for every write, tried on the POSTs that change nothing: one that asks what it would do (confirm false) as a panel opens, and one the page sends by itself",
+   "source": "fix/console-sends, round 3",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/web-kit-api.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M139",
+   "class": "tests",
+   "triggers": [
+    "shared",
+    "api"
+   ],
+   "check": "manual",
+   "text": "a shared part changed (the drawer, the API client): the tests of the screens that open it as their page loads, named and run though they import no changed file",
+   "source": "fix/console-sends, round 3: ops-cohorts.test.ts",
+   "added": "2026-12-13",
+   "why": "select lists only the tests that import a changed file; a screen's test that draws the shared part imports none, and every screen's suite may not be run locally"
+  },
+  {
+   "id": "M140",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "focus",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a panel test that waits a zero timer for what a drawn frame does: it passes on Windows, whose timers take a frame, and fails on CI",
+   "source": "#1102 CI, ops-visit-changes.test.ts",
+   "added": "2026-12-13",
+   "ref": "test/dom/quick-timers.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M141",
+   "class": "async",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a page that keeps its last write's answer over what it reads later: a replayed or old answer then stands until the page is left",
+   "source": "fix/console-sends, round 4: Staff",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-hooks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M142",
+   "class": "layout",
+   "triggers": [
+    "form",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a refusal said on a row of a long list, tried on the row at the window's foot, not the first: the focus given back without scrolling leaves the reason out of sight",
+   "source": "fix/console-sends, round 4: CountClasses",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/counts.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M143",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "A cache's key holds everything its reader goes by. hashFiles hashes what files hold and not their names: where the reader goes by names (wrangler knows an applied migration by its file name), hash the names into the key too, and name the action that makes the cache. The restored state must pass for what a fresh build makes.",
+   "source": "FAIL ci/cache-local-d1 round 1",
+   "added": "2026-12-13",
+   "ref": "test/node/tooling/ci-workflow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M144",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a write asked again after a time-out: every other write waiting on the same connection is given up and asked again with it, in order, so the older never lands over the newer",
+   "source": "feat/technician-profile, round 1, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-store.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M145",
+   "class": "data",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a name kept on the device (a draft's page, a step) given a new meaning by this build: what an earlier build kept under it opens somewhere that still asks everything",
+   "source": "feat/technician-profile, round 1, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/steps-hair-profile.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M146",
+   "class": "async",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a keep whose failure is swallowed, then a line that says it was kept: the line follows what the store answered",
+   "source": "feat/technician-profile, round 1, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M147",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a state in which nothing is saved, held to every other line on the screen at once with it: the no-signal line, a sheet's count, a field's note, and a screen drawn over the line that says why",
+   "source": "feat/technician-profile, round 1, ui-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M148",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a tap that can now take seconds: the button it was made on says it is working, and a wait the app goes into says what for",
+   "source": "feat/technician-profile, round 1, ui-reviewer should-fix",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M149",
+   "class": "async",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a sign-out while a call or a write is on its way: each write made after an answer asks first whether the device has been cleared since, the refused photograph and the re-read card as well as the landed one",
+   "source": "feat/technician-profile, round 1, security-reviewer note",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-cleared.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M150",
+   "class": "data",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a device whose wipe failed, signed into by somebody else: what the last one left is dropped before anything is read, shown or sent as theirs",
+   "source": "feat/technician-profile, round 1, security-reviewer note",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-session.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M151",
+   "class": "async",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a store that goes on answering reads while it refuses writes: a state of failure kept for all asks together is ended by the first read, and what could not be removed from a queue is sent again without end",
+   "source": "feat/technician-profile, round 2, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-outbox-replay.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M152",
+   "class": "async",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a screen that stands on what it last read keeps it when the read is asked again and fails, with no signal as well as with one",
+   "source": "feat/technician-profile, round 2, found with the fix",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-day-hook.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M153",
+   "class": "data",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a removal in several steps takes the mark that says whose it is last, so one that stops part-way is finished at the next ask",
+   "source": "feat/technician-profile, round 2, code-reviewer should-fix",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-set-aside.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M154",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sheet open over the line that says why its tap failed: the sheet closes, or says it itself",
+   "source": "feat/technician-profile, round 2, ui-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M155",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a line drawn over a camera or a full-height screen on a short phone: the action and what is framed stay in view at 360 x 640, with nothing drawn over the frame",
+   "source": "feat/technician-profile, round 2, ui-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/store-silent.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M156",
+   "class": "async",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a device that reads but refuses writes, opened again by its own user: a sign-in that has to write something first still shows and sends what was waiting",
+   "source": "feat/technician-profile, round 3, code-reviewer FAIL",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-session.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M157",
+   "class": "data",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a sign-out whose wipe the browser refused: nothing opens on the device with no signal until somebody signs in, and what says whose its work is goes only once its successor is kept",
+   "source": "feat/technician-profile, round 3, security-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-session.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M158",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a wait before sending again holds for every way a round starts by itself: the timer, a read answered again, the app brought to the front, signal coming back (that one in test/dom/tech-session.test.ts)",
+   "source": "feat/technician-profile, round 3, code-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-outbox-hook.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M159",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a read still out when a write lands: its older answer drawn, kept on the phone or shared with the read the landing asks for; and a watched value that comes and goes between two looks (kept, sent and let go before the screen is drawn), so nothing reads again",
+   "source": "technician release, an intermittent failure of job.e2e.ts",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-day-hook.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M160",
+   "class": "async",
+   "triggers": [
+    "async",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a check of who is signed in that fails for want of signal, run again with somebody already in: they stay in as who they are, whatever the device's own store says or will not say, and a slower answer to an earlier check does not undo it",
+   "source": "feat/technician-profile, round 4, code-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/dom/tech-session.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M161",
+   "class": "async",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "an answer that comes once the next person has the device, to something kept by a number or a name theirs has taken since the wipe: it marks and removes nothing of theirs, and their own work still goes in its turn",
+   "source": "feat/technician-profile, round 4, security-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-cleared.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M162",
+   "class": "data",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a mark that keeps work through one way a session ends, still there when it ends another way: a sign-out the person chose clears everything, and is marked before anything slow is waited for",
+   "source": "feat/technician-profile, round 4, security-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/node/front-ends/tech-set-aside.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M163",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a sheet whose answer is on its way: Close, Escape pressed twice, a tap around it and the phone's Back each leave it open until the answer is in",
+   "source": "feat/technician-profile, round 4, ui-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-held-sheet.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M164",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a line that wraps at 390 or 360 px with its last word alone below the rest: measured over every line of the screen, in the state that makes the line longest",
+   "source": "feat/technician-profile, round 4, ui-reviewer",
+   "added": "2026-12-13",
+   "ref": "e2e/tech/today.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M165",
+   "class": "async",
+   "triggers": [
+    "async",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a drawer with more than one thing to send (a name, each number's Remove, a step further): while one is on its way the rest of that drawer waits, or a close, an older answer or a second write loses what was said; a write from elsewhere on the page holds none of it",
+   "source": "feat/client-page, own check before round 3; ui-reviewer, round 3",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-edit.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M166",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a number, address or chat held by a record that is later merged, erased or given up: what a stranger writes on it after that day must not join the old holder's log; every hold read from history has an end",
+   "source": "feat/client-page, round 3, security-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/worker/care/issue-log.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M167",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "focus"
+   ],
+   "check": "automated",
+   "text": "a question drawn in the place of the button that asked it: the focus goes to its safe answer, and back to the button on Cancel or a refusal, never to the page",
+   "source": "feat/client-page, round 3, ui-reviewer",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-edit.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M168",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a press area made larger than its control (a 44 px tick): measured at 390 and 1440 px, it stops short of the next control's",
+   "source": "feat/client-page, round 3, ui-reviewer",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-edit.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M169",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "list"
+   ],
+   "check": "automated",
+   "text": "two things in one switch or list that can carry the same label (two numbers taken off, two clients of one name): each is told apart by something shown, and the one that can be acted on comes first",
+   "source": "feat/client-page, round 3, ui-reviewer",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-people.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M170",
+   "class": "data",
+   "triggers": [
+    "write",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a later pass that finishes what a write did (late rows moved each hour) runs every step the write runs, the statuses and links read off the rows included, not the moves alone",
+   "source": "feat/client-page, round 3, code-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/worker/merging/merged-record.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M171",
+   "class": "data",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a preview of a write: every field it shows is worked out by the write's own rule, so what is promoted, kept or dropped is on screen before it is confirmed",
+   "source": "feat/client-page, round 3, security-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/worker/merging/second-number.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M172",
+   "class": "a whole-database restore blocked by a new rule",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a trigger that refuses an update, a key between rows of one table, or a number that moves between rows: the whole-database restore writes whole rows back, the unchanged columns too, in an order of its own, so the new kind of write goes into WRITTEN_SINCE_T in restore-fixtures.ts, between rows that both stood at <T>; and what a rule set aside during a restore kept out is refused in code, since the API goes on answering",
+   "source": "CI on #1107, and round 5, code-reviewer",
+   "added": "2026-12-13",
+   "ref": "test/worker/platform/restore-carry.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M173",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a figure said to cover a period, read from a list that is capped or given in pages: every item read, or the report says how many were not",
+   "source": "ci/health-report, code-reviewer FAIL round 1",
+   "added": "2026-12-14",
+   "ref": "test/node/tooling/ci-health.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M174",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a name an outsider can choose (a fork's workflow or job, an issue's title) in anything the repository's own bot writes: forks left out, and the name written as text alone",
+   "source": "ci/health-report, security-reviewer FAIL round 1",
+   "added": "2026-12-14",
+   "ref": "test/node/tooling/ci-health.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M175",
+   "class": "ci",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a test's stand-in for an outside service answers as the service does at its limits (the cap on a list, the page after the last, what it calls a timeout), checked against a real call: a warning tested on a kinder stand-in never printed",
+   "source": "ci/health-report, security-reviewer and code-reviewer FAIL round 2",
+   "added": "2026-12-14",
+   "ref": "test/node/tooling/ci-health.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M176",
+   "class": "money",
+   "triggers": [
+    "write",
+    "money",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a side effect of a write sent again (a refund, a payment link, a message) acts on what the database holds, never on the request: an event ID used again carries another body, and the first write's answer stands",
+   "source": "feat/own-patch, round 1, security-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/field/own-patch-visit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M177",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "what is left of a payment to give back leaves out every refund asked for and not failed, not only the ones Razorpay has finished",
+   "source": "feat/own-patch, round 1, code-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/field/own-patch-visit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M178",
+   "class": "data",
+   "triggers": [
+    "write",
+    "data",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a limit on what a person may have at once (one such visit to come): every way to make one keeps it, the app, the console, a payment link and a payment heard of late, not only the screen that stops offering it",
+   "source": "feat/own-patch, round 1, code-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/ops/ops-visits-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M179",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a screen that turns into another by itself as an answer comes in: one frame stands through it, so a sheet open over it, a camera, or a button being held (the SOS) is not lost",
+   "source": "feat/own-patch, round 1, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M180",
+   "class": "jobs",
+   "triggers": [
+    "jobs",
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a write the API refused stays in the phone's queue and holds back all that job sends after it: the way to put it right opens on what stopped it, and going on without it lets it go",
+   "source": "feat/own-patch, round 1, code-reviewer and ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M181",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "something a person at the door is waiting on the client for leads Home's live card; beneath the card it is missed",
+   "source": "feat/own-patch, round 1, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/app/own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M182",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a new way to book: one way to the same visit on a screen (not beside a prompt that offers it), and one on every screen where that client may book it",
+   "source": "feat/own-patch, round 1, ui-reviewer and code-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/app/own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M183",
+   "class": "style",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "controls in one form that go grey together (days, cards, boxes) share one disabled ground in each theme",
+   "source": "feat/own-patch, round 1, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/node/apps/ops/ops-theme-contrast.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M184",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a write put right on another step than its kind names (a close made from the checklist): every screen that lists steps, says what stopped or offers the way back goes by the step it is put right on, never by the kind",
+   "source": "feat/own-patch, round 2, code-reviewer and ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M185",
+   "class": "state",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "what the phone keeps for a write that is let go or never made (the kept close, a photograph, the line saying what stopped it) goes with it: nothing later counts, sends or says it, and a record kept again keeps every mark it had",
+   "source": "feat/own-patch, round 2, code-reviewer and ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M186",
+   "class": "copy",
+   "triggers": [
+    "money",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "words that say what happens to money are keyed by how the visit was paid (paid, free visit, no charge, pays at the visit), before the tap and after it",
+   "source": "feat/own-patch, round 2, code-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M187",
+   "class": "data",
+   "triggers": [
+    "api",
+    "write",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a code the app acts on by itself in a list ops write (a reason that refunds): one made from ops' own words can never equal it, and the act checks the record it is for as well as the code, which the ordinary way of sending a reason refuses",
+   "source": "feat/own-patch, round 2, security-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/ops/job-sheet-settings.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M188",
+   "class": "data",
+   "triggers": [
+    "write",
+    "api",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a payment link still open counts as the thing it will book in every reader that offers, refuses or lists such a thing, not only where the link is sent",
+   "source": "feat/own-patch, round 2, code-reviewer",
+   "added": "2026-12-14",
+   "ref": "test/worker/booking/own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M189",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a write that stopped after its parts had gone up (a close whose photograph is already with us): the screen it is put right on counts those parts as done, its button works, and sent again as it was it keeps its event ID",
+   "source": "feat/own-patch, round 3, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/tech/steps-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M190",
+   "class": "evidence",
+   "triggers": [
+    "ui",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a state made in a browser test or a picture by altering one answer of the API: alter every other answer that state changes too (a booking held on a payment link is also in /api/me/held-bookings), or what is drawn is a screen nobody can reach",
+   "source": "feat/own-patch, round 4, ui-reviewer",
+   "added": "2026-12-14",
+   "ref": "e2e/app/own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M191",
+   "class": "data",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "a migration that adds rows to a table ops' lists read (services, price_book): main's own tests that name every row fail on it in CI (deployed code on these migrations). Before the push, read what the deployed code does with the new row, run main's test files that read the table on the branch's migrations, and name in NEWER_SCHEMA_TESTS those the row rightly fails",
+   "source": "feat/own-patch, #1110's CI",
+   "added": "2026-12-14",
+   "ref": "scripts/ci/old-code-on-new-schema.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M192",
+   "class": "data",
+   "triggers": [
+    "ui",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a write's answer kept in a screen's own state, beside its read or started from it, hides every read after it: it goes to useLoad's third value or useLiveLoad's answered, and each part of the page is checked, not only the one changed",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "eslint.config.ts",
+   "automate": "lint"
+  },
+  {
+   "id": "M193",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a page that reads itself again while a form is open: the save sends what changed from what the form opened on, and the version it opened on, never the version read since, or a colleague's change is undone unsaid",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/clients-visits.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M194",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "anything kept on screen over a failed read is kept only where no answer came or the API was down; a refusal (4xx), and Try again, show the failure",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-hooks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M195",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "manual",
+   "text": "an e2e fake that answers a write: the reads after it answer as that write left them (changedBy, keeping in e2e/ops/answer.ts), and the test waits for the write to be answered before it closes the drawer; checked once with SETTLE_MS = 0 in packages/ui/useLoad.ts and --repeat-each=3",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "why": "a fake that forgets its write passes while the read after it is 250 ms away; only a build that reads again at once shows it, and that is one build, not a rule"
+  },
+  {
+   "id": "M196",
+   "class": "data",
+   "triggers": [
+    "ui",
+    "write",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a change made on a page goes to useLoad's third value as a change to what is shown by then, never the page as it was drawn at the press with one part changed, nor laid over it as a map or a list of IDs, nor taken off a count read: a read that came in between is undone, the read after it already has the change, so it is counted twice, and a colleague's later one is hidden",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "e2e/ops/tasks-owners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M197",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "async",
+    "list"
+   ],
+   "check": "automated",
+   "text": "an effect that trims state works from the state as it stands (set's updater), never writes back the value its render drew: what was ticked or cleared between the draw and the effect is undone",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "test/dom/ui-row-selection.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M198",
+   "class": "concurrency",
+   "triggers": [
+    "api",
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a read shared while it is out, outside packages/web-kit/api.ts: one begun before a write must not answer the read asked for after it; join it only while the client shares the same call",
+   "source": "fix/pages-follow-their-reads, own checks",
+   "added": "2026-12-13",
+   "ref": "test/dom/ops-task-read.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M199",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "form",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a box open in a row of a list that is read again: the row can go from the read (a colleague changed or deleted it), so the box and what is typed in it are held apart from the row until saved or cancelled, and the save says why it was refused",
+   "source": "fix/pages-follow-their-reads, review of f0c2a6088",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/client-changes-since.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M200",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "write",
+    "list"
+   ],
+   "check": "automated",
+   "text": "several writes sent one after another: reads are held until the last is answered (useHeldReads, packages/ui/useLoad.ts), or what the run came to is laid over a read from part way; rows a run adds are skipped where the list read since has them already",
+   "source": "fix/pages-follow-their-reads, review of f0c2a6088",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/tasks-bulk.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M201",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "list",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a count, a tab that goes at none, or an empty list is drawn only from a read that was answered: one still out, or that failed, is not zero; check each place that says it (the title's line, the tab, the navigation) with each read of the page answered first",
+   "source": "fix/pages-follow-their-reads, review of f0c2a6088",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/tasks-owners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M202",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "two reads of one page at once, as a drawer's and the page's own: the one asked for later has the last word, whichever is answered first",
+   "source": "fix/pages-follow-their-reads, review of f0c2a6088",
+   "added": "2026-12-14",
+   "ref": "test/dom/ui-hooks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M203",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "list",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a list read a page at a time that is read again, on a timer or after a write: read it as deep as it is shown, as one answer (readDeep, apps/ops/src/lib/older-pages.ts). Older pages kept from the press and drawn beneath lose a row newer ones push off the latest page, and bring back one erased, closed or changed since, a client's name with it. A press for older rows keeps its depth until it fails, so one a write lands in the middle of is drawn by the read after it",
+   "source": "logic review of fix/pages-follow-their-reads, 14 Dec 2026",
+   "added": "2026-12-14",
+   "ref": "test/dom/ops-older-pages.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M204",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a panel that leaves its loading to another's on the same page: once Try again, a tab or a fold shows it alone, its loading draws nothing; each panel that can stand alone draws its own",
+   "source": "UI review of fix/pages-follow-their-reads, 14 Dec 2026",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/tasks-owners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M205",
+   "class": "tests",
+   "triggers": [
+    "lint"
+   ],
+   "check": "manual",
+   "text": "a lint rule added or widened: lint every file it covers before the push, not only the changed files; a file nobody touched can break it",
+   "source": "fix/pages-follow-their-reads, 14 Dec 2026: the rule refused a file outside the change",
+   "added": "2026-12-14",
+   "why": "CI lints every file and catches it, but only after the push"
+  },
+  {
+   "id": "M206",
+   "class": "logic",
+   "triggers": [
+    "money",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a visit paid for by link: every start offered is one its link can close before, on every day, not only today's lead time",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M207",
+   "class": "async",
+   "triggers": [
+    "money",
+    "write"
+   ],
+   "check": "automated",
+   "text": "replacing something a person holds (a slot, a link): take the new one first and let the old go only once the new is safe, or a refusal leaves them with neither",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M208",
+   "class": "logic",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a short path that answers a repeat (the same link given back) skips what the full path writes: follow each field of the request through it (an address typed again)",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M209",
+   "class": "logic",
+   "triggers": [
+    "query",
+    "vendor",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a new kind of booking or plan: every reader of the old kinds by name (the CRM's window, start and plan, Home's card) reads the new one too",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M210",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a choice that changes a page's heading or words: go back past where it was made, and read the heading and words beside it there",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M211",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a button that now pays: every line and label said beside it (an expired code, confirming a number, a press that did nothing) read for that button",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M212",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "messaging"
+   ],
+   "check": "manual",
+   "text": "every line of a message or form a change words afresh: look for it in every approved drawing of the release first, and use those words",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "why": "words are judged against the approved drawings by eye; no test can know which drawing a line belongs to"
+  },
+  {
+   "id": "M213",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a timer set as the page leaves for another site: a page the browser kept carries on with it, so stop it on pageshow, and wait past its end in the test",
+   "source": "feat/own-patch-site, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M214",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a message kept apart from a form's own failure: it goes at the next press, another step and another choice, and never stands in front of what is wrong now",
+   "source": "feat/own-patch-site, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M215",
+   "class": "vendor",
+   "triggers": [
+    "vendor",
+    "write",
+    "money"
+   ],
+   "check": "automated",
+   "text": "work cut off between two writes (a slot held, then its link asked of a vendor): what the half left behind does to the person's next try",
+   "source": "feat/own-patch-site, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M216",
+   "class": "evidence",
+   "triggers": [
+    "lint"
+   ],
+   "check": "manual",
+   "text": "a check called clean from a command that cut its output: read its exit code and its own result line (errors, warnings, passed), and quote that line in the brief",
+   "source": "feat/own-patch-site, review 3 (14 Dec 2026): check:site had 4 errors, reported as 0",
+   "added": "2026-12-14",
+   "why": "only the person running a check sees what their command cut off"
+  },
+  {
+   "id": "M217",
+   "class": "ci",
+   "triggers": [
+    "code"
+   ],
+   "check": "manual",
+   "text": "a server module added, moved or importing payments, a worker test added, a pinned file or an exported list changed: run by name start-here-map, layers, auto-merge, test-data, front-pinned and every test that names the changed list, before the review",
+   "source": "PR #1112, CI (14 Dec 2026): six guards failed after the review had passed",
+   "added": "2026-12-14",
+   "why": "the guards are in CI already; what escaped is which of them to run before the review"
+  },
+  {
+   "id": "M218",
+   "class": "vendor",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "our own code doing one thing a vendor's library does: compare the whole of what each sends, on a second page as on the first, and what each does when the send fails",
+   "source": "fix/posthog-first-view, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/dom/web-kit-usage-first-view.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M219",
+   "class": "access",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "a new task group: its city is read from the record its queue's id names, not from the person it is about, or the task is gone for city-limited staff and under a chosen city",
+   "source": "feat/current-patch, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/node/policy/task-reach.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M220",
+   "class": "replay",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a phone's write sent again after someone changed what it wrote: it must not write over the newer word, nor on a person erased meanwhile",
+   "source": "feat/current-patch, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/field/client-record.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M221",
+   "class": "privacy",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "an audit entry's detail outlives an erasure: it names the row written, never what the person said, wears or chose",
+   "source": "feat/current-patch, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/ops/current-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M222",
+   "class": "state",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a line on a page about something the server holds (a link to pay, a time kept) read off another sign, such as the time being taken: ask the server of that very record, for it paid, closed and let go too",
+   "source": "feat/current-patch, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M223",
+   "class": "vendor",
+   "triggers": [
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a vendor's 'cannot say' kept as its own answer: follow it through every caller, the next press within the minute and the job that catches up, not only the one it was added for",
+   "source": "feat/current-patch, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/money/razorpay-catch-up.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M224",
+   "class": "evidence",
+   "triggers": [
+    "ui"
+   ],
+   "check": "manual",
+   "text": "a picture or test of a write refused because the record has changed: the read after it must answer as changed, or it shows a page that never happens",
+   "source": "feat/current-patch, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "why": "only a fake's author knows which read the refusal changes"
+  },
+  {
+   "id": "M225",
+   "class": "state",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a record a fix now keeps where it was let go before: every screen that must show or free it, what the next try meets, and what lets it go if nobody tries again",
+   "source": "feat/current-patch, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/ops/ops-visits-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M226",
+   "class": "focus",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a rule that moves the keyboard for the whole frame: tried with it in the search box and the navigation, not only with it lost",
+   "source": "feat/current-patch, review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/current-patch.e2e.ts",
+   "automate": "test"
+  }
+ ]
 }
