@@ -381,6 +381,10 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
   const photos = usePhotos(clientId);
   const [erasedId, setErasedId] = useState<string | null>(null);
   const isRead = loaded.state === "loaded" && !isErased(loaded.value);
+  const erased = erasedId === clientId || (loaded.state === "loaded" && isErased(loaded.value));
+  useEffect(() => {
+    if (erased) forgetClient(clientId);
+  }, [clientId, erased]);
   // Another's ID, where the one asked for was merged into them.
   const standing = loaded.state === "loaded" ? loaded.value.id : clientId;
   useEffect(() => {

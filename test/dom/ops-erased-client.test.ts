@@ -6,8 +6,10 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClientVisit, DeletionRequest, ErasedClientRecord } from "../../apps/ops/src/api.ts";
+import { ClientScreen } from "../../apps/ops/src/clients/ClientScreen.tsx";
 import { ErasedRecord } from "../../apps/ops/src/clients/Erase.tsx";
 import { DeletionsScreen } from "../../apps/ops/src/deletion-requests/DeletionsScreen.tsx";
+import { recentClients, rememberClient } from "../../apps/ops/src/lib/client-search.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -166,6 +168,18 @@ describe("an erased client’s page", () => {
     await show(createElement(ErasedRecord, { record: ERASED, onCode: () => undefined, onChanged: () => undefined }));
 
     expect(buttonNamed("Cancel")).toBeDefined();
+  });
+});
+
+describe("the clients opened lately", () => {
+  it("lets one erased since go, as their record is opened", async () => {
+    rememberClient({ id: PERSON, name: "Rohit Malhotra", stage: "active", notAClient: false });
+    expect(recentClients()).toHaveLength(1);
+    answers.set(`GET /api/clients/${PERSON}`, () => Response.json(ERASED));
+    await show(createElement(ClientScreen, { clientId: PERSON, tab: "visits" }));
+    await answered();
+    expect(page.textContent).toContain("Erased client");
+    expect(recentClients()).toEqual([]);
   });
 });
 

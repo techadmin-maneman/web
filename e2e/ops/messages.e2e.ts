@@ -433,6 +433,35 @@ test("lets a chat erased or closed since go from the older ones open beneath", a
   await expect(chatRows(page)).toHaveText([/Neha Kapoor/, /Arjun Mehta/, /Vikram Sethi/]);
 });
 
+// The head followed the chat as it stands, and their first name stayed beneath each message until the chat was left.
+test("names nobody in an open chat once its client is erased", async ({ page }) => {
+  await page.clock.install();
+  let erased = false;
+  await answer(page, {
+    "GET /api/conversations": (route) =>
+      json({ conversations: erased ? [] : [ARJUN], next_cursor: null, counts: { open: 0, mine: 0, waiting: 0 } })(
+        route,
+      ),
+    "GET /api/care-team": json({ team: [], me: null }),
+    "GET /api/conversations/{id}": (route) =>
+      json({
+        conversation: erased ? { ...ARJUN, person: ARJUN.person && { ...ARJUN.person, name: "Erased" } } : ARJUN,
+        items: [{ ...wrote(ARJUN.last_message_at, ""), text: erased ? null : ARJUN.last_line }],
+        close_reason: null,
+        piece_report: null,
+      })(route),
+  });
+  await page.goto("/messages");
+  const chat = page.getByRole("region", { name: copy.thread.title("Arjun Mehta") });
+  await expect(chat.getByRole("listitem").last()).toContainText("Arjun ·");
+  erased = true;
+  await page.clock.runFor(21_000);
+  const open = page.getByRole("region", { name: copy.thread.title("Erased") });
+  await expect(open).toBeVisible();
+  await expect(open).not.toContainText("Arjun");
+  await expect(chat).toHaveCount(0);
+});
+
 // The first chat opened by itself at a desk is held as one chosen: a read that puts another client first must never
 // swap the thread, or the reply being written, to them.
 test("holds the first chat it opened when a later read puts another chat first", async ({ page }) => {

@@ -254,7 +254,8 @@ export function Thread({
   const [said, say] = useSaid();
   const [refused, setRefused] = useState<Failure | null>(null);
   const mayAct = useAccess().mayCall("POST /api/conversations/{id}/replies");
-  const who = whoOf(conversation);
+  // Named as the chat stands once it is read: they may have been erased, or named, since it was listed.
+  const who = whoOf(chat?.conversation ?? conversation);
   const label = thread.title(who);
   const applied = (next: ChatThread, words: string) => {
     known.current = next.conversation.not_a_client;
@@ -295,14 +296,14 @@ export function Thread({
           <Note>{thread.empty}</Note>
         </div>
       ) : (
-        <ThreadItems items={items} them={themOf(conversation)} label={label} />
+        <ThreadItems items={items} them={themOf(asItStands)} label={label} />
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {mayAct && !answerable && <CallInstead conversation={asItStands} />}
       {mayAct && answerable && (
         <Composer
           conversationId={conversation.id}
-          client={{ name: conversation.person?.name ?? null, personId: conversation.person?.id ?? null }}
+          client={{ name: asItStands.person?.name ?? null, personId: asItStands.person?.id ?? null }}
           onThread={applied}
         />
       )}
