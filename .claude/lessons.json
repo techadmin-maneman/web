@@ -1861,6 +1861,50 @@
    "added": "2026-12-14",
    "ref": "test/dom/ops-alerts-choice.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M237",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a control that disables itself as its own work starts (a file picker while the photo is made small) loses the keyboard the press or the file chooser gave it: leave it live and take the last one, or put the keyboard back",
+   "source": "feat/console-asks review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/chat-photos.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M238",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a switch off that both the browser and the API hold (a push subscription): the browser's part first, tested with the API's answer never coming",
+   "source": "feat/console-asks review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/dom/ops-alerts-choice.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M239",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a day's limit (takeOne, mayUpload) added to a route has its own test of the refusal there, not another route's",
+   "source": "feat/console-asks review 2 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/care/chat-photos.test.ts",
+   "automate": "test"
   }
  ]
 }

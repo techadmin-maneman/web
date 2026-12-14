@@ -129,25 +129,26 @@ interface Picked {
 
 /**
  * The photograph picked for a reply: made small as it is, in its place from the moment it is picked, with Send held
- * until it is ready; and what is said where it cannot be read.
+ * until it is ready; and what is said where it cannot be read. Another picked meanwhile takes its place, so the picker
+ * stays as it is, and keeps the keyboard the file chooser gives it back.
  */
 function usePicked() {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [coming, setComing] = useState(false);
   const [unread, setUnread] = useState(false);
+  const latest = useRef<File | null>(null);
   const pick = async (file: File | undefined) => {
     if (file === undefined) return;
+    latest.current = file;
     setUnread(false);
     setPicked(null);
     setComing(true);
-    try {
-      setPicked({ photo: await smallPhoto(file) });
-    } catch {
-      // A file the browser cannot draw, as a HEIC some browsers do not read.
-      setUnread(true);
-    } finally {
-      setComing(false);
-    }
+    // A file the browser cannot draw is null, as a HEIC some browsers do not read.
+    const photo = await smallPhoto(file).catch(() => null);
+    if (latest.current !== file) return;
+    setPicked(photo === null ? null : { photo });
+    setUnread(photo === null);
+    setComing(false);
   };
   const clear = () => {
     setPicked(null);
@@ -184,10 +185,13 @@ function useWriting(conversationId: string, onThread: (thread: ChatThread, said:
   const coming = isReply && photo.coming;
   const typed = text.trim();
   const tooLong = picked !== null && typed.length > CAPTION_MAX_CHARS;
-  /** What was said to be wrong goes as anything about the reply changes. */
+  /**
+   * What was said to be wrong goes as anything about the reply changes; a photograph that could not be read while a note
+   * was being written has been said to nobody yet, and is as the reply is turned back to.
+   */
   const forgive = () => {
     setFailure(null);
-    photo.setUnread(false);
+    if (isReply) photo.setUnread(false);
   };
   const send = () =>
     once(async () => {
@@ -260,7 +264,7 @@ export function Composer(props: {
                 look="button"
                 icon={ACTION_ICONS.image}
                 label={compose.addPhoto}
-                disabled={busy || coming}
+                disabled={busy}
                 onPick={(files) => {
                   writing.pick(files[0]);
                 }}

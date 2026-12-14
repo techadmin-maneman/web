@@ -119,7 +119,7 @@ export async function copyPhoto(store: PhotoStore, messaging: MessagingProvider,
   if (photo !== null) await copyOne(store, messaging, photo, now);
 }
 
-/** How many the cron asks for in a run, each one call to the provider. */
+/** How many the cron asks for in a run, each counted as one call; where its address sends us on, up to three more go with it. */
 const COPIED_PER_RUN = 5;
 
 /**

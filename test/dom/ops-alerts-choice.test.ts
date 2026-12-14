@@ -34,6 +34,11 @@ function Both() {
   );
 }
 
+/** Whether the browser still takes pushes for us. */
+const subscribedHere = async (): Promise<boolean> => {
+  const registration = await navigator.serviceWorker.getRegistration("/");
+  return ((await registration?.pushManager.getSubscription()) ?? null) !== null;
+};
 const draw = () => ops.draw(createElement(Both));
 const pressed = (name: string) =>
   [...ops.page.querySelectorAll("button")].find((each) => each.textContent === name)?.getAttribute("aria-pressed");
@@ -67,7 +72,7 @@ describe("message alerts on this device", () => {
     await choose(off);
     expect(ops.dropped).toEqual([{ endpoint: ENDPOINT }]);
     expect([pressed(on), pressed(off)]).toEqual(["false", "true"]);
-    expect(await (await navigator.serviceWorker.getRegistration("/"))?.pushManager.getSubscription()).toBeFalsy();
+    expect(await subscribedHere()).toBe(false);
 
     again();
     browser("granted");
@@ -123,6 +128,8 @@ describe("message alerts on this device", () => {
     await draw();
     await choose(off);
     expect(localStorage.getItem("mm-ops-alerts")).toBe("off");
+    // The device rings no more, though nobody told the API of it.
+    expect(await subscribedHere()).toBe(false);
   });
 
   it("are said to be blocked beneath them where the browser blocks them, and once as it is asked", async () => {

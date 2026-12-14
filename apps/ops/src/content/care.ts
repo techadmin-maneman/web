@@ -370,7 +370,7 @@ export const care = {
   errors: {
     text: "Write something first.",
     // Deleted since it was added, or gone with a reply whose answer never came.
-    photo_id: "That photo has gone already, or was removed. Check the chat before you add it again.",
+    photo_id: "That photo was already sent, or removed. Check the chat first.",
     busy: "Too many photos sent in chats today. Try tomorrow.",
     photo_invalid_file: "That photo couldn’t be read. Try another.",
     failure_reason: changed("That reason is no longer listed, or they wear no hair patch now."),

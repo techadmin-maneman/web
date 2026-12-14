@@ -10,6 +10,8 @@ import { copyDuePhotos, deleteLeftPhotos, keepForReply, photoComes } from "../..
 import { deleteErasedFiles } from "../../../src/domain/privacy/erasure-files.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
+import { indiaDate } from "../../../src/lib/india-time.ts";
+import { CHAT_PHOTO_UPLOADS_DAILY } from "../../../src/policy/storage-share.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../src/lib/durations.ts";
 import type { MessagingProvider, PhotoRead, SendResult } from "../../../src/providers/messaging/index.ts";
 import { auditFailsFor } from "../audit-fails.ts";
@@ -328,6 +330,27 @@ describe("a photograph sent with a reply", () => {
     expect(await keepForReply(store, bytes)).toBe("not_found");
     expect(await files()).toEqual([]);
     expect(await rows()).toEqual([]);
+  });
+
+  it("is refused past the day's uploads, whoever's they are, which keeps nothing and tells ops once", async () => {
+    await env.DB.prepare(
+      "INSERT INTO counters (scope, key, window_start, count) VALUES ('photo_upload:chat', 'chats', ?1, ?2)",
+    )
+      .bind(indiaDate(NOW), CHAT_PHOTO_UPLOADS_DAILY)
+      .run();
+    const deps = fakeDependencies({ messaging: provider().messaging, now: () => NOW });
+    const past = async () =>
+      request(appFor("local", deps, {}, "ops"), `/api/conversations/${await chatId()}/photos`, {
+        method: "POST",
+        headers: { Origin: "https://maneman.test", "Content-Type": "image/jpeg" },
+        body: PICTURE,
+      });
+    const refused = await past();
+    expect(refused.status).toBe(503);
+    expect(await refused.json()).toMatchObject({ error: { code: "busy" } });
+    expect(deps.alerts).toEqual([expect.stringContaining("the photographs sent in chats reached the day's limit")]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_photos").first("n")).toBe(0);
+    expect((await env.CLIENT_PHOTOS.list()).objects).toEqual([]);
   });
 
   it("is taken as a JPEG of at most 2 MB, in a chat there is", async () => {
