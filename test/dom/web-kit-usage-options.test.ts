@@ -14,6 +14,7 @@ describe("libraryOptions", () => {
     ownOrigin: "https://maneman.in",
     record: true,
     optedOut: false,
+    viewed: null,
   });
 
   it("masks every word and blanks every picture in the app", () => {
@@ -63,6 +64,20 @@ describe("libraryOptions", () => {
     const send = libraryOptions(start(false)).before_send as (event: unknown) => unknown;
     const sent = send({ event: "$pageview", uuid: "u", properties: { $current_url: "https://maneman.in/r/AB12CD" } });
     expect(JSON.stringify(sent)).not.toContain("AB12CD");
+  });
+
+  it("leaves out its own first view of the page told of already, once, and of no other page", () => {
+    const sends = (viewed: string | null) => {
+      const send = libraryOptions({ ...start(false), viewed }).before_send as (event: unknown) => unknown;
+      return (event: string, $pathname: string) => send({ event, uuid: "u", properties: { $pathname } }) !== null;
+    };
+    const told = sends("/areas/gurgaon");
+    expect(told("$autocapture", "/areas/gurgaon")).toBe(true);
+    expect(told("$pageview", "/areas/gurgaon")).toBe(false);
+    expect(told("$pageview", "/areas/gurgaon")).toBe(true);
+    // The visitor went on to another page before PostHog arrived: nobody told of that one.
+    expect(sends("/areas/gurgaon")("$pageview", "/book")).toBe(true);
+    expect(sends(null)("$pageview", "/areas/gurgaon")).toBe(true);
   });
 
   it("keeps PostHog's filter of automated browsers in production alone", () => {

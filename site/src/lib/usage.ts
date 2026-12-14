@@ -110,7 +110,14 @@ export function startSiteUsage(): void {
   });
   if (consentAnswer() === "denied") return;
   const start = () => {
-    startUsage({ project: USAGE_PROJECTS[ENVIRONMENT], maskAllText: bookingPage() === "invite" });
+    startUsage({
+      project: USAGE_PROJECTS[ENVIRONMENT],
+      maskAllText: bookingPage() === "invite",
+      firstView: {
+        chunk: () => import("@maneman/web-kit/usage-first-view"),
+        allowed: () => consentAnswer() !== "denied",
+      },
+    });
   };
   askAgainOnReturn();
   const kept = keptKey();

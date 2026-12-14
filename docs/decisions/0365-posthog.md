@@ -24,7 +24,10 @@ builder from a named list of actions; the free plan, with no card; and no projec
 2. **The library is bundled into our own code**, in two chunks loaded after the page settles (five seconds after
    load, then the first idle moment): the library, and the recorder only for a recorded tab. Each has its own size
    limit, its measured size plus a tenth (`USAGE_CHUNKS`). The app's service worker does not keep them: nothing is
-   measured offline.
+   measured offline. A recorder that has not arrived in ten seconds leaves the tab
+   measured and unrecorded. On the site, the page's
+   first view is told a second after the load, from a small chunk of its own, as most visitors an ad brings leave
+   before PostHog has started (14 December 2026).
 3. **Its calls go through our own hosts**, under `/api/usage/…` on maneman.in and app.maneman.in, to PostHog's EU
    hosts: four paths alone (`USAGE_PATHS`, `src/config/usage.ts`), cookies dropped, the visitor's address passed on
    so PostHog can place the visit by city, with the project set to discard IP addresses, and a rate limit for each

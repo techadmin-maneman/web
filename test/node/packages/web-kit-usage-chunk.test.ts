@@ -1,4 +1,4 @@
-// PostHog's two chunks, known by name wherever a build is weighed (packages/web-kit/usage-chunk.ts): the app's and
+// PostHog's three chunks, known by name wherever a build is weighed (packages/web-kit/usage-chunk.ts): the app's and
 // the site's file names alike, and nothing else taken for them.
 
 import { describe, expect, it } from "vitest";
@@ -9,6 +9,7 @@ describe("usageChunkOf", () => {
     ["assets/usage-library-ab12CD34.js", "usage-library"],
     ["/assets/usage-recorder-ab12CD34.js", "usage-recorder"],
     ["_astro/usage-library.DJnj4y--.js", "usage-library"],
+    ["_astro/usage-first-view.Dg6flR5w.js", "usage-first-view"],
     [String.raw`C:\dist\_astro\usage-recorder.Dp0OCB9S.js`, "usage-recorder"],
   ])("knows %s as %s", (file, name) => {
     expect(usageChunkOf(file)?.name).toBe(name);

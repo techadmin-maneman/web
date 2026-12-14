@@ -2,7 +2,7 @@
 // page views, clicks, rage and dead clicks, and session recording, nothing loaded from PostHog at run time
 // (docs/posthog/SPIKE.md). Every masking option is set here, as PostHog's project settings fill in any left unset.
 
-import { PostHog, type PostHogConfig } from "posthog-js/dist/module.slim.no-external.js";
+import { PostHog, type CaptureResult, type PostHogConfig } from "posthog-js/dist/module.slim.no-external.js";
 import { AnalyticsExtensions, SessionReplayExtensions } from "posthog-js/dist/extension-bundles.js";
 import { NOT_RECORDED, type UsageProperties, type UsageStart } from "./usage.ts";
 import { cleanUsageEvent } from "./usage-address.ts";
@@ -13,6 +13,8 @@ export interface LibraryStart extends UsageStart {
   readonly record: boolean;
   /** Whether the visitor declined before the library arrived. */
   readonly optedOut: boolean;
+  /** The path of the page whose first view was told before the library arrived (usage-first-view.ts); null for none. */
+  readonly viewed: string | null;
 }
 
 /** What the usage module asks of the library once it has arrived. */
@@ -28,8 +30,20 @@ const APP_BLOCKED = ["img", "video", "canvas", "picture", `.${NOT_RECORDED}`];
 // The try-on draws the visitor's photograph on a canvas.
 const SITE_BLOCKED = [`.${NOT_RECORDED}`, "canvas"];
 
+/** Whether an event is the library's own first view of a page whose first view was told already: asked of each. */
+function toldAlready(viewed: string | null): (event: CaptureResult) => boolean {
+  let told = viewed;
+  return ({ event, properties }) => {
+    if (told === null || event !== "$pageview") return false;
+    const again = properties.$pathname === told;
+    told = null;
+    return again;
+  };
+}
+
 export function libraryOptions(start: LibraryStart): Partial<PostHogConfig> {
-  const { project, maskAllText, ownOrigin, record, optedOut } = start;
+  const { project, maskAllText, ownOrigin, record, optedOut, viewed } = start;
+  const told = toldAlready(viewed);
   return {
     api_host: `${ownOrigin}/api/usage`,
     defaults: "2026-08-30",
@@ -64,7 +78,7 @@ export function libraryOptions(start: LibraryStart): Partial<PostHogConfig> {
       recordHeaders: false,
       recordBody: false,
     },
-    before_send: (event) => cleanUsageEvent(event, ownOrigin),
+    before_send: (event) => (told(event) ? null : cleanUsageEvent(event, ownOrigin)),
     __extensionClasses: {
       ...SessionReplayExtensions,
       autocapture: AnalyticsExtensions.autocapture,

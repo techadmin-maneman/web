@@ -25,6 +25,11 @@
       "matchPackageNames": ["@playwright/test", "playwright", "playwright-core", "mcr.microsoft.com/playwright"]
     },
     {
+      "description": "The site tells a page's first view with the code posthog-js itself is made of (packages/web-kit/usage-first-view.ts), so the two move together.",
+      "groupName": "posthog",
+      "matchPackageNames": ["posthog-js", "@posthog/browser-common"]
+    },
+    {
       "description": "typescript-eslint caps TypeScript; update them together.",
       "groupName": "typescript",
       "matchPackageNames": ["typescript", "typescript-eslint", "@eslint/js", "eslint"]

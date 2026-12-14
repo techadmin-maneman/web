@@ -124,6 +124,12 @@ Anti-goals (would make this a failure even if it works):
   limit, its measured size plus 10%, so an update that grows it fails the check. In the app, the chunk is **left out
   of what the service worker keeps for offline**: the 200 KB first load and the 260 KB offline ceiling (ADR 0284)
   are unchanged, and ADR 0284 gains a line saying the analytics chunk is not kept. Nothing is measured offline.
+- **The site tells the page's first view sooner** (14 December 2026), a second after the load, from a small chunk of its
+  own (`packages/web-kit/usage-first-view.ts`), as most visitors an ad brings have left before PostHog starts. The event
+  is PostHog's own `$pageview`, marked `told_before_library`. The visitor, their session and the ad that brought them
+  are kept where PostHog keeps them, so it goes on from them, as the next page does, and leaves out its own first view.
+  One that does not arrive is sent again, the same event, for about a minute and a half. The app, whose visitors are
+  clients, waits for PostHog as before.
 - **Traffic goes through our own domain**: a neutral path on maneman.in and app.maneman.in forwards PostHog's
   ingestion calls to `eu.i.posthog.com`, sets `X-Forwarded-For` from `CF-Connecting-IP` for city-level location, and
   strips cookies. The path name is the builder's (not "posthog", not "ingest"). No CSP host is added.
