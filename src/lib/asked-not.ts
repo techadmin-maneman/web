@@ -8,6 +8,10 @@
 export const askedNotSql = (person: string): string => `EXISTS (SELECT 1 FROM person_attribution asked JOIN people asker
   ON asker.id = asked.person_id WHERE asked.person_id = ${person} AND asked.lost_no_contact = 1 AND asker.contactable = 0)`;
 
+/** That they asked so, for the JSON of a task that stays on the board all the same: it says so, and books nothing. */
+export const askedNotFact = (person: string): string =>
+  `'no_contact', json(iif(${askedNotSql(person)}, 'true', 'false'))`;
+
 /** Whether the person asked so, and it stands. */
 export const askedNot = async (db: D1Database, personId: string): Promise<boolean> =>
   (await db

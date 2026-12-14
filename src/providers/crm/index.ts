@@ -77,6 +77,8 @@ export interface CrmContact {
   readonly inviteAttached: boolean;
   /** Their last chat with Care, closed: India's date, and what it was about by LAST_CONTACT_REASONS; null for none. */
   readonly lastContact: { readonly date: string; readonly reason: string | null } | null;
+  /** They asked us not to contact them, and it stands: the record's consent to it is taken back. */
+  readonly askedNot: boolean;
 }
 
 export interface CrmProvider {

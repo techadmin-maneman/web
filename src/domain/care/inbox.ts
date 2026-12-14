@@ -3,6 +3,7 @@
 // us come first, priority ones at the top (docs/decisions/0388-every-message-in-the-chat.md). One thread is
 // ./chat-thread.ts, and a message filed in one ./file-inbound.ts.
 
+import { askedNotSql } from "../../lib/asked-not.ts";
 import { leadSql } from "../clients/leads.ts";
 import { notAClientSql, onlyWroteSql } from "../clients/not-a-client.ts";
 import { idWithinReach } from "../clients/places.ts";
@@ -50,6 +51,8 @@ export interface ConversationRow {
   readonly priority: PriorityReason | null;
   /** Whether we have only ever written to them: nothing of ours but a template reaches them, so Care call. */
   readonly never_wrote: boolean;
+  /** Whether they asked us not to contact them, and it stands: the chat asks for no call to them. */
+  readonly no_contact: boolean;
   /** The last thing said or pressed in the chat; where nobody has, our latest automatic message. */
   readonly last_line: string | null;
   /** The kind of our latest automatic message, where the list has no words to show. */
@@ -78,6 +81,7 @@ export interface ChatRow extends PriorityRow {
   readonly technician_name: string | null;
   readonly last_message_at: string;
   readonly never_wrote: number;
+  readonly no_contact: number;
   readonly waiting_since: string | null;
   readonly last_line: string | null;
   readonly last_message: string | null;
@@ -101,6 +105,7 @@ export const CHAT_COLUMNS = `c.id, c.person_id, p.name, c.mobile_e164, c.instagr
   (SELECT n.name FROM care_names n WHERE had.email IS NULL AND n.email = o.email) AS care_name,
   ${onlyWroteSql("p")} AS only_wrote, ${notAClientSql("p")} AS marked, t.id AS technician_id,
   t.name AS technician_name, c.last_message_at, ${neverWrittenIn("c")} AS never_wrote,
+  ${askedNotSql("c.person_id")} AS no_contact,
   EXISTS (SELECT 1 FROM second_numbers s WHERE s.mobile_e164 = c.mobile_e164) AS on_second,
   iif(${waitsOnUs("c")}, c.last_inbound_at, NULL) AS waiting_since`;
 export const CHATS = `conversations c LEFT JOIN people p ON p.id = c.person_id ${ANSWERED_BY}
@@ -140,6 +145,7 @@ export function rowOf(row: ChatRow, { today, hours, cover }: InboxContext): Conv
     last_message_at: row.last_message_at,
     priority: since === null || row.technician_id !== null ? null : priorityOn(today, priorityFacts(row)),
     never_wrote: row.never_wrote === 1,
+    no_contact: row.no_contact === 1,
     last_line: row.last_line,
     last_message: row.last_line === null ? row.last_message : null,
     waiting_since: since,

@@ -557,6 +557,16 @@ describe("a paid custom order's refund", () => {
       fit: "replacement",
     });
     expect((await orders()).orders[0]).toMatchObject({ piece_at: "Imran Qureshi" });
+    // They paid for it, so it stays though they ask us not to contact them, and says so.
+    expect((await tasksOf("custom_piece_to_fit"))[0]?.facts).toMatchObject({ no_contact: false });
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) VALUES (?1, 1, ?2)").bind(
+        PERSON,
+        NOW.toISOString(),
+      ),
+      env.DB.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(PERSON),
+    ]);
+    expect((await tasksOf("custom_piece_to_fit"))[0]?.facts).toMatchObject({ no_contact: true });
 
     // Fitted, the piece is no longer held, and the task goes.
     await env.DB.prepare("UPDATE stock_units SET state = 'fitted'").run();

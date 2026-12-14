@@ -11,15 +11,12 @@ import { hasName } from "../../lib/person-name.ts";
 import { signToken, verifyToken, type SigningSecret } from "../../lib/signed-token.ts";
 import { isMessagePurpose, MESSAGE_PURPOSES, type ConsentSource, type MessagePurpose } from "../../policy/consents.ts";
 import { auditStatementIfWritten, type AuditActor } from "../platform/audit.ts";
-import { recordConsent, type ConsentRule } from "../privacy/consents.ts";
+import { recordConsent, WITHDRAWAL_NOTICE, type ConsentRule } from "../privacy/consents.ts";
 import { queueMessage } from "./queued-messages.ts";
 import { personOfNumber, standingRecord } from "../../lib/second-numbers.ts";
 
 /** How long a stop link works: a reminder may be read, and acted on, long after it came. */
 const STOP_LINK_LIFETIME_MS = 365 * DAY_MS;
-
-/** The notice a withdrawal is recorded under, as an erasure's is. */
-const WITHDRAWAL_NOTICE = "withdrawal";
 
 /** Whose consent a stop link withdraws, and which. */
 interface StopLinkSubject {

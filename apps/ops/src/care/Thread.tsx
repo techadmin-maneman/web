@@ -21,6 +21,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { careApi, type ChatThread, type Conversation } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
 import { clients } from "../content/clients.ts";
+import { ASKED_NOT } from "../content/common.ts";
 import { today } from "../content/today.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -202,16 +203,17 @@ function ActingHead(props: {
 }
 
 /**
- * At the foot of a chat a reply would not reach anyone in: with a client who has never written, the way to call; in one
- * whose number is theirs no more, that alone.
+ * At the foot of a chat a reply would not reach anyone in: with a client who has never written, the way to call, or that
+ * they asked us not to contact them; in one whose number is theirs no more, that alone.
  */
 function CallInstead({ conversation }: { readonly conversation: Conversation }) {
-  const { mobile } = conversation;
+  const { mobile, no_contact: never } = conversation;
   const reachable = hasNumber(mobile);
+  const why = never ? ASKED_NOT : thread.notWritten;
   return (
     <div className={styles.never}>
-      <Note>{reachable ? thread.notWritten : thread.unreachable}</Note>
-      {reachable && (
+      <Note>{reachable ? why : thread.unreachable}</Note>
+      {reachable && !never && (
         <ButtonLink icon={ACTION_ICONS.phone} variant="outline" size="small" href={`tel:${mobile}`}>
           {clients.callLabel(whoOf(conversation), phoneWords(mobile))}
         </ButtonLink>
@@ -312,6 +314,7 @@ export function Thread({
           conversationId={conversation.id}
           client={{ name: asItStands.person?.name ?? null, personId: asItStands.person?.id ?? null }}
           onInstagram={asItStands.instagram !== null}
+          noContact={asItStands.no_contact}
           onThread={applied}
         />
       )}

@@ -1,5 +1,5 @@
-// A client's name, number, city, invite and last chat written onto their CRM lead (src/queues/crm-sync.ts). What the lead is
-// owed is kept in D1 until it has it (src/domain/clients/contact-updates.ts), so the sweeper sends again what the queue
+// A client's name, number, city, invite and last chat, and an ask not to be contacted, written onto their CRM lead
+// (src/queues/crm-sync.ts). What the lead is owed is kept in D1 until it has it (src/domain/clients/contact-updates.ts), so the sweeper sends again what the queue
 // leaves.
 
 import { LAST_CONTACT_REASONS } from "../config/crm.ts";
@@ -9,6 +9,7 @@ import type { Dependencies } from "../dependencies.ts";
 import { contactUpdateSent, contactUpdateTried, owedUpdate } from "../domain/clients/contact-updates.ts";
 import { passLeadOn } from "../domain/clients/merged-outside.ts";
 import { noteAnswered } from "../domain/platform/vendor-breakers.ts";
+import { askedNotSql } from "../lib/asked-not.ts";
 import { indiaDate } from "../lib/india-time.ts";
 import type { Logger } from "../log.ts";
 import { isRefusal } from "../providers/provider-error.ts";
@@ -24,6 +25,7 @@ interface PersonRow {
   readonly zoho_lead_id: string | null;
   readonly city: string | null;
   readonly invite_code: string | null;
+  readonly asked_not: number;
   /** When their last closed chat closed, and why; both empty where none has. */
   readonly last_closed_at: string | null;
   readonly last_close_reason: string | null;
@@ -84,7 +86,7 @@ export const erasedSince = async (db: D1Database, personId: string): Promise<boo
 
 /**
  * Writes a person's name and number, the city of their address, the invite they came
- * through and their last closed chat onto their CRM record, read afresh from D1,
+ * through, their last closed chat and that they asked us not to contact them onto their CRM record, read afresh from D1,
  * with a note when ops have just attached the invite. A number that is another client's now is blanked. Nothing is
  * written for an erased person or one the CRM never had; one whose lead is still on its way is owed it until then.
  * What is owed stays owed until the lead has it (src/domain/clients/contact-updates.ts): a failure is tried again on
@@ -104,7 +106,7 @@ export async function updateContact(
          (SELECT city FROM addresses a WHERE a.person_id = p.id AND a.replaced_at IS NULL
           ORDER BY a.created_at DESC LIMIT 1) AS city,
          (SELECT r.code FROM referral_attributions r WHERE r.referred_person_id = p.id) AS invite_code,
-         last.closed_at AS last_closed_at, last.close_reason AS last_close_reason,
+         ${askedNotSql("p.id")} AS asked_not, last.closed_at AS last_closed_at, last.close_reason AS last_close_reason,
          EXISTS (SELECT 1 FROM leads l WHERE l.person_id = p.id AND l.source <> 'tryon'
            AND (l.sync_state = 'pending' OR (l.sync_state = 'failed' AND l.sync_attempts < ?2))) AS lead_to_come
        FROM people p
@@ -132,6 +134,7 @@ export async function updateContact(
         inviteCode: person.invite_code,
         inviteAttached: inviteAttached || owed?.inviteAttached === true,
         lastContact: lastContactOf(person),
+        askedNot: person.asked_not === 1,
       },
       person.zoho_lead_id,
     );

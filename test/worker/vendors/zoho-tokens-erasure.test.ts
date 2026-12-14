@@ -120,6 +120,7 @@ describe("Zoho: a person's changed name, number, address or invite", () => {
     inviteCode: null,
     inviteAttached: false,
     lastContact: null,
+    askedNot: false,
   };
 
   it("writes the name, number and city onto the known record, with workflows off, and adds no note", async () => {
@@ -173,6 +174,11 @@ describe("Zoho: a person's changed name, number, address or invite", () => {
     });
     expect(contactRecordFor(invited, { referral: false })).toEqual({ ...known, City: "Gurgaon" });
     expect(contactRecordFor({ ...CONTACT, city: null }, { referral: true })).toEqual(known);
+  });
+
+  it("takes back the consent of one who asked us not to contact them, and gives nobody theirs", () => {
+    expect(contactRecordFor({ ...CONTACT, askedNot: true })).toMatchObject({ Contact_Consent: false });
+    expect(contactRecordFor(CONTACT)).not.toHaveProperty("Contact_Consent");
   });
 
   it("blanks a number that is another client's now, and the name it stood for", () => {

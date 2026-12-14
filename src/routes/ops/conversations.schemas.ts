@@ -53,6 +53,9 @@ export const ConversationSchema = z
     never_wrote: z.boolean().openapi({
       description: "Whether we have only ever written to them: no reply of ours reaches them until they write.",
     }),
+    no_contact: z.boolean().openapi({
+      description: "Whether they asked us not to contact them, and have not agreed to it since.",
+    }),
     last_line: z.union([z.string(), z.null()]).openapi({
       description:
         "The last thing said or pressed in the chat; where nobody has, our latest automatic message. Null in a " +

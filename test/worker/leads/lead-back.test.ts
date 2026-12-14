@@ -4,11 +4,15 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { CONSULTATION_NOTICES, LANDING_NOTICES } from "../../../src/config/notices.ts";
+import { formPerson } from "../../../src/domain/booking/form-person.ts";
+import { leadNumberProved } from "../../../src/domain/booking/public-lead.ts";
 import { contactStatements, tryAgainStatements } from "../../../src/domain/leads/lead-contacts.ts";
 import { lostStatements } from "../../../src/domain/leads/lead-stages.ts";
 import { tryLostAgain } from "../../../src/domain/leads/try-again.ts";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { consentGiven } from "../../../src/domain/privacy/consents.ts";
 import { CARE_HOURS } from "../../../src/policy/care-hours.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { aConsent, aLead, aPerson, aVisit } from "../fixtures/index.ts";
@@ -49,13 +53,35 @@ const personRow = (id: string) =>
   env.DB.prepare("SELECT contactable, said_city FROM people WHERE id = ?1")
     .bind(id)
     .first<{ contactable: number; said_city: string | null }>();
+const asksNoContact = (id: string) =>
+  post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
 const mobileOf = (id: string) =>
   env.DB.prepare("SELECT mobile_e164 FROM people WHERE id = ?1").bind(id).first<string>("mobile_e164");
 
+/** Their name and number left on the site again. */
+const leaves = async (id: string) => {
+  const left = { name: "Karan Bhatia", mobile: (await mobileOf(id))?.slice(3), consent: true, terms: true };
+  const queues = { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() };
+  return request(site(), "/api/lead", formPost({ ...left, turnstile_token: "token" }), queues);
+};
+
 describe("a call owed", () => {
-  it("is none to one who only tried a look on, joined a waitlist, asked us not to, or sent STOP", async () => {
+  it("is to one who only tried a look on, as to anyone, but not once they sent STOP or asked us not to", async () => {
     const tried = await aPersonsId({ contactable: 0 });
-    await aLead(tried, { source: "tryon", created_at: ago(5) });
+    const stopped = await aPersonsId({ contactable: 0 });
+    const never = await aPersonsId({ contactable: 0 });
+    for (const id of [tried, stopped, never]) await aLead(id, { source: "tryon", created_at: ago(5) });
+    await aConsent(stopped, { purpose: "whatsapp_visits", granted: 0, source: "whatsapp_stop", created_at: ago(1) });
+    await asksNoContact(never);
+    await post(neha(), `/api/clients/${never}/lost`, { lost_reason: null });
+    // Our messages turned on again in the app are no word on a call.
+    await aConsent(never, { purpose: "whatsapp_visits", granted: 1, created_at: inDays(0) });
+    expect((await leadOf(tried)).next).toMatchObject({ why: "new" });
+    for (const id of [stopped, never]) expect((await leadOf(id)).next).toBeNull();
+    expect(await tasks("lead_to_contact")).toEqual([tried]);
+  });
+
+  it("is none to one who joined a waitlist, asked us not to, or sent STOP", async () => {
     const waiting = await aPersonsId({ contactable: 1 });
     await aLead(waiting, { source: "waitlist", created_at: ago(5) });
     const never = await aFormLead();
@@ -63,7 +89,7 @@ describe("a call owed", () => {
     await post(neha(), `/api/clients/${never}/lost`, { lost_reason: null });
     const stopped = await aFormLead();
     await aConsent(stopped, { purpose: "whatsapp_visits", granted: 0, source: "whatsapp_stop", created_at: ago(1) });
-    for (const id of [tried, waiting, never, stopped]) expect((await leadOf(id)).next).toBeNull();
+    for (const id of [waiting, never, stopped]) expect((await leadOf(id)).next).toBeNull();
     expect(await tasks("lead_to_contact")).toEqual([]);
     const asked = await aFormLead();
     expect((await leadOf(asked)).next).toMatchObject({ why: "new" });
@@ -211,19 +237,52 @@ describe("the board", () => {
     expect(await waiting()).toEqual([1, 1, 1, 1, 1]);
   });
 
-  it("keeps a first fit left partly done, which they may have paid for, and says what they asked", async () => {
+  it("asks nobody to call one fitted whose ask stands, as staff booked them on the phone", async () => {
+    const id = await aFormLead(90_000);
+    await asksNoContact(id);
+    const fit = { person_id: id, type: "first_fit", status: "completed", window_start: "2026-08-01T04:30:00.000Z" };
+    const { id: visit = "" } = await aVisit(fit);
+    const done = { outcome: "done", ended_at: ago(60_000), updated_at: ago(60_000) };
+    await writeRow("visit_outcomes", { id: "o", appointment_id: visit, ...done }, {});
+    const unsigned = { state: "declined", declined_reason: "Client in a hurry" };
+    const asked = { asked_at: ago(60_000), updated_at: ago(60_000) };
+    await writeRow("fit_sign_offs", { appointment_id: visit, ...unsigned, ...asked }, {});
+    const order = { kind: "replacement", tier: "natural", requested_at: ago(500) };
+    await writeRow("made_to_order_asks", { id: "m", person_id: id, ...order }, {});
+    const groups = ["at_risk_client", "fit_unsigned", "made_to_order_ask"];
+    const waiting = async () => {
+      const board = await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS);
+      return groups.map((group) => board.tasks.filter((task) => task.group === group).length);
+    };
+    expect(await waiting()).toEqual([0, 0, 0]);
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(id).run();
+    expect(await waiting()).toEqual([1, 1, 1]);
+  });
+
+  it("keeps what they may have paid for, and what the stock needs, and says what they asked", async () => {
     const id = await aFormLead(600);
     const fit = { person_id: id, type: "first_fit", status: "terminated", window_start: ago(500) };
     const { id: visit = "" } = await aVisit(fit);
     const closed = { outcome: "partial", partial_reason: "client_unwell", ended_at: ago(400), updated_at: ago(400) };
     await writeRow("visit_outcomes", { id: "o", appointment_id: visit, ...closed }, {});
+    // And the hair patch to order for them, for the stock.
+    const piece = { fsm_id: "pc", piece_code: "MM-1", fitted_at: ago(500), synced_at: ago(500) };
+    await writeRow("pieces", { id: "pc", person_id: id, ...piece, replacement_due_at: "2026-09-25" }, {});
     const noContact = async () =>
-      (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks.flatMap(({ facts }) =>
-        facts.group === "partial_visit" ? [facts.no_contact] : [],
-      );
-    expect(await noContact()).toEqual([false]);
-    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
-    expect(await noContact()).toEqual([true]);
+      (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks
+        .flatMap(({ facts }) =>
+          facts.group === "partial_visit" || facts.group === "replacement_order"
+            ? [[facts.group, facts.no_contact]]
+            : [],
+        )
+        .sort();
+    const both = (said: boolean) => [
+      ["partial_visit", said],
+      ["replacement_order", said],
+    ];
+    expect(await noContact()).toEqual(both(false));
+    await asksNoContact(id);
+    expect(await noContact()).toEqual(both(true));
   });
 });
 
@@ -240,18 +299,80 @@ describe("a lead lost who comes back", () => {
     const id = await aFormLead(600);
     await aVisit({ person_id: id, type: "consultation", status: "completed", window_start: ago(550) });
     await loseBefore(id, 500);
-    const left = {
-      ...{ name: "Karan Bhatia", mobile: (await mobileOf(id))?.slice(3), consent: true, terms: true },
-      turnstile_token: "token",
-    };
-    const leave = () =>
-      request(site(), "/api/lead", formPost(left), { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() });
-    expect((await leave()).status).toBe(201);
+    expect((await leaves(id)).status).toBe(201);
     expect(await leadOf(id)).toMatchObject({ lost: null, next: { why: "again" } });
     expect(await tasks("lead_to_contact")).toEqual([id]);
     // Back already, a second press the same day leaves no second lead.
-    await leave();
+    await leaves(id);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE person_id = ?1").bind(id).first("n")).toBe(2);
+  });
+
+  it("who had asked us not to contact them asks it no more once a code proves the number left", async () => {
+    const id = await aFormLead(2000);
+    await aVisit({ person_id: id, type: "consultation", status: "completed", window_start: ago(550) });
+    await loseBefore(id, 500, { no_contact: true });
+    const messages = async () => [
+      await consentGiven(env.DB, id, "whatsapp_visits"),
+      (await env.DB.prepare(
+        "SELECT notice_version FROM consents WHERE person_id = ?1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
+      )
+        .bind(id)
+        .first<string>("notice_version")) ?? "",
+    ];
+    // A code entered, with nothing left here in the last day, takes nothing back, whatever they agreed to elsewhere.
+    await aConsent(id, { purpose: "whatsapp_visits", granted: 1, created_at: ago(60) });
+    await leadNumberProved(env.DB, { personId: id, now: NOW });
+    expect(await leadOf(id)).toMatchObject({ no_contact: true, next: null });
+    // Anyone can type a number: they are lost no more, and asked after no more than before.
+    expect((await leaves(id)).status).toBe(201);
+    expect(await leadOf(id)).toMatchObject({ lost: null, no_contact: true, next: null });
+    expect(await messages()).toEqual([false, "withdrawal"]);
+    await leaves(id);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE person_id = ?1").bind(id).first("n")).toBe(2);
+    await leadNumberProved(env.DB, { personId: id, now: NOW });
+    expect(await leadOf(id)).toMatchObject({ no_contact: false, next: { why: "again" } });
+    expect(await messages()).toEqual([true, CONSULTATION_NOTICES.site_booking]);
+    expect(await tasks("lead_to_contact")).toEqual([id]);
+  });
+
+  it("is a lead again by the number left though they had a visit, where the loss was taken back and the ask was not", async () => {
+    const id = await aFormLead(2000);
+    await aVisit({ person_id: id, type: "consultation", status: "completed", window_start: ago(1900) });
+    const left = async () => {
+      await leaves(id);
+      return env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE person_id = ?1").bind(id).first("n");
+    };
+    expect(await left()).toBe(1);
+    await asksNoContact(id);
+    await post(neha(), `/api/clients/${id}/lost`, { lost_reason: null });
+    expect(await left()).toBe(2);
+  });
+
+  it("who never asked so has agreed once, not again as the code proves their number", async () => {
+    const id = await aFormLead(2000);
+    await leaves(id);
+    const agreed = () =>
+      env.DB.prepare("SELECT COUNT(*) AS n FROM consents WHERE person_id = ?1").bind(id).first<number>("n");
+    expect(await agreed()).toBe(1);
+    await leadNumberProved(env.DB, { personId: id, now: NOW });
+    expect(await agreed()).toBe(1);
+  });
+
+  it("is asked after no more by a waitlist joined with a number only typed", async () => {
+    const id = await aFormLead(600);
+    await asksNoContact(id);
+    const mobile = (await mobileOf(id)) ?? "";
+    const typed = { knownId: id, mobile, name: "Karan Bhatia", testRecord: false, ipHash: null, now: NOW } as const;
+    const joins = (proved: boolean) =>
+      env.DB.batch(
+        formPerson(env.DB, {
+          ...{ ...typed, proved, purpose: "contact", notice: LANDING_NOTICES.waitlist, source: "site_waitlist" },
+        }).statements,
+      );
+    await joins(false);
+    expect([(await personRow(id))?.contactable, await consentGiven(env.DB, id, "contact")]).toEqual([0, false]);
+    await joins(true);
+    expect([(await personRow(id))?.contactable, await consentGiven(env.DB, id, "contact")]).toEqual([1, true]);
   });
 
   it("keeps that they asked us not to contact them when they only write, until they agree again", async () => {

@@ -10,7 +10,7 @@ import { ARJUN, automatic, chats, threadOf, wrote, type Conversation } from "./f
 import { signedInLocally } from "./fixtures/whoami.ts";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
-import { NO_NUMBER } from "../../apps/ops/src/content/common.ts";
+import { ASKED_NOT, NO_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { indiaClock } from "../../packages/web-kit/dates.ts";
@@ -63,7 +63,12 @@ const ALERTS = {
   push_key: null,
 } satisfies OpsReply<"/api/message-alerts">;
 
-async function openMessages(page: Page, size: { width: number; height: number }, list: readonly Conversation[] = LIST) {
+async function openMessages(
+  page: Page,
+  size: { width: number; height: number },
+  list: readonly Conversation[] = LIST,
+  routes: Parameters<typeof answer>[1] = {},
+) {
   await page.clock.install({ time: NOW });
   await page.setViewportSize(size);
   await answer(page, {
@@ -77,6 +82,7 @@ async function openMessages(page: Page, size: { width: number; height: number },
     },
     "GET /api/care-team": json({ team: [], me: "asha@maneman.test" }),
     "GET /api/quick-replies": json({ replies: [] }),
+    ...routes,
   });
   await page.goto("/messages");
 }
@@ -139,6 +145,7 @@ test("offers a call to a client who has never written, in the reply box's place"
   const never = chatWith(50, "Vivek Nair", {
     state: "closed",
     never_wrote: true,
+    no_contact: false,
     waiting_since: null,
     reply_by: null,
     last_line: "Hi Vivek, you’re booked.",
@@ -150,6 +157,26 @@ test("offers a call to a client who has never written, in the reply box's place"
   const call = page.getByRole("link", { name: clients.callLabel("Vivek Nair", phoneWords(never.mobile)) });
   await expect(call).toHaveAttribute("href", `tel:${never.mobile}`);
   await inView(page, call);
+});
+
+test("asks for no call to one who asked us not to contact them, where they never wrote or a reply cannot go", async ({
+  page,
+}) => {
+  const asked = { no_contact: true, waiting_since: null, reply_by: null };
+  const never = chatWith(50, "Vivek Nair", { ...asked, never_wrote: true, last_line: "Hi Vivek, you’re booked." });
+  const wroteOnce = chatWith(51, "Nikhil Rao", asked);
+  await openMessages(page, PHONE, [never, wroteOnce], {
+    "POST /api/conversations/{id}/replies": json({ error: { code: "window_closed", request_id: "r-1" } }, 409),
+  });
+  await row(page, "Vivek Nair").click();
+  await expect(page.getByText(ASKED_NOT, { exact: true })).toBeVisible();
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+  await page.getByRole("button", { name: copy.chats, exact: true }).click();
+  await row(page, "Nikhil Rao").click();
+  await replyBox(page).fill("Is Sunday free?");
+  await page.getByRole("button", { name: copy.compose.send, exact: true }).click();
+  await expect(page.getByText(copy.windowClosedNoCall, { exact: true })).toBeVisible();
 });
 
 test("tells a client's two chats apart by the number of the second, in the list and in its head", async ({ page }) => {

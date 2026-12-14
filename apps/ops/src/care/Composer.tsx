@@ -13,6 +13,7 @@ import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { quantity } from "@maneman/web-kit/figures";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { CAPTION_MAX_CHARS } from "@rules/policy/chat-photos.ts";
+import { hasNumber } from "@rules/lib/has-number.ts";
 import { fitsInstagram } from "@rules/policy/instagram.ts";
 import { useRef, useState, type Ref } from "react";
 import { PickedPhoto, smallPhoto } from "./ChatPhoto.tsx";
@@ -116,10 +117,21 @@ const MODES: readonly (readonly [Mode, string])[] = [
 /** What Send says, by what is being written. */
 const sendWords: Readonly<Record<Mode, string>> = { reply: compose.send, note: compose.note };
 
-/** What is said once it went: a note added; a reply sent, or that it did not reach the client. */
+/**
+ * What is said once it went: a note added; a reply sent, or that it did not reach the client, with no call asked for to
+ * one who asked us not to contact them, or where the chat has no number, as on Instagram.
+ */
 function saidOf(mode: Mode, thread: ChatThread): string {
   if (mode === "note") return compose.noted;
-  return lastFailed(thread) ? compose.failed : compose.sent;
+  if (!lastFailed(thread)) return compose.sent;
+  const { no_contact: never, mobile } = thread.conversation;
+  return never || !hasNumber(mobile) ? compose.failedNoCall : compose.failed;
+}
+
+/** Why a reply was refused: in Instagram's own words there, and with no call asked for to one who asked for none. */
+function errorsOf({ onInstagram, noContact }: { readonly onInstagram: boolean; readonly noContact: boolean }) {
+  if (onInstagram) return { ...copy.errors, ...copy.instagram.reply };
+  return noContact ? { ...copy.errors, window_closed: copy.windowClosedNoCall } : copy.errors;
 }
 
 /** The photograph picked for the reply, and the ID it was uploaded by once it was: sent again, it is not given twice. */
@@ -245,6 +257,8 @@ export function Composer(props: {
   readonly client: { readonly name: string | null; readonly personId: string | null };
   /** Whether it is an Instagram chat, which takes words alone, and fewer. */
   readonly onInstagram: boolean;
+  /** They asked us not to contact them: nothing said here asks for a call. */
+  readonly noContact: boolean;
   readonly onThread: (thread: ChatThread, said: string) => void;
 }) {
   const writing = useWriting(props.conversationId, props.onInstagram, props.onThread);
@@ -299,11 +313,7 @@ export function Composer(props: {
         </div>
       </div>
       {writing.unread && mode === "reply" && <InlineMessage tone="error">{compose.photoUnread}</InlineMessage>}
-      <Refused
-        failed={failure}
-        errors={props.onInstagram ? { ...copy.errors, ...copy.instagram.reply } : copy.errors}
-        boxes={["text"]}
-      />
+      <Refused failed={failure} errors={errorsOf(props)} boxes={["text"]} />
     </div>
   );
 }

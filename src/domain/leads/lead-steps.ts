@@ -5,6 +5,7 @@
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import { REACHED_THEM } from "../../policy/leads.ts";
 import { AUTO_REPLY } from "../care/after-hours.ts";
+import { askedNotSql } from "../../lib/asked-not.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 
 /** Their visits still to happen, the soonest first. */
@@ -67,10 +68,12 @@ const LAST_IN_TOUCH = (person: string): string => `MAX(
       AND d.status = 'completed'), ''))`;
 
 /**
- * That the lead row `left` of the person row `person` is owed a call: they left their details on the site, we may
- * contact them, they never turned our messages off, and none of us has been in touch since. One who only tried a look on,
- * joined a waitlist or wrote to us has agreed to no call, and one who asked us not to contact them has refused it.
+ * That the lead row `left` of the person row `person` is owed a call: they left their details on the site, to book, where
+ * we may contact them, or for the look they tried on, never turned our messages off, and none of us has been in touch
+ * since. One who joined a waitlist or wrote to us has agreed to no call, and one who asked us not to contact them has
+ * refused it.
  */
 export const owedACallSql = (left: string, person: string): string => `(${left}.source IN ('form', 'tryon')
-    AND ${person}.contactable = 1 AND ${latestConsentSql(`${person}.id`, "whatsapp_visits")} IS NOT 0
+    AND (${person}.contactable = 1 OR (${left}.source = 'tryon' AND NOT ${askedNotSql(`${person}.id`)}))
+    AND ${latestConsentSql(`${person}.id`, "whatsapp_visits")} IS NOT 0
     AND ${left}.created_at > ${LAST_IN_TOUCH(`${person}.id`)})`;

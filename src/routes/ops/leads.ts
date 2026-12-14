@@ -21,6 +21,7 @@ import { growthEmails, moveLead } from "../../domain/leads/lead-owners.ts";
 import { lostStatements } from "../../domain/leads/lead-stages.ts";
 import { leadLostReasons, type LostReasons } from "../../domain/leads/lost-words.ts";
 import { written } from "../../http/audit.ts";
+import { queueCrmContact } from "../../http/contact-sync.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
@@ -315,6 +316,7 @@ export function registerOpsLeads(app: App): void {
       ...contactStatements(db, { ...by, way, outcome, note, followUpAt: next }),
       ...(lost === undefined ? [] : lostStatements(db, { ...by, lost: lostOf(lost) })),
     ]);
+    if (lost?.no_contact === true) await queueCrmContact(c, id);
     const lead = await leadNow(c, id);
     return lead === null ? refuse(c, "not_found") : c.json(leadBody(lead, reasons), 200);
   });

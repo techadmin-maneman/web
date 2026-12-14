@@ -8,7 +8,6 @@ import { BOOKING_WINDOWS, type BookingWindow } from "../../config/scheduling.ts"
 import { VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
 import { holdSlot } from "../../domain/booking/hold-slot.ts";
 import { clientHold, holdAtCheckout, releaseHold, takeBackAtCheckout } from "../../domain/booking/holds.ts";
-import { contactableAgain } from "../../domain/clients/people.ts";
 import { currentAddress } from "../../domain/clients/profile.ts";
 import { isServed, takesNewClients } from "../../domain/clients/service-area.ts";
 import { spendableCredits } from "../../domain/money/credits.ts";
@@ -415,8 +414,7 @@ function registerHoldOutcomes(app: App): void {
     const { ipHash } = await visitorOf(c);
     await keepShownConsents(db, { personId: session.subjectId, holdId, shown: consents, ipHash });
     const at = c.var.deps.now().toISOString();
-    const personId = session.subjectId;
-    await db.batch([acceptTerms(db, { personId, source: "app_booking", ipHash, at }), contactableAgain(db, personId)]);
+    await acceptTerms(db, { personId: session.subjectId, source: "app_booking", ipHash, at }).run();
     // A free visit is confirmed already; a paid one is once Razorpay's webhook says so.
     await recordBookingConsents(db, { holdId, requestId: c.var.requestId, now: c.var.deps.now() });
     return c.json(booking, 201);
