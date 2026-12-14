@@ -163,6 +163,26 @@ test("the tab icons are the mark on its own ground, and carry nothing else", asy
   }
 });
 
+// The icon's own style is served under the site's policy, which refuses a page's.
+for (const [scheme, ground] of [
+  ["light", [253, 253, 251, 255]],
+  ["dark", [22, 35, 58, 255]],
+] as const) {
+  test(`the tab’s SVG icon stands on its own ground in a ${scheme} browser`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/");
+    const corner = await page.locator('link[rel="icon"][type="image/svg+xml"]').evaluate(async (link) => {
+      const icon = new Image();
+      icon.src = (link as HTMLLinkElement).href;
+      await icon.decode();
+      const context = document.createElement("canvas").getContext("2d");
+      context?.drawImage(icon, 0, 0, 32, 32);
+      return [...(context?.getImageData(1, 1, 1, 1).data ?? [])];
+    });
+    expect(corner).toEqual(ground);
+  });
+}
+
 test("an address carrying anything but campaign tags is tidied before any analytics tag reads it", async ({ page }) => {
   await page.goto("/?utm_source=google&mobile=9810000000&name=Test&gclid=abc");
   await expect.poll(() => new URL(page.url()).search).toBe("?utm_source=google&gclid=abc");
