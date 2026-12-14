@@ -7,7 +7,7 @@
 
 import { audienceLeaveStatement } from "../attribution/audiences.ts";
 import { lostWhoCameBackElsewhere } from "../attribution/lost-again.ts";
-import { askedNotSql } from "../../lib/asked-not.ts";
+import { askedNotSql, staffNotedSql } from "../../lib/asked-not.ts";
 import type { Pair } from "../clients/merged-people.ts";
 
 /** The answer to "how did you hear of us": the kept record's, else the other's. */
@@ -16,6 +16,18 @@ const HEARD = ["heard_from", "heard_from_other", "heard_from_by", "heard_from_at
 const LOST = ["lost_reason", "lost_objection", "lost_at", "lost_try_on"] as const;
 const THEIRS_STANDS = `(person_attribution.lost_reason IS NOT NULL AND person_attribution.lost_no_contact = 0
   AND was.lost_reason IS NOT NULL AND was.lost_no_contact = 1)`;
+
+/**
+ * A note of staff's that either had agreed over since let go, before the two people rows are one: the other's own STOP
+ * makes them uncontactable again, and would bring it back.
+ */
+export const endedNotesLetGo = (db: D1Database, { kept, merged }: Pair): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE person_attribution SET lost_no_contact = 0
+       WHERE person_id IN (?1, ?2) AND lost_no_contact = 1 AND NOT ${staffNotedSql("person_attribution.person_id")}`,
+    )
+    .bind(kept, merged);
 
 /** The statements, to follow the touches' own move in the merge's batch. */
 export function attributionStatements(db: D1Database, { kept, merged }: Pair, at: string): D1PreparedStatement[] {

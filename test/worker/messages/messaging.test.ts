@@ -8,6 +8,7 @@ import { MAX_SEND_ATTEMPTS } from "../../../src/config/pipeline.ts";
 import { handleMessagingBatch, sendMessage } from "../../../src/queues/messaging.ts";
 import { LOCAL_CONFIG, LOCAL_SETTINGS, NOW, captureLogs, fakeDependencies, markDatabase } from "../helpers.ts";
 import { fakeBatch } from "../batches.ts";
+import { aVisit } from "../fixtures/index.ts";
 import { insertJob, insertPerson } from "../tryon-fixtures.ts";
 import { log, message } from "./messaging-fixtures.ts";
 
@@ -215,17 +216,25 @@ describe("messaging: sending a result", () => {
     ).toEqual([{ key: "message_failed:m1", link: "/clients/p" }]);
   });
 
-  it("asks for no other way to reach one who asked us not to contact them", async () => {
+  it.each([
+    ["asks for no other way to reach one who asked us not to contact them", "lost_no_contact", "Tasks: it failed"],
+    [
+      "asks for another of a client whose own STOP it was",
+      "calls_stopped_at",
+      "Tasks, or reach the client another way",
+    ],
+  ])("%s", async (_what, asked, said) => {
     await queuedMessage();
+    await aVisit({ person_id: "p", type: "first_fit", status: "scheduled", window_start: "2026-10-01T05:00:00.000Z" });
     await env.DB.prepare("UPDATE people SET contactable = 0").run();
     await env.DB.prepare(
-      "INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) SELECT id, 1, created_at FROM people",
+      `INSERT INTO person_attribution (person_id, ${asked}, updated_at) SELECT id, 1, created_at FROM people`,
     ).run();
     const { provider } = recordingProvider({ ok: false, transient: true, detail: "HTTP 503" });
     const deps = fakeDependencies({ messaging: provider });
     for (let attempt = 1; attempt <= MAX_SEND_ATTEMPTS; attempt++)
       await sendMessage({ db: env.DB, config: config(), deps, log, messageId: "m1" });
-    expect(deps.alerts).toEqual([expect.stringMatching(/again from Tasks: it failed after 4 attempts/) as string]);
+    expect(deps.alerts).toEqual([expect.stringContaining(`again from ${said}`) as string]);
   });
 
   it("fails a permanent refusal at once", async () => {

@@ -3,7 +3,7 @@
 
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import type { Dependencies } from "../dependencies.ts";
-import { askedNot } from "../lib/asked-not.ts";
+import { askedNotAsClient } from "../lib/asked-not.ts";
 import { messageFailedKey } from "../policy/alerts.ts";
 
 interface Failed {
@@ -22,7 +22,7 @@ export async function alertFailed(db: D1Database, deps: Dependencies, failed: Fa
       message: `${messageId} (${kind})`,
       attempts,
       detail,
-      askedNot: await askedNot(db, personId),
+      askedNot: await askedNotAsClient(db, personId),
     }),
     link: `/clients/${personId}`,
   });

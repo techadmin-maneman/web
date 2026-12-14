@@ -37,9 +37,12 @@ export const askedNotAsClientSql = (person: string): string =>
 export const askedNotFact = (person: string): string =>
   `'no_contact', json(iif(${askedNotAsClientSql(person)}, 'true', 'false'))`;
 
+const holds = async (db: D1Database, rule: string, personId: string): Promise<boolean> =>
+  (await db.prepare(`SELECT 1 WHERE ${rule}`).bind(personId).first()) !== null;
+
 /** Whether the person asked so, and it stands. */
-export const askedNot = async (db: D1Database, personId: string): Promise<boolean> =>
-  (await db
-    .prepare(`SELECT 1 WHERE ${askedNotSql("?1")}`)
-    .bind(personId)
-    .first()) !== null;
+export const askedNot = (db: D1Database, personId: string): Promise<boolean> => holds(db, askedNotSql("?1"), personId);
+
+/** The same, for what we call a client about. */
+export const askedNotAsClient = (db: D1Database, personId: string): Promise<boolean> =>
+  holds(db, askedNotAsClientSql("?1"), personId);

@@ -35,6 +35,13 @@ import {
 
 beforeEach(growthTeamOfTwo);
 
+const ASHA = { kind: "staff", id: "asha@maneman.test" } as const;
+/** Whether Growth's rule still holds them to have asked. */
+const askedStill = (id: string) =>
+  env.DB.prepare(`SELECT ${askedNotSql("?1")} AS asked`)
+    .bind(id)
+    .first<number>("asked");
+
 // The try-on's notice says that a STOP ends our calls too (docs/decisions/0416-the-try-on-notice-tells-of-a-call.md): it
 // ended our messages alone, and whoever saw our missed call and replied STOP was called again the next day.
 describe("a lead's STOP on WhatsApp", () => {
@@ -202,6 +209,23 @@ describe("a lead's STOP on WhatsApp", () => {
     expect(await asked.bind(id).first("asked")).toBe(1);
   });
 
+  it("brings back no such note from another record of theirs, merged with it", async () => {
+    for (const stopped of ["kept", "merged"] as const) {
+      const pair = { kept: await aFormLead(600), merged: await aFormLead(600) };
+      const noted = stopped === "kept" ? pair.merged : pair.kept;
+      await asksNoContact(noted);
+      await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(noted).run();
+      await env.DB.batch(await leadStopStatements(env.DB, { personId: pair[stopped], now: NOW }));
+      await mergeClients(env.DB, { ...pair, actor: ASHA, requestId: "merge", now: NOW });
+      const visit = { person_id: pair.kept, type: "first_fit", status: "completed", window_start: ago(300) };
+      const { id: fit = "" } = await aVisit(visit);
+      const rating = { appointment_id: fit, person_id: pair.kept, stars: 1, low: 1, created_at: ago(200) };
+      await writeRow("visit_ratings", rating, {});
+      expect(await tasks("low_rating"), stopped).toContain(fit);
+      expect(await askedStill(pair.kept), stopped).toBe(1);
+    }
+  });
+
   it("stands on the record kept of two that are one person, whichever has a fit booked", async () => {
     for (const stopped of ["kept", "merged"] as const) {
       const pair = { kept: await aFormLead(600), merged: await aFormLead(600) };
@@ -209,8 +233,7 @@ describe("a lead's STOP on WhatsApp", () => {
       const other = stopped === "kept" ? pair.merged : pair.kept;
       await contact(other, { follow_up_at: inDays(1) });
       const fit = await aVisit({ person_id: other, type: "first_fit", status: "scheduled", window_start: inDays(2) });
-      const actor = { kind: "staff", id: "asha@maneman.test" } as const;
-      await mergeClients(env.DB, { ...pair, actor, requestId: "merge", now: NOW });
+      await mergeClients(env.DB, { ...pair, actor: ASHA, requestId: "merge", now: NOW });
       await env.DB.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?1").bind(fit.id).run();
       expect(await leadOf(pair.kept), stopped).toMatchObject({ no_contact: true, next: null });
     }
