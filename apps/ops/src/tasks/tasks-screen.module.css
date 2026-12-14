@@ -6,6 +6,11 @@
   gap: var(--sp-16);
 }
 
+/* The count's room on the Tasks tab until it is read, so the tab beside it never moves. */
+.countToCome {
+  visibility: hidden;
+}
+
 /* What it is takes the most room, then whom; when it is due and whose, a narrow column each; then its step. */
 .table th:nth-child(1) {
   width: 34%;

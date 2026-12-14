@@ -502,6 +502,9 @@ test("counts no tasks on their tab until they are read, and moves nothing as the
   const uncounted = page.getByRole("button", { name: views.tasks(null), exact: true });
   await expect(uncounted).toBeVisible();
   const before = await title.boundingBox();
+  // The tab beside it, too, stays where it was as a count of one figure comes.
+  const beside = page.getByRole("button", { name: views.alerts(1) });
+  const left = (await beside.boundingBox())?.x ?? 0;
   letGo(undefined);
   const retry = page.getByRole("button", { name: opsCopy.states.retry }).filter({ visible: true });
   await expect(retry).toBeVisible();
@@ -509,6 +512,7 @@ test("counts no tasks on their tab until they are read, and moves nothing as the
   await retry.click();
   await expect(page.getByRole("button", { name: /^Tasks · [1-9]/ })).toBeVisible();
   expect(await title.boundingBox()).toEqual(before);
+  expect((await beside.boundingBox())?.x).toBeCloseTo(left, 0);
 });
 
 // "It is not / invoiced" reads as invoiced to an eye that has the second line first.

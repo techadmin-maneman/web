@@ -305,6 +305,7 @@ export function TasksScreen() {
             }}
           >
             {views.tasks(open)}
+            {open === null && <span className={styles.countToCome}>{views.countToCome}</span>}
           </TabButton>
           <TabButton
             current={view === "alerts"}
