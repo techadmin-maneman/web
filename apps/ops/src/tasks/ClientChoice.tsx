@@ -1,17 +1,26 @@
-// The client a task written by hand is about (./NewTask.tsx): found by name or number, Enter or Find searching, and
-// chosen; Change puts the search back. The keyboard follows each step, so it is never left on a button gone.
+// The client a task written by hand is about (./NewTask.tsx), or a visit is booked for: found as a name or a number is
+// typed (../lib/clients-found.ts), and chosen; Change puts the search back. The keyboard follows each step, so it is
+// never left on a row gone.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { focusIfLost } from "@maneman/ui/arrival";
+import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
+import { Initials } from "@maneman/ui/Initials";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Note } from "@maneman/ui/Note";
+import { PanelFailed } from "@maneman/ui/States";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { LIST_TOOLS } from "@maneman/ui/words";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { hasName } from "@rules/lib/person-name.ts";
 import { useEffect, useState } from "react";
-import { api, type ClientsFound } from "../api.ts";
-import { tasks } from "../content.ts";
-import { calledOf } from "../lib/called.ts";
+import type { ClientsFound } from "../api.ts";
+import { clients, tasks } from "../content.ts";
+import { calledOf, markOf } from "../lib/called.ts";
+import { STAGE_TONES } from "../lib/client-states.ts";
+import { searchable, useClientsFound } from "../lib/clients-found.ts";
 import { phoneWords } from "../lib/phone.ts";
 import styles from "./task-actions.module.css";
 import form from "@maneman/ui/forms.module.css";
@@ -22,12 +31,9 @@ const BOX_ID = "new-task-client";
 
 export type Found = ClientsFound["clients"][number];
 
-/** Two letters of a name, or four digits of a number, as the client search asks. */
-const searchable = (text: string): boolean => /\p{L}.*\p{L}/u.test(text) || text.replace(/\D/g, "").length >= 4;
-
 /** "Arjun Mehta · +91 98100 00001", or their number alone where they have given no name. */
 const chosenWords = ({ name, mobile }: Found): string =>
-  hasName(name) ? copy.chosen(name, mobile) : phoneWords(mobile);
+  hasName(name) ? copy.chosen(name, phoneWords(mobile)) : phoneWords(mobile);
 
 /** The client chosen, and Change, which puts the search back. */
 function Chosen(props: { client: Found; busy: boolean; failure: Failure | null; onChange: () => void }) {
@@ -54,36 +60,55 @@ function Chosen(props: { client: Found; busy: boolean; failure: Failure | null; 
   );
 }
 
-type Search = readonly Found[] | "failed" | "short" | null;
+/** What the search came to where it lists nobody; null while too little is typed to ask, and where it failed. */
+function saidOf(text: string, { state, clients: found }: ReturnType<typeof useClientsFound>): string | null {
+  if (!searchable(text) || found.length > 0 || state === "failed") return null;
+  return state === "finding" ? clients.find.finding : clients.find.none(text.trim());
+}
 
-/** What the search found: each client with Choose, or that none was, or why it did not search. */
-function Results(props: { found: Search; busy: boolean; onChoose: (client: Found) => void }) {
-  const { found } = props;
-  if (found === null) return null;
-  // Said once the search is pressed, so a screen reader reads it out.
-  if (found === "short") return <Note role="status">{copy.tooShort}</Note>;
-  if (found === "failed") return <Note role="status">{copy.searchFailed}</Note>;
-  if (found.length === 0) return <Note role="status">{copy.noneFound}</Note>;
+/** The clients the typed words find, a row each: pressed, it is chosen. */
+function Results(props: { text: string; busy: boolean; onChoose: (client: Found) => void }) {
+  const results = useClientsFound(props.text, true);
+  const { clients: found, state, more, retry, requestId } = results;
+  const said = saidOf(props.text, results);
   return (
-    <ul className={styles.found}>
-      {found.map((client) => (
-        <li key={client.id} className={styles.foundLine}>
-          {chosenWords(client)}
-          <Button
-            icon={ACTION_ICONS.check}
-            variant="outline"
-            size="small"
-            aria-label={copy.chooseLabel(calledOf(client.name, client.mobile))}
-            disabled={props.busy}
-            onClick={() => {
-              props.onChoose(client);
-            }}
-          >
-            {copy.choose}
-          </Button>
-        </li>
-      ))}
-    </ul>
+    <>
+      {found.length > 0 && (
+        <ListRows label={clients.find.found} inPanel className={styles.found}>
+          {found.map((client) => {
+            const called = calledOf(client.name, client.mobile);
+            return (
+              <ListRow
+                key={client.id}
+                mark={<Initials name={markOf(called)} small />}
+                title={called}
+                meta={hasName(client.name) ? phoneWords(client.second_number ?? client.mobile) : undefined}
+                end={
+                  client.not_a_client ? (
+                    <Badge>{clients.notAClient}</Badge>
+                  ) : (
+                    <Badge tone={STAGE_TONES[client.stage]}>{clients.stages[client.stage]}</Badge>
+                  )
+                }
+                wrap
+                disabled={props.busy}
+                onClick={() => {
+                  props.onChoose(client);
+                }}
+              />
+            );
+          })}
+        </ListRows>
+      )}
+      <div role="status">
+        {said !== null && <Note>{said}</Note>}
+        {found.length > 0 && state === "settled" && (
+          <VisuallyHidden>{LIST_TOOLS.matching(found.length)}</VisuallyHidden>
+        )}
+        {more && <Note>{clients.find.more}</Note>}
+      </div>
+      {state === "failed" && <PanelFailed onRetry={retry} requestId={requestId} />}
+    </>
   );
 }
 
@@ -94,8 +119,8 @@ export function ClientChoice(props: {
   onChoose: (client: Found | null) => void;
 }) {
   const [text, setText] = useState("");
-  const [found, setFound] = useState<Search>(null);
-  // The button pressed goes as the client is chosen or let go: the keyboard goes to what takes its place.
+  // The row pressed goes as the client is chosen, as Change does as they are let go: the keyboard goes to what takes
+  // its place.
   useEffect(() => {
     focusIfLost(
       props.chosen === null
@@ -114,49 +139,28 @@ export function ClientChoice(props: {
         }}
       />
     );
-  const find = async () => {
-    if (!searchable(text)) {
-      setFound("short");
-      return;
-    }
-    const answer = await api.findClients(text.trim());
-    setFound(answer.ok ? answer.body.clients : "failed");
-  };
   return (
     <div id={BOX_ID} className={form.wide}>
       <Field label={copy.client} error={boxError(copy.errors, props.failure, "client")}>
         {(control) => (
-          // Find beside the box it searches, level with it whatever is said beneath.
-          <div className={styles.find}>
-            <TextInput
-              {...control}
-              maxLength={60}
-              placeholder={copy.findPlaceholder}
-              value={text}
-              disabled={props.busy}
-              onChange={(event) => {
-                setText(event.target.value);
-              }}
-              onKeyDown={(event) => {
-                // Enter searches, rather than adding the task without its client.
-                if (event.key !== "Enter") return;
-                event.preventDefault();
-                void find();
-              }}
-            />
-            <Button
-              icon={ACTION_ICONS.search}
-              variant="outline"
-              size="control"
-              disabled={props.busy}
-              onClick={() => void find()}
-            >
-              {copy.find}
-            </Button>
-          </div>
+          <TextInput
+            {...control}
+            type="search"
+            maxLength={60}
+            placeholder={clients.find.label}
+            value={text}
+            disabled={props.busy}
+            onChange={(event) => {
+              setText(event.target.value);
+            }}
+            onKeyDown={(event) => {
+              // Enter adds no task while its client is still being looked for.
+              if (event.key === "Enter") event.preventDefault();
+            }}
+          />
         )}
       </Field>
-      <Results found={found} busy={props.busy} onChoose={props.onChoose} />
+      <Results text={text} busy={props.busy} onChoose={props.onChoose} />
     </div>
   );
 }

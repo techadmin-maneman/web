@@ -12,6 +12,7 @@ export const ERASURE_BOARD: OpsReply<"/api/tasks"> = {
   overdue: 0,
   truncated: false,
   low_stock_places: 0,
+  snoozed: [],
   lapsed: 0,
   staff: [],
   groups: [

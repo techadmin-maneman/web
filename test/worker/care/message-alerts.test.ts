@@ -355,6 +355,21 @@ describe("turning the alerts on for a phone", () => {
     expect(await subscriptions()).toEqual([]);
   });
 
+  it("lets the caller's own phone go once it is turned off there, and nobody else's", async () => {
+    const off = (email: string, endpoint: string) =>
+      request(opsAs(person(email)), "/api/message-alerts/phone/off", {
+        method: "POST",
+        headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint }),
+      });
+    await post(ASHA, phoneOf(ASHA));
+    expect((await off(RAVI, phoneOf(ASHA))).status).toBe(204);
+    expect(await subscriptions()).toEqual([{ endpoint: phoneOf(ASHA), email: ASHA }]);
+    expect((await off(ASHA, phoneOf(ASHA))).status).toBe(204);
+    expect((await off(ASHA, phoneOf(ASHA))).status).toBe(204);
+    expect(await subscriptions()).toEqual([]);
+  });
+
   it("keeps a person's three newest phones, which the team's page counts", async () => {
     for (const n of [1, 2, 3, 4]) await post(ASHA, `${phoneOf(ASHA)}-${String(n)}`);
     expect((await subscriptions()).map((row) => row.endpoint)).toEqual(

@@ -7,7 +7,8 @@
 // `customerName`, carries its words in `text`, or in the stringified JSON of `content`, `button` (a quick reply, STOP
 // among them) or `messages`; a button of the WhatsApp menu comes as WhatsApp's `interactive` reply
 // (docs/decisions/0375-the-whatsapp-menu.md). A photo, a voice note or another file is filed as a line that says it
-// came, with its caption (docs/decisions/0381-a-photo-sent-in-the-chat.md). Both go to the inbound port every provider
+// came, with its caption (docs/decisions/0381-a-photo-sent-in-the-chat.md), and a photo is copied from the address in
+// `url` (docs/decisions/0410-photos-in-the-chat.md). Both go to the inbound port every provider
 // feeds (src/domain/messages/inbound.ts).
 //
 // Staging has no number of its own, so production hands what the test phones send to staging's hook
@@ -27,6 +28,7 @@ import { handToStaging } from "../../http/staging-hand-off.ts";
 import { secretsMatch } from "../../lib/hash.ts";
 import { takeInbound, type Inbound } from "../../domain/messages/inbound.ts";
 import { isStopReply } from "../../policy/consents.ts";
+import { PHOTO_LINE } from "../../policy/chat-photos.ts";
 import { refusalCodeOf } from "../../policy/message-refusals.ts";
 
 // Loose on purpose: whatever else MSG91 sends is ignored, not refused, so MSG91 does not retry it.
@@ -43,6 +45,7 @@ const EventSchema = z.looseObject({
   button: z.string().nullish(),
   messages: z.string().nullish(),
   interactive: z.unknown().optional(),
+  url: z.string().nullish(),
 });
 type Msg91Event = z.infer<typeof EventSchema>;
 const BodySchema = z.union([EventSchema, z.array(EventSchema)]);
@@ -111,7 +114,7 @@ function wordsOf(event: Msg91Event): string | undefined {
 
 /** What Care read where someone sent a file, by WhatsApp's name for its kind. A sticker or a reaction is left out. */
 const FILE_LINES: ReadonlyMap<unknown, string> = new Map([
-  ["image", "Sent a photo"],
+  ["image", PHOTO_LINE],
   ["video", "Sent a video"],
   ["audio", "Sent a voice note"],
   ["document", "Sent a document"],
@@ -121,10 +124,19 @@ const FILE_LINES: ReadonlyMap<unknown, string> = new Map([
 
 const Captioned = z.looseObject({ caption: z.string().min(1) });
 
+/** WhatsApp's name for the kind of file they sent, or of message. */
+const kindOf = (event: Msg91Event): unknown => firstSent(event)?.type ?? event.contentType;
+
+/** Where MSG91 holds the photo they sent; null for anything else, and for one it gives no address for. */
+function photoUrlOf(event: Msg91Event): string | null {
+  const address = kindOf(event) === "image" && typeof event.url === "string" ? URL.parse(event.url) : null;
+  return address?.protocol === "https:" ? address.href : null;
+}
+
 /** The line for a file they sent, then its caption; undefined for any other message. A caption of STOP stops. */
 function fileLineOf(event: Msg91Event): string | undefined {
   const first = firstSent(event);
-  const kind = first?.type ?? event.contentType;
+  const kind = kindOf(event);
   const line = FILE_LINES.get(kind);
   if (line === undefined) return undefined;
   const captions = [event, parsedJson(event.content), first?.[String(kind)]].map(
@@ -190,7 +202,8 @@ function inboundOf(event: Msg91Event): Inbound[] {
   const button = pressedIn(event)?.id ?? null;
   const name = typeof event.customerName === "string" ? event.customerName : null;
   const providerMessageId = event.uuid ?? first?.id ?? null;
-  return [{ kind: "message", mobileE164, text, button, name, providerMessageId, referral }];
+  const photoUrl = photoUrlOf(event);
+  return [{ kind: "message", mobileE164, text, button, name, providerMessageId, referral, photoUrl }];
 }
 
 /** A message of a kind nothing here reads, as a sticker, is logged by its fields' names alone. */
@@ -232,6 +245,11 @@ export function registerMsg91Hook(app: App): void {
       handed: isMessage(event) ? event : reportAlone(event),
     }));
     for (const event of kept.filter(isUnread)) log.info("msg91_message_unread", { fields: Object.keys(event) });
+    for (const event of kept) {
+      if (isMessage(event) && kindOf(event) === "image" && photoUrlOf(event) === null) {
+        log.warn("msg91_photo_without_address", { fields: Object.keys(event) });
+      }
+    }
     log.info("msg91_inbound", { ...(await takeInbound(inboundContext(c), kept.flatMap(inboundOf))) });
     return c.body(null, 204);
   });

@@ -70,6 +70,17 @@ export async function keepStaffPhone(
   return (kept?.meta.changes ?? 0) > 0;
 }
 
+/** This phone takes the person's alerts no more; one that took none, or is someone else's by now, is left as it is. */
+export async function dropStaffPhone(
+  db: D1Database,
+  { email, endpoint }: { readonly email: string; readonly endpoint: string },
+): Promise<void> {
+  await db
+    .prepare("DELETE FROM staff_push_subscriptions WHERE endpoint = ?1 AND email = ?2")
+    .bind(endpoint, email)
+    .run();
+}
+
 /** A priority chat, as the banner names it. */
 interface PriorityChat {
   readonly conversation_id: string;

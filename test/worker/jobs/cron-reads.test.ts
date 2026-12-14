@@ -212,6 +212,10 @@ const HISTORY = [
      '${AGO}', '${AGO}' FROM n`,
   `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at)
    SELECT 'cm-' || i, 'cv-' || i, 'in', 'client', 'Hello', '${AGO}', '${AGO}' FROM n`,
+  // A photograph kept with each (docs/decisions/0410-photos-in-the-chat.md).
+  `INSERT INTO chat_photos (id, conversation_id, message_id, state, object_key, content_type, created_at)
+   SELECT 'cph-' || i, 'cv-' || i, 'cm-' || i, 'kept', 'chats/cv-' || i || '/cph-' || i || '.jpg', 'image/jpeg',
+     '${AGO}' FROM n`,
   // Care on shift with a phone that rings, so the minute's look at the chats waiting on us is measured too.
   `INSERT OR IGNORE INTO staff (email, active, added_by, added_at, on_shift_since)
    SELECT 'care-0@maneman.in', 1, 'history', '${AGO}', '${AGO}' FROM n LIMIT 1`,

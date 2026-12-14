@@ -96,6 +96,7 @@ import { registerPayLinks } from "./routes/public/pay-links.ts";
 import { registerTechAuth } from "./routes/tech/auth.ts";
 import { registerTechJobs } from "./routes/tech/jobs.ts";
 import { registerTechPieces } from "./routes/tech/pieces.ts";
+import { registerChatPhoto } from "./routes/public/chat-photo.ts";
 import { registerTryonClaim } from "./routes/public/tryon-claim.ts";
 import { registerTryonGenerate } from "./routes/public/tryon-generate.ts";
 import { registerTryonResult } from "./routes/public/tryon-result.ts";
@@ -136,6 +137,7 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     registerTryonGenerate,
     registerTryonClaim,
     registerTryonResult,
+    registerChatPhoto,
     // The page a reminder's or alert's link opens, which stops them without signing in.
     registerStopMessages,
     // The questions before a visit, on the site's booked page (docs/decisions/0395-the-questions-once-booked.md).

@@ -126,6 +126,7 @@ test("closes a visit left partly done with a reason, and it leaves the list", as
     overdue: 1,
     truncated: false,
     low_stock_places: 0,
+    snoozed: [],
     lapsed: 0,
     staff: ["ops@localhost"],
     groups: [
@@ -199,6 +200,7 @@ test("says why a fit closed with Canâ€™t fit today was not fitted", async ({ pag
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    snoozed: [],
     lapsed: 0,
     staff: [],
     groups: [
@@ -243,6 +245,7 @@ test("records a call about a move from its drawer, and opens each of the boardâ€
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
+    snoozed: [],
     lapsed: 0,
     staff: [],
     groups: [
@@ -320,7 +323,15 @@ test("records a call about a move from its drawer, and opens each of the boardâ€
 });
 
 test("says so when no queue holds anything", async ({ page }) => {
-  await open(page, { overdue: 0, truncated: false, low_stock_places: 0, lapsed: 0, staff: [], groups: [] });
+  await open(page, {
+    overdue: 0,
+    truncated: false,
+    low_stock_places: 0,
+    snoozed: [],
+    lapsed: 0,
+    staff: [],
+    groups: [],
+  });
   await expect(page.getByText(opsCopy.tasks.empty)).toBeVisible();
 });
 
@@ -595,13 +606,29 @@ test("meets WCAG 2.2 AA with a list, and with none", async ({ page }) => {
   await open(page);
   expect(await axeViolations(page)).toEqual([]);
 
-  await open(page, { overdue: 0, truncated: false, low_stock_places: 0, lapsed: 0, staff: [], groups: [] });
+  await open(page, {
+    overdue: 0,
+    truncated: false,
+    low_stock_places: 0,
+    snoozed: [],
+    lapsed: 0,
+    staff: [],
+    groups: [],
+  });
   expect(await axeViolations(page)).toEqual([]);
 });
 
 // Five months on, the board held 168 tasks, every one overdue, the oldest from months before.
 test("says how many tasks lapsed off the board, and shows them when asked", async ({ page }) => {
-  await open(page, { overdue: 0, truncated: false, low_stock_places: 0, lapsed: 3, staff: [], groups: [] });
+  await open(page, {
+    overdue: 0,
+    truncated: false,
+    low_stock_places: 0,
+    snoozed: [],
+    lapsed: 3,
+    staff: [],
+    groups: [],
+  });
   await expect(page.getByText(opsCopy.tasks.lapsed(3))).toBeVisible();
   const asked = page.waitForRequest((request) => request.url().includes("/api/tasks?lapsed=include"));
   await page.getByRole("button", { name: opsCopy.tasks.showLapsed }).click();

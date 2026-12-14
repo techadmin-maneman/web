@@ -39,6 +39,11 @@
     transition: border-color var(--duration-quick) var(--ease-house);
   }
 
+  /* A search box's clear mark, which Chrome and Safari draw in their own look, is not the design's. */
+  .box::-webkit-search-cancel-button {
+    display: none;
+  }
+
   /* One line: a text, a figure, a date or a choice, at the app's height (./base.css). */
   .line {
     max-width: min(100%, var(--box-text-max));

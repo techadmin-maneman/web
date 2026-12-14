@@ -1,4 +1,4 @@
-// What the console's message-alert tests share (ops-message-banner.test.ts, ops-phone-alerts.test.ts): the API's
+// What the console's message-alert tests share (ops-message-banner.test.ts, ops-phone-alerts.test.ts, ops-alerts-choice.test.ts): the API's
 // answers, a browser whose push parts are stand-ins, and the page they draw on. The push address, its keys and every
 // name and number are made up.
 
@@ -12,7 +12,7 @@ import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
 export const KEY = "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM";
-const ENDPOINT = "https://fcm.googleapis.com/fcm/send/care-phone";
+export const ENDPOINT = "https://fcm.googleapis.com/fcm/send/care-phone";
 const KEYS = { p256dh: "made-up-public-key", auth: "made-up-secret" };
 /** What the API is given of the device. */
 export const SUBSCRIBED = { endpoint: ENDPOINT, ...KEYS };
@@ -22,10 +22,13 @@ export const NOTHING_WAITING: MessageAlerts = { rings: true, priority: [], waiti
 export interface Console {
   /** What the API answers of the messages waiting; changed by a test before it draws. */
   alerts: MessageAlerts;
-  /** Whether the API takes a device's subscription. */
+  /** Whether the API takes a device's subscription, or lets one go. */
   takes: boolean;
-  /** The subscriptions given to the API. */
+  /** Whether it never answers one let go. */
+  hangs: boolean;
+  /** The subscriptions given to the API, and the addresses it was told ring no more. */
   readonly given: unknown[];
+  readonly dropped: unknown[];
   /** Whether giving one was a write on its way, which would hold an open drawer until it was answered. */
   readonly held: boolean[];
   /** The cities the alerts were read for, in order; "" for every one. */
@@ -43,7 +46,9 @@ export function openConsole(): Console {
   const opened: Console = {
     alerts: NOTHING_WAITING,
     takes: true,
+    hangs: false,
     given: [],
+    dropped: [],
     held: [],
     asked: [],
     page,
@@ -58,6 +63,7 @@ export function openConsole(): Console {
         root.unmount();
       });
       page.remove();
+      localStorage.clear();
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
     },
@@ -74,6 +80,11 @@ export function openConsole(): Console {
         opened.asked.push(searchParams.get("city") ?? "");
         return Promise.resolve(Response.json(opened.alerts));
       }
+      if (pathname === "/api/message-alerts/phone/off") {
+        opened.dropped.push(typeof init?.body === "string" ? JSON.parse(init.body) : null);
+        if (opened.hangs) return new Promise<Response>(() => undefined);
+        return opened.takes ? Promise.resolve(new Response(null, { status: 204 })) : refused(500, "internal_error");
+      }
       if (pathname === "/api/message-alerts/phone") {
         opened.held.push(focusWas() !== null);
         opened.given.push(typeof init?.body === "string" ? JSON.parse(init.body) : null);
@@ -85,9 +96,17 @@ export function openConsole(): Console {
   return opened;
 }
 
-/** A browser that can take pushes, with what its owner has said of notifications; the workers it was asked to keep. */
-export function browser(said: NotificationPermission, answers: NotificationPermission = said): string[] {
+/**
+ * A browser that can take pushes, with what its owner has said of notifications; the workers it was asked to keep. One
+ * that takes them already holds its subscription, until it lets it go.
+ */
+export function browser(
+  said: NotificationPermission,
+  answers: NotificationPermission = said,
+  { subscribed = false } = {},
+): string[] {
   const registered: string[] = [];
+  let holds = subscribed;
   vi.stubEnv("PROD", true);
   vi.stubGlobal("Notification", { permission: said, requestPermission: () => Promise.resolve(answers) });
   // Only its presence is read: whether this browser can take pushes at all.
@@ -96,15 +115,25 @@ export function browser(said: NotificationPermission, answers: NotificationPermi
     endpoint: ENDPOINT,
     options: { applicationServerKey: null },
     toJSON: () => ({ endpoint: ENDPOINT, keys: KEYS }),
+    unsubscribe: () => {
+      holds = false;
+      return Promise.resolve(true);
+    },
   };
   const registration = {
-    pushManager: { getSubscription: () => Promise.resolve(null), subscribe: () => Promise.resolve(subscription) },
+    pushManager: {
+      getSubscription: () => Promise.resolve(holds ? subscription : null),
+      subscribe: () => {
+        holds = true;
+        return Promise.resolve(subscription);
+      },
+    },
   };
   Object.defineProperty(navigator, "serviceWorker", {
     configurable: true,
     value: {
       ready: Promise.resolve(registration),
-      getRegistration: () => Promise.resolve(undefined),
+      getRegistration: () => Promise.resolve(subscribed || registered.length > 0 ? registration : undefined),
       register: (url: string) => {
         registered.push(url);
         return Promise.resolve(registration);

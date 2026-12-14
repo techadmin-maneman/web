@@ -14,6 +14,10 @@ export function createStubMessaging(log: Logger): MessagingProvider {
       log.info("messaging_stub_reply", { characters: text.length });
       return Promise.resolve({ ok: true, providerMessageId: `stub-${crypto.randomUUID()}` });
     },
+    sendPhoto: (_to, { caption }) => {
+      log.info("messaging_stub_photo", { characters: caption.length });
+      return Promise.resolve({ ok: true, providerMessageId: `stub-${crypto.randomUUID()}` });
+    },
     buttons: (_to, { text, picture, buttons }) => {
       log.info("messaging_stub_buttons", {
         characters: text.length,

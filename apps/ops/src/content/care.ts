@@ -66,6 +66,13 @@ export const care = {
     notDelivered: "not\u00a0delivered",
     read: "read",
     queued: "waiting to send",
+    /** A photograph in a message (docs/decisions/0410-photos-in-the-chat.md): pressed, it opens whole in a tab of its own. */
+    openPhoto: "Open the photo",
+    showPhoto: "Show the photo",
+    photoFailed: "Couldn’t load the photo.",
+    photoUnopened: "The photo didn’t open. Try again.",
+    /** Beneath one they sent that is not ours to show yet, or never will be. */
+    photo: { coming: "photo on its way", lost: "photo didn’t reach us" },
     close: "Close",
     notSent: "Not sent",
     /** "Not delivered · WhatsApp refused it (131047)". */
@@ -89,6 +96,13 @@ export const care = {
     noted: "Note added.",
     closed: "Chat closed.",
     failed: "That didn’t send. Try again, or call the client.",
+    addPhoto: "Add a photo",
+    removePhoto: "Remove the photo",
+    photoUnread: "That photo couldn’t be read. Try another.",
+    /** In the photo's place, while it is made small. */
+    photoComing: "Getting the photo ready…",
+    /** WhatsApp's own limit for the words beneath a photo. */
+    captionLong: (most: string) => keptWhole(`With a photo, at most ${most} characters.`),
   },
   /** A client's chat on their own page, where they have written to us or we to them. */
   clientChat: {
@@ -355,6 +369,10 @@ export const care = {
   },
   errors: {
     text: "Write something first.",
+    // Deleted since it was added, or gone with a reply whose answer never came.
+    photo_id: "That photo was already sent, or removed. Check the chat first.",
+    busy: "Too many photos sent in chats today. Try tomorrow.",
+    photo_invalid_file: "That photo couldn’t be read. Try another.",
     failure_reason: changed("That reason is no longer listed, or they wear no hair patch now."),
     unavailable: "Replies can’t go from the console yet. Reply on the office WhatsApp.",
     /** WhatsApp lets our own words through only within 24 hours of the client's last message. */

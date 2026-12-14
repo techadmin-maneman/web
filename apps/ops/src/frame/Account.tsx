@@ -1,14 +1,16 @@
 // Who is signed in: at a desk in the navigation's foot, their initials, name and e-mail; on a phone their initials at
-// the top right. Either opens their e-mail, the theme, and the way out, which ends the Cloudflare Access session, the
-// only session the console has.
+// the top right. Either opens their e-mail, the theme, the message alerts of the device in hand, and the way out, which
+// ends the Cloudflare Access session, the only session the console has.
 
 import { Popover, PopoverGroup, PopoverLink, PopoverNote } from "@maneman/ui/Popover";
 import { NavAccount } from "@maneman/ui/SideNav";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useLoad } from "@maneman/ui/useLoad";
+import type { ReactNode } from "react";
 import { shell } from "../content.ts";
 import { whoami } from "../lib/access.ts";
 import { forgetClients } from "../lib/client-search.ts";
+import { useMessageAlerts } from "../lib/message-alerts.tsx";
 import { THEMES, useTheme } from "../lib/theme.ts";
 import { nameParts, staffName, whoWords } from "../lib/who.ts";
 
@@ -35,6 +37,40 @@ export function ThemeButtons() {
   ));
 }
 
+/**
+ * The message alerts of the device in hand, On and Off, the one in force pressed: here and in More's "You", for someone
+ * whose phones ring. One whose browser blocks them says so, until it is asked again and the banner does.
+ */
+export function useAlertsChoice(): { readonly buttons: ReactNode; readonly note: string | null } | null {
+  const { device } = useMessageAlerts();
+  if (device === null) return null;
+  const { state, busy, asked, turnOn, turnOff } = device;
+  const { alerts } = shell.account;
+  return {
+    buttons: (
+      <>
+        <ToggleButton pressed={state === "on"} aria-busy={busy || undefined} onClick={() => void turnOn()}>
+          {alerts.on}
+        </ToggleButton>
+        <ToggleButton pressed={state !== "on"} aria-busy={busy || undefined} onClick={turnOff}>
+          {alerts.off}
+        </ToggleButton>
+      </>
+    ),
+    note: state === "blocked" && !asked ? shell.messages.alerts.blocked : null,
+  };
+}
+
+function AlertsChoice() {
+  const choice = useAlertsChoice();
+  if (choice === null) return null;
+  return (
+    <PopoverGroup label={shell.account.alerts.label} note={choice.note}>
+      {choice.buttons}
+    </PopoverGroup>
+  );
+}
+
 function ThemeChoice() {
   return (
     <PopoverGroup label={shell.account.theme}>
@@ -43,12 +79,13 @@ function ThemeChoice() {
   );
 }
 
-/** What the account's button opens: who is signed in, the theme, and the way out. */
+/** What the account's button opens: who is signed in, the theme, this device's alerts, and the way out. */
 function Panel({ who, signOut }: { readonly who: string; readonly signOut: string | null }) {
   return (
     <>
       <PopoverNote>{whoWords(who)}</PopoverNote>
       <ThemeChoice />
+      <AlertsChoice />
       {signOut !== null && (
         <PopoverLink href={signOut} onClick={forgetClients}>
           {shell.account.signOut}

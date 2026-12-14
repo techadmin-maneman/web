@@ -42,7 +42,7 @@ import { CancelVisit } from "./CancelVisit.tsx";
 import { CloseVisit } from "./CloseVisit.tsx";
 import { isGoingAhead, LostReason, LostReasonButton, LostReasonLine } from "./LostReason.tsx";
 import { CodeLines, EnterCode, EnterCodeButton, type OnCode } from "./VisitCode.tsx";
-import { isFittedStage } from "./client-states.ts";
+import { isFittedStage } from "../lib/client-states.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 

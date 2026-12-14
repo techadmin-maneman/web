@@ -188,6 +188,20 @@ export interface Rows {
     readonly menu: string | null;
     readonly buttons: string | null;
   };
+  readonly chat_photos: {
+    readonly id: string;
+    readonly conversation_id: string;
+    readonly message_id: string | null;
+    readonly state: string;
+    readonly source_url: string | null;
+    readonly object_key: string | null;
+    readonly content_type: string | null;
+    readonly width: number | null;
+    readonly height: number | null;
+    readonly tries: number;
+    readonly next_try_at: string | null;
+    readonly created_at: string;
+  };
   readonly checkins: {
     readonly id: string;
     readonly appointment_id: string;

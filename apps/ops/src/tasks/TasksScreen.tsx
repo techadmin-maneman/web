@@ -1,7 +1,7 @@
 // Tasks (ADR 0227): one table of every task the person's access reaches, the longest overdue first, narrowed to their
-// own, nobody's or the overdue, one kind or a client. A task is a row in a queue the database keeps
-// (src/policy/tasks.ts), so it leaves when that row is decided. A row opens its drawer (./TaskDetail.tsx) and ends with
-// its step (./RowStep.tsx); on a phone the rows are a list.
+// own, nobody's or the overdue, one kind or a client; those snoozed (./SnoozedTasks.tsx) and the alerts a tab away. A
+// task is a row in a queue the database keeps (src/policy/tasks.ts), so it leaves when that row is decided. A row opens
+// its drawer (./TaskDetail.tsx) and ends with its step (./RowStep.tsx); on a phone the rows are a list.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -17,7 +17,7 @@ import { WholeWords } from "@maneman/ui/WholeWords";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { dotted } from "@maneman/web-kit/kept-whole";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { api, type Tasks } from "../api.ts";
 import { needsAHand, tasks } from "../content.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
@@ -29,17 +29,20 @@ import { subjectOf } from "../lib/task-links.ts";
 import { useCity } from "../lib/city.ts";
 import { readTasks } from "../lib/waiting.ts";
 import { NeedsAHand } from "./NeedsAHand.tsx";
+import { SnoozedTasks, type SnoozedTask } from "./SnoozedTasks.tsx";
 import { BulkActions } from "./BulkActions.tsx";
 import { keyOf, TaskTable, type Listed } from "./TaskTable.tsx";
 import { TaskDrawer, type Acting } from "./TaskDetail.tsx";
 import { TaskFilters } from "./TaskFilters.tsx";
 import { WriteTask } from "./WriteTask.tsx";
 import {
+  awake,
   filterOf,
   narrowed,
   NO_FILTER,
   ownedBy,
   rowsIn,
+  snoozedUntil,
   viewCounts,
   without,
   type Row,
@@ -133,32 +136,49 @@ function MoreRows({ found, all, onToggle }: { found: number; all: boolean; onTog
 const NOT_READ = "\u00a0";
 
 /**
- * How many are open and how many of those overdue, beside the page's title; told to the page for its Tasks tab. Neither
- * says none of a board not read.
+ * How many are open and how many of those overdue, beside the page's title; and how many are open and how many snoozed,
+ * told to the page for its tabs. Nothing is said of a board not read.
  */
-function useOpenCount(
-  counts: { open: number; overdue: number } | null,
-  alerts: number,
-  onOpen: (count: number) => void,
-) {
-  const open = counts?.open ?? null;
-  useHeaderSub(counts === null ? NOT_READ : tasks.openWithAlerts(counts.open, counts.overdue, alerts));
+function useCounts(of: {
+  readonly board: Tasks | null;
+  readonly alerts: number;
+  readonly me: string | null;
+  readonly now: Date;
+  readonly onOpen: (count: number) => void;
+  readonly onSnoozed: (count: number) => void;
+}) {
+  const { board, me, now, onOpen, onSnoozed } = of;
+  const counts = board === null ? null : viewCounts(board.groups, { filter: NO_FILTER, me, now });
+  const open = counts?.all ?? null;
+  const snoozed = board?.snoozed.length ?? null;
+  useHeaderSub(counts === null ? NOT_READ : tasks.openWithAlerts(counts.all, counts.overdue, of.alerts));
   useEffect(() => {
     if (open !== null) onOpen(open);
   }, [open, onOpen]);
+  useEffect(() => {
+    if (snoozed !== null) onSnoozed(snoozed);
+  }, [snoozed, onSnoozed]);
 }
 
-/** What the queue is given: the alerts counted beside it, where to say how many are open, and what it is narrowed to. */
+/** The page's tabs. */
+type View = "tasks" | "snoozed" | "alerts";
+
+/**
+ * What the queue is given: the tab open, the alerts counted beside it, where to say how many are open and how many
+ * snoozed, and what it is narrowed to.
+ */
 interface QueueProps {
+  readonly view: View;
   readonly heading: RefObject<HTMLHeadingElement | null>;
   readonly alerts: number;
   readonly onOpen: (count: number) => void;
+  readonly onSnoozed: (count: number) => void;
   readonly filter: TaskFilter;
   readonly onFilter: (filter: TaskFilter) => void;
 }
 
 /** "Tue 24 Nov, 10 am": when a snoozed task comes back. */
-const snoozedUntil = (until: string): string => `${shortDate(indiaDate(until))}, ${indiaClock(until)}`;
+const untilWords = (until: string): string => `${shortDate(indiaDate(until))}, ${indiaClock(until)}`;
 
 /** What a person may do to each row, and what follows: its owner changed, it closed, or it snoozed. */
 function actingOnRows(on: {
@@ -190,23 +210,59 @@ function actingOnRows(on: {
   });
 }
 
-function TaskQueue({ heading, alerts, onOpen, filter, onFilter }: QueueProps) {
+/** What is said once a task is snoozed, or back from it, each said anew. */
+function useSnoozeSaid() {
+  const [said, setSaid] = useState<{ readonly words: string; readonly count: number } | null>(null);
+  const say = (words: string) => {
+    setSaid((was) => ({ words, count: (was?.count ?? 0) + 1 }));
+  };
+  return [said !== null && <Toast key={said.count}>{said.words}</Toast>, say] as const;
+}
+
+/** The tasks found, the first fifty or all of them, with what narrows them above, and what is done to those chosen. */
+function OnTheList(props: {
+  readonly heading: QueueProps["heading"];
+  readonly found: readonly Row[];
+  /** What the list draws, but its rows and the boxes to choose them. */
+  readonly listed: Omit<Listed, "rows" | "selection">;
+  /** What stands between the filters and the list: what the board leaves out. */
+  readonly notes: ReactNode;
+}) {
+  const { found, listed } = props;
+  const phone = useIsPhone();
+  const [all, setAll] = useState(false);
+  const rows = all ? found : found.slice(0, SHOWN_FIRST);
+  const selection = useRowSelection(rows.map(keyOf));
+  // A row is chosen only where the person may change whose it is, or close it.
+  const chooses = !phone && rows.some((row) => listed.actingOn(row).mayOwn || listed.actingOn(row).closable);
+  const chosen = rows.filter((row) => selection.selected.has(keyOf(row)));
+  const shown = { ...listed, rows, selection: chooses ? selection : null };
+  return (
+    <>
+      {props.notes}
+      {chooses && (
+        <BulkActions rows={chosen} actingOn={listed.actingOn} onClear={selection.clear} onKeep={selection.only} />
+      )}
+      <Panel titleId="tasks" title={tasks.title} headingRef={props.heading}>
+        {found.length === 0 && <EmptyState look="panel" line={tasks.empty} />}
+        {found.length > 0 && (phone ? <TaskList {...shown} /> : <TaskTable {...shown} />)}
+        <MoreRows found={found.length} all={all} onToggle={setAll} />
+      </Panel>
+    </>
+  );
+}
+
+function TaskQueue({ view, heading, alerts, onOpen, onSnoozed, filter, onFilter }: QueueProps) {
   const { loaded, retry, change, lapsed } = useBoard();
   const [signedIn] = useLoad(whoami);
   const access = useAccess();
-  const phone = useIsPhone();
   const [opened, setOpened] = useState<string | null>(null);
-  const [snoozed, setSnoozed] = useState<{ until: string; count: number } | null>(null);
-  const [all, setAll] = useState(false);
+  const [snoozeSaid, saySnooze] = useSnoozeSaid();
   const board = valueOfLoad(loaded);
   const now = new Date(apiNow());
   const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as : null;
   const rows = rowsOf(board);
-  const whole = board === null ? null : viewCounts(board.groups, { filter: NO_FILTER, me, now });
-  useOpenCount(whole === null ? null : { open: whole.all, overdue: whole.overdue }, alerts, onOpen);
-  const found = narrowed(rows, filter, me, now);
-  const listed = all ? found : found.slice(0, SHOWN_FIRST);
-  const selection = useRowSelection(listed.map(keyOf));
+  useCounts({ board, alerts, me, now, onOpen, onSnoozed });
 
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   if (board === null) return <PanelLoading />;
@@ -216,7 +272,6 @@ function TaskQueue({ heading, alerts, onOpen, filter, onFilter }: QueueProps) {
     // The row is gone, so the keyboard goes to the list rather than to the top of the page.
     heading.current?.focus();
   };
-
   const actingOn = actingOnRows({
     me,
     board,
@@ -227,35 +282,37 @@ function TaskQueue({ heading, alerts, onOpen, filter, onFilter }: QueueProps) {
     onClosed: closeRow,
     onSnoozed: (row, until) => {
       closeRow(row);
-      setSnoozed((was) => ({ until, count: (was?.count ?? 0) + 1 }));
+      change((was) => snoozedUntil(was, row, { until, by: me }));
+      saySnooze(tasks.snooze.done(untilWords(until)));
     },
   });
-
-  const chosen = listed.filter((row) => selection.selected.has(keyOf(row)));
-  // A row is chosen only where the person may change whose it is, or close it.
-  const chooses = !phone && listed.some((row) => actingOn(row).mayOwn || actingOn(row).closable);
-  const shown = {
-    rows: listed,
-    now,
-    onOpen: (row: Row) => {
-      setOpened(keyOf(row));
-    },
-    onBooked: closeRow,
-    actingOn,
-    selection: chooses ? selection : null,
+  const onBack = (woken: SnoozedTask) => {
+    change((was) => awake(was, woken));
+    saySnooze(tasks.snooze.woken);
   };
+  const openThis = (row: Row) => {
+    setOpened(keyOf(row));
+  };
+  const notes = (
+    <>
+      <TaskFilters filter={filter} counts={viewCounts(board.groups, { filter, me, now })} onFilter={onFilter} />
+      <BoardNotes truncated={board.truncated} lapsed={board.lapsed} shown={lapsed.shown} onToggle={lapsed.toggle} />
+    </>
+  );
   return (
     <>
       <WriteTask me={me} staff={board.staff} />
-      {snoozed !== null && <Toast key={snoozed.count}>{tasks.snooze.done(snoozedUntil(snoozed.until))}</Toast>}
-      <TaskFilters filter={filter} counts={viewCounts(board.groups, { filter, me, now })} onFilter={onFilter} />
-      <BoardNotes truncated={board.truncated} lapsed={board.lapsed} shown={lapsed.shown} onToggle={lapsed.toggle} />
-      {chooses && <BulkActions rows={chosen} actingOn={actingOn} onClear={selection.clear} onKeep={selection.only} />}
-      <Panel titleId="tasks" title={tasks.title} headingRef={heading}>
-        {found.length === 0 && <EmptyState look="panel" line={tasks.empty} />}
-        {found.length > 0 && (phone ? <TaskList {...shown} /> : <TaskTable {...shown} />)}
-        <MoreRows found={found.length} all={all} onToggle={setAll} />
-      </Panel>
+      {snoozeSaid}
+      {view === "snoozed" ? (
+        <SnoozedTasks snoozed={board.snoozed} me={me} now={now} onBack={onBack} />
+      ) : (
+        <OnTheList
+          heading={heading}
+          found={narrowed(rows, filter, me, now)}
+          listed={{ now, actingOn, onOpen: openThis, onBooked: closeRow }}
+          notes={notes}
+        />
+      )}
       {openRow !== undefined && (
         <TaskDrawer
           group={openRow.group}
@@ -272,21 +329,54 @@ function TaskQueue({ heading, alerts, onOpen, filter, onFilter }: QueueProps) {
   );
 }
 
+/** The tab the address names, so the page opened again, as after a task found gone, is still on those snoozed. */
+const SNOOZED_TAB = ["tab", "snoozed"] as const;
+
+function keepTab(view: View): void {
+  const address = new URL(window.location.href);
+  if (view === "snoozed") address.searchParams.set(...SNOOZED_TAB);
+  else address.searchParams.delete(SNOOZED_TAB[0]);
+  window.history.replaceState(window.history.state, "", address.pathname + address.search + address.hash);
+}
+
+const tabHere = (): View =>
+  new URLSearchParams(window.location.search).get(SNOOZED_TAB[0]) === SNOOZED_TAB[1] ? "snoozed" : "tasks";
+
 /**
- * Which of the two is open. The last alert gone takes its tab with it: the tasks are opened, so an alert raised later
+ * Which tab is open. The last alert gone takes its tab with it: the tasks are opened, so an alert raised later
  * does not take them away, and the keyboard goes to their heading where it was left with nothing.
  */
 function useView(alerts: number | null, tasksHeading: RefObject<HTMLHeadingElement | null>) {
-  const [view, setView] = useState<"tasks" | "alerts">("tasks");
+  const [view, show] = useState<View>(tabHere);
+  const setView = useCallback((next: View) => {
+    keepTab(next);
+    show(next);
+  }, []);
   useEffect(() => {
-    if (view === "tasks" || alerts !== 0) return;
+    if (view !== "alerts" || alerts !== 0) return;
     setView("tasks");
     if (document.activeElement === document.body) tasksHeading.current?.focus();
-  }, [view, alerts, tasksHeading]);
-  return [alerts === 0 ? "tasks" : view, setView] as const;
+  }, [view, alerts, tasksHeading, setView]);
+  return [alerts === 0 && view === "alerts" ? "tasks" : view, setView] as const;
 }
 
-/** Tasks and alerts apart: the work people do first, what the system needs a hand with a tab away. */
+/** A tab's words, and the room its count of two figures will take, so the tab beside it stays as the count comes. */
+function Counted({
+  words,
+  count,
+}: {
+  readonly words: (count: number | null) => string;
+  readonly count: number | null;
+}) {
+  return (
+    <>
+      {words(count)}
+      <span className={styles.countRoom}>{needsAHand.views.room(count)}</span>
+    </>
+  );
+}
+
+/** The work people do first; those of it snoozed a tab away, and what the system needs a hand with, while it does. */
 export function TasksScreen() {
   // Null where they could not be read, with none known of: the tab stands without a count, the way to try again in it.
   const [alerts, setAlerts] = useState<number | null>(0);
@@ -294,38 +384,41 @@ export function TasksScreen() {
     setAlerts((was) => count ?? (was === 0 ? null : was));
   }, []);
   const [open, setOpen] = useState<number | null>(null);
+  const [snoozed, setSnoozed] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [view, setView] = useView(alerts, heading);
   const [filter, setFilter] = useState<TaskFilter>(() => filterOf(window.location.search, Object.keys(tasks.groups)));
   const views = needsAHand.views;
+  const tab = (name: View, words: ReactNode) => (
+    <TabButton
+      current={view === name}
+      onClick={() => {
+        setView(name);
+      }}
+    >
+      {words}
+    </TabButton>
+  );
   return (
     <div className={styles.board}>
-      {alerts !== 0 && (
-        <Tabs label={views.label}>
-          <TabButton
-            current={view === "tasks"}
-            onClick={() => {
-              setView("tasks");
-            }}
-          >
-            {views.tasks(open)}
-            <span className={styles.countRoom}>{views.room(open)}</span>
-          </TabButton>
-          <TabButton
-            current={view === "alerts"}
-            onClick={() => {
-              setView("alerts");
-            }}
-          >
-            {views.alerts(alerts)}
-          </TabButton>
-        </Tabs>
-      )}
+      <Tabs label={views.label}>
+        {tab("tasks", <Counted words={views.tasks} count={open} />)}
+        {tab("snoozed", <Counted words={views.snoozed} count={snoozed} />)}
+        {alerts !== 0 && tab("alerts", views.alerts(alerts))}
+      </Tabs>
       <div hidden={view !== "alerts"}>
         <NeedsAHand onCount={counted} />
       </div>
       <div className={styles.board} hidden={view === "alerts"}>
-        <TaskQueue heading={heading} alerts={alerts ?? 0} onOpen={setOpen} filter={filter} onFilter={setFilter} />
+        <TaskQueue
+          view={view}
+          heading={heading}
+          alerts={alerts ?? 0}
+          onOpen={setOpen}
+          onSnoozed={setSnoozed}
+          filter={filter}
+          onFilter={setFilter}
+        />
       </div>
     </div>
   );

@@ -41,7 +41,7 @@ import { taskWithinReach } from "./task-reach.ts";
 import { isWrittenTask } from "../../policy/tasks.ts";
 import { QUEUES as KEPT_QUEUES, type Queue, type ReadAt } from "./task-queues.ts";
 import { STAFF_TASK_QUEUES } from "./staff-tasks.ts";
-import { snoozedNow, snoozeKey } from "./task-snoozes.ts";
+import { snoozedNow, snoozeKey, type Asleep } from "./task-snoozes.ts";
 
 /** Every queue the board reads: those the database keeps, and the tasks written by hand. */
 const QUEUES: readonly Queue[] = [...KEPT_QUEUES, ...STAFF_TASK_QUEUES];
@@ -195,9 +195,16 @@ const everyOf = (facts: string | null): number =>
 /** A replacement is due on a calendar date; everything else waits from an instant. */
 const instantOf = (since: string) => (since.length === 10 ? indiaInstant(since, "00:00").toISOString() : since);
 
+/** A task off the board until later. */
+interface SnoozedTask extends Asleep {
+  readonly task: Task;
+}
+
 interface Outstanding {
   /** The longest wait first. */
   readonly tasks: Task[];
+  /** Those snoozed until later, the first to come back first, where a look leaves them out; none where it does not. */
+  readonly snoozed: SnoozedTask[];
   /** How many wait in each group, those past READ_CAP too; a group with none is left out. */
   readonly counts: ReadonlyMap<TaskGroup, number>;
   /** A statement reached READ_CAP, so some task is missing from `tasks`, and from the overdue figure. */
@@ -222,7 +229,7 @@ interface BoardScope {
   readonly reach?: (group: TaskGroup) => PlacesReached;
   /** One client's tasks alone. */
   readonly person?: string;
-  /** Leave out the tasks snoozed until later (docs/decisions/0303-snoozing-a-task.md); a span is still open. */
+  /** Keep the tasks snoozed until later apart (docs/decisions/0303-snoozing-a-task.md); a span is still open. */
   readonly awake?: true;
 }
 
@@ -328,13 +335,19 @@ export async function outstandingTasks(
   const results = overdueChats(read, hours, now).sort((a, b) => a.since.localeCompare(b.since));
   const counts = await countsOf(db, answers, { kept: results, at, scope });
   const tasks = results.map((row) => taskOf(row, sla, schedule));
-  if (asleep === null) return { tasks, counts, truncated };
+  if (asleep === null) return { tasks, snoozed: [], counts, truncated };
   // A task snoozed until later is left out of the board people read, and its group's count.
-  const awake = tasks.filter((task) => !asleep.has(snoozeKey(task)));
-  for (const task of tasks) {
-    if (asleep.has(snoozeKey(task))) counts.set(task.group, (counts.get(task.group) ?? 1) - 1);
-  }
-  return { tasks: awake, counts, truncated };
+  const snoozed = tasks.flatMap((task): SnoozedTask[] => {
+    const until = asleep.get(snoozeKey(task));
+    return until === undefined ? [] : [{ task, ...until }];
+  });
+  for (const { task } of snoozed) counts.set(task.group, (counts.get(task.group) ?? 1) - 1);
+  return {
+    tasks: tasks.filter((task) => !asleep.has(snoozeKey(task))),
+    snoozed: snoozed.sort((one, other) => one.until.localeCompare(other.until)),
+    counts,
+    truncated,
+  };
 }
 
 /**

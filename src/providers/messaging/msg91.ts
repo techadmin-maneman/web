@@ -8,6 +8,10 @@
 //          Started)", a Care reply in the team's own words, which WhatsApp lets through within 24 hours of the
 //          client's last message (docs/decisions/0130-replies-from-the-care-inbox.md). The same fields in the address
 //          instead, as one of MSG91's pages shows them, come back HTTP 400.
+//   photo  the same address, with { content_type: "image", attachment_url, caption }: "Send Image (once the Session
+//          starts)" of the document that page links to, in the same 24 hours. MSG91 reads the picture from the link.
+//          One sent to us is read back from the address its webhook gives, which MSG91 keeps for 30 days
+//          (docs/decisions/0410-photos-in-the-chat.md).
 //   buttons  the same address, with { content_type: "interactive", interactive }: WhatsApp's own message with buttons
 //          (docs/decisions/0375-the-whatsapp-menu.md), in the same 24 hours.
 //
@@ -22,12 +26,15 @@ import {
   type ApprovedTemplate,
 } from "../../config/approved-templates.ts";
 import type { Msg91Settings } from "../../config/msg91.ts";
-import type { ButtonsMessage, Connection, MessagingProvider, OutboundMessage, SendResult } from "./index.ts";
+import { cappedBody } from "../../lib/capped-body.ts";
+import { CLIENT_PHOTO_BYTES } from "../../policy/chat-photos.ts";
+import type { ButtonsMessage, Connection, MessagingProvider, OutboundMessage, PhotoRead, SendResult } from "./index.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
 
 export const SEND_URL = "https://api.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk/";
 export const REPLY_URL = "https://control.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/";
 const SEND_TIMEOUT_MS = 15_000;
+const READ_TIMEOUT_MS = 20_000;
 
 type Component = { readonly type: string; readonly value: string; readonly subtype?: string };
 
@@ -95,6 +102,32 @@ function interactiveOf({ text, picture, buttons }: ButtonsMessage): object {
   };
 }
 
+/** The most times a photograph's address may send us on to another. */
+const MOST_REDIRECTS = 3;
+
+/**
+ * A photograph someone sent us, from the address the webhook gave: our key never goes with it, and one that sends us on
+ * is followed over https alone.
+ */
+async function readPhoto(deps: VendorFetchDependencies, url: string, left = MOST_REDIRECTS): Promise<PhotoRead> {
+  const call = { vendor: "msg91", step: "read_photo", timeoutMs: READ_TIMEOUT_MS } as const;
+  const response = await vendorFetch(deps, call, url, { redirect: "manual" });
+  if (response instanceof VendorUnreachable) return { ok: false, gone: false };
+  const onTo = response.headers.get("Location");
+  if (response.status >= 300 && response.status < 400 && onTo !== null) {
+    const next = URL.parse(onTo, url);
+    if (next?.protocol !== "https:" || left === 0) return { ok: false, gone: true };
+    return readPhoto(deps, next.href, left - 1);
+  }
+  if (!response.ok) return { ok: false, gone: response.status === 404 || response.status === 410 };
+  try {
+    const bytes = await cappedBody(response, CLIENT_PHOTO_BYTES);
+    return bytes === null ? { ok: false, gone: true } : { ok: true, bytes };
+  } catch {
+    return { ok: false, gone: false };
+  }
+}
+
 export function createMsg91Messaging(settings: Msg91Settings, deps: VendorFetchDependencies): MessagingProvider {
   /** A message in the chat, within WhatsApp's 24 hours. */
   const inChat = async (step: string, to: string, content: object): Promise<SendResult> => {
@@ -151,6 +184,15 @@ export function createMsg91Messaging(settings: Msg91Settings, deps: VendorFetchD
     },
 
     reply: (to, text) => inChat("send_reply", to, { content_type: "text", text }),
+
+    sendPhoto: (to, { url, caption }) =>
+      inChat("send_photo", to, {
+        content_type: "image",
+        attachment_url: url,
+        ...(caption === "" ? {} : { caption }),
+      }),
+
+    readPhoto: (url) => readPhoto(deps, url),
 
     buttons: (to, message) =>
       inChat("send_buttons", to, { content_type: "interactive", interactive: interactiveOf(message) }),

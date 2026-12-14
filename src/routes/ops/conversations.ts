@@ -1,5 +1,6 @@
 // The Care inbox, behind Access (Customer Care; docs/decisions/0129-the-care-inbox.md).
 
+import { PUBLIC_ORIGIN } from "../../config/environments.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { CityAsked } from "../schemas/city.ts";
 import { z } from "@hono/zod-openapi";
@@ -19,144 +20,17 @@ import {
   type InboxContext,
   countConversations,
 } from "../../domain/care/inbox.ts";
-import { conversationThread, PIECE_REPORTS } from "../../domain/care/chat-thread.ts";
-import { CHAT_PRESSES } from "../../config/whatsapp-menu.ts";
+import { conversationThread } from "../../domain/care/chat-thread.ts";
 import { coverOn } from "../../domain/care/cover.ts";
 import { failWornPiece } from "../../domain/inventory/piece-failures.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { addNote, CLOSE_REASONS, closeConversation, replyTo } from "../../domain/care/replies.ts";
+import { photoLink } from "../../domain/care/chat-photos.ts";
 import { markNotAClient } from "../../domain/care/mark-not-a-client.ts";
 import { routeReach } from "../../http/staff-access.ts";
 import { narrowedTo } from "../../policy/access.ts";
-import { PRIORITY_REASONS } from "../../policy/message-alerts.ts";
-
-const ConversationSchema = z
-  .object({
-    id: z.uuid(),
-    person: z.union([z.object({ id: z.uuid(), name: z.string() }).strict(), z.null()]).openapi({
-      description: "The client whose number it is; null for a number we do not know.",
-    }),
-    mobile: z.string(),
-    second_number: z.boolean().openapi({
-      description:
-        "Whether the number is one of the client's beside the one they sign in with, each with its own chat.",
-    }),
-    state: z.enum(["open", "waiting", "closed"]),
-    care_person: z.union([z.string(), z.null()]).openapi({
-      description: "The client's Care person, by e-mail; null for a number we do not know, or a client not given one.",
-    }),
-    care_name: z.union([z.string(), z.null()]).openapi({
-      description: "The first name clients know the Care person by, once a manager has set it; null until then.",
-    }),
-    not_a_client: z.union([z.boolean(), z.null()]).openapi({
-      description:
-        "Whether Care marked them not a client; null where they may not be: they have done more than write, or we have " +
-        "no record of them.",
-    }),
-    technician: z.union([z.object({ id: z.string(), name: z.string() }).strict(), z.null()]).openapi({
-      description: "One of our technicians, by their number on record; Operations answer them.",
-    }),
-    covered_by: z.union([z.string(), z.null()]).openapi({
-      description: "Who covers the Care person today, while they are off; null while they are on.",
-    }),
-    last_message_at: z.iso.datetime(),
-    priority: z.union([z.enum(PRIORITY_REASONS), z.null()]).openapi({
-      description:
-        "Why it comes first among those waiting on us: they asked for a person, reported a problem, or have a visit " +
-        "today or tomorrow; null where it does not.",
-    }),
-    never_wrote: z.boolean().openapi({
-      description: "Whether we have only ever written to them: no reply of ours reaches them until they write.",
-    }),
-    last_line: z.union([z.string(), z.null()]).openapi({
-      description:
-        "The last thing said or pressed in the chat; where nobody has, our latest automatic message. Null in a " +
-        "thread read by itself, and for one kept before its words were.",
-    }),
-    last_message: z.union([z.string(), z.null()]).openapi({
-      description: "Where last_line is null in the list, the kind of our latest automatic message.",
-    }),
-    waiting_since: z.union([z.iso.datetime(), z.null()]).openapi({
-      description: "When the client last wrote, unanswered since; null when nothing waits on us.",
-    }),
-    reply_by: z.union([z.iso.datetime(), z.null()]).openapi({
-      description: "When our reply is due, by the Care hours ops set (care_times); null when nothing waits on us.",
-    }),
-  })
-  .strict()
-  .openapi("Conversation");
-
-const ItemSchema = z
-  .union([
-    z
-      .object({
-        kind: z.enum(["in", "out", "note"]),
-        at: z.iso.datetime(),
-        author: z.string(),
-        text: z.union([z.string(), z.null()]),
-        delivery: z.union([z.enum(["sent", "failed"]), z.null()]),
-        delivered_at: z.union([z.iso.datetime(), z.null()]).openapi({
-          description: "When WhatsApp delivered a reply; null until then, and for the client's messages and notes.",
-        }),
-        read_at: z.union([z.iso.datetime(), z.null()]).openapi({
-          description: "When the client read a reply; null until then, and for the client's messages and notes.",
-        }),
-        refusal: z.union([z.object({ code: z.union([z.string(), z.null()]) }).strict(), z.null()]).openapi({
-          description:
-            "Where WhatsApp refused a reply after it was sent: its code, as 131047, or null where it gave none. " +
-            "Null for the rest.",
-        }),
-      })
-      .strict(),
-    z
-      .object({
-        kind: z.literal("press"),
-        at: z.iso.datetime(),
-        button: z
-          .enum(CHAT_PRESSES)
-          .openapi({ description: "The button they pressed: one of the WhatsApp menu's, or Answer here." }),
-        text: z.union([z.string(), z.null()]).openapi({
-          description: "The button's words, as they read on the client's phone; null once erased.",
-        }),
-      })
-      .strict(),
-    z
-      .object({
-        kind: z.literal("auto"),
-        at: z.iso.datetime(),
-        message: z.string().openapi({
-          description: "The automatic message's kind, as outbound_messages names it, or the thread's own name for one.",
-        }),
-        text: z.union([z.string(), z.null()]).openapi({
-          description:
-            "Its words as they went, never a login code; null for one not gone yet, one sent before its words were " +
-            "kept, and once erased.",
-        }),
-        buttons: z.array(z.string()).openapi({ description: "The words on its buttons." }),
-        state: z.string(),
-        delivered_at: z.union([z.iso.datetime(), z.null()]),
-        read_at: z.union([z.iso.datetime(), z.null()]),
-      })
-      .strict(),
-  ])
-  .openapi("ThreadItem");
-
-const ThreadSchema = z
-  .object({
-    conversation: ConversationSchema,
-    items: z.array(ItemSchema),
-    close_reason: z.union([z.enum(CLOSE_REASONS), z.null()]).openapi({
-      description:
-        "The reason the close opens on: the latest report still open in the chat's (ADR 0259); null for none.",
-    }),
-    piece_report: z.union([z.enum(PIECE_REPORTS), z.null()]).openapi({
-      description:
-        "That report's category where it is about the hair system the client wears, which the close asks whether it " +
-        "failed (ADR 0273); null for none.",
-    }),
-  })
-  .strict()
-  .openapi("ConversationThread");
+import { CAPTION_MAX_CHARS } from "../../policy/chat-photos.ts";
+import { ConversationSchema, ThreadSchema } from "./conversations.schemas.ts";
 
 const listRoute = opsRoute({
   method: "get",
@@ -223,15 +97,34 @@ const threadRoute = opsRoute({
 
 const Id = z.object({ id: z.uuid() });
 const TextBody = z.object({ text: z.string().trim().min(1).max(4096) }).strict();
+const ReplyBody = z
+  .object({
+    text: z
+      .string()
+      .trim()
+      .max(4096)
+      .openapi({
+        description: `The words; with a photograph, its caption of at most ${String(CAPTION_MAX_CHARS)} characters, "" for none.`,
+      }),
+    photo_id: z.uuid().optional().openapi({ description: "A photograph uploaded to this chat, to go with it." }),
+  })
+  .strict()
+  .refine(({ text, photo_id: photo }) => (photo === undefined ? text !== "" : text.length <= CAPTION_MAX_CHARS), {
+    path: ["text"],
+  })
+  .openapi("ChatReply");
 const answered = { description: "The thread as it now stands", ...json(ThreadSchema) };
 
 const replyRoute = opsRoute({
   method: "post",
   path: "/api/conversations/{id}/replies",
   summary: "Reply from our number; the reply is kept in the thread, sent or failed with why",
-  request: { params: Id, body: { required: true, ...json(TextBody.openapi("ChatReply")) } },
+  request: { params: Id, body: { required: true, ...json(ReplyBody) } },
   responses: {
     200: answered,
+    400: errorResponse(
+      "invalid_request: no words and no photograph, a caption too long, or a photo_id not uploaded to this chat or sent already",
+    ),
     404: errorResponse("not_found: no such thread, or its client's record is erased"),
     409: errorResponse(
       "window_closed: the client has not written on WhatsApp within the time the provider lets a reply in our own words through (WhatsApp's 24 hours); words from the app do not count",
@@ -321,13 +214,20 @@ const changeOf = (c: Context<AppEnv>, conversationId: string) => ({
   now: c.var.deps.now(),
 });
 
+/** The link WhatsApp reads a photograph by as it sends the reply. */
+async function linkTo(c: Context<AppEnv>, photoId: string): Promise<string> {
+  const { environment, settings } = c.var.config;
+  return `${PUBLIC_ORIGIN[environment]}${await photoLink(settings.tryon.linkSigningKey, photoId, c.var.deps.now())}`;
+}
+
 function registerAnswers(app: App): void {
   app.openapi(replyRoute, async (c) => {
     const { id } = c.req.valid("param");
-    const replied = await replyTo(c.env.DB, c.var.deps.messaging, c.var.config.settings.messaging, {
-      ...changeOf(c, id),
-      text: c.req.valid("json").text,
-    });
+    const { text, photo_id: photoId } = c.req.valid("json");
+    const photo = photoId === undefined ? {} : { photo: { id: photoId, link: () => linkTo(c, photoId) } };
+    const { messaging } = c.var.config.settings;
+    const replied = await replyTo(c.env.DB, c.var.deps.messaging, messaging, { ...changeOf(c, id), text, ...photo });
+    if (replied === "no_photo") return refuse(c, "invalid_request", ["photo_id"]);
     if (replied === "not_found" || replied === "erased") return refuse(c, "not_found");
     if (replied === "unavailable") return refuse(c, "unavailable");
     if (replied === "window_closed") return refuse(c, "window_closed");

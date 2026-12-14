@@ -10,6 +10,7 @@ import { priorityOn, type PriorityReason } from "../../policy/message-alerts.ts"
 import { AUTO_REPLY } from "./after-hours.ts";
 import { neverWrittenIn } from "./automatic-messages.ts";
 import { giveCarePerson } from "./care-people.ts";
+import { photoComes } from "./chat-photos.ts";
 import { chatTakes, FROM_APP, pressLeaves } from "./chat-opened.ts";
 import { priorityColumns, priorityFacts, visitBounds, waitsOnUs, type PriorityRow } from "./waiting-chats.ts";
 import type { ChatPress } from "../../config/whatsapp-menu.ts";
@@ -25,6 +26,8 @@ export interface Inbound {
   readonly fromApp?: true;
   /** The button they pressed, one of the WhatsApp menu's (docs/decisions/0375-the-whatsapp-menu.md) or Answer here; left out for words. */
   readonly press?: ChatPress | null;
+  /** A photograph they sent, by the ID it is kept under and where the provider holds it; left out for none. */
+  readonly photo?: { readonly id: string; readonly url: string } | null;
 }
 
 /** Whether a message is in its thread already. */
@@ -41,7 +44,7 @@ const isFiled = async (db: D1Database, providerMessageId: string | null): Promis
 export async function fileInbound(db: D1Database, inbound: Inbound): Promise<boolean> {
   if (await isFiled(db, inbound.providerMessageId)) return false;
   const at = inbound.at.toISOString();
-  const { mobileE164, press = null } = inbound;
+  const { mobileE164, press = null, photo = null } = inbound;
   const messageId = crypto.randomUUID();
   const [, message] = await db.batch([
     chatTakes(db, mobileE164, at, press),
@@ -62,6 +65,7 @@ export async function fileInbound(db: D1Database, inbound: Inbound): Promise<boo
         press,
       ),
     ...(press === null ? [] : [pressLeaves(db, { mobileE164, press, messageId, at })]),
+    ...(photo === null ? [] : [photoComes(db, { ...photo, messageId, at })]),
   ]);
   const filed = await db
     .prepare("SELECT person_id FROM conversations WHERE mobile_e164 = ?1")

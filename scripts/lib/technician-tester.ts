@@ -88,7 +88,11 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
     `DELETE FROM client_app_alerts WHERE person_id IN (${persons})
        AND person_id NOT IN (SELECT person_id FROM hair_profiles)
        AND person_id NOT IN (SELECT person_id FROM appointments WHERE person_id IS NOT NULL);`,
-    // The Care chat a report or a message from the app opened, on the same terms as the client.
+    // The Care chat a report or a message from the app opened, on the same terms as the client. Its photographs are left
+    // with no message, which the cron deletes with their files (docs/decisions/0410-photos-in-the-chat.md).
+    `UPDATE chat_photos SET message_id = NULL WHERE conversation_id IN (SELECT id FROM conversations
+       WHERE person_id IN (${persons}) AND person_id NOT IN (SELECT person_id FROM hair_profiles)
+         AND person_id NOT IN (SELECT person_id FROM appointments WHERE person_id IS NOT NULL));`,
     `DELETE FROM chat_messages WHERE conversation_id IN (SELECT id FROM conversations WHERE person_id IN (${persons})
        AND person_id NOT IN (SELECT person_id FROM hair_profiles)
        AND person_id NOT IN (SELECT person_id FROM appointments WHERE person_id IS NOT NULL));`,

@@ -24,6 +24,10 @@ export type CarePeriod = NonNullable<NonNullable<paths["/api/care-numbers"]["get
 export type CareMember = Success<paths["/api/care-team"]["get"]>["team"][number];
 export type ReportPhoto = Success<paths["/api/conversations/{id}/report-photos"]["get"]>["photos"][number];
 
+/** Where a chat's photograph is read. */
+export const chatPhotoPath = (id: string, photoId: string): string =>
+  `/api/conversations/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}`;
+
 export const careApi = {
   conversations: (view: ConversationView, search: string, cursor?: string) =>
     client.get("/api/conversations", { query: { view, ...(search === "" ? {} : { search }), cursor } }),
@@ -38,8 +42,19 @@ export const careApi = {
       `/api/conversations/${encodeURIComponent(id)}/report-photos/${encodeURIComponent(reportId)}/${String(n)}`,
       { file: true },
     ),
-  replyChat: (id: string, text: string) =>
-    client.post("/api/conversations/{id}/replies", { path: { id }, body: { text } }),
+  /** A photograph in the chat, its viewing logged as a client photograph's is. */
+  chatPhoto: (id: string, photoId: string) => client.request<Blob>("GET", chatPhotoPath(id, photoId), { file: true }),
+  /** A JPEG to go with a reply, by the ID it answers. */
+  addChatPhoto: (id: string, photo: Blob) =>
+    client.request<{ id: string }>("POST", `/api/conversations/${encodeURIComponent(id)}/photos`, {
+      body: photo,
+      headers: { "Content-Type": "image/jpeg" },
+    }),
+  replyChat: (id: string, text: string, photoId?: string) =>
+    client.post("/api/conversations/{id}/replies", {
+      path: { id },
+      body: photoId === undefined ? { text } : { text, photo_id: photoId },
+    }),
   noteChat: (id: string, text: string) =>
     client.post("/api/conversations/{id}/notes", { path: { id }, body: { text } }),
   /** Closed with what it was about, and, where the client's hair system was at fault, why it failed (ADR 0273). */

@@ -16,6 +16,7 @@ const BOARD: OpsReply<"/api/tasks"> = {
   overdue: 3,
   truncated: false,
   low_stock_places: 0,
+  snoozed: [],
   lapsed: 0,
   staff: ["ops@localhost", "anil@maneman.in"],
   groups: [
@@ -48,6 +49,7 @@ const ERASURES: OpsReply<"/api/tasks"> = {
   overdue: 0,
   truncated: false,
   low_stock_places: 0,
+  snoozed: [],
   lapsed: 0,
   staff: ["ops@localhost"],
   groups: [
@@ -79,6 +81,7 @@ const CLAIMS: OpsReply<"/api/tasks"> = {
   overdue: 0,
   truncated: false,
   low_stock_places: 0,
+  snoozed: [],
   lapsed: 0,
   staff: ["ops@localhost"],
   groups: [

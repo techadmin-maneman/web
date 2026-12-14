@@ -73,6 +73,11 @@
   .ends .details {
     font-size: inherit;
     text-align: right;
+  }
+
+  /* A name longer than its column breaks within it. */
+  .list .details,
+  .ends .details {
     overflow-wrap: anywhere;
   }
 }

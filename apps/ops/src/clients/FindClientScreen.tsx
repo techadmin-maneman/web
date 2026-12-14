@@ -24,7 +24,7 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { CallLead, CallTakenLine, type CallTaken } from "./CallLead.tsx";
 import { ClientList } from "./ClientList.tsx";
 import styles from "./clients.module.css";
-import { STAGE_TONES } from "./client-states.ts";
+import { STAGE_TONES } from "../lib/client-states.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 
 const copy = clients.find;

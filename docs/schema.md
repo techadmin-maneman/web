@@ -39,7 +39,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
 | Messages | `outbound_messages`, `pay_links`, `cohort_sends` | The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again | The rows since `<T>`, before the switch is turned off |
-| The Care inbox | `conversations`, `chat_messages`, `client_reports`, `client_report_photos`, `care_owners`, `care_weekly_off`, `care_leave`, `care_names`, `city_matters`, `quick_replies`, `remedies`, `technician_updates` | A message written since, the client's or ours, is gone from its thread | The rows since `<T>`; WhatsApp's own copy shows what was said |
+| The Care inbox | `conversations`, `chat_messages`, `chat_photos`, `client_reports`, `client_report_photos`, `care_owners`, `care_weekly_off`, `care_leave`, `care_names`, `city_matters`, `quick_replies`, `remedies`, `technician_updates` | A message written since, the client's or ours, is gone from its thread | The rows since `<T>`; WhatsApp's own copy shows what was said |
 | Technicians' steps, pieces and photographs | `job_events`, `checkins`, `visit_outcomes`, `consumables_used`, `consumable_shortfalls`, `no_show_cases`, `no_show_disputes`, `no_show_refunds`, `pieces`, `photos`, `photo_sets` | Steps, check-ins, outcomes, pieces fitted, no-shows, disputes and the refunds they owe since are lost; a photograph's file is kept with no row | The rows since `<T>` |
 | Hair profiles | `hair_profiles` | A profile recorded since is lost, and one an erasure blanked since is whole again | Adding the rows since `<T>`: they are only ever added. Erasing again blanks the rest |
 | Purchase orders | `purchase_orders`, `po_lines`, `receipts`, `receipt_lines`, `supplier_claims`, `custom_orders` | An order drafted since is gone, one approved, sent, received or cancelled since goes back to where it stood, a receipt since is lost with the stock it brought, and a claim or custom order since is gone or back at its earlier step | Adding the rows since `<T>`, and each order's, claim's and custom order's state from the audit log and Razorpay |
@@ -81,6 +81,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [care_weekly_off](#care_weekly_off): Each Care team member's weekly days off, as a Customer Care manager sets them (ADR 0134).
 - [channel_attributions](#channel_attributions): A person who came through a partner's code, and what the friend and the partner earned once fitted (ADR 0123).
 - [chat_messages](#chat_messages): Every message in a Care inbox thread: what the client wrote, our replies, and notes only staff see (ADR 0129).
+- [chat_photos](#chat_photos): The photographs in Care's chats, each an object in the client photos bucket: one a client sent on WhatsApp, copied from the provider, and one staff sent with a reply (ADR 0410).
 - [checkins](#checkins): Each "I have arrived", passed or not, with the distance measured and the radius in force (ADR 0065); an erasure blanks where the phone was (ADR 0094).
 - [checklist_items](#checklist_items): Each kind of visit's checklist as ops set it, an item they took off kept as retired; a kind with no rows takes the committed list (ADR 0087).
 - [cities](#cities): Our cities, each a row ops edit at Admin › Cities: its state for GST, its zone, whether it is served and offered. A lead, a pincode, a technician and a stock place name one, and a zone groups them for staff access (ADR 0109, ADR 0198).
@@ -619,6 +620,34 @@ Indexes:
 
 - `chat_messages_by_conversation`: on (`conversation_id`, `sent_at`)
 - `chat_messages_by_provider_id`: unique on (`provider_message_id`), where `provider_message_id IS NOT NULL`
+
+## chat_photos
+
+The photographs in Care's chats, each an object in the client photos bucket: one a client sent on WhatsApp, copied from the provider, and one staff sent with a reply (ADR 0410).
+
+Made by `0283_chat_photos.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `conversation_id` | TEXT | no |  |  | The chat it is in, which its file's key is under. No foreign key: a stranger's chat is deleted a year after it closed, and the photographs it leaves go by the hourly job, each file before its row. |
+| `message_id` | TEXT | yes |  |  | Its message, in chat_messages or, once the chat is archived, in the chat's file; null for one staff have uploaded and not sent, and once its chat is deleted. |
+| `state` | TEXT | no |  |  | 'coming' until the provider's copy is ours; 'lost' where it could not be had, or is no picture. |
+| `source_url` | TEXT | yes |  |  | Where the provider holds a client's, for as long as we have not. |
+| `object_key` | TEXT | yes |  |  | Where ours is, in the client photos bucket, and what it is. |
+| `content_type` | TEXT | yes |  |  |  |
+| `width` | INTEGER | yes |  |  |  |
+| `height` | INTEGER | yes |  |  |  |
+| `tries` | INTEGER | no | `0` |  | How often it was asked for, and when it is next. |
+| `next_try_at` | TEXT | yes |  |  |  |
+| `created_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `chat_photos_coming`: on (`next_try_at`), where `state = 'coming'`
+- `chat_photos_conversation`: on (`conversation_id`)
+- `chat_photos_message`: unique on (`message_id`), where `message_id IS NOT NULL`
+- `chat_photos_unsent`: on (`created_at`), where `message_id IS NULL`
 
 ## checkins
 

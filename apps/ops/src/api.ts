@@ -310,6 +310,9 @@ export const api = {
   /** This device rings for them, by the address and the keys its browser gave: given again as the console opens. */
   messageAlertsPhone: (device: Sent<paths["/api/message-alerts/phone"]["post"]>) =>
     client.post("/api/message-alerts/phone", { body: device, looks: true }),
+  /** This device rings for them no more. */
+  messageAlertsPhoneOff: (endpoint: string) =>
+    client.post("/api/message-alerts/phone/off", { body: { endpoint }, looks: true }),
   /** Ops called a client who had not heard of a move; its task leaves the Tasks board. */
   toldByPhone: (moveId: string) => client.post("/api/dispatch/moves/{id}/told", { path: { id: moveId } }),
   /**

@@ -16,7 +16,7 @@ import { StaffNotes } from "./StaffNotes.tsx";
 import { ClientAlerts } from "./ClientAlerts.tsx";
 import { CurrentPatch } from "./CurrentPatch.tsx";
 import { VisitAddress } from "./VisitAddress.tsx";
-import { isFittedStage } from "./client-states.ts";
+import { isFittedStage } from "../lib/client-states.ts";
 
 const copy = clients.glance;
 

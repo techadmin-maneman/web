@@ -1,14 +1,20 @@
-// What Care write in a chat (docs/decisions/0130-replies-from-the-care-inbox.md): a reply sent from our number, a note
-// only staff see, or the chat closed with what it was about. Each answers with the chat as it then stands.
+// What Care write in a chat (docs/decisions/0130-replies-from-the-care-inbox.md): a reply sent from our number, with a
+// photograph where one is picked (docs/decisions/0410-photos-in-the-chat.md), a note only staff see, or the chat closed
+// with what it was about. Each answers with the chat as it then stands.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Button } from "@maneman/ui/Button";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { PhotoPick } from "@maneman/ui/PhotoPick";
 import { Segmented } from "@maneman/ui/Segmented";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
+import { quantity } from "@maneman/web-kit/figures";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { CAPTION_MAX_CHARS } from "@rules/policy/chat-photos.ts";
+import { useRef, useState, type Ref } from "react";
+import { PickedPhoto, smallPhoto } from "./ChatPhoto.tsx";
 import { careApi, type ChatThread, type CloseReason } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
 import { Refused } from "@maneman/ui/Refusal";
@@ -41,13 +47,25 @@ function lastFailed(thread: ChatThread): boolean {
 }
 
 /** The reply's box, which a note uses too. */
-function ReplyBox(props: { text: string; onText: (text: string) => void; error: string | null }) {
+function ReplyBox(props: {
+  text: string;
+  onText: (text: string) => void;
+  error: string | null;
+  ref: Ref<HTMLTextAreaElement>;
+}) {
   const { text, onText } = props;
   return (
-    <Field label={compose.label} labelHidden className={styles.reply} error={props.error}>
+    <Field
+      label={compose.label}
+      labelHidden
+      className={styles.reply}
+      error={props.error}
+      look={{ error: styles.replyError }}
+    >
       {(control) => (
         <TextArea
           {...control}
+          ref={props.ref}
           className={styles.box}
           rows={3}
           maxLength={4096}
@@ -103,51 +121,170 @@ function saidOf(mode: Mode, thread: ChatThread): string {
   return lastFailed(thread) ? compose.failed : compose.sent;
 }
 
-/** The foot of a chat: quick replies over one box, what is written in it over reply or note, and Send. */
+/** The photograph picked for the reply, and the ID it was uploaded by once it was: sent again, it is not given twice. */
+interface Picked {
+  readonly photo: Blob;
+  readonly id?: string;
+}
+
+/**
+ * The photograph picked for a reply: made small as it is, in its place from the moment it is picked, with Send held
+ * until it is ready; and what is said where it cannot be read. Another picked meanwhile takes its place, so the picker
+ * stays as it is, and keeps the keyboard the file chooser gives it back.
+ */
+function usePicked() {
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [coming, setComing] = useState(false);
+  const [unread, setUnread] = useState(false);
+  const latest = useRef<File | null>(null);
+  const pick = async (file: File | undefined) => {
+    if (file === undefined) return;
+    latest.current = file;
+    setUnread(false);
+    setPicked(null);
+    setComing(true);
+    // A file the browser cannot draw is null, as a HEIC some browsers do not read.
+    const photo = await smallPhoto(file).catch(() => null);
+    if (latest.current !== file) return;
+    setPicked(photo === null ? null : { photo });
+    setUnread(photo === null);
+    setComing(false);
+  };
+  const clear = () => {
+    setPicked(null);
+    setUnread(false);
+  };
+  return { picked, setPicked, coming, unread, setUnread, pick, clear };
+}
+
+/** Sends what is written: a note; or a reply, its photograph uploaded first and kept by its ID in `onUploaded`. */
+async function sent(
+  conversationId: string,
+  written: { readonly mode: Mode; readonly text: string; readonly picked: Picked | null },
+  onUploaded: (picked: Picked) => void,
+) {
+  const { mode, text, picked } = written;
+  if (mode === "note") return careApi.noteChat(conversationId, text);
+  if (picked === null) return careApi.replyChat(conversationId, text);
+  if (picked.id !== undefined) return careApi.replyChat(conversationId, text, picked.id);
+  const uploaded = await careApi.addChatPhoto(conversationId, picked.photo);
+  if (!uploaded.ok) return uploaded;
+  onUploaded({ ...picked, id: uploaded.body.id });
+  return careApi.replyChat(conversationId, text, uploaded.body.id);
+}
+
+/** What is being written: its words, reply or note, its photograph, how Send stands, and why it was refused. */
+function useWriting(conversationId: string, onThread: (thread: ChatThread, said: string) => void) {
+  const [text, setText] = useState("");
+  const [mode, setMode] = useState<Mode>("reply");
+  const photo = usePicked();
+  const [busy, once] = useOneAtATime();
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const isReply = mode === "reply";
+  const picked = isReply ? photo.picked : null;
+  const coming = isReply && photo.coming;
+  const typed = text.trim();
+  const tooLong = picked !== null && typed.length > CAPTION_MAX_CHARS;
+  /**
+   * What was said to be wrong goes as anything about the reply changes; a photograph that could not be read while a note
+   * was being written has been said to nobody yet, and is as the reply is turned back to.
+   */
+  const forgive = () => {
+    setFailure(null);
+    if (isReply) photo.setUnread(false);
+  };
+  const send = () =>
+    once(async () => {
+      forgive();
+      const answer = await sent(conversationId, { mode, text: typed, picked }, photo.setPicked);
+      if (!answer.ok) {
+        setFailure({ code: answer.code, fields: answer.fields });
+        // Gone with a reply whose answer never came, or deleted since: its words stay, and it is picked again.
+        if (answer.fields.includes("photo_id")) photo.clear();
+        return;
+      }
+      setText("");
+      if (picked !== null) photo.clear();
+      onThread(answer.body, saidOf(mode, answer.body));
+    });
+  return {
+    ...{ text, setText, mode, picked, coming, busy, failure, tooLong, send },
+    unread: photo.unread,
+    held: busy || coming || tooLong || (typed === "" && picked === null),
+    switchTo: (next: Mode) => {
+      forgive();
+      setMode(next);
+    },
+    pick: (file: File | undefined) => {
+      forgive();
+      void photo.pick(file);
+    },
+    takeOut: () => {
+      forgive();
+      photo.clear();
+    },
+  };
+}
+
+/** The foot of a chat: quick replies over one box, what is written in it over reply or note, a photo, and Send. */
 export function Composer(props: {
   readonly conversationId: string;
   /** Whose chat it is, for a quick reply's {name} and {next_visit}. */
   readonly client: { readonly name: string | null; readonly personId: string | null };
   readonly onThread: (thread: ChatThread, said: string) => void;
 }) {
-  const { conversationId } = props;
-  const [text, setText] = useState("");
-  const [mode, setMode] = useState<Mode>("reply");
-  const [busy, once] = useOneAtATime();
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const send = () =>
-    once(async () => {
-      setFailure(null);
-      const typed = text.trim();
-      const answer =
-        mode === "reply"
-          ? await careApi.replyChat(conversationId, typed)
-          : await careApi.noteChat(conversationId, typed);
-      if (!answer.ok) {
-        setFailure({ code: answer.code, fields: answer.fields });
-        return;
-      }
-      setText("");
-      props.onThread(answer.body, saidOf(mode, answer.body));
-    });
+  const writing = useWriting(props.conversationId, props.onThread);
+  const { mode, picked, coming, busy, failure, tooLong } = writing;
+  const box = useRef<HTMLTextAreaElement>(null);
   return (
     <div className={styles.compose}>
-      <QuickReplyPick name={props.client.name} personId={props.client.personId} onPick={setText} />
+      <QuickReplyPick name={props.client.name} personId={props.client.personId} onPick={writing.setText} />
       <div className={styles.composeBox} data-note={mode === "note" || undefined}>
-        <ReplyBox text={text} onText={setText} error={boxError(copy.errors, failure, "text")} />
+        {(picked !== null || coming) && (
+          <PickedPhoto
+            photo={picked?.photo ?? null}
+            disabled={busy}
+            onRemove={() => {
+              writing.takeOut();
+              box.current?.focus();
+            }}
+          />
+        )}
+        <ReplyBox
+          ref={box}
+          text={writing.text}
+          onText={writing.setText}
+          error={tooLong ? compose.captionLong(quantity(CAPTION_MAX_CHARS)) : boxError(copy.errors, failure, "text")}
+        />
         <div className={styles.composeFoot}>
-          <Segmented label={compose.label} options={MODES} value={mode} onChange={setMode} />
-          <Button
-            icon={ACTION_ICONS.send}
-            variant="primary"
-            size="small"
-            disabled={busy || text.trim() === ""}
-            onClick={() => void send()}
-          >
-            {busy ? compose.sending : sendWords[mode]}
-          </Button>
+          <Segmented label={compose.label} options={MODES} value={mode} onChange={writing.switchTo} />
+          <div className={styles.composeEnd}>
+            {mode === "reply" && (
+              <PhotoPick
+                look="button"
+                icon={ACTION_ICONS.image}
+                label={compose.addPhoto}
+                disabled={busy}
+                onPick={(files) => {
+                  writing.pick(files[0]);
+                }}
+              >
+                {compose.addPhoto}
+              </PhotoPick>
+            )}
+            <Button
+              icon={ACTION_ICONS.send}
+              variant="primary"
+              size="small"
+              disabled={writing.held}
+              onClick={() => void writing.send()}
+            >
+              {busy ? compose.sending : sendWords[mode]}
+            </Button>
+          </div>
         </div>
       </div>
+      {writing.unread && mode === "reply" && <InlineMessage tone="error">{compose.photoUnread}</InlineMessage>}
       <Refused failed={failure} errors={copy.errors} boxes={["text"]} />
     </div>
   );

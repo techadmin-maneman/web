@@ -7,7 +7,7 @@ import type { ClientRecord } from "../api.ts";
 import { useAccess } from "../lib/access.ts";
 import { BookVisit } from "./BookVisit.tsx";
 import type { Choice } from "./book-slot.ts";
-import { isFittedStage } from "./client-states.ts";
+import { isFittedStage } from "../lib/client-states.ts";
 
 /**
  * What Book a visit opens on: what the client app offers them next, a replacement where the piece falls due first;

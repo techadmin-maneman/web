@@ -1,6 +1,6 @@
 // What was said in a chat, a day at a time (docs/decisions/0388-every-message-in-the-chat.md): what the client wrote
 // and the buttons they pressed at the left; at the right our replies, and our automatic messages in full, with their
-// buttons and how far each got; notes for the team across. Opened at the newest, and kept there as more comes.
+// buttons and how far each got, and the photographs either sent (./ChatPhoto.tsx); notes for the team across. Opened at the newest, and kept there as more comes.
 
 import { classes } from "@maneman/ui/classes";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -10,6 +10,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { care as copy } from "../content/care.ts";
 import { messageKindName } from "../lib/message-kind.ts";
 import type { ThreadItem } from "./care-api.ts";
+import { ChatPhoto } from "./ChatPhoto.tsx";
 import styles from "./thread.module.css";
 
 const { thread } = copy;
@@ -59,16 +60,29 @@ function Automatic({ item }: { readonly item: Auto }) {
   );
 }
 
+/** The words beneath a photograph; nothing for one with none. */
+const Caption = ({ words }: { readonly words: string | null }) =>
+  words !== "" && <span className={styles.caption}>{words ?? thread.erased}</span>;
+
 /** What someone wrote: the client, or the member of staff whose reply it was. */
-function Message({ item, them }: { readonly item: Said; readonly them: string }) {
+function Message({ item, them, chat }: { readonly item: Said; readonly them: string; readonly chat: string }) {
   const from = item.author === "auto" ? thread.automatic : item.author;
+  const { photo } = item;
+  const shown = photo?.state === "kept" ? photo : null;
   return (
     <li className={item.kind === "in" ? styles.theirs : styles.ours}>
-      <span className={classes(styles.bubble, styles.text)}>{item.text ?? thread.erased}</span>
+      <span className={classes(styles.bubble, styles.text)}>
+        {shown !== null && <ChatPhoto key={shown.id} chat={chat} photo={shown} />}
+        {shown === null ? (item.text ?? thread.erased) : <Caption words={item.text} />}
+      </span>
       <span className={styles.when}>
         {dotted(
           item.kind === "in" ? them : from,
-          dottedWhole(timeOf(item), ...(item.kind === "out" ? reached(item) : [])),
+          dottedWhole(
+            timeOf(item),
+            ...(item.kind === "out" ? reached(item) : []),
+            photo === null || photo.state === "kept" ? null : thread.photo[photo.state],
+          ),
         )}
       </span>
       {item.kind === "out" && item.delivery === "failed" && (
@@ -80,7 +94,7 @@ function Message({ item, them }: { readonly item: Said; readonly them: string })
   );
 }
 
-function Item({ item, them }: { readonly item: ThreadItem; readonly them: string }) {
+function Item({ item, them, chat }: { readonly item: ThreadItem; readonly them: string; readonly chat: string }) {
   if (item.kind === "auto") return <Automatic item={item} />;
   if (item.kind === "press")
     return (
@@ -96,7 +110,7 @@ function Item({ item, them }: { readonly item: ThreadItem; readonly them: string
         <span className={styles.text}>{item.text === null ? thread.erased : keptWhole(item.text)}</span>
       </li>
     );
-  return <Message item={item} them={them} />;
+  return <Message item={item} them={them} chat={chat} />;
 }
 
 /** What tells an item from another of its kind at the same moment. */
@@ -162,6 +176,8 @@ function useNewest(items: readonly ThreadItem[]) {
 }
 
 export function ThreadItems(props: {
+  /** The chat's ID, which its photographs are read by. */
+  readonly chat: string;
   readonly items: readonly ThreadItem[];
   /** Beneath what the client wrote: their first name. */
   readonly them: string;
@@ -185,7 +201,7 @@ export function ThreadItems(props: {
           <Fragment key={day}>
             <li className={styles.day}>{dayWords(day)}</li>
             {said.map((item) => (
-              <Item key={keyOf(item)} item={item} them={props.them} />
+              <Item key={keyOf(item)} item={item} them={props.them} chat={props.chat} />
             ))}
           </Fragment>
         ))}

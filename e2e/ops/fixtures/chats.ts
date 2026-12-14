@@ -79,6 +79,7 @@ export const wrote = (at: string, text: string) =>
     delivered_at: null,
     read_at: null,
     refusal: null,
+    photo: null,
   }) satisfies ThreadItem;
 
 /** A button they pressed, its words as they read on it. */

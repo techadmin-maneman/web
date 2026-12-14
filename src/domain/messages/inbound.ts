@@ -48,6 +48,8 @@ export type Inbound =
       readonly providerMessageId: string | null;
       /** A click-to-WhatsApp ad's referral, on the first message of a chat begun from one. */
       readonly referral?: AdReferral | null;
+      /** Where the provider holds a photograph they sent; left out where they sent none. */
+      readonly photoUrl?: string | null;
     };
 
 /** What taking them needs: the database, the time, and the ways to answer. */
@@ -55,11 +57,15 @@ export interface InboundContext extends QuestionsContext {
   readonly requestId: string;
   /** Puts a message written to the outbox on the queue that sends it. */
   readonly queue: (messageId: string) => Promise<void>;
+  /** Copies a photograph that came, once the provider is answered; the cron's, where that does not manage it. */
+  readonly copyPhoto: (photoId: string) => Promise<void>;
   readonly log?: Logger;
 }
 
 /** A request carrying more than this many receipts or messages has the rest ignored. */
 const MOST_INBOUND = 50;
+/** The most photographs one request copies, at up to 5 MB each. */
+const COPIED_AT_ONCE = 2;
 
 /**
  * The chat's touch, where the message carries a site visitor's reference or an ad's referral
@@ -110,6 +116,7 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
   let refused = 0;
   let filed = 0;
   let stopped = 0;
+  let copied = 0;
   for (const event of events.slice(0, MOST_INBOUND)) {
     if (event.kind === "receipt") {
       receipts += await recordReceipt(context, event);
@@ -124,8 +131,15 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
     const turn = stop || answerHere !== null ? null : await menuTurn(context, event);
     const press = answerHere === null ? (turn?.press ?? null) : "questions";
     // A message reported again, or a captured request replayed, files nothing and answers or stops nothing again.
-    if (!(await fileInbound(context.db, { ...event, at: context.now, press }))) continue;
+    const { photoUrl = null } = event;
+    const photo = photoUrl === null ? null : { id: crypto.randomUUID(), url: photoUrl };
+    if (!(await fileInbound(context.db, { ...event, at: context.now, press, photo }))) continue;
     filed += 1;
+    // Copied as they come, but for the rest of a long list, which the cron asks for: each is held whole in memory.
+    if (photo !== null && copied < COPIED_AT_ONCE) {
+      copied += 1;
+      await context.copyPhoto(photo.id);
+    }
     await chatTouch(context, event);
     if (!stop) await writerKept(context, event);
     if (answerHere !== null) {

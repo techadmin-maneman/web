@@ -63,6 +63,7 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
           delivered_at: null,
           read_at: null,
           refusal: { code: "131047" },
+          photo: null,
         },
         {
           kind: "out",
@@ -73,6 +74,7 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
           delivered_at: "2026-09-20T05:40:04.000Z",
           read_at: "2026-09-20T05:41:00.000Z",
           refusal: null,
+          photo: null,
         },
         wrote(ARJUN.last_message_at, ARJUN.last_line ?? ""),
         // One WhatsApp refused after it was sent (docs/decisions/0276-a-message-whatsapp-refuses.md).
