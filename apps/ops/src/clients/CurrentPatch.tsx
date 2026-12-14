@@ -20,7 +20,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { longDate, monthInIndia, shortMonth } from "@maneman/web-kit/dates";
 import { PATCH_KINDS, type PatchKind } from "@rules/config/patch-kinds.ts";
-import { endsMonth } from "@rules/policy/current-patch.ts";
+import { endsMonth, MONTH } from "@rules/policy/current-patch.ts";
 import { isOneOf } from "@rules/lib/one-of.ts";
 import form from "@maneman/ui/forms.module.css";
 import { useRef, useState } from "react";
@@ -52,6 +52,12 @@ function rowsOf({ patch, call_on: callOn, calls_stopped: stopped }: Current) {
 }
 
 const BOXES = ["kind", "fitted_month", "ends_month"] as const;
+
+/** Whether a month the form would send is only part of one. */
+function isPart({ worn, fitted, ends }: PatchAsked, box: (typeof BOXES)[number]): boolean {
+  const month = { kind: "", fitted_month: fitted, ends_month: ends }[box];
+  return worn && month !== "" && !MONTH.test(month);
+}
 
 /** What the form holds: the patch as it stands, and what is changed of it. */
 function usePatchAsked(current: Current) {
@@ -165,6 +171,12 @@ function PatchForm(props: {
     once(async () => {
       const { kind, worn, fitted, ends, stopped } = asked;
       if (kind === "") return;
+      // Typed, where the browser has no picker for a month.
+      const part = BOXES.filter((box) => isPart(asked, box));
+      if (part.length > 0) {
+        setFailed({ code: "invalid_request", fields: part.map((box) => `${box}.part`) });
+        return;
+      }
       setFailed(null);
       const answer = await clientsApi.setCurrentPatch(props.clientId, {
         kind,

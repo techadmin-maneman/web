@@ -210,6 +210,8 @@ export const clients = {
       kind: "Choose a type.",
       fitted_month: "Pick a month.",
       ends_month: "It can’t end before it was fitted.",
+      /** Either month, only part typed. */
+      part: "Pick a month.",
       not_found: changed("We’ve fitted them since, or they’re gone."),
       offline: OFFLINE,
       unknown: FAILED,

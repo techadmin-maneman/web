@@ -94,6 +94,30 @@ test("keeps an end set by hand where its type and month give none, and drops one
   await expect(ends).toHaveValue("");
 });
 
+// Safari on a Mac and Firefox have no picker for a month: "Mar 2028" was answered that it can't end before it was fitted.
+test("asks for a month typed in part, and sends none of it", async ({ page }) => {
+  let sent = 0;
+  await openWearing(page, WORN, {
+    [SAVE]: (route) => {
+      sent += 1;
+      return json(WORN)(route);
+    },
+  });
+  await change(page).click();
+  const ends = drawer(page).getByLabel(copy.ends);
+  await ends.evaluate((box) => {
+    (box as HTMLInputElement).type = "text";
+  });
+  await ends.fill("Mar 2028");
+  await save(page).click();
+  await expect(ends).toHaveAccessibleDescription(copy.errors.part);
+  expect(sent).toBe(0);
+  await ends.fill("2028-04");
+  await save(page).click();
+  await expect(drawer(page)).toHaveCount(0);
+  expect(sent).toBe(1);
+});
+
 test("says nothing of calls for someone who wears none", async ({ page }) => {
   const none = { kind: "none", fitted_month: null, ends_month: null } as const;
   await openWearing(page, { ...WORN, patch: none, calls_stopped: true, call_on: null });
@@ -175,15 +199,29 @@ const toCall = (person: typeof DEV): OpsReply<"/api/tasks"> => ({
   ],
 });
 
-// Their number went with a record merged or a number given up: a call to "released:…" was the row's one action.
+// Their number went with a record merged or a number given up: a call to "released:…" was the row's one action. Taken
+// already by a colleague, the page is read again, and took the keyboard from whoever had gone on to the search.
 test("offers no call to a number that is theirs no longer, and is taken as any task is", async ({ page }) => {
   const board = toCall({ ...DEV, mobile: "released:22000000-0000-4000-8000-000000000021" });
-  const signedIn = { "GET /api/whoami": signedInLocally([]) };
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  const signedIn: Answers = {
+    "GET /api/whoami": signedInLocally([]),
+    "PUT /api/tasks/{group}/{id}/owner": async (route) => {
+      await held;
+      await fails(404, "not_found")(route);
+    },
+  };
   await open(page, { ...board, staff: ["ops@localhost"] }, undefined, signedIn);
   const call = row(page, DEV.name);
   await expect(call).toContainText("French lace, ends Oct 2027");
   await expect(call.getByRole("link", { name: /^Call/ })).toHaveCount(0);
-  await expect(call.getByRole("button", { name: new RegExp(`^${tasks.owner.take}`) })).toBeVisible();
+  await call.getByRole("button", { name: new RegExp(`^${tasks.owner.take}`) }).click();
+  const search = page.getByRole("banner").getByRole("combobox");
+  await search.fill("Roh");
+  letGo(undefined);
+  await expect(page.getByText(`${tasks.owner.errors.not_found} ${LATEST}`)).toBeVisible();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("Roh");
 });
 
 test("comes up on Tasks to be called about, and closes with what came of it", async ({ page }) => {

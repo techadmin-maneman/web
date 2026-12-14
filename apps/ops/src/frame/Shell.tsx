@@ -4,6 +4,7 @@
 // head carries the search and the person signed in.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { focusIfLost } from "@maneman/ui/arrival";
 import { Breadcrumbs, type Crumb } from "@maneman/ui/Breadcrumbs";
 import { Button } from "@maneman/ui/Button";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
@@ -141,7 +142,8 @@ function useMenu(): { open: boolean; toggle: () => void } {
  * Moves the focus to the heading when another page opens, so the keyboard starts at the new page and a screen reader
  * names it. The first page of a load leaves the focus where the browser put it, as does a redirect, which shows the
  * page already open under its own address, and a page that has put the focus somewhere of its own keeps it there. A page
- * read again in place is drawn anew too, and what had the focus has gone with it: `round` counts those.
+ * read again in place, as `round` counts, is drawn anew too: the heading takes a focus that went with it, and never one
+ * that is elsewhere in the frame, as in the search.
  */
 function useFocusOnArrival(
   heading: RefObject<HTMLHeadingElement | null>,
@@ -156,8 +158,8 @@ function useFocusOnArrival(
     if (arrived && page.current?.contains(document.activeElement) !== true) heading.current?.focus();
   }, [heading, page, path]);
   useEffect(() => {
-    if (round > 0 && page.current?.contains(document.activeElement) !== true) heading.current?.focus();
-  }, [heading, page, round]);
+    if (round > 0) focusIfLost(heading.current);
+  }, [heading, round]);
 }
 
 /**
