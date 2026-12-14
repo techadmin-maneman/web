@@ -1579,6 +1579,18 @@
    "added": "2026-12-14",
    "ref": "test/worker/site/consultations-own-patch.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M216",
+   "class": "evidence",
+   "triggers": [
+    "lint"
+   ],
+   "check": "manual",
+   "text": "a check called clean from a command that cut its output: read its exit code and its own result line (errors, warnings, passed), and quote that line in the brief",
+   "source": "feat/own-patch-site, review 3 (14 Dec 2026): check:site had 4 errors, reported as 0",
+   "added": "2026-12-14",
+   "why": "only the person running a check sees what their command cut off"
   }
  ]
 }
