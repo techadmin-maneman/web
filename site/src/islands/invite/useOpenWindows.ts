@@ -51,6 +51,18 @@ export function useOpenWindows(pincode: string, plan: Plan) {
     void load(false);
   }, [load]);
 
+  // The line sends them to WhatsApp, where they may pay: back on this tab, it is asked again.
+  useEffect(() => {
+    if (!linkWaits || plan !== "own_patch") return;
+    const back = () => {
+      if (document.visibilityState === "visible") void load(true);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, [linkWaits, plan, load]);
+
   const days = withoutRefused(answers[plan] ?? null, refused);
   return {
     days,

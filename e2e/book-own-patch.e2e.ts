@@ -112,6 +112,26 @@ test("says nothing of a link paid or closed, though their time is taken", async 
   expect(asked.map((url) => url.searchParams.get("hold"))).toContain(HOLD_ID);
 });
 
+// The line sends them to WhatsApp to pay, and the tab they came back to still sent them there.
+test("takes the line of their link away once they have paid it elsewhere and come back to the tab", async ({
+  page,
+}) => {
+  await atTheVisit(page);
+  const line = page.getByText(consultation.plan.ownPatchLink);
+  await thereAndBack(page, () => answerOpen(page, withTheirsHeld, false, true));
+  await expect(line).toBeVisible();
+  const show = (state: DocumentVisibilityState) =>
+    page.evaluate((now) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => now });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await show("hidden");
+  await answerOpen(page, withTheirsHeld);
+  await expect(line).toBeVisible();
+  await show("visible");
+  await expect(line).toHaveCount(0);
+});
+
 test("keeps the room of the line of their link until it is known to wait", async ({ page }) => {
   await atTheVisit(page);
   const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
