@@ -35029,7 +35029,7 @@ export interface components {
                 /** Format: date-time */
                 joined_at: string;
                 /**
-                 * @description whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them and never turned our WhatsApp off; otherwise none.
+                 * @description whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them, or only tried a look on and never asked us not to, and never turned our WhatsApp off; otherwise none.
                  * @enum {string}
                  */
                 reach: "whatsapp" | "call" | "none";
@@ -35087,7 +35087,7 @@ export interface components {
                  */
                 at: string;
                 /**
-                 * @description whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them and never turned our WhatsApp off; otherwise none.
+                 * @description whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them, or only tried a look on and never asked us not to, and never turned our WhatsApp off; otherwise none.
                  * @enum {string}
                  */
                 reach: "whatsapp" | "call" | "none";

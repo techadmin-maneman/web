@@ -37,8 +37,8 @@ chat. Messaging a cohort is PR 3, under its own decision. The design is `docs/po
 5. **Three console routes**, each in `ROUTE_NEEDS`: `GET /api/cohorts` and `GET /api/cohorts/{id}` for Growth and
    Customer Care, a cohort's members only within the reader's own places; `GET /api/clients/{id}/usage` for Customer
    Care and Growth, for a client in their reach. A member is reached as PR 3 will send (`docs/posthog/PLAN.md`, 3.4):
-   by WhatsApp where their latest `whatsapp_launches` consent is yes; by a call where they let us contact them and
-   never turned our WhatsApp off (a STOP reply, which records their no even to what they never gave, `stopByReply`;
+   by WhatsApp where their latest `whatsapp_launches` consent is yes; by a call where they let us contact them, or
+   only tried a look on and never asked us not to ([0413](0413-leads-for-growth.md)), and never turned our WhatsApp off (a STOP reply, which records their no even to what they never gave, `stopByReply`;
    a stop link; or the app's switch); otherwise not at all, as a number given up to its new holder is never. A client
    erased, made a test record or who turned measurement off is neither shown nor counted from that moment.
 6. **A client's use** is their open cohorts, their ten newest named actions (`usageActionNameOf`,
