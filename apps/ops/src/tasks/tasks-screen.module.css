@@ -6,8 +6,8 @@
   gap: var(--sp-16);
 }
 
-/* The count's room on the Tasks tab until it is read, so the tab beside it never moves. */
-.countToCome {
+/* The room of a count of two figures on the Tasks tab, read or not, so the tab beside it stays as a count comes. */
+.countRoom {
   visibility: hidden;
 }
 

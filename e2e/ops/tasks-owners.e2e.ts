@@ -484,36 +484,46 @@ test("keeps Alerts where they could not be read again, saying so there, with a w
   await expect(page.getByRole("button", { name: `${opsCopy.needsAHand.done} · Stock low` })).toBeVisible();
 });
 
-test("counts no tasks on their tab until they are read, and moves nothing as they come", async ({ page }) => {
-  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
-  let reads = 0;
-  await page.clock.setFixedTime(TASKS_READ_ON);
-  await answer(page, {
-    "GET /api/alerts": json(oneAlert(1)),
-    "GET /api/tasks": async (route) => {
-      reads += 1;
-      await held;
-      await (reads === 1 ? fails(503, "unavailable") : json(TASKS))(route);
-    },
+/** The board with this many open in one kind, its rows as the fixture's. */
+const boardOf = (count: number) => {
+  const [first] = TASKS.groups;
+  return { ...TASKS, groups: first === undefined ? [] : [{ ...first, count }] };
+};
+
+for (const count of [8, 21]) {
+  test(`counts no tasks on their tab until they are read, and moves nothing as ${String(count)} come`, async ({
+    page,
+  }) => {
+    const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+    let reads = 0;
+    await page.clock.setFixedTime(TASKS_READ_ON);
+    await answer(page, {
+      "GET /api/alerts": json(oneAlert(1)),
+      "GET /api/tasks": async (route) => {
+        reads += 1;
+        await held;
+        await (reads === 1 ? fails(503, "unavailable") : json(boardOf(count)))(route);
+      },
+    });
+    await page.goto("/tasks");
+    const { views } = opsCopy.needsAHand;
+    const title = page.getByRole("heading", { level: 1, name: opsCopy.tasks.title });
+    const uncounted = page.getByRole("button", { name: views.tasks(null), exact: true });
+    await expect(uncounted).toBeVisible();
+    const before = await title.boundingBox();
+    // The tab beside it, too, stays where it was.
+    const beside = page.getByRole("button", { name: views.alerts(1) });
+    const left = (await beside.boundingBox())?.x ?? 0;
+    letGo(undefined);
+    const retry = page.getByRole("button", { name: opsCopy.states.retry }).filter({ visible: true });
+    await expect(retry).toBeVisible();
+    await expect(uncounted).toBeVisible();
+    await retry.click();
+    await expect(page.getByRole("button", { name: views.tasks(count), exact: true })).toBeVisible();
+    expect(await title.boundingBox()).toEqual(before);
+    expect((await beside.boundingBox())?.x).toBeCloseTo(left, 0);
   });
-  await page.goto("/tasks");
-  const { views } = opsCopy.needsAHand;
-  const title = page.getByRole("heading", { level: 1, name: opsCopy.tasks.title });
-  const uncounted = page.getByRole("button", { name: views.tasks(null), exact: true });
-  await expect(uncounted).toBeVisible();
-  const before = await title.boundingBox();
-  // The tab beside it, too, stays where it was as a count of one figure comes.
-  const beside = page.getByRole("button", { name: views.alerts(1) });
-  const left = (await beside.boundingBox())?.x ?? 0;
-  letGo(undefined);
-  const retry = page.getByRole("button", { name: opsCopy.states.retry }).filter({ visible: true });
-  await expect(retry).toBeVisible();
-  await expect(uncounted).toBeVisible();
-  await retry.click();
-  await expect(page.getByRole("button", { name: /^Tasks · [1-9]/ })).toBeVisible();
-  expect(await title.boundingBox()).toEqual(before);
-  expect((await beside.boundingBox())?.x).toBeCloseTo(left, 0);
-});
+}
 
 // "It is not / invoiced" reads as invoiced to an eye that has the second line first.
 test("ends no line of an alert on no or not, at a phone's width or a laptop's", async ({ page }) => {

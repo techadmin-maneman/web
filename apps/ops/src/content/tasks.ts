@@ -665,8 +665,9 @@ export const needsAHand = {
   views: {
     label: "Tasks or alerts",
     tasks: (count: number | null) => (count === null ? "Tasks" : keptWhole(`Tasks · ${String(count)}`)),
-    /** The count's room on the tab until it is read, unseen. */
-    countToCome: keptWhole(" · 0"),
+    /** What is left of the count's room on the tab, two figures wide, unseen. */
+    room: (count: number | null) =>
+      count === null ? keptWhole(" · 00") : "0".repeat(Math.max(0, 2 - String(count).length)),
     alerts: (count: number) => keptWhole(`Alerts · ${String(count)}`),
   },
   /** A kind's alerts together: "Stock low · 7". */
