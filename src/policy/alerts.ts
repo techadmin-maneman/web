@@ -67,7 +67,7 @@ const URGENT_KINDS = [
 
 /** Readings of the WhatsApp bridge closed in a row before it counts as down: one can be it reconnecting by itself. */
 export const BRIDGE_CLOSED_READINGS = 2;
-/** Reads of Instagram refused in a row, one a minute, before ops hear: Meta is often back within a few. */
+/** Reads of Instagram that fell short in a row, one a minute, before ops hear: Meta is often back within a few. */
 export const INSTAGRAM_UNREAD_READINGS = 10;
 
 /** Whether an alert goes to the urgent space too. */

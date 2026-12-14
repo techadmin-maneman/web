@@ -2,15 +2,17 @@
 // account linked to a client, or saved as someone new; and answered there in words alone. Every name, account and number
 // is made up.
 
+import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
-import { answer, CLIENT, fails, json, NEW_RECORD, signedInLocally, type Answers } from "./fixtures.ts";
-import { chats, ON_INSTAGRAM, threadOf, wrote, type Conversation } from "./fixtures/chats.ts";
-import { FOUND } from "./clients-fixtures.ts";
+import { jpeg } from "./answer.ts";
+import { answer, CLIENT, fails, json, NEW_RECORD, RECORD, signedInLocally, type Answers } from "./fixtures.ts";
+import { ARJUN, chats, ON_INSTAGRAM, threadOf, wrote, type Conversation, type ThreadItem } from "./fixtures/chats.ts";
+import { clientRoutes, FOUND, READ_RECORD } from "./clients-fixtures.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { pageWidth } from "./page-width.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
@@ -24,6 +26,9 @@ const SAID = [
 const LINK = "POST /api/conversations/{id}/client";
 const UNLINK = "POST /api/conversations/{id}/client/unlink";
 const THEIRS: Conversation = { ...ON_INSTAGRAM, person: { id: CLIENT.id, name: CLIENT.name }, lead: true };
+/** A client who has given no name. */
+const NAMELESS: Conversation = { ...THEIRS, person: { id: CLIENT.id, name: "" } };
+const linkedTo = (chat: Conversation, known = false) => json({ ...threadOf(chat, SAID), number_known: known });
 
 /** The inbox with the one chat, as a write leaves it for the reads after it. */
 async function open(page: Page, over: Answers = {}, chat = ON_INSTAGRAM) {
@@ -41,7 +46,7 @@ async function open(page: Page, over: Answers = {}, chat = ON_INSTAGRAM) {
     "POST /api/clients/find": json({ clients: [FOUND], more: false }),
     [LINK]: (route) => {
       kept.chat = THEIRS;
-      return json(threadOf(THEIRS, SAID))(route);
+      return linkedTo(THEIRS)(route);
     },
     [UNLINK]: (route) => {
       kept.chat = ON_INSTAGRAM;
@@ -99,6 +104,44 @@ test("takes the keyboard nowhere as it opens, and keeps a long account clear of 
   const [name, button] = [await head.boundingBox(), await close.boundingBox()];
   expect((name?.x ?? 0) + (name?.width ?? 0)).toBeLessThanOrEqual(button?.x ?? 0);
   expect(await head.evaluate((each) => each.scrollWidth <= each.clientWidth)).toBe(true);
+});
+
+// An account that just fills the head's line left the mark alone beneath it.
+for (const account of ["rahul.verma.hair.gurgaon", "venkatanarasimharajuvaripeta.official_"])
+  test(`keeps Instagram’s mark beside ${account} in a phone’s head`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, {}, { ...ON_INSTAGRAM, instagram: account });
+    await page.getByRole("button", { name: new RegExp(`^${account.slice(0, 12)}`) }).click();
+    const head = chat(page, account).getByRole("heading", { level: 3 });
+    const [name, mark] = [
+      await head.getByText(account, { exact: true }).boundingBox(),
+      await head.locator("svg").boundingBox(),
+    ];
+    expect(mark?.x).toBeCloseTo((name?.x ?? 0) + (name?.width ?? 0) + 8, 0);
+    expect(mark?.y).toBeGreaterThanOrEqual(name?.y ?? Infinity);
+    expect((mark?.y ?? 0) + (mark?.height ?? 0)).toBeLessThanOrEqual((name?.y ?? 0) + (name?.height ?? 0) + 1);
+  });
+
+test("says the others are on Instagram beneath the photo it has of several, and only there", async ({ page }) => {
+  const photo = { id: "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d", state: "kept", width: 960, height: 1280 } as const;
+  const lost = { ...photo, id: photo.id.replace("7a", "7b"), state: "lost", width: null, height: null } as const;
+  const several = (at: string, over: Partial<ThreadItem>) =>
+    ({ ...wrote(`2026-12-14T05:${at}:00.000Z`, "Sent 3 photos"), ...over }) as ThreadItem;
+  const items = [
+    several("10", { photo: lost }),
+    several("20", { kind: "out", author: "instagram", delivery: "sent" }),
+    several("30", {}),
+    several("40", { photo }),
+  ];
+  await open(page, {
+    "GET /api/conversations/{id}": json(threadOf(ON_INSTAGRAM, items)),
+    "GET /api/conversations/{id}/photos/{photo_id}": jpeg(readFileSync("design/assets/ba-after.jpg")),
+  });
+  const thread = chat(page, "rahul.verma");
+  await expect(thread.getByText("Sent 3 photos", { exact: true })).toHaveCount(4);
+  await expect(thread.getByText(copy.thread.photo.others)).toHaveCount(1);
+  await expect(thread.getByRole("listitem").last()).toContainText(copy.thread.photo.others);
+  await expect(thread.getByRole("button", { name: copy.thread.openPhoto })).toHaveCount(1);
 });
 
 test("says why a reply could not go there in Instagram’s words, not WhatsApp’s", async ({ page }) => {
@@ -195,10 +238,11 @@ test("says whose the number was where it was a client’s already, and leaves no
     },
     [LINK]: (route) => {
       linked = true;
-      return json(threadOf(THEIRS, SAID))(route);
+      return linkedTo(THEIRS, true)(route);
     },
   });
-  await side(page).getByLabel(words.name).fill("Rohit");
+  // The name they go by with us, as whoever knows both would give it.
+  await side(page).getByLabel(words.name).fill(CLIENT.name);
   await side(page).getByLabel(words.mobile).fill("98100 04417");
   await side(page).getByRole("button", { name: words.save, exact: true }).click();
   await expect(page.getByText(words.known(CLIENT.name))).toBeVisible();
@@ -207,7 +251,38 @@ test("says whose the number was where it was a client’s already, and leaves no
   await expect(page.getByRole("button", { name: new RegExp(`^${CLIENT.name}`) })).toBeVisible();
 });
 
-test("says a reply whose answer never came may have gone, beneath it and as it is sent", async ({ page }) => {
+test("names no one where a client has given no name", async ({ page }) => {
+  await open(page, { [LINK]: linkedTo(NAMELESS, true) }, NAMELESS);
+  await side(page).getByRole("button", { name: "Unlink from this client" }).click();
+  const drawer = page.getByRole("dialog", { name: "Unlink from this client" });
+  await expect(drawer).toContainText("Their record stays as it is.");
+  await drawer.getByRole("button", { name: words.unlink.go, exact: true }).click();
+  await side(page).getByLabel(words.name).fill("Rohit");
+  await side(page).getByLabel(words.mobile).fill("98100 04417");
+  await side(page).getByRole("button", { name: words.save, exact: true }).click();
+  await expect(page.getByText("That number is a client’s already. Linked to\u00a0them.")).toBeVisible();
+});
+
+test("tells a client’s accounts apart on their page, by name, or as an Instagram account", async ({ page }) => {
+  const theirs = { id: RECORD.id, name: CLIENT.name };
+  const all = [
+    { ...THEIRS, person: theirs },
+    { ...THEIRS, person: theirs, id: "7c000000-0000-4000-8000-000000000031", instagram: "" },
+    { ...ARJUN, person: theirs, mobile: RECORD.mobile },
+  ];
+  await clientRoutes(page, {
+    "GET /api/whoami": signedInLocally(["Gurgaon"]),
+    [READ_RECORD]: json(RECORD),
+    "GET /api/conversations": json(chats(all, { open: 3, mine: 0, waiting: 0 })),
+    "GET /api/conversations/{id}": json(threadOf({ ...THEIRS, person: theirs }, SAID)),
+    "GET /api/quick-replies": json({ replies: [] }),
+  });
+  await page.goto(`/clients/${RECORD.id}/messages`);
+  const tabs = page.getByRole("radiogroup", { name: copy.clientChat.numbers }).getByRole("radio");
+  await expect(tabs).toHaveText([/Instagram\s· rahul\.verma/, "Instagram account", phoneWords(RECORD.mobile)]);
+});
+
+test("says a reply whose answer never came may not have gone, beneath it and as it is sent", async ({ page }) => {
   const unconfirmed = { kind: "out", author: "asha@maneman.test", delivery: "unconfirmed" } as const;
   await open(page, {
     "POST /api/conversations/{id}/replies": json(
@@ -217,7 +292,7 @@ test("says a reply whose answer never came may have gone, beneath it and as it i
   const thread = chat(page, "rahul.verma");
   await thread.getByRole("textbox", { name: copy.compose.label }).fill("Yes, you can.");
   await thread.getByRole("button", { name: copy.compose.send, exact: true }).click();
-  await expect(page.getByText(copy.compose.unconfirmed)).toBeVisible();
+  await expect(page.getByText(copy.compose.unconfirmedThere)).toBeVisible();
   await expect(thread.getByText(copy.thread.unconfirmed)).toBeVisible();
   await expect(thread.getByText(copy.thread.notSent, { exact: true })).toHaveCount(0);
 });

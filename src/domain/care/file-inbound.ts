@@ -30,7 +30,8 @@ export interface Inbound {
 
 /**
  * The chat waits on us from when the message `messageId` was filed, where a reply went from the console after it was sent:
- * nobody had seen it. One given in Instagram's own app had, so it answers what came before it.
+ * nobody had seen it. One given in Instagram's own app had, so it answers what came before it. A reply that went while
+ * the read was under way is dated after `filedAt`, the run's start, and answered it no more than the others.
  */
 const unseenUntilNow = (
   db: D1Database,
@@ -38,11 +39,12 @@ const unseenUntilNow = (
 ): D1PreparedStatement =>
   db
     .prepare(
-      `UPDATE conversations AS c SET last_inbound_at = ?4
+      `UPDATE conversations AS c SET last_inbound_at = MAX(?4, strftime('%Y-%m-%dT%H:%M:%fZ',
+         (SELECT MAX(m.sent_at) FROM chat_messages m WHERE ${ourReply("c")} AND m.author <> '${IN_INSTAGRAM}'),
+         '+0.001 seconds'))
        WHERE c.mobile_e164 = ?1 AND EXISTS (SELECT 1 FROM chat_messages filed WHERE filed.id = ?2)
-         AND EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = c.id AND ${ourReply("c")}
-           AND m.author <> '${IN_INSTAGRAM}'
-           AND m.sent_at >= ?3)`,
+         AND EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = c.id AND m.sent_at >= ?3
+           AND ${ourReply("c")} AND m.author <> '${IN_INSTAGRAM}')`,
     )
     .bind(filed.mobileE164, filed.messageId, filed.at, filed.filedAt);
 

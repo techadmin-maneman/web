@@ -357,8 +357,8 @@ export const ALERT_WORDS = {
     `${a.fix} (runbook, "WhatsApp (Evolution) is down"): the WhatsApp bridge is not connected (${a.detail}), so no ` +
     "login code or message can be sent.",
   instagram_unread: (a: { readonly detail: string }) =>
-    `Check Instagram's token (runbook, "Instagram's messages are not read"): Meta has refused ten reads in a row ` +
-    `(${a.detail}), so nothing people write there reaches Chats. Answer them in Instagram's own app meanwhile.`,
+    `Check Instagram's messages (runbook, "Instagram's messages are not read"): ten reads in a row have fallen short ` +
+    `(${a.detail}), so what people write there may not be in Chats. Answer them in Instagram's own app meanwhile.`,
   messages_unsent: (a: { readonly count: number }) =>
     `Replay the messages still worth sending once WhatsApp is back (runbook, "Replaying a failed message"): ` +
     `${String(a.count)} ${a.count === 1 ? "message" : "messages"} queued over a day ago never sent.`,

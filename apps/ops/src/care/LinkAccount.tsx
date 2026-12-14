@@ -19,7 +19,7 @@ import { useState } from "react";
 import { care } from "../content/care.ts";
 import { useAccess } from "../lib/access.ts";
 import { ClientChoice, type Found } from "../tasks/index.ts";
-import { careApi, type ChatThread } from "./care-api.ts";
+import { careApi, type ChatThread, type LinkedChat } from "./care-api.ts";
 import styles from "./care.module.css";
 
 const copy = care.instagram;
@@ -73,9 +73,8 @@ function LinkTo({ conversationId, onThread }: LinkProps) {
 }
 
 /** Said of one saved; of a number that was a client's already, whose, as the chat is theirs now. */
-function savedWords({ conversation: { person } }: ChatThread, typed: string): string {
-  return person === null || person.name === typed ? copy.saved : copy.known(person.name);
-}
+const savedWords = ({ number_known: known, conversation: { person } }: LinkedChat): string =>
+  known ? copy.known(person?.name ?? "") : copy.saved;
 
 /** What saving waits for, the first thing missing; null once it can. */
 function missingOf(name: string, mobile: string): string | null {
@@ -95,7 +94,7 @@ function SaveNew({ conversationId, onThread }: LinkProps) {
       setFailure(null);
       const told = heard === "" ? {} : { heard_from: heard };
       const answer = await careApi.linkChat(conversationId, { name: name.trim(), mobile, ...told });
-      if (answer.ok) onThread(answer.body, savedWords(answer.body, name.trim()));
+      if (answer.ok) onThread(answer.body, savedWords(answer.body));
       else setFailure(answer);
     });
   const missing = missingOf(name, mobile);

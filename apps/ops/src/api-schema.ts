@@ -9907,7 +9907,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ConversationThread"];
+                        "application/json": components["schemas"]["LinkedThread"];
                     };
                 };
                 /** @description invalid_request */
@@ -36848,6 +36848,16 @@ export interface components {
              * @description The client it is taken off, as the caller read it.
              */
             person_id: string;
+        };
+        LinkedThread: {
+            conversation: components["schemas"]["Conversation"];
+            items: components["schemas"]["ThreadItem"][];
+            /** @description The reason the close opens on: the latest report still open in the chat's (ADR 0259); null for none. */
+            close_reason: ("booking" | "move_or_cancel" | "fit_problem" | "aftercare" | "billing" | "sign_in" | "try_on" | "data_request" | "other") | null;
+            /** @description That report's category where it is about the hair system the client wears, which the close asks whether it failed (ADR 0273); null for none. */
+            piece_report: ("edges_lifting" | "shedding" | "colour") | null;
+            /** @description The number saved was a client's already, whose the chat is now; false for a client named by ID. */
+            number_known: boolean;
         };
         ChatClient: {
             /**

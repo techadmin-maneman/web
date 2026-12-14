@@ -129,7 +129,7 @@ describe("what Meta gives", () => {
     const messages = read.ok ? (read.chats[0]?.messages ?? []) : [];
     expect(messages.map(({ text, photoUrl }) => [text, photoUrl])).toEqual([
       ["Sent a photo: Like this?", null],
-      ["Sent 3 photos, the first of them here: Both sides", "https://lookaside.fbsbx.com/1"],
+      ["Sent 3 photos: Both sides", "https://lookaside.fbsbx.com/1"],
     ]);
   });
 
@@ -165,7 +165,7 @@ describe("what came on Instagram", () => {
   it("is filed once, from the day our account was linked, under their account’s name", async () => {
     const { provider } = instagram([[chatOf([message("m1", 30), message("m2", 5, { text: "Hello?" })])]]);
     // The first read links the account: nothing sent before it is ever taken.
-    expect(await take(provider)).toEqual({ state: "read", filed: 0, rest: false });
+    expect(await take(provider)).toEqual({ state: "read", filed: 0 });
     await env.DB.prepare("UPDATE instagram_reads SET linked_at = ?1, read_at = ?2")
       .bind(ago(8).toISOString(), ago(1).toISOString())
       .run();
@@ -332,7 +332,10 @@ describe("the account of nobody we know", () => {
 
   it("is saved as someone new, a lead from Instagram since they first wrote, and what they said of us kept", async () => {
     const saved = await client({ name: "Rahul Verma", mobile: "98100 00001", heard_from: "friend" });
-    expect((await saved.json<Thread>()).conversation.person?.name).toBe("Rahul Verma");
+    expect(await saved.json()).toMatchObject({
+      number_known: false,
+      conversation: { person: { name: "Rahul Verma" } },
+    });
     // A number only told is nobody's proof, so a name given with it proved takes this one's place.
     expect(await row("SELECT mobile_e164, created_at, contactable, name_unproved FROM people")).toMatchObject({
       ...{ mobile_e164: MOBILE, created_at: ago(5).toISOString(), contactable: 0, name_unproved: 1 },
@@ -400,7 +403,9 @@ describe("the account of nobody we know", () => {
 
   it("is linked to whoever has the number given, and nobody is made twice", async () => {
     await insertPerson("p1", MOBILE);
-    await client({ name: "Somebody", mobile: "9810000001" });
+    // Told by the answer, as the name given can be theirs too.
+    const saved = await client({ name: "Somebody", mobile: "9810000001" });
+    expect(await saved.json()).toMatchObject({ number_known: true, conversation: { person: { id: "p1" } } });
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM people").first("n")).toBe(1);
     expect(await row("SELECT person_id FROM conversations WHERE person_id IS NOT NULL")).toEqual({ person_id: "p1" });
   });

@@ -11944,6 +11944,70 @@
         ],
         "additionalProperties": false
       },
+      "LinkedThread": {
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "$ref": "#/components/schemas/Conversation"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ThreadItem"
+            }
+          },
+          "close_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "booking",
+                  "move_or_cancel",
+                  "fit_problem",
+                  "aftercare",
+                  "billing",
+                  "sign_in",
+                  "try_on",
+                  "data_request",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The reason the close opens on: the latest report still open in the chat's (ADR 0259); null for none."
+          },
+          "piece_report": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "edges_lifting",
+                  "shedding",
+                  "colour"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "That report's category where it is about the hair system the client wears, which the close asks whether it failed (ADR 0273); null for none."
+          },
+          "number_known": {
+            "type": "boolean",
+            "description": "The number saved was a client's already, whose the chat is now; false for a client named by ID."
+          }
+        },
+        "required": [
+          "conversation",
+          "items",
+          "close_reason",
+          "piece_report",
+          "number_known"
+        ],
+        "additionalProperties": false
+      },
       "ChatClient": {
         "anyOf": [
           {
@@ -48162,7 +48226,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConversationThread"
+                  "$ref": "#/components/schemas/LinkedThread"
                 }
               }
             }

@@ -16,6 +16,8 @@ export type ConversationView = NonNullable<
 >;
 export type ThreadItem = Success<paths["/api/conversations/{id}"]["get"]>["items"][number];
 export type ChatThread = Success<paths["/api/conversations/{id}"]["get"]>;
+/** The same, once an Instagram chat is made somebody's. */
+export type LinkedChat = Success<paths["/api/conversations/{id}/client"]["post"]>;
 export type CloseReason = Sent<paths["/api/conversations/{id}/close"]["post"]>["reason"];
 export type RemedyReason = Sent<paths["/api/clients/{id}/remedies"]["post"]>["reason"];
 type RemedyNew = Sent<paths["/api/clients/{id}/remedies"]["post"]>;

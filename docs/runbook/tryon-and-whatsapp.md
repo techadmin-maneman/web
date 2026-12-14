@@ -101,18 +101,21 @@ The sweeper re-enqueues renders whose queue message was lost, and fails a submit
 
 ## Instagram's messages are not read
 
-The cron reads maneman.official's messages each minute (docs/decisions/0414-instagram-in-the-inbox.md). When Meta refuses
-ten in a row, ops are told with its words (`instagram_unread`). What came meanwhile is taken once reads go well, the latest
-first, over a few minutes after a long gap (`instagram_more_than_read` in the log until then). One thing is not: Meta gives
-the latest 20 messages of a chat, so of a longer one look in Instagram itself. Until then, answer people in Instagram's own
-app: those answers reach Chats too.
+The cron reads maneman.official's messages each minute (docs/decisions/0414-instagram-in-the-inbox.md). When ten reads in
+a row fall short, ops are told (`instagram_unread`), with Meta's words where it refused them, or with since when there is
+more to file. Until it closes, answer people in Instagram's own app: those answers reach Chats too. What came meanwhile is
+filed once reads go well, the oldest first, fifty messages a minute. One thing is not: Meta gives the latest 20 messages
+of a chat, so of a longer one look in Instagram itself.
 
-1. `190`, "Error validating access token": the token was revoked, as when the system user's password or the Page's admins
+1. "still filing what came since …": a long gap is being caught up with, and the alert closes by itself. Still open an hour
+   on, more than 500 chats moved in it: answer the older ones in Instagram's own app, then have the reads start from now:
+   `W d1 execute maneman-<env> --env <env> --remote --command "UPDATE instagram_reads SET read_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"`.
+2. `190`, "Error validating access token": the token was revoked, as when the system user's password or the Page's admins
    change. Make another: the system user's token from Meta Business Suite (Settings → Users → System users), then the
    Page's own from `GET /me/accounts` with it, piped in, never typed: `W secret put INSTAGRAM_PAGE_TOKEN --env <env>`.
-2. `10` or `200`, a permission missing: the system user needs `instagram_basic`, `instagram_manage_messages` and
+3. `10` or `200`, a permission missing: the system user needs `instagram_basic`, `instagram_manage_messages` and
    `pages_messaging` on the Page, and the account's own setting "Allow access to messages" on (Instagram's app → Settings →
    Messages → Connected tools).
-3. `4`, `32` or `613`, too many calls, or a `5xx`: Meta's own trouble. Wait; it closes by itself.
+4. `4`, `32` or `613`, too many calls, or a `5xx`: Meta's own trouble. Wait; it closes by itself.
 
 To stop reading at once: `W secret delete INSTAGRAM_PAGE_TOKEN --env <env>`.

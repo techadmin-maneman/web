@@ -20,7 +20,7 @@ beforeEach(async () => {
   await markDatabase();
 });
 
-const reads = () => env.DB.prepare("SELECT read_at, rest_after, rest_since FROM instagram_reads").first();
+const readTo = () => env.DB.prepare("SELECT read_at FROM instagram_reads").first<string>("read_at");
 const filed = async () => await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_messages").first<number>("n");
 /** Someone's chat whose one message came this many minutes ago. */
 const other = (n: number, minutes: number) =>
@@ -32,56 +32,52 @@ describe("a gap", () => {
     await env.DB.prepare("UPDATE instagram_reads SET read_at = ?1").bind(ago(3000).toISOString()).run();
   });
 
-  it("longer than one run reads is gone on with by the next, what came since read first", async () => {
-    const pages = [1, 2, 3, 4, 5, 6, 60].map((n) => [other(n, n * 60)]);
-    const { provider, read } = instagram(pages);
-    expect(await take(provider)).toEqual({ state: "read", filed: 4, rest: true });
-    expect(await reads()).toEqual({ read_at: NOW.toISOString(), rest_after: "4", rest_since: ago(3010).toISOString() });
-    read.length = 0;
-    expect(await take(provider)).toEqual({ state: "read", filed: 2, rest: false });
-    // The latest page first, which the last run read to; then on from where it stopped, back to the gap's own start.
-    expect(read).toEqual([null, "4", "5", "6"]);
-    expect(await reads()).toEqual({ read_at: NOW.toISOString(), rest_after: null, rest_since: null });
-    expect(await filed()).toBe(6);
+  const GAP = ago(3000).toISOString();
+
+  it("is read back to where it began, a page after another, whatever came since", async () => {
+    const { provider, read } = instagram([1, 2, 3, 4, 5, 6, 60].map((n) => [other(n, n * 60)]));
+    expect(await take(provider)).toEqual({ state: "read", filed: 6 });
+    expect(read).toEqual([null, "1", "2", "3", "4", "5", "6"]);
+    expect(await readTo()).toBe(NOW.toISOString());
   });
 
-  it("on top of another is gone on with from the newer's page, as far back as the older went, four pages a run", async () => {
-    const { provider, read } = instagram([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 60].map((n) => [other(n, n * 60)]));
-    await take(provider);
-    // Down again for five hours before the rest was read.
-    await env.DB.prepare("UPDATE instagram_reads SET read_at = ?1").bind(ago(290).toISOString()).run();
-    expect(await take(provider)).toMatchObject({ rest: true });
-    expect(await reads()).toEqual({ read_at: NOW.toISOString(), rest_after: "4", rest_since: ago(3010).toISOString() });
-    read.length = 0;
-    expect(await take(provider)).toEqual({ state: "read", filed: 3, rest: true });
-    expect(read).toEqual([null, "4", "5", "6"]);
-    expect(await take(provider)).toEqual({ state: "read", filed: 3, rest: true });
-    expect(await take(provider)).toEqual({ state: "read", filed: 0, rest: false });
-    expect(await filed()).toBe(10);
+  it("with more in it than one run files is filed the oldest first, and goes on until none is left", async () => {
+    const { provider } = instagram([Array.from({ length: 60 }, (_, at) => other(at + 1, at + 1))]);
+    expect(await take(provider)).toEqual({ state: "behind", filed: 50, since: ago(3010) });
+    expect(await env.DB.prepare("SELECT MAX(sent_at) AS at FROM chat_messages").first("at")).toBe(
+      ago(11).toISOString(),
+    );
+    expect(await readTo()).toBe(GAP);
+    expect(await take(provider)).toEqual({ state: "read", filed: 10 });
+    expect(await readTo()).toBe(NOW.toISOString());
   });
 
-  it("is gone on with from the latest again where Meta refuses the rest, whose mark may have gone stale", async () => {
-    const pages = [1, 2, 3, 4, 5].map((n) => [other(n, n * 60)]);
-    const { provider } = instagram(pages);
-    await take(provider);
-    const stale: InstagramProvider = {
+  it("longer than one run reads is said to be, and what came last is filed", async () => {
+    const { provider, read } = instagram(Array.from({ length: 22 }, (_, at) => [other(at + 1, at + 1)]));
+    expect(await take(provider)).toEqual({ state: "behind", filed: 20, since: ago(3010) });
+    expect(read).toHaveLength(20);
+    expect(await readTo()).toBe(GAP);
+  });
+
+  it("is read from its latest again where Meta refused a page of it, with what was read before that filed", async () => {
+    const { provider, read } = instagram([1, 2, 3].map((n) => [other(n, n * 60)]));
+    const refusing: InstagramProvider = {
       ...provider,
-      chats: (after) => (after === null ? provider.chats(null) : Promise.resolve({ ok: false, detail: "400 100" })),
+      chats: (after) => (after === "2" ? Promise.resolve({ ok: false, detail: "400 100" }) : provider.chats(after)),
     };
-    expect(await take(stale)).toEqual({ state: "refused", detail: "400 100" });
-    expect(await reads()).toEqual({ read_at: ago(3010).toISOString(), rest_after: null, rest_since: null });
-    expect(await take(provider)).toMatchObject({ filed: 0, rest: true });
-    expect(await take(provider)).toMatchObject({ filed: 1, rest: false });
-    expect(await filed()).toBe(5);
+    expect(await take(refusing)).toEqual({ state: "refused", detail: "400 100" });
+    expect([await filed(), await readTo()]).toEqual([2, GAP]);
+    read.length = 0;
+    expect(await take(provider)).toEqual({ state: "read", filed: 1 });
+    expect(read[0]).toBeNull();
   });
 
-  it("is left as it was by a run with no calls for it, and gone on with by one with a few", async () => {
+  it("is left as it was by a run with no calls for it, and read in part by one with too few", async () => {
     const { provider } = instagram([1, 2, 3].map((n) => [other(n, n * 60)]));
-    const before = await reads();
     expect(await take(provider, { calls: 0 })).toEqual({ state: "no_calls" });
-    expect(await reads()).toEqual(before);
-    expect(await take(provider, { calls: 2 })).toEqual({ state: "read", filed: 2, rest: true });
-    expect(await take(provider)).toEqual({ state: "read", filed: 1, rest: false });
+    expect(await take(provider, { calls: 2 })).toEqual({ state: "behind", filed: 2, since: ago(3010) });
+    expect(await readTo()).toBe(GAP);
+    expect(await take(provider)).toEqual({ state: "read", filed: 1 });
   });
 });
 
@@ -108,6 +104,14 @@ describe("a message filed after we replied", () => {
     // Answered once it is seen, it waits no more.
     await reply(-1);
     expect(await waiting()).toBeNull();
+  });
+
+  // The run reads Meta for a second or more: a reply can go after it began, before what it read is filed.
+  it("waits on us where the reply went while it was being read", async () => {
+    await reply(-0.5);
+    const unseen = message("m2", 1, { text: "And what does it cost?" });
+    await take(instagram([[chatOf([message("m1", 9), unseen])]]).provider);
+    expect(await waiting()).toBe(new Date(ago(-0.5).getTime() + 1).toISOString());
   });
 
   it("does not wait where it was answered in Instagram's own app, which showed it", async () => {
@@ -176,6 +180,29 @@ describe("a reply whose answer never came", () => {
   });
 });
 
+describe("a reply that never went", () => {
+  it("is not the same words sent from Instagram's own app days later", async () => {
+    await linkedAgo(60 * 24 * 9);
+    await env.DB.prepare("UPDATE instagram_reads SET read_at = linked_at").run();
+    const asked = message("m1", 60 * 24 * 4 + 30);
+    await take(instagram([[chatOf([asked])]]).provider);
+    const lost: SendResult = { ok: false, transient: true, unconfirmed: true, detail: "no answer in 15 s" };
+    const then = ago(60 * 24 * 4);
+    await posted(
+      `/api/conversations/${await chatId()}/replies`,
+      { text: "Yes" },
+      ops(instagram([], lost).provider, then),
+    );
+    const there = message("ig-1", 5, { ours: true, text: "Yes" });
+    await take(instagram([[chatOf([asked, there])]]).provider);
+    const ours = (await thread()).items.filter(({ kind }) => kind === "out");
+    expect(ours.map(({ author, delivery }) => [author, delivery])).toEqual([
+      [expect.any(String), "unconfirmed"],
+      ["instagram", "sent"],
+    ]);
+  });
+});
+
 describe("the cron's job", () => {
   const job = CRON_JOBS.filter(({ name }) => name === "instagram");
   const run = async (provider: InstagramProvider, calls = 40) => {
@@ -203,6 +230,16 @@ describe("the cron's job", () => {
     await run(down, 0);
     expect(await open()).toBe(1);
     await run(instagram([[]]).provider);
+    expect(await open()).toBe(0);
+  });
+
+  it("tells ops too where ten reads in a row leave some of what came unfiled, until one leaves none", async () => {
+    await linkedAgo(60);
+    await env.DB.prepare("UPDATE instagram_reads SET read_at = linked_at").run();
+    const chats = Array.from({ length: 22 }, (_, at) => [other(at + 1, at + 1)]);
+    for (let times = 0; times < 9; times += 1) expect(await run(instagram(chats).provider)).toEqual([]);
+    expect(await run(instagram(chats).provider)).toEqual([expect.stringContaining("still filing what came since")]);
+    await run(instagram(chats.slice(0, 5)).provider);
     expect(await open()).toBe(0);
   });
 });

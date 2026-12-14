@@ -865,8 +865,6 @@ export interface Rows {
     readonly account_id: string;
     readonly linked_at: string;
     readonly read_at: string;
-    readonly rest_after: string | null;
-    readonly rest_since: string | null;
   };
   readonly job_events: {
     readonly id: string;

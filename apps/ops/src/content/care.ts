@@ -73,7 +73,12 @@ export const care = {
     photoFailed: "Couldn’t load the photo.",
     photoUnopened: "The photo didn’t open. Try again.",
     /** Beneath one they sent that is not ours to show yet, or never will be. */
-    photo: { coming: "photo on its way", lost: "photo didn’t reach us" },
+    photo: {
+      coming: "photo on its way",
+      lost: "photo didn’t reach us",
+      /** Beneath the first of several sent together on Instagram. */
+      others: keptWhole("others on Instagram"),
+    },
     close: "Close",
     notSent: "Not sent",
     /** Beneath one whose sending was never answered. */
@@ -102,7 +107,9 @@ export const care = {
     /** The same, of one who asked us not to contact them, or whose chat has no number. */
     failedNoCall: "That didn’t send. Try again.",
     /** No answer came in time: sent again unseen, they might get it twice. */
-    unconfirmed: "It may have gone. Check with them before you send it again.",
+    unconfirmed: "It may not have gone. Check with them before you send it again.",
+    /** On Instagram, where one that went is read back within a few minutes, and stands as sent then. */
+    unconfirmedThere: "It may not have gone. Look here again in a few minutes before you send it again.",
     addPhoto: "Add a photo",
     removePhoto: "Remove the photo",
     photoUnread: "That photo couldn’t be read. Try another.",

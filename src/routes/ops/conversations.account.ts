@@ -15,6 +15,16 @@ import { HEARD_FROM_CODES } from "../../policy/heard-from.ts";
 import { changeOf, threadNow } from "../../http/chat-thread.ts";
 import { ThreadSchema } from "./conversations.schemas.ts";
 
+const LinkedSchema = z
+  .object({
+    ...ThreadSchema.shape,
+    number_known: z.boolean().openapi({
+      description: "The number saved was a client's already, whose the chat is now; false for a client named by ID.",
+    }),
+  })
+  .strict()
+  .openapi("LinkedThread");
+
 const route = opsRoute({
   method: "post",
   path: "/api/conversations/{id}/client",
@@ -44,7 +54,7 @@ const route = opsRoute({
     },
   },
   responses: {
-    200: { description: "The thread as it now stands", ...json(ThreadSchema) },
+    200: { description: "The thread as it now stands", ...json(LinkedSchema) },
     400: errorResponse("invalid_request"),
     404: errorResponse("not_found: no such Instagram chat, or no such client in the caller's cities"),
     409: errorResponse("taken: the chat became somebody's since it was read"),
@@ -93,6 +103,7 @@ export function registerOpsChatClient(app: App): void {
     const { id } = c.req.valid("param");
     const body = c.req.valid("json");
     const change = changeOf(c, id);
+    let known = false;
     if ("person_id" in body) {
       if ((await clientInReach(c, body.person_id)) === null) return refuse(c, "not_found");
       const done = await linkAccount(c.env.DB, change, body.person_id);
@@ -102,14 +113,15 @@ export function registerOpsChatClient(app: App): void {
       if (mobileE164 === null) return refuse(c, "invalid_request", ["mobile"]);
       const { environment } = c.var.config;
       const client = { name: body.name, mobileE164, heardFrom: body.heard_from ?? null };
-      const { done, leadId } = await saveAccount(c.env.DB, { ...change, environment }, client);
+      const { done, leadId, numberKnown } = await saveAccount(c.env.DB, { ...change, environment }, client);
       if (done !== "done") return refuse(c, done === "linked" ? "taken" : "not_found");
+      known = numberKnown;
       if (leadId !== null) {
         const toCrm = { lead_id: leadId, request_id: c.var.requestId };
         await enqueue(c.env.CRM_QUEUE, toCrm, { log: c.var.log, ifLost: "sweeper" });
       }
     }
     const thread = await threadNow(c, id);
-    return thread === null ? refuse(c, "not_found") : c.json(thread, 200);
+    return thread === null ? refuse(c, "not_found") : c.json({ ...thread, number_known: known }, 200);
   });
 }

@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 import { INSTAGRAM, INSTAGRAM_FILE_HOSTS } from "../config/instagram.ts";
-import { PHOTO_LINE, photoWords } from "../policy/chat-photos.ts";
+import { PHOTO_LINE, photosLine, photoWords } from "../policy/chat-photos.ts";
 import { GRAPH_VERSION, refusalOf } from "./conversions/meta.ts";
 import type { PhotoRead, SendResult } from "./messaging/index.ts";
 import { readPhotoAt } from "./photo-read.ts";
@@ -109,7 +109,7 @@ const Sent = z.looseObject({ message_id: z.string().min(1).max(400) });
 function fileLine(message: z.infer<typeof Message>): string | null {
   const files = message.attachments?.data ?? [];
   const photos = files.filter(({ image_data: image }) => image !== undefined).length;
-  if (photos > 0) return photos === 1 ? PHOTO_LINE : `Sent ${String(photos)} photos, the first of them here`;
+  if (photos > 0) return photos === 1 ? PHOTO_LINE : photosLine(photos);
   const [file] = files;
   if (file?.video_data !== undefined) return "Sent a video";
   if (file !== undefined) return file.mime_type?.startsWith("audio/") === true ? "Sent a voice note" : "Sent a file";

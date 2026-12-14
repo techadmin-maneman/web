@@ -7,10 +7,11 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { fullDate, indiaClock, indiaDate, shortDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
 import { dotted, dottedWhole, keptWhole, messageWhole } from "@maneman/web-kit/kept-whole";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
+import { isSeveralPhotos } from "@rules/policy/chat-photos.ts";
 import { IN_INSTAGRAM } from "@rules/policy/instagram.ts";
 import { care as copy } from "../content/care.ts";
 import { messageKindName } from "../lib/message-kind.ts";
-import type { ThreadItem } from "./care-api.ts";
+import type { Conversation, ThreadItem } from "./care-api.ts";
 import { ChatPhoto } from "./ChatPhoto.tsx";
 import styles from "./thread.module.css";
 
@@ -71,25 +72,31 @@ const AUTHORS: Readonly<Record<string, string>> = {
   [IN_INSTAGRAM]: copy.instagram.answeredThere,
 };
 
+/** The chat a message is in: its photographs are read by its ID, and what did not come with one is on Instagram. */
+type Chat = Pick<Conversation, "id" | "instagram">;
+
+/** Beside a photograph's time: that it has not come, or that the others sent with it are on Instagram. */
+function photoNote({ photo, text }: Said, { instagram }: Chat): string | null {
+  if (photo === null) return null;
+  if (photo.state !== "kept") return thread.photo[photo.state];
+  return instagram !== null && isSeveralPhotos(text ?? "") ? thread.photo.others : null;
+}
+
 /** What someone wrote: the client, or the member of staff whose reply it was. */
-function Message({ item, them, chat }: { readonly item: Said; readonly them: string; readonly chat: string }) {
+function Message({ item, them, chat }: { readonly item: Said; readonly them: string; readonly chat: Chat }) {
   const from = AUTHORS[item.author] ?? item.author;
   const { photo } = item;
   const shown = photo?.state === "kept" ? photo : null;
   return (
     <li className={item.kind === "in" ? styles.theirs : styles.ours}>
       <span className={classes(styles.bubble, styles.text)}>
-        {shown !== null && <ChatPhoto key={shown.id} chat={chat} photo={shown} />}
+        {shown !== null && <ChatPhoto key={shown.id} chat={chat.id} photo={shown} />}
         {shown === null ? (item.text ?? thread.erased) : <Caption words={item.text} />}
       </span>
       <span className={styles.when}>
         {dotted(
           item.kind === "in" ? them : from,
-          dottedWhole(
-            timeOf(item),
-            ...(item.kind === "out" ? reached(item) : []),
-            photo === null || photo.state === "kept" ? null : thread.photo[photo.state],
-          ),
+          dottedWhole(timeOf(item), ...(item.kind === "out" ? reached(item) : []), photoNote(item, chat)),
         )}
       </span>
       {item.kind === "out" && item.delivery === "unconfirmed" && (
@@ -104,7 +111,7 @@ function Message({ item, them, chat }: { readonly item: Said; readonly them: str
   );
 }
 
-function Item({ item, them, chat }: { readonly item: ThreadItem; readonly them: string; readonly chat: string }) {
+function Item({ item, them, chat }: { readonly item: ThreadItem; readonly them: string; readonly chat: Chat }) {
   if (item.kind === "auto") return <Automatic item={item} />;
   if (item.kind === "press")
     return (
@@ -186,8 +193,7 @@ function useNewest(items: readonly ThreadItem[]) {
 }
 
 export function ThreadItems(props: {
-  /** The chat's ID, which its photographs are read by. */
-  readonly chat: string;
+  readonly chat: Chat;
   readonly items: readonly ThreadItem[];
   /** Beneath what the client wrote: their first name. */
   readonly them: string;

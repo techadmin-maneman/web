@@ -10,12 +10,8 @@ CREATE TABLE instagram_reads (
   account_id TEXT PRIMARY KEY,
   -- Messages sent before this are never taken: only what is new from the day our account was linked.
   linked_at TEXT NOT NULL,
-  -- When its chats were last read well, which the next read goes back to.
-  read_at TEXT NOT NULL,
-  -- More came after a gap than one run reads: the page the next goes on from, by Meta's own mark for it, and how far back.
-  rest_after TEXT,
-  rest_since TEXT,
-  CHECK ((rest_after IS NULL) = (rest_since IS NULL))
+  -- When its chats were last read whole, everything that came in them filed: the next read goes back to it.
+  read_at TEXT NOT NULL
 );
 
 -- Someone Care save from an Instagram chat is a lead, and the chat the touch that brought them.

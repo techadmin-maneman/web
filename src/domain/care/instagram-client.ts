@@ -149,7 +149,10 @@ export async function unlinkAccount(
 type Saving = Change & { readonly environment: EnvironmentName };
 interface Saved {
   readonly done: Linked;
+  /** The lead made, which the CRM is to hear of; null where nobody new was. */
   readonly leadId: string | null;
+  /** The number was a client's already, whose the chat is now. */
+  readonly numberKnown: boolean;
 }
 
 /** Someone new, as Care save them from the chat. */
@@ -162,18 +165,17 @@ export interface NewClient {
 
 /**
  * Saves the account as someone new under the number they gave, with their lead, or links it to whoever has that number.
- * The lead made, which the CRM is to hear of; null where nobody new was.
  */
 export const saveAccount = (db: D1Database, change: Saving, client: NewClient): Promise<Saved> =>
   asItStands(() => saved(db, change, client));
 
 async function saved(db: D1Database, change: Saving, client: NewClient): Promise<Saved> {
   const chat = await accountChat(db, change.conversationId);
-  if (typeof chat === "string") return { done: chat, leadId: null };
+  if (typeof chat === "string") return { done: chat, leadId: null, numberKnown: false };
   const known = await personOfNumber(db, client.mobileE164);
   if (known !== null) {
     await db.batch(linked(db, change, chat, { personId: known, saved: false }));
-    return { done: "done", leadId: null };
+    return { done: "done", leadId: null, numberKnown: true };
   }
   const wroteAt = new Date(chat.wrote_at);
   const personId = crypto.randomUUID();
@@ -205,5 +207,5 @@ async function saved(db: D1Database, change: Saving, client: NewClient): Promise
   );
   if (client.heardFrom !== null)
     await setHeardFrom(db, { ...change, personId, heardFrom: client.heardFrom, other: null });
-  return { done: "done", leadId: lead.id };
+  return { done: "done", leadId: lead.id, numberKnown: false };
 }

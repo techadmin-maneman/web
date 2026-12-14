@@ -124,9 +124,9 @@ const sendWords: Readonly<Record<Mode, string>> = { reply: compose.send, note: c
 function saidOf(mode: Mode, thread: ChatThread): string {
   if (mode === "note") return compose.noted;
   const became = lastReply(thread);
-  if (became === "unconfirmed") return compose.unconfirmed;
+  const { no_contact: never, mobile, instagram } = thread.conversation;
+  if (became === "unconfirmed") return instagram === null ? compose.unconfirmed : compose.unconfirmedThere;
   if (became !== "failed") return compose.sent;
-  const { no_contact: never, mobile } = thread.conversation;
   return never || !hasNumber(mobile) ? compose.failedNoCall : compose.failed;
 }
 

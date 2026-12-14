@@ -8,6 +8,7 @@
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import { copyDuePhotos, copyPhoto } from "../domain/care/chat-photos.ts";
 import { takeInstagram } from "../domain/care/instagram.ts";
+import { indiaDate, indiaTime } from "../lib/india-time.ts";
 import { INSTAGRAM_UNREAD_READINGS } from "../policy/alerts.ts";
 import { leadsFromChats } from "../domain/care/leads-from-chats.ts";
 import { ringForMessages } from "../domain/care/message-alerts.ts";
@@ -33,7 +34,7 @@ async function chatPhotosJob({ env, deps, budget, log }: CronContext): Promise<v
   if (done.kept + done.lost + done.put_off > 0) log.info("chat_photos_copied", done);
 }
 
-/** What came on Instagram, filed. Ops are told once it has not been read for a few runs together. */
+/** What came on Instagram, filed. Ops are told once it has not been read whole for a few runs together. */
 async function instagramJob({ env, deps, config, budget, log }: CronContext): Promise<void> {
   const { instagram } = config.settings;
   if (deps.instagram === null || instagram === null) return;
@@ -45,15 +46,15 @@ async function instagramJob({ env, deps, config, budget, log }: CronContext): Pr
   });
   // Nothing is known of Meta by a run that had no calls left: what ops were told stands, and the count to it.
   if (taken.state === "no_calls") return;
-  if (taken.state === "refused") {
-    log.warn("instagram_unread", { detail: taken.detail });
-    const message = ALERT_WORDS.instagram_unread({ detail: taken.detail });
-    await deps.alertOnce({ key: "instagram_unread", message, after: INSTAGRAM_UNREAD_READINGS });
-    return;
-  }
-  await deps.resolveAlert("instagram_unread");
-  if (taken.filed > 0) log.info("instagram_filed", { filed: taken.filed });
-  if (taken.rest) log.warn("instagram_more_than_read", { filed: taken.filed });
+  if (taken.state !== "refused" && taken.filed > 0) log.info("instagram_filed", { filed: taken.filed });
+  if (taken.state === "read") return deps.resolveAlert("instagram_unread");
+  const detail =
+    taken.state === "refused"
+      ? taken.detail
+      : `still filing what came since ${indiaDate(taken.since)} ${indiaTime(taken.since)}`;
+  log.warn("instagram_unread", { detail });
+  const message = ALERT_WORDS.instagram_unread({ detail });
+  await deps.alertOnce({ key: "instagram_unread", message, after: INSTAGRAM_UNREAD_READINGS });
 }
 
 export const CARE_JOBS: readonly CronJob[] = [

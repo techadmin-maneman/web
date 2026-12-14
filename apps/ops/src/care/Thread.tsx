@@ -105,14 +105,14 @@ function Head(props: {
       )}
       <div className={styles.headWords}>
         <h3 className={typeLook("title-4", styles.name)} id={props.nameId}>
-          <span>
+          <span className={conversation.instagram === null ? undefined : styles.marked}>
             {/* A client's name opens their page; a technician's, or a number nobody is known by, is words alone. */}
             {conversation.person !== null && conversation.technician === null ? (
               <OpsLink className={textLinkLook({ tight: true })} to={clientPath(conversation.person.id, "visits")}>
                 {who}
               </OpsLink>
             ) : (
-              who
+              <span>{who}</span>
             )}
             <InstagramMark chat={conversation} />
           </span>
@@ -308,7 +308,7 @@ export function Thread({
           <Note>{thread.empty}</Note>
         </div>
       ) : (
-        <ThreadItems chat={conversation.id} items={items} them={themOf(asItStands)} label={label} />
+        <ThreadItems chat={asItStands} items={items} them={themOf(asItStands)} label={label} />
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {mayAct && !answerable && <CallInstead conversation={asItStands} />}
