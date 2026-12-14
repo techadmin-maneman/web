@@ -16,6 +16,7 @@ import { useRef, useState } from "react";
 import { type Device, type Technician } from "../api.ts";
 import { technicians } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { useSaid } from "../lib/said.ts";
 import shared from "./technicians.module.css";
 import styles from "./technician-phones.module.css";
@@ -48,13 +49,6 @@ const withRevoked = (was: Technician, device: string, at: string): Technician =>
   ),
   sign_in_stopped_at: was.sign_in_stopped_at ?? at,
 });
-
-/** The button pressed goes with what it changed: the keyboard goes on from `next`, unless it is elsewhere by then. */
-const goOnFrom = (next: () => HTMLElement | null) => {
-  requestAnimationFrame(() => {
-    if (document.activeElement === document.body) next()?.focus({ preventScroll: true });
-  });
-};
 
 function PhoneState({ phone }: { phone: Device }) {
   if (phone.revoked_at !== null) return <p className={shared.revoked}>{copy.revoked(longDate(phone.revoked_at))}</p>;

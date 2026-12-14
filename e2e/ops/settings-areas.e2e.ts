@@ -670,6 +670,7 @@ test.describe("the service area", () => {
     await apply.click();
     await expect(page.getByText(served.upload.none, { exact: true })).toBeVisible();
     await expect(apply).toHaveCount(0);
+    await expect(page.getByLabel(served.upload.label)).toBeFocused();
   });
 
   // The list went back to a city emptied and filled again by a colleague, under whoever had gone on with another.

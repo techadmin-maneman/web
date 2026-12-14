@@ -17,6 +17,7 @@ import { useMemo, useRef, useState } from "react";
 import { type AreaChange, type ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { useHeadingAfter } from "../lib/heading-after.ts";
 import { saveFile } from "../lib/save-file.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -264,6 +265,16 @@ function useGone(takeOff: (gone: readonly string[]) => void) {
   return { heading, onGone };
 }
 
+/** The file being put in. Each step's buttons go with it: the keyboard goes on from the box a file is chosen in. */
+function useUpload() {
+  const [upload, setUpload] = useState<Upload | null>(null);
+  const step = (next: Upload | null) => {
+    setUpload(next);
+    if (upload !== null) goOnFrom(() => document.querySelector("[aria-labelledby=area-upload] input[type=file]"));
+  };
+  return [upload, step] as const;
+}
+
 /** The city shown, and how another is: once its last pincode is gone it has no tab, and the first that has is shown. */
 function useCity(pincodes: readonly ServedPincode[]) {
   const first = pincodes[0]?.city ?? "";
@@ -289,7 +300,7 @@ interface AreaProps {
 function Area({ pincodes, setPincodes, cities }: AreaProps) {
   const { chosen, setChosen, clear, pause, takeOff } = useChosen(pincodes, setPincodes);
   const [city, setCity] = useCity(pincodes);
-  const [upload, setUpload] = useState<Upload | null>(null);
+  const [upload, setUpload] = useUpload();
   const access = useAccess();
   const mayChange = access.mayCall("POST /api/service-area");
   const saves = useAreaSaves(pincodes, setPincodes, () => {
