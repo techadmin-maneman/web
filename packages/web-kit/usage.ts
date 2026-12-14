@@ -2,7 +2,7 @@
 // (usage-library.ts), fetched once the page has settled and the browser is idle, so it never slows the first view;
 // what the page asks of it before then waits, in order, up to MOST_WAITING calls. A chunk that never arrives, as an ad
 // blocker or a lost connection leaves it, costs the page nothing. The recorder is a second chunk, fetched only for
-// a session picked to be recorded; one that never arrives leaves the session measured and unrecorded. Nothing reaches
+// a session picked to be recorded; one that has not arrived in time leaves it measured and unrecorded. Nothing reaches
 // PostHog's own hosts from the browser: mm-api passes it on.
 //
 // The site tells the page's first view itself, from a small chunk of its own a second after the load
@@ -21,8 +21,17 @@ export interface UsageStart {
   readonly project: UsageProject;
   /** The app's: every word on the screen masked and every picture blanked, as its screens are about the person. */
   readonly maskAllText: boolean;
-  /** The site's: the chunk that tells the page's first view before PostHog arrives. None for the app. */
-  readonly firstView?: () => Promise<{ readonly tellFirstView: typeof tellFirstView }>;
+  /** The site's: what tells the page's first view before PostHog arrives. None for the app. */
+  readonly firstView?: FirstView;
+}
+
+interface FirstView {
+  readonly chunk: () => Promise<{ readonly tellFirstView: typeof tellFirstView }>;
+  /**
+   * Whether the visitor may be told of, read afresh as it is about to be: a page the browser brings back may not have
+   * heard yet that they declined on another.
+   */
+  readonly allowed: () => boolean;
 }
 
 type Call = (library: UsageLibrary) => void;
@@ -87,20 +96,34 @@ function onceSettled(then: () => void, settleMs: number, loadWaitMs?: number): v
   if (loadWaitMs !== undefined) setTimeout(whenLoaded, loadWaitMs);
 }
 
-async function tellView(start: UsageStart): Promise<void> {
-  if (start.firstView === undefined) return;
-  const chunk = await start.firstView();
+async function tellView({ project, firstView }: UsageStart): Promise<void> {
+  if (firstView === undefined) return;
+  const { tellFirstView } = await firstView.chunk();
+  const mayTell = () => !stopped && firstView.allowed();
   // PostHog arrived first and told its own, or the visitor declined meanwhile.
-  if (library === null && !stopped) viewed = chunk.tellFirstView(start.project, location.origin);
+  if (library !== null || !mayTell()) return;
+  viewed = tellFirstView(project, location.origin, () => viewed !== null && mayTell());
+}
+
+/** How long the recorder may take to arrive before PostHog starts without it. */
+const RECORDER_WAIT_MS = 10_000;
+
+function recorderArrives(): Promise<boolean> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, RECORDER_WAIT_MS, false);
+    import("./usage-recorder.ts").then(
+      () => {
+        resolve(true);
+      },
+      () => {
+        resolve(false);
+      },
+    );
+  });
 }
 
 async function load(start: UsageStart): Promise<void> {
-  const record =
-    recorded(start.project.recordingRate) &&
-    (await import("./usage-recorder.ts").then(
-      () => true,
-      () => false,
-    ));
+  const record = recorded(start.project.recordingRate) && (await recorderArrives());
   const { startLibrary } = await import("./usage-library.ts");
   const arrived = startLibrary({ ...start, ownOrigin: location.origin, record, optedOut: stopped, viewed });
   library = arrived;
@@ -160,11 +183,11 @@ export function resumeUsage(): void {
 
 /** A new anonymous person in this browser: the last one's visits are not joined to whoever comes next. */
 export function forgetUsage(): void {
+  viewed = null;
   if (library !== null) {
     library.forget();
     return;
   }
-  viewed = null;
   for (const storage of [localStorage, sessionStorage]) {
     try {
       for (const key of Object.keys(storage)) if (key.startsWith("ph_")) storage.removeItem(key);

@@ -7,8 +7,10 @@ import { startLibrary, type LibraryStart } from "../../packages/web-kit/usage-li
 import { contractChecked } from "./contract-fetch.ts";
 
 const ORIGIN = location.origin;
-const PROJECT = { token: "phc_first_view_test", recordingRate: 1, keepBots: true };
-const KEPT = "ph_phc_first_view_test_posthog";
+/** Each test's own project: a library started by an earlier one goes on writing under its own. */
+let nth = 0;
+let project = { token: "", recordingRate: 1, keepBots: true };
+const keptKey = () => `ph_${project.token}_posthog`;
 const MINUTE = 60_000;
 
 interface Told {
@@ -46,27 +48,41 @@ vi.mock("../../packages/web-kit/usage-address.ts", async (original) => {
 
 const sent = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(Response.json({ status: 1 })));
 
-/** The one event told, as PostHog would read it. */
-function told(): Told {
-  expect(sent).toHaveBeenCalledTimes(1);
-  const [url, init] = sent.mock.calls[0] ?? [];
+/** The one event of a try, as PostHog would read it, and when it says it was sent. */
+function tried(nth: number): { readonly event: Told; readonly sentAt: string } {
+  const [url, init] = sent.mock.calls[nth] ?? [];
   expect(url).toBe(`${ORIGIN}/api/usage/e/`);
   expect(init).toMatchObject({ method: "POST", keepalive: true });
-  const body = JSON.parse(init?.body as string) as { api_key: string; batch: Told[] };
-  expect(body.api_key).toBe(PROJECT.token);
+  const body = JSON.parse(init?.body as string) as { api_key: string; batch: Told[]; sent_at: string };
+  expect(body.api_key).toBe(project.token);
   expect(body.batch).toHaveLength(1);
   const [event] = body.batch;
   if (event === undefined) throw new Error("no event was told");
-  return event;
+  return { event, sentAt: body.sent_at };
 }
 
-const kept = () => JSON.parse(localStorage.getItem(KEPT) ?? "null") as Record<string, unknown> | null;
+/** The one event told, at the first try. */
+function told(): Told {
+  expect(sent).toHaveBeenCalledTimes(1);
+  return tried(0).event;
+}
+
+const still = vi.fn(() => true);
+const tellHere = () => tellFirstView(project, ORIGIN, still);
+/** The next page of the same tab, opened from one of ours. */
+function goOn(path: string): void {
+  history.replaceState(null, "", path);
+  vi.spyOn(document, "referrer", "get").mockReturnValue(`${ORIGIN}/areas/gurgaon`);
+  sent.mockClear();
+}
+
+const kept = () => JSON.parse(localStorage.getItem(keptKey()) ?? "null") as Record<string, unknown> | null;
 
 /** PostHog itself started on this page, and the events it would have sent by the time its own first view is due. */
 async function libraryHere(viewed: string | null) {
   atLibrary.on = true;
   const start: LibraryStart = {
-    project: PROJECT,
+    project,
     maskAllText: false,
     ownOrigin: ORIGIN,
     record: false,
@@ -77,17 +93,21 @@ async function libraryHere(viewed: string | null) {
   await new Promise((due) => setTimeout(due, 30));
   library.capture("whatsapp_click");
   // On localhost, as here, the library first marks its visitor as one of PostHog's test users.
-  return fromLibrary.filter(({ event }) => event !== "$set");
+  return fromLibrary.filter(({ event, properties }) => event !== "$set" && properties.token === project.token);
 }
 
 beforeEach(() => {
+  nth += 1;
+  project = { ...project, token: `phc_first_view_test_${String(nth)}` };
   localStorage.clear();
   sessionStorage.clear();
-  sent.mockClear();
+  sent.mockReset();
   fromLibrary.length = 0;
   atLibrary.on = false;
   vi.stubGlobal("fetch", contractChecked("public", sent));
+  still.mockReset().mockReturnValue(true);
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  vi.spyOn(document, "referrer", "get").mockReturnValue("https://l.facebook.com/l.php?u=ours");
   history.replaceState(null, "", "/areas/gurgaon?utm_source=meta&utm_medium=cpc&fbclid=IwAR_click&name=Rohan#x");
 });
 
@@ -98,7 +118,7 @@ afterEach(() => {
 
 describe("tellFirstView", () => {
   it("tells one $pageview with the ad that brought the visitor, under a visitor of no person", () => {
-    expect(tellFirstView(PROJECT, ORIGIN)).toBe("/areas/gurgaon");
+    expect(tellHere()).toBe("/areas/gurgaon");
     const { event, properties, timestamp } = told();
     expect(event).toBe("$pageview");
     expect(Date.parse(timestamp)).not.toBeNaN();
@@ -108,17 +128,22 @@ describe("tellFirstView", () => {
       utm_source: "meta",
       utm_medium: "cpc",
       $lib: "web",
-      $referrer: "$direct",
+      $referrer: "https://l.facebook.com",
+      $referring_domain: "l.facebook.com",
       $process_person_profile: false,
       $is_identified: false,
       told_before_library: true,
     });
+    // The shared code's own version reads as a library years out of date.
+    expect(properties).not.toHaveProperty("$lib_version");
   });
 
-  it("says nothing the library would not: no click ID, no other parameter, no fragment", () => {
-    tellFirstView(PROJECT, ORIGIN);
+  it("says nothing personal: no click ID, no other parameter, no fragment, and nothing searched for", () => {
+    vi.spyOn(document, "referrer", "get").mockReturnValue("https://www.bing.com/search?q=alopecia");
+    tellHere();
     const body = JSON.stringify(told());
-    for (const personal of ["IwAR_click", "Rohan", "#x"]) expect(body).not.toContain(personal);
+    for (const personal of ["IwAR_click", "Rohan", "#x", "alopecia"]) expect(body).not.toContain(personal);
+    expect(told().properties).toMatchObject({ $session_entry_search_engine: "bing" });
   });
 
   // Left unread, the request stays open, and Lighthouse measured PostHog's own start as the page's: 124 ms of blocking
@@ -126,24 +151,74 @@ describe("tellFirstView", () => {
   it("reads the answer to its end", async () => {
     const answer = Response.json({ status: 1 });
     sent.mockResolvedValueOnce(answer);
-    tellFirstView(PROJECT, ORIGIN);
+    tellHere();
     await vi.waitFor(() => {
       expect(answer.bodyUsed).toBe(true);
     });
   });
 
+  describe("that did not arrive", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    const REFUSALS = {
+      400: { code: "invalid_request", fields: ["body"] },
+      429: { code: "rate_limited" },
+      503: { code: "unavailable" },
+    };
+    const refused = (status: keyof typeof REFUSALS) =>
+      Response.json({ error: { ...REFUSALS[status], request_id: "r" } }, { status });
+
+    // PostHog leaves out its own once ours is told, so one lost was a page nobody counted.
+    it("is sent again, the same event with its new time of sending, until it does", async () => {
+      sent.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(refused(503));
+      tellHere();
+      await vi.advanceTimersByTimeAsync(2_999);
+      expect(sent).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(sent).toHaveBeenCalledTimes(3);
+      await vi.advanceTimersByTimeAsync(600_000);
+      expect(sent).toHaveBeenCalledTimes(3);
+      expect(tried(2).event).toEqual(tried(0).event);
+      expect(Date.parse(tried(2).sentAt) - Date.parse(tried(0).sentAt)).toBe(9_000);
+    });
+
+    it("is sent again after one too many from its address, and never after a refusal of the event itself", async () => {
+      sent.mockResolvedValueOnce(refused(429)).mockResolvedValueOnce(refused(400));
+      tellHere();
+      await vi.advanceTimersByTimeAsync(600_000);
+      expect(sent).toHaveBeenCalledTimes(2);
+    });
+
+    it("is let go after six tries, or once the visitor may not be told of", async () => {
+      sent.mockImplementation(() => Promise.resolve(refused(503)));
+      tellHere();
+      await vi.advanceTimersByTimeAsync(600_000);
+      expect(sent).toHaveBeenCalledTimes(6);
+      sent.mockClear();
+      tellHere();
+      still.mockReturnValue(false);
+      await vi.advanceTimersByTimeAsync(600_000);
+      expect(sent).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("is told of nothing while the page is not on show, as one a machine opens behind another", () => {
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
-    expect(tellFirstView(PROJECT, ORIGIN)).toBeNull();
+    expect(tellHere()).toBeNull();
     expect(sent).not.toHaveBeenCalled();
     expect(kept()).toBeNull();
   });
 
   it("leaves out a browser run by a program where the project does, and keeps it where it does not", () => {
     vi.stubGlobal("navigator", { userAgent: navigator.userAgent, vendor: "", language: "en", webdriver: true });
-    expect(tellFirstView({ ...PROJECT, keepBots: false }, ORIGIN)).toBeNull();
+    expect(tellFirstView({ ...project, keepBots: false }, ORIGIN, still)).toBeNull();
     expect(sent).not.toHaveBeenCalled();
-    expect(tellFirstView(PROJECT, ORIGIN)).toBe("/areas/gurgaon");
+    expect(tellHere()).toBe("/areas/gurgaon");
   });
 
   it("tells nothing where the browser refuses storage, as PostHog would go on under another visitor", () => {
@@ -153,7 +228,7 @@ describe("tellFirstView", () => {
         throw new DOMException("refused", "SecurityError");
       },
     });
-    expect(tellFirstView(PROJECT, ORIGIN)).toBeNull();
+    expect(tellHere()).toBeNull();
     expect(sent).not.toHaveBeenCalled();
   });
 
@@ -163,8 +238,8 @@ describe("tellFirstView", () => {
     const inSession = (lastActive: number, began = now - 40 * MINUTE) =>
       JSON.stringify({ ...known, $sesid: [lastActive, "session-1", began] });
 
-    localStorage.setItem(KEPT, inSession(now - 5 * MINUTE));
-    tellFirstView(PROJECT, ORIGIN);
+    localStorage.setItem(keptKey(), inSession(now - 5 * MINUTE));
+    tellHere();
     expect(told().properties).toMatchObject({
       distinct_id: known.distinct_id,
       $device_id: "device",
@@ -175,30 +250,53 @@ describe("tellFirstView", () => {
     expect(kept()).toMatchObject(known);
 
     sent.mockClear();
-    localStorage.setItem(KEPT, inSession(now - 31 * MINUTE));
-    tellFirstView(PROJECT, ORIGIN);
+    localStorage.setItem(keptKey(), inSession(now - 31 * MINUTE));
+    tellHere();
     expect(told().properties.$session_id).not.toBe("session-1");
 
     // A tab never left alone for half an hour, begun the day before.
     sent.mockClear();
-    localStorage.setItem(KEPT, inSession(now - 5 * MINUTE, now - 24 * 60 * MINUTE));
-    tellFirstView(PROJECT, ORIGIN);
+    localStorage.setItem(keptKey(), inSession(now - 5 * MINUTE, now - 24 * 60 * MINUTE));
+    tellHere();
     expect(told().properties.$session_id).not.toBe("session-1");
   });
 
   it("counts a visitor who leaves two pages before PostHog arrives on either as one, in one session", () => {
-    tellFirstView(PROJECT, ORIGIN);
+    tellHere();
     const { distinct_id, $session_id } = told().properties;
-    sent.mockClear();
-    history.replaceState(null, "", "/book");
-    expect(tellFirstView(PROJECT, ORIGIN)).toBe("/book");
+    goOn("/book");
+    expect(tellHere()).toBe("/book");
     expect(told().properties).toMatchObject({ distinct_id, $session_id });
+  });
+
+  it("says how the new session began, and not the one before", () => {
+    tellHere();
+    const [, session, began] = kept()?.$sesid as [number, string, number];
+    goOn("/book");
+    localStorage.setItem(keptKey(), JSON.stringify({ ...kept(), $sesid: [began - 31 * MINUTE, session, began] }));
+    tellHere();
+    expect(told().properties).toMatchObject({ $session_entry_pathname: "/book" });
+  });
+
+  // The second page's view had no ad, and our own page for what sent them.
+  it("keeps the ad and the site that brought the visitor over their next pages, until another ad does", () => {
+    const brought = { utm_source: "meta", utm_medium: "cpc", fbclid: "<masked>", $referring_domain: "l.facebook.com" };
+    const entered = { $session_entry_pathname: "/areas/gurgaon", $session_entry_utm_source: "meta" };
+    tellHere();
+    expect(told().properties).toMatchObject({ ...brought, ...entered });
+    goOn("/book");
+    tellHere();
+    expect(told().properties).toMatchObject({ ...brought, ...entered, $pathname: "/book" });
+    goOn("/book?utm_source=google");
+    tellHere();
+    expect(told().properties).toMatchObject({ utm_source: "google", $session_entry_utm_source: "meta" });
+    expect(told().properties).not.toHaveProperty("utm_medium");
   });
 });
 
 describe("PostHog, once it arrives", () => {
   it("goes on as the same visitor in the same session, and tells no first view of its own", async () => {
-    const viewed = tellFirstView(PROJECT, ORIGIN);
+    const viewed = tellHere();
     const { distinct_id, $session_id, $device_id } = told().properties;
     expect(distinct_id).toEqual(expect.any(String));
 
@@ -212,20 +310,38 @@ describe("PostHog, once it arrives", () => {
     expect(events.map(({ event }) => event)).toEqual(["$pageview", "whatsapp_click"]);
   });
 
-  it("is told of the view as it would tell it itself", async () => {
-    tellFirstView(PROJECT, ORIGIN);
-    const ours = told().properties;
-    const [theirs] = await libraryHere(null);
-    for (const key of [
-      "$browser",
-      "$device_type",
-      "$current_url",
-      "$host",
-      "$pathname",
-      "$referring_domain",
-      "title",
-    ]) {
-      expect(ours[key], key).toEqual(theirs?.properties[key]);
+  // PostHog first arrived on the second page, and said the session had begun there, brought by nothing.
+  it("goes on from how the session began, though it was not here for it", async () => {
+    tellHere();
+    goOn("/book");
+    const [view] = await libraryHere(null);
+    expect(view?.properties).toMatchObject({
+      $pathname: "/book",
+      utm_source: "meta",
+      $session_entry_pathname: "/areas/gurgaon",
+      $session_entry_utm_source: "meta",
+      $referring_domain: "l.facebook.com",
+    });
+  });
+
+  /**
+   * What only the library can say, of itself, its recorder and its window; what differs from one event to the next; and
+   * whether it makes a person, which it does of whoever is on localhost, as here.
+   */
+  const ITS_OWN =
+    /^\$(sdk_|lib|config|initialization_time|configured_|recording_|session_recording|autocapture_|window_id|pageview_id|browser_type|insert_id|time$|process_person_profile)/;
+
+  it.each(["a visitor's first page", "their next"])("is told of %s as it would tell it itself", async (page) => {
+    if (page === "their next") {
+      tellHere();
+      goOn("/book");
     }
+    tellHere();
+    const { told_before_library: marked, ...ours } = told().properties;
+    expect(marked).toBe(true);
+    const [theirs] = await libraryHere(null);
+    const said = (properties: Record<string, unknown> = {}) =>
+      Object.fromEntries(Object.entries(properties).filter(([key, value]) => value !== null && !ITS_OWN.test(key)));
+    expect(said(ours)).toEqual(said(theirs?.properties));
   });
 });

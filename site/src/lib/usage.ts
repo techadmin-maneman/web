@@ -113,7 +113,10 @@ export function startSiteUsage(): void {
     startUsage({
       project: USAGE_PROJECTS[ENVIRONMENT],
       maskAllText: bookingPage() === "invite",
-      firstView: () => import("@maneman/web-kit/usage-first-view"),
+      firstView: {
+        chunk: () => import("@maneman/web-kit/usage-first-view"),
+        allowed: () => consentAnswer() !== "denied",
+      },
     });
   };
   askAgainOnReturn();

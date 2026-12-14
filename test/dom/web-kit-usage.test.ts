@@ -203,6 +203,20 @@ describe("startUsage", () => {
     expect(library.capture).toHaveBeenCalledWith("whatsapp_click", undefined);
   });
 
+  it("starts unrecorded where the recorder is still on its way after ten seconds", async () => {
+    const { usage, startLibrary } = await load();
+    vi.doMock(RECORDER, () => new Promise(() => undefined));
+    usage.startUsage({ project: PROJECT, maskAllText: false });
+    await settle();
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(startLibrary).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.waitFor(() => {
+      expect(startLibrary).toHaveBeenCalled();
+    });
+    expect(startLibrary.mock.calls[0]?.[0]).toMatchObject({ record: false });
+  });
+
   it("forgets this browser's PostHog person before the chunk arrives", async () => {
     localStorage.setItem("ph_phc_not_sent_posthog", '{"distinct_id":"someone"}');
     localStorage.setItem("mm-ad-consent", "granted");
@@ -231,23 +245,26 @@ describe("startUsage", () => {
 });
 
 describe("the page's first view", () => {
-  const told = vi.fn(() => "/areas/gurgaon");
-  const firstView = () => Promise.resolve({ tellFirstView: told });
-  const viewing = { project: PROJECT, maskAllText: false, firstView };
+  const told = vi.fn((_project: typeof PROJECT, _origin: string, _stillTold: () => boolean) => "/areas/gurgaon");
+  const chunk = () => Promise.resolve({ tellFirstView: told });
+  const allowed = vi.fn(() => true);
+  const viewing = { project: PROJECT, maskAllText: false, firstView: { chunk, allowed } };
+  /** Whether the view would be sent again now, had it not arrived. */
+  const stillTold = () => told.mock.calls[0]?.[2]();
   const firstSettle = () => vi.advanceTimersByTimeAsync(FIRST_VIEW_SETTLE_MS);
 
   beforeEach(() => {
     told.mockClear();
+    allowed.mockReset().mockReturnValue(true);
   });
 
-  // Production, 11 to 14 December 2026: 85 visitors from Meta's ads, 34 of them in PostHog, which started 6.7 seconds
-  // at the soonest after the page opened.
+  // Most whom an ad brings had left before PostHog started, and were never counted.
   it("is told a second after the load, so a visitor gone before PostHog arrives is counted", async () => {
     const { usage, startLibrary } = await load();
     usage.startUsage(viewing);
     expect(told).not.toHaveBeenCalled();
     await firstSettle();
-    expect(told).toHaveBeenCalledExactlyOnceWith(PROJECT, location.origin);
+    expect(told).toHaveBeenCalledExactlyOnceWith(PROJECT, location.origin, expect.any(Function));
     expect(startLibrary).not.toHaveBeenCalled();
   });
 
@@ -277,7 +294,7 @@ describe("the page's first view", () => {
   it("is PostHog's to tell where that arrives before the chunk does", async () => {
     const { usage, startLibrary } = await load();
     const late = Promise.withResolvers<undefined>();
-    usage.startUsage({ ...viewing, firstView: () => late.promise.then(firstView) });
+    usage.startUsage({ ...viewing, firstView: { chunk: () => late.promise.then(chunk), allowed } });
     await settle();
     await vi.waitFor(() => {
       expect(startLibrary).toHaveBeenCalled();
@@ -317,17 +334,50 @@ describe("the page's first view", () => {
     expect(site.startLibrary.mock.calls[0]?.[0]).toMatchObject({ viewed: null });
   });
 
-  it("is never told of a visitor who declined first", async () => {
-    const { usage } = await load();
-    usage.startUsage(viewing);
-    usage.stopUsage();
+  it("is never told of a visitor who declined first, nor of one on a page that has not heard of it", async () => {
+    const here = await load();
+    here.usage.startUsage(viewing);
+    here.usage.stopUsage();
+    await firstSettle();
+    // Declined on the next page, and back on this one, which the browser kept as it was left.
+    const back = await load();
+    back.usage.startUsage(viewing);
+    allowed.mockReturnValue(false);
     await firstSettle();
     expect(told).not.toHaveBeenCalled();
   });
 
+  it("is sent again, where it did not arrive, only while the same visitor may be told of", async () => {
+    const declining = await load();
+    declining.usage.startUsage(viewing);
+    await firstSettle();
+    expect(stillTold()).toBe(true);
+    allowed.mockReturnValue(false);
+    expect(stillTold()).toBe(false);
+    allowed.mockReturnValue(true);
+    declining.usage.stopUsage();
+    expect(stillTold()).toBe(false);
+
+    // Whoever this browser was joined to is let go, PostHog here or not: it is not told of them again.
+    for (const arrived of [false, true]) {
+      told.mockClear();
+      const { usage, startLibrary } = await load();
+      usage.startUsage(viewing);
+      await firstSettle();
+      if (arrived) {
+        await settle();
+        await vi.waitFor(() => {
+          expect(startLibrary).toHaveBeenCalled();
+        });
+      }
+      usage.forgetUsage();
+      expect(stillTold(), String(arrived)).toBe(false);
+    }
+  });
+
   it("costs the page nothing where its chunk never comes", async () => {
     const { usage, startLibrary } = await load();
-    usage.startUsage({ ...viewing, firstView: () => Promise.reject(new Error("blocked")) });
+    usage.startUsage({ ...viewing, firstView: { chunk: () => Promise.reject(new Error("blocked")), allowed } });
     await settle();
     await vi.waitFor(() => {
       expect(startLibrary).toHaveBeenCalled();
