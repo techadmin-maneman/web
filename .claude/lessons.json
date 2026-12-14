@@ -1438,6 +1438,104 @@
    "source": "fix/pages-follow-their-reads, 14 Dec 2026: the rule refused a file outside the change",
    "added": "2026-12-14",
    "why": "CI lints every file and catches it, but only after the push"
+  },
+  {
+   "id": "M206",
+   "class": "logic",
+   "triggers": [
+    "money",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a visit paid for by link: every start offered is one its link can close before, on every day, not only today's lead time",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M207",
+   "class": "async",
+   "triggers": [
+    "money",
+    "write"
+   ],
+   "check": "automated",
+   "text": "replacing something a person holds (a slot, a link): take the new one first and let the old go only once the new is safe, or a refusal leaves them with neither",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M208",
+   "class": "logic",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a short path that answers a repeat (the same link given back) skips what the full path writes: follow each field of the request through it (an address typed again)",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M209",
+   "class": "logic",
+   "triggers": [
+    "query",
+    "vendor",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a new kind of booking or plan: every reader of the old kinds by name (the CRM's window, start and plan, Home's card) reads the new one too",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/site/consultations-own-patch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M210",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a choice that changes a page's heading or words: go back past where it was made, and read the heading and words beside it there",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M211",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a button that now pays: every line and label said beside it (an expired code, confirming a number, a press that did nothing) read for that button",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/book-own-patch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M212",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "messaging"
+   ],
+   "check": "manual",
+   "text": "every line of a message or form a change words afresh: look for it in every approved drawing of the release first, and use those words",
+   "source": "feat/own-patch-site, review 1 (14 Dec 2026)",
+   "added": "2026-12-14",
+   "why": "words are judged against the approved drawings by eye; no test can know which drawing a line belongs to"
   }
  ]
 }
