@@ -94,7 +94,7 @@ async function consultationOf(
     window_label: FIRST_FORM_WORDS[asked.window] ?? null,
     place,
     requested: asked.requested,
-    one_visit: asked.oneVisit ? await requestedOneVisitPrice(db, date, asked.code) : null,
+    one_visit: asked.plan === "one_visit" ? await requestedOneVisitPrice(db, date, asked.code) : null,
   };
 }
 
@@ -153,6 +153,8 @@ async function formBookingOf(c: Context<AppEnv>, personId: string, today: string
     c.var.log.warn("consultation_window_unknown", { person_id: personId });
     return { booking, proposal, card: null };
   }
+  // A service of their own patch is no consultation: until it is paid for, Home shows the booking held for them.
+  if (asked.plan === "own_patch") return { booking, proposal: null, card: null };
   const place = address === null ? (proposal.city ?? "") : `${address.locality}, ${address.city} ${address.pincode}`;
   return { booking, proposal, card: await consultationOf(db, proposal, asked, { place, schedule }) };
 }

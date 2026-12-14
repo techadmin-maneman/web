@@ -19,6 +19,7 @@ import type { Logger } from "../log.ts";
 import type { Plan } from "../policy/one-visit.ts";
 import type { CrmLead, LeadSource } from "../providers/crm/index.ts";
 import { CRM_ORG_HAS_CARE_FIELDS } from "../config/crm.ts";
+import { heldByForm, PLAN_OF_REQUEST, planOfHold } from "../domain/booking/proposed-visits.ts";
 import { resolveAlertStatement } from "../domain/platform/alerts.ts";
 import { leadNotice } from "../domain/leads/lead-notice.ts";
 import { crmErasureKey, crmLeadKey } from "../policy/alerts.ts";
@@ -91,14 +92,14 @@ const ASKED_WINDOW = `(SELECT asked FROM (
     SELECT requested_window AS asked, created_at FROM consultation_requests
     WHERE person_id = l.person_id AND requested_date = l.proposed_visit_date
     UNION ALL
-    SELECT window_label, created_at FROM slot_holds
-    WHERE person_id = l.person_id AND date = l.proposed_visit_date AND type = 'consultation'
+    SELECT h.window_label, h.created_at FROM slot_holds h
+    WHERE h.person_id = l.person_id AND h.date = l.proposed_visit_date AND ${heldByForm("h")}
   ) ORDER BY created_at DESC LIMIT 1)`;
 
 /** The start the slot a booking held for lead `l` keeps, for the day it proposed. */
-const ASKED_START = `(SELECT starts_at FROM slot_holds
-  WHERE person_id = l.person_id AND date = l.proposed_visit_date AND type = 'consultation'
-  ORDER BY created_at DESC LIMIT 1)`;
+const ASKED_START = `(SELECT h.starts_at FROM slot_holds h
+  WHERE h.person_id = l.person_id AND h.date = l.proposed_visit_date AND ${heldByForm("h")}
+  ORDER BY h.created_at DESC LIMIT 1)`;
 
 /** The lead with its person, as the sync sends it; null for an ID no lead has. */
 function leadRowOf(db: D1Database, leadId: string): Promise<LeadRow | null> {
@@ -262,7 +263,7 @@ async function alertLeadGivenUp(deps: Dependencies, row: LeadRow, attempts: numb
 
 /** What a booking asked for on the lead's day, and the code given for a one visit. */
 interface AskedPlan {
-  one_visit: number;
+  plan: Plan;
   code: string | null;
 }
 
@@ -274,23 +275,18 @@ async function askedPlan(db: D1Database, row: LeadRow): Promise<AskedPlan | null
   if (row.source !== "form" || row.proposed_visit_date === null) return null;
   return db
     .prepare(
-      `SELECT one_visit, code FROM (
-         SELECT one_visit, discount_code AS code, created_at FROM consultation_requests
+      `SELECT plan, code FROM (
+         SELECT ${PLAN_OF_REQUEST} AS plan, discount_code AS code, created_at FROM consultation_requests
          WHERE person_id = ?1 AND requested_date = ?2
          UNION ALL
-         SELECT h.one_visit, c.code, h.created_at FROM slot_holds h
+         SELECT ${planOfHold("h")}, c.code, h.created_at FROM slot_holds h
          LEFT JOIN discount_code_uses u ON u.hold_id = h.id AND u.removed_at IS NULL
          LEFT JOIN discount_codes c ON c.id = u.code_id
-         WHERE h.person_id = ?1 AND h.date = ?2 AND (h.type = 'consultation' OR h.one_visit = 1)
+         WHERE h.person_id = ?1 AND h.date = ?2 AND ${heldByForm("h")}
        ) ORDER BY created_at DESC LIMIT 1`,
     )
     .bind(row.person_id, row.proposed_visit_date)
     .first<AskedPlan>();
-}
-
-function planOf(asked: AskedPlan | null): Plan | null {
-  if (asked === null) return null;
-  return asked.one_visit === 1 ? "one_visit" : "consultation";
 }
 
 function toCrmLead(row: LeadRow, asked: AskedPlan | null): CrmLead {
@@ -311,7 +307,7 @@ function toCrmLead(row: LeadRow, asked: AskedPlan | null): CrmLead {
     inviteCode: row.invite_code,
     askedWindow: row.first_choice_window === null ? row.asked_window : null,
     askedStart: row.first_choice_window === null ? row.asked_start : null,
-    plan: planOf(asked),
+    plan: asked?.plan ?? null,
     discountCode: asked?.code ?? null,
   };
 }
