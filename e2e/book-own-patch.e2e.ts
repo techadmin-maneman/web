@@ -114,6 +114,58 @@ test("offers WhatsApp where a service of their own patch cannot be sold", async 
   );
   await ownPatch(page).check();
   await expect(page.getByText(consultation.noneOpen)).toBeVisible();
-  await expect(page.getByText(/paid online/)).toHaveCount(0);
+  await expect(page.getByText(/paid online/)).toBeHidden();
   await expect(page.getByRole("button", { name: siteCopy.booking.next })).toHaveCount(0);
+});
+
+test("tells a number with such a service to come of it, and books no other", async ({ page }) => {
+  await atTheVisit(page);
+  const consultationToCome = {
+    ...{ date: "2026-10-06", window: "morning", hours: { start: "09:00", end: "12:00" } },
+    ...{ starts_at: "2026-10-06T03:30:00.000Z", arrives_by: "2026-10-06T04:00:00.000Z" },
+  };
+  const known = { state: "not_booked", reason: "consultation_exists", consultation: consultationToCome };
+  await page.route("**/api/consultation", (route) =>
+    route.fulfill({ status: 201, json: { ...known, person_key: BOOKED.person_key } }),
+  );
+  await ownPatch(page).check();
+  await toAddress(page);
+  await fillAddress(page);
+  await page.getByRole("button", { name: "Pay Rs. 1,200" }).click();
+  await expect(page.getByText(referralCopy.referral.known.service_exists.body)).toBeVisible();
+});
+
+test("can be pressed again where Razorpay's page never opens, and after a refusal", async ({ page }) => {
+  await atTheVisit(page);
+  let refuses = true;
+  await page.route("**/api/consultation", (route) =>
+    refuses
+      ? route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "r" } } })
+      : route.fallback(),
+  );
+  await page.route(PAY_PAGE, (route) => route.fulfill({ status: 204 }));
+  await ownPatch(page).check();
+  await toAddress(page);
+  await fillAddress(page);
+  const pay = page.getByRole("button", { name: "Pay Rs. 1,200" });
+  await pay.click();
+  await expect(page.getByText(referralCopy.referral.errors.other)).toBeVisible();
+  refuses = false;
+  await pay.click();
+  await expect(page.getByRole("button", { name: siteCopy.booking.saving })).toBeVisible();
+  await expect(pay).toBeVisible({ timeout: 15_000 });
+});
+
+// Safari brings the page back as it was left, its button still waiting; the tests' browsers always load it again.
+test("can be pressed at once when the browser kept the page as it was left", async ({ page }) => {
+  await atTheVisit(page);
+  await page.route(PAY_PAGE, (route) => route.fulfill({ status: 204 }));
+  await ownPatch(page).check();
+  await toAddress(page);
+  await fillAddress(page);
+  await page.getByRole("button", { name: "Pay Rs. 1,200" }).click();
+  await expect(page.getByRole("button", { name: siteCopy.booking.saving })).toBeVisible();
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  // Well before the button gives up waiting on its own.
+  await expect(page.getByRole("button", { name: "Pay Rs. 1,200" })).toBeVisible({ timeout: 3000 });
 });
