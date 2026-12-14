@@ -131,12 +131,17 @@ function PriceBoxes(props: {
   readonly firstDay: string;
 }) {
   const { control, typed, type } = props;
+  const { id, ...refusal } = control;
+  const none = { "aria-describedby": undefined, "aria-invalid": undefined };
+  // What was refused is said once, beneath them all: of the GST where that is the box left out, else of the figure.
+  const isOfGst = typed.gst.trim() === "" && typed.rupees.trim() !== "";
   return (
     <div className={classes(form.fields, styles.fields)}>
       <div>
-        <Label htmlFor={control.id}>{copy.amount}</Label>
+        <Label htmlFor={id}>{copy.amount}</Label>
         <NumberInput
-          {...control}
+          id={id}
+          {...(isOfGst ? none : refusal)}
           aria-label={copy.amount}
           width="amount"
           inputMode="numeric"
@@ -150,6 +155,7 @@ function PriceBoxes(props: {
         {(gst) => (
           <NumberInput
             {...gst}
+            {...(isOfGst ? refusal : none)}
             width="figure"
             inputMode="numeric"
             value={typed.gst}

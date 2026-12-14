@@ -104,12 +104,15 @@ test.describe("the consultation and the late fees", () => {
     const fees = panel(page, settingsCopy.services.lateFees);
     await change(fees, settingsCopy.services.lateFeeNames.late_fee_first_fit).click();
     const save = fees.getByRole("button", { name: EDITING.save });
-    await dialogBox(page, packagesCopy.price.gst).fill("");
+    const [figure, gst] = [dialogBox(page, packagesCopy.price.amount), dialogBox(page, packagesCopy.price.gst)];
+    await gst.fill("");
     await save.click();
-    await expect(page.getByText(packagesCopy.errors.gst_percent)).toBeVisible();
-    await dialogBox(page, packagesCopy.price.amount).fill("");
+    await expect(gst).toHaveAccessibleDescription(packagesCopy.errors.gst_percent);
+    await expect(figure).not.toHaveAttribute("aria-invalid", "true");
+    await figure.fill("");
     await save.click();
-    await expect(page.getByText(packagesCopy.errors.amount)).toBeVisible();
+    await expect(figure).toHaveAccessibleDescription(packagesCopy.errors.amount);
+    await expect(gst).not.toHaveAttribute("aria-invalid", "true");
     expect(sent).toBe(0);
   });
 
