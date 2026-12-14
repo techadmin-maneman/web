@@ -135,10 +135,25 @@ const useChanges = () => useSyncExternalStore(hearChanges, () => changes);
 /** What a write makes of the page: the whole of it as the write answered, or a change to what is shown by then. */
 type Change<T> = T | ((now: T) => T);
 
-/** A read's answer, and the read it is of: a page gone on to another record still shows the last one's until it comes. */
+/**
+ * A read's answer, the read it is of, as a page gone on to another record still shows the last one's until it comes,
+ * and how many writes it has in it.
+ */
 interface Read<T> {
   readonly of: object;
   readonly answer: Answered<T>;
+  readonly writes: number;
+}
+
+/**
+ * The page as a write leaves it, null for a change with no page to make it to. A change made to a page that had missed an
+ * earlier write leaves it missing that write.
+ */
+function leftBy<T>(next: Change<T>, was: Read<T> | null): Omit<Read<T>, "of"> | null {
+  if (typeof next !== "function") return { answer: { ok: true, body: next }, writes };
+  if (was?.answer.ok !== true) return null;
+  const body = (next as (now: T) => T)(was.answer.body);
+  return { answer: { ok: true, body }, writes: was.writes < writes - 1 ? was.writes : writes };
 }
 
 /**
@@ -158,8 +173,8 @@ export function useLoad<T>(
   key?: string,
 ): readonly [Loaded<T>, () => void, (next: Change<T>) => void, () => Promise<void>] {
   const last = keptOf(load, key) as Answered<T> | undefined;
-  /** The page as the last write left it, of which read, and how many writes there were by then. */
-  const written = useRef<(Read<T> & { readonly writes: number }) | null>(null);
+  /** The page as the last write left it. */
+  const written = useRef<Read<T> | null>(null);
   /** Counts the reads sent: one let go for a later one says nothing of what was written. */
   const asked = useRef(0);
   // Each answer is kept under the read and key it was asked for, never under a later key while that one's is out.
@@ -171,19 +186,19 @@ export function useLoad<T>(
       const since = written.current;
       if (!answer.ok && !isRefused(answer.status)) {
         // No answer: the page stays as the last write left it, unless another has changed it unseen.
-        return since?.of === ask && since.writes === writes ? since : { of: ask, answer };
+        return since?.of === ask && since.writes === writes ? since : { of: ask, answer, writes: begun };
       }
       if (!answer.ok) forget(load, key);
       else if (begun === writes) keep(load, key, answer);
       if (since === before && mine === asked.current) written.current = null;
-      return { of: ask, answer };
+      return { of: ask, answer, writes: begun };
     };
     return ask;
   }, [load, key]);
   const [settled, retry, settleOn] = useAsync(
     read,
     useChanges(),
-    last === undefined ? undefined : { state: "done", value: { of: read, answer: last } },
+    last === undefined ? undefined : { state: "done", value: { of: read, answer: last, writes } },
   );
   const loaded = useMemo(() => loadedOf(settled), [settled]);
   /** The read on screen, which a write sent from the record shown before it must not draw over. */
@@ -203,22 +218,25 @@ export function useLoad<T>(
         return;
       }
       settleOn((now) => {
-        const held = now.state === "done" && now.value.of === read && now.value.answer.ok ? now.value.answer : null;
-        if (typeof next === "function" && held === null) return null;
-        const body = typeof next === "function" ? (next as (now: T) => T)((held as { body: T }).body) : next;
-        const answer = { ok: true, body } as const;
-        keep(load, key, answer);
-        written.current = { of: read, answer, writes };
+        const left = leftBy(next, now.state === "done" && now.value.of === read ? now.value : null);
+        if (left === null) return null;
+        if (left.writes === writes) keep(load, key, left.answer);
+        written.current = { of: read, ...left };
         return written.current;
       });
     },
     [load, key, read, settleOn],
   );
-  const reread = useCallback(async () => {
-    const [begun, letGo] = [writes, holdReads()];
-    const { answer } = await read().finally(letGo);
-    if (answer.ok && begun === writes) answered(answer.body);
-  }, [read, answered]);
+  const holding = useHeldReads();
+  const reread = useCallback(
+    () =>
+      holding(async () => {
+        const begun = writes;
+        const { answer } = await read();
+        if (answer.ok && begun === writes) answered(answer.body);
+      }),
+    [holding, read, answered],
+  );
   return [loaded, again, answered, reread] as const;
 }
 

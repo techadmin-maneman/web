@@ -319,6 +319,46 @@ describe("a page’s load", () => {
       expect(shown()).toEqual(["Diwali", "Eid"]);
     });
 
+    it("says a read failed where the change was made to a page that had missed the write before it", async () => {
+      const { hook, reads, settle, shown } = await opened();
+      const none = async (nth: number) => {
+        await act(async () => {
+          reads[nth]?.resolve({ ok: false, status: 0, requestId: null });
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+      };
+      act(() => {
+        dataChanged();
+        void hook.current()[3]();
+      });
+      act(() => {
+        dataChanged();
+        hook.current()[2](without("Holi"));
+      });
+      expect(shown()).toEqual(["Diwali"]);
+      await none(1);
+      settle();
+      await none(2);
+      expect(hook.current()[0]).toEqual({ state: "failed", notFound: false, requestId: null });
+    });
+
+    it("lets other pages read once the page asking again is left, its read unanswered", async () => {
+      const { hook, settle } = await opened();
+      act(() => {
+        dataChanged();
+        void hook.current()[3]();
+      });
+      hook.unmount();
+      const load = vi.fn(() => Promise.resolve<Answered<Days>>({ ok: true, body: ["Holi"] }));
+      render(() => useLoad<Days>(load));
+      settle();
+      expect(load).toHaveBeenCalledTimes(2);
+      await act(async () => {
+        await Promise.resolve();
+      });
+    });
+
     it("has nothing to change until the page is read", async () => {
       const load = () => new Promise<Answered<Days>>(() => undefined);
       const hook = render(() => useLoad<Days>(load));
