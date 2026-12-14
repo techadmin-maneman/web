@@ -19,7 +19,7 @@ Each step the technician takes, arriving, starting, the checklist, the photograp
 - **Photographs**: a before set and an after set of the same five angles (`src/domain/field/visit-photos.ts`). No member of staff sees them unrecorded: opening them writes an audit entry first (`src/domain/field/photo-views.ts`).
 - **The piece** fitted comes out of the technician's kit as the step lands (`src/domain/inventory/piece-use.ts`); one taken off at a replacement is held in the kit as returned until handed in (`src/domain/inventory/piece-returns.ts`).
 - **What was used** of the consumables is taken from the kit (`src/domain/field/job-use.ts`).
-- **The close** says how it ended: done, partly done with a reason (Settings · Job sheet), or a no-show after the wait (`no_show_wait_min`).
+- **The close** says how it ended: done, partly done with a reason (Settings · Job sheet), or a no-show after the wait (`no_show_wait_min`). One the client does not go ahead after, and a service of their own patch, also says what they wear (`src/domain/clients/current-patch.ts`).
 
 A visit left partly done waits on the Tasks board for its follow-up; a no-show is a case a person rules on (`src/domain/no-shows/no-shows.ts`).
 
