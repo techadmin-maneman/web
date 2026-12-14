@@ -14,6 +14,10 @@ describe("the month a patch ends", () => {
 
   it("is not known without the month it was fitted", () => {
     expect(endsMonth("silk", null, PATCH_RULE)).toBeNull();
+    // Typed, where the browser has no picker for a month.
+    for (const part of ["2", "2026", "2026-", "2026-1", "2026-13"]) {
+      expect(endsMonth("silk", part, PATCH_RULE), part).toBeNull();
+    }
   });
 
   it("follows the months ops set for its type", () => {

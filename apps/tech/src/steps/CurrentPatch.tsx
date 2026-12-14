@@ -5,6 +5,7 @@
 import { DateInput, Field } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { PATCH_KINDS } from "@rules/config/patch-kinds.ts";
+import { MONTH } from "@rules/policy/current-patch.ts";
 import { useId, useState } from "react";
 import type { Job } from "../api.ts";
 import { steps } from "../content.ts";
@@ -18,11 +19,14 @@ export type PatchPicked = Job["current_patch"];
 
 /**
  * The patch picked. Until one is, the one a refused close sent, or the card's, which may have been read again since the
- * step opened; a card kept by a build before it was asked has none.
+ * step opened; a card kept by a build before it was asked has none. The third is what is sent: a month only part typed,
+ * where the phone has no picker for one, is left out rather than refused.
  */
 export function usePatchPicked(job: Job, sent: PatchPicked) {
   const [picked, setPicked] = useState<PatchPicked>(null);
-  return [picked ?? sent ?? job.current_patch ?? null, setPicked] as const;
+  const patch = picked ?? sent ?? job.current_patch ?? null;
+  const whole = patch !== null && MONTH.test(patch.fitted_month ?? "") ? patch.fitted_month : null;
+  return [patch, setPicked, patch && { ...patch, fitted_month: whole }] as const;
 }
 
 export function CurrentPatch({ picked, onPick }: { picked: PatchPicked; onPick: (patch: PatchPicked) => void }) {

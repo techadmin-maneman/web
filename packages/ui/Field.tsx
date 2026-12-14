@@ -220,6 +220,7 @@ export function DateInput({
     <input
       {...rest}
       type={month ? "month" : "date"}
+      placeholder={month ? "YYYY-MM" : undefined}
       className={classes(styles.box, lineOf({ compact, onInk, width: wide }), styles.figure, className)}
     />
   );

@@ -3,13 +3,16 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ButtonLink } from "@maneman/ui/Button";
+import { hasNumber } from "@rules/lib/has-number.ts";
 import type { Task } from "../api.ts";
 import { clients, tasks } from "../content.ts";
 import { phoneWords } from "../lib/phone.ts";
 
-/** Whose number to call; null for a task no call settles. */
-export const callsFrom = ({ facts, person }: Task): string | null =>
-  facts.group === "patch_ending" ? (person?.mobile ?? null) : null;
+/** Whose number to call; null for a task no call settles, and for one whose number is somebody else's now. */
+export function callsFrom({ facts, person }: Task): string | null {
+  const mobile = person?.mobile;
+  return facts.group === "patch_ending" && mobile !== undefined && hasNumber(mobile) ? mobile : null;
+}
 
 /** `subject`: who the task heads with, their number where they have given no name. */
 export function CallClient({ task, subject, primary = false }: { task: Task; subject: string; primary?: boolean }) {

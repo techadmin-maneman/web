@@ -24,9 +24,12 @@ export const monthsWorn = ({ french_lace, mono, silk, skin }: PatchRule): Months
   skin,
 });
 
-/** The month a patch ends, "2027-03", from its type and the month it was fitted; null where either is not known. */
+/**
+ * The month a patch ends, "2027-03", from its type and the month it was fitted; null where either is not
+ * known, or the month is only part typed.
+ */
 export function endsMonth(kind: PatchKind, fittedMonth: string | null, worn: MonthsWorn): string | null {
-  if (fittedMonth === null || kind === "none" || kind === "not_known") return null;
+  if (fittedMonth === null || !MONTH.test(fittedMonth) || kind === "none" || kind === "not_known") return null;
   return addMonths(fittedMonth, worn[kind]);
 }
 

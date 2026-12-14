@@ -46,7 +46,7 @@ function rowsOf({ patch, call_on: callOn, calls_stopped: stopped }: Current) {
           { term: copy.fitted, details: month(patch.fitted_month) },
           { term: copy.ends, details: month(patch.ends_month) },
         ]),
-    ...(stopped ? [{ term: copy.call, details: copy.stopped }] : []),
+    ...(stopped && patch.kind !== "none" ? [{ term: copy.call, details: copy.stopped }] : []),
     ...(callOn === null ? [] : [{ term: copy.call, details: longDate(callOn) }]),
   ];
 }
@@ -60,10 +60,11 @@ function usePatchAsked(current: Current) {
   const [fitted, setFitted] = useState(patch?.fitted_month ?? "");
   const [ends, setEnds] = useState(patch?.ends_month ?? "");
   const [stopped, setStopped] = useState(current.calls_stopped);
-  /** The end its type and month give, over any set before for another. */
+  const endOf = (ofKind: PatchKind | "", month: string) =>
+    ofKind === "" ? null : endsMonth(ofKind, month, current.months_worn);
+  /** The end its type and month give, over any before it; where they give none, one set by hand stays. */
   const follow = (nextKind: PatchKind | "", nextFitted: string) => {
-    const month = nextKind === "" || nextFitted === "" ? null : endsMonth(nextKind, nextFitted, current.months_worn);
-    setEnds(month ?? "");
+    setEnds(endOf(nextKind, nextFitted) ?? (ends === endOf(kind, fitted) ? "" : ends));
   };
   return {
     kind,

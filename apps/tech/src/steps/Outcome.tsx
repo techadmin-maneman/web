@@ -278,13 +278,13 @@ function Choosing({
   const [codeChecking, setCodeChecking] = useState(false);
   const [goingAhead, setGoingAhead] = useState<boolean | null>(null);
   const [lost, setLost] = useState<string | null>(null);
-  const [patch, setPatch] = usePatchPicked(job, sent?.patch ?? null);
+  const [patch, setPatch, patchToSend] = usePatchPicked(job, sent?.patch ?? null);
 
   const { closesOneVisit, declined, asksWhy } = closeShape(job, choice, clientChoice);
   const notGoingAhead = asksWhy && (declined || goingAhead === false);
   // Whoever leaves without one of ours, and whoever's own was serviced, is asked what they wear.
   const asksPatch = notGoingAhead || (choice === "done" && ownPatchOf(job) !== null);
-  const notes = useCloseNotes(sent, asksPatch ? patch : null);
+  const notes = useCloseNotes(sent, asksPatch ? patchToSend : null);
   const patchWaits = asksPatch && patch === null;
   // Not now asks why; a fit the client declined offers the reasons, to pick or leave.
   const mustSayWhy = notGoingAhead && !declined;
