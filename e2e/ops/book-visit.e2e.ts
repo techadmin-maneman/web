@@ -365,6 +365,7 @@ test("books a first fit left partly done again, free, from its Tasks row, and th
               reason: "Hair patch not ready",
               not_fitted: null,
               ask: null,
+              no_contact: false,
             },
             detail: "first_fit Hair patch not ready",
             since: "2027-09-19T06:00:00.000Z",

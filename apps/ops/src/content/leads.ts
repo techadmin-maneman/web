@@ -3,7 +3,7 @@
 
 import { quantity } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { ASKED_NOT, changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { currentPatch } from "./current-patch.ts";
 
 /** What every change to a lead is refused with, beside its own boxes. */
@@ -92,7 +92,7 @@ export const leads = {
   },
   /** One who asked not to be contacted, in the column that says when we try them again, and where nothing else does. */
   askedNot: "Asked us not to",
-  neverContact: "Asked us not to contact them",
+  neverContact: ASKED_NOT,
   none: "No leads match.",
   /** Before the first lead comes. */
   noneYet: "No leads yet.",
