@@ -26,18 +26,18 @@ const { consultation } = referral;
 type Plan = OpenWindows["plan"];
 type WindowOption = (typeof consultation.windows)[number];
 
-/** Holds the line's room until the price is known: as wide as the prices ops set, and neither seen nor read. */
+/** Holds the line's room while there is no price: as wide as the prices ops set, and neither seen nor read. */
 const PRICE_TO_COME = 120_000;
 
 /** A service of their own patch: how long it takes, what it costs on the day chosen, and when that is paid. */
-function OwnPatchNote({ price, loading }: { price: number | null; loading: boolean }) {
+function OwnPatchNote({ price }: { price: number | null }) {
   const { ownPatchNote, ownPatchPrice } = consultation.plan;
   return (
     <p class={shared.planNote}>
-      {ownPatchNote} {price !== null && keptWhole(ownPatchPrice(rupees(price)))}
-      {price === null && loading && (
-        <span class={styles.priceToCome}>{keptWhole(ownPatchPrice(rupees(PRICE_TO_COME)))}</span>
-      )}
+      {ownPatchNote}{" "}
+      <span class={price === null ? styles.priceToCome : undefined}>
+        {keptWhole(ownPatchPrice(rupees(price ?? PRICE_TO_COME)))}
+      </span>
     </p>
   );
 }
@@ -53,7 +53,6 @@ export function PlanChoice(props: {
   offersOwnPatch: boolean;
   paysInApp: boolean;
   price: number | null;
-  loading: boolean;
   onPlanChange: (plan: Plan) => void;
 }) {
   const { plan, onPlanChange } = props;
@@ -83,7 +82,7 @@ export function PlanChoice(props: {
           {props.paysInApp ? choices.oneVisitInAppNote : choices.oneVisitNote}
         </p>
       )}
-      {plan === "own_patch" && <OwnPatchNote price={props.price} loading={props.loading} />}
+      {plan === "own_patch" && <OwnPatchNote price={props.price} />}
     </Fieldset>
   );
 }

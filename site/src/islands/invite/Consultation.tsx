@@ -157,7 +157,7 @@ function VisitPart(
     days: readonly StripDay[];
     slot: Slot;
     /** The days open, and whether the one visit's fit is paid for in the app before it starts. */
-    open: Pick<ReturnType<typeof useOpenWindows>, "days" | "failed" | "paysInApp">;
+    open: Pick<ReturnType<typeof useOpenWindows>, "days" | "paysInApp">;
     price: number | null;
     windows: typeof referral.consultation.windows;
     nothingOpen: boolean;
@@ -190,7 +190,6 @@ function VisitPart(
         offersOwnPatch={!props.invited}
         paysInApp={props.open.paysInApp}
         price={props.price}
-        loading={props.open.days === null && !props.open.failed}
         onPlanChange={props.onPlanChange}
       />
 

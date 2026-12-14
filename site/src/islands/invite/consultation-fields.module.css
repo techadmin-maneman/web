@@ -9,7 +9,7 @@
   min-height: var(--btn-lg);
 }
 
-/* A price still to come: its room, so nothing below moves as it lands. */
+/* No price yet, or none: its room, so nothing below moves. */
 .priceToCome {
   visibility: hidden;
 }
