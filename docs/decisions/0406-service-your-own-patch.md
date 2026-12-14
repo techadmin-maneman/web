@@ -39,3 +39,5 @@ had fitted. Some want their patch serviced first, and may move to ours later.
 
 - The site and WhatsApp offer it in a release after this one; until then only the app and the console do.
 - The technician's Options at a visit leave it out: it is sold before the visit, never at one.
+- The console's stage and the retention figures count a client we service this way as active, as they do any client we
+  service. One who then stays away reads "Fitted", the stage every lapsed client has, though we fitted them nothing.
