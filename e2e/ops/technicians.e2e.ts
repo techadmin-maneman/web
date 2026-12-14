@@ -250,6 +250,7 @@ test("says when a revoke stopped them signing in, and lets them in again", async
   await main.getByRole("button", { name: opsCopy.technicians.phones.allow }).click();
   const allowed = page.getByRole("status").filter({ hasText: opsCopy.technicians.phones.allowed });
   await expect(allowed).toHaveText(opsCopy.technicians.phones.allowed);
+  await expect(main).toBeFocused();
   // Read again, nothing stops them, and what was done is still said.
   await readAgain;
   await expect(main.getByText("Sign-in blocked since 5 Aug 2027, when a phone was revoked.")).toBeHidden();
@@ -290,11 +291,14 @@ test("asks before it revokes a phone, and says what a revoke does", async ({ pag
   const main = await pageOf(page, "Imran Qureshi", "Phones");
   await main.getByRole("button", { name: PHONE }).click();
   await expect(main.getByText("Signs the phone out.")).toBeVisible();
+  await expect(main.getByRole("button", { name: DISMISS.cancel })).toBeFocused();
 
   const sent = page.waitForRequest((request) => request.url().endsWith(REVOKE) && request.method() === "POST");
   await main.getByRole("button", { name: opsCopy.technicians.phones.confirm }).click();
   await sent;
   await expect(main.getByText("Revoked 22 Sep 2027")).toBeVisible();
+  // The buttons are gone: the keyboard goes on from the phone.
+  await expect(main.getByRole("listitem").filter({ hasText: "Chrome on Android · 7f3b" })).toBeFocused();
 });
 
 test("shows a revoked phone signed in again once it is", async ({ page }) => {
@@ -356,7 +360,7 @@ test("keeps the phone when the revoke is called off", async ({ page }) => {
   const main = await pageOf(page, "Imran Qureshi", "Phones");
   await main.getByRole("button", { name: PHONE }).click();
   await main.getByRole("button", { name: DISMISS.cancel }).click();
-  await expect(main.getByRole("button", { name: PHONE })).toBeVisible();
+  await expect(main.getByRole("button", { name: PHONE })).toBeFocused();
   await expect(main.getByText("Revoked 22 Sep 2027")).toBeHidden();
 });
 

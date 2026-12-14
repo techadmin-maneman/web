@@ -9,8 +9,9 @@ import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
+import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { indiaClock, longDate } from "@maneman/web-kit/dates";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { type Device, type Technician } from "../api.ts";
 import { technicians } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
@@ -38,6 +39,22 @@ type Revoking =
 /** What a change here makes of the technician, as the page shows them by then. */
 export type OnTechnician = (change: (was: Technician) => Technician) => void;
 
+/** The technician with one phone revoked, which stops them signing in on any other too. */
+const withRevoked = (was: Technician, device: string, at: string): Technician => ({
+  ...was,
+  devices: was.devices.map((each) =>
+    each.device_id === device ? { ...each, signed_in: false, revoked_at: at } : each,
+  ),
+  sign_in_stopped_at: was.sign_in_stopped_at ?? at,
+});
+
+/** The button pressed goes with what it changed: the keyboard goes on from `next`, unless it is elsewhere by then. */
+const goOnFrom = (next: () => HTMLElement | null) => {
+  requestAnimationFrame(() => {
+    if (document.activeElement === document.body) next()?.focus({ preventScroll: true });
+  });
+};
+
 function PhoneState({ phone }: { phone: Device }) {
   if (phone.revoked_at !== null) return <p className={shared.revoked}>{copy.revoked(longDate(phone.revoked_at))}</p>;
   if (phone.signed_in) return <p className={shared.signedIn}>{copy.signedIn}</p>;
@@ -47,6 +64,7 @@ function PhoneState({ phone }: { phone: Device }) {
 function Phone(props: { phone: Device; technician: Technician; onTechnician: OnTechnician }) {
   const { phone, technician } = props;
   const [revoking, setRevoking] = useState<Revoking>({ step: "listed" });
+  const line = useRef<HTMLLIElement>(null);
   const mayRevoke = useAccess().mayCall("POST /api/technicians/{id}/devices/{device}/revoke");
   const name = phoneName(phone);
 
@@ -57,32 +75,26 @@ function Phone(props: { phone: Device; technician: Technician; onTechnician: OnT
       setRevoking({ step: "failed", code: answer.code });
       return;
     }
-    const { revoked_at: at } = answer.body;
-    const revoked = (each: Device) =>
-      each.device_id === phone.device_id ? { ...each, signed_in: false, revoked_at: at } : each;
-    props.onTechnician((was) => ({
-      ...was,
-      devices: was.devices.map(revoked),
-      // It stops them signing in on any other too.
-      sign_in_stopped_at: was.sign_in_stopped_at ?? at,
-    }));
+    props.onTechnician((was) => withRevoked(was, phone.device_id, answer.body.revoked_at));
     setRevoking({ step: "listed" });
+    goOnFrom(() => line.current);
   };
 
   const sending = revoking.step === "sending";
   const gone = phone.revoked_at !== null;
   const asking = !gone && (revoking.step === "asking" || sending);
   const offered = mayRevoke && !gone && !asking;
+  const { opener, question, safe } = useAskFocus(asking);
 
   return (
-    <li className={styles.phone}>
+    <li className={styles.phone} ref={line} tabIndex={-1}>
       <div className={shared.phoneLine}>
         <span className={shared.phoneName}>{name}</span>
         <span className={shared.seen}>{copy.seen(dateAndTime(phone.last_seen_at))}</span>
       </div>
       <PhoneState phone={phone} />
       {asking && (
-        <div className={shared.asking}>
+        <div className={shared.asking} ref={question}>
           <p className={shared.warning}>{copy.warning}</p>
           <div className={shared.actions}>
             <Button
@@ -96,6 +108,7 @@ function Phone(props: { phone: Device; technician: Technician; onTechnician: OnT
               {sending ? copy.revoking : copy.confirm}
             </Button>
             <CancelButton
+              ref={safe}
               disabled={sending}
               onClick={() => {
                 setRevoking({ step: "listed" });
@@ -111,6 +124,7 @@ function Phone(props: { phone: Device; technician: Technician; onTechnician: OnT
             variant="outline"
             size="small"
             className={shared.quiet}
+            ref={opener}
             aria-label={copy.revokeLabel(name, technician.name)}
             onClick={() => {
               setRevoking({ step: "asking" });
@@ -194,6 +208,7 @@ export function Phones({ technician, onTechnician }: { technician: Technician; o
           onAllowed={() => {
             onTechnician((was) => ({ ...was, sign_in_stopped_at: null, out_of_codes: false }));
             say(copy.allowed);
+            goOnFrom(() => document.getElementById("content"));
           }}
         />
       )}
