@@ -6,6 +6,9 @@ import type { EnvironmentName } from "./environments.ts";
 
 export const INSTAGRAM = { pageId: "1414059831782940", accountId: "17841430364247706" } as const;
 
+/** Meta's own hosts, "lookaside.fbsbx.com" today, where it keeps the photographs people send there. */
+export const INSTAGRAM_FILE_HOSTS = /(^|\.)(fbsbx\.com|fbcdn\.net|cdninstagram\.com)$/;
+
 export interface InstagramSettings {
   /** The Page's own access token, which reads and sends this account's messages and nothing else of ours. */
   readonly token: string;

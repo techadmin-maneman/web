@@ -183,6 +183,20 @@ describe("what Meta gives", () => {
     expect(messages[0]?.photoUrl).toBe("https://lookaside.fbsbx.com/1");
   });
 
+  it("keeps where a photograph is only at Meta's own addresses", async () => {
+    const kept = async (url: string) => {
+      const { read } = await reading(answer([told({ attachments: { data: [{ image_data: { url } }] } })]));
+      return read.ok ? read.chats[0]?.messages[0]?.photoUrl : undefined;
+    };
+    expect(await kept("https://scontent.cdninstagram.com/v/1.jpg")).toBe("https://scontent.cdninstagram.com/v/1.jpg");
+    for (const elsewhere of [
+      "http://lookaside.fbsbx.com/1",
+      "https://fbsbx.com.example.org/1",
+      "https://example.org/1",
+    ])
+      expect([elsewhere, await kept(elsewhere)]).toEqual([elsewhere, null]);
+  });
+
   it("gives the next page by its cursor, and a refusal in Meta’s words without the token", async () => {
     const cursors = { cursors: { after: "QQ" }, next: "https://graph.facebook.com/next" };
     expect((await reading(answer([], cursors))).read).toMatchObject({ ok: true, after: "QQ" });

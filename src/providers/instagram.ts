@@ -5,7 +5,7 @@
 // never followed or logged.
 
 import { z } from "zod";
-import { INSTAGRAM } from "../config/instagram.ts";
+import { INSTAGRAM, INSTAGRAM_FILE_HOSTS } from "../config/instagram.ts";
 import { PHOTO_LINE, photoWords } from "../policy/chat-photos.ts";
 import { GRAPH_VERSION, refusalOf } from "./conversions/meta.ts";
 import type { PhotoRead, SendResult } from "./messaging/index.ts";
@@ -118,6 +118,12 @@ function wordsOf(message: z.infer<typeof Message>): string | null {
   return said === "" ? line : `${line}: ${said}`;
 }
 
+/** Where Meta keeps a photograph they sent; null for none, and for an address that is not Meta's own. */
+function photoAt(address: string | undefined): string | null {
+  const url = address === undefined ? null : URL.parse(address);
+  return url?.protocol === "https:" && INSTAGRAM_FILE_HOSTS.test(url.hostname) ? url.href : null;
+}
+
 /** A message as the inbox takes it; none for one Meta gave with nothing to read, as a message taken back is. */
 function messageIn(given: unknown): InstagramMessage[] {
   const message = Message.safeParse(given).data;
@@ -130,7 +136,7 @@ function messageIn(given: unknown): InstagramMessage[] {
       at: message.created_time,
       ours: message.from.id === INSTAGRAM.accountId,
       text,
-      photoUrl: photo?.startsWith("https://") === true ? photo : null,
+      photoUrl: photoAt(photo),
     },
   ];
 }
