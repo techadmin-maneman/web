@@ -25,3 +25,6 @@ export interface Msg91SmsSettings {
   /** The ID MSG91 gave the login code's SMS template once DLT approved its text. */
   readonly templateId: string;
 }
+
+/** MSG91's own hosts, "whatsapp.phone91.com" today, where it keeps the files people send us (docs/decisions/0410-photos-in-the-chat.md). */
+export const MSG91_FILE_HOSTS = /(^|\.)(phone91|msg91)\.com$/;
