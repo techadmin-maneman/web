@@ -79,7 +79,7 @@ export const EXPORT_QUERIES = {
   // Their chats with the Care team, when each thread began, ended and last moved, and when our replies reached them and
   // were read; never staff's notes. A thread from a number of theirs not yet linked to them, begun before they were a
   // client, is theirs too.
-  chats: `SELECT c.created_at AS thread, c.last_message_at, c.closed_at, c.close_reason, m.direction, m.text, m.sent_at,
+  chats: `SELECT c.created_at AS thread, c.instagram_name, c.last_message_at, c.closed_at, c.close_reason, m.direction, m.text, m.sent_at,
       m.delivered_at, m.read_at
     FROM conversations c LEFT JOIN chat_messages m ON m.conversation_id = c.id AND m.direction <> 'note'
     WHERE (c.person_id = ?1
@@ -210,6 +210,8 @@ export async function readPersonData(
 /** A line of their chats, as the export gives it. */
 interface ChatLine {
   readonly thread: string;
+  /** Their account's name, for a chat on Instagram; null for one on WhatsApp. */
+  readonly instagram_name: string | null;
   readonly last_message_at: string;
   readonly closed_at: string | null;
   readonly close_reason: string | null;
@@ -229,7 +231,7 @@ async function withArchivedChats(
 ): Promise<ChatLine[]> {
   const { results: threads } = await db
     .prepare(
-      `SELECT created_at AS thread, last_message_at, closed_at, close_reason, archive_key FROM conversations
+      `SELECT created_at AS thread, instagram_name, last_message_at, closed_at, close_reason, archive_key FROM conversations
        WHERE person_id = ?1 AND archive_key IS NOT NULL`,
     )
     .bind(personId)

@@ -59,7 +59,7 @@ export function inboundContext(c: Context<AppEnv>): InboundContext {
     copyPhoto: (photoId) =>
       afterResponse(
         c,
-        copyPhoto({ db: c.env.DB, bucket: c.env.CLIENT_PHOTOS }, c.var.deps.messaging, photoId, c.var.deps.now()).catch(
+        copyPhoto({ db: c.env.DB, bucket: c.env.CLIENT_PHOTOS }, c.var.deps, photoId, c.var.deps.now()).catch(
           (error: unknown) => {
             c.var.log.warn("chat_photo_not_copied", { photo_id: photoId, error });
           },

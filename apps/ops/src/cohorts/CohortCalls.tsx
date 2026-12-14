@@ -1,6 +1,6 @@
 // A cohort's members to call rather than message (docs/decisions/0367-messaging-a-cohort.md): those who let us contact
-// them and never turned our WhatsApp off, each with their number. A call is about their own business with us, never a
-// sales pitch (India's telemarketing rules), and the list says so first.
+// them, or only tried a look on and never asked us not to, and never turned our WhatsApp off, each with their number. A
+// call is about their own business with us, never a sales pitch (India's telemarketing rules), and the list says so first.
 
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { NoValue } from "@maneman/ui/NoValue";

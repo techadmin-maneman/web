@@ -15,6 +15,8 @@ const VENDOR_NAMES = {
   msg91: "MSG91",
   // A photograph sent in our form inside WhatsApp (docs/decisions/0379-the-try-on-inside-whatsapp.md).
   "whatsapp-media": "WhatsApp media",
+  // Our Instagram account's messages (docs/decisions/0414-instagram-in-the-inbox.md).
+  instagram: "Instagram",
   youcam: "YouCam",
   google: "Google",
   // Conversions for the ad platforms (docs/decisions/0288-attribution-and-conversions.md).

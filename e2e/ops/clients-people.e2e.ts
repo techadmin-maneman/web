@@ -29,6 +29,7 @@ const CHAT: Chat = {
   state: "open",
   care_person: "priya@maneman.in",
   care_name: "Priya",
+  instagram: null,
   lead: false,
   covered_by: null,
   technician: null,

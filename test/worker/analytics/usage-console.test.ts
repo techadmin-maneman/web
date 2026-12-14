@@ -9,6 +9,7 @@ import { recordUsageChoice } from "../../../src/domain/analytics/usage-choice.ts
 import { clientUsage, cohortMembers, listCohorts } from "../../../src/domain/analytics/usage-console.ts";
 import { keyPeople } from "../../../src/domain/analytics/usage-key.ts";
 import { stopByReply } from "../../../src/domain/messages/stop-messages.ts";
+import { REACH } from "../../../src/domain/privacy/reached-by.ts";
 import { sha256Hex } from "../../../src/lib/hash.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { UsagePlatform, UsageRecent } from "../../../src/providers/posthog/index.ts";
@@ -140,6 +141,16 @@ describe("a cohort's members", () => {
       "Neha Jain": "none",
       "Vikram Sethi": "none",
     });
+  });
+
+  it("are reached no way once erased, whatever list they might be read from", async () => {
+    const tried = await client("Nikhil Rao");
+    await aLead(tried, { source: "tryon" });
+    const reach = () =>
+      env.DB.prepare(`SELECT ${REACH} AS reach FROM people client WHERE id = ?1`).bind(tried).first("reach");
+    expect(await reach()).toBe("call");
+    await env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(tried, NOW.toISOString()).run();
+    expect(await reach()).toBe("none");
   });
 
   it("are not to be called once they reply STOP, though they had agreed to nothing", async () => {

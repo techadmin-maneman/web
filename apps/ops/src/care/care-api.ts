@@ -16,6 +16,8 @@ export type ConversationView = NonNullable<
 >;
 export type ThreadItem = Success<paths["/api/conversations/{id}"]["get"]>["items"][number];
 export type ChatThread = Success<paths["/api/conversations/{id}"]["get"]>;
+/** The same, once an Instagram chat is made somebody's. */
+export type LinkedChat = Success<paths["/api/conversations/{id}/client"]["post"]>;
 export type CloseReason = Sent<paths["/api/conversations/{id}/close"]["post"]>["reason"];
 export type RemedyReason = Sent<paths["/api/clients/{id}/remedies"]["post"]>["reason"];
 type RemedyNew = Sent<paths["/api/clients/{id}/remedies"]["post"]>;
@@ -87,6 +89,12 @@ export const careApi = {
   /** Whoever wrote marked not a client, which closes the chat, or the mark taken back (ADR 0396). */
   notAClient: (id: string, marked: boolean) =>
     client.post("/api/conversations/{id}/not-a-client", { path: { id }, body: { not_a_client: marked } }),
+  /** An Instagram chat linked to a client we have, or its writer saved as someone new. */
+  linkChat: (id: string, person: Sent<paths["/api/conversations/{id}/client"]["post"]>) =>
+    client.post("/api/conversations/{id}/client", { path: { id }, body: person }),
+  /** It taken off a client it was linked to by mistake. */
+  unlinkChat: (id: string, personId: string) =>
+    client.post("/api/conversations/{id}/client/unlink", { path: { id }, body: { person_id: personId } }),
   raiseCityMatter: (id: string, note: string) =>
     client.post("/api/conversations/{id}/city-matter", { path: { id }, body: { note } }),
 };

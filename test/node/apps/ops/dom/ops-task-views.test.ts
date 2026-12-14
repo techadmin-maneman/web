@@ -121,7 +121,7 @@ describe("the views of Tasks", () => {
       task: {
         ...task("5", "", "2027-09-25T18:30:00.000Z"),
         person: null,
-        facts: { group: "unanswered_chat", mobile: "+919810099011" },
+        facts: { group: "unanswered_chat", mobile: "+919810099011", instagram: null },
       },
       owner: null,
     };

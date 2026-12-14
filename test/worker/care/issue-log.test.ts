@@ -5,7 +5,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { fileInbound } from "../../../src/domain/care/inbox.ts";
+import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { closeConversation } from "../../../src/domain/care/replies.ts";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { removeSecondNumber } from "../../../src/domain/merging/second-number.ts";

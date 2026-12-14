@@ -4,7 +4,13 @@
 
 import { archiveQuietThreads } from "../domain/care/chat-archive.ts";
 import { eraseAndQueue } from "../domain/privacy/erasure.ts";
-import { blankOldCoordinates, dormantPeople, dropExpired, dropLaunchedWaitlist } from "../domain/privacy/retention.ts";
+import {
+  blankOldCoordinates,
+  dormantPeople,
+  dropExpired,
+  dropLaunchedWaitlist,
+  dropStrangersArchives,
+} from "../domain/privacy/retention.ts";
 import { ERASED_PER_RUN } from "../policy/retention.ts";
 import type { CronContext } from "./cron.ts";
 
@@ -12,7 +18,8 @@ export async function retentionJob({ env, deps, log, inputs }: CronContext): Pro
   const now = deps.now();
   const blanked = await blankOldCoordinates(env.DB, now, (await inputs()).disputeWindowDays);
   const dropped = await dropLaunchedWaitlist(env.DB, now);
-  const expired = await dropExpired(env.DB, now);
+  const files = await dropStrangersArchives(env.DB, env.BACKUPS, now);
+  const expired = files + (await dropExpired(env.DB, now));
   let erased = 0;
   for (const personId of await dormantPeople(env.DB, now, ERASED_PER_RUN)) {
     const summary = await eraseAndQueue(env, personId, {

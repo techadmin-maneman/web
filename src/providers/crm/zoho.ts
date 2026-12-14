@@ -43,6 +43,8 @@ export const LEAD_SOURCE_NAMES: Readonly<Record<LeadSource, string>> = {
   whatsapp: "WhatsApp",
   // A caller ops took on the phone (docs/decisions/0288-attribution-and-conversions.md).
   phone: "Phone call",
+  // Zoho refuses a source the org has no value for, and it has none for Instagram: the note beside it says which.
+  instagram: "WhatsApp",
 };
 
 type ZohoDependencies = ZohoRequesterDependencies;
@@ -350,6 +352,7 @@ export function noteFor(lead: CrmLead): { title: string; content: string } {
     return { title: "Joined a waitlist", content: `Asked to be told when ${lead.city ?? "their city"} is served.` };
   }
   if (lead.source === "whatsapp") return { title: "Wrote on WhatsApp", content: "Wrote to our WhatsApp number." };
+  if (lead.source === "instagram") return { title: "Wrote on Instagram", content: "Wrote to our Instagram account." };
   if (lead.source === "phone") return { title: "Called us", content: "Taken as a lead on the call." };
   return { title: "Used the try-on", content: "Generated a simulation and asked for a copy on WhatsApp." };
 }

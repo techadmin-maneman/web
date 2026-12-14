@@ -32,7 +32,8 @@ export const careHaveIt = (c: string): string =>
   `((${c}.state <> 'closed' AND COALESCE(${c}.asked_for_person_at, '') >= ${c}.opened_at) OR ${careWroteIn(c)})`;
 
 /**
- * The chat on a number opened by the client's words at `at`, or open again: Care's reply clock runs from them.
+ * The chat on a number opened by the client's words at `at`, or open again: Care's reply clock runs from the last of
+ * them, whichever is filed last.
  * WhatsApp's reply window is read from their WhatsApp messages alone (./replies.ts).
  */
 export const chatOpened = (db: D1Database, mobileE164: string, at: string): D1PreparedStatement =>
@@ -48,7 +49,7 @@ export const chatOpened = (db: D1Database, mobileE164: string, at: string): D1Pr
          closed_at = NULL,
          closed_by = NULL,
          last_message_at = MAX(conversations.last_message_at, excluded.last_message_at),
-         last_inbound_at = excluded.last_inbound_at,
+         last_inbound_at = MAX(COALESCE(conversations.last_inbound_at, ''), excluded.last_inbound_at),
          updated_at = excluded.updated_at`,
     )
     .bind(crypto.randomUUID(), mobileE164, at);

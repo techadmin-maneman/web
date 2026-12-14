@@ -223,6 +223,15 @@ describe("a chat", () => {
     expect(plain(chatOpen()?.querySelector("h3"))).toContain("Arjun Mehta");
   });
 
+  it("draws a technician’s initials though no client is on their number, and none for an account’s name", async () => {
+    const technician = { id: "88000000-0000-4000-8000-000000000001", name: "Imran Qureshi" };
+    const account = { ...ARJUN, person: null, mobile: "instagram:901", instagram: "rahul.verma" };
+    list = [{ ...STRANGER, technician }, account];
+    await show();
+    expect(rowOf(STRANGER)?.textContent).toMatch(/^IQ/);
+    expect(rowOf(account)?.textContent).toMatch(/^#rahul\.verma/);
+  });
+
   it("offers a call in place of a reply to a client who has never written", async () => {
     list = [VIVEK, ARJUN];
     items = [auto({ text: VIVEK.last_line })];

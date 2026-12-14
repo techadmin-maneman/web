@@ -85,7 +85,7 @@ export interface Touch {
 export type TouchCode = "friend" | "partner" | "society";
 
 /** How a touch reached us. */
-export type TouchVia = "site" | "whatsapp" | "call";
+export type TouchVia = "site" | "whatsapp" | "call" | "instagram";
 
 const SEARCH = ["google", "bing", "duckduckgo", "yahoo", "ecosia"];
 const SOCIAL = [
@@ -183,6 +183,7 @@ export function touchChannel(touch: Touch): ChannelCode {
   if (touch.declared !== null) return touch.declared;
   if (touch.via === "whatsapp") return "whatsapp";
   if (touch.via === "call") return "phone";
+  if (touch.via === "instagram") return "organic_social";
   return "direct";
 }
 

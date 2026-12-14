@@ -14,7 +14,7 @@ import type { Logger } from "../../log.ts";
 import { refusalError } from "../../policy/message-refusals.ts";
 import { isStopReply } from "../../policy/consents.ts";
 import { answerAfterHours, AUTO_REPLY } from "../care/after-hours.ts";
-import { fileInbound } from "../care/inbox.ts";
+import { fileInbound } from "../care/file-inbound.ts";
 import { leadFromMessage } from "../care/leads-from-chats.ts";
 import { menuTurn, sendMenu, type MenuTurn } from "../whatsapp/menu.ts";
 import { answerHerePressed, sendQuestions, type QuestionsContext } from "../whatsapp/questions-in-chat.ts";

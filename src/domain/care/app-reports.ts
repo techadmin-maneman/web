@@ -11,7 +11,7 @@ import { warrantyEndsOn } from "../../policy/purchasing.ts";
 import { usageEventRow } from "../attribution/usage-events.ts";
 import { carePersonStatement } from "./care-people.ts";
 import { chatOpened, FROM_APP } from "./chat-opened.ts";
-import { fileInbound } from "./inbox.ts";
+import { fileInbound } from "./file-inbound.ts";
 
 /** Each category as Care read it in the thread. */
 const CATEGORY_WORDS: Readonly<Record<ProblemCategory, string>> = {

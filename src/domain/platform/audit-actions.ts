@@ -35,6 +35,7 @@ export const AUDIT_ACTIONS = [
   "chat.note",
   "chat.close",
   "chat.link",
+  "chat.unlink",
   "chat.save",
   // "Not a client" beside a chat, and taken back (docs/decisions/0396-whoever-writes-is-a-lead.md).
   "chat.not_a_client",

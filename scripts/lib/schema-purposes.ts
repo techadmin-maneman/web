@@ -92,11 +92,13 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "The consumables a technician recorded at a job's third step, with what its service expected and what one cost that day (ADR 0038, ADR 0087).",
   counters: "Fixed-window counters for the rate limits and the daily ceilings (ADR 0011).",
   conversations:
-    "The Care inbox: one thread for each number that writes to our WhatsApp number, and for each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388).",
+    "The Care inbox: one thread for each number that writes to our WhatsApp number, each account that writes to us on Instagram, and each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388, ADR 0414).",
   chat_messages:
     "Every message in a Care inbox thread: what the client wrote, our replies, and notes only staff see (ADR 0129).",
+  instagram_reads:
+    "When our Instagram account was linked, before which no message is taken, and when its chats were last read (ADR 0414).",
   chat_photos:
-    "The photographs in Care's chats, each an object in the client photos bucket: one a client sent on WhatsApp, copied from the provider, and one staff sent with a reply (ADR 0410).",
+    "The photographs in Care's chats, each an object in the client photos bucket: one a client sent on WhatsApp or Instagram, copied from there, and one staff sent with a reply (ADR 0410).",
   care_weekly_off: "Each Care team member's weekly days off, as a Customer Care manager sets them (ADR 0134).",
   care_leave: "Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).",
   client_reports:

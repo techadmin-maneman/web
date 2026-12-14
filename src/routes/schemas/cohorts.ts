@@ -6,8 +6,8 @@ import { errorResponse } from "../../http/errors.ts";
 
 export const ReachSchema = z.enum(["whatsapp", "call", "none"]).openapi({
   description:
-    "whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them and never " +
-    "turned our WhatsApp off; otherwise none.",
+    "whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them, or only tried " +
+    "a look on and never asked us not to, and never turned our WhatsApp off; otherwise none.",
 });
 
 export const CohortSendSchema = z

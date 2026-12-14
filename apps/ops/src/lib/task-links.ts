@@ -9,6 +9,7 @@ import { rowPath } from "@maneman/ui/target";
 import { clientPath, dispatchPath, technicianPath, type ClientTab } from "../route.ts";
 import { DECIDED_IN } from "../tasks/decided.ts";
 import { calledOf } from "./called.ts";
+import { nameIn } from "./chat-called.ts";
 
 type Group = TaskGroup["group"];
 
@@ -81,7 +82,8 @@ export function subjectOf(group: Group, task: Task): string {
   const technician = technicianOf(task);
   if (technician !== null) return technician;
   if (group === "no_show_dispute") return tasks.disputeErased;
-  if (task.facts.group === "unanswered_chat" || task.facts.group === "lead_chat") return task.facts.mobile;
+  if (task.facts.group === "unanswered_chat" || task.facts.group === "lead_chat")
+    return nameIn({ person: null, ...task.facts });
   if (isWrittenTask(group)) return tasks.write.noClient;
   return tasks.visit(shortDate(indiaDate(task.since)));
 }

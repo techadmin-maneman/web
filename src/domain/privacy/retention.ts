@@ -75,13 +75,34 @@ export async function dropLaunchedWaitlist(db: D1Database, now: Date): Promise<n
   return result.meta.changes;
 }
 
-// The closed chats of numbers we never knew, nor any technician's, that no city matter names; ?1 the cut-off.
+// The closed chats of numbers we never knew, nor any technician's, that no city matter names; ?1 the cut-off. One taken
+// off a client it was linked to by mistake counts its year from then, and goes once its archive file has.
 const STRANGER_CHATS = `SELECT c.id FROM conversations c INDEXED BY conversations_by_state
-  WHERE c.state = 'closed' AND c.last_message_at < ?1 AND c.person_id IS NULL
+  WHERE c.state = 'closed' AND c.last_message_at < ?1 AND c.person_id IS NULL AND c.updated_at < ?1
+    AND c.archive_key IS NULL
     AND NOT EXISTS (SELECT 1 FROM technicians t WHERE t.mobile_e164 = c.mobile_e164)
     AND NOT EXISTS (SELECT 1 FROM city_matters m WHERE m.conversation_id = c.id)
     AND NOT EXISTS (SELECT 1 FROM client_reports r WHERE r.conversation_id = c.id)
   ORDER BY c.last_message_at LIMIT ?2`;
+
+/**
+ * The archive files of chats that are nobody's, past a stranger's year: a client's once, archived before the chat was
+ * taken off them (../care/instagram-client.ts). Each file goes before the row that names it. How many went.
+ */
+export async function dropStrangersArchives(db: D1Database, backups: R2Bucket, now: Date): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, archive_key FROM conversations WHERE person_id IS NULL AND archive_key IS NOT NULL
+         AND last_message_at < ?1 AND updated_at < ?1 LIMIT ?2`,
+    )
+    .bind(monthsBefore(now, STRANGER_CHAT_MONTHS), PURGED_PER_RUN)
+    .all<{ id: string; archive_key: string }>();
+  for (const { id, archive_key: key } of results) {
+    await backups.delete(key);
+    await db.prepare("UPDATE conversations SET archive_key = NULL WHERE id = ?1 AND person_id IS NULL").bind(id).run();
+  }
+  return results.length;
+}
 
 /**
  * The rows of the tables that only grew, past their periods, a run's worth of each, the oldest first: resolved

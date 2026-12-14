@@ -54,6 +54,10 @@ EVOLUTION_WEBHOOK_TOKEN=
 MSG91_AUTH_KEY=
 MSG91_INTEGRATED_NUMBER=
 MSG91_WEBHOOK_TOKEN=
+# Our Instagram account's messages (docs/decisions/0414-instagram-in-the-inbox.md): the Page's own token, and, off
+# production, the accounts whose messages are taken, by name. Empty locally: nothing is read.
+INSTAGRAM_PAGE_TOKEN=
+INSTAGRAM_TEST_ACCOUNTS=
 WHATSAPP_STAGING_NUMBERS=
 WHATSAPP_STAGING_TOKEN=
 WHATSAPP_FORM_PRIVATE_KEY=

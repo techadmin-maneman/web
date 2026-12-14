@@ -6,6 +6,7 @@
 import { fullDate } from "@maneman/web-kit/dates";
 import { amountOf } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
+import { WEBHOOK_NAMES, type Webhook } from "./webhook-names.ts";
 
 /** A refund Razorpay would not make, or would not say it made, for ops to settle by hand. */
 interface RefundLeft {
@@ -15,16 +16,6 @@ interface RefundLeft {
   readonly payment: string;
   readonly amount: number;
 }
-
-/** The webhooks' names as ops know them in each provider's dashboard. */
-const WEBHOOK_NAMES = {
-  razorpay: "Razorpay",
-  msg91: "MSG91 WhatsApp",
-  evolution: "Evolution",
-  frappe: "Frappe HR",
-  whatsapp_forms: "WhatsApp forms",
-};
-type Webhook = keyof typeof WEBHOOK_NAMES;
 
 /** Why a visit's invoice is held as a draft in Books. */
 export type DraftHeld = "price_differs" | "price_unknown" | "credit_missing";
@@ -365,6 +356,9 @@ export const ALERT_WORDS = {
   whatsapp_bridge: (a: { readonly fix: string; readonly detail: string }) =>
     `${a.fix} (runbook, "WhatsApp (Evolution) is down"): the WhatsApp bridge is not connected (${a.detail}), so no ` +
     "login code or message can be sent.",
+  instagram_unread: (a: { readonly detail: string }) =>
+    `Check Instagram's messages (runbook, "Instagram's messages are not read"): ten reads in a row have fallen short ` +
+    `(${a.detail}), so what people write there may not be in Chats. Answer them in Instagram's own app meanwhile.`,
   messages_unsent: (a: { readonly count: number }) =>
     `Replay the messages still worth sending once WhatsApp is back (runbook, "Replaying a failed message"): ` +
     `${String(a.count)} ${a.count === 1 ? "message" : "messages"} queued over a day ago never sent.`,

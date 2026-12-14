@@ -15,24 +15,30 @@ import { care as copy } from "../content/care.ts";
 import { OfALead, useAccess } from "../lib/access.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { careApi, type Conversation } from "./care-api.ts";
+import { accountOf } from "../lib/chat-called.ts";
 import { Thread } from "./Thread.tsx";
 
 const NO_CHATS: readonly Conversation[] = [];
 
+/** Whether they can still be answered there: on a number of theirs, or on Instagram. */
+const isAnswered = ({ mobile, instagram }: Conversation): boolean => hasNumber(mobile) || instagram !== null;
+
 /** Those that can be answered before that of a number taken off them, and each the last written in first. */
 const byUse = (a: Conversation, b: Conversation): number => {
-  if (hasNumber(a.mobile) !== hasNumber(b.mobile)) return hasNumber(a.mobile) ? -1 : 1;
+  if (isAnswered(a) !== isAnswered(b)) return isAnswered(a) ? -1 : 1;
   return b.last_message_at.localeCompare(a.last_message_at);
 };
 
-/** Each chat by its number; one that has none left, by the day it was last written in, and the time where two share it. */
+/** Each chat by its number, or its Instagram account; one that has neither left, by the day it was last written in, and the time where two share it. */
 function labelsOf(chats: readonly Conversation[]): (readonly [string, string])[] {
   const dayOf = (chat: Conversation) => shortDate(indiaDate(chat.last_message_at));
   return chats.map((chat) => {
+    if (chat.instagram === "") return [chat.id, accountOf(chat.instagram)];
+    if (chat.instagram !== null) return [chat.id, dotted(copy.instagram.mark, chat.instagram)];
     const number = phoneWords(chat.mobile);
     if (hasNumber(chat.mobile)) return [chat.id, number];
     const day = dayOf(chat);
-    const shared = chats.some((each) => each !== chat && !hasNumber(each.mobile) && dayOf(each) === day);
+    const shared = chats.some((each) => each !== chat && !isAnswered(each) && dayOf(each) === day);
     return [chat.id, dotted(number, shared ? `${day}, ${indiaClock(chat.last_message_at)}` : day)];
   });
 }

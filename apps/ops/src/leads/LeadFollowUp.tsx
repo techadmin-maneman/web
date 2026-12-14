@@ -20,6 +20,7 @@ import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { errorText } from "@maneman/web-kit/refusal";
 import { channelNamed } from "@rules/policy/channels.ts";
+import { IN_INSTAGRAM } from "@rules/policy/instagram.ts";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { leads as copy } from "../content/leads.ts";
 import { useAccess } from "../lib/access.ts";
@@ -36,6 +37,9 @@ const words = copy.page;
 
 const nameOf = (by: string | null): string => (by === null ? words.someone : staffName(by));
 
+/** Our words, with whose they were; one given in Instagram's own app names nobody. */
+const repliedWords = ({ by, text }: LeadLogItem): string => dotted(by === IN_INSTAGRAM ? null : nameOf(by), text);
+
 /** Who a line is headed by, what it says, and its dot: theirs ringed, ours filled, how they came in green. */
 function lineOf(item: LeadLogItem, lead: Lead): { who: string; text: ReactNode; tone: TimelineTone } {
   switch (item.kind) {
@@ -45,11 +49,11 @@ function lineOf(item: LeadLogItem, lead: Lead): { who: string; text: ReactNode; 
       return { who: dotted(how, what), text: dotted(nameOf(item.by), item.text), tone: "ours" };
     }
     case "replied":
-      return { who: words.replied, text: dotted(nameOf(item.by), item.text), tone: "ours" };
+      return { who: words.replied[item.wrote_on ?? "whatsapp"], text: repliedWords(item), tone: "ours" };
     case "noted":
       return { who: words.noted, text: dotted(nameOf(item.by), item.text), tone: "ours" };
     case "wrote":
-      return { who: words.wrote, text: item.text, tone: "theirs" };
+      return { who: words.wrote[item.wrote_on ?? "whatsapp"], text: item.text, tone: "theirs" };
     case "lost":
       return {
         who: words.lost(lead.lost?.label ?? ""),

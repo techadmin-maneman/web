@@ -32,10 +32,11 @@ import { hasName } from "@rules/lib/person-name.ts";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { CloseChat, Composer } from "./Composer.tsx";
 import { NotAClient } from "./NotAClient.tsx";
+import { accountOf, nameIn } from "../lib/chat-called.ts";
+import { InstagramMark } from "./chat-names.tsx";
 import { SecondNumber } from "./SecondNumber.tsx";
 import { ThreadItems } from "./ThreadItems.tsx";
 import styles from "./thread.module.css";
-import { calledOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { useSaid } from "../lib/said.ts";
 
@@ -48,13 +49,16 @@ const THREAD_EVERY_MS = 10_000;
  * Who the chat is with, as the list, its head and the column beside it all name them: one of our technicians, the
  * client, or, for one with no name, their number.
  */
-export const whoOf = (conversation: Conversation): string =>
-  conversation.technician?.name ?? calledOf(conversation.person?.name ?? "", conversation.mobile);
+export const whoOf = (conversation: Conversation): string => conversation.technician?.name ?? nameIn(conversation);
+
+/** Whether a reply can reach them where they wrote: on their number, or on Instagram. */
+const isReachable = ({ mobile, instagram }: Conversation): boolean => hasNumber(mobile) || instagram !== null;
 
 /** Beneath what they wrote: their first name, or Client for one with none. */
 const themOf = (conversation: Conversation): string => {
   const named = conversation.technician?.name ?? conversation.person?.name ?? "";
-  return hasName(named) ? firstNameOf(named) : thread.client;
+  if (hasName(named)) return firstNameOf(named);
+  return conversation.instagram === null ? thread.client : accountOf(conversation.instagram);
 };
 
 /** When our reply is due: "12:31 pm" today, else "21 Sep, 11:42 am", the date and the time each on one line. */
@@ -101,14 +105,17 @@ function Head(props: {
       )}
       <div className={styles.headWords}>
         <h3 className={typeLook("title-4", styles.name)} id={props.nameId}>
-          {/* A client's name opens their page; a technician's, or a number nobody is known by, is words alone. */}
-          {conversation.person !== null && conversation.technician === null ? (
-            <OpsLink className={textLinkLook({ tight: true })} to={clientPath(conversation.person.id, "visits")}>
-              {who}
-            </OpsLink>
-          ) : (
-            <span>{who}</span>
-          )}
+          <span className={conversation.instagram === null ? undefined : styles.marked}>
+            {/* A client's name opens their page; a technician's, or a number nobody is known by, is words alone. */}
+            {conversation.person !== null && conversation.technician === null ? (
+              <OpsLink className={textLinkLook({ tight: true })} to={clientPath(conversation.person.id, "visits")}>
+                {who}
+              </OpsLink>
+            ) : (
+              <span>{who}</span>
+            )}
+            <InstagramMark chat={conversation} />
+          </span>
           <SecondNumber chat={conversation} />
           {conversation.priority !== null && (
             <>
@@ -162,7 +169,7 @@ function ActingHead(props: {
   const nameId = useId();
   const mayMark = marked !== null && hasNumber(conversation.mobile);
   // A chat that let its number go is closed for good.
-  const mayClose = hasNumber(conversation.mobile) || conversation.state !== "closed";
+  const mayClose = isReachable(conversation) || conversation.state !== "closed";
   useNameOnceGone(nameId, mayMark);
   const room = <span className={styles.actionRoom} />;
   const actions = (
@@ -292,7 +299,7 @@ export function Thread({
       </section>
     );
   const { conversation: asItStands, items } = chat;
-  const answerable = !asItStands.never_wrote && hasNumber(asItStands.mobile);
+  const answerable = !asItStands.never_wrote && isReachable(asItStands);
   return (
     <section className={styles.chat} aria-label={label}>
       {head}
@@ -301,7 +308,7 @@ export function Thread({
           <Note>{thread.empty}</Note>
         </div>
       ) : (
-        <ThreadItems chat={conversation.id} items={items} them={themOf(asItStands)} label={label} />
+        <ThreadItems chat={asItStands} items={items} them={themOf(asItStands)} label={label} />
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {mayAct && !answerable && <CallInstead conversation={asItStands} />}
@@ -309,6 +316,7 @@ export function Thread({
         <Composer
           conversationId={conversation.id}
           client={{ name: asItStands.person?.name ?? null, personId: asItStands.person?.id ?? null }}
+          onInstagram={asItStands.instagram !== null}
           noContact={asItStands.no_contact}
           onThread={applied}
         />

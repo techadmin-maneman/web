@@ -2060,6 +2060,47 @@
    "added": "2026-12-14",
    "ref": "test/node/database/city-columns.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M251",
+   "class": "state",
+   "triggers": [
+    "form"
+   ],
+   "check": "automated",
+   "text": "what an action inside a drawer says is drawn on the page: the drawer is closed first, or the toast is drawn in the open dialog and goes with it",
+   "source": "feat/instagram-chats, own pictures (15 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/instagram.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M252",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a stored line that points at what stands beside it (\"the first of them here\"), read in every place it is drawn without that: a list, a lost photo, our own message",
+   "source": "feat/instagram-chats review 2 (15 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "e2e/ops/instagram.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M253",
+   "class": "jobs",
+   "triggers": [
+    "jobs",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a job that files what came: a cap on what one run writes (the 1,000 statements), and fifty that can never be written taking its places each run; what is dated by the run's start against what happens while it runs; and a vendor's page mark kept past its run",
+   "source": "feat/instagram-chats review 2 (15 Dec 2026)",
+   "added": "2026-12-14",
+   "ref": "test/worker/care/instagram-gaps.test.ts",
+   "automate": "test"
   }
  ]
 }

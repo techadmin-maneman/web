@@ -1,7 +1,7 @@
 // When someone became a lead, and by what: the first time they left their number, tried a look, called or wrote to us
 // (docs/decisions/0396-whoever-writes-is-a-lead.md).
 
-export const LEAD_SOURCES = ["form", "waitlist", "tryon", "whatsapp", "phone"] as const;
+export const LEAD_SOURCES = ["form", "waitlist", "tryon", "whatsapp", "phone", "instagram"] as const;
 
 export interface LeadSince {
   readonly since: string;

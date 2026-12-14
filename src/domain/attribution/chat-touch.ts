@@ -73,7 +73,14 @@ const CHATS_OWN = `SELECT id FROM touches
 export async function writeWithChatTouch(
   db: D1Database,
   writes: readonly D1PreparedStatement[],
-  lead: { readonly leadId: string; readonly personId: string; readonly mobileE164: string; readonly wroteAt: Date },
+  lead: {
+    readonly leadId: string;
+    readonly personId: string;
+    readonly mobileE164: string;
+    readonly wroteAt: Date;
+    /** Where they wrote; WhatsApp unless said. */
+    readonly via?: "whatsapp" | "instagram";
+  },
   now: Date,
 ): Promise<void> {
   const own = await db.prepare(CHATS_OWN).bind(lead.personId, lead.mobileE164).first<string>("id");
@@ -82,7 +89,7 @@ export async function writeWithChatTouch(
       ? null
       : touchStatement(db, {
           at: lead.wroteAt,
-          via: "whatsapp",
+          via: lead.via ?? "whatsapp",
           visitorId: null,
           personId: lead.personId,
           mobileE164: null,

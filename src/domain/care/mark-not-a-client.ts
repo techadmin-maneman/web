@@ -14,7 +14,7 @@ import {
 } from "../clients/not-a-client.ts";
 import { auditStatementWhen, type AuditActor } from "../platform/audit.ts";
 import { carePersonStatement } from "./care-people.ts";
-import { whatsappLeadStatements } from "./leads-from-chats.ts";
+import { chatLeadStatements } from "./leads-from-chats.ts";
 import { lastReplyAt } from "./waiting-chats.ts";
 
 interface Marking {
@@ -107,7 +107,7 @@ async function unmark(db: D1Database, marking: Marking, writer: Writer): Promise
       db,
       [
         reopened,
-        ...whatsappLeadStatements(db, lead, notAClientSql),
+        ...chatLeadStatements(db, lead, notAClientSql),
         audited(db, marking, writer.id),
         aLeadAgain(db, writer.id),
         carePersonStatement(db, writer.id, marking.now),

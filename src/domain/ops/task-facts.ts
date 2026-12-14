@@ -30,8 +30,8 @@ interface CountedItem {
 }
 
 export type TaskFacts =
-  | { readonly group: "unanswered_chat"; readonly mobile: string }
-  | { readonly group: "lead_chat"; readonly mobile: string }
+  | { readonly group: "unanswered_chat"; readonly mobile: string; readonly instagram: string | null }
+  | { readonly group: "lead_chat"; readonly mobile: string; readonly instagram: string | null }
   | { readonly group: "lead_to_contact"; readonly mobile: string }
   | {
       readonly group: "lead_follow_up";

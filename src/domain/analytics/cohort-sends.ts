@@ -63,7 +63,7 @@ export async function composeCohortMessage(
 export type CohortSentTo =
   { readonly kind: "cohort"; readonly id: number } | { readonly kind: "lead_group"; readonly id: LeadGroupId };
 
-/** A member to call: one who let us contact them, and has not turned our WhatsApp off. */
+/** A member to call (REACH, ../privacy/reached-by.ts). */
 export interface CallRow {
   readonly id: string;
   readonly name: string;
