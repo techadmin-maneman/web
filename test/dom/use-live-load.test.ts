@@ -2,7 +2,7 @@
 // loading state, a failed read again keeping what is shown, and "Try again" starting from loading. And useLoad's: a
 // page opened again shows its last answer while it reads, and reads again once a write lands.
 
-import { dataChanged, forgetKept, holdReads, keptBody, useLiveLoad, useLoad } from "@maneman/ui/useLoad";
+import { dataChanged, forgetKept, holdReads, keeperOf, keptBody, useLiveLoad, useLoad } from "@maneman/ui/useLoad";
 import { act, createElement, useCallback } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -234,6 +234,16 @@ describe("useLiveLoad with a key", () => {
     letGo();
     await act(() => vi.advanceTimersByTimeAsync(300));
     expect(keptBody("chats")).toBeUndefined();
+  });
+
+  it("keeps none for a page that keeps its own either, as the dispatch board does", async () => {
+    const before = keeperOf("board");
+    act(dataChanged);
+    before("the board with an erased client on it");
+    expect(keptBody("board")).toBeUndefined();
+    keeperOf("board")("the board as it stands");
+    expect(keptBody("board")).toBe("the board as it stands");
+    await act(() => vi.advanceTimersByTimeAsync(300));
   });
 
   // A view changed in place, as Messages' are, shows that view's own last rows while it reads, never the view before's.

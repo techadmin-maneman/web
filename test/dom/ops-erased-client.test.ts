@@ -187,6 +187,7 @@ describe("the clients opened lately", () => {
 describe("a deletion decided in the list", () => {
   it("says the client is erased, and what follows", async () => {
     openDialogsAsJsdomCan();
+    rememberClient({ id: PERSON, name: "Rohit Malhotra", stage: "active", notAClient: false });
     answers.set("GET /api/deletion-requests", () => Response.json({ requests: [REQUEST] }));
     answers.set(`POST /api/deletion-requests/${REQUEST.id}/decision`, () => Response.json({ state: "done" }));
     await show(createElement(DeletionsScreen));
@@ -211,5 +212,6 @@ describe("a deletion decided in the list", () => {
     expect(document.querySelector('[role="status"]')?.textContent).toBe("Client erased. They’re told on WhatsApp.");
     expect(page.textContent).toContain("No deletion requests.");
     expect(page.textContent).not.toContain("Rohit Malhotra");
+    expect(recentClients()).toEqual([]);
   });
 });

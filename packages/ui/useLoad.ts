@@ -127,9 +127,15 @@ export function keptBody(key: string): unknown {
   return answer?.ok === true ? answer.body : undefined;
 }
 
-/** Keeps a page's own last answer under `key`, for keptBody. */
-export function keepBody(key: string, body: unknown): void {
-  keptByKey.set(key, { ok: true, body });
+/**
+ * Keeps a page's own last answer under `key`, for keptBody; called before its read is sent, as one a write was taken
+ * since is not kept.
+ */
+export function keeperOf(key: string): (body: unknown) => void {
+  const begun = writes;
+  return (body) => {
+    if (begun === writes) keptByKey.set(key, { ok: true, body });
+  };
 }
 
 /** Forgets every read's last answer, as a session ends, so whoever signs in next on the device is shown none of it. */
