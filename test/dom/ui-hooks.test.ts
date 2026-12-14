@@ -4,7 +4,7 @@
 import { act } from "react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { useAsync, valueOr } from "../../packages/ui/useAsync.ts";
-import { dataChanged, useLoad, valueOfLoad, type Answered } from "../../packages/ui/useLoad.ts";
+import { dataChanged, useHeldReads, useLoad, valueOfLoad, type Answered } from "../../packages/ui/useLoad.ts";
 import { useOneAtATime } from "../../packages/ui/useOneAtATime.ts";
 import { renderHook, settled, type Rendered } from "./render-hook.ts";
 
@@ -410,5 +410,60 @@ describe("a page’s load", () => {
       await reads.b.promise;
     });
     expect(hook.current()[0]).toEqual({ state: "loaded", value: "B" });
+  });
+});
+
+describe("several writes with reads held", () => {
+  /** A page that counts its reads, and another whose writes hold them. */
+  function opened() {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    let reads = 0;
+    const load = () => Promise.resolve({ ok: true as const, body: (reads += 1) });
+    render(() => useLoad(load));
+    const writer = renderHook(() => useHeldReads());
+    /** How many reads a write brings, once it has settled. */
+    const readsOfAWrite = async () => {
+      const before = reads;
+      await act(async () => {
+        dataChanged();
+        await vi.advanceTimersByTimeAsync(600);
+      });
+      return reads - before;
+    };
+    const begin = (run = writer.current()) => {
+      const out = deferred<undefined>();
+      const over = run(() => out.promise);
+      return async () => {
+        out.resolve(undefined);
+        await act(() => over);
+      };
+    };
+    return { writer, readsOfAWrite, begin };
+  }
+
+  it("holds them until the last of two runs that overlap is over", async () => {
+    const { writer, readsOfAWrite, begin } = opened();
+    const [first, second] = [begin(), begin()];
+    await first();
+    expect(await readsOfAWrite()).toBe(0);
+    await second();
+    expect(await readsOfAWrite()).toBe(1);
+    writer.unmount();
+  });
+
+  it("lets every run go as its page closes, and holds none for one begun after", async () => {
+    const { writer, readsOfAWrite, begin } = opened();
+    const run = writer.current();
+    const [first, second] = [begin(), begin()];
+    expect(await readsOfAWrite()).toBe(0);
+    writer.unmount();
+    expect(await readsOfAWrite()).toBe(1);
+    const late = begin(run);
+    expect(await readsOfAWrite()).toBe(1);
+    for (const over of [first, second, late]) await over();
+    expect(await readsOfAWrite()).toBe(1);
   });
 });

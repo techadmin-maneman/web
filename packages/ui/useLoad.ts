@@ -16,7 +16,7 @@ export type Loaded<T> =
   | { readonly state: "loaded"; readonly value: T };
 
 /** Whether the API answered that this is not theirs to read, or not there: it speaks of the page, as no answer does not. */
-const isRefused = (status: number) => status >= 400 && status < 500;
+export const isRefused = (status: number) => status >= 400 && status < 500;
 
 // ---- What the app's writes change ----------------------------------------------------------------------------------
 
@@ -66,13 +66,29 @@ export function holdReads(): () => void {
   };
 }
 
-/** Runs several writes with reads held until the last is answered, or until the page they are sent from closes. */
+/**
+ * Runs several writes with reads held until the last is answered, or until the page they are sent from closes; one run
+ * after that holds none.
+ */
 export function useHeldReads(): (run: () => Promise<void>) => Promise<void> {
-  const letGo = useRef<(() => void) | null>(null);
-  useEffect(() => () => letGo.current?.(), []);
+  const holds = useRef<Set<() => void> | null>(null);
+  useEffect(() => {
+    const open = new Set<() => void>();
+    holds.current = open;
+    return () => {
+      holds.current = null;
+      for (const letGo of open) letGo();
+    };
+  }, []);
   return useCallback(async (run) => {
-    letGo.current = holdReads();
-    await run().finally(letGo.current);
+    const open = holds.current;
+    if (open === null) return run();
+    const letGo = holdReads();
+    open.add(letGo);
+    await run().finally(() => {
+      open.delete(letGo);
+      letGo();
+    });
   }, []);
 }
 
@@ -147,7 +163,7 @@ interface Read<T> {
 
 /**
  * The page as a write leaves it, null for a change with no page to make it to. A change made to a page that had missed an
- * earlier write leaves it missing that write.
+ * earlier write leaves it missing that write; as does one told for a run of several, whose others it cannot be told from.
  */
 function leftBy<T>(next: Change<T>, was: Read<T> | null): Omit<Read<T>, "of"> | null {
   if (typeof next !== "function") return { answer: { ok: true, body: next }, writes };
