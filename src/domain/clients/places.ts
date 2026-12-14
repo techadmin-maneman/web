@@ -5,6 +5,7 @@
 // reads it. The subqueries name their tables `place_…`, so they never shadow the alias of the row they read.
 
 import type { PlacesReached } from "../../policy/access.ts";
+import { ELSEWHERE } from "../../policy/leads.ts";
 
 const pincodeCity = (pincode: string): string =>
   `(SELECT place_pin.city FROM serviceable_pincodes place_pin WHERE place_pin.pincode = ${pincode})`;
@@ -63,13 +64,20 @@ const latestLeadCity = (personId: string): string =>
 const givenPincode = (personId: string): string =>
   `(SELECT place_given.pincode FROM people place_given WHERE place_given.id = ${personId})`;
 
+/** The city staff set for them, "elsewhere" for none of ours; null until somebody does. */
+const saidCity = (personId: string): string =>
+  `(SELECT place_said.said_city FROM people place_said WHERE place_said.id = ${personId})`;
+
 /**
- * A client's city: their current address's; before they have one, their latest visit's, then the pincode they last
- * booked at, asked for a consultation at, joined the waitlist with, or stopped at on /book, then the one they told ops
- * on Add a client. The first of these in one of our cities wins, else the city of their last lead.
+ * A client's city: their current address's, where we go; then the one staff set, or none where they set elsewhere
+ * (docs/decisions/0413-leads-for-growth.md). With neither, their latest visit's, then the pincode they last booked at,
+ * asked for a consultation at, joined the waitlist with, or stopped at on /book, then the one they told ops on Add a
+ * client: the first of these in one of our cities, else the city of their last lead.
  */
 function clientCity(personId: string): string {
-  return `COALESCE(${[...clientPincodes(personId).map(pincodeCity), latestLeadCity(personId)].join(", ")})`;
+  const [address = "NULL", ...rest] = clientPincodes(personId).map(pincodeCity);
+  return `COALESCE(${address}, iif(${saidCity(personId)} IS NULL,
+    COALESCE(${[...rest, latestLeadCity(personId)].join(", ")}), NULLIF(${saidCity(personId)}, '${ELSEWHERE}')))`;
 }
 
 /** Where a client is, by each pincode we have of them, the one that says most first. */
@@ -179,6 +187,9 @@ function cityOfRow(kind: PlacedRecord, row: string): string {
 
 /** The city of the client in the row named, as SQL: their address's, else where they last booked or asked to be told. */
 export const clientCityOf = (row: string): string => cityOfRow("client", row);
+
+/** The city of the address visits go to, of the client in the row named, as SQL; NULL with none in our cities. */
+export const addressCityOf = (row: string): string => pincodeCity(currentAddressPincode(`${row}.id`));
 
 /** The city of the payment in the row named, as SQL: its visit's, else the hold it paid for, else its client's. */
 export const paymentCityOf = (row: string): string => cityOfRow("payment", row);

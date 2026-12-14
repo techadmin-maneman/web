@@ -5,6 +5,7 @@
 import { expect, type Page } from "@playwright/test";
 import { areas as areasCopy } from "../../../apps/ops/src/content/areas.ts";
 import * as opsCopy from "../../../apps/ops/src/content.ts";
+import { cities } from "../../../apps/ops/src/content/cities.ts";
 import { randomUUID } from "node:crypto";
 import { Wire, techSignIn } from "../actors.ts";
 import { dateOf } from "../sim.ts";
@@ -139,7 +140,7 @@ export async function openCities(
           active: true,
         });
         await desk.go("/settings/cities");
-        await expect(desk.page.getByRole("heading", { level: 1, name: opsCopy.cities.title })).toBeVisible();
+        await expect(desk.page.getByRole("heading", { level: 1, name: cities.title })).toBeVisible();
         await expect(desk.page.getByRole("row").filter({ hasText: plan.city }).first()).toBeVisible();
       },
       { pages: [desk.page] },

@@ -1,0 +1,82 @@
+// How the list of clients is narrowed beneath its views: by city, how they found us, package, Care person, when their
+// last visit was and the day they joined, every one of them together.
+
+import { CHANNELS } from "@rules/policy/channels.ts";
+import type { ClientList as Listed, ClientListQuery } from "../api.ts";
+import { clientFilters as copy } from "../content/client-city.ts";
+import { useCity } from "../lib/city.ts";
+import { JoinedPeriod } from "../lib/ListNarrowing.tsx";
+import { narrowedBy, Pick } from "../lib/Pick.tsx";
+import { staffName } from "../lib/who.ts";
+import { LAST_VISITS } from "./clients-asked.ts";
+
+export function ClientFilters(props: {
+  readonly query: ClientListQuery;
+  /** What may be chosen, as the list last read it. */
+  readonly offered: Listed | null;
+  readonly onQuery: (query: ClientListQuery) => void;
+}) {
+  const { query, offered } = props;
+  const { city: chosenAbove } = useCity();
+  const narrow = (asked: Parameters<typeof narrowedBy<ClientListQuery>>[1]) => {
+    props.onQuery(narrowedBy(query, asked));
+  };
+  return (
+    <>
+      {/* The header's city narrows every page already. */}
+      {chosenAbove === null && (
+        <Pick
+          label={copy.city}
+          all={copy.allCities}
+          value={query.city}
+          choices={(offered?.cities ?? []).map((name) => [name, name])}
+          onPick={(city) => {
+            narrow({ city });
+          }}
+        />
+      )}
+      <Pick
+        label={copy.source}
+        all={copy.allSources}
+        value={query.source}
+        choices={CHANNELS.map(({ code, channel }) => [code, channel])}
+        onPick={(value) => {
+          narrow({ source: CHANNELS.find(({ code }) => code === value)?.code });
+        }}
+      />
+      <Pick
+        label={copy.package}
+        all={copy.allPackages}
+        value={query.package}
+        choices={(offered?.packages ?? []).map(({ code, name }) => [code, name])}
+        onPick={(value) => {
+          narrow({ package: value });
+        }}
+      />
+      <Pick
+        label={copy.carePerson}
+        all={copy.anyone}
+        value={query.care_person}
+        choices={(offered?.care_people ?? []).map((email) => [email, staffName(email)])}
+        onPick={(value) => {
+          narrow({ care_person: value });
+        }}
+      />
+      <Pick
+        label={copy.lastVisit}
+        all={copy.anyLastVisit}
+        value={query.last_visit}
+        choices={LAST_VISITS.map((each) => [each, copy.lastVisits[each]])}
+        onPick={(value) => {
+          narrow({ last_visit: LAST_VISITS.find((each) => each === value) });
+        }}
+      />
+      <JoinedPeriod
+        period={{ from: query.joined_from ?? "", to: query.joined_to ?? "" }}
+        onPeriod={({ from, to }) => {
+          narrow({ joined_from: from === "" ? undefined : from, joined_to: to === "" ? undefined : to });
+        }}
+      />
+    </>
+  );
+}

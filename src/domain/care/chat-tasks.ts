@@ -1,21 +1,25 @@
 // A chat past its reply-by time, as a Customer Care task (docs/decisions/0132-the-reply-clock.md): read with the
-// board's other queues (src/domain/ops/tasks.ts), and kept once the reply clock has run out.
+// board's other queues (src/domain/ops/tasks.ts), and kept once the reply clock has run out
+// (../leads/lead-tasks.ts' dueByTheClock).
 
-import { replyBy, type CareHours } from "../../policy/care-hours.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { HEARD_FROM_QUEUE } from "../attribution/heard-from-task.ts";
 import { CITY_MATTERS_OPEN } from "./city-matters.ts";
 import { REMEDIES_AWAITING } from "./remedies.ts";
 import { MESSAGES_UNDELIVERED } from "./undelivered-messages.ts";
+import { growthHasSql } from "../clients/leads.ts";
 import { waitsOnUs } from "./waiting-chats.ts";
 
-/** Every chat waiting on us: open, with no reply gone through since the client last wrote but the after-hours one. */
+/**
+ * Every chat waiting on us: open, with no reply gone through since the client last wrote but the after-hours one. A
+ * lead's is Growth's, once one of them has the lead (../leads/lead-tasks.ts).
+ */
 const CHATS_WAITING = `SELECT 'unanswered_chat' AS "group", c.id AS id, c.person_id AS person_id,
      pe.name AS person_name, c.mobile_e164 AS detail, json_object('mobile', c.mobile_e164) AS facts,
      c.last_inbound_at AS since, NULL AS due_by, '' AS episode
   FROM conversations c LEFT JOIN people pe ON pe.id = c.person_id
- WHERE ${waitsOnUs("c")}`;
+ WHERE ${waitsOnUs("c")} AND NOT ${growthHasSql("c.person_id")}`;
 
 /**
  * An erasure Care finish by hand in the CRM: the record found by its lead ID, or by the person's ID where the lead
@@ -46,18 +50,3 @@ export const CARE_QUEUES: readonly {
   { group: "erasure_follow_up", sql: ERASURES_TO_FOLLOW_UP },
   HEARD_FROM_QUEUE,
 ];
-
-interface BoardRow {
-  readonly group: string;
-  readonly since: string;
-  readonly due_by: string | null;
-}
-
-/** The board's rows, each chat due by its reply-by time, and a chat still within it left off. */
-export function overdueChats<Row extends BoardRow>(rows: readonly Row[], hours: CareHours, now: Date): Row[] {
-  return rows.flatMap((row) => {
-    if (row.group !== "unanswered_chat") return [row];
-    const due = replyBy(new Date(row.since), hours);
-    return due <= now ? [{ ...row, due_by: due.toISOString() }] : [];
-  });
-}

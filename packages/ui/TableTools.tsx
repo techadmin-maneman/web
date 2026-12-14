@@ -132,11 +132,17 @@ export function SortOnce<Row>({ view }: { view: TableView<Row> }) {
 }
 
 /** A period to narrow rows to, either end left open: "From to To" until a day is chosen. */
-export function PeriodRange({ period, onPeriod }: { period: Period; onPeriod: (period: Period) => void }) {
+export function PeriodRange(props: {
+  readonly period: Period;
+  readonly onPeriod: (period: Period) => void;
+  /** Which of a row's days it is, read out, where the page has more than one: "Joined". */
+  readonly label?: string;
+}) {
+  const { period, onPeriod } = props;
   return (
     <DateRange
       open
-      label={copy.period}
+      label={props.label ?? copy.period}
       fromLabel={copy.from}
       toLabel={copy.to}
       from={period.from}

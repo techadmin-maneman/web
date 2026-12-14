@@ -9,6 +9,8 @@ import { CANNOT_SERVICE } from "../../policy/in-job-steps.ts";
 import type { NextVisitDays } from "../../policy/next-visit.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { CARE_QUEUES } from "../care/chat-tasks.ts";
+import { askedNotFact, askedNotSql } from "../../lib/asked-not.ts";
+import { LEAD_QUEUES, lostSql } from "../leads/lead-tasks.ts";
 import { MADE_TO_ORDER_QUEUES } from "./custom-order-tasks.ts";
 import { FIT_DETAILS_QUEUE } from "./fit-details-tasks.ts";
 import { PATCH_QUEUE } from "./patch-tasks.ts";
@@ -77,6 +79,9 @@ export interface ReadAt {
   readonly linksClosedIfSentBy: string;
   /** The first moment a task that started then has not yet lapsed off the board. */
   readonly lapsedBefore: string;
+  /** The first moment of a lead still new enough for a task (src/policy/leads.ts), and India's next midnight. */
+  readonly newLeadsFrom: string;
+  readonly tomorrowStarts: string;
   /** The arrival window's minutes after a visit's start (src/policy/start-times.ts). */
   readonly arrival: number;
 }
@@ -98,6 +103,8 @@ export interface Queue {
 export const QUEUES: readonly Queue[] = [
   // Customer Care's: chats past their reply-by time, City matters and remedies awaiting a manager.
   ...CARE_QUEUES,
+  // Growth's: new leads to call, follow-ups due and leads' chats past their reply-by time.
+  ...LEAD_QUEUES,
   // A hair system made to a client's size: the ask, the paid order to send, the arrived piece to fit.
   ...MADE_TO_ORDER_QUEUES,
   // A move is still to be told of while its visit is today or later.
@@ -143,37 +150,15 @@ export const QUEUES: readonly Queue[] = [
   },
   // Items technicians asked for, did not receive, or cannot find, and kits to issue.
   ...KIT_QUEUES,
-  // A consultation asked for is read only while the client has no consultation booked or done, `booked`, which the
-  // database keeps as their consultations are written (migration 0056). One asked for as a consultation and fit in
-  // one visit is booked too once ops have booked the client's first fit (migration 0061).
-  {
-    group: "consultation_request",
-    sql: `SELECT 'consultation_request' AS "group", r.id AS id, r.person_id AS person_id, pe.name AS person_name,
-         r.requested_date || ' ' || r.requested_window
-           || CASE WHEN r.one_visit = 1 THEN ' one_visit' || COALESCE(' ' || r.discount_code, '')
-                   WHEN f.id IS NULL THEN ''
-                   ELSE ' first_fit ' || COALESCE(f.preferred_window, 'any') END AS detail,
-         json_object('date', r.requested_date, 'window', r.requested_window,
-           'one_visit', json(CASE WHEN r.one_visit = 1 THEN 'true' ELSE 'false' END),
-           'discount_code', CASE WHEN r.one_visit = 1 THEN r.discount_code END,
-           'first_fit', json(CASE WHEN r.one_visit = 0 AND f.id IS NOT NULL
-             THEN json_object('window', NULLIF(f.preferred_window, 'any')) ELSE 'null' END)) AS facts,
-         r.created_at AS since, NULL AS due_by, '' AS episode
-    FROM consultation_requests r JOIN people pe ON pe.id = r.person_id
-    LEFT JOIN first_fit_requests f ON f.person_id = r.person_id
-   WHERE r.booked = 0 AND pe.erased_at IS NULL
-     AND NOT (r.one_visit = 1 AND EXISTS (
-       SELECT 1 FROM appointments fit
-        WHERE fit.person_id = r.person_id AND fit.type = 'first_fit' AND fit.deleted_at IS NULL
-          AND ${statusNotIn("fit.status", VISIT_CALLED_OFF)}))`,
-  },
   // A hair system is to be ordered once it falls due within the lead time ops set, and waits from the day it came
-  // within it; a piece is read only while no replacement is booked for it, `replacement_booked`.
+  // within it; a piece is read only while no replacement is booked for it, `replacement_booked`. That of one who asked
+  // us not to contact them stays, for the stock: the row says what they asked, and books nothing.
   {
     group: "replacement_order",
     sql: `SELECT 'replacement_order' AS "group", p.id AS id, p.person_id AS person_id, pe.name AS person_name,
          p.piece_code || ' ' || p.replacement_due_at AS detail,
-         json_object('piece_code', p.piece_code, 'due_on', p.replacement_due_at) AS facts,
+         json_object('piece_code', p.piece_code, 'due_on', p.replacement_due_at,
+           ${askedNotFact("p.person_id")}) AS facts,
          COALESCE((SELECT MAX(r.raised_at) FROM recall_pieces rp INDEXED BY recall_pieces_by_piece
                    JOIN recalls r ON r.id = rp.recall_id WHERE rp.piece_id = p.id AND r.closed_at IS NULL),
                   date(p.replacement_due_at, ?1)) AS since,
@@ -295,7 +280,8 @@ export const QUEUES: readonly Queue[] = [
   // `followed_up`, which the database keeps as their visits are written (migration 0060), or ops closing it without
   // one, with why (docs/decisions/0092-task-owners.md). A no-show is its own outcome and group; one the Worker before
   // migration 0044 stored as partial is left out too, and so is a patch that couldn't be serviced: it is refunded, and
-  // there is nothing to finish (docs/decisions/0406-service-your-own-patch.md).
+  // there is nothing to finish (docs/decisions/0406-service-your-own-patch.md). One of someone who asked us not to contact
+  // them stays, as they may have paid for it: the row says what they asked, and books nothing.
   {
     group: "partial_visit",
     sql: `SELECT 'partial_visit' AS "group", a.id AS id, a.person_id AS person_id, pe.name AS person_name,
@@ -307,7 +293,8 @@ export const QUEUES: readonly Queue[] = [
              CASE WHEN v.partial_reason IS NULL THEN v.close_reason END),
            'not_fitted', COALESCE((SELECT n.label FROM not_fitted_reasons n WHERE n.code = v.not_fitted_reason),
              v.not_fitted_reason),
-           'ask', v.finish_ask) AS facts,
+           'ask', v.finish_ask,
+           ${askedNotFact("a.person_id")}) AS facts,
          COALESCE(v.ended_at, a.window_end, v.updated_at) AS since, NULL AS due_by, '' AS episode
     FROM visit_outcomes v JOIN appointments a ON a.id = v.appointment_id JOIN people pe ON pe.id = a.person_id
    WHERE v.outcome = 'partial' AND v.followed_up = 0
@@ -317,8 +304,8 @@ export const QUEUES: readonly Queue[] = [
   },
   // A fit closed done without the client's sign-off, with why the technician gave, or ops' close by hand, and any flag
   // the client raised first (docs/decisions/0254-client-signs-off-the-fit.md): from the close, until Care have called
-  // the client and closed it with what came of it. A decline on a fit then left partly done is the partly done visit's
-  // row alone.
+  // the client and closed it with what came of it; none for one who asked us not to contact them. A decline on a fit
+  // then left partly done is the partly done visit's row alone.
   {
     group: "fit_unsigned",
     sql: `SELECT 'fit_unsigned' AS "group", a.id AS id, a.person_id AS person_id, pe.name AS person_name,
@@ -330,11 +317,11 @@ export const QUEUES: readonly Queue[] = [
     JOIN appointments a ON a.id = s.appointment_id JOIN people pe ON pe.id = a.person_id
     JOIN visit_outcomes v ON v.appointment_id = a.id AND v.outcome = 'done'
     LEFT JOIN technicians t ON t.id = s.technician_id
-   WHERE s.state = 'declined' AND a.deleted_at IS NULL AND pe.erased_at IS NULL
+   WHERE s.state = 'declined' AND a.deleted_at IS NULL AND pe.erased_at IS NULL AND NOT ${askedNotSql("a.person_id")}
      AND NOT EXISTS (SELECT 1 FROM task_closures c WHERE c.task_group = 'fit_unsigned' AND c.subject_id = a.id)`,
   },
   // A visit the client rated low, under ops' setting when rated (docs/decisions/0260-ratings.md): from the rating, until
-  // Care have called the client and closed it with what came of it.
+  // Care have called the client and closed it with what came of it; none for one who asked us not to contact them.
   {
     group: "low_rating",
     sql: `SELECT 'low_rating' AS "group", a.id AS id, a.person_id AS person_id, pe.name AS person_name,
@@ -345,7 +332,7 @@ export const QUEUES: readonly Queue[] = [
     FROM visit_ratings r INDEXED BY visit_ratings_low
     JOIN appointments a ON a.id = r.appointment_id JOIN people pe ON pe.id = a.person_id
     LEFT JOIN technicians t ON t.id = r.technician_id
-   WHERE r.low = 1 AND a.deleted_at IS NULL AND pe.erased_at IS NULL
+   WHERE r.low = 1 AND a.deleted_at IS NULL AND pe.erased_at IS NULL AND NOT ${askedNotSql("a.person_id")}
      AND NOT EXISTS (SELECT 1 FROM task_closures c WHERE c.task_group = 'low_rating' AND c.subject_id = a.id)`,
   },
   // A first fit claimed under its guarantee (docs/decisions/0256-fit-guarantee-setting.md): opened by the client's first
@@ -400,7 +387,7 @@ export const QUEUES: readonly Queue[] = [
   // nextVisitDays counts the day it waits from and the day the service fell due, and goes as soon as a visit is
   // booked, paid for, or done after it (docs/decisions/0086-the-next-visit-is-offered.md); once the client counts as
   // lost, ?5 days lapsed (src/policy/client-standing.ts); or once ops close it with what
-  // came of the call. It reads each client's last visits from last_visits, which the database keeps as each visit
+  // came of the call; none for one who asked us not to contact them. It reads each client's last visits from last_visits, which the database keeps as each visit
   // closes (migration 0053), and looks for a visit booked since along indexes that hold only the visits to come or
   // those after it.
   {
@@ -409,7 +396,7 @@ export const QUEUES: readonly Queue[] = [
          s.visit_start AS detail, json_object('every', ${EVERY}) AS facts, s.visit_start AS since, NULL AS due_by,
          '' AS episode
     FROM last_visits s JOIN people pe ON pe.id = s.person_id
-   WHERE s.visit_start < ?1 AND s.visit_start >= ?2 AND pe.erased_at IS NULL
+   WHERE s.visit_start < ?1 AND s.visit_start >= ?2 AND pe.erased_at IS NULL AND NOT ${askedNotSql("s.person_id")}
      AND date(s.visit_start, '+330 minutes', '+' || (${EVERY} + ?3) || ' days') <= ?4
      AND date(s.visit_start, '+330 minutes', '+' || (${EVERY} + ?3 + 1 + ?5) || ' days') > ?4
      AND NOT EXISTS (
@@ -449,7 +436,8 @@ export const QUEUES: readonly Queue[] = [
          s.consulted_start AS since, NULL AS due_by,
          ${FIRST_FIT_EPISODE} AS episode
     FROM last_visits s JOIN people pe ON pe.id = s.person_id
-   WHERE s.consulted_start < ?1 AND ${NOT_FITTED_SINCE_CONSULTED} AND pe.erased_at IS NULL
+   WHERE s.consulted_start < ?1 AND ${NOT_FITTED_SINCE_CONSULTED} AND pe.erased_at IS NULL AND NOT ${lostSql("s.person_id")}
+     AND NOT ${askedNotSql("s.person_id")}
      AND NOT EXISTS (
        SELECT 1 FROM appointments live
         WHERE live.person_id = s.person_id AND ${statusIn("live.status", VISIT_LIVE)}

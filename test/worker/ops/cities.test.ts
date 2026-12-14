@@ -11,7 +11,7 @@ import { workableJob } from "../../../src/domain/field/workable-job.ts";
 import { priceOf } from "../../../src/domain/money/price-book.ts";
 import { COMMITTED } from "../../../src/domain/platform/ops-settings.ts";
 import type { App } from "../../../src/http/context.ts";
-import { aTechnician, aVisit } from "../fixtures/index.ts";
+import { aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { POST, auditFor } from "./ops-settings-fixtures.ts";
 
@@ -62,6 +62,7 @@ describe("a city", () => {
     await env.DB.prepare(
       "INSERT INTO serviceable_pincodes (pincode, area, city, served) VALUES ('122018', 'Sector 65', 'Gurgaon', 1)",
     ).run();
+    const { id: theirs = "" } = await aPerson({ said_city: "Gurgaon" });
     const renamed = await send("PATCH", "/api/cities/Gurgaon", {
       name: "Gurugram",
       state_code: "HR",
@@ -74,6 +75,8 @@ describe("a city", () => {
     const named = async (sql: string) => (await env.DB.prepare(sql).first<{ city: string }>())?.city;
     expect(await named("SELECT city FROM technicians WHERE id = 't-g'")).toBe("Gurugram");
     expect(await named("SELECT city FROM serviceable_pincodes WHERE pincode = '122018'")).toBe("Gurugram");
+    // The city a client told us they are in is theirs by its new name too.
+    expect(await named(`SELECT said_city AS city FROM people WHERE id = '${theirs}'`)).toBe("Gurugram");
     expect(await env.DB.prepare("SELECT 1 FROM cities WHERE name = 'Gurgaon'").first()).toBeNull();
     expect((await auditFor("city.rename")).results).toEqual([expect.objectContaining({ subject_id: "Gurugram" })]);
   });

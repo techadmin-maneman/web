@@ -31,6 +31,7 @@ export const settingsPageNames = {
   referrals: "Referrals",
   partners: "Partners",
   "try-on": "Try-on",
+  leads: "Leads",
   cohorts: "Cohorts",
   words: "Words",
   "care-team": "Care team",

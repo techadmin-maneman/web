@@ -231,6 +231,14 @@ const HISTORY = [
    SELECT 'rm-' || i, 'p-' || i, 1, 'fit_problem', 'Edge lifting.', 'care@maneman.in', '${AGO}', 'given' FROM n`,
   `INSERT INTO care_owners (person_id, email, since, assigned_by)
    SELECT 'p-' || i, 'care-' || (i % 5) || '@maneman.in', '${AGO}', 'system' FROM n`,
+  // Every lead's owner, contacts and follow-up, which the jobs each minute must not read through.
+  `INSERT INTO lead_owners (person_id, email, since, assigned_by)
+   SELECT 'p-' || i, 'growth-' || (i % 3) || '@maneman.in', '${AGO}', 'system' FROM n WHERE TRUE
+   ON CONFLICT (person_id) DO UPDATE SET email = excluded.email`,
+  `INSERT INTO lead_contacts (id, person_id, way, outcome, note, logged_by, at)
+   SELECT 'lc-' || i, 'p-' || i, 'call', 'spoke', 'Asked the price.', 'growth@maneman.in', '${AGO}' FROM n`,
+  `INSERT INTO lead_follow_ups (person_id, at, why, set_by, set_at)
+   SELECT 'p-' || i, '${IN_TWO_MONTHS}', 'contact', 'growth@maneman.in', '${AGO}' FROM n`,
   `INSERT INTO staff_notes (id, person_id, body, written_by, written_at)
    SELECT 'sn-' || i, 'p-' || i, 'Prefers mornings.', 'ops@maneman.in', '${AGO}' FROM n`,
   `INSERT INTO client_alerts (id, person_id, body, staff, written_at)

@@ -167,10 +167,12 @@ describe("restoring the whole database", () => {
       "reschedule_requests",
       "client_app_alerts",
       "made_to_order_asks",
+      "person_attribution",
       "fit_approvals",
       "usage_keys",
       "usage_cohort_members",
       "tech_alerts",
+      "lead_owners",
     ]);
   });
 });

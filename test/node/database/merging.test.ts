@@ -107,6 +107,8 @@ const SETTLED = [
   "erasure_follow_ups (person_id)",
   "first_fit_requests (person_id)",
   "last_visits (person_id)",
+  "lead_follow_ups (person_id)",
+  "lead_owners (person_id)",
   "made_to_order_asks (person_id, kind, tier) where settled_at IS NULL",
   "own_patch_acceptances (person_id)",
   "person_attribution (person_id)",

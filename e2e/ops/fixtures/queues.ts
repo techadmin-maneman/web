@@ -214,7 +214,7 @@ export const TASKS = {
         {
           id: "91000000-0000-4000-8000-000000000001",
           person: { id: "22000000-0000-4000-8000-000000000002", name: "Kunal Mehta" },
-          facts: { group: "replacement_order", piece_code: "MM-STD-4417-K", due_on: "2027-10-17" },
+          facts: { group: "replacement_order", piece_code: "MM-STD-4417-K", due_on: "2027-10-17", no_contact: false },
           detail: "MM-STD-4417-K 2027-10-17",
           since: "2027-09-16T18:30:00.000Z",
           due: "2027-09-18T18:30:00.000Z",
@@ -223,7 +223,7 @@ export const TASKS = {
         {
           id: "91000000-0000-4000-8000-000000000002",
           person: { id: CLIENT.id, name: CLIENT.name },
-          facts: { group: "replacement_order", piece_code: "MM-STD-4417-C", due_on: "2027-09-22" },
+          facts: { group: "replacement_order", piece_code: "MM-STD-4417-C", due_on: "2027-09-22", no_contact: false },
           detail: "MM-STD-4417-C 2027-09-22",
           since: "2027-09-21T18:30:00.000Z",
           due: "2027-09-23T18:30:00.000Z",

@@ -12,6 +12,7 @@ import { Suspense, useRef, useState, type ReactNode, type RefObject } from "reac
 import type { BookingWindow, Task } from "../api.ts";
 import { tasks } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { AboutALead } from "./AboutALead.tsx";
 
 /** The booking drawer, loaded when a booking is first opened, so Today's first load leaves the clients' section out. */
 const BookVisit = lazyScreen(() => import("../clients/index.ts").then((module) => module.BookVisit));
@@ -29,9 +30,13 @@ function consultationAsked(facts: Extract<Task["facts"], { group: "consultation_
   };
 }
 
-/** What the booking starts from, by what the task turns on; null for a task not booked so. */
+/**
+ * What the booking starts from, by what the task turns on; null for a task not booked so, or of one who asked us not to
+ * contact them, which stays for the stock or for what they paid.
+ */
 function prefillOf(task: Task): Prefill | null {
   const { facts } = task;
+  if ("no_contact" in facts && facts.no_contact) return null;
   if (facts.group === "consultation_request") return consultationAsked(facts);
   // The window the fit is offered in, the consultation's.
   if (facts.group === "first_fit_to_book") {
@@ -41,29 +46,31 @@ function prefillOf(task: Task): Prefill | null {
   // A custom piece arrived: the fit it is fitted at.
   if (facts.group === "custom_piece_to_fit") return { choice: facts.fit };
   // A first fit or replacement left partly done is made good, free.
-  if (facts.group === "partial_visit" && (facts.kind === "first_fit" || facts.kind === "replacement")) {
+  if (facts.group === "partial_visit" && (facts.kind === "first_fit" || facts.kind === "replacement"))
     return { choice: facts.kind, covers: task.id };
-  }
   return null;
 }
 
 /** Whether the task is done by booking the client a visit. */
 export const booksFrom = (task: Task): boolean => task.person !== null && prefillOf(task) !== null;
 
-export function BookFromTask({
-  task,
-  subject,
-  primary = false,
-  onBooked,
-}: {
-  task: Task;
+interface BookProps {
+  readonly task: Task;
   /** Who the task heads with, which the button names to a screen reader. */
-  subject: string;
+  readonly subject: string;
   /** The drawer's main action, filled; else a row's own, outlined. */
-  primary?: boolean;
+  readonly primary?: boolean;
   /** The visit is booked: the task is done. */
-  onBooked: () => void;
-}) {
+  readonly onBooked: () => void;
+}
+
+export const BookFromTask = (props: BookProps) => (
+  <AboutALead group={props.task.facts.group}>
+    <Book {...props} />
+  </AboutALead>
+);
+
+function Book({ task, subject, primary = false, onBooked }: BookProps) {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const mayBook = useAccess().mayCall("POST /api/visits");

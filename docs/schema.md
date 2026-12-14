@@ -24,7 +24,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | That we cannot guarantee a patch we did not supply | `own_patch_acceptances` | A client who accepted it since `<T>` is asked again on their Home, and at the visit | Adding the rows accepted since `<T>`: the first acceptance stands |
 | Erasures still to finish in the CRM | `erasure_follow_ups` | An erasure made since `<T>` is not on Tasks for Care to finish in Zoho, and one finished since is again | Adding a row for each erasure since `<T>` from `people.erased_at`; close again any finished since |
 | Revoked sessions and phones | `sessions`, `technician_devices` | A lost phone, or a session that was ended, works again | Revoking again: a phone in the console, a client's session with `sessions.revoked_at` |
-| Erasures | `people`, `addresses`, `waitlist_entries`, `number_change_requests`, `photos`, `photo_sets`, `hair_profiles`, `grievances`, `no_show_disputes`, `task_closures`, `staff_notes`, `client_alerts`, `current_patches`, `handoff_notes`, `step_send_backs` | Erased people come back in D1, with their own words. Their files stay gone, since R2 is not restored | Erasing again (runbook, "Erasure within the day"). List them before restoring: `SELECT id FROM people WHERE erased_at >= '<T>';` |
+| Erasures | `people`, `addresses`, `waitlist_entries`, `number_change_requests`, `photos`, `photo_sets`, `hair_profiles`, `grievances`, `no_show_disputes`, `task_closures`, `staff_notes`, `client_alerts`, `current_patches`, `lead_contacts`, `handoff_notes`, `step_send_backs` | Erased people come back in D1, with their own words. Their files stay gone, since R2 is not restored | Erasing again (runbook, "Erasure within the day"). List them before restoring: `SELECT id FROM people WHERE erased_at >= '<T>';` |
 | A technician's position and their SOS | `visit_positions`, `sos_alerts` | A position the close or the sweep had deleted comes back; an SOS raised since is lost, and one handled since is open again with where the technician was | The hourly housekeeping deletes old positions again; mark handled once more what was handled since `<T>`, and ask ops of any SOS raised since |
 | A fit's sign-off | `fit_sign_offs` | A sign-off asked, flagged or signed since is lost, and a fit closed since reads as closed without one; one declined since is gone from the Tasks board | Nothing to redo for a fit already closed: its job's outcome stands. Ask ops to note on the visit any sign-off since `<T>` the client remembers |
 | A client's ask for a hair system made to order | `made_to_order_asks` | An ask made since is gone from the Tasks board, and one closed since is open on it again | The client's next look at the made-to-order step asks again; close again any ask ordered since `<T>`, and ask Care to message any client who asked since |
@@ -39,7 +39,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
 | Messages | `outbound_messages`, `pay_links`, `cohort_sends` | The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again | The rows since `<T>`, before the switch is turned off |
-| The Care inbox | `conversations`, `chat_messages`, `chat_photos`, `client_reports`, `client_report_photos`, `care_owners`, `care_weekly_off`, `care_leave`, `care_names`, `city_matters`, `quick_replies`, `remedies`, `technician_updates` | A message written since, the client's or ours, is gone from its thread | The rows since `<T>`; WhatsApp's own copy shows what was said |
+| The Care inbox | `conversations`, `chat_messages`, `chat_photos`, `client_reports`, `client_report_photos`, `care_owners`, `lead_owners`, `lead_follow_ups`, `care_weekly_off`, `care_leave`, `care_names`, `city_matters`, `quick_replies`, `remedies`, `technician_updates` | A message written since, the client's or ours, is gone from its thread | The rows since `<T>`; WhatsApp's own copy shows what was said |
 | Technicians' steps, pieces and photographs | `job_events`, `checkins`, `visit_outcomes`, `consumables_used`, `consumable_shortfalls`, `no_show_cases`, `no_show_disputes`, `no_show_refunds`, `pieces`, `photos`, `photo_sets` | Steps, check-ins, outcomes, pieces fitted, no-shows, disputes and the refunds they owe since are lost; a photograph's file is kept with no row | The rows since `<T>` |
 | Hair profiles | `hair_profiles` | A profile recorded since is lost, and one an erasure blanked since is whole again | Adding the rows since `<T>`: they are only ever added. Erasing again blanks the rest |
 | Purchase orders | `purchase_orders`, `po_lines`, `receipts`, `receipt_lines`, `supplier_claims`, `custom_orders` | An order drafted since is gone, one approved, sent, received or cancelled since goes back to where it stood, a receipt since is lost with the stock it brought, and a claim or custom order since is gone or back at its earlier step | Adding the rows since `<T>`, and each order's, claim's and custom order's state from the audit log and Razorpay |
@@ -111,7 +111,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [crm_contact_updates](#crm_contact_updates): A client's contact change still owed to their CRM lead, which the sweeper sends again until the lead has it (ADR 0203).
 - [cron_jobs](#cron_jobs): Each job of the cron, and how many runs in a row it has failed (ADR 0067).
 - [cron_runs](#cron_runs): One row: when the cron's latest run started and its last finished run ended, so a run cut short is told by the next.
-- [current_patches](#current_patches): The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Care's call comes four weeks before, and that they asked not to be called (ADR 0407).
+- [current_patches](#current_patches): The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Growth's call comes two weeks before, and that they asked not to be called (ADR 0407).
 - [custom_orders](#custom_orders): Each hair system made for one client to their exact spec: the spec, supplier and price, its payment link and payment, and the order it was bought on (ADR 0174).
 - [deletion_requests](#deletion_requests): A client's request to be erased, waiting for ops, and what ops decided (ADR 0042, ADR 0078).
 - [demand_events](#demand_events): The calendar of uplifts ops keep, each an event in a city or every city, which lifts the forecast's baseline (ADR 0179).
@@ -149,6 +149,9 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [kit_templates](#kit_templates): What fills a technician's kit in one go, by name, such as one for each clipper (ADR 0378).
 - [last_visits](#last_visits): Each client's last first fit, service or replacement done, and last consultation done, kept from the view `last_visits_now` by each write that changes their visits (src/domain/visits/visit-upkeep.ts); the Tasks board's At-risk client and First fit to book read it (ADR 0086), the second along `last_visits_unfitted`, the clients not fitted since their consultation.
 - [lead_alert_pushes](#lead_alert_pushes): No longer written or read: each lead's wait once pushed to Care on shift, until a later release drops it (ADR 0388).
+- [lead_contacts](#lead_contacts): Each contact with a lead as staff logged it: how, what came of it, their note, who and when (ADR 0413).
+- [lead_follow_ups](#lead_follow_ups): When a lead is contacted next, one row a person: set with a contact, or the day one lost is tried again (ADR 0413).
+- [lead_owners](#lead_owners): Each lead's owner in Growth, given as they reach us and moved by a Growth manager; none while they wait for one (ADR 0413).
 - [leads](#leads): Each booking, waitlist sign-up and try-on claim as the CRM receives it, and whether it has reached the CRM and FSM (ADR 0011, ADR 0012).
 - [leave_requests](#leave_requests): A technician's ask for leave from their phone, which Operations approve or decline on Tasks; an approval records the leave and names it.
 - [lost_reasons](#lost_reasons): Why a client is not going ahead with a fit after their consultation, as ops set them, one they took off kept as retired; none means the committed list (ADR 0149).
@@ -339,7 +342,7 @@ Indexes:
 
 Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).
 
-Made by `0011_fsm_mirror.sql`; changed by `0012_fsm_reconciliation.sql`, `0029_invoice_checks.sql`, `0030_invoice_issued.sql`, `0034_leave_and_asked_window.sql`, `0037_cron_indexes.sql`, `0041_vendor_correctness.sql`, `0044_hand_offs_and_messages.sql`, `0048_done_visits.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0056_task_owners.sql`, `0059_no_show_charges_and_disputes.sql`, `0060_flat_task_reads.sql`, `0061_one_visit.sql`, `0063_discount_codes.sql`, `0066_client_note_in_fsm.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0090_board_version.sql`, `0098_checkin_waivers.sql`, `0099_retention.sql`, `0104_fsm_columns_expand.sql`, `0158_visits_left_open.sql`, `0168_upkeep_out_of_triggers.sql`, `0169_visits_whole.sql`, `0173_fsm_columns_read_the_new.sql`, `0207_safety.sql`, `0208_kit_and_reschedule_requests.sql`, `0209_tech_alerts.sql`, `0215_made_to_order_asks.sql`, `0229_technician_draft.sql`, `0230_drafts_untold_and_chosen.sql`.
+Made by `0011_fsm_mirror.sql`; changed by `0012_fsm_reconciliation.sql`, `0029_invoice_checks.sql`, `0030_invoice_issued.sql`, `0034_leave_and_asked_window.sql`, `0037_cron_indexes.sql`, `0041_vendor_correctness.sql`, `0044_hand_offs_and_messages.sql`, `0048_done_visits.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0056_task_owners.sql`, `0059_no_show_charges_and_disputes.sql`, `0060_flat_task_reads.sql`, `0061_one_visit.sql`, `0063_discount_codes.sql`, `0066_client_note_in_fsm.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0090_board_version.sql`, `0098_checkin_waivers.sql`, `0099_retention.sql`, `0104_fsm_columns_expand.sql`, `0158_visits_left_open.sql`, `0168_upkeep_out_of_triggers.sql`, `0169_visits_whole.sql`, `0173_fsm_columns_read_the_new.sql`, `0207_safety.sql`, `0208_kit_and_reschedule_requests.sql`, `0209_tech_alerts.sql`, `0215_made_to_order_asks.sql`, `0229_technician_draft.sql`, `0230_drafts_untold_and_chosen.sql`, `0284_leads_for_growth.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -396,7 +399,7 @@ Indexes:
 - `appointments_to_invoice`: on (`window_start`), where `status = 'completed' AND invoice_issued_at IS NULL AND fsm_work_order_id IS NOT NULL AND deleted_at IS NULL`
 - A `UNIQUE` constraint: unique on (`fsm_id`)
 
-Triggers: `appointments_kept_whole`, `appointments_whole`, `made_to_order_asks_settled`, `reschedule_requests_settled`, `tech_alerts_job_cancelled`, `tech_alerts_job_moved`, `tech_alerts_job_reassigned`, `visit_positions_end`.
+Triggers: `appointments_kept_whole`, `appointments_whole`, `lost_leads_who_book`, `made_to_order_asks_settled`, `reschedule_requests_settled`, `tech_alerts_job_cancelled`, `tech_alerts_job_moved`, `tech_alerts_job_reassigned`, `visit_positions_end`.
 
 ## audience_members
 
@@ -1285,7 +1288,7 @@ Made by `0068_cron_runs.sql`.
 
 ## current_patches
 
-The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Care's call comes four weeks before, and that they asked not to be called (ADR 0407).
+The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Growth's call comes two weeks before, and that they asked not to be called (ADR 0407).
 
 Made by `0282_current_patch.sql`.
 
@@ -2112,11 +2115,69 @@ Indexes:
 
 - `lead_alert_pushes_by_time`: on (`pushed_at`)
 
+## lead_contacts
+
+Each contact with a lead as staff logged it: how, what came of it, their note, who and when (ADR 0413).
+
+Made by `0284_leads_for_growth.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `way` | TEXT | no |  |  |  |
+| `outcome` | TEXT | no |  |  |  |
+| `note` | TEXT | yes |  |  | In the member of staff's words; cleared when the client is erased. |
+| `logged_by` | TEXT | no |  |  |  |
+| `at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `lead_contacts_by_person`: on (`person_id`, `at`)
+
+## lead_follow_ups
+
+When a lead is contacted next, one row a person: set with a contact, or the day one lost is tried again (ADR 0413).
+
+Made by `0284_leads_for_growth.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `person_id` | TEXT | no |  | primary key; → `people.id` | One a person: the next time they are contacted. |
+| `at` | TEXT | no |  |  |  |
+| `why` | TEXT | no |  |  | Set with a contact; or the day a lead lost is tried again. |
+| `set_by` | TEXT | no |  |  |  |
+| `set_at` | TEXT | no |  |  |  |
+| `lost_reason` | TEXT | yes |  |  | Of one tried again: why they were lost, by its code, and their own words. |
+| `lost_objection` | TEXT | yes |  |  |  |
+
+Indexes:
+
+- `lead_follow_ups_due`: on (`at`)
+
+## lead_owners
+
+Each lead's owner in Growth, given as they reach us and moved by a Growth manager; none while they wait for one (ADR 0413).
+
+Made by `0284_leads_for_growth.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `person_id` | TEXT | no |  | primary key; → `people.id` |  |
+| `email` | TEXT | yes |  |  | The member of Growth, by the e-mail the Staff list names them by; null until the cron gives them one. |
+| `since` | TEXT | no |  |  |  |
+| `assigned_by` | TEXT | no |  |  | "system" when given as they left their details; else the member of staff who moved them. |
+
+Indexes:
+
+- `lead_owners_by_email`: on (`email`), where `email IS NOT NULL`
+- `lead_owners_to_give`: on (`since`), where `email IS NULL`
+
 ## leads
 
 Each booking, waitlist sign-up and try-on claim as the CRM receives it, and whether it has reached the CRM and FSM (ADR 0011, ADR 0012).
 
-Made by `0002_lead_path.sql`; changed by `0015_fsm_leads.sql`, `0031_optional_loss_extent.sql`, `0037_cron_indexes.sql`, `0038_alerts.sql`, `0039_money_path.sql`, `0120_whatsapp_leads.sql`, `0127_found_us.sql`, `0227_attribution.sql`, `0273_cohorts_before_a_booking.sql`.
+Made by `0002_lead_path.sql`; changed by `0015_fsm_leads.sql`, `0031_optional_loss_extent.sql`, `0037_cron_indexes.sql`, `0038_alerts.sql`, `0039_money_path.sql`, `0120_whatsapp_leads.sql`, `0127_found_us.sql`, `0227_attribution.sql`, `0273_cohorts_before_a_booking.sql`, `0284_leads_for_growth.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2160,6 +2221,8 @@ Indexes:
 - `leads_by_touch`: on (`touch_id`), where `touch_id IS NOT NULL`
 - `leads_fsm_unqueued`: on (`created_at`), where `fsm_queued_at IS NULL AND fsm_request_id IS NULL AND source = 'form' AND first_choice_window IS NOT NULL`
 - `leads_without_touch`: on (`created_at`), where `touch_id IS NULL`
+
+Triggers: `leads_get_an_owner`.
 
 ## leave_requests
 
@@ -2707,7 +2770,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2742,6 +2805,7 @@ Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sq
 | `not_client_at` | TEXT | yes |  |  | When Care marked them "Not a client", and who did; null for everyone else. |
 | `not_client_by` | TEXT | yes |  |  |  |
 | `merged_into` | TEXT | yes |  | → `people.id` | The client this record was merged into; null for everyone else. A merged record is erased_at from that moment. |
+| `said_city` | TEXT | yes |  |  | The city staff set: one of ours, by its name, or "elsewhere" for one that is not. The address we visit wins over it. |
 
 Indexes:
 
@@ -2763,7 +2827,7 @@ Triggers: `conversations_linked_to_new_number`, `conversations_linked_to_new_per
 
 Each person's first and last touch and their channels, what they told ops of how they heard of us, and whether they asked us to stop sharing with Google and Meta (ADR 0288).
 
-Made by `0227_attribution.sql`; changed by `0239_lead_lost.sql`.
+Made by `0227_attribution.sql`; changed by `0239_lead_lost.sql`, `0284_leads_for_growth.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2783,11 +2847,14 @@ Made by `0227_attribution.sql`; changed by `0239_lead_lost.sql`.
 | `lost_reason` | TEXT | yes |  |  | Why it was lost: one of the job sheet's lost reasons, by its code (docs/decisions/0149-lost-reasons.md). |
 | `lost_objection` | TEXT | yes |  |  | The client's objection, in ops' words. |
 | `lost_at` | TEXT | yes |  |  | When the lead was first recorded as lost; kept while it stays lost. |
+| `lost_try_on` | TEXT | yes |  |  | India's day a lead lost is tried again; null to let them go. |
+| `lost_no_contact` | INTEGER | no | `0` |  | 1 where they asked us not to contact them again, as they were lost. It stands, whatever becomes of the loss, until they agree to it again, which makes them contactable. |
 
 Indexes:
 
 - `person_attribution_by_first_touch`: on (`first_touch_id`)
 - `person_attribution_by_last_touch`: on (`last_touch_id`)
+- `person_attribution_to_try`: on (`lost_try_on`), where `lost_try_on IS NOT NULL`
 
 ## photo_sets
 

@@ -7,6 +7,7 @@ import { SECTIONS } from "../../../../../apps/ops/src/route.ts";
 import { DECIDED_IN, waitingIn } from "../../../../../apps/ops/src/tasks/decided.ts";
 import { TASK_AREAS } from "../../../../../src/policy/areas.ts";
 import { ROUTE_NEEDS } from "../../../../../src/policy/console-routes.ts";
+import { BUILT_IN_ROLES } from "../../../../../src/policy/roles.ts";
 
 const NOW = new Date("2027-09-22T05:00:00.000Z");
 
@@ -105,7 +106,9 @@ describe("the counts beside the console’s sections", () => {
       const section = SECTIONS.find((each) => each.path === decided.page);
       const need = section === undefined ? undefined : ROUTE_NEEDS[section.reads];
       const areas = typeof need === "object" ? [need.area].flat() : [];
-      expect(areas, group).toContain(TASK_AREAS[group as TaskGroup["group"]]);
+      // The Growth role views Clients & Care, where a lead's chat is read and answered (src/policy/roles.ts).
+      const held = group === "lead_chat" ? Object.keys(BUILT_IN_ROLES.growth.levels) : [];
+      expect([TASK_AREAS[group as TaskGroup["group"]], ...held], group).toEqual(expect.arrayContaining(areas));
     }
   });
 });

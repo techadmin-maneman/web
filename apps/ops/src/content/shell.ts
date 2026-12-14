@@ -70,6 +70,7 @@ export const shell = {
     tasks: "Tasks",
     dispatch: "Dispatch",
     clients: "Clients",
+    leads: "Leads",
     // The chats page within Messages; the entry stays "Messages".
     messages: "Chats",
     "care-team": "Care team",

@@ -14,14 +14,8 @@ import { changedBy, fails, json, keeping, SETTINGS } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
-import {
-  cities,
-  dispatch,
-  referrals,
-  settingsGroupNames,
-  settingsPageNames,
-  shell,
-} from "../../apps/ops/src/content.ts";
+import { dispatch, referrals, settingsGroupNames, settingsPageNames, shell } from "../../apps/ops/src/content.ts";
+import { cities } from "../../apps/ops/src/content/cities.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 

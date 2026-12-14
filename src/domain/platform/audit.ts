@@ -104,6 +104,7 @@ export function auditStatementIfWritten(
       | "hair_profiles"
       | "staff_notes"
       | "client_alerts"
+      | "lead_contacts"
       | "discount_code_uses"
       | "partner_payouts"
       | "slot_times"

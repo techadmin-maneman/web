@@ -223,8 +223,9 @@ describe("what reaches it late", () => {
     expect(await pass(later(2), failingOnce())).toBe(0);
     expect(logs.lines().filter((line) => line.event === "late_rows_failed")).toHaveLength(1);
     // One record's an hour, whichever the last pass failed on.
-    expect(await pass(later(3))).toBe(1);
-    expect(await pass(later(4))).toBe(1);
+    // A lead, and its place in the wait for someone in Growth.
+    expect(await pass(later(3))).toBe(2);
+    expect(await pass(later(4))).toBe(2);
     expect(await rows(`SELECT person_id FROM leads ORDER BY person_id = '${KEPT}'`)).toEqual([
       { person_id: kept },
       { person_id: KEPT },

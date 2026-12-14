@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { LEGAL_VERSIONS } from "../../../src/config/legal-versions.ts";
 import { HOLD_SECONDS, PAYMENT_GRACE_SECONDS } from "../../../src/config/scheduling.ts";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
+import { recordBookingConsents } from "../../../src/domain/privacy/booking-consents.ts";
 import { saltedHash } from "../../../src/lib/hash.ts";
 import { fakeDependencies, fakeQueue, LOCAL_SETTINGS, markDatabase, NOW, deliverRazorpay } from "../helpers.ts";
 import { asClient, client, fittedInAugust, signedIn, technician } from "../clients.ts";
@@ -54,6 +55,20 @@ async function tappedToPay(consents: string[] = BOTH): Promise<Ordered> {
   const checkout = (await answer.json<{ checkout: { order_id: string; amount: number } | null }>()).checkout;
   if (checkout === null) throw new Error("a service visit is paid for");
   return { holdId, orderId: checkout.order_id, amount: checkout.amount };
+}
+
+const contactable = () =>
+  env.DB.prepare("SELECT contactable FROM people WHERE id = ?1").bind(PERSON).first<number>("contactable");
+
+/** They asked us not to contact them, as staff noted when they were lost. */
+async function asksNoContact(): Promise<void> {
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) VALUES (?1, 1, ?2)
+       ON CONFLICT (person_id) DO UPDATE SET lost_no_contact = 1`,
+    ).bind(PERSON, NOW.toISOString()),
+    env.DB.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(PERSON),
+  ]);
 }
 
 /** The webhook's app, which books a paid visit in its request. */
@@ -126,6 +141,36 @@ describe("a paid visit's consents", () => {
   });
 
   // The terms are agreed to by the tap itself, whatever becomes of the payment.
+  it("end an ask not to be contacted once the visit is paid for, and make nobody else contactable", async () => {
+    await env.DB.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(PERSON).run();
+    await paid(await tappedToPay(), minutes(1));
+    expect(await contactable()).toBe(0);
+    await asksNoContact();
+    // A Checkout closed unpaid books nothing, and takes nothing back.
+    const tapped = await tappedToPay();
+    expect(await contactable()).toBe(0);
+    await paid(tapped, minutes(1));
+    expect(await contactable()).toBe(1);
+  });
+
+  it("end no such ask by a booking staff made, one let go, or money that came too late to book it", async () => {
+    await asksNoContact();
+    const holdId = await held();
+    const confirmed = async (row: { from?: string; state?: string; at?: Date | null }) => {
+      const { from = "app", state = "held", at = minutes(1) } = row;
+      await env.DB.prepare("UPDATE slot_holds SET booked_from = ?2, state = ?3, confirmed_at = ?4 WHERE id = ?1")
+        .bind(holdId, from, state, at?.toISOString() ?? null)
+        .run();
+      await recordBookingConsents(env.DB, { holdId, requestId: "request", now: NOW });
+      return contactable();
+    };
+    expect(await confirmed({ at: null })).toBe(0);
+    expect(await confirmed({ from: "ops" })).toBe(0);
+    expect(await confirmed({ state: "released" })).toBe(0);
+    expect(await confirmed({ at: minutes(24 * 60) })).toBe(0);
+    expect(await confirmed({})).toBe(1);
+  });
+
   it("record the terms agreed to at the tap, with their versions", async () => {
     await tappedToPay();
     const agreed = await env.DB.prepare(
@@ -312,6 +357,11 @@ describe("moving a visit", () => {
     const move = await held({ type: "service", date: "2026-09-25", window: "afternoon", moving: VISIT });
     expect((await book(move, BOTH)).status).toBe(201);
     expect(await ledger()).toEqual([]);
+    // Nor is an ask not to be contacted over, however the move is confirmed.
+    await asksNoContact();
+    await env.DB.prepare("UPDATE slot_holds SET confirmed_at = ?2 WHERE id = ?1").bind(move, NOW.toISOString()).run();
+    await recordBookingConsents(env.DB, { holdId: move, requestId: "request", now: NOW });
+    expect(await contactable()).toBe(0);
     const withConsents = await post(`/api/appointments/${VISIT}/reschedule`, { hold_id: move, consents: BOTH });
     expect(withConsents.status).toBe(400);
   });

@@ -25,6 +25,7 @@ import {
 import { deleting } from "../../apps/ops/src/content/common.ts";
 import { open, posted } from "./settings-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { cities } from "../../apps/ops/src/content/cities.ts";
 import { pressTwice } from "./twice.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
@@ -461,7 +462,7 @@ test.describe("the service area", () => {
     await open(page, "/settings/areas", areaAfter("POST /api/service-area", reply, left));
     await upload(page, "pincode,served,launch_on\n110017,yes,2026-09-01\n110024,no,2026-11-01\n");
     const preview = page.getByRole("row").filter({ hasText: "110024" }).last();
-    await expect(preview).toContainText(opsCopy.cities.list.notServed);
+    await expect(preview).toContainText(cities.list.notServed);
     await expect(preview).toContainText("Not served, launch 2026-11-01");
 
     const sent = posted(page, "/api/service-area");

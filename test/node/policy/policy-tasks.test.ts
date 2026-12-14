@@ -71,6 +71,10 @@ describe("tasks", () => {
       recall_call: 24,
       // A chat falls due by the reply clock, which comes first; a day bounds it (ADR 0132).
       unanswered_chat: 24,
+      // A new lead by the minutes ops set, a follow-up at its time, a lead's chat by the reply clock: each comes first.
+      lead_to_contact: 24,
+      lead_follow_up: 24,
+      lead_chat: 24,
       // A message WhatsApp refused: Care tell the client another way within the day (ADR 0276).
       message_undelivered: 24,
       // A client waiting on their city: within the day (ADR 0135).

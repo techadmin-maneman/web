@@ -431,6 +431,7 @@ describe("crm-sync: a changed number, address or invite", () => {
           inviteCode: null,
           inviteAttached: false,
           lastContact: null,
+          askedNot: false,
         },
         knownId: "zoho-9",
       },
@@ -457,6 +458,18 @@ describe("crm-sync: a changed number, address or invite", () => {
     const crm = recordingCrm();
     await update(crm, 1, { invite_attached: true }).done;
     expect(crm.updates).toMatchObject([{ contact: { personId: PERSON, inviteCode: "VSAB23", inviteAttached: true } }]);
+  });
+
+  it("writes that they asked us not to contact them, while it stands", async () => {
+    await env.DB.prepare("INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) VALUES (?1, 1, ?2)")
+      .bind(PERSON, NOW.toISOString())
+      .run();
+    const crm = recordingCrm();
+    for (const contactable of [0, 1]) {
+      await env.DB.prepare("UPDATE people SET contactable = ?2 WHERE id = ?1").bind(PERSON, contactable).run();
+      await update(crm).done;
+    }
+    expect(crm.updates).toMatchObject([{ contact: { askedNot: true } }, { contact: { askedNot: false } }]);
   });
 
   it("writes their last closed chat: India's date, and what it was about", async () => {

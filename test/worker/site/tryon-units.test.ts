@@ -135,12 +135,10 @@ describe("lead notices", () => {
     expect(leadNotice(left)).toBe("New name and number, at the first step of booking. Lead 0b9f1a52.");
   });
 
-  it("names a waitlist's city, and says a try-on lead is not to be chased", () => {
+  it("names a waitlist's city, and leaves a try-on to the console", () => {
     expect(leadNotice({ ...lead, source: "waitlist", city: "Mumbai" })).toBe(
       "New waitlist sign-up: Mumbai. Lead 0b9f1a52.",
     );
-    expect(leadNotice({ ...lead, source: "tryon", city: null })).toBe(
-      "New try-on lead: WhatsApp copy only, not to be chased. Lead 0b9f1a52.",
-    );
+    expect(leadNotice({ ...lead, source: "tryon", city: null })).toBe("New try-on. Lead 0b9f1a52.");
   });
 });

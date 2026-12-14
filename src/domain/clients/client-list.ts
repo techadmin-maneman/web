@@ -1,5 +1,6 @@
 // The console's list of clients (Clients): everyone in the caller's cities, a page at a time, the soonest next visit
-// first, then those with none, the newest of them first; narrowed to one of its views and to a city; with each one's
+// first, then those with none, the newest of them first; narrowed to one of its views, to a city, and to how they found
+// us, their package, their Care person, when their last visit was and when they joined; with each one's
 // stage (./client-stage.ts), package and what they have paid, and, on the first page, how many each view holds.
 // Finding one by name or number is src/routes/ops/clients.ts.
 
@@ -7,6 +8,8 @@ import { stageSql, type ClientStage, type StageDays } from "./client-stage.ts";
 import { notAClientSql } from "./not-a-client.ts";
 import { clientCityOf, withinReach } from "./places.ts";
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
+import { addDays, indiaInstant } from "../../lib/india-time.ts";
+import type { ChannelCode } from "../../policy/channels.ts";
 
 /** How many clients a page lists. */
 export const CLIENTS_PER_PAGE = 50;
@@ -47,7 +50,25 @@ export interface ListedClient {
 /** How many of the caller's clients, in the city asked for, each view holds. */
 type ClientCounts = { readonly all: number } & Readonly<Record<ClientView, number>>;
 
+/** When their last visit was done, as the list may be narrowed: how many days ago, in India, or never. */
+export const LAST_VISITS = ["within_30", "within_90", "over_90", "none"] as const;
+
+/** What else the list is narrowed to, every one of them together; everything left out narrows nothing. */
+interface ClientNarrowing {
+  /** The channel that brought them; "direct" for one we do not know. */
+  readonly source?: ChannelCode | undefined;
+  /** A package by its code. */
+  readonly package?: string | undefined;
+  /** Their Care person, by e-mail. */
+  readonly carePerson?: string | undefined;
+  readonly lastVisit?: (typeof LAST_VISITS)[number] | undefined;
+  /** India's days they were first on record, each included. */
+  readonly joinedFrom?: string | undefined;
+  readonly joinedTo?: string | undefined;
+}
+
 interface ClientListing {
+  readonly narrowed: ClientNarrowing;
   /** Everyone, left out. */
   readonly view?: ClientView | undefined;
   /** The clients a task waits on, which the view "needs" lists and the first page counts; none, left out. */
@@ -58,6 +79,41 @@ interface ClientListing {
   /** The caller's cities as JSON, or null for everywhere (reachBinding). */
   readonly reach: string | null;
   readonly days: StageDays;
+}
+
+/** One of the narrowing's, read from the JSON `narrowed` binds; NULL for one left out. */
+const asked = (narrowed: string, what: string): string => `json_extract(${narrowed}, '$.${what}')`;
+
+const LAST_DONE = `(SELECT MAX(done.window_start) FROM appointments done WHERE done.person_id = client.id
+  AND done.deleted_at IS NULL AND done.status = 'completed')`;
+
+/** That the client is one the narrowing keeps, where `narrowed` binds narrowingOf's JSON. */
+const IS_KEPT = (narrowed: string): string => `(${asked(narrowed, "source")} IS NULL OR ${asked(narrowed, "source")} =
+      COALESCE((SELECT found.attributed_channel FROM person_attribution found WHERE found.person_id = client.id), 'direct'))
+    AND (${asked(narrowed, "package")} IS NULL OR client.package = ${asked(narrowed, "package")})
+    AND (${asked(narrowed, "care")} IS NULL OR EXISTS (SELECT 1 FROM care_owners care
+      WHERE care.person_id = client.id AND care.email = ${asked(narrowed, "care")}))
+    AND (${asked(narrowed, "never")} IS NULL OR ${LAST_DONE} IS NULL)
+    AND (${asked(narrowed, "since")} IS NULL OR ${LAST_DONE} >= ${asked(narrowed, "since")})
+    AND (${asked(narrowed, "before")} IS NULL OR ${LAST_DONE} < ${asked(narrowed, "before")})
+    AND (${asked(narrowed, "joined")} IS NULL OR client.created_at >= ${asked(narrowed, "joined")})
+    AND (${asked(narrowed, "until")} IS NULL OR client.created_at < ${asked(narrowed, "until")})`;
+
+/** The narrowing as IS_KEPT reads it, its days as instants. */
+function narrowingOf(narrowed: ClientNarrowing, today: string): string {
+  const starts = (day: string) => indiaInstant(day, "00:00").toISOString();
+  const { lastVisit, joinedFrom, joinedTo } = narrowed;
+  const month = starts(addDays(today, -30));
+  const quarter = starts(addDays(today, -90));
+  return JSON.stringify({
+    ...{ source: narrowed.source, package: narrowed.package, care: narrowed.carePerson },
+    ...(lastVisit === "none" ? { never: 1 } : {}),
+    ...(lastVisit === "within_30" ? { since: month } : {}),
+    ...(lastVisit === "within_90" ? { since: quarter, before: month } : {}),
+    ...(lastVisit === "over_90" ? { before: quarter } : {}),
+    ...(joinedFrom === undefined ? {} : { joined: starts(joinedFrom) }),
+    ...(joinedTo === undefined ? {} : { until: starts(addDays(joinedTo, 1)) }),
+  });
 }
 
 /** Everyone but the erased, and those who wrote to us and are marked not a client. */
@@ -84,6 +140,7 @@ const LISTED = `
     FROM people client
     WHERE ${IS_LISTED} AND ${withinReach("client", "client", "?1")}
       AND (?6 IS NULL OR client.id IN (SELECT value FROM json_each(?6)))
+      AND ${IS_KEPT("?9")}
   ) listed
   WHERE (?2 IS NULL OR listed.city = ?2)
     AND (?3 IS NULL OR ?3 = 'needs'
@@ -95,7 +152,7 @@ const LISTED = `
   LIMIT ?4 OFFSET ?5) page
   ORDER BY page.next_visit IS NULL, page.next_visit, page.created_at DESC, page.id`;
 
-/** How many each view holds, by the same reach and city as the list. */
+/** How many each view holds, by the same reach, city and narrowing as the list. */
 const COUNTED = `
   SELECT COUNT(*) AS everyone,
     COALESCE(SUM(counted.stage = 'lead'), 0) AS lead,
@@ -108,7 +165,7 @@ const COUNTED = `
       client.id IN (SELECT value FROM json_each(?5)) AS waited,
       ${clientCityOf("client")} AS city
     FROM people client
-    WHERE ${IS_LISTED} AND ${withinReach("client", "client", "?1")}
+    WHERE ${IS_LISTED} AND ${withinReach("client", "client", "?1")} AND ${IS_KEPT("?6")}
   ) counted
   WHERE ?2 IS NULL OR counted.city = ?2`;
 
@@ -134,6 +191,7 @@ async function countClients(db: D1Database, listing: ClientListing): Promise<Cli
       listing.days.grace,
       listing.days.today,
       JSON.stringify(listing.needs ?? []),
+      narrowingOf(listing.narrowed, listing.days.today),
     )
     .first<{ everyone: number } & Omit<ClientCounts, "all">>();
   return {
@@ -163,6 +221,7 @@ export async function listClients(
         listing.view === "needs" ? JSON.stringify(listing.needs ?? []) : null,
         listing.days.grace,
         listing.days.today,
+        narrowingOf(listing.narrowed, listing.days.today),
       )
       .all<Row>(),
     listing.page === 0 ? countClients(db, listing) : null,
@@ -181,5 +240,20 @@ export async function listClients(
     })),
     more: results.length > CLIENTS_PER_PAGE,
     counts,
+  };
+}
+
+/** What the list may be narrowed to of what is ours to change: the packages, and whoever is a client's Care person. */
+export async function narrowingChoices(
+  db: D1Database,
+): Promise<{ readonly packages: { readonly code: string; readonly name: string }[]; readonly carePeople: string[] }> {
+  const [packages, people] = await db.batch<Record<string, string>>([
+    db.prepare(`SELECT DISTINCT s.tier AS code, s.name FROM services s WHERE s.kind = 'first_fit'
+      AND EXISTS (SELECT 1 FROM people p WHERE p.package = s.tier) ORDER BY s.name`),
+    db.prepare("SELECT DISTINCT email FROM care_owners ORDER BY email"),
+  ]);
+  return {
+    packages: (packages?.results ?? []).map(({ code = "", name = "" }) => ({ code, name })),
+    carePeople: (people?.results ?? []).flatMap(({ email }) => (email === undefined ? [] : [email])),
   };
 }

@@ -1,7 +1,7 @@
 // The Funnel page's tables (docs/decisions/0288-attribution-and-conversions.md): each channel's spend and what it
 // brought, with what each step cost, the first fits' revenue and every payment's, and the first fits' return on spend;
-// each cohort fitted in the period by what it paid within 30, 90 and 180 days; and what the clients consulted told ops
-// beside the channel the rule gives them.
+// each cohort fitted in the period by what it paid within 30, 90 and 180 days; why leads were lost, by source and city;
+// and what the clients consulted told ops beside the channel the rule gives them.
 
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -171,6 +171,53 @@ export function Cohorts({ figures }: { figures: Acquisition }) {
                   <td className={FIGURE}>{shown(row.d30, complete.d30)}</td>
                   <td className={FIGURE}>{shown(row.d90, complete.d90)}</td>
                   <td className={FIGURE}>{shown(row.d180, complete.d180)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </TableScroll>
+      )}
+    </Panel>
+  );
+}
+
+/** Why the period's leads were lost, the commonest first, with where they came from and where they are. */
+export function LostLeads({ figures }: { figures: Acquisition }) {
+  const [why, leads, sources, cities] = copy.lost.columns;
+  return (
+    <Panel titleId="funnel-lost" title={copy.lost.title}>
+      {figures.lost.length === 0 ? (
+        <EmptyState look="panel" line={copy.lost.none} />
+      ) : (
+        <TableScroll labelledBy="funnel-lost">
+          <Table>
+            <thead>
+              <tr>
+                <th scope="col" className={columnWidth("amount")}>
+                  {why}
+                </th>
+                <th scope="col" className={classes(FIGURE, columnWidth("count"))}>
+                  {leads}
+                </th>
+                <th scope="col">{sources}</th>
+                <th scope="col">{cities}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {figures.lost.map((row) => (
+                <tr key={row.reason}>
+                  <RowHead>{row.reason}</RowHead>
+                  <td className={FIGURE}>{quantity(row.leads)}</td>
+                  <td>
+                    {copy.lost.counts(
+                      row.sources.map((each) => ({ name: channelNamed(each.channel), leads: each.leads })),
+                    )}
+                  </td>
+                  <td>
+                    {copy.lost.counts(
+                      row.cities.map((each) => ({ name: each.city ?? copy.lost.noCity, leads: each.leads })),
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

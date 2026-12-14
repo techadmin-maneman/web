@@ -129,6 +129,13 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('ph1', 'cv1', 'cm1', 'kept', 'chats/cv1/ph1.jpg', 'image/jpeg', '${AT}')`,
   // Their Care person (docs/decisions/0131-care-people.md).
   `INSERT INTO care_owners (person_id, email, since, assigned_by) VALUES ('p1', 'care@maneman.in', '${AT}', 'system')`,
+  // Growth's, as they follow a lead up (docs/decisions/0413-leads-for-growth.md).
+  `INSERT INTO lead_owners (person_id, email, since, assigned_by) VALUES ('p1', 'growth@maneman.in', '${AT}', 'system')
+     ON CONFLICT (person_id) DO UPDATE SET email = excluded.email`,
+  `INSERT INTO lead_contacts (id, person_id, way, outcome, note, logged_by, at)
+     VALUES ('lc1', 'p1', 'call', 'later', 'Free after six.', 'growth@maneman.in', '${AT}')`,
+  `INSERT INTO lead_follow_ups (person_id, at, why, set_by, set_at)
+     VALUES ('p1', '${AT}', 'contact', 'growth@maneman.in', '${AT}')`,
   `INSERT INTO staff_notes (id, person_id, body, written_by, written_at)
      VALUES ('sn1', 'p1', 'Prefers mornings.', 'ops@maneman.in', '${AT}')`,
   `INSERT INTO crm_contact_updates (person_id, owed_at, changed_at) VALUES ('p1', '${AT}', '${AT}')`,

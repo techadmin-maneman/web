@@ -77,9 +77,11 @@ async function openTheirChat(page: Page, size: { width: number; height: number }
         mobile: LEAD.mobile,
         stage: "lead",
         lead: held.not_a_client === true ? null : { since: LEAD.last_message_at, source: "whatsapp" },
+        is_lead: held.not_a_client !== true,
         not_a_client: held.not_a_client === true,
         address: null,
         current_patch: NEW_RECORD.current_patch,
+        city: NEW_RECORD.city,
         credits: null,
         visits: { ...RECORD.visits, upcoming: [], past: [] },
       } satisfies OpsReply<"/api/clients/{id}">)(route),
@@ -144,7 +146,7 @@ for (const [width, height] of [
   test(`draws a number whole, and says who is no client to be, finding a client at ${String(width)}`, async ({
     page,
   }) => {
-    const marked = { ...NEW_RECORD, name: "", not_a_client: true };
+    const marked = { ...NEW_RECORD, name: "", is_lead: false, not_a_client: true };
     await page.setViewportSize({ width, height });
     await answer(page, {
       [`GET /api/clients/${CLIENT.id}`]: json(marked),

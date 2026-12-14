@@ -115,11 +115,18 @@ const MODES: readonly (readonly [Mode, string])[] = [
 /** What Send says, by what is being written. */
 const sendWords: Readonly<Record<Mode, string>> = { reply: compose.send, note: compose.note };
 
-/** What is said once it went: a note added; a reply sent, or that it did not reach the client. */
+/**
+ * What is said once it went: a note added; a reply sent, or that it did not reach the client, with no call asked for to
+ * one who asked us not to contact them.
+ */
 function saidOf(mode: Mode, thread: ChatThread): string {
   if (mode === "note") return compose.noted;
-  return lastFailed(thread) ? compose.failed : compose.sent;
+  if (!lastFailed(thread)) return compose.sent;
+  return thread.conversation.no_contact ? compose.failedNoCall : compose.failed;
 }
+
+/** Why a reply to one who asked us not to contact them was refused: the same, with no call asked for. */
+const ERRORS_NO_CALL = { ...copy.errors, window_closed: copy.windowClosedNoCall };
 
 /** The photograph picked for the reply, and the ID it was uploaded by once it was: sent again, it is not given twice. */
 interface Picked {
@@ -231,6 +238,8 @@ export function Composer(props: {
   readonly conversationId: string;
   /** Whose chat it is, for a quick reply's {name} and {next_visit}. */
   readonly client: { readonly name: string | null; readonly personId: string | null };
+  /** They asked us not to contact them: nothing said here asks for a call. */
+  readonly noContact: boolean;
   readonly onThread: (thread: ChatThread, said: string) => void;
 }) {
   const writing = useWriting(props.conversationId, props.onThread);
@@ -285,7 +294,7 @@ export function Composer(props: {
         </div>
       </div>
       {writing.unread && mode === "reply" && <InlineMessage tone="error">{compose.photoUnread}</InlineMessage>}
-      <Refused failed={failure} errors={copy.errors} boxes={["text"]} />
+      <Refused failed={failure} errors={props.noContact ? ERRORS_NO_CALL : copy.errors} boxes={["text"]} />
     </div>
   );
 }

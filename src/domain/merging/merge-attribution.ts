@@ -1,25 +1,31 @@
 // How a client of two records found us, once the two are one (docs/decisions/0288-attribution-and-conversions.md): the
 // earliest touch of either is their first, their channel is settled from the earlier of their first consultations, and
-// a client who asked on either record that nothing go to Google or Meta has asked it for good. The channels themselves
-// are worked out by withAttribution (../attribution/attribution.ts), which the merge's batch runs in.
+// a client who asked on either record that nothing go to Google or Meta, or that we not contact them, has asked it for
+// good, and then is on no list to call: no follow-up, no day to try them again. They are lost only if the record kept was:
+// one still open there stays open, and one back on the other since, or being followed up there, is a lead again. The channels themselves are worked out by withAttribution (../attribution/attribution.ts), which the
+// merge's batch runs in.
 
 import { audienceLeaveStatement } from "../attribution/audiences.ts";
+import { lostWhoCameBackElsewhere } from "../attribution/lost-again.ts";
+import { askedNotSql } from "../../lib/asked-not.ts";
 import type { Pair } from "../clients/merged-people.ts";
 
-/** What the kept record has, else the other's: the answer to "how did you hear of us", and why they were lost. */
-const TOGETHER = [
-  ["heard_from", "heard_from_other", "heard_from_by", "heard_from_at"],
-  ["lost_reason", "lost_objection", "lost_at"],
-] as const;
+/** The answer to "how did you hear of us": the kept record's, else the other's. */
+const HEARD = ["heard_from", "heard_from_other", "heard_from_by", "heard_from_at"] as const;
+/** Why they were lost: the kept record's, unless the other's, lost too, is that they asked us not to contact them. */
+const LOST = ["lost_reason", "lost_objection", "lost_at", "lost_try_on"] as const;
+const THEIRS_STANDS = `(person_attribution.lost_reason IS NOT NULL AND person_attribution.lost_no_contact = 0
+  AND was.lost_reason IS NOT NULL AND was.lost_no_contact = 1)`;
 
 /** The statements, to follow the touches' own move in the merge's batch. */
 export function attributionStatements(db: D1Database, { kept, merged }: Pair, at: string): D1PreparedStatement[] {
-  const answers = TOGETHER.flatMap((columns) =>
-    columns.map(
-      (column) =>
-        `${column} = iif(person_attribution.${columns[0]} IS NULL, was.${column}, person_attribution.${column})`,
+  const answers = [
+    ...HEARD.map(
+      (column) => `${column} = iif(person_attribution.heard_from IS NULL, was.${column}, person_attribution.${column})`,
     ),
-  );
+    ...LOST.map((column) => `${column} = iif(${THEIRS_STANDS}, was.${column}, person_attribution.${column})`),
+    "lost_no_contact = MAX(person_attribution.lost_no_contact, was.lost_no_contact)",
+  ];
   return [
     db
       .prepare(
@@ -39,6 +45,11 @@ export function attributionStatements(db: D1Database, { kept, merged }: Pair, at
       )
       .bind(merged, kept),
     db.prepare("DELETE FROM person_attribution WHERE person_id = ?1").bind(merged),
+    db.prepare(`DELETE FROM lead_follow_ups WHERE person_id = ?1 AND ${askedNotSql("?1")}`).bind(kept),
+    db
+      .prepare(`UPDATE person_attribution SET lost_try_on = NULL WHERE person_id = ?1 AND ${askedNotSql("?1")}`)
+      .bind(kept),
+    lostWhoCameBackElsewhere(db, kept, at),
     // Off both lists of our clients: the record let go, whose number the kept one's row may be added with, and the kept
     // one where either asked us to stop.
     audienceLeaveStatement(db, merged, "erased"),

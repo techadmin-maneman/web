@@ -80,6 +80,7 @@ import { queueFollowUps } from "../domain/visits/follow-ups.ts";
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import { techAlertsJob } from "./tech-alerts.ts";
 import { CARE_JOBS } from "./care-jobs.ts";
+import { LEAD_JOBS } from "./lead-jobs.ts";
 import { RECORD_JOBS } from "./record-jobs.ts";
 import {
   cycleCountsJob,
@@ -424,6 +425,7 @@ const booksCallsJob = ({ env, deps }: CronContext) => tellOfBooksCalls(env.DB, d
 export const CRON_JOBS: readonly CronJob[] = [
   // Every minute: a message waiting on us reaches Care's phones within the minute it is due.
   ...CARE_JOBS,
+  ...LEAD_JOBS,
   // Every five minutes. Every login code goes through the WhatsApp bridge (src/scheduled/whatsapp-bridge.ts).
   { name: "whatsapp_bridge", needs: "nothing", every: 5, at: 1, run: whatsAppBridgeJob },
   { name: "requeue_tryons", needs: "nothing", every: 5, at: 2, run: requeueTryons },

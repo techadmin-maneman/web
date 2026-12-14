@@ -1,0 +1,41 @@
+// What the list of clients is narrowed to, as its address has it: "/clients?view=fitted&source=meta_ads".
+
+import { isOneOf } from "@rules/lib/one-of.ts";
+import { CHANNEL_CODES } from "@rules/policy/channels.ts";
+import type { ClientListQuery } from "../api.ts";
+
+const VIEWS = ["booked", "fitted", "nothing_booked", "needs"] as const;
+export const LAST_VISITS = ["within_30", "within_90", "over_90", "none"] as const;
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const CURSOR = /^[\w-]{1,200}$/;
+
+/** The list as the address narrows it, from its first page or the page it names; anything it would refuse is left out. */
+export function clientQueryOf(search: string, paged = true): ClientListQuery {
+  const asked = new URLSearchParams(search);
+  const [view, source, lastVisit] = [asked.get("view"), asked.get("source"), asked.get("last_visit")];
+  const [from, to, cursor] = [asked.get("joined_from"), asked.get("joined_to"), asked.get("cursor")];
+  const typed = (name: "city" | "package" | "care_person") => {
+    const value = asked.get(name)?.trim() ?? "";
+    return value === "" ? {} : { [name]: value };
+  };
+  return {
+    ...(isOneOf(VIEWS, view) ? { view } : {}),
+    ...typed("city"),
+    ...(isOneOf(CHANNEL_CODES, source) ? { source } : {}),
+    ...typed("package"),
+    ...typed("care_person"),
+    ...(isOneOf(LAST_VISITS, lastVisit) ? { last_visit: lastVisit } : {}),
+    ...(from !== null && DAY.test(from) ? { joined_from: from } : {}),
+    ...(to !== null && DAY.test(to) ? { joined_to: to } : {}),
+    ...(paged && cursor !== null && CURSOR.test(cursor) ? { cursor } : {}),
+  };
+}
+
+/** The address of the list narrowed so, kept in this history entry without a reload. */
+export function keepClientQuery(query: ClientListQuery): void {
+  const asked = new URLSearchParams();
+  for (const [name, value] of Object.entries(query)) asked.set(name, value);
+  const search = asked.toString();
+  history.replaceState(history.state, "", search === "" ? location.pathname : `${location.pathname}?${search}`);
+}

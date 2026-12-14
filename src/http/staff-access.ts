@@ -11,8 +11,10 @@ import { callerAccessOf } from "../domain/ops/staff.ts";
 import { reachesCity, type CallerAccess, type PlacesReached } from "../policy/access.ts";
 import { needOf, SIGNED_IN, type RouteNeed } from "../policy/console-routes.ts";
 import { meetsNeed, reached } from "../policy/decide.ts";
+import { forALead } from "../policy/route-need.ts";
 import type { AppEnv } from "./context.ts";
 import { refuse } from "./errors.ts";
+import { asksOfALead } from "./lead-asked.ts";
 
 /** The caller as the Staff list sees them, read once per call. */
 export async function callerAccess(c: Context<AppEnv>): Promise<CallerAccess> {
@@ -46,11 +48,23 @@ export function goesAhead(c: Context<AppEnv>, access: CallerAccess, allowed: boo
 const askedOf = (need: RouteNeed | undefined): string =>
   need === undefined ? "unlisted" : `${need.ownAreas === true ? "own" : [need.area].flat().join("|")}:${need.level}`;
 
+/**
+ * What this call asks: its route's line, which Growth meet too where the client it is about is still a lead. Whether they
+ * are is looked up only for a caller the line alone keeps out of somewhere, and whom Growth lets in.
+ */
+async function askedHere(c: Context<AppEnv>, need: RouteNeed, access: CallerAccess): Promise<RouteNeed> {
+  if (need.leadsToo !== true || !access.enforced || reached(access, need).kind === "everywhere") return need;
+  const growth = meets(access, { ...need, area: "growth" });
+  return growth && (await asksOfALead(c)) ? forALead(need) : need;
+}
+
 /** Refuses a call the caller's roles do not reach, once the list is enforced. Follows auditCall. */
 export const requireStaffAccess = createMiddleware<AppEnv>(async (c, next) => {
-  const need = needOf(c.req.method, routePath(c, -1));
-  if (need === SIGNED_IN) return next();
+  const line = needOf(c.req.method, routePath(c, -1));
+  if (line === SIGNED_IN) return next();
   const access = await callerAccess(c);
+  const need = line === undefined ? undefined : await askedHere(c, line, access);
+  if (need !== undefined) c.set("routeNeed", need);
   const allowed = need !== undefined && meets(access, need);
   if (goesAhead(c, access, allowed, askedOf(need))) return next();
   return refuse(c, "not_permitted");
@@ -75,8 +89,8 @@ export async function permits(c: Context<AppEnv>, need: RouteNeed): Promise<bool
  * the route's area at the route's level. For a route that keeps to the caller's own places (`ownPlaces`).
  */
 export async function routeReach(c: Context<AppEnv>): Promise<PlacesReached> {
-  const need = needOf(c.req.method, routePath(c, -1));
-  if (need === undefined || need === SIGNED_IN || need.ownAreas === true) {
+  const need = c.var.routeNeed;
+  if (need === undefined || need.ownAreas === true) {
     throw new Error("only a route of one area keeps to the caller's places");
   }
   return reachOf(c, need);

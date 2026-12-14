@@ -30,7 +30,7 @@ import form from "@maneman/ui/forms.module.css";
 import styles from "./funnel.module.css";
 import { funnel as copy } from "../content/funnel.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { ChannelFigures, Cohorts, Heard } from "./FunnelTables.tsx";
+import { ChannelFigures, Cohorts, Heard, LostLeads } from "./FunnelTables.tsx";
 import { funnelCsvRows } from "./funnel-csv.ts";
 import { ToFitted } from "./ToFitted.tsx";
 import { funnelApi, type Acquisition, type ChannelBy, type ChannelCode, type Period } from "./funnel-api.ts";
@@ -239,6 +239,7 @@ export function FunnelScreen() {
           <Summary figures={loaded.value} />
           <ChannelFigures figures={loaded.value} />
           <ToFitted figures={loaded.value} />
+          <LostLeads figures={loaded.value} />
           <Cohorts figures={loaded.value} />
           <Heard figures={loaded.value} />
         </>

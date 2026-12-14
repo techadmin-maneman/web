@@ -14,7 +14,7 @@ import type { Push } from "../../../src/providers/web-push.ts";
 import { anAddress, aTechnician, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, eraseByMobile, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
-import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
+import { enforce, holdRole, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
 const ASHA = "asha@maneman.test";
 const RAVI = "ravi@maneman.test";
@@ -108,6 +108,61 @@ describe("a message waiting on us", () => {
     await ring("12:16");
     expect(rungAt()).toEqual([phoneOf(ASHA), phoneOf(OWNER), phoneOf(RAVI)]);
     expect(await ring("12:17")).toBe(0);
+  });
+
+  it("rings the owner of a lead in Growth first, then everyone, and no client's", async () => {
+    const NEHA = "neha@maneman.test";
+    await listStaff(NEHA, []);
+    await holdRole(NEHA, "growth");
+    await env.DB.prepare(
+      "INSERT INTO lead_owners (person_id, email, since, assigned_by) VALUES ('p1', ?1, ?2, 'system')",
+    )
+      .bind(NEHA, at("09:30"))
+      .run();
+    await onShift(ASHA);
+    await chatFrom("cv1", "12:00", { personId: "p1" });
+    // Nobody in Growth takes alerts yet, so whoever is on shift hears.
+    await ring();
+    expect(rungAt()).toEqual([phoneOf(ASHA)]);
+
+    await phone(NEHA);
+    await env.DB.prepare("UPDATE conversations SET rang_at = NULL, rang_for = NULL WHERE id = 'cv1'").run();
+    await chatFrom("cv2", "12:00");
+    await ring("12:01");
+    expect(rungAt()).toEqual([phoneOf(ASHA), phoneOf(NEHA)]);
+    const told = async (email: string) => {
+      const answer = await request(opsAs(person(email)), "/api/message-alerts");
+      return (await answer.json<{ rings: boolean; priority: unknown[] }>()).rings;
+    };
+    expect([await told(NEHA), await told(ASHA)]).toEqual([true, true]);
+    await ring("12:16");
+    expect(rungAt()).toEqual([ASHA, ASHA, NEHA, OWNER, OWNER, RAVI, RAVI].map(phoneOf));
+  });
+
+  it("tells a lead's owner alone of their priority chat, until it has waited 15 minutes", async () => {
+    const NEHA = "neha@maneman.test";
+    await listStaff(NEHA, []);
+    await holdRole(NEHA, "growth");
+    await phone(NEHA);
+    await env.DB.prepare(
+      "INSERT INTO lead_owners (person_id, email, since, assigned_by) VALUES ('p1', ?1, ?2, 'system')",
+    )
+      .bind(NEHA, at("09:30"))
+      .run();
+    await onShift(ASHA);
+    await chatFrom("cv1", "11:50", { personId: "p1", asked: true });
+    await chatFrom("cv2", "11:50", { asked: true });
+    const told = async (email: string) => {
+      const answer = await request(opsAs(person(email)), "/api/message-alerts");
+      const { priority } = await answer.json<{ priority: { conversation_id: string }[] }>();
+      return priority.map((chat) => chat.conversation_id).sort();
+    };
+    expect([await told(NEHA), await told(ASHA)]).toEqual([["cv1"], ["cv2"]]);
+    await env.DB.prepare("UPDATE chat_messages SET sent_at = ?1 WHERE conversation_id = 'cv1'").bind(at("11:40")).run();
+    await env.DB.prepare("UPDATE conversations SET opened_at = ?1, last_inbound_at = ?1 WHERE id = 'cv1'")
+      .bind(at("11:40"))
+      .run();
+    expect([await told(NEHA), await told(ASHA)]).toEqual([["cv1"], ["cv1", "cv2"]]);
   });
 
   it("rings nobody once we have replied, and is no reply where one never went", async () => {

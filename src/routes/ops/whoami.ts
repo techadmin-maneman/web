@@ -13,7 +13,7 @@ import { boardCities } from "../../domain/cities/cities.ts";
 import type { App } from "../../http/context.ts";
 import { callerAccess } from "../../http/staff-access.ts";
 import type { PlacesReached } from "../../policy/access.ts";
-import { routesOpen, seen } from "../../policy/decide.ts";
+import { routesOpen, routesOpenForLeads, seen } from "../../policy/decide.ts";
 import { GEOGRAPHIES, LEVELS } from "../../policy/access.ts";
 import { AREAS } from "../../policy/areas.ts";
 
@@ -60,6 +60,14 @@ const whoamiRoute = opsRoute({
                       "enforced. The console shows only the sections whose pages they can read.",
                     example: ["GET /api/health", "GET /api/whoami", "GET /api/tasks"],
                   }),
+                  may_call_for_leads: z
+                    .array(z.string())
+                    .optional()
+                    .openapi({
+                      description:
+                        "Those that go ahead besides, about a client who is still a lead: Growth's, left out for anyone else.",
+                      example: ["POST /api/visits"],
+                    }),
                 })
                 .strict(),
               cities: z.array(z.string()).openapi({
@@ -101,7 +109,8 @@ export function registerOpsWhoami(app: App): void {
     const signOut = c.var.config.settings.access === null ? null : ACCESS_LOGOUT_PATH;
     const access = await callerAccess(c);
     const { enforced, caller } = access;
-    const mayCall = routesOpen(access);
+    const forLeads = routesOpenForLeads(access);
+    const may = { may_call: routesOpen(access), ...(forLeads.length === 0 ? {} : { may_call_for_leads: forLeads }) };
     const roles = access.roles.map((role) => ({
       levels: role.levels,
       geography: role.place.geography,
@@ -109,8 +118,8 @@ export function registerOpsWhoami(app: App): void {
     }));
     const staff =
       caller.kind === "person"
-        ? { enforced, listed: caller.active, roles, may_call: mayCall }
-        : { enforced, listed: caller.allowed, roles: [], may_call: mayCall };
+        ? { enforced, listed: caller.active, roles, ...may }
+        : { enforced, listed: caller.allowed, roles: [], ...may };
     const seenFrom = seen(await callerAccess(c));
     const cities = citiesSeen(await boardCities(c.env.DB), seenFrom);
     const answer = {

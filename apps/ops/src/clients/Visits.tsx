@@ -417,7 +417,7 @@ export function VisitRecords({
   if (rows.length === 0) return null;
   return (
     <>
-      <Panel titleId="client-visits" title={clients.tabs[0].label}>
+      <Panel titleId="client-visits" title={clients.visits.title}>
         {rows.length > 1 && <Narrowing view={view} label={copy.narrow} />}
         {phone ? (
           <ListRows inPanel>

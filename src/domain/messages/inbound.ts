@@ -20,6 +20,7 @@ import { menuTurn, sendMenu, type MenuTurn } from "../whatsapp/menu.ts";
 import { answerHerePressed, sendQuestions, type QuestionsContext } from "../whatsapp/questions-in-chat.ts";
 import { stopBeforeKnown, stopByReply } from "./stop-messages.ts";
 import { touchFromChat, type AdReferral } from "../attribution/chat-touch.ts";
+import { lostWhoWrote } from "../attribution/lost-again.ts";
 import { lookSharedStatement } from "../attribution/retarget-signals.ts";
 
 export type Inbound =
@@ -80,14 +81,15 @@ async function chatTouch(context: InboundContext, event: Extract<Inbound, { kind
 }
 
 /**
- * Whoever wrote, made a lead where we have no record of them (docs/decisions/0396-whoever-writes-is-a-lead.md). It
- * never stops the message being answered: the cron makes the lead this could not.
+ * Whoever wrote, made a lead where we have no record of them (docs/decisions/0396-whoever-writes-is-a-lead.md), and one
+ * lost a lead again. It never stops the message being answered: the cron makes the lead this could not.
  */
 async function writerKept(context: InboundContext, event: Extract<Inbound, { kind: "message" }>): Promise<void> {
   const { db, environment, requestId, now } = context;
   try {
     const { mobileE164, name = null } = event;
     await leadFromMessage(db, { mobileE164, name, environment, requestId, now, stopBeforeKnown });
+    await lostWhoWrote(db, mobileE164, now.toISOString()).run();
   } catch (error) {
     context.log?.warn("lead_from_message_failed", { reason: error instanceof Error ? error.name : "unknown" });
   }

@@ -72,6 +72,17 @@ describe("a client's ask for a hair system made to order", () => {
     });
     expect(await env.DB.prepare("SELECT COUNT(*) AS asks FROM made_to_order_asks").first("asks")).toBe(1);
 
+    // One who asks us not to contact them is asked after no more, until they ask in the app again.
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) VALUES (?1, 1, ?2)").bind(
+        rohit.id,
+        NOW.toISOString(),
+      ),
+      env.DB.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(rohit.id),
+    ]);
+    expect(await asked()).toEqual([]);
+    expect((await ask(rohit, { type: "replacement", tier: "natural" })).status).toBe(201);
+
     expect(await asked()).toEqual([
       expect.objectContaining({
         group: "made_to_order_ask",

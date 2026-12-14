@@ -35,7 +35,7 @@ const MSG91: NonNullable<Settings["messaging"]["msg91"]> = {
   webhookToken: TOKEN,
 };
 const MOBILE = "+919810000001";
-const ADDRESS = "https://files.example.test/one.jpg";
+const ADDRESS = "https://whatsapp.phone91.com/whatsapp-haptik-media/1/2";
 const PICTURE = syntheticJpeg(640, 480);
 
 const store = { db: env.DB, bucket: env.CLIENT_PHOTOS };
@@ -222,6 +222,22 @@ describe("a client's photograph", () => {
     const answer = await request(ops(), path, {}, { DB: auditFailsFor(env.DB, "photo.view") });
     expect(answer.status).toBe(503);
     expect(await answer.json()).toMatchObject({ error: { code: "unavailable" } });
+  });
+
+  it("is found under either name MSG91 gives its address, and only at MSG91's own", async () => {
+    const { messaging, asked } = provider();
+    await sends(messaging, { url: undefined, content: JSON.stringify({ attachment_url: ADDRESS }) });
+    expect(asked).toEqual([ADDRESS]);
+    for (const url of ["https://phone91.com.example.test/one.jpg", "http://whatsapp.phone91.com/1/2", "not an address"])
+      await sends(messaging, { uuid: `wamid.${url}`, url });
+    expect(asked).toEqual([ADDRESS]);
+    // The message itself is never lost with its photo.
+    expect(await thread()).toMatchObject([
+      { photo: { state: "kept" } },
+      { photo: null },
+      { photo: null },
+      { photo: null },
+    ]);
   });
 
   it("is copied two to a report, and the rest by the cron", async () => {

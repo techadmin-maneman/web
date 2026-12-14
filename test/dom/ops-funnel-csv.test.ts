@@ -38,6 +38,7 @@ const FIGURES: Acquisition = {
   rows: [GOOGLE],
   totals: { ...GOOGLE },
   cohorts: [],
+  lost: [],
   cohort_complete: { d30: false, d90: false, d180: false },
   heard: [],
   tryons: 0,

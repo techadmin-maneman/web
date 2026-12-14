@@ -9,9 +9,9 @@ import type { Level } from "./access.ts";
 import { markDoneLevel } from "./alerts.ts";
 import type { TaskGroup } from "./tasks.ts";
 import { alertArea, SETTING_AREAS, TASK_AREAS, type Area } from "./areas.ts";
-import { inOwnAreas, inOwnPlaces, need, readFromAnyPlace, type RouteNeed } from "./route-need.ts";
+import { inOwnAreas, inOwnPlaces, need, orGrowthsLead, readFromAnyPlace, type RouteNeed } from "./route-need.ts";
 
-export type { RouteNeed };
+export { GIVING_NO_CITY, REFUNDING_A_DISPUTE, WAIVING_A_NO_SHOW, type RouteNeed } from "./route-need.ts";
 
 /** Anyone Access lets in: the health check, who is signed in and what they may do, and the console's own errors. */
 export const SIGNED_IN = "signed_in";
@@ -52,11 +52,11 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/alerts": inOwnAreas("view"),
   "POST /api/alerts/{id}/resolve": inOwnAreas("act"),
   "POST /api/alerts/{id}/send-again": inOwnAreas("act"),
-  "GET /api/visits/availability": inOwnPlaces("dispatch", "view"),
-  "POST /api/visits": inOwnPlaces("dispatch", "act"),
-  "GET /api/clients/{id}/held-bookings": inOwnPlaces("dispatch", "view"),
-  "POST /api/holds/{id}/send-link": inOwnPlaces("dispatch", "act"),
-  "POST /api/holds/{id}/let-go": inOwnPlaces("dispatch", "act"),
+  "GET /api/visits/availability": orGrowthsLead("dispatch", "view"),
+  "POST /api/visits": orGrowthsLead("dispatch", "act"),
+  "GET /api/clients/{id}/held-bookings": orGrowthsLead("dispatch", "view"),
+  "POST /api/holds/{id}/send-link": orGrowthsLead("dispatch", "act"),
+  "POST /api/holds/{id}/let-go": orGrowthsLead("dispatch", "act"),
   // Free to the client unless ops apply the client's own terms, as an ops move is free: everyday work, not a waiver.
   "POST /api/visits/{id}/cancel": inOwnPlaces("dispatch", "act"),
   "GET /api/visits/{id}/close-asks": inOwnPlaces("dispatch", "act"),
@@ -170,9 +170,10 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/clients/{id}/merge/{other}": inOwnPlaces("clients_care", "manage"),
   "POST /api/clients/{id}/merge": inOwnPlaces("clients_care", "manage"),
   "POST /api/clients/{id}/second-number/release": inOwnPlaces("clients_care", "manage"),
-  "POST /api/clients/{id}/address/suggestions": inOwnPlaces("clients_care", "act"),
-  "POST /api/clients/{id}/address": inOwnPlaces("clients_care", "act"),
-  "POST /api/clients/{id}/current-patch": inOwnPlaces("clients_care", "act"),
+  "POST /api/clients/{id}/address/suggestions": orGrowthsLead("clients_care", "act"),
+  "POST /api/clients/{id}/address": orGrowthsLead("clients_care", "act"),
+  "POST /api/clients/{id}/city": orGrowthsLead("clients_care", "act"),
+  "POST /api/clients/{id}/current-patch": orGrowthsLead("clients_care", "act"),
   "GET /api/grievances": inOwnPlaces("clients_care", "view"),
   "POST /api/grievances/{id}/resolve": inOwnPlaces("clients_care", "act"),
   "GET /api/number-changes": inOwnPlaces("clients_care", "view"),
@@ -237,15 +238,15 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   // The Care inbox: one central team answers every city (docs/decisions/0129-the-care-inbox.md).
   "GET /api/conversations": inOwnPlaces("clients_care", "view"),
   "GET /api/conversations/{id}": inOwnPlaces("clients_care", "view"),
-  "POST /api/conversations/{id}/replies": inOwnPlaces("clients_care", "act"),
-  "POST /api/conversations/{id}/notes": inOwnPlaces("clients_care", "act"),
-  "POST /api/conversations/{id}/close": inOwnPlaces("clients_care", "act"),
-  "POST /api/conversations/{id}/photos": inOwnPlaces("clients_care", "act"),
+  "POST /api/conversations/{id}/replies": orGrowthsLead("clients_care", "act"),
+  "POST /api/conversations/{id}/notes": orGrowthsLead("clients_care", "act"),
+  "POST /api/conversations/{id}/close": orGrowthsLead("clients_care", "act"),
+  "POST /api/conversations/{id}/photos": orGrowthsLead("clients_care", "act"),
   "GET /api/conversations/{id}/photos/{photo_id}": inOwnPlaces("clients_care", "view"),
   "GET /api/conversations/{id}/report-photos": inOwnPlaces("clients_care", "view"),
   "GET /api/conversations/{id}/report-photos/{report_id}/{n}": inOwnPlaces("clients_care", "view"),
   "POST /api/conversations/{id}/city-matter": inOwnPlaces("clients_care", "act"),
-  "POST /api/conversations/{id}/not-a-client": inOwnPlaces("clients_care", "act"),
+  "POST /api/conversations/{id}/not-a-client": orGrowthsLead("clients_care", "act"),
   "GET /api/care-team": readFromAnyPlace("clients_care"),
   "POST /api/clients/{id}/care-person": need("clients_care", "manage"),
   "POST /api/care-team/days-off": need("clients_care", "manage"),
@@ -260,8 +261,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/care-numbers": need("reports", "view"),
   // The messages waiting on us: what every page says of them, and the phone that rings (ADR 0388).
   "GET /api/message-alerts": inOwnPlaces("clients_care", "view"),
-  "POST /api/message-alerts/phone": need("clients_care", "act"),
-  "POST /api/message-alerts/phone/off": need("clients_care", "act"),
+  "POST /api/message-alerts/phone": need(["clients_care", "growth"], "act"),
+  "POST /api/message-alerts/phone/off": need(["clients_care", "growth"], "act"),
   "POST /api/remedies/{id}/approve": need("clients_care", "manage"),
   "POST /api/remedies/{id}/decline": need("clients_care", "manage"),
   "POST /api/quick-replies": need("settings_care", "manage"),
@@ -277,7 +278,12 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/campaign-links": need("growth", "manage"),
   "POST /api/campaign-links/{id}/retire": need("growth", "manage"),
   "DELETE /api/campaign-links/{id}": need("growth", "manage"),
-  "POST /api/leads/call": need("clients_care", "act"),
+  "POST /api/leads/call": need(["clients_care", "growth"], "act"),
+  // Leads, whom Growth follow up until their first fit, and Care may step in for (docs/decisions/0413-leads-for-growth.md).
+  "POST /api/leads/find": inOwnPlaces(["growth", "clients_care"], "view"),
+  "GET /api/leads/{id}": inOwnPlaces(["growth", "clients_care"], "view"),
+  "POST /api/leads/{id}/contacts": inOwnPlaces(["growth", "clients_care"], "act"),
+  "POST /api/leads/{id}/owner": inOwnPlaces("growth", "manage"),
   "GET /api/clients/{id}/attribution": inOwnPlaces("clients_care", "view"),
   // The PostHog cohorts Growth marks for the console, each narrowed to the caller's clients, and what PostHog knows of a
   // client (docs/posthog/DESIGN.md).
@@ -291,8 +297,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/lead-groups/{id}/calls": inOwnPlaces(["growth", "clients_care"], "view"),
   "POST /api/lead-groups/{id}/sends": inOwnPlaces("growth", "manage"),
   "GET /api/clients/{id}/usage": inOwnPlaces(["clients_care", "growth"], "view"),
-  "POST /api/clients/{id}/heard-from": inOwnPlaces("clients_care", "act"),
-  "POST /api/clients/{id}/lost": inOwnPlaces("clients_care", "act"),
+  "POST /api/clients/{id}/heard-from": orGrowthsLead("clients_care", "act"),
+  "POST /api/clients/{id}/lost": orGrowthsLead("clients_care", "act"),
   "POST /api/clients/{id}/stop-sharing": inOwnPlaces("clients_care", "manage"),
   "POST /api/spend/{id}/remove": need("growth", "manage"),
   "GET /api/words": need("growth", "view"),
@@ -439,13 +445,6 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/staff/roles": inOwnPlaces("settings_team", "manage"),
   "POST /api/staff/roles/take": inOwnPlaces("settings_team", "manage"),
 };
-
-/** Waiving a no-show's charge gives money back, so it asks more than charging it does, in the case's city. */
-export const WAIVING_A_NO_SHOW: RouteNeed = inOwnPlaces("money", "manage");
-/** Refunding a disputed charge, where upholding it keeps the money, in the dispute's city. */
-export const REFUNDING_A_DISPUTE: RouteNeed = inOwnPlaces("money", "manage");
-/** A technician with no city is seen only nationally, so leaving them without one asks Dispatch MANAGE nationally. */
-export const GIVING_NO_CITY: RouteNeed = need("dispatch", "manage");
 
 /** What seeing a group of tasks, or taking a task of it, asks: the board keeps each task to the caller's cities. */
 export const taskNeed = (group: TaskGroup, level: Level): RouteNeed => inOwnPlaces(TASK_AREAS[group], level);

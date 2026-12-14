@@ -181,7 +181,7 @@ this map, or when the map names something that no longer exists.
 
 ### Clients
 
-- **Database work** (`src/domain/clients/`): `people`, `contact-updates` (what a CRM lead is still owed), `client-list`, `client-names` (whether a client has a name yet, and one corrected), `find-clients` (part of a name or a number, as staff type it), `lead-since` (since when someone is a lead, and where from), `not-a-client` (who wrote to us and is no client to be), `current-patch` (the patch they wear that we did not supply), `fit-blanks` (what a fit leaves blank that no patch can be matched without), `merged-people` (the two rows of a client merged from two records), `merged-outside` (what each had in the CRM and Books), `merged-address` (which of their two addresses is theirs), `client-stage` (how far along a client is: lead, consulted, fitted or active), `active-clients` (each city's, package's and pincode's active clients, for Settings' tables), `client-documents` (their invoices and receipts, kept once viewed), `profile`, `fitted`, `hair-profiles`, `client-package` (the package a client is on), `worn-hair-system` (the hair system a client wears, and when its replacement opens), `own-patch` (what a client accepts before we service a patch we did not supply), `client-notes`, `staff-notes` (staff's notes on a client), `client-alerts` (what every technician reads before they start), `app-alerts` (the client's own alerts in their app, and the pushes telling it), `handoff-notes` (the note left for the next technician),
+- **Database work** (`src/domain/clients/`): `people`, `contact-updates` (what a CRM lead is still owed), `client-list`, `client-names` (whether a client has a name yet, and one corrected), `find-clients` (part of a name or a number, as staff type it), `lead-since` (since when someone is a lead, and where from), `not-a-client` (who wrote to us and is no client to be), `leads` (who is a lead, and who in Growth has them), `said-city` (the city staff set for a client), `current-patch` (the patch they wear that we did not supply), `fit-blanks` (what a fit leaves blank that no patch can be matched without), `merged-people` (the two rows of a client merged from two records), `merged-outside` (what each had in the CRM and Books), `merged-address` (which of their two addresses is theirs), `client-stage` (how far along a client is: lead, consulted, fitted or active), `active-clients` (each city's, package's and pincode's active clients, for Settings' tables), `client-documents` (their invoices and receipts, kept once viewed), `profile`, `fitted`, `hair-profiles`, `client-package` (the package a client is on), `worn-hair-system` (the hair system a client wears, and when its replacement opens), `own-patch` (what a client accepts before we service a patch we did not supply), `client-notes`, `staff-notes` (staff's notes on a client), `client-alerts` (what every technician reads before they start), `app-alerts` (the client's own alerts in their app, and the pushes telling it), `handoff-notes` (the note left for the next technician),
   `address-change`, `number-change`, `number-codes`, `home-prompt`, `places`, `area-names`, `service-area`, `pincode-delete` (a pincode added by mistake, deleted while nothing names it),
   `pincode-directory` (India Post's pincodes, which ops open a city from), `pincode-launches` (launches scheduled for
   a later day), `launch-runs` (those due, served by the cron on the day), `city-off` (a city switched off in Cities,
@@ -212,12 +212,23 @@ this map, or when the map names something that no longer exists.
 
 ### Leads and the CRM
 
-- **Database work** (`src/domain/leads/`): `leads`, `lead-notice`, `lead-stages`, `lead-groups` (the people who have not
-  booked yet, by how far they got, on Growth › Cohorts)
+Everyone who reached us and was never fitted, whom Growth follow up (docs/decisions/0413-leads-for-growth.md).
+
+- **Database work** (`src/domain/leads/`): `leads`, `lead-notice`, `lead-stages` (how far one got, and one lost),
+  `lost-words` (why one may be lost), `try-again` (those lost until today), `lead-steps` (where each stands now),
+  `lead-owners` (who in Growth has each), `lead-contacts` (a contact logged, and the next), `next-contact` (when each is
+  contacted next, and why), `lead-list` (the Leads page), `lead-log` (what has passed between us), `lead-tasks` (Growth's
+  on the board), `call-lead` (a lead taken on a call), `lead-groups` (the people who have not booked yet, by how far they
+  got, on Growth › Cohorts)
+- **Rules** (`src/policy/`): `leads`, `lost-leads`
+- **Routes** (`src/routes/`): `ops/leads`, `ops/lead-groups`, `ops/attribution`
+- **Jobs** (`src/scheduled/`): `lead-jobs`
 - **Data** (`src/config/`): `crm`, `pipeline`
 - **Vendor** (`src/providers/`): `crm/`
 - **Jobs** (`src/queues/`): `crm-sync`
-- **Tests:** `test/worker/vendors/crm-*`
+- **Screens:** `apps/ops/src/leads/`
+- **Tests:** `test/worker/leads/`, `test/node/policy/leads.test.ts`, `test/dom/ops-leads.test.ts`, `e2e/ops/leads.e2e.ts`,
+  `e2e/ops/lead-follow-up.e2e.ts`, `test/worker/vendors/crm-*`
 
 ### Referrals
 
@@ -294,7 +305,7 @@ this map, or when the map names something that no longer exists.
 
 ### Reports
 
-- **Database work** (`src/domain/analytics/`): `nightly` (the copy Zoho Analytics reads, once a night), `acquisition` (the Funnel page's figures), `funnel-steps` (its steps from lead to fitted), `usage-choice` (whether a client's use of the app is measured), `usage-key` (the key PostHog measures a person under), `usage-facts` (what PostHog keeps of each client), `usage-sends` (the milestones sent to PostHog), `usage-forget` (clients PostHog is told to forget), `usage-cohorts` (the cohorts Growth marks for the console, and who is in each), `usage-console` (what the console shows of them, and of a client's use), `cohort-sends` (Growth's WhatsApp messages to a cohort's members),
+- **Database work** (`src/domain/analytics/`): `nightly` (the copy Zoho Analytics reads, once a night), `acquisition` (the Funnel page's figures), `funnel-steps` (its steps from lead to fitted), `lost-leads` (why leads were lost, by source and city), `usage-choice` (whether a client's use of the app is measured), `usage-key` (the key PostHog measures a person under), `usage-facts` (what PostHog keeps of each client), `usage-sends` (the milestones sent to PostHog), `usage-forget` (clients PostHog is told to forget), `usage-cohorts` (the cohorts Growth marks for the console, and who is in each), `usage-console` (what the console shows of them, and of a client's use), `cohort-sends` (Growth's WhatsApp messages to a cohort's members),
   `target-progress` (how far each city has come towards the month's targets), `rows`
   (what each of its tables holds), `capacity` (each technician's day, from the dispatch board), `message-days`,
   `care-cases` (grievances and tasks, opened and closed), `leads`, `spend` (offline spend, partner payments and
@@ -322,7 +333,7 @@ docs/tracking.md).
 - **Database work** (`src/domain/attribution/`): `visitors` (each browser the site's cookie names, and its WhatsApp
   reference), `touches` (every landing, chat and call, its channel, and whose it is), `attribution` (each person's
   first and last touch and channel, what they told ops, and stopping their sharing), `page-visit` (a page's landing),
-  `lead-touch` (a lead's touch), `chat-touch` (a chat's reference or ad), `call-lead` (a lead taken on a call),
+  `lead-touch` (a lead's touch), `chat-touch` (a chat's reference or ad), `lost-again` (a lead lost who writes to us again),
   `conversion-upkeep` (the conversions a visit's or a payment's write brings about), `usage-events` (the milestones
   PostHog hears of, recorded beside the same writes), `conversions` (a lead's),
   `conversion-sends` (each sent to Meta and Google, tried again on failure), `retarget-signals` (a try-on's look

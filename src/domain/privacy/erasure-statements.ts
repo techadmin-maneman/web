@@ -108,7 +108,7 @@ export async function personalDataStatements(
     db
       .prepare(
         `UPDATE people SET erased_at = ?2, name = 'Erased', email = NULL, mobile_e164 = ${goneNumberSql("erased")},
-           contactable = 0, pincode = NULL
+           contactable = 0, pincode = NULL, said_city = NULL
          WHERE id = ?1`,
       )
       .bind(personId, at),
@@ -142,6 +142,10 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
       .bind(personId, at),
     // Nobody looks after an erased record, so it counts towards no one's clients (docs/decisions/0131-care-people.md).
     db.prepare("DELETE FROM care_owners WHERE person_id = ?1").bind(personId),
+    // Nor does anyone follow them up, and what was said as they were goes (docs/decisions/0413-leads-for-growth.md).
+    db.prepare("DELETE FROM lead_owners WHERE person_id = ?1").bind(personId),
+    db.prepare("DELETE FROM lead_contacts WHERE person_id = ?1").bind(personId),
+    db.prepare("DELETE FROM lead_follow_ups WHERE person_id = ?1").bind(personId),
     // Nothing goes to an erased record's CRM lead but its erasure (docs/decisions/0203-a-vendor-down-is-held-off.md).
     db.prepare("DELETE FROM crm_contact_updates WHERE person_id = ?1").bind(personId),
     // Nothing more of theirs goes to PostHog, which is told to forget them (docs/posthog/DESIGN.md).
@@ -215,7 +219,10 @@ function appPersonalData(db: D1Database, personId: string): D1PreparedStatement[
     // What PostHog was told of them holds their name and number; the key waits until it is told to forget them.
     db.prepare("UPDATE usage_keys SET facts_sent = NULL WHERE person_id = ?1").bind(personId),
     db
-      .prepare("UPDATE person_attribution SET heard_from_other = NULL, lost_objection = NULL WHERE person_id = ?1")
+      .prepare(
+        `UPDATE person_attribution SET heard_from_other = NULL, lost_objection = NULL, lost_try_on = NULL
+         WHERE person_id = ?1`,
+      )
       .bind(personId),
     // Off Google's and Meta's lists of our clients: the hash each holds stays until it is taken off, then goes.
     audienceLeaveStatement(db, personId, "erased"),

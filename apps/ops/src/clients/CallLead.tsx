@@ -1,5 +1,5 @@
-// A lead taken on a call, from the Clients page (docs/decisions/0288-attribution-and-conversions.md): their name, their
-// mobile, and where they came from, which must be picked before it saves, since a call carries nothing else. A number
+// A lead taken on a call, from Clients and Leads (docs/decisions/0288-attribution-and-conversions.md): their name, their
+// mobile, the pincode or city they are in where they say, and where they came from, which must be picked before it saves, since a call carries nothing else. A number
 // we hold is put on that client's record as a call, and their record is offered.
 
 import { SubmitButton } from "@maneman/ui/SubmitButton";
@@ -16,12 +16,15 @@ import { Refused } from "@maneman/ui/Refusal";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { DECLARED_CHANNELS, type DeclaredChannel } from "@rules/policy/channels.ts";
+import { ELSEWHERE } from "@rules/policy/leads.ts";
 import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
+import { clientCity } from "../content/client-city.ts";
 import { foundUs } from "../content/found-us.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clientPath } from "../route.ts";
 import { useAccess } from "../lib/access.ts";
+import { useCity } from "../lib/city.ts";
 import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
 
@@ -42,6 +45,38 @@ function ChannelPick(props: { value: DeclaredChannel | ""; onChange: (channel: D
   );
 }
 
+/** Where they are, as they say it: a pincode, or their city alone. */
+function WhereFields(props: {
+  pincode: string;
+  onPincode: (pincode: string) => void;
+  city: string;
+  onCity: (city: string) => void;
+  refused: (box: string) => string | null;
+}) {
+  const { cities } = useCity();
+  return (
+    <>
+      <TextField
+        label={copy.pincode}
+        className={form.field}
+        error={props.refused("pincode")}
+        maxLength={6}
+        numeric
+        value={props.pincode}
+        onChange={props.onPincode}
+      />
+      <SelectField
+        label={copy.city}
+        className={form.field}
+        error={props.refused("city")}
+        value={props.city}
+        choices={[["", copy.choose], ...cities.map((name) => [name, name] as const), [ELSEWHERE, clientCity.elsewhere]]}
+        onChange={props.onCity}
+      />
+    </>
+  );
+}
+
 /** A pincode as India writes one: six digits, the first not 0 or 9. */
 const PINCODE = /^[1-8]\d{5}$/;
 
@@ -58,6 +93,7 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
   const [mobile, setMobile] = useState("");
   const [pincode, setPincode] = useState("");
   const [channel, setChannel] = useState<DeclaredChannel | "">("");
+  const [city, setCity] = useState("");
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
   const save = () =>
@@ -70,6 +106,7 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
         mobile,
         channel,
         ...(where === "" ? {} : { pincode: where }),
+        ...(city === "" ? {} : { city }),
       });
       if (answer.ok) props.onTaken({ personId: answer.body.person_id, known: answer.body.known });
       else setFailure({ code: answer.code, fields: answer.fields });
@@ -105,15 +142,7 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
             />
           )}
         </Field>
-        <TextField
-          label={copy.pincode}
-          className={form.field}
-          error={refused("pincode")}
-          maxLength={6}
-          numeric
-          value={pincode}
-          onChange={setPincode}
-        />
+        <WhereFields pincode={pincode} onPincode={setPincode} city={city} onCity={setCity} refused={refused} />
         <ChannelPick value={channel} onChange={setChannel} />
       </div>
       <FormActions>
@@ -127,7 +156,7 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="call-lead-missing" what={missing} />
-      <Refused failed={failure} errors={foundUs.errors} boxes={["name", "mobile", "pincode"]} />
+      <Refused failed={failure} errors={foundUs.errors} boxes={["name", "mobile", "pincode", "city"]} />
     </form>
   );
 }

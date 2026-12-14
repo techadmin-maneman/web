@@ -71,6 +71,11 @@ export const AUDIT_ACTIONS = [
   "campaign_link.retire",
   "campaign_link.delete",
   "lead.call",
+  // A lead's contact logged, its owner changed, and the city staff set for a client
+  // (docs/decisions/0413-leads-for-growth.md).
+  "lead.contact",
+  "lead.owner",
+  "client.city",
   "client.heard_from",
   "client.named",
   // A client's name corrected, two records of one client made one, and a second number of theirs taken off

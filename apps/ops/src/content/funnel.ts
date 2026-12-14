@@ -125,6 +125,16 @@ export const funnel = {
     soFar: (amount: string) => keptWhole(`${amount} so far`),
     none: "No first fits in this period.",
   },
+  /** Why the leads lost in the period were lost (docs/decisions/0413-leads-for-growth.md). */
+  lost: {
+    title: "Why leads were lost",
+    columns: ["Why", "Leads", "By source", "By city"] as const,
+    /** "Meta Ads 4 · Google Ads 2" */
+    counts: (each: readonly { readonly name: string; readonly leads: number }[]) =>
+      keptWhole(each.map((one) => `${one.name} ${String(one.leads)}`).join(" · ")),
+    noCity: "City not known",
+    none: "No leads lost in this period.",
+  },
   heard: {
     title: "What clients told us",
     told: "They said",

@@ -26,6 +26,7 @@ export async function readTheBoard(c: Context<AppEnv>, level: Level, person?: st
     hours: inputs.careHours,
     lostAfter: inputs.lostAfterDays,
     patchCallDays: inputs.patchWear.call_days,
+    leadRules: inputs.leadRules,
     arrival: inputs.bookingRules.arrival,
     lapseDays: inputs.taskLapseDays,
     reach: (group: TaskGroup) => narrowedTo(reached(access, taskNeed(group, level)), city),

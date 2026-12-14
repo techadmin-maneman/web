@@ -1,19 +1,16 @@
 // Care told of the messages waiting on us (docs/decisions/0388-every-message-in-the-chat.md): the banner on every console
 // page, the count beside Messages, and the phones that ring, each minute, for what src/policy/message-alerts.ts says is
 // due. Those on shift are told first; none of them with a phone to ring, or no reply in 15 minutes, and all of Care and
-// the admins are. A push says why a chat waits and for how long, never whose it is.
+// the admins are. A lead's chat rings their owner in Growth first, as they answer it
+// (docs/decisions/0413-leads-for-growth.md), then goes the same way. A push says why a chat waits and for how long, never
+// whose it is.
 
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { replyBy, type CareHours } from "../../policy/care-hours.ts";
-import {
-  everyoneIsTold,
-  priorityOn,
-  ringDue,
-  type PriorityReason,
-  type WaitingForRing,
-} from "../../policy/message-alerts.ts";
+import { everyoneIsTold, priorityOn, ringDue, type PriorityReason } from "../../policy/message-alerts.ts";
 import type { Push, PushKeys } from "../../providers/web-push.ts";
+import { onGrowthTeam } from "../clients/leads.ts";
 import { onCareTeam } from "./care-people.ts";
 import { waitingChats, type WaitingChat } from "./waiting-chats.ts";
 
@@ -34,8 +31,10 @@ const PHONES_EACH = 3;
 const isAdmin = (email: string): string =>
   `EXISTS (SELECT 1 FROM staff_roles held WHERE held.email = ${email} AND held.role = 'admin' AND held.geography = 'national')`;
 
-/** Everyone a message may reach: active, on the Care team or an admin. */
-const TOLD = `s.active = 1 AND (${onCareTeam("s.email")} OR ${isAdmin("s.email")})`;
+/** Whether any message may reach them: on the Care team, or an admin. */
+const ANY_REACHES = `(${onCareTeam("s.email")} OR ${isAdmin("s.email")})`;
+/** Everyone a message may reach: active, and so; or in Growth, whom their own leads' do. */
+const TOLD = `s.active = 1 AND (${ANY_REACHES} OR ${onGrowthTeam("s.email")})`;
 const ON_SHIFT = `(s.on_shift_since IS NOT NULL AND ${onCareTeam("s.email")})`;
 
 /**
@@ -91,7 +90,7 @@ interface PriorityChat {
 }
 
 export interface MessagesWaiting {
-  /** Whether messages ring this person's phones: they are on the Care team, or an admin. */
+  /** Whether messages ring this person's phones: they are on the Care team, an admin, or in Growth. */
   readonly rings: boolean;
   /** The priority chats they are told of now, the longest waiting first. */
   readonly priority: PriorityChat[];
@@ -118,15 +117,26 @@ export async function messagesWaiting(
     db
       .prepare(
         `SELECT (SELECT ${ON_SHIFT} FROM staff s WHERE s.email = ?1 AND ${TOLD}) AS on_shift,
+           (SELECT ${ANY_REACHES} FROM staff s WHERE s.email = ?1 AND s.active = 1) AS any_reaches,
            EXISTS (SELECT 1 FROM staff s CROSS JOIN staff_push_subscriptions p ON p.email = s.email
-             WHERE s.active = 1 AND ${ON_SHIFT}) AS anyone_rung`,
+             WHERE s.active = 1 AND ${ON_SHIFT}) AS anyone_rung,
+           (SELECT json_group_array(DISTINCT s.email) FROM staff s CROSS JOIN staff_push_subscriptions p
+              ON p.email = s.email WHERE s.active = 1 AND ${onGrowthTeam("s.email")}) AS growth_rung`,
       )
       .bind(me)
-      .first<{ on_shift: number | null; anyone_rung: number }>(),
+      .first<{ on_shift: number | null; any_reaches: number | null; anyone_rung: number; growth_rung: string }>(),
   ]);
   const rings = mine !== null && mine.on_shift !== null;
-  const told = (chat: WaitingForRing) =>
-    rings && (mine.on_shift === 1 || mine.anyone_rung === 0 || everyoneIsTold(chat, true, now, hours));
+  const growthRung = new Set(JSON.parse(mine?.growth_rung ?? "[]") as string[]);
+  // A lead's is their owner's first; anyone else is told of it once it rings everyone, or where no phone of theirs does.
+  const told = (chat: WaitingChat) => {
+    if (!rings) return false;
+    if (chat.lead_owner === me) return true;
+    if (mine.any_reaches !== 1) return false;
+    if (everyoneIsTold(chat, true, now, hours)) return true;
+    if (chat.lead_owner !== null && growthRung.has(chat.lead_owner)) return false;
+    return mine.on_shift === 1 || mine.anyone_rung === 0;
+  };
   const priority = chats.flatMap((chat): PriorityChat[] => {
     const reason = priorityOn(today, chat);
     if (reason === null || !told(chat)) return [];
@@ -143,6 +153,9 @@ export async function messagesWaiting(
 }
 
 interface Phone {
+  readonly email: string;
+  /** Whether any message may ring it, not their own leads' alone. */
+  readonly any_reaches: number;
   readonly endpoint: string;
   readonly p256dh: string | null;
   readonly auth: string | null;
@@ -178,17 +191,25 @@ const turnOf = ({ ring, rang_for: heard, rang_at: last, waiting_since: since }: 
  * out or the push service down, is due again then.
  */
 export async function ringForMessages(db: D1Database, { push, budget, now, hours }: Alerting): Promise<number> {
-  // The phones first, from the few rows of Care's team: with none taking alerts, no chat is read. In the order they
+  // The phones first, from the few rows of the two teams: with none taking alerts, no chat is read. In the order they
   // ring: those on shift, and each person's newest before anyone's second.
   const { results: phones } = await db
     .prepare(
-      `SELECT p.endpoint, p.p256dh, p.auth, ${ON_SHIFT} AS on_shift
+      `SELECT s.email, p.endpoint, p.p256dh, p.auth, ${ON_SHIFT} AS on_shift, ${ANY_REACHES} AS any_reaches
        FROM staff s CROSS JOIN staff_push_subscriptions p ON p.email = s.email WHERE ${TOLD}
        ORDER BY on_shift DESC, ROW_NUMBER() OVER (PARTITION BY p.email ORDER BY p.subscribed_at DESC), p.email`,
     )
     .all<Phone>();
   if (phones.length === 0) return 0;
   const onShift = phones.filter((phone) => phone.on_shift === 1);
+  /** Whose phones a chat rings: the lead's owner's and those on shift, in turn; everyone's once it is due them. */
+  const ringsFor = (chat: DueChat): { readonly to: Phone[]; readonly everyone: boolean } => {
+    const owners = phones.filter((phone) => phone.email === chat.lead_owner);
+    if (!chat.ring.everyone && owners.length > 0) return { to: owners, everyone: false };
+    if (!chat.ring.everyone && onShift.length > 0) return { to: onShift, everyone: false };
+    const others = phones.filter((phone) => phone.any_reaches === 1 && phone.email !== chat.lead_owner);
+    return { to: [...owners, ...others], everyone: true };
+  };
   const due = (await waitingChats(db, { today: indiaDate(now) }))
     .filter((chat) => !chat.technician)
     .flatMap((chat): DueChat[] => {
@@ -202,8 +223,8 @@ export async function ringForMessages(db: D1Database, { push, budget, now, hours
   let sent = 0;
   let left = RING_CALLS;
   for (const chat of due) {
-    const everyone = chat.ring.everyone || onShift.length === 0;
-    const to = (everyone ? phones : onShift).filter((phone) => !silent.has(phone.endpoint)).slice(0, RING_CALLS);
+    const { to: ringing, everyone } = ringsFor(chat);
+    const to = ringing.filter((phone) => !silent.has(phone.endpoint)).slice(0, RING_CALLS);
     if (to.length === 0) continue;
     if (to.length > left || !budget.spend(to.length)) break;
     left -= to.length;

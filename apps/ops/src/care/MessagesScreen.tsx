@@ -11,6 +11,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { valueOfLoad } from "@maneman/ui/useLoad";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Conversation, ConversationCounts, ConversationView } from "./care-api.ts";
+import { OfALead } from "../lib/access.ts";
 import { care as copy } from "../content/care.ts";
 import { ChatClient } from "./ChatClient.tsx";
 import { ChatList } from "./ChatList.tsx";
@@ -195,15 +196,17 @@ function Conversations(props: {
         {open === null ? (
           <Note>{copy.choose}</Note>
         ) : (
-          <Thread
-            key={open.id}
-            conversation={open}
-            onChanged={(chat) => {
-              news.changed(chat);
-              changed(chat);
-            }}
-            onBack={filling ? close : undefined}
-          />
+          <OfALead value={open.lead}>
+            <Thread
+              key={open.id}
+              conversation={open}
+              onChanged={(chat) => {
+                news.changed(chat);
+                changed(chat);
+              }}
+              onBack={filling ? close : undefined}
+            />
+          </OfALead>
         )}
       </div>
       {open !== null && <ChatClient key={open.id} conversation={open} />}

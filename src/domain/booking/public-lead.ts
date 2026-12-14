@@ -3,8 +3,9 @@
 // address has left what ops need to call them, and the CRM has them as a lead with no date yet.
 //
 // This step asks no code, so it answers every number alike and tells nobody whether a number is a client's. Nothing is written for
-// someone who has had a visit, or booked or asked for one: they are followed up already. Nor is a second lead for
-// someone who left one in the last day. The booking that follows leaves its own lead, which the CRM adds to the same
+// someone who has had a visit, or booked or asked for one: they are followed up already, unless staff marked them lost
+// or noted that they asked us not to contact them.
+// Nor is a second lead for someone who left one in the last day. The booking that follows leaves its own lead, which the CRM adds to the same
 // record (src/queues/crm-sync.ts).
 //
 // Once a code has proved the number and the pincode is one we serve, the same lead takes the pincode's city, and only
@@ -12,12 +13,16 @@
 // that marks the lead too, so Growth see where someone stopped (docs/decisions/0391-cohorts-before-a-booking.md).
 
 import { CONSULTATION_NOTICES, type LANDING_LINE } from "../../config/notices.ts";
+import { askedNot } from "../../lib/asked-not.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 import type { Pincode } from "../clients/service-area.ts";
 import { bookedSql } from "../leads/lead-groups.ts";
 import type { LeadAttribution } from "../leads/leads.ts";
 import { touchForLead } from "../attribution/lead-touch.ts";
+import { isLost } from "../attribution/lost-again.ts";
+import { contactableAgain } from "../clients/people.ts";
+import { latestYes, recordConsent } from "../privacy/consents.ts";
 import { hasAskedForAVisit } from "../referrals/referrals.ts";
 import { formPerson, personWithMobile } from "./form-person.ts";
 import { type FormRefusalCode, type FormRequest, type Refusal, recordLead } from "./public-booking.ts";
@@ -57,15 +62,34 @@ async function leftOneToday(db: D1Database, personId: string, now: Date): Promis
   return row !== null;
 }
 
-/** Marks the person's lead as a code proves their number. */
+/**
+ * Marks the person's lead as a code proves their number. One who had asked us not to contact them and left their details
+ * here in the last day asks it no more: not before this, as anyone can type a number.
+ */
 export async function leadNumberProved(
   db: D1Database,
-  input: { readonly personId: string; readonly now: Date },
+  input: { readonly personId: string; readonly ipHash: string; readonly now: Date },
 ): Promise<void> {
-  await db
-    .prepare(`UPDATE leads SET number_proved_at = ?2 ${MARKED}`)
-    .bind(input.personId, input.now.toISOString())
-    .run();
+  const { personId, ipHash, now } = input;
+  const marked = db.prepare(`UPDATE leads SET number_proved_at = ?2 ${MARKED}`).bind(personId, now.toISOString());
+  const back = (await askedNot(db, personId)) && (await leftOneToday(db, personId, now));
+  const agreed = back ? await latestYes(db, { personId, purpose: "whatsapp_visits", since: aDayBefore(now) }) : null;
+  if (agreed === null) {
+    await marked.run();
+    return;
+  }
+  // What was agreed to as the number was typed, which the ask stood over until now; given by whoever entered the code.
+  const consent = recordConsent(db, {
+    person: { id: personId },
+    purpose: "whatsapp_visits",
+    granted: true,
+    notice: agreed.notice,
+    source: agreed.source,
+    rule: "if_asked_not",
+    ipHash,
+    givenAt: now.toISOString(),
+  });
+  await db.batch([marked, consent.statement, contactableAgain(db, personId)]);
 }
 
 /** Keeps the pincode a proved person gave with their lead, the last they gave, and whether we took new clients there. */
@@ -104,11 +128,15 @@ export async function servedLead(
   return row?.id ?? null;
 }
 
-/** Whether a lead is owed for this number: not for a client, nor twice in a day. */
+/**
+ * Whether a lead is owed for this number: not for a client, unless they had asked us not to contact them, which the
+ * number proved takes back; nor twice in a day; but always for one lost, who is back.
+ */
 async function leadOwed(db: D1Database, knownId: string | null, now: Date): Promise<boolean> {
-  if (knownId === null) return true;
-  const [asked, left] = await Promise.all([hasAskedForAVisit(db, knownId), leftOneToday(db, knownId, now)]);
-  return !asked && !left;
+  if (knownId === null || (await isLost(db, knownId))) return true;
+  if (await leftOneToday(db, knownId, now)) return false;
+  const [asked, never] = await Promise.all([hasAskedForAVisit(db, knownId), askedNot(db, knownId)]);
+  return !asked || never;
 }
 
 /** Keeps the name and number, with the agreement the step showed, as a lead. */

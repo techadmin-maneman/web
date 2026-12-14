@@ -6,8 +6,8 @@
 // The claim comes before the render, since the look goes to WhatsApp only and the number is where it goes
 // (docs/decisions/0104-the-try-ons-look-on-whatsapp-only.md). It opens no session: nothing on the site shows the look.
 //
-// A try-on lead does not make the person contactable: the gate's consent
-// permits sending this result and nothing else (docs/decisions/0012-zoho-sync.md).
+// A try-on lead does not make the person contactable: the gate's consent permits sending this result and no other message
+// (docs/decisions/0012-zoho-sync.md). Growth may call them, as any lead (docs/decisions/0413-leads-for-growth.md).
 
 import type { PresetId } from "../../config/presets.ts";
 import type { JobState } from "../../config/tryon.ts";

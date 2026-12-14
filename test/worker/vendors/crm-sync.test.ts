@@ -276,7 +276,7 @@ describe("crm-sync: a try-on", () => {
     return leadId;
   }
 
-  it("never reaches the CRM: its lead is closed, and the chat is told once that it is not to be chased", async () => {
+  it("never reaches the CRM: its lead is closed, and the chat is told of it once", async () => {
     const leadId = await tryOnLead();
     const crm = recordingCrm();
     const deps = fakeDependencies({ crm });
@@ -286,9 +286,7 @@ describe("crm-sync: a try-on", () => {
 
     expect(crm.calls).toEqual([]);
     expect(await leadRow(leadId)).toMatchObject({ sync_state: "synced", sync_attempts: 0, last_sync_error: null });
-    expect(deps.leadNotices).toEqual([
-      `New try-on lead: WhatsApp copy only, not to be chased. Lead ${leadId.slice(0, 8)}.`,
-    ]);
+    expect(deps.leadNotices).toEqual([`New try-on. Lead ${leadId.slice(0, 8)}.`]);
   });
 
   it("keeps a client's try-on out too, leaving their record as their bookings made it", async () => {
@@ -301,9 +299,7 @@ describe("crm-sync: a try-on", () => {
     await syncLead(env.DB, deps, log, tryOn);
 
     expect(crm.calls.map((call) => call.lead.leadId)).toEqual([booking]);
-    expect(deps.leadNotices).toEqual([
-      `New try-on lead: WhatsApp copy only, not to be chased. Lead ${tryOn.slice(0, 8)}.`,
-    ]);
+    expect(deps.leadNotices).toEqual([`New try-on. Lead ${tryOn.slice(0, 8)}.`]);
   });
 
   it("is ticked on the person's first CRM record, which a later booking makes", async () => {
