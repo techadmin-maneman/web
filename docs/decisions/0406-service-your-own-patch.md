@@ -39,13 +39,17 @@ had fitted. Some want their patch serviced first, and may move to ours later.
 6. **The record of it** is kept as the terms agreed to are: given in their data, and left by an erasure, as it says which
    wording and when and nothing about them. Where two records are merged, the first accepted stands.
 7. **On the site and WhatsApp it is the third choice.** /book and the booking form in the chat offer "Service my own patch"
-   with its price on the day picked; an invite's page does not, as an invite is for a first fit. The slot is held, the
-   Razorpay link is sent on WhatsApp, and /book goes on to it; the visit is booked once the link is paid, and the slot let go
-   if it never is. A start is offered only if its link can still be paid before it. It is sold only while clients book and
-   pay online: it is never a request for ops, and takes no discount code.
-8. **One link at a time.** Asked for again at the same time, the same link is given back; for another time, the earlier link
-   is cancelled first, and where Razorpay cannot say it is shut, nothing new is booked. A number is told any of this only
-   once it is proved, as of any booking; a client we fitted is told to book in the app.
+   with its price on the day picked, where it is sold; an invite's page does not, as an invite is for a first fit. The slot
+   is held, the Razorpay link is sent on WhatsApp, and /book goes on to it; the visit is booked once the link is paid, and
+   the slot let go if it never is. A start is offered only if its link can still be paid before it. It costs what the city
+   the visit goes to charges, which is the account's address where there is one: where that is not the pincode typed, the
+   link's amount may differ from the one shown, and Razorpay's page says it before anything is paid. It is sold only while
+   clients book and pay online: it is never a request for ops, and takes no discount code.
+8. **One link at a time.** Asked for again at the same time, the same link is given back. For another time, the new slot is
+   held first; then the earlier link is cancelled and its slot let go, and only then is the new link made. Where the
+   earlier one stands, paid or not known to be shut, the new slot is let go instead. Of two presses at once, the one held
+   first stands. A hold left with no link, its press cut off, is let go at the next press after two minutes. A number is
+   told any of this only once it is proved, as of any booking; a client we fitted is told to book in the app.
 
 ## Consequences
 
