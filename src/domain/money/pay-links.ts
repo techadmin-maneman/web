@@ -84,23 +84,24 @@ export function payLinkStatements(
 }
 
 /**
- * A link just made, or found made by a try whose answer never came, sent on WhatsApp too, at once. Never throws: the
- * link stands, Razorpay has texted it, whatever befalls its message, and a failure here is not Razorpay's.
+ * A link just made, or found made by a try whose answer never came, sent on WhatsApp, at once; whether it was. Never
+ * throws: the link stands whatever befalls its message, and a failure here is not Razorpay's.
  */
 export async function queuePayLink(
   db: D1Database,
   made: PayLinkMade,
   now: Date,
   deps: { readonly log: Logger; readonly sendNow: SendNow },
-): Promise<void> {
+): Promise<boolean> {
   const messageId = crypto.randomUUID();
   try {
     await db.batch(payLinkStatements(db, made, now, messageId));
   } catch (error) {
     deps.log.warn("pay_link_not_queued", { subject_kind: made.subject.kind, subject_id: made.subject.id, error });
-    return;
+    return false;
   }
   await deps.sendNow(messageId);
+  return true;
 }
 
 /** The message sent again for a link sent again, under the token it went with; false for one never sent so. */

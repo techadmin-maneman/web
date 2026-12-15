@@ -151,6 +151,48 @@ const addressScreen = (words: Words): Part =>
     button(words.next, sends("address", { ...VISIT, ...addressOn("form") })),
   ]);
 
+/** What the last screen is given to send of where the visit is: the building and area it names, Google's place and session. */
+const WHERE = {
+  building: "${data.building}",
+  locality: "${data.locality}",
+  place: "${data.place}",
+  session: "${data.session}",
+};
+
+const buildingScreen = ({ building, next }: Words): Part =>
+  screen(
+    "BUILDING",
+    building.title,
+    {
+      data: {
+        buildings: choices([
+          { id: "ChIJ-example", title: "Palm Grove Heights", description: "Sector 52, Gurugram, Haryana" },
+          { id: "typed", title: building.notListed, description: building.asTyped },
+        ]),
+        session: text("2b7f0c1e-4c1a-4b8e-9a51-0d6f3e2a9c11"),
+      },
+    },
+    [
+      {
+        type: "RadioButtonsGroup",
+        name: "place",
+        label: building.question,
+        "data-source": "${data.buildings}",
+        required: true,
+      },
+      { type: "TextCaption", text: building.attribution },
+      button(
+        next,
+        sends("building", {
+          ...VISIT,
+          ...addressOn("screen.ADDRESS.form"),
+          place: "${form.place}",
+          session: "${data.session}",
+        }),
+      ),
+    ],
+  );
+
 const checkScreen = ({ check }: Words): Part =>
   screen(
     "CHECK",
@@ -164,6 +206,10 @@ const checkScreen = ({ check }: Words): Part =>
         pays: { type: "boolean", __example__: false },
         to_pay: text("Rs. 1,200"),
         book: text(check.book),
+        building: text("Palm Grove Heights"),
+        locality: text("Sector 52"),
+        place: text("ChIJ-example"),
+        session: text("2b7f0c1e-4c1a-4b8e-9a51-0d6f3e2a9c11"),
       },
     },
     [
@@ -172,7 +218,7 @@ const checkScreen = ({ check }: Words): Part =>
       ...line(check.where, "${data.where}"),
       ...line(check.toPay, "${data.to_pay}", "${data.pays}"),
       { type: "TextCaption", markdown: true, text: check.agree },
-      button("${data.book}", sends("book", { ...VISIT, ...addressOn("screen.ADDRESS.form") })),
+      button("${data.book}", sends("book", { ...VISIT, ...addressOn("screen.ADDRESS.form"), ...WHERE })),
     ],
   );
 
@@ -181,7 +227,16 @@ export function bookingForm(language: ChatLanguage): Part {
   const words = FORM_WORDS[language];
   return {
     ...FORM_VERSION,
-    routing_model: { AREA: ["VISIT", "OFF"], OFF: [], VISIT: ["ADDRESS"], ADDRESS: ["CHECK"], CHECK: [] },
-    screens: [areaScreen, offScreen, visitScreen, addressScreen, checkScreen].map((make) => make(words)),
+    routing_model: {
+      AREA: ["VISIT", "OFF"],
+      OFF: [],
+      VISIT: ["ADDRESS"],
+      ADDRESS: ["BUILDING", "CHECK"],
+      BUILDING: ["CHECK"],
+      CHECK: [],
+    },
+    screens: [areaScreen, offScreen, visitScreen, addressScreen, buildingScreen, checkScreen].map((make) =>
+      make(words),
+    ),
   };
 }

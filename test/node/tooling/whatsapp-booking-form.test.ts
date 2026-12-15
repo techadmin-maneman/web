@@ -47,8 +47,14 @@ describe.each(["en", "hi"] as const)("the booking form WhatsApp is given (%s)", 
 
   it("sends only presses our endpoint reads, each with all it needs", () => {
     sendsWhatIsRead(form, Asked, {
-      steps: ["area", "waitlist", "plan", "date", "visit", "address", "book"],
-      filled: { pincode: "122018", plan: "consultation", date: "2026-12-10", time: "11:30" },
+      steps: ["area", "waitlist", "plan", "date", "visit", "address", "building", "book"],
+      filled: {
+        pincode: "122018",
+        plan: "consultation",
+        date: "2026-12-10",
+        time: "11:30",
+        session: "2b7f0c1e-4c1a-4b8e-9a51-0d6f3e2a9c11",
+      },
     });
     expect(sentBy(form).every(({ name }) => name === "data_exchange")).toBe(true);
   });

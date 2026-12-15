@@ -19,6 +19,7 @@ import type { QuestionsFormContext } from "../domain/whatsapp/questions-form.ts"
 import type { FormRequest } from "../domain/booking/public-booking.ts";
 import { sha256Hex } from "../lib/hash.ts";
 import { takesPaymentsOnline } from "../providers/payments/index.ts";
+import { suggestBuildings } from "./address-save.ts";
 import { afterResponse } from "./after-response.ts";
 import type { AppEnv } from "./context.ts";
 import { onceForKey } from "./idempotency.ts";
@@ -62,6 +63,12 @@ export function bookingFormContext(c: Context<AppEnv>, holder: FormHolder, token
     paysInApp: config.settings.payBeforeFit && takesPaymentsOnline(deps.payments),
     once: oncePerPress(c, token),
     say: (text) => sayInChat(inboundContext(c), holder.mobileE164, text),
+    findBuildings: async (typed, pincode, session) => {
+      const asker = await mobileHashOf(config.settings.ipHashSalt, holder.mobileE164);
+      const limitScope = "whatsapp_address_suggest";
+      const found = await suggestBuildings(c, { limitScope, asker, q: typed, session, pincode });
+      return found.ok ? found.suggestions : null;
+    },
   };
 }
 

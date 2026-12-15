@@ -7179,7 +7179,7 @@ export interface components {
         };
         TechnicianLinkResent: {
             /**
-             * @description resent or sent: texted; not_texted: messaging may not text this number; paid: the client has paid; refused: Razorpay would not make it, and ops are told on the Tasks board.
+             * @description resent or sent: sent to the client, on WhatsApp alone for a visit booked in the app; not_texted: messaging may not text this number; paid: the client has paid; refused: Razorpay would not make it, and ops are told on the Tasks board.
              * @enum {string}
              */
             outcome: "resent" | "sent" | "not_texted" | "paid" | "refused";

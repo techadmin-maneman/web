@@ -7,11 +7,13 @@
 //   node --env-file=.env.whatsapp-forms scripts/ops/whatsapp-forms.ts --key .env.whatsapp-form-key.pem
 //   node --env-file=.env.whatsapp-forms scripts/ops/whatsapp-forms.ts --form book --make staging
 //   node --env-file=.env.whatsapp-forms scripts/ops/whatsapp-forms.ts --publish <form ID> --publish <form ID>
+//   node --env-file=.env.whatsapp-forms scripts/ops/whatsapp-forms.ts --form book --replace en:<form ID>
 //
 // --print shows a form's file. --key gives WhatsApp the public half of the private key in the file, which locks what
 // people fill in; the number has one key, so staging and production hold the same private one. --make makes a form for
 // an environment, in English and in Hindi, as drafts, and prints each one's ID, where to look at it, and anything
-// WhatsApp says is wrong with it. --publish publishes drafts; a published form never changes. The IDs then go in
+// WhatsApp says is wrong with it. --replace gives a draft the form's file now, in a language, its ID kept, and prints
+// anything WhatsApp says is wrong with it. --publish publishes drafts; a published form never changes. The IDs then go in
 // BOOKING_FORMS (src/config/whatsapp-forms.ts), LOOK_FORMS (src/config/look-form.ts) or QUESTIONS_FORMS
 // (src/config/questions-form.ts).
 //
@@ -65,6 +67,7 @@ const { values } = parseArgs({
     key: { type: "string" },
     make: { type: "string" },
     publish: { type: "string", multiple: true },
+    replace: { type: "string", multiple: true },
   },
 });
 
@@ -78,8 +81,8 @@ const Answer = z.looseObject({
 type Answer = z.infer<typeof Answer>;
 
 /** A call to Meta; it stops the script with Meta's own words where Meta refuses it. */
-async function meta(path: string, body?: URLSearchParams | object): Promise<Answer> {
-  const form = body instanceof URLSearchParams;
+async function meta(path: string, body?: URLSearchParams | FormData | object): Promise<Answer> {
+  const form = body instanceof URLSearchParams || body instanceof FormData;
   const answer = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: {
@@ -121,6 +124,21 @@ async function makeForm(form: Form, environment: "staging" | "production", langu
   for (const wrong of made.validation_errors ?? []) console.log(`  ${JSON.stringify(wrong)}`);
 }
 
+/** A draft given the form's file now, in a language, under the ID it has; WhatsApp refuses it for a published one. */
+async function replaceFile(form: Form, asked: string): Promise<void> {
+  const [language, id] = asked.split(":");
+  if ((language !== "en" && language !== "hi") || id === undefined || !/^\d+$/.test(id)) {
+    throw new Error(`--replace takes en:<form ID> or hi:<form ID>, not ${asked}`);
+  }
+  const file = new FormData();
+  file.set("name", "flow.json");
+  file.set("asset_type", "FLOW_JSON");
+  file.set("file", new Blob([JSON.stringify(form.file(language))], { type: "application/json" }), "flow.json");
+  const replaced = await meta(`${id}/assets`, file);
+  console.log(`${id} (${language}): file replaced`);
+  for (const wrong of replaced.validation_errors ?? []) console.log(`  ${JSON.stringify(wrong)}`);
+}
+
 async function publish(id: string): Promise<void> {
   await meta(`${id}/publish`, {});
   console.log(`${id}: published`);
@@ -134,11 +152,14 @@ if (form !== null && (values.print === "en" || values.print === "hi")) {
   await giveKey(values.key);
 } else if (form !== null && (values.make === "staging" || values.make === "production")) {
   for (const language of LANGUAGES) await makeForm(form, values.make, language);
+} else if (form !== null && values.replace !== undefined) {
+  for (const asked of values.replace) await replaceFile(form, asked);
 } else if (values.publish !== undefined) {
   for (const id of values.publish) await publish(id);
 } else {
   console.error(
-    "--form book|look|questions with --print en|hi or --make staging|production; or --key <file>, or --publish <form ID>",
+    "--form book|look|questions with --print en|hi, --make staging|production or --replace en|hi:<form ID>; " +
+      "or --key <file>, or --publish <form ID>",
   );
   process.exit(2);
 }

@@ -11,14 +11,17 @@ import type { ChatLanguage } from "./whatsapp-menu.ts";
 /** Where WhatsApp sends each press in a form of ours. */
 export const WHATSAPP_FORMS_PATH = "/api/hooks/whatsapp-forms";
 
-/** The form's screens: the pincode, one we do not come to, the visit, the address, and all of it to check. */
-export const BOOKING_SCREENS = ["AREA", "OFF", "VISIT", "ADDRESS", "CHECK"] as const;
+/**
+ * The form's screens: the pincode, one we do not come to, the visit, the address, the building Google found for it, and
+ * all of it to check.
+ */
+export const BOOKING_SCREENS = ["AREA", "OFF", "VISIT", "ADDRESS", "BUILDING", "CHECK"] as const;
 export type BookingScreen = (typeof BOOKING_SCREENS)[number];
 
 /** The form WhatsApp holds, by its ID; null until one is published, and Book opens the site's page instead. */
 export const BOOKING_FORMS: Readonly<Record<EnvironmentName, Readonly<Record<ChatLanguage, string>> | null>> = {
   local: null,
-  staging: { en: "1187647470617953", hi: "1483199493268765" },
+  staging: { en: "1442005884588534", hi: "1167101839200780" },
   production: { en: "1480023930864535", hi: "4921939078026255" },
 };
 
@@ -82,6 +85,15 @@ interface FormWords {
     readonly locality: string;
     readonly landmark: string;
     readonly missing: string;
+  };
+  /** Google's buildings for the address typed, to pick one from (docs/decisions/0417-the-form-finds-the-building.md). */
+  readonly building: {
+    readonly title: string;
+    readonly question: string;
+    readonly notListed: string;
+    readonly asTyped: string;
+    /** Google asks for its name against suggestions shown without a map. */
+    readonly attribution: string;
   };
   readonly check: {
     readonly title: string;
@@ -161,6 +173,13 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       landmark: "Landmark",
       missing: "Enter your full address.",
     },
+    building: {
+      title: "Your building",
+      question: "Is it one of these?",
+      notListed: "It’s not listed",
+      asTyped: "Use the address as I typed it",
+      attribution: "Google Maps",
+    },
     check: {
       title: "Check and book",
       visit: "Visit",
@@ -232,6 +251,13 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       locality: "सेक्टर या इलाका",
       landmark: "लैंडमार्क",
       missing: "अपना पूरा पता लिखें।",
+    },
+    building: {
+      title: "आपकी बिल्डिंग",
+      question: "क्या इनमें से कोई है?",
+      notListed: "लिस्ट में नहीं है",
+      asTyped: "जैसा मैंने लिखा, वही पता रखें",
+      attribution: "Google Maps",
     },
     check: {
       title: "देखें और बुक करें",

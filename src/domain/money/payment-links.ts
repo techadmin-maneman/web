@@ -16,6 +16,9 @@
 // came (src/domain/money/razorpay-catch-up.ts): the payment is the visit's, as a payment made ahead is, and follows the same
 // path to Books (src/domain/books/books-sync.ts), and the client gets our receipt on WhatsApp. A link ops made by hand finds
 // the visit by its reference, the visit's ID. A link paid is ./payment-links-paid.ts.
+//
+// A visit booked in the client's app is never texted by Razorpay, nor reminded: its link goes on WhatsApp, at once, and
+// shows on its card in the app (docs/decisions/0418-app-bookings-get-no-razorpay-texts.md).
 
 import { shortDate } from "@maneman/web-kit/dates";
 import { payLinkSentAgain, queuePayLink, type SendNow } from "./pay-links.ts";
@@ -49,7 +52,7 @@ export interface LinkDeps {
   readonly log: Logger;
   /** Whose numbers Razorpay may text the link to. */
   readonly messagingSettings: MessagingSettings;
-  /** Sends the link's WhatsApp message at once, beside Razorpay's SMS. */
+  /** Sends the link's WhatsApp message at once: beside Razorpay's SMS, or alone for a visit booked in the app. */
   readonly sendNow: SendNow;
 }
 
@@ -299,6 +302,41 @@ type Resent = "resent" | "sent" | "not_texted" | "paid" | "refused" | "unavailab
 interface ResendRow extends UnsentRow {
   razorpay_link_id: string | null;
   paid_at: string | null;
+  short_url: string | null;
+  closes_at: string | null;
+}
+
+/**
+ * Whether the visit was booked in the client's app, whose links Razorpay never texts: by its first booking, as its job
+ * card names where it was booked, a move made since in the app or by ops being a booking of its own.
+ */
+async function bookedInApp(db: D1Database, appointmentId: string): Promise<boolean> {
+  const hold = await db
+    .prepare(
+      `SELECT booked_from FROM slot_holds WHERE appointment_id = ?1 AND state = 'booked'
+       ORDER BY created_at, rowid LIMIT 1`,
+    )
+    .bind(appointmentId)
+    .first<{ booked_from: string | null }>();
+  return hold?.booked_from === "app";
+}
+
+/**
+ * A link of a visit booked in the app sent again on WhatsApp alone: under the token it went with, or under a new one
+ * where none is open, while Razorpay's link is; never as Razorpay's text. A link closed is not sent, nor said sent where
+ * its message could not be written.
+ */
+async function resendOnWhatsapp(db: D1Database, deps: LinkDeps, row: ResendRow, now: Date): Promise<Resent> {
+  const subject = { kind: "payment_link", id: row.id } as const;
+  const sentAgain = await payLinkSentAgain(db, subject, now, deps.sendNow);
+  if (!sentAgain) {
+    if (row.short_url === null || row.closes_at === null || row.closes_at <= now.toISOString()) return "unavailable";
+    const what = `visit of ${shortDate(fittedVisitOf(row).day)}`;
+    const paidFor = { personId: row.person_id, subject, amount: row.amount, what, url: row.short_url };
+    if (!(await queuePayLink(db, { ...paidFor, openUntil: new Date(row.closes_at) }, now, deps))) return "unavailable";
+  }
+  deps.log.info("payment_link_resent", { appointment_id: row.appointment_id, by: "whatsapp" });
+  return "resent";
 }
 
 /** A visit's payment link, by its own ID; null for a visit with none. */
@@ -311,8 +349,8 @@ export async function linkOfVisit(db: D1Database, appointmentId: string): Promis
 }
 
 /**
- * Ops send a client's unpaid link again: Razorpay texts the link it made once more, and a link the close could not
- * have made is asked for now rather than at the cron's next run. A link already paid is not sent, nor one Razorpay
+ * Ops send a client's unpaid link again: Razorpay texts the link it made once more, or, for a visit booked in the app,
+ * WhatsApp alone sends it; and a link the close could not have made is asked for now rather than at the cron's next run. A link already paid is not sent, nor one Razorpay
  * refused, which ops send from Razorpay's dashboard. A number messaging may not text (a staging test record) is not
  * texted again. An erased client's link is not found.
  */
@@ -320,7 +358,7 @@ export async function resendLink(db: D1Database, deps: LinkDeps, linkId: string,
   const row = await db
     .prepare(
       `SELECT l.id, l.amount, l.reference, l.sent_at, l.refused_at, l.paid_at, l.razorpay_link_id, l.appointment_id,
-         l.tier, a.person_id, a.window_start
+         l.tier, l.short_url, l.closes_at, a.person_id, a.window_start
        FROM payment_links l JOIN appointments a ON a.id = l.appointment_id JOIN people pe ON pe.id = a.person_id
        WHERE l.id = ?1 AND pe.erased_at IS NULL`,
     )
@@ -337,6 +375,7 @@ export async function resendLink(db: D1Database, deps: LinkDeps, linkId: string,
     deps.log.info("payment_link_not_texted", { appointment_id: row.appointment_id });
     return "not_texted";
   }
+  if (await bookedInApp(db, row.appointment_id)) return resendOnWhatsapp(db, deps, row, now);
   try {
     await deps.payments.resendPaymentLink(row.razorpay_link_id);
   } catch (error) {
@@ -367,7 +406,7 @@ async function askRazorpay({
     .bind(visit.personId)
     .first<{ name: string; mobile_e164: string }>();
   const contact = client?.mobile_e164 ?? "";
-  const notify = onAllowlist(deps.messagingSettings, contact);
+  const notify = onAllowlist(deps.messagingSettings, contact) && !(await bookedInApp(db, visit.appointmentId));
   // The one visit is paid the same day, or within the days ops allow after it.
   const closesAt = oneVisitLinkClosesAt(now, (await readOpsInputs(db, now)).paymentLinks.one_visit_days);
   try {
@@ -449,7 +488,7 @@ async function keepLink(
     .run();
   await deps.resolveAlert(failedKey(kept.visit.appointmentId));
   deps.log.info("payment_link_sent", { appointment_id: kept.visit.appointmentId });
-  // Beside Razorpay's SMS, the link on WhatsApp (docs/decisions/0300-payment-links-on-whatsapp.md).
+  // The link on WhatsApp, beside Razorpay's SMS or, booked in the app, alone (ADRs 0300 and 0418).
   const what = `visit of ${shortDate(kept.visit.day)}`;
   const subject = { kind: "payment_link", id: kept.link.id } as const;
   const paidFor = { personId: kept.visit.personId, subject, amount: kept.link.amount, what };
