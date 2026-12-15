@@ -212,7 +212,8 @@ describe("a send to a cohort, before it is confirmed", () => {
     await sent(people.ravi, "cohort_consultation_v1", daysAgo(10));
     await sent(people.kiran, "cohort_consultation_v1", daysAgo(40));
     await sent(people.asha, "cohort_app_v1", daysAgo(2));
-    await stopByReply(env.DB, { mobileE164: await mobileOf(people.vikram), requestId: "r-stop", now: NOW });
+    const stop = { mobileE164: await mobileOf(people.vikram), requestId: "r-stop", now: NOW };
+    await stopByReply(env.DB, stop, () => Promise.resolve([]));
     await member(people.asha, daysAgo(3));
     await member(people.ravi, daysAgo(4));
     await member(people.kiran, daysAgo(5));

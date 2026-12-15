@@ -92,6 +92,11 @@ export function partsOf(price: Price | null, serviceVisit: Price | null): PriceP
   const amount = price.amount - serviceVisit.amount;
   return {
     hair_system: { amount_ex_gst: exGst(amount, price.gst_percent), amount, gst_percent: price.gst_percent },
-    service_visit: serviceVisit,
+    // One line on the invoice, so the visit within it carries the whole's GST, not the rate it is sold at by itself.
+    service_visit: {
+      amount_ex_gst: exGst(serviceVisit.amount, price.gst_percent),
+      amount: serviceVisit.amount,
+      gst_percent: price.gst_percent,
+    },
   };
 }

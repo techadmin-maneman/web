@@ -44,7 +44,7 @@ import { isOwnPatch } from "../../policy/own-patch.ts";
 import { boundedPhoneTime } from "../../policy/phone-clock.ts";
 import { inputsIn } from "../../domain/cities/city-rules.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
-import { queueMessage } from "../../http/queue-message.ts";
+import { linkDepsOf, queueMessage } from "../../http/queue-message.ts";
 import { arrivalNotice } from "../../domain/messages/visit-messages.ts";
 
 import {
@@ -399,7 +399,7 @@ function registerProfileAndOutcome(app: App): void {
       (job) => outcomeBody(c, job, body),
       async (job, accepted) => {
         await keepCloseNotes(c, job, body, accepted);
-        const { deps, log, config } = c.var;
+        const { deps } = c.var;
         // By the close on record, never the request: one under the ID of another step is answered as that step was.
         const close = await closedAs(c.env.DB, job.id);
         if (close?.unserviced === true && isOwnPatch(job.type, job.tier)) {
@@ -407,7 +407,7 @@ function registerProfileAndOutcome(app: App): void {
           return;
         }
         if (job.oneVisit === null || close?.outcome !== "done") return;
-        await closeOneVisit(c.env.DB, { ...deps, log, messagingSettings: config.settings.messaging }, job, deps.now());
+        await closeOneVisit(c.env.DB, linkDepsOf(c), job, deps.now());
       },
     );
   });

@@ -8,12 +8,12 @@ export const WHATSAPP_FORM_NOTICES = {
   en: {
     booking: LANDING_LINE.version,
     waitlist: { contact: "whatsapp-waitlist-v1", launches: "whatsapp-waitlist-alert-v1" },
-    look: { photo: "photo-v8", gate: "whatsapp-look-v1" },
+    look: { photo: "photo-v9", gate: "whatsapp-look-v2" },
   },
   hi: {
     booking: "booking-line-hi-v1",
     waitlist: { contact: "whatsapp-waitlist-hi-v1", launches: "whatsapp-waitlist-alert-hi-v1" },
-    look: { photo: "whatsapp-photo-hi-v1", gate: "whatsapp-look-hi-v1" },
+    look: { photo: "whatsapp-photo-hi-v2", gate: "whatsapp-look-hi-v2" },
   },
 } as const satisfies Readonly<
   Record<

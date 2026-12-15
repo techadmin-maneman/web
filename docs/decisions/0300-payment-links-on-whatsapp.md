@@ -18,8 +18,9 @@ have approved is our site's origin followed by a path.
 
 1. **Each link made is kept under a random token** (`pay_links`, migration 0233): the person, Razorpay's address, the
    amount, what it pays for, and when it closes. A link found made by a try whose answer never came is kept and sent
-   the same way. Sending it again sends the same token. Failing to queue the message never fails the link: Razorpay has
-   texted it.
+   the same way. Sending it again sends the same token. The message is put on the messaging queue as soon as it is
+   written, since Razorpay's SMS goes at once; one the queue refuses, the sweeper sends minutes later. Failing to queue
+   the message never fails the link: Razorpay has texted it.
 2. **`maneman.in/pay/<token>` sends the client on to Razorpay** while the link is open. Otherwise mm-site's Worker
    sends them to a page of ours by an address without the token, so no page's tags, history or error report ever
    holds it: `/pay`, that the link has closed, where mm-api says it is not open; `/pay-again`, that it could not be

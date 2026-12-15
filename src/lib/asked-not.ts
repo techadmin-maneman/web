@@ -1,20 +1,48 @@
-// Whoever asked us not to contact them, as staff noted when they were lost (docs/decisions/0413-leads-for-growth.md): the
-// one rule that everything which could ask for a call to them reads.
+// Whoever asked us not to contact them (docs/decisions/0413-leads-for-growth.md), as staff noted, or by a STOP of their own
+// while a lead (docs/decisions/0416-the-try-on-notice-tells-of-a-call.md). Everything which could ask for a call to them
+// reads one of two rules here: askedNotSql, or, of a visit or an order of theirs, askedNotAsClientSql.
+
+/** That staff noted the person whose ID `person` is asked so, and they have not agreed since. */
+export const staffNotedSql = (
+  person: string,
+): string => `EXISTS (SELECT 1 FROM person_attribution noted JOIN people noter
+  ON noter.id = noted.person_id WHERE noted.person_id = ${person} AND noted.lost_no_contact = 1 AND noter.contactable = 0)`;
 
 /**
- * That the person whose ID `person` is asked us not to contact them, and has not agreed to it since, which makes them
- * contactable.
+ * That the person whose ID `person` is asked us not to contact them, whichever way, and has not agreed to it since, which
+ * makes them contactable.
  */
 export const askedNotSql = (person: string): string => `EXISTS (SELECT 1 FROM person_attribution asked JOIN people asker
-  ON asker.id = asked.person_id WHERE asked.person_id = ${person} AND asked.lost_no_contact = 1 AND asker.contactable = 0)`;
+  ON asker.id = asked.person_id WHERE asked.person_id = ${person} AND asker.contactable = 0
+    AND (asked.lost_no_contact = 1 OR asked.calls_stopped_at IS NOT NULL))`;
+
+/**
+ * That something of the person whose ID `person` is is under way or was done: a fit or a service on the books, whatever
+ * came of it, or a hair patch paid for and being made.
+ */
+const isServedSql = (person: string): string => `(EXISTS (SELECT 1 FROM appointments served
+    WHERE served.person_id = ${person} AND served.deleted_at IS NULL AND served.status <> 'cancelled'
+      AND (served.type IN ('first_fit', 'service', 'replacement') OR served.one_visit IN ('booked', 'fitted')))
+  OR EXISTS (SELECT 1 FROM custom_orders made
+    WHERE made.person_id = ${person} AND made.paid_at IS NOT NULL AND made.refunded_at IS NULL))`;
+
+/**
+ * The same, for what we call a client about: a visit, an order or a message of theirs. Their own STOP is to our messages
+ * alone while something of theirs is under way or was done; what staff noted stands whatever is.
+ */
+export const askedNotAsClientSql = (person: string): string =>
+  `(${staffNotedSql(person)} OR (${askedNotSql(person)} AND NOT ${isServedSql(person)}))`;
 
 /** That they asked so, for the JSON of a task that stays on the board all the same: it says so, and books nothing. */
 export const askedNotFact = (person: string): string =>
-  `'no_contact', json(iif(${askedNotSql(person)}, 'true', 'false'))`;
+  `'no_contact', json(iif(${askedNotAsClientSql(person)}, 'true', 'false'))`;
+
+const holds = async (db: D1Database, rule: string, personId: string): Promise<boolean> =>
+  (await db.prepare(`SELECT 1 WHERE ${rule}`).bind(personId).first()) !== null;
 
 /** Whether the person asked so, and it stands. */
-export const askedNot = async (db: D1Database, personId: string): Promise<boolean> =>
-  (await db
-    .prepare(`SELECT 1 WHERE ${askedNotSql("?1")}`)
-    .bind(personId)
-    .first()) !== null;
+export const askedNot = (db: D1Database, personId: string): Promise<boolean> => holds(db, askedNotSql("?1"), personId);
+
+/** The same, for what we call a client about. */
+export const askedNotAsClient = (db: D1Database, personId: string): Promise<boolean> =>
+  holds(db, askedNotAsClientSql("?1"), personId);

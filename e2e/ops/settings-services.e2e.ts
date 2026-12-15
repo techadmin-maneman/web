@@ -92,6 +92,58 @@ test.describe("the consultation and the late fees", () => {
     await expect(shown(consultation, settingsCopy.services.rows.name)).toContainText("Home consultation");
   });
 
+  // An emptied box went as 0: a price of nothing, or a visit invoiced with no GST.
+  test("refuses a price with its figure or its GST left out, and sends nothing", async ({ page }) => {
+    let sent = 0;
+    await open(page, "/settings/services", {
+      "POST /api/prices": (route) => {
+        sent += 1;
+        return json({ prices: PRICE_ROWS })(route);
+      },
+    });
+    const fees = panel(page, settingsCopy.services.lateFees);
+    await change(fees, settingsCopy.services.lateFeeNames.late_fee_first_fit).click();
+    const save = fees.getByRole("button", { name: EDITING.save });
+    const [figure, gst] = [dialogBox(page, packagesCopy.price.amount), dialogBox(page, packagesCopy.price.gst)];
+    await gst.fill("");
+    await save.click();
+    await expect(gst).toHaveAccessibleDescription(packagesCopy.errors.gst_percent);
+    await expect(figure).not.toHaveAttribute("aria-invalid", "true");
+    // Put right, the mark stays with what was said until it is saved again: it moved to the figure.
+    await gst.fill("5");
+    await expect(figure).not.toHaveAttribute("aria-invalid", "true");
+    await expect(gst).toHaveAccessibleDescription(packagesCopy.errors.gst_percent);
+    await figure.fill("");
+    await save.click();
+    await expect(figure).toHaveAccessibleDescription(packagesCopy.errors.amount);
+    await expect(gst).not.toHaveAttribute("aria-invalid", "true");
+    expect(sent).toBe(0);
+  });
+
+  // docs/decisions/0415-gst-by-what-is-sold.md: every first price opened at 18%, a service's among them.
+  test("opens a first price on its kind's GST: 5% for a service alone, 18% for a fit's late fee", async ({ page }) => {
+    const unpriced = {
+      ...SERVICES,
+      services: SERVICES.services.slice(0, 1).flatMap((consultation) => {
+        const bare = { ...consultation, prices: [] };
+        return [bare, { ...bare, kind: "service" as const, tier: "own_patch" }];
+      }),
+      late_fees: SERVICES.late_fees.map((fee) => ({ ...fee, prices: [] })),
+    };
+    await open(page, "/settings/services", { "GET /api/services": json(unpriced) });
+    const copy = settingsCopy.services;
+    for (const [name, label, gst] of [
+      [copy.consultation, copy.rows.price, "5"],
+      [copy.ownPatch, copy.rows.price, "5"],
+      [copy.lateFees, copy.lateFeeNames.late_fee_replacement, "18"],
+    ] as const) {
+      await change(panel(page, name), label).click();
+      await expect(dialogBox(page, packagesCopy.price.gst), name).toHaveValue(gst);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+  });
+
   // docs/decisions/0406-service-your-own-patch.md: its price stood in the price book with nowhere to change it.
   test("changes the service of a patch we did not supply as the consultation is, by its own kind", async ({ page }) => {
     const own = SERVICES.services.slice(0, 1).map((consultation) => ({
@@ -275,7 +327,7 @@ test.describe("the packages", () => {
       item: "service",
       tier: "mane_man_active",
       amount: 220_000,
-      gst_percent: 18,
+      gst_percent: 5,
       valid_from: "2027-09-21",
     });
     await expect(recordOf(page, "Mane Man Active")).toBeVisible();

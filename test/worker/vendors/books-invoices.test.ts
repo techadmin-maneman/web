@@ -30,7 +30,7 @@ const NEXT = "33333333-3333-4333-8333-333333333333";
 const AFTER = new Date("2026-09-23T08:00:00.000Z");
 const later = (ms: number) => new Date(AFTER.getTime() + ms);
 
-const REGISTERED: GstRegistration = { gstin: "06AAACM0000A1Z5", stateCode: "HR", sac: "999721" };
+const REGISTERED: GstRegistration = { gstin: "06AAACM0000A1Z5", stateCode: "HR" };
 
 const CLIENT_LINK = `http://ops.localhost:4323/clients/${PERSON}/payments`;
 

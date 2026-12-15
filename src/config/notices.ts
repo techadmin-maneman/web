@@ -12,7 +12,8 @@ import {
   BOOKING_OWN_RECORD_V2,
   BOOKING_REFERRAL_CARDS,
 } from "./booking-photo-lines.ts";
-import { NAMING_LINE, oneLine, type OneLine } from "./notice-sections.ts";
+import { NAMING_LINE, oneLine, type OneLine, wasShown } from "./notice-sections.ts";
+import { TRY_ON_ROWS_V7, TRY_ON_ROWS_V8 } from "./try-on-notice-before.ts";
 
 export { NOTICE_SECTIONS, type NoticeSection } from "./notice-sections.ts";
 
@@ -71,27 +72,14 @@ const CONSULTATION_LINE = "You may contact me on WhatsApp about this consultatio
 /** The same line since it starts ticked (ADR 0213). */
 const CONFIRMATION_LINE = "Send my booking confirmation and updates via WhatsApp.";
 
-/**
- * The try-on's section of /notices as photo-v7 and gate-v7 showed it, written out: the section's rows changed with
- * gate-v8, and a published version's words never change.
- */
-const TRY_ON_ROWS_V7 = [
-  "Used for: Making your look, which we send to the WhatsApp number you give and show here once it’s ready. If you book a visit, a small copy of your photo is kept in your Mane Man account as your before photo.",
-  "Kept for: An hour, then deleted automatically. The small copy stays with your look for 14 days at most. If you book a visit in that time, we keep it until you ask us to delete it, and the look until the photos of your first fit are taken.",
-  "Training: Never used to train any model.",
-  "Shared with: YouCam (Perfect Corp), which makes the look and keeps its copy of your photo for 30 days, and WhatsApp, which delivers it.",
-  "Marketing: None. No password and no account either.",
-  "To withdraw: Message us and it is deleted the same day.",
-];
-
-/** The try-on photo's line, the same in photo-v7 and photo-v8. */
+/** The try-on photo's line, the same in photo-v7 and since. */
 const PHOTO_LINE = {
   says: "By using this photo, you agree to our try-on notice.",
   link: "try-on notice",
   section: "try-on",
 } as const;
 
-/** The try-on gate's line, the same in gate-v7 and gate-v8. */
+/** The try-on gate's line, the same in gate-v7 and since. */
 const GATE_LINE = {
   says: "By sending it, you agree to our try-on notice.",
   link: "try-on notice",
@@ -400,17 +388,23 @@ export const NOTICES = [
   // One line each, in words of their own, linking to its section of the site's /notices page. The lines
   // whose words stayed keep their versions above, with the link beside them. The try-on's two recorded the section's
   // rows as they then were.
-  { version: "photo-v7", purpose: "tryon_photo", line: PHOTO_LINE, text: [PHOTO_LINE.says, ...TRY_ON_ROWS_V7] },
-  { version: "gate-v7", purpose: "result_delivery", line: GATE_LINE, text: [GATE_LINE.says, ...TRY_ON_ROWS_V7] },
+  wasShown("photo-v7", "tryon_photo", PHOTO_LINE, TRY_ON_ROWS_V7),
+  wasShown("gate-v7", "result_delivery", GATE_LINE, TRY_ON_ROWS_V7),
   // gate-v7's line, with the section telling of the look shared to Meta and Google for our ads (ADR 0362). Approved
   // by counsel, 3 Dec 2026.
-  oneLine("gate-v8", "result_delivery", GATE_LINE),
-  // photo-v7's line, recording the section's rows as gate-v8 shows them, so the photo and the gate agree to one text.
-  oneLine("photo-v8", "tryon_photo", PHOTO_LINE),
+  wasShown("gate-v8", "result_delivery", GATE_LINE, TRY_ON_ROWS_V8),
+  // photo-v7's line, recording the section's rows as gate-v8 showed them, so the photo and the gate agree to one text.
+  wasShown("photo-v8", "tryon_photo", PHOTO_LINE, TRY_ON_ROWS_V8),
   // The try-on form inside WhatsApp: the photo's line is its only one, so it is the agreement to the look being sent too.
-  oneLine("whatsapp-look-v1", "result_delivery", PHOTO_LINE),
-  oneLine("whatsapp-photo-hi-v1", "tryon_photo", PHOTO_LINE_HINDI),
-  oneLine("whatsapp-look-hi-v1", "result_delivery", PHOTO_LINE_HINDI),
+  wasShown("whatsapp-look-v1", "result_delivery", PHOTO_LINE, TRY_ON_ROWS_V8),
+  wasShown("whatsapp-photo-hi-v1", "tryon_photo", PHOTO_LINE_HINDI, TRY_ON_ROWS_V8),
+  wasShown("whatsapp-look-hi-v1", "result_delivery", PHOTO_LINE_HINDI, TRY_ON_ROWS_V8),
+  // The same lines, with the section telling that we may call or message them (ADR 0416).
+  oneLine("gate-v9", "result_delivery", GATE_LINE),
+  oneLine("photo-v9", "tryon_photo", PHOTO_LINE),
+  oneLine("whatsapp-look-v2", "result_delivery", PHOTO_LINE),
+  oneLine("whatsapp-photo-hi-v2", "tryon_photo", PHOTO_LINE_HINDI),
+  oneLine("whatsapp-look-hi-v2", "result_delivery", PHOTO_LINE_HINDI),
   oneLine("photos-referral-cards-v3", "photos_referral_cards", {
     says: "Your before and after goes on the card your friends see, with your first name.",
     link: null,
@@ -465,8 +459,8 @@ export type ToldNotice = (typeof TOLD_NOTICES)[keyof typeof TOLD_NOTICES];
  */
 export const CURRENT_NOTICE: Readonly<Record<NoticePurpose, NoticeVersion>> = {
   contact: "booking-v1",
-  tryon_photo: "photo-v8",
-  result_delivery: "gate-v8",
+  tryon_photo: "photo-v9",
+  result_delivery: "gate-v9",
   photos_own_record: "photos-own-record-v2",
   photos_referral_cards: "photos-referral-cards-v3",
   photos_marketing: "photos-marketing-v1",
@@ -478,7 +472,14 @@ export const CURRENT_NOTICE: Readonly<Record<NoticePurpose, NoticeVersion>> = {
  * The gate's notices that tell of a look shared going to Meta and Google for our ads: a try-on's look is told to them
  * only under one of these. A new gate notice that says it is added here by name.
  */
-export const AD_SHARING_GATE_NOTICES: readonly NoticeVersion[] = ["gate-v8", "whatsapp-look-v1", "whatsapp-look-hi-v1"];
+export const AD_SHARING_GATE_NOTICES: readonly NoticeVersion[] = [
+  "gate-v8",
+  "whatsapp-look-v1",
+  "whatsapp-look-hi-v1",
+  "gate-v9",
+  "whatsapp-look-v2",
+  "whatsapp-look-hi-v2",
+];
 
 /** The booking sheet's reminder box, a yes to WhatsApp about visits in words of its own. */
 export const REMINDER_NOTICE: NoticeVersion = "whatsapp-visits-booking-v2";

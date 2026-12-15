@@ -4,7 +4,7 @@
 // (src/domain/purchasing/custom-order-po.ts). Nothing goes to the supplier before then.
 
 import { onAllowlist } from "../../config/settings.ts";
-import { failureReason, type Logger } from "../../log.ts";
+import { failureReason } from "../../log.ts";
 import { paymentLinkClosesAt } from "../../policy/one-visit.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import type { RazorpayPayment, RazorpayPaymentLink } from "../../providers/payments/razorpay.ts";
@@ -35,7 +35,7 @@ const numberOf = (number: number) => `CU-${String(number).padStart(4, "0")}`;
 /** The order's link kept, just made or made by a try whose answer never came, and sent on WhatsApp too (ADR 0300). */
 async function keep(
   db: D1Database,
-  log: Logger,
+  deps: Pick<LinkDeps, "log" | "sendNow">,
   kept: { readonly order: LinkRow; readonly made: { id: string; shortUrl: string }; readonly closesAt: Date },
   now: Date,
 ) {
@@ -50,7 +50,7 @@ async function keep(
   const what = `custom hair patch, order ${numberOf(order.number)}`;
   const subject = { kind: "custom_order", id: order.id } as const;
   const paidFor = { personId: order.person_id, subject, amount: order.amount };
-  await queuePayLink(db, { ...paidFor, url: made.shortUrl, what, openUntil: kept.closesAt }, now, log);
+  await queuePayLink(db, { ...paidFor, url: made.shortUrl, what, openUntil: kept.closesAt }, now, deps);
 }
 
 /**
@@ -84,7 +84,7 @@ export async function sendCustomOrderLink(
       closesAt,
       notify,
     });
-    await keep(db, deps.log, { order, made, closesAt }, now);
+    await keep(db, deps, { order, made, closesAt }, now);
     await resolveAlertStatement(db, `custom_order_link:${order.id}`, now).run();
     return "sent";
   } catch (error) {
@@ -92,7 +92,7 @@ export async function sendCustomOrderLink(
     deps.log.warn("custom_order_link_failed", { custom_order_id: order.id, reason });
     const before = isRefusal(error) ? await deps.payments.findPaymentLink(order.id) : null;
     if (before !== null) {
-      await keep(db, deps.log, { order, made: before, closesAt }, now);
+      await keep(db, deps, { order, made: before, closesAt }, now);
       return "sent";
     }
     await deps.alertOnce({

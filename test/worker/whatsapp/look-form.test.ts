@@ -197,8 +197,8 @@ describe("Send my look", () => {
       state: "queued",
       preset: "quiff",
       whatsapp_language: "en",
-      photo_consent_version: "photo-v8",
-      gate_notice: "whatsapp-look-v1",
+      photo_consent_version: "photo-v9",
+      gate_notice: "whatsapp-look-v2",
       number_proved_at: NOW.toISOString(),
       claimed_at: NOW.toISOString(),
       uploaded_at: NOW.toISOString(),
@@ -225,11 +225,11 @@ describe("Send my look", () => {
       {
         purpose: "result_delivery",
         granted: 1,
-        notice_version: "whatsapp-look-v1",
+        notice_version: "whatsapp-look-v2",
         source: "whatsapp_try_on",
         ip_hash: null,
       },
-      { purpose: "tryon_photo", granted: 1, notice_version: "photo-v8", source: "whatsapp_try_on", ip_hash: null },
+      { purpose: "tryon_photo", granted: 1, notice_version: "photo-v9", source: "whatsapp_try_on", ip_hash: null },
     ]);
     const [lead] = await rows("SELECT id, source, landing_path FROM leads");
     expect(lead).toMatchObject({ source: "tryon", landing_path: null });
@@ -242,8 +242,8 @@ describe("Send my look", () => {
   it("agrees to the notices in Hindi, in Hindi", async () => {
     expect(await sends({}, { language: "hi" })).toEqual(WAY);
     expect(await rows("SELECT notice_version FROM consents ORDER BY purpose")).toEqual([
-      { notice_version: "whatsapp-look-hi-v1" },
-      { notice_version: "whatsapp-photo-hi-v1" },
+      { notice_version: "whatsapp-look-hi-v2" },
+      { notice_version: "whatsapp-photo-hi-v2" },
     ]);
     expect(await rows("SELECT whatsapp_language FROM tryon_jobs")).toEqual([{ whatsapp_language: "hi" }]);
   });

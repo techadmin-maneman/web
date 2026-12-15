@@ -18,7 +18,7 @@
 // the visit by its reference, the visit's ID. A link paid is ./payment-links-paid.ts.
 
 import { shortDate } from "@maneman/web-kit/dates";
-import { payLinkSentAgain, queuePayLink } from "./pay-links.ts";
+import { payLinkSentAgain, queuePayLink, type SendNow } from "./pay-links.ts";
 import { onAllowlist, type MessagingSettings } from "../../config/settings.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -49,6 +49,8 @@ export interface LinkDeps {
   readonly log: Logger;
   /** Whose numbers Razorpay may text the link to. */
   readonly messagingSettings: MessagingSettings;
+  /** Sends the link's WhatsApp message at once, beside Razorpay's SMS. */
+  readonly sendNow: SendNow;
 }
 
 /** The visit a link is for: the client Razorpay texts it to, and the product they were fitted with. */
@@ -342,7 +344,7 @@ export async function resendLink(db: D1Database, deps: LinkDeps, linkId: string,
     return "unavailable";
   }
   deps.log.info("payment_link_resent", { appointment_id: row.appointment_id });
-  await payLinkSentAgain(db, { kind: "payment_link", id: row.id }, now);
+  await payLinkSentAgain(db, { kind: "payment_link", id: row.id }, now, deps.sendNow);
   return "resent";
 }
 
@@ -451,7 +453,7 @@ async function keepLink(
   const what = `visit of ${shortDate(kept.visit.day)}`;
   const subject = { kind: "payment_link", id: kept.link.id } as const;
   const paidFor = { personId: kept.visit.personId, subject, amount: kept.link.amount, what };
-  await queuePayLink(db, { ...paidFor, url: kept.made.shortUrl, openUntil: kept.closesAt }, now, deps.log);
+  await queuePayLink(db, { ...paidFor, url: kept.made.shortUrl, openUntil: kept.closesAt }, now, deps);
 }
 
 /** A failure on the way, which the cron tries again: ops are told once it has happened three times. */

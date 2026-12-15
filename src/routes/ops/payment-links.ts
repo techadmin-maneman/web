@@ -8,6 +8,7 @@ import type { App } from "../../http/context.ts";
 import { resendLink } from "../../domain/money/payment-links.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
+import { linkDepsOf } from "../../http/queue-message.ts";
 
 const ResentSchema = z
   .object({
@@ -37,9 +38,8 @@ const resendRoute = opsRoute({
 
 export function registerOpsPaymentLinks(app: App): void {
   app.openapi(resendRoute, async (c) => {
-    const { deps, log } = c.var;
-    const linkDeps = { ...deps, log, messagingSettings: c.var.config.settings.messaging };
-    const outcome = await resendLink(c.env.DB, linkDeps, c.req.valid("param").id, deps.now());
+    const { deps } = c.var;
+    const outcome = await resendLink(c.env.DB, linkDepsOf(c), c.req.valid("param").id, deps.now());
     if (outcome === "not_found") return refuse(c, "not_found");
     if (outcome === "unavailable") return refuse(c, "unavailable");
     return c.json({ outcome }, 200);

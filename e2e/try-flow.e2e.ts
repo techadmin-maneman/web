@@ -161,7 +161,7 @@ test("the whole try-on: uploaded during the choices, the number given before the
   await expect.poll(() => named(seen, "upload").length).toBe(1);
   expect(named(seen, "uploadUrl")[0]?.postDataJSON()).toEqual({
     photo_consent: true,
-    notice_version: "photo-v8",
+    notice_version: "photo-v9",
     turnstile_token: DUMMY_TOKEN,
   });
   expect(await named(seen, "upload")[0]?.headerValue("content-type")).toBe("image/jpeg");
@@ -191,7 +191,7 @@ test("the whole try-on: uploaded during the choices, the number given before the
     name: "Test Visitor",
     mobile: "9810000000",
     number_code_id: CODE_ID,
-    notice_version: "gate-v8",
+    notice_version: "gate-v9",
     // The browser tests decline the cookie bar (e2e/support.ts), and the server is told so (ADR 0288).
     attribution: { landing_path: "/try", ad_consent: "denied" },
   });
@@ -244,7 +244,7 @@ test("with the cookie bar accepted, the claim names GA4's visitor, and no try-on
 
   const claim = named(seen, "claim")[0]?.postDataJSON() as Record<string, unknown>;
   expect(claim).toMatchObject({
-    notice_version: "gate-v8",
+    notice_version: "gate-v9",
     ga_client_id: "1234567890.1764750000",
     attribution: { ad_consent: "granted" },
   });

@@ -20,6 +20,7 @@ import type { AppEnv } from "./context.ts";
 import { provedNumber } from "./number-proof.ts";
 import { checkTurnstile, visitorOf } from "./visitor.ts";
 import { driveCheckOf } from "./drive-check.ts";
+import { linkDepsOf } from "./queue-message.ts";
 import { visitContextOf } from "./visit-context.ts";
 
 /** The number, the Turnstile check and the daily limits, the same for both pages. */
@@ -51,10 +52,9 @@ export function siteBookingOf(c: Context<AppEnv>): SiteBooking {
 
 /** The links a service of the client's own patch is paid for by, while clients book and pay online for themselves. */
 function linksOf(c: Context<AppEnv>): FormLinks | null {
-  const { payments, now } = c.var.deps;
-  const { settings } = c.var.config;
+  const { now } = c.var.deps;
   if (!siteBookingOf(c).paysOnline) return null;
-  const deps = { payments, log: c.var.log, messagingSettings: settings.messaging };
+  const deps = linkDepsOf(c);
   return {
     make: async (held) => {
       const made = await sendHoldLink(c.env.DB, deps, { ...held, typedName: null }, now());

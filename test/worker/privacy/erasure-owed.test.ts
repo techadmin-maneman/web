@@ -518,7 +518,8 @@ describe("a booking of a client erased since", () => {
     ]);
     const deps = fakeDependencies();
 
-    const linkDeps = { ...deps, log: createLogger(), messagingSettings: LOCAL_CONFIG.settings.messaging };
+    const messagingSettings = LOCAL_CONFIG.settings.messaging;
+    const linkDeps = { ...deps, log: createLogger(), messagingSettings, sendNow: () => Promise.resolve() };
     const sent = await sendUnsentLinks(env.DB, linkDeps, NOW, createCallBudget(10));
 
     expect(sent).toBe(0);

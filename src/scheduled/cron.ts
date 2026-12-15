@@ -344,7 +344,8 @@ async function creditRemindersJob({ env, deps, log, inputs }: CronContext): Prom
 }
 
 async function paymentLinksJob({ env, deps, config, log, budget }: CronContext): Promise<void> {
-  const linkDeps = { ...deps, log, messagingSettings: config.settings.messaging };
+  const sendNow = (id: string) => notifyMessage(env.MESSAGE_QUEUE, { id, requestId: "payment-links" }, log);
+  const linkDeps = { ...deps, log, messagingSettings: config.settings.messaging, sendNow };
   const sent = await sendUnsentLinks(env.DB, linkDeps, deps.now(), budget);
   if (sent > 0) log.info("payment_links_sent", { count: sent });
 }
@@ -360,7 +361,7 @@ async function booksItemsJob({ env, deps, config, log, budget }: CronContext): P
   const checked = await checkBooksItems(
     env.DB,
     { books: deps.books, alertOnce: deps.alertOnce, resolveAlert: deps.resolveAlert, log },
-    { push: config.settings.zohoBooks?.itemPush ?? false, sac: booksGst(config).sac, now: deps.now(), budget },
+    { push: config.settings.zohoBooks?.itemPush ?? false, gst: booksGst(config), now: deps.now(), budget },
   );
   if (checked !== null && checked.differs.length > 0) log.warn("books_items_differ", { ...checked });
 }

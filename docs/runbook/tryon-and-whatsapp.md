@@ -108,7 +108,7 @@ filed once reads go well, the oldest first, fifty messages a minute. One thing i
 of a chat, so of a longer one look in Instagram itself.
 
 1. "still filing what came since …": a long gap is being caught up with, and the alert closes by itself, at fifty messages a
-   minute. Where `instagram_filed` stops coming in the log and the alert stays open, more chats moved in the gap than a run
+   minute. Where the alert stays open and `filed` in the log's `instagram_filed` has dropped far below fifty, more chats moved in the gap than a run
    can read in its fifteen seconds (the `vendor_call` lines for `read_chats` say how long Meta takes a page): answer the
    older ones in Instagram's own app, then have the reads start from now:
    `W d1 execute maneman-<env> --env <env> --remote --command "UPDATE instagram_reads SET read_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"`.

@@ -1,6 +1,6 @@
 // A payment link as the client is sent it on WhatsApp (docs/decisions/0300-payment-links-on-whatsapp.md): kept under a
-// random token our own address, /pay/<token>, sends on to Razorpay's link while it is open, and the message queued.
-// Sending it again queues the message again, under the same token.
+// random token our own address, /pay/<token>, sends on to Razorpay's link while it is open, and the message sent at
+// once, as Razorpay's SMS is. Sending it again sends the message again, under the same token.
 
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -10,6 +10,9 @@ import { firstNameOf } from "../../lib/names.ts";
 import { insertRow } from "../../lib/sql.ts";
 import type { Logger } from "../../log.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
+
+/** Puts a message already in the outbox on the messaging queue now; one the queue refuses, the sweeper sends later. */
+export type SendNow = (messageId: string) => Promise<unknown>;
 
 /** What a link pays for, by our key for it. */
 export interface PayLinkSubject {
@@ -41,17 +44,27 @@ export function visitPaidFor(visit: {
 /** 128 random bits: the end of the address the message's button opens. */
 const newToken = (): string => toBase64Url(crypto.getRandomValues(new Uint8Array(16)));
 
-const messageOf = (db: D1Database, personId: string, token: string, at: string) =>
+const messageOf = (
+  db: D1Database,
+  id: string,
+  sent: { readonly personId: string; readonly token: string },
+  at: string,
+) =>
   queueMessage(db, {
-    id: crypto.randomUUID(),
-    personId,
+    id,
+    personId: sent.personId,
     kind: "payment_link",
-    subject: { kind: "pay_link", id: token },
+    subject: { kind: "pay_link", id: sent.token },
     at,
   });
 
-/** A link just made: kept under a new token, and its message queued. */
-export function payLinkStatements(db: D1Database, made: PayLinkMade, now: Date): D1PreparedStatement[] {
+/** A link just made: kept under a new token, and its message, under `messageId`, written to the outbox. */
+export function payLinkStatements(
+  db: D1Database,
+  made: PayLinkMade,
+  now: Date,
+  messageId: string = crypto.randomUUID(),
+): D1PreparedStatement[] {
   const token = newToken();
   const at = now.toISOString();
   return [
@@ -66,24 +79,37 @@ export function payLinkStatements(db: D1Database, made: PayLinkMade, now: Date):
       open_until: made.openUntil.toISOString(),
       made_at: at,
     }),
-    messageOf(db, made.personId, token, at),
+    messageOf(db, messageId, { personId: made.personId, token }, at),
   ];
 }
 
 /**
- * A link just made, or found made by a try whose answer never came, sent on WhatsApp too. Never throws: the link stands,
- * Razorpay has texted it, whatever befalls its message, and a failure here is not Razorpay's.
+ * A link just made, or found made by a try whose answer never came, sent on WhatsApp too, at once. Never throws: the
+ * link stands, Razorpay has texted it, whatever befalls its message, and a failure here is not Razorpay's.
  */
-export async function queuePayLink(db: D1Database, made: PayLinkMade, now: Date, log: Logger): Promise<void> {
+export async function queuePayLink(
+  db: D1Database,
+  made: PayLinkMade,
+  now: Date,
+  deps: { readonly log: Logger; readonly sendNow: SendNow },
+): Promise<void> {
+  const messageId = crypto.randomUUID();
   try {
-    await db.batch(payLinkStatements(db, made, now));
+    await db.batch(payLinkStatements(db, made, now, messageId));
   } catch (error) {
-    log.warn("pay_link_not_queued", { subject_kind: made.subject.kind, subject_id: made.subject.id, error });
+    deps.log.warn("pay_link_not_queued", { subject_kind: made.subject.kind, subject_id: made.subject.id, error });
+    return;
   }
+  await deps.sendNow(messageId);
 }
 
-/** The message queued again for a link sent again, under the token it went with; false for one never sent so. */
-export async function payLinkSentAgain(db: D1Database, subject: PayLinkSubject, now: Date): Promise<boolean> {
+/** The message sent again for a link sent again, under the token it went with; false for one never sent so. */
+export async function payLinkSentAgain(
+  db: D1Database,
+  subject: PayLinkSubject,
+  now: Date,
+  sendNow: SendNow,
+): Promise<boolean> {
   const sent = await db
     .prepare(
       `SELECT id, person_id FROM pay_links INDEXED BY pay_links_by_subject
@@ -92,7 +118,9 @@ export async function payLinkSentAgain(db: D1Database, subject: PayLinkSubject, 
     .bind(subject.kind, subject.id, now.toISOString())
     .first<{ id: string; person_id: string }>();
   if (sent === null) return false;
-  await messageOf(db, sent.person_id, sent.id, now.toISOString()).run();
+  const messageId = crypto.randomUUID();
+  await messageOf(db, messageId, { personId: sent.person_id, token: sent.id }, now.toISOString()).run();
+  await sendNow(messageId);
   return true;
 }
 

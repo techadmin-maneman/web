@@ -21,7 +21,8 @@ it as someone new.
    times, and what came while we were down is read after. Each run reads back to the last one that read everything, for up to
    twenty pages of chats or fifteen seconds, half of what the minute's jobs have; files up to fifty messages, the oldest
    first; and counts as whole (`instagram_reads.read_at`) once none is left. A message of ours to somebody who never wrote
-   to us, as one sent to everyone who commented on a post, is in no chat and is passed over until they answer. Meta's marks for its pages are never kept: they go stale.
+   to us, as one sent to everyone who commented on a post, is in no chat and is passed over; their answer, however much
+   later, opens the chat with it above, back to the day we were linked. Meta's marks for its pages are never kept: they go stale.
 2. **Once each, and only new ones.** A message is filed by Instagram's own ID, under when it was sent, as a WhatsApp one
    is: the chat opens, waits on us, rings Care's phones and is closed the same way. Nothing sent before the first read is
    ever taken. One sent before a reply from the console and filed after it waits on us from then, as nobody had seen it.

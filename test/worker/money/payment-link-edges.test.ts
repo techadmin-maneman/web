@@ -27,7 +27,8 @@ const FITTED: FittedVisit = { appointmentId: VISIT, personId: PERSON, tier: "sta
 let deps: TestDependencies;
 
 function linkDeps(allowlist: readonly string[] = []): LinkDeps {
-  return { ...deps, log: createLogger(), messagingSettings: { ...LOCAL_SETTINGS.messaging, allowlist } };
+  const messagingSettings = { ...LOCAL_SETTINGS.messaging, allowlist };
+  return { ...deps, log: createLogger(), messagingSettings, sendNow: () => Promise.resolve() };
 }
 
 beforeEach(async () => {

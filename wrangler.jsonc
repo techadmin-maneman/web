@@ -142,7 +142,6 @@
     "STAFF_BOOTSTRAP_ADMINS": "ops@localhost",
     // Empty: only staging's test runs act through a service token (env.staging.vars).
     "SERVICE_TOKEN_ACTS_AS": "",
-    "BOOKS_SAC": "",
     // Razorpay (docs/decisions/0044-payments-mirror.md). The stub takes no money and reaches nothing.
     "PAYMENTS_PROVIDER": "stub",
     "GEOCODE_PROVIDER": "stub",
@@ -308,8 +307,7 @@
         // Razorpay's GSTIN and its state, as its tax invoice to us names them, so its fee's GST is input credit.
         "BOOKS_GATEWAY_GSTIN": "",
         "BOOKS_GATEWAY_GST_STATE": "",
-        // GST in Books (docs/decisions/0274-gst-on.md): the GSTIN and the state it is registered in; the SAC code once
-        // the CA gives it.
+        // GST in Books (docs/decisions/0274-gst-on.md): the GSTIN and the state it is registered in.
         "BOOKS_GSTIN": "07AAVCM6347C1Z5",
         "BOOKS_ITEM_PUSH": "false",
         "BOOKS_BILL_HAIR_SYSTEMS_ACCOUNT": "4242595000000000567",
@@ -320,7 +318,6 @@
         // Staging alone: the Staff list's test operator, whose grants the test runs' service token acts with. An admin
         // gives it grants on Staff for a run and takes them away after; with none, the token changes nothing.
         "SERVICE_TOKEN_ACTS_AS": "test-operator@maneman.in",
-        "BOOKS_SAC": "",
         // Online payment on staging with Razorpay's test key and its secrets, so the client app's booking and payment are
         // walked end to end before production takes them (docs/decisions/0257-razorpay-only.md).
         "PAYMENTS_PROVIDER": "razorpay",
@@ -498,8 +495,7 @@
         // Razorpay's GSTIN and its state, as its tax invoice to us names them, so its fee's GST is input credit.
         "BOOKS_GATEWAY_GSTIN": "29AANCR6717K1ZN",
         "BOOKS_GATEWAY_GST_STATE": "KA",
-        // GST in Books (docs/decisions/0274-gst-on.md): the GSTIN and the state it is registered in; the SAC code once
-        // the CA gives it.
+        // GST in Books (docs/decisions/0274-gst-on.md): the GSTIN and the state it is registered in.
         "BOOKS_GSTIN": "07AAVCM6347C1Z5",
         "BOOKS_ITEM_PUSH": "true",
         "BOOKS_BILL_HAIR_SYSTEMS_ACCOUNT": "4242595000000000567",
@@ -508,7 +504,6 @@
         "BOOKS_GST_STATE": "DL",
         "STAFF_BOOTSTRAP_ADMINS": "tech@maneman.in,adwate@gmail.com",
         "SERVICE_TOKEN_ACTS_AS": "",
-        "BOOKS_SAC": "",
         // Razorpay in live mode, the only way production takes a payment (ADR 0257): its key secret and webhook secret
         // are Worker secrets.
         "PAYMENTS_PROVIDER": "razorpay",

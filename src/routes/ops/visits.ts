@@ -63,6 +63,7 @@ import {
   OpsBookingSchema,
 } from "./visits.schemas.ts";
 import { driveCheckOf } from "../../http/drive-check.ts";
+import { linkDepsOf } from "../../http/queue-message.ts";
 
 const availabilityRoute = opsRoute({
   method: "get",
@@ -412,8 +413,7 @@ export function registerOpsVisits(app: App): void {
     c.var.log.info("visit_booked_by_ops", { hold_id: hold.id, kind: asked.kind, pays: sale.pays });
 
     if (closesAt !== null) {
-      const deps = { ...c.var.deps, log: c.var.log, messagingSettings: c.var.config.settings.messaging };
-      const made = await sendHoldLink(db, deps, { hold, asked, sale, closesAt, typedName }, now);
+      const made = await sendHoldLink(db, linkDepsOf(c), { hold, asked, sale, closesAt, typedName }, now);
       if (typeof made === "string") {
         await letGoUnlinked(c, hold.id, made);
         return refuse(c, "unavailable");

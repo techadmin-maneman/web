@@ -22,6 +22,8 @@ export const KEEPING_NOTICES: readonly string[] = [
   "photo-v7",
   "photo-v8",
   "whatsapp-photo-hi-v1",
+  "photo-v9",
+  "whatsapp-photo-hi-v2",
 ];
 
 export interface HeldTryOn {

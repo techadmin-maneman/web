@@ -39,7 +39,8 @@ staging and production, and its one account for Razorpay's money is "Razorpay Cl
      staging's records are cleared. Settlements are recorded in production alone, once Razorpay Clearing, the bank and
      the fee's account are all set, as the one Books organisation's bank is the real one; a failure is asked again each
      hour and told to ops as every Books record's is.
-5. **A kept charge invoiced.** The CA ruled that a kept charge is invoiced, the amount kept including 18% GST. Each
+5. **A kept charge invoiced.** The CA ruled that a kept charge is invoiced, the amount kept including its GST, at the
+   visit's rate ([0415](0415-gst-by-what-is-sold.md)). Each
    Books pass raises its own invoice under the payment's ID, on the visit's Books item, one line ("Late cancellation
    charge, First Fit"; "No-show charge, …"; "Late move charge, …"), sends it, and sets the payment against it
    (`src/domain/books/books-kept.ts`). A no-show's charge waits until its dispute window has closed with no dispute
