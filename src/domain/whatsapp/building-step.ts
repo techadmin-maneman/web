@@ -75,7 +75,7 @@ export const asTyped = (typed: { readonly building: string; readonly locality: s
 
 /**
  * The building picked, by Google's name for it and the area it gives, the area typed where it gives none; found again
- * in the search's session, so only a building the step offered places a visit. One the search no longer gives keeps
+ * in the search's session, so only a building the step offered names a visit. One the search no longer gives keeps
  * the address as typed. Where the search could not be asked again, the pick still places the visit, named as typed.
  */
 export function wherePicked(

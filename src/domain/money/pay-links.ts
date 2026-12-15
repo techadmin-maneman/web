@@ -84,8 +84,8 @@ export function payLinkStatements(
 }
 
 /**
- * A link just made, or found made by a try whose answer never came, sent on WhatsApp too, at once; whether it was. Never
- * throws: the link stands, Razorpay has texted it, whatever befalls its message, and a failure here is not Razorpay's.
+ * A link just made, or found made by a try whose answer never came, sent on WhatsApp, at once; whether it was. Never
+ * throws: the link stands whatever befalls its message, and a failure here is not Razorpay's.
  */
 export async function queuePayLink(
   db: D1Database,
