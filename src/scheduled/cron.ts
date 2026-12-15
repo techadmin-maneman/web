@@ -344,7 +344,8 @@ async function creditRemindersJob({ env, deps, log, inputs }: CronContext): Prom
 }
 
 async function paymentLinksJob({ env, deps, config, log, budget }: CronContext): Promise<void> {
-  const linkDeps = { ...deps, log, messagingSettings: config.settings.messaging };
+  const sendNow = (id: string) => notifyMessage(env.MESSAGE_QUEUE, { id, requestId: "payment-links" }, log);
+  const linkDeps = { ...deps, log, messagingSettings: config.settings.messaging, sendNow };
   const sent = await sendUnsentLinks(env.DB, linkDeps, deps.now(), budget);
   if (sent > 0) log.info("payment_links_sent", { count: sent });
 }

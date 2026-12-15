@@ -25,6 +25,7 @@ import { MAX_NOTE } from "../../config/consumables.ts";
 import { written } from "../../http/audit.ts";
 import { paymentsTab } from "../../domain/platform/alerts.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
+import { linkDepsOf } from "../../http/queue-message.ts";
 
 const Note = z
   .string()
@@ -171,13 +172,6 @@ const orderOut = (order: CustomOrder) => ({
   piece_at: order.pieceAt,
   refund_reason: order.refundReason,
   raised_at: order.raisedAt,
-});
-
-/** What sending a payment link needs, from the request. */
-const linkDepsOf = (c: Context<AppEnv>) => ({
-  ...c.var.deps,
-  log: c.var.log,
-  messagingSettings: c.var.config.settings.messaging,
 });
 
 async function ordersAnswer(c: Context<AppEnv>, personId: string) {

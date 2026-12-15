@@ -2115,6 +2115,21 @@
    "added": "2026-12-14",
    "ref": "test/worker/leads/lead-stops.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M255",
+   "class": "async",
+   "triggers": [
+    "messaging",
+    "money",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a message written to the outbox for a client to act on now (a payment link, a code) also put on the queue at once, not left for the sweeper's five-minute pass; the test watches the queue, not only the outbox row",
+   "source": "owner's staging test, feat/gst-codes (15 Dec 2026)",
+   "added": "2026-12-15",
+   "ref": "test/worker/money/pay-links.test.ts",
+   "automate": "test"
   }
  ]
 }

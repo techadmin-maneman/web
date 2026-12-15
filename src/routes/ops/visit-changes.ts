@@ -24,7 +24,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorBody, errorResponse, refuse } from "../../http/errors.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { json } from "../../http/openapi.ts";
-import { queueMessage } from "../../http/queue-message.ts";
+import { linkDepsOf, queueMessage } from "../../http/queue-message.ts";
 import { withinRouteReach } from "../../http/staff-access.ts";
 import { REASON_MAX_CHARS } from "../../policy/decision-reasons.ts";
 
@@ -354,8 +354,7 @@ async function closeForTechnician(c: Context<AppEnv>, visitId: string, asked: z.
     waits: (await opsInputs(c)).noShowWaitMin,
     clientSignOff: c.var.config.settings.clientSignOff,
   };
-  const linkDeps = { ...deps, log, messagingSettings: c.var.config.settings.messaging };
-  const closed = await closeByHand(c.env.DB, linkDeps, close, deps.now());
+  const closed = await closeByHand(c.env.DB, linkDepsOf(c), close, deps.now());
   if (closed.kind === "closed") {
     log.info("visit_closed_by_hand", { appointment_id: visitId, outcome: asked.outcome });
     return c.json({ visit_id: visitId, status: closed.status, duration_minutes: closed.durationMinutes }, 200);

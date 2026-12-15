@@ -7,7 +7,7 @@ import { failureReason, type Logger } from "../../log.ts";
 import type { MadeLink, PaymentsProvider } from "../../providers/payments/index.ts";
 import type { RazorpayPayment } from "../../providers/payments/razorpay.ts";
 import type { NameForBooking } from "../clients/client-names.ts";
-import { queuePayLink, visitPaidFor } from "../money/pay-links.ts";
+import { queuePayLink, visitPaidFor, type SendNow } from "../money/pay-links.ts";
 import { recordPayment, referenceHold } from "../money/payments.ts";
 import type { LinkHold } from "./booked-hold.ts";
 import type { Hold } from "./hold-slot.ts";
@@ -72,7 +72,12 @@ async function holdReference(db: D1Database, holdId: string, now: Date): Promise
  */
 export async function sendHoldLink(
   db: D1Database,
-  deps: { readonly payments: PaymentsProvider; readonly log: Logger; readonly messagingSettings: MessagingSettings },
+  deps: {
+    readonly payments: PaymentsProvider;
+    readonly log: Logger;
+    readonly messagingSettings: MessagingSettings;
+    readonly sendNow: SendNow;
+  },
   held: LinkAsked,
   now: Date,
 ): Promise<(MadeLink & { readonly texted: boolean }) | NoLink> {
@@ -116,7 +121,7 @@ export async function sendHoldLink(
     return "not_made";
   }
   const link = { url: made.shortUrl, amount: sale.price.amount, what: visitPaidFor(asked), openUntil: closesAt };
-  await queuePayLink(db, { ...link, personId: asked.personId, subject: { kind: "hold", id: hold.id } }, now, deps.log);
+  await queuePayLink(db, { ...link, personId: asked.personId, subject: { kind: "hold", id: hold.id } }, now, deps);
   return { ...made, texted: notify };
 }
 
