@@ -36,6 +36,8 @@ export const clientFilters = {
   anyone: "Anyone",
   lastVisit: "Last visit",
   anyLastVisit: "Any last visit",
+  link: "Campaign link",
+  anyLink: "Any link",
   lastVisits: {
     within_30: "Last 30 days",
     within_90: "31 to 90 days ago",

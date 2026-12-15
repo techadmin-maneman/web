@@ -676,6 +676,7 @@ export const tasks = {
       not_texted: "Not sent: this is a test number.",
       paid: "Already paid.",
       refused: "Razorpay refused this link. Send one from the Razorpay dashboard.",
+      closed: "This link has closed. Send one from the Razorpay dashboard.",
     },
     errors: {
       not_permitted: NOT_PERMITTED,

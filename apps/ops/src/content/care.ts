@@ -15,6 +15,8 @@ export const care = {
   clear: "Clear",
   /** More chats than one page holds. */
   more: "Show older chats",
+  /** In Closed and All: the chats of clients we have only written to, by our own messages. */
+  ours: "Show chats with only our messages too",
   loadingMore: "Loading…",
   latest: (count: number) => keptWhole(`Latest ${String(count)}`),
   columns: {

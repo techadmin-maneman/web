@@ -7,6 +7,7 @@ import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, empty, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { campaignLinks as copy } from "../../apps/ops/src/content/campaign-links.ts";
+import { clientFilters } from "../../apps/ops/src/content/client-city.ts";
 import { deleting, tables } from "../../packages/ui/words.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
@@ -67,6 +68,17 @@ const LINKS = {
   cities: ["Gurgaon"],
 } satisfies OpsReply<"/api/campaign-links">;
 
+/** Clients, narrowed to Green Valley Towers: nobody listed, the link offered. */
+const CLIENTS_OF_THE_LINK = {
+  clients: [],
+  counts: { all: 0, lead: 0, booked: 0, fitted: 0, nothing_booked: 0, needs: 0 },
+  next_cursor: null,
+  cities: ["Gurgaon"],
+  packages: [],
+  care_people: [],
+  links: [{ id: GREEN_VALLEY.id, name: GREEN_VALLEY.name }],
+} satisfies OpsReply<"/api/clients">;
+
 async function open(page: Page, size: { width: number; height: number }, more: Answers = {}): Promise<void> {
   await page.setViewportSize(size);
   await answer(page, { "GET /api/campaign-links": json(LINKS), ...more });
@@ -79,6 +91,18 @@ async function openRecord(page: Page, name: string): Promise<void> {
   await page.getByRole("button", { name: copy.open(name) }).click();
   await expect(record(page).getByRole("heading", { name })).toBeVisible();
 }
+
+// The people a link brought open Clients narrowed to them; a link that brought nobody is a figure alone.
+test("opens the clients a link brought from its people", async ({ page }) => {
+  await open(page, { width: 1440, height: 900 }, { "GET /api/clients": json(CLIENTS_OF_THE_LINK) });
+  const people = page.getByRole("link", { name: copy.peopleFrom(3, GREEN_VALLEY.name), exact: true });
+  await expect(people).toHaveAttribute("href", `/clients?link=${GREEN_VALLEY.id}`);
+  await expect(page.getByRole("link", { name: copy.peopleFrom(0, MISTAKE.name) })).toHaveCount(0);
+  const asked = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/clients");
+  await people.click();
+  expect(new URL((await asked).url()).searchParams.get("link")).toBe(GREEN_VALLEY.id);
+  await expect(page.getByRole("combobox", { name: clientFilters.link })).toHaveValue(GREEN_VALLEY.id);
+});
 
 // The redesign says beside the title how many links are live; a retired one is not.
 test("says beside its title how many links are live", async ({ page }) => {

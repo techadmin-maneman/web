@@ -46821,6 +46821,27 @@ Request body:
         "type": "string"
       },
       "description": "Whoever is a client's Care person, by e-mail."
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The campaign links someone we know came through, by name."
     }
   },
   "required": [
@@ -46829,7 +46850,8 @@ Request body:
     "next_cursor",
     "cities",
     "packages",
-    "care_people"
+    "care_people",
+    "links"
   ],
   "additionalProperties": false
 }
@@ -47073,6 +47095,39 @@ Request body:
     "not_a_client": {
       "type": "boolean",
       "description": "Whether they only wrote to us, and Care marked them no client."
+    },
+    "number_checked": {
+      "type": "boolean",
+      "description": "Whether their number is shown to be theirs: a WhatsApp code proved it, they wrote to us from it, signed in with it, or a visit was booked for them."
+    },
+    "same_as": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "name": {
+              "type": "string"
+            },
+            "mobile": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "mobile"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Another record they may be: first on record within a day of them, one digit apart, one of the two numbers checked and the other not; null for none."
     },
     "address": {
       "anyOf": [
@@ -47331,6 +47386,8 @@ Request body:
     "lead",
     "is_lead",
     "not_a_client",
+    "number_checked",
+    "same_as",
     "address",
     "city",
     "current_patch",
@@ -51471,6 +51528,14 @@ Request body:
         }
       ],
       "description": "Why one tried again was lost, until the next contact with them is logged."
+    },
+    "number_checked": {
+      "type": "boolean",
+      "description": "Whether their number is shown to be theirs: a WhatsApp code proved it, they wrote to us from it, signed in with it, or a visit was booked for them."
+    },
+    "same_as": {
+      "type": "boolean",
+      "description": "Whether another record the caller reaches may be them (see the client's record for which)."
     }
   },
   "required": [
@@ -51490,7 +51555,9 @@ Request body:
     "owner",
     "lost",
     "no_contact",
-    "was_lost"
+    "was_lost",
+    "number_checked",
+    "same_as"
   ],
   "additionalProperties": false
 }
@@ -69376,9 +69443,10 @@ Request body:
         "sent",
         "not_texted",
         "paid",
-        "refused"
+        "refused",
+        "closed"
       ],
-      "description": "resent: sent again, by Razorpay's text and WhatsApp, or WhatsApp alone for a visit booked in the app; sent: the link was never made, and now is and has been sent, the same way; not_texted: messaging may not text this number (a staging test record), so nothing was sent; paid: the client has paid, so nothing was sent; refused: Razorpay refused to make it, so ops send one from Razorpay's dashboard."
+      "description": "resent: sent again, by Razorpay's text and WhatsApp, or WhatsApp alone for a visit booked in the app; sent: the link was never made, and now is and has been sent, the same way; not_texted: messaging may not text this number (a staging test record), so nothing was sent; paid: the client has paid, so nothing was sent; refused: Razorpay refused to make it, so ops send one from Razorpay's dashboard; closed: the link has closed, so nothing was sent, and ops send one from the dashboard."
     }
   },
   "required": [

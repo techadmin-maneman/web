@@ -526,6 +526,27 @@
               "type": "string"
             },
             "description": "Whoever is a client's Care person, by e-mail."
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The campaign links someone we know came through, by name."
           }
         },
         "required": [
@@ -534,7 +555,8 @@
           "next_cursor",
           "cities",
           "packages",
-          "care_people"
+          "care_people",
+          "links"
         ],
         "additionalProperties": false
       },
@@ -758,6 +780,39 @@
           "not_a_client": {
             "type": "boolean",
             "description": "Whether they only wrote to us, and Care marked them no client."
+          },
+          "number_checked": {
+            "type": "boolean",
+            "description": "Whether their number is shown to be theirs: a WhatsApp code proved it, they wrote to us from it, signed in with it, or a visit was booked for them."
+          },
+          "same_as": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "mobile": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "mobile"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Another record they may be: first on record within a day of them, one digit apart, one of the two numbers checked and the other not; null for none."
           },
           "address": {
             "anyOf": [
@@ -1016,6 +1071,8 @@
           "lead",
           "is_lead",
           "not_a_client",
+          "number_checked",
+          "same_as",
           "address",
           "city",
           "current_patch",
@@ -4951,6 +5008,14 @@
               }
             ],
             "description": "Why one tried again was lost, until the next contact with them is logged."
+          },
+          "number_checked": {
+            "type": "boolean",
+            "description": "Whether their number is shown to be theirs: a WhatsApp code proved it, they wrote to us from it, signed in with it, or a visit was booked for them."
+          },
+          "same_as": {
+            "type": "boolean",
+            "description": "Whether another record the caller reaches may be them (see the client's record for which)."
           }
         },
         "required": [
@@ -4970,7 +5035,9 @@
           "owner",
           "lost",
           "no_contact",
-          "was_lost"
+          "was_lost",
+          "number_checked",
+          "same_as"
         ],
         "additionalProperties": false
       },
@@ -21756,9 +21823,10 @@
               "sent",
               "not_texted",
               "paid",
-              "refused"
+              "refused",
+              "closed"
             ],
-            "description": "resent: sent again, by Razorpay's text and WhatsApp, or WhatsApp alone for a visit booked in the app; sent: the link was never made, and now is and has been sent, the same way; not_texted: messaging may not text this number (a staging test record), so nothing was sent; paid: the client has paid, so nothing was sent; refused: Razorpay refused to make it, so ops send one from Razorpay's dashboard."
+            "description": "resent: sent again, by Razorpay's text and WhatsApp, or WhatsApp alone for a visit booked in the app; sent: the link was never made, and now is and has been sent, the same way; not_texted: messaging may not text this number (a staging test record), so nothing was sent; paid: the client has paid, so nothing was sent; refused: Razorpay refused to make it, so ops send one from Razorpay's dashboard; closed: the link has closed, so nothing was sent, and ops send one from the dashboard."
           }
         },
         "required": [
@@ -32578,6 +32646,17 @@
             "required": false,
             "description": "That day, or before.",
             "name": "joined_to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "One of `links`, by its ID: those who came through it at least, by a visit to the site or a chat."
+            },
+            "required": false,
+            "description": "One of `links`, by its ID: those who came through it at least, by a visit to the site or a chat.",
+            "name": "link",
             "in": "query"
           },
           {
@@ -47757,6 +47836,19 @@
             "required": false,
             "description": "One client's chats alone, for their page, one whose number is theirs no more included.",
             "name": "person",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "include"
+              ],
+              "description": "Chats nobody has written in, kept for our own messages alone, listed too; left out, they are not."
+            },
+            "required": false,
+            "description": "Chats nobody has written in, kept for our own messages alone, listed too; left out, they are not.",
+            "name": "ours",
             "in": "query"
           },
           {

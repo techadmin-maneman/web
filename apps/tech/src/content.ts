@@ -1094,6 +1094,7 @@ export const closeOut = localised({
       not_texted: "This number can’t be texted. Ops will send it.",
       paid: "Paid already.",
       refused: "Razorpay refused it. Ops are told.",
+      closed: "This link has closed. Ops can send a new one.",
     },
     failed: {
       rate_limited: "Sent as often as today allows. Ops can send it.",

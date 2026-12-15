@@ -112,6 +112,8 @@ function Step({ lead, today }: { lead: Lead; today: string }) {
   return (
     <>
       <Badge tone={STEP_TONES[lead.step]}>{stepWords(lead)}</Badge>
+      {!lead.number_checked && <Badge tone="warning">{copy.numberUnchecked}</Badge>}
+      {lead.same_as && <Badge tone="warning">{copy.sameAs}</Badge>}
       {lead.step === "trying" && lead.tries > 0 && <CellDetail>{copy.tries(lead.tries)}</CellDetail>}
       <CellDetail once={LAST}>
         {last === null ? copy.never : dotted(lastWords(last), lastTold(last.at, today))}
@@ -344,6 +346,8 @@ export function PhoneRows({ leads }: { readonly leads: readonly Lead[] }) {
               lead.lost?.label ?? stepWords(lead),
               lead.city,
               lead.no_contact ? keptWhole(copy.neverContact) : null,
+              lead.number_checked ? null : keptWhole(copy.numberUnchecked),
+              lead.same_as ? keptWhole(copy.sameAs) : null,
             )}
             end={<span className={styles.end}>{endOf(lead, today)}</span>}
             endTone={late ? "error" : "muted"}

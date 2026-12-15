@@ -9,6 +9,7 @@ import { CHANNEL_CODES } from "../../policy/channels.ts";
 import { CONTACT_OUTCOMES, CONTACT_WAYS, LEAD_STEPS } from "../../policy/leads.ts";
 import { LOST_OBJECTION_MAX } from "../../policy/lost-leads.ts";
 import { MonthsWornSchema } from "./current-patch.ts";
+import { LEAD_NUMBER_STANDING } from "./number-checked.ts";
 
 const at = z.iso.datetime();
 const words = z.union([z.string(), z.null()]);
@@ -86,6 +87,7 @@ export const LeadSchema = z
     was_lost: z.union([z.object({ label: z.string(), objection: words }).strict(), z.null()]).openapi({
       description: "Why one tried again was lost, until the next contact with them is logged.",
     }),
+    ...LEAD_NUMBER_STANDING,
   })
   .strict()
   .openapi("Lead");

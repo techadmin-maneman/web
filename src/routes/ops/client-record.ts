@@ -1,6 +1,9 @@
 // A client's record in the console (./clients.ts): who they are, their address, visits, money, history and the invite
 // they came with. Of an erased client, only what is kept: when they were erased, their visits and their money.
 
+import { numberStanding } from "../../domain/clients/number-checked.ts";
+import { reachBinding } from "../../domain/clients/places.ts";
+import { NUMBER_STANDING } from "../schemas/number-checked.ts";
 import { numbersBeside, standingRecord } from "../../lib/second-numbers.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { LEAD_SOURCES, leadSince } from "../../domain/clients/lead-since.ts";
@@ -28,7 +31,7 @@ import { earlyClosesOf, VISIT_OUTCOMES } from "../../domain/visits/visit-status.
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { anyClientInReach } from "../../http/staff-access.ts";
+import { anyClientInReach, routeReach } from "../../http/staff-access.ts";
 import { EntrySchema } from "../client/payments.ts";
 import { CityOfClientSchema, clientAddressOf, ClientAddressSchema, clientId } from "../schemas/clients.ts";
 import { HISTORY_FIGURES, VisitSummarySchema } from "../schemas/visits.ts";
@@ -200,6 +203,7 @@ const ClientRecordSchema = z
     not_a_client: z
       .boolean()
       .openapi({ description: "Whether they only wrote to us, and Care marked them no client." }),
+    ...NUMBER_STANDING,
     address: z.union([ClientAddressSchema, z.null()]).openapi({ description: "The address visits go to now." }),
     city: CityOfClientSchema,
     current_patch: z.union([CurrentPatchSchema, z.null()]).openapi({
@@ -369,6 +373,7 @@ export function registerOpsClientRecord(app: App): void {
       Promise.all([currentPatchOf(db, id), opsInputs(c)]).then(([worn, set]) => patchForCare(worn, set.patchWear)),
       cityOfClient(db, id),
       isLead(db, id),
+      routeReach(c).then((reached) => numberStanding(db, id, reachBinding(reached))),
     ]);
     const [address, credits, visits, stage, payments, links, invoices, history, invite, refunded] = await Promise.all([
       currentAddress(db, id),
@@ -383,7 +388,7 @@ export function registerOpsClientRecord(app: App): void {
       autoRefundsOf(db, id),
     ]);
 
-    const [from, hairSystem, issues, lead, marked, secondNumbers, currentPatch, city, isALead] = await extras;
+    const [from, hairSystem, issues, lead, marked, secondNumbers, currentPatch, city, isALead, number] = await extras;
     return c.json(
       {
         id: person.id,
@@ -396,6 +401,7 @@ export function registerOpsClientRecord(app: App): void {
         lead,
         is_lead: isALead,
         not_a_client: marked,
+        ...number,
         address: address === null ? null : clientAddressOf(address),
         city,
         current_patch: currentPatch,

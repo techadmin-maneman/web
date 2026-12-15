@@ -332,6 +332,10 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
   await expect(nikhil.getByRole("status")).toHaveText(opsCopy.tasks.link.outcomes.resent);
   // Busy while it sends, never disabled, so the focus stays on it.
   await expect(sendAgain).toBeFocused();
+  // One that closed while the drawer was open says so, and that Razorpay's dashboard sends a new one.
+  await answer(page, { "POST /api/payment-links/{id}/resend": json({ outcome: "closed" }) });
+  await sendAgain.click();
+  await expect(nikhil.getByRole("status")).toHaveText(opsCopy.tasks.link.outcomes.closed);
 });
 
 // Money owed back that no refund reached waited nowhere.

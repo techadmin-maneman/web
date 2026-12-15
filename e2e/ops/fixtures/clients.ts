@@ -24,6 +24,8 @@ export const RECORD = {
   lead: null,
   is_lead: false,
   not_a_client: false,
+  number_checked: true,
+  same_as: null,
   address: {
     line1: "House 1204",
     line2: null,
