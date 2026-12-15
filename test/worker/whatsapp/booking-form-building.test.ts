@@ -176,6 +176,9 @@ it("cuts a name too long for WhatsApp, and gives it whole beneath", () => {
     description: "The Palm Grove Heights Residency Phase II, Sector 52, Gurugram",
   });
   expect(first?.title).toHaveLength(30);
+  // Cut where a word ends, the space before the cut goes with it.
+  const cutAtSpace = { place_id: "q", primary: "M3M Golf Estate Fairway East Residences", secondary: "Sector 65" };
+  expect(buildingChoices([cutAtSpace], "en")[0]?.title).toBe("M3M Golf Estate Fairway East…");
   expect(
     buildingChoices(
       Array.from({ length: 6 }, () => long),

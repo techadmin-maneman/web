@@ -36,7 +36,7 @@ export function buildingChoices(found: readonly BuildingFound[], language: ChatL
     const fits = primary.length <= LONGEST_CHOICE;
     return {
       id: place_id,
-      title: fits ? primary : `${primary.slice(0, LONGEST_CHOICE - 1)}…`,
+      title: fits ? primary : `${primary.slice(0, LONGEST_CHOICE - 1).trimEnd()}…`,
       description: fits ? secondary : `${primary}, ${secondary}`,
     };
   });
