@@ -16,6 +16,9 @@
 // came (src/domain/money/razorpay-catch-up.ts): the payment is the visit's, as a payment made ahead is, and follows the same
 // path to Books (src/domain/books/books-sync.ts), and the client gets our receipt on WhatsApp. A link ops made by hand finds
 // the visit by its reference, the visit's ID. A link paid is ./payment-links-paid.ts.
+//
+// A visit booked in the client's app is never texted by Razorpay, nor reminded: its link goes on WhatsApp, at once, and
+// shows on its card in the app (docs/decisions/0418-app-bookings-get-no-razorpay-texts.md).
 
 import { shortDate } from "@maneman/web-kit/dates";
 import { payLinkSentAgain, queuePayLink, type SendNow } from "./pay-links.ts";
@@ -301,6 +304,15 @@ interface ResendRow extends UnsentRow {
   paid_at: string | null;
 }
 
+/** Whether the visit was booked in the client's app, whose links Razorpay never texts. */
+async function bookedInApp(db: D1Database, appointmentId: string): Promise<boolean> {
+  const hold = await db
+    .prepare("SELECT booked_from FROM slot_holds WHERE appointment_id = ?1 AND state = 'booked'")
+    .bind(appointmentId)
+    .first<{ booked_from: string | null }>();
+  return hold?.booked_from === "app";
+}
+
 /** A visit's payment link, by its own ID; null for a visit with none. */
 export async function linkOfVisit(db: D1Database, appointmentId: string): Promise<string | null> {
   const row = await db
@@ -337,6 +349,12 @@ export async function resendLink(db: D1Database, deps: LinkDeps, linkId: string,
     deps.log.info("payment_link_not_texted", { appointment_id: row.appointment_id });
     return "not_texted";
   }
+  const subject = { kind: "payment_link", id: row.id } as const;
+  // Booked in the app: on WhatsApp again, never as Razorpay's text, but where no message of it was ever sent.
+  if ((await bookedInApp(db, row.appointment_id)) && (await payLinkSentAgain(db, subject, now, deps.sendNow))) {
+    deps.log.info("payment_link_resent", { appointment_id: row.appointment_id, by: "whatsapp" });
+    return "resent";
+  }
   try {
     await deps.payments.resendPaymentLink(row.razorpay_link_id);
   } catch (error) {
@@ -344,7 +362,7 @@ export async function resendLink(db: D1Database, deps: LinkDeps, linkId: string,
     return "unavailable";
   }
   deps.log.info("payment_link_resent", { appointment_id: row.appointment_id });
-  await payLinkSentAgain(db, { kind: "payment_link", id: row.id }, now, deps.sendNow);
+  await payLinkSentAgain(db, subject, now, deps.sendNow);
   return "resent";
 }
 
@@ -367,7 +385,7 @@ async function askRazorpay({
     .bind(visit.personId)
     .first<{ name: string; mobile_e164: string }>();
   const contact = client?.mobile_e164 ?? "";
-  const notify = onAllowlist(deps.messagingSettings, contact);
+  const notify = onAllowlist(deps.messagingSettings, contact) && !(await bookedInApp(db, visit.appointmentId));
   // The one visit is paid the same day, or within the days ops allow after it.
   const closesAt = oneVisitLinkClosesAt(now, (await readOpsInputs(db, now)).paymentLinks.one_visit_days);
   try {
