@@ -67,7 +67,7 @@ export function bookingFormContext(c: Context<AppEnv>, holder: FormHolder, token
       const asker = await mobileHashOf(config.settings.ipHashSalt, holder.mobileE164);
       const limitScope = "whatsapp_address_suggest";
       const found = await suggestBuildings(c, { limitScope, asker, q: typed, session, pincode });
-      return found.ok ? found.suggestions : [];
+      return found.ok ? found.suggestions : null;
     },
   };
 }

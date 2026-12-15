@@ -134,14 +134,15 @@ describe("a payment link's message", () => {
 
   it("goes at once, as Razorpay's SMS does, rather than when the sweeper next passes", async () => {
     const { queued, sendNow } = recordingQueue();
-    await queuePayLink(env.DB, aLink(), NOW, { log: createLogger(), sendNow });
+    expect(await queuePayLink(env.DB, aLink(), NOW, { log: createLogger(), sendNow })).toBe(true);
     expect(queued).toEqual(await queuedIds());
     expect(queued).toHaveLength(1);
   });
 
   it("is not put on the queue where it could not be written", async () => {
     const { queued, sendNow } = recordingQueue();
-    await queuePayLink(env.DB, { ...aLink(), personId: "nobody" }, NOW, { log: createLogger(), sendNow });
+    const nobody = { ...aLink(), personId: "nobody" };
+    expect(await queuePayLink(env.DB, nobody, NOW, { log: createLogger(), sendNow })).toBe(false);
     expect(await queuedIds()).toEqual([]);
     expect(queued).toEqual([]);
   });

@@ -140,6 +140,13 @@ describe("Continue, on the building", () => {
     expect(data).toMatchObject({ building: "Palm Grove Heights", place: "", session: "" });
   });
 
+  it("still places the visit by the pick, named as typed, where Google cannot be asked again", async () => {
+    const down = { ...SUNRISE, building: "Palm Grove Heights mm-stub:down" };
+    const { screen, data } = await pressed("building", down);
+    expect(screen).toBe("CHECK");
+    expect(data).toMatchObject({ building: down.building, place: "stub-place-sunrise", session: SESSION });
+  });
+
   it.each([
     ["a session we did not make", { ...SUNRISE, session: "not-a-session" }],
     ["no session", { ...SUNRISE, session: "" }],

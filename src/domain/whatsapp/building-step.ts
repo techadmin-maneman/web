@@ -15,8 +15,15 @@ export interface BuildingFound {
   readonly secondary: string;
 }
 
-/** Google's buildings for what was typed near a pincode, in the search's one billed session; none where it is down. */
-export type FindBuildings = (typed: string, pincode: string, session: string) => Promise<readonly BuildingFound[]>;
+/**
+ * Google's buildings for what was typed near a pincode, in the search's one billed session; null where it could not be
+ * asked (Google down or refusing, or the number's day or the day's ceiling spent).
+ */
+export type FindBuildings = (
+  typed: string,
+  pincode: string,
+  session: string,
+) => Promise<readonly BuildingFound[] | null>;
 
 /** The choice that keeps the address as typed. */
 export const AS_TYPED = "typed";
@@ -69,13 +76,14 @@ export const asTyped = (typed: { readonly building: string; readonly locality: s
 /**
  * The building picked, by Google's name for it and the area it gives, the area typed where it gives none; found again
  * in the search's session, so only a building the step offered places a visit. One the search no longer gives keeps
- * the address as typed.
+ * the address as typed. Where the search could not be asked again, the pick still places the visit, named as typed.
  */
 export function wherePicked(
   typed: { readonly building: string; readonly locality: string },
-  found: readonly BuildingFound[],
+  found: readonly BuildingFound[] | null,
   picked: { readonly place: string; readonly session: string },
 ): Where {
+  if (found === null) return { ...asTyped(typed), place: picked.place, session: picked.session };
   const building = found.find((one) => one.place_id === picked.place);
   if (building === undefined) return asTyped(typed);
   return {

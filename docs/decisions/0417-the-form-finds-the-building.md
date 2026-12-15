@@ -29,8 +29,11 @@ building's name, and show what it found to confirm.
    building's name and the area Google gives, the area typed where it gives none, and Book keeps them as the address the
    client booked with (ADR 0054: the building name kept is the one the client kept); its Place ID and the search's
    session go to the booking, which places it and closes the session. The building is found again in its session when
-   it is picked, so only one the step offered places a visit; one the search no longer gives keeps the address as
-   typed. "It's not listed" keeps it as typed, placed by its words, as before.
+   it is picked, so only one the step offered names a visit; one the search no longer gives keeps the address as
+   typed, and where the search cannot be asked again the pick still places it, named as typed. Book keeps what Check
+   and book was given, which WhatsApp sends back as we wrote it. "It's not listed" keeps it as typed, placed by its
+   words, as before. Each press of Continue on the address or the building is a search, counted against the number's
+   day.
 4. **The form is a new one at WhatsApp**: a published form never changes, so staging's are made again, and production's
    drafts with them.
 

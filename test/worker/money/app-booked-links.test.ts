@@ -130,6 +130,26 @@ describe("ops sending it again", () => {
     expect(queued).toHaveLength(1);
   });
 
+  it("says nothing went where its message could not be written", async () => {
+    await bookedFrom("app");
+    await sendPaymentLink(env.DB, linkDeps(), FITTED, NOW);
+    const linkId = await env.DB.prepare("SELECT id FROM payment_links").first<string>("id");
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM pay_links"),
+      env.DB.prepare(
+        "CREATE TRIGGER refuse_pay_links BEFORE INSERT ON pay_links BEGIN SELECT RAISE(ABORT, 'refused'); END",
+      ),
+    ]);
+    queued = [];
+    try {
+      expect(await resendLink(env.DB, linkDeps(), linkId ?? "", NOW)).toBe("unavailable");
+    } finally {
+      await env.DB.prepare("DROP TRIGGER refuse_pay_links").run();
+    }
+    expect(payments().made.resent).toEqual([]);
+    expect(queued).toEqual([]);
+  });
+
   it("sends nothing, by WhatsApp or Razorpay, for a link closed", async () => {
     await bookedFrom("app");
     await sendPaymentLink(env.DB, linkDeps(), FITTED, NOW);

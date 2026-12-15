@@ -304,7 +304,7 @@ async function takeAddress(context: BookingFormContext, asked: Of<"address">): P
   if (await hasAddressOnAccount(context)) return checkScreen(context, asked, asTyped(asked));
   const session = crypto.randomUUID();
   const found = await context.findBuildings(typedForSearch(asked), asked.pincode, session);
-  if (found.length === 0) return checkScreen(context, asked, asTyped(asked));
+  if (found === null || found.length === 0) return checkScreen(context, asked, asTyped(asked));
   return { screen: "BUILDING", data: { buildings: buildingChoices(found, context.holder.language), session } };
 }
 

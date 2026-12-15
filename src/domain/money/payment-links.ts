@@ -323,7 +323,8 @@ async function bookedInApp(db: D1Database, appointmentId: string): Promise<boole
 
 /**
  * A link of a visit booked in the app sent again on WhatsApp alone: under the token it went with, or under a new one
- * where none is open, while Razorpay's link is; never as Razorpay's text. A link closed is not sent.
+ * where none is open, while Razorpay's link is; never as Razorpay's text. A link closed is not sent, nor said sent where
+ * its message could not be written.
  */
 async function resendOnWhatsapp(db: D1Database, deps: LinkDeps, row: ResendRow, now: Date): Promise<Resent> {
   const subject = { kind: "payment_link", id: row.id } as const;
@@ -332,7 +333,7 @@ async function resendOnWhatsapp(db: D1Database, deps: LinkDeps, row: ResendRow, 
     if (row.short_url === null || row.closes_at === null || row.closes_at <= now.toISOString()) return "unavailable";
     const what = `visit of ${shortDate(fittedVisitOf(row).day)}`;
     const paidFor = { personId: row.person_id, subject, amount: row.amount, what, url: row.short_url };
-    await queuePayLink(db, { ...paidFor, openUntil: new Date(row.closes_at) }, now, deps);
+    if (!(await queuePayLink(db, { ...paidFor, openUntil: new Date(row.closes_at) }, now, deps))) return "unavailable";
   }
   deps.log.info("payment_link_resent", { appointment_id: row.appointment_id, by: "whatsapp" });
   return "resent";
