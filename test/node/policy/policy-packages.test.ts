@@ -56,6 +56,13 @@ describe("a fitting's price in its parts", () => {
     });
   });
 
+  // One line on the invoice, at the hair patch's rate, though the visit sold by itself is taxed less (ADR 0415).
+  it("carries the whole's GST in both, whatever the service visit is sold at by itself", () => {
+    const whole = priceOfParts([paid(3_000_000, 18), paid(120_000, 5)]);
+    expect(whole).toEqual({ amount: 3_120_000, amount_ex_gst: 2_644_068, gst_percent: 18 });
+    expect(partsOf(whole, paid(120_000, 5))?.service_visit).toEqual(paid(120_000, 18));
+  });
+
   it("has no parts where either price is missing, or the service visit costs more than the whole", () => {
     expect(partsOf(null, paid(120_000, 18))).toBeNull();
     expect(partsOf(paid(3_120_000, 18), null)).toBeNull();

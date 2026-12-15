@@ -9,7 +9,7 @@ import { paidToDateSql } from "../clients/client-list.ts";
 import { auditStatement, opsEntry, type Written } from "../platform/audit.ts";
 import { maintenanceUnderWay } from "../platform/maintenance.ts";
 import { joinedProfile } from "./joined-profile.ts";
-import { attributionStatements } from "./merge-attribution.ts";
+import { attributionStatements, endedNotesLetGo } from "./merge-attribution.ts";
 import { addressAfter, addressHeld, oneAddressRefusal, type AddressHeld } from "../clients/merged-address.ts";
 import { outsideStatements } from "../clients/merged-outside.ts";
 import type { Pair } from "../clients/merged-people.ts";
@@ -168,6 +168,7 @@ export async function mergeClients(
   // Nothing merges until staff say they spoke to the client, so every entry says it.
   const entry = opsEntry(merging, "client.merge", { kind: "person", id: kept }, { merged, spoke_to_client: true });
   const statements = [
+    endedNotesLetGo(db, merging),
     ...mergeStatements(db, merging, now),
     ...(await joinedProfile(db, merging)),
     ...attributionStatements(db, merging, now.toISOString()),

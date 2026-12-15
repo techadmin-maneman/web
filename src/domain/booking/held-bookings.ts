@@ -13,7 +13,7 @@ import { liveVisitOf, type LiveVisit } from "./availability.ts";
 import { BOOKING_LEASE_MS } from "./bookings.ts";
 import { giveBack } from "./give-back.ts";
 import { graceEnds, heldOnLink } from "./hold-stages.ts";
-import { payLinkSentAgain } from "../money/pay-links.ts";
+import { payLinkSentAgain, type SendNow } from "../money/pay-links.ts";
 
 /** A booking held on its payment link. */
 export interface HeldBooking {
@@ -129,7 +129,12 @@ type HoldLinkRow = { payment_link_id: string | null; mobile_e164: string; open: 
  */
 export async function resendHeldLink(
   db: D1Database,
-  deps: { readonly payments: PaymentsProvider; readonly log: Logger; readonly messagingSettings: MessagingSettings },
+  deps: {
+    readonly payments: PaymentsProvider;
+    readonly log: Logger;
+    readonly messagingSettings: MessagingSettings;
+    readonly sendNow: SendNow;
+  },
   holdId: string,
   now: Date,
 ): Promise<HeldLinkSent> {
@@ -156,7 +161,7 @@ export async function resendHeldLink(
     return "unavailable";
   }
   deps.log.info("hold_link_resent", { hold_id: holdId });
-  await payLinkSentAgain(db, { kind: "hold", id: holdId }, now);
+  await payLinkSentAgain(db, { kind: "hold", id: holdId }, now, deps.sendNow);
   return "resent";
 }
 

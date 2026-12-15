@@ -388,7 +388,7 @@ function stubItems(made: StubMade, world: StubBooksWorld, controls: StubControls
       await controls.check("createItem");
       made.itemsMade.push({ ...item });
       const id = `stub-item-${crypto.randomUUID()}`;
-      held.push({ id, name: item.name, rate: item.rate, active: true, sac: item.sac });
+      held.push({ id, name: item.name, rate: item.rate, active: true, gstCode: item.gstCode });
       return controls.answer("createItem", id, id);
     },
     async updateItem(itemId, item) {
@@ -397,7 +397,7 @@ function stubItems(made: StubMade, world: StubBooksWorld, controls: StubControls
       const index = held.findIndex((each) => each.id === itemId);
       const current = held[index];
       if (current !== undefined)
-        held[index] = { ...current, name: item.name, rate: item.rate, sac: item.sac ?? current.sac };
+        held[index] = { ...current, name: item.name, rate: item.rate, gstCode: item.gstCode ?? current.gstCode };
     },
   };
   return stub;

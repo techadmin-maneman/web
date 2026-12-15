@@ -130,7 +130,7 @@ describe("where a visit, a pincode and a client are", () => {
 
   it("supplies a city whose state is not set from the registration in force", async () => {
     await env.DB.prepare("INSERT INTO cities (name, served, active, sort) VALUES ('Atlantis', 0, 1, 99)").run();
-    const supply = await supplyFor(env.DB, { gstin: "06AAACM1234A1Z5", stateCode: "HR", sac: "999721" });
+    const supply = await supplyFor(env.DB, { gstin: "06AAACM1234A1Z5", stateCode: "HR" });
     expect(supply("Atlantis")).toEqual({ placeOfSupply: "HR", branchId: null, intraState: true });
   });
 
@@ -138,7 +138,7 @@ describe("where a visit, a pincode and a client are", () => {
     const audit = { surface: "ops", actor: { kind: "staff", id: "ops@localhost" }, requestId: null } as const;
     const mumbai = { stateCode: "MH", gstin: "27AAACM1234A1Z1", booksBranchId: null };
     expect(await setRegistration(env.DB, mumbai, audit, NOW)).toBe("set");
-    const supply = await supplyFor(env.DB, { gstin: "06AAACM1234A1Z5", stateCode: "HR", sac: "999721" });
+    const supply = await supplyFor(env.DB, { gstin: "06AAACM1234A1Z5", stateCode: "HR" });
     expect(supply("Mumbai")).toEqual({ placeOfSupply: "MH", branchId: null, intraState: false });
   });
 

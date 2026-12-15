@@ -10,6 +10,7 @@ import form from "@maneman/ui/forms.module.css";
 import { DENSITIES, greyBox } from "@maneman/web-kit/hair-profile";
 import { paiseFromRupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
+import { usualGst } from "@rules/policy/usual-gst.ts";
 import { useState } from "react";
 import { pricesApi } from "../prices/index.ts";
 import { packagesCopy } from "../content/packages.ts";
@@ -35,9 +36,6 @@ interface Draft {
 }
 
 const BLANK: Draft = { width: "", length: "", colour: "1B", grey: "0", density: "100", price: "", cost: "" };
-
-/** The GST a first price carries, as every price in the book does. */
-const FIRST_GST = 18;
 
 /** Whole rupees, one or more: a price, which a blank or "29,800" is not. */
 const WHOLE_RUPEES = /^[1-9]\d*$/;
@@ -160,7 +158,7 @@ async function addHairSystem(draft: Draft, place: { product: string; today: stri
     item: "hair_system",
     tier: answer.body.code,
     amount: paiseFromRupees(draft.price.trim()),
-    gst_percent: FIRST_GST,
+    gst_percent: usualGst("hair_system"),
     valid_from: place.today,
   });
   return {

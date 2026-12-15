@@ -1,7 +1,7 @@
-// A price on a line of its own, changed where it reads (@maneman/ui/EditableRow): the price in force, those to come
-// beneath it. A new one asks its figure, GST and day, each box named; it opens on the price in force, so no change of
-// rate slips through unseen (docs/decisions/0071-what-ops-see-before-a-setting-changes.md), and a first one at 18%
-// (docs/decisions/0274-gst-on.md). Its day: tomorrow where one applies already, today for a first (src/policy/prices.ts).
+// A price on a line of its own, changed where it reads (@maneman/ui/EditableRow): the one in force, those to come beneath
+// it. A new one opens on the price in force, so no change of rate slips through unseen (docs/decisions/0071), a first on
+// what its kind carries (docs/decisions/0415-gst-by-what-is-sold.md); from tomorrow where one applies already, today for
+// a first (src/policy/prices.ts).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { TextButton } from "@maneman/ui/TextLink";
@@ -10,22 +10,20 @@ import { EditableRow } from "@maneman/ui/EditableRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { ChangeInDialog } from "@maneman/ui/change-in-dialog";
 import { classes } from "@maneman/ui/classes";
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { addDays, shortDate } from "@maneman/web-kit/dates";
 import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { Price } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { packagesCopy } from "../content/packages.ts";
+import { usualGst } from "@rules/policy/usual-gst.ts";
 import { pricesApi } from "./index.ts";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./price-row.module.css";
 
 const copy = packagesCopy.price;
 const errors = packagesCopy.errors;
-
-/** The GST a first price opens on: every visit is taxed at 18%. */
-const FIRST_GST = "18";
 
 /** "Rs. 2,200", what the client pays, with the GST in it where it has some. */
 export const priceText = (price: { readonly amount: number; readonly gst_percent: number }): string =>
@@ -78,7 +76,14 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
   const firstDay = prices.some((price) => price.valid_from <= today) ? addDays(today, 1) : today;
   const startFrom = toCome.at(-1) ?? inForce;
 
+  const [wrong, setWrong] = useState<Box>("amount");
   const save = async (typed: Typed): Promise<string | null> => {
+    // An emptied box is no figure: sent, it was a price of nothing, or one with no GST in it.
+    const blank = typed.rupees.trim() === "" ? "amount" : "gst_percent";
+    if (typed.rupees.trim() === "" || typed.gst.trim() === "") {
+      setWrong(blank);
+      return errors[blank];
+    }
     const answer = await pricesApi.setPrice({
       item: props.item,
       tier: props.tier,
@@ -86,7 +91,10 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
       gst_percent: Number(typed.gst),
       valid_from: typed.from,
     });
-    if (!answer.ok) return errorText(errors, answer);
+    if (!answer.ok) {
+      setWrong(BOXES.find((box) => answer.fields.includes(box)) ?? "amount");
+      return errorText(errors, answer);
+    }
     await props.onSaved();
     return null;
   };
@@ -111,30 +119,43 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
       now={inForce === undefined ? props.unpriced : priceText(inForce)}
       start={() => ({
         rupees: startFrom === undefined ? "" : rupeesTyped(startFrom.amount),
-        gst: startFrom === undefined ? FIRST_GST : String(startFrom.gst_percent),
+        gst: String(startFrom?.gst_percent ?? usualGst(props.item)),
         from: firstDay,
       })}
       save={save}
     >
-      {(control, typed, type) => <PriceBoxes control={control} typed={typed} type={type} firstDay={firstDay} />}
+      {(control, typed, type) => (
+        <PriceBoxes control={control} wrong={wrong} typed={typed} type={type} firstDay={firstDay} />
+      )}
     </EditableRow>
   );
 }
 
-/** A new price's three boxes, each named over it: the figure, which the row's own name labels, its GST and its day. */
+/** The boxes a price is refused by, as the API names them. */
+const BOXES = ["amount", "gst_percent", "valid_from"] as const;
+type Box = (typeof BOXES)[number];
+
+/**
+ * A new price's three boxes, each named over it: the figure, which the row's own name labels, its GST and its day. What was
+ * refused is said once, beneath them all, and `wrong` is the box it was of, until the next save.
+ */
 function PriceBoxes(props: {
   readonly control: FieldControl;
+  readonly wrong: Box;
   readonly typed: Typed;
   readonly type: (next: Typed) => void;
   readonly firstDay: string;
 }) {
-  const { control, typed, type } = props;
+  const { control, wrong, typed, type } = props;
+  const { id, ...refusal } = control;
+  const said = (box: Box) => (box === wrong ? refusal : { "aria-describedby": undefined, "aria-invalid": undefined });
   return (
     <div className={classes(form.fields, styles.fields)}>
       <div>
-        <Label htmlFor={control.id}>{copy.amount}</Label>
+        <Label htmlFor={id}>{copy.amount}</Label>
         <NumberInput
-          {...control}
+          id={id}
+          {...said("amount")}
           aria-label={copy.amount}
           width="amount"
           inputMode="numeric"
@@ -148,6 +169,7 @@ function PriceBoxes(props: {
         {(gst) => (
           <NumberInput
             {...gst}
+            {...said("gst_percent")}
             width="figure"
             inputMode="numeric"
             value={typed.gst}
@@ -161,6 +183,7 @@ function PriceBoxes(props: {
         {(from) => (
           <DateInput
             {...from}
+            {...said("valid_from")}
             min={props.firstDay}
             value={typed.from}
             onChange={(event) => {

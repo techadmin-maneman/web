@@ -285,7 +285,7 @@ describe("the Books pass's options", () => {
     bankAccountId: null,
     gatewayFeesAccountId: null,
     gateway: null,
-    gst: { gstin: "06AAACM1234A1Z5", stateCode: "HR", sac: "999721" },
+    gst: { gstin: "06AAACM1234A1Z5", stateCode: "HR" },
     itemPush: true,
     billAccounts: { hairSystems: "acct-cogs", consumables: "acct-raw", tools: "acct-fixed" },
   };
@@ -346,7 +346,7 @@ describe("the Books pass's options", () => {
       sourceState: "KA",
       destinationState: "HR",
     });
-    const off = { gstin: null, stateCode: null, sac: null };
+    const off = { gstin: null, stateCode: null };
     expect(booksSyncOptions(settling(off)).settlementAccounts?.feesGst).toBeNull();
   });
 

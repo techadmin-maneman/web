@@ -31,8 +31,10 @@ import { ADDRESS, pincode, post, site, VISITOR } from "./consultations-fixtures.
 const MORNING = "2026-09-23T04:00:00.000Z";
 let proved = "";
 let payments: StubPayments;
+let messages = fakeQueue();
 
 beforeEach(async () => {
+  messages = fakeQueue();
   await markDatabase();
   await aTechnician({ id: "t1" });
   await pincode("122018", "Gurgaon South City II", "Gurgaon", true);
@@ -60,7 +62,7 @@ const ask = (body: object = {}, settings: object = {}) =>
       own_patch: true,
       ...body,
     }),
-    { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() },
+    { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: messages },
   );
 
 interface Answer {
@@ -112,6 +114,9 @@ describe("a service of their own patch from the site", () => {
     expect(await rows("SELECT id FROM leads")).toHaveLength(1);
     expect(payments.made.links).toEqual([expect.objectContaining({ amount: 120_000 })]);
     expect(await told()).toEqual([{ kind: "payment_link" }]);
+    // On WhatsApp at once, as Razorpay's SMS is, not when the sweeper next passes.
+    const [message] = await rows<{ id: string }>("SELECT id FROM outbound_messages");
+    expect(messages.sent).toEqual([expect.objectContaining({ message_id: message?.id })]);
   });
 
   it("is booked once its link is paid", async () => {

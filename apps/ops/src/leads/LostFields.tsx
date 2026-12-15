@@ -20,6 +20,8 @@ export function useLostAsked(opened: { readonly reason?: string; readonly never?
   const [tryOn, setTryOn] = useState("");
   const [never, setNever] = useState(opened.never ?? false);
   const words = objection.trim();
+  /** Whether they had asked before: the ask is theirs to take back, not ours, and is not sent as one told to us now. */
+  const askedBefore = opened.never === true;
   const said: LostLead | null =
     reason === ""
       ? null
@@ -27,10 +29,8 @@ export function useLostAsked(opened: { readonly reason?: string; readonly never?
           reason,
           ...(words === "" ? {} : { objection: words }),
           ...(tryOn === "" || never ? {} : { try_on: tryOn }),
-          ...(never ? { no_contact: true } : {}),
+          ...(never && !askedBefore ? { no_contact: true } : {}),
         };
-  /** Whether they had asked before: the ask is theirs to take back, not ours. */
-  const askedBefore = opened.never === true;
   return { reason, setReason, objection, setObjection, tryOn, setTryOn, never, setNever, askedBefore, said };
 }
 export type LostAsked = ReturnType<typeof useLostAsked>;

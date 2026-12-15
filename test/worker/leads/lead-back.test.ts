@@ -15,56 +15,41 @@ import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { consentGiven } from "../../../src/domain/privacy/consents.ts";
 import { CARE_HOURS } from "../../../src/policy/care-hours.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
-import { aConsent, aLead, aPerson, aVisit } from "../fixtures/index.ts";
+import { aConsent, aLead, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { WRITER, writes } from "../care/whatsapp-writer.ts";
-import { fakeQueue, NOW, request } from "../helpers.ts";
+import { NOW, request } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
-import { post as formPost, site } from "../site/consultations-fixtures.ts";
 import {
   aChatWith,
   aFormLead,
   ago,
+  aPersonsId,
+  asksNoContact,
   contact,
   growthTeamOfTwo,
   inDays,
   leadOf,
+  leaves,
+  lose,
+  mobileOf,
   NEHA,
   neha,
   OURS,
+  personRow,
   POOJA,
   tasks,
 } from "./lead-fixtures.ts";
 
 beforeEach(growthTeamOfTwo);
 
-const PRICE = { reason: "price", objection: "After my bonus" };
 const ASHA = { kind: "staff", id: "asha@maneman.test" } as const;
 
-const aPersonsId = async (row: object = {}): Promise<string> =>
-  (await aPerson({ created_at: ago(5), ...row })).id ?? "";
-const lose = (id: string, over: object = {}) => contact(id, { outcome: "not_interested", lost: { ...PRICE, ...over } });
 const loseBefore = async (id: string, minutes: number, over: object = {}) => {
   await lose(id, over);
   await env.DB.prepare("UPDATE person_attribution SET lost_at = ?2 WHERE person_id = ?1").bind(id, ago(minutes)).run();
   await env.DB.prepare("UPDATE lead_contacts SET at = ?2 WHERE person_id = ?1").bind(id, ago(minutes)).run();
 };
-const personRow = (id: string) =>
-  env.DB.prepare("SELECT contactable, said_city FROM people WHERE id = ?1")
-    .bind(id)
-    .first<{ contactable: number; said_city: string | null }>();
-const asksNoContact = (id: string) =>
-  post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
-const mobileOf = (id: string) =>
-  env.DB.prepare("SELECT mobile_e164 FROM people WHERE id = ?1").bind(id).first<string>("mobile_e164");
-
-/** Their name and number left on the site again. */
-const leaves = async (id: string) => {
-  const left = { name: "Karan Bhatia", mobile: (await mobileOf(id))?.slice(3), consent: true, terms: true };
-  const queues = { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() };
-  return request(site(), "/api/lead", formPost({ ...left, turnstile_token: "token" }), queues);
-};
-
 describe("a call owed", () => {
   it("is to one who only tried a look on, as to anyone, but not once they sent STOP or asked us not to", async () => {
     const tried = await aPersonsId({ contactable: 0 });

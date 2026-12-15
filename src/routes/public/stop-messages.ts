@@ -6,6 +6,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { visitorOf } from "../../http/visitor.ts";
+import { leadStopStatements } from "../../domain/leads/stopped.ts";
 import { readStopToken, withdraw } from "../../domain/messages/stop-messages.ts";
 import { MESSAGE_PURPOSES } from "../../policy/consents.ts";
 
@@ -51,6 +52,11 @@ export function registerStopMessages(app: App): void {
       requestId,
       now,
     });
+    // The link in a message about a visit stops a lead's calls too, as a STOP does; a launch alert's, the alerts alone.
+    if (subject.purpose === "whatsapp_visits") {
+      const calls = await leadStopStatements(c.env.DB, { personId: subject.personId, now });
+      if (calls.length > 0) await c.env.DB.batch(calls);
+    }
     log.info("messages_stopped", { purpose: subject.purpose, withdrawn: withdrawn.length });
     return c.json({ purpose: subject.purpose }, 200);
   });

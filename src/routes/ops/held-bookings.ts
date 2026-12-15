@@ -22,6 +22,7 @@ import { json } from "../../http/openapi.ts";
 import { clientInReach } from "../../http/staff-access.ts";
 import type { Context } from "hono";
 import type { AppEnv } from "../../http/context.ts";
+import { linkDepsOf } from "../../http/queue-message.ts";
 
 const HeldSchema = z
   .object({
@@ -152,9 +153,8 @@ export function registerOpsHeldBookings(app: App): void {
   app.openapi(sendRoute, async (c) => {
     const { id } = c.req.valid("param");
     if ((await holdInReach(c, id)) === null) return refuse(c, "not_found");
-    const deps = { ...c.var.deps, log: c.var.log, messagingSettings: c.var.config.settings.messaging };
     const now = c.var.deps.now();
-    const outcome = await resendHeldLink(c.env.DB, deps, id, now);
+    const outcome = await resendHeldLink(c.env.DB, linkDepsOf(c), id, now);
     if (outcome === "not_found") return refuse(c, "not_found");
     if (outcome === "closed") return refuse(c, "hold_expired");
     if (outcome === "unavailable") return refuse(c, "unavailable");

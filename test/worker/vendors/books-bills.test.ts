@@ -190,7 +190,7 @@ describe("a receipt in Books", () => {
   });
 
   it("carries a registered supplier's GST, within our state or across one, and so does its credit", async () => {
-    const ours: GstRegistration = { gstin: "07AABCM1234A1Z5", stateCode: "DL", sac: null };
+    const ours: GstRegistration = { gstin: "07AABCM1234A1Z5", stateCode: "DL" };
     for (const [gstin, source, intraState] of [
       ["07AABCK1234M1Z5", "DL", true],
       ["06AABCK1234M1Z5", "HR", false],

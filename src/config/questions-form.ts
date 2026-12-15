@@ -14,7 +14,7 @@ export type QuestionsScreen = (typeof QUESTIONS_SCREENS)[number];
 export const QUESTIONS_FORMS: Readonly<Record<EnvironmentName, Readonly<Record<ChatLanguage, string>> | null>> = {
   local: null,
   staging: { en: "1151303781142628", hi: "3568527196658363" },
-  production: null,
+  production: { en: "2601426986934971", hi: "1184202423993559" },
 };
 
 /** The stages and the remedies of src/policy/hair-profile.ts. */

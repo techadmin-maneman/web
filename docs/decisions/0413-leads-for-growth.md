@@ -41,7 +41,8 @@ quiet without anyone deciding it should.
    technicians are not offered. It takes them off every list. With a day to try again they are open that morning, as a
    follow-up, with why they were lost beside it until the next contact. With "They asked us not to contact them again", our
    WhatsApp messages stop, as a STOP stops them, and they are on no list to call, until they agree again. One who writes,
-   calls, books or leaves their details again is lost no more; what they asked of us stands all the same, and is said on
+   calls, books or leaves their details again is lost no more; a lead's STOP on WhatsApp is the same ask, lost or not,
+   but for what we call a client about ([0416](0416-the-try-on-notice-tells-of-a-call.md)); what they asked of us stands all the same, and is said on
    their row, their page and the form a contact is logged on. A contact is not logged with one marked lost by someone else
    meanwhile. While the ask stands (`askedNotSql`, `src/lib/asked-not.ts`):
    - Nothing asks for a call to them but a follow-up staff set by hand. None is filled in for them; no patch's call, first

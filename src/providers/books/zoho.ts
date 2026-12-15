@@ -462,15 +462,15 @@ const booksItemOf = (item: z.infer<typeof ItemsPage>["items"][number]): BooksIte
   name: item.name,
   rate: paise(item.rate),
   active: item.status === "active",
-  sac: filledOrNull(item.hsn_or_sac),
+  gstCode: filledOrNull(item.hsn_or_sac),
 });
 
-/** A service item as Books takes it; the SAC code only once there is one, as it is only once GST is on. */
+/** An item as Books takes it; its code only once GST is on. Books names an HSN and a SAC alike. */
 function itemBody(item: BooksItemDetails) {
   return {
     name: item.name,
     rate: rupees(item.rate),
-    ...(item.sac === null ? {} : { hsn_or_sac: item.sac }),
+    ...(item.gstCode === null ? {} : { hsn_or_sac: item.gstCode }),
   };
 }
 

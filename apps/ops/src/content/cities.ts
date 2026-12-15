@@ -155,7 +155,7 @@ export const cities = {
       valid_from: "Too early. Pick a later day.",
       tier: "That service has no such tier.",
       amount: "Whole rupees, within the price book’s bounds.",
-      gst_percent: "0–28.",
+      gst_percent: "GST is a whole percentage, 0\u00a0to\u00a028.",
       service_retired: "That service is retired by then.",
       not_found: changed("Gone already."),
     },

@@ -60,13 +60,14 @@ async function tappedToPay(consents: string[] = BOTH): Promise<Ordered> {
 const contactable = () =>
   env.DB.prepare("SELECT contactable FROM people WHERE id = ?1").bind(PERSON).first<number>("contactable");
 
-/** They asked us not to contact them, as staff noted when they were lost. */
-async function asksNoContact(): Promise<void> {
+/** They asked us not to contact them, as staff noted when they were lost; or by a STOP of their own. */
+async function asksNoContact(how: "lost_no_contact" | "calls_stopped_at" = "lost_no_contact"): Promise<void> {
+  const asked = how === "lost_no_contact" ? 1 : NOW.toISOString();
   await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) VALUES (?1, 1, ?2)
-       ON CONFLICT (person_id) DO UPDATE SET lost_no_contact = 1`,
-    ).bind(PERSON, NOW.toISOString()),
+      `INSERT INTO person_attribution (person_id, ${how}, updated_at) VALUES (?1, ?3, ?2)
+       ON CONFLICT (person_id) DO UPDATE SET ${how} = ?3`,
+    ).bind(PERSON, NOW.toISOString(), asked),
     env.DB.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(PERSON),
   ]);
 }
@@ -141,11 +142,14 @@ describe("a paid visit's consents", () => {
   });
 
   // The terms are agreed to by the tap itself, whatever becomes of the payment.
-  it("end an ask not to be contacted once the visit is paid for, and make nobody else contactable", async () => {
+  it.each([
+    ["staff noted", "lost_no_contact"],
+    ["they sent a STOP of", "calls_stopped_at"],
+  ] as const)("end an ask %s once the visit is paid for, and make nobody else contactable", async (_how, asked) => {
     await env.DB.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(PERSON).run();
     await paid(await tappedToPay(), minutes(1));
     expect(await contactable()).toBe(0);
-    await asksNoContact();
+    await asksNoContact(asked);
     // A Checkout closed unpaid books nothing, and takes nothing back.
     const tapped = await tappedToPay();
     expect(await contactable()).toBe(0);

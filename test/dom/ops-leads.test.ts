@@ -300,9 +300,10 @@ describe("the list", () => {
     expect([never.checked, never.disabled]).toEqual([true, true]);
     expect((box(copy.lost.again)?.control as HTMLInputElement).disabled).toBe(true);
     await acted(() => save()?.click());
+    // Nor is it sent again, as if told to us now.
     expect(posted.at(-1)?.body).toEqual({
       ...{ way: "call", outcome: "no_answer" },
-      lost: { reason: "never_answered", no_contact: true },
+      lost: { reason: "never_answered" },
     });
   });
 

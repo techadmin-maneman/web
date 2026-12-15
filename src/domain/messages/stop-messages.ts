@@ -157,12 +157,14 @@ export function toldStaffToStop(
 /**
  * A STOP reply from a number: withdraws what its person still gives, and queues the one answer saying so; and records
  * their no to each of our WhatsApp messages they had said nothing on, answered by nothing, so no one calls them on it
- * either (docs/posthog/PLAN.md, 3.4). Returns the answer's ID, or null for a number that is no one's, an erased person,
- * or nothing left to withdraw.
+ * either (docs/posthog/PLAN.md, 3.4). `alsoStops` gives what else it stops, for the same batch: our calls, for a lead
+ * (../leads/stopped.ts). Returns the answer's ID, or null for a number that is no one's, an erased person, or nothing left
+ * to withdraw.
  */
 export async function stopByReply(
   db: D1Database,
   input: { mobileE164: string; requestId: string; now: Date },
+  alsoStops: (personId: string) => Promise<readonly D1PreparedStatement[]>,
 ): Promise<string | null> {
   const personId = await personOfNumber(db, input.mobileE164);
   if (personId === null) return null;
@@ -173,7 +175,11 @@ export async function stopByReply(
   const withdrawals = stop.purposes.map((purpose) => withdrawalStatements(db, stop, purpose));
   const withdrawn = writtenOf(
     withdrawals,
-    await db.batch([...statementsOf(withdrawals), ...statementsOf(noToUnanswered(db, stop))]),
+    await db.batch([
+      ...statementsOf(withdrawals),
+      ...statementsOf(noToUnanswered(db, stop)),
+      ...(await alsoStops(personId)),
+    ]),
   );
   const [firstWithdrawal] = withdrawn;
   if (firstWithdrawal === undefined) return null;

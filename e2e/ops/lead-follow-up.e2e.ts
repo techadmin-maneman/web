@@ -131,6 +131,20 @@ test("says they asked us not to contact them, lost or open again", async ({ page
   expect(await axeViolations(page)).toEqual([]);
 });
 
+// The box stands ticked for whoever asked before: sent again, a STOP of theirs became staff's own note, which nothing ends.
+test("sends nothing of an ask made before, its box ticked and shut", async ({ page }) => {
+  const asked = leadRecord({ ...here(KARAN), next: null, no_contact: true });
+  await openLead(page, { [READ_LEAD]: json(asked), [`POST ${RECORD_PATH}/lost`]: empty() });
+  await act(page, copy.lost.open).click();
+  const form = page.getByRole("dialog", { name: copy.lost.title(CLIENT.name) });
+  await expect(form.getByLabel(copy.lost.never)).toBeChecked();
+  await expect(form.getByLabel(copy.lost.never)).toBeDisabled();
+  await form.getByLabel(copy.lost.reason).selectOption("price");
+  const sent = page.waitForRequest((request) => request.url().endsWith("/lost"));
+  await form.getByRole("button", { name: copy.lost.save, exact: true }).click();
+  expect((await sent).postDataJSON()).toEqual({ lost_reason: "price" });
+});
+
 test("says a contact was not logged where someone marked them lost first, and shows them lost", async ({ page }) => {
   let read = json(OPEN);
   await openLead(page, {

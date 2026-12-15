@@ -81,6 +81,8 @@ describe("a lead's stages", () => {
     });
 
     await chat([
+      // What we sent their Instagram account before they wrote replied to nothing.
+      { direction: "out", author: "instagram", at: "2026-09-19T04:00:00.000Z" },
       { direction: "in", author: "client", at: "2026-09-20T04:00:00.000Z" },
       { direction: "out", author: AUTO_REPLY, at: "2026-09-20T04:00:05.000Z" },
       { direction: "out", author: CARE, at: "2026-09-20T04:03:00.000Z", delivery: "failed" },

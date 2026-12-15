@@ -58,6 +58,8 @@ export interface InboundContext extends QuestionsContext {
   readonly requestId: string;
   /** Puts a message written to the outbox on the queue that sends it. */
   readonly queue: (messageId: string) => Promise<void>;
+  /** What a STOP stops besides our messages, for the batch that writes it (../leads/stopped.ts). */
+  readonly alsoStops: (personId: string) => Promise<readonly D1PreparedStatement[]>;
   /** Copies a photograph that came, once the provider is answered; the cron's, where that does not manage it. */
   readonly copyPhoto: (photoId: string) => Promise<void>;
   readonly log?: Logger;
@@ -152,11 +154,8 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
       await answer(context, event, turn);
       continue;
     }
-    const answerId = await stopByReply(context.db, {
-      mobileE164: event.mobileE164,
-      requestId: context.requestId,
-      now: context.now,
-    });
+    const { requestId, now, alsoStops } = context;
+    const answerId = await stopByReply(context.db, { mobileE164: event.mobileE164, requestId, now }, alsoStops);
     if (answerId === null) continue;
     stopped += 1;
     await context.queue(answerId);

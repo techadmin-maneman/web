@@ -15,6 +15,7 @@ import { technicianOf } from "../../http/technician-session.ts";
 import { FINISH_ASKS } from "../../policy/finish-the-work.ts";
 import type { Context } from "hono";
 import type { AppEnv } from "../../http/context.ts";
+import { linkDepsOf } from "../../http/queue-message.ts";
 
 const jobId = z.object({ id: z.uuid() });
 
@@ -82,7 +83,7 @@ async function ownVisit(c: Context<AppEnv>, id: string): Promise<string | null> 
 
 export function registerTechCloseActions(app: App): void {
   app.openapi(resendRoute, async (c) => {
-    const { deps, log } = c.var;
+    const { deps } = c.var;
     const visit = await ownVisit(c, c.req.valid("param").id);
     const link = visit === null ? null : await linkOfVisit(c.env.DB, visit);
     if (visit === null || link === null) return refuse(c, "not_found");
@@ -90,8 +91,7 @@ export function registerTechCloseActions(app: App): void {
     if (!(await takeOne(c.env.DB, "payment_link_resend:visit", visit, { now, settings: c.var.config.settings }))) {
       return refuse(c, "rate_limited");
     }
-    const linkDeps = { ...deps, log, messagingSettings: c.var.config.settings.messaging };
-    const outcome = await resendLink(c.env.DB, linkDeps, link, now);
+    const outcome = await resendLink(c.env.DB, linkDepsOf(c), link, now);
     if (outcome === "not_found") return refuse(c, "not_found");
     if (outcome === "unavailable") return refuse(c, "unavailable");
     return c.json({ outcome }, 200);

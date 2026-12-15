@@ -75,7 +75,7 @@ describe.each(LANGUAGES)("the try-on form WhatsApp is given (%s)", (language) =>
   it("asks to agree in the words its notices record", () => {
     const line = LOOK_WORDS[language].photo.agree.replace(/\[(.+)\]\(.+\)/, "$1");
     const versions =
-      language === "en" ? ["photo-v8", "whatsapp-look-v1"] : ["whatsapp-photo-hi-v1", "whatsapp-look-hi-v1"];
+      language === "en" ? ["photo-v9", "whatsapp-look-v2"] : ["whatsapp-photo-hi-v2", "whatsapp-look-hi-v2"];
     const said = NOTICES.filter(({ version }) => versions.includes(version)).map(({ text }) => text[0]);
     expect(said).toEqual([line, line]);
   });

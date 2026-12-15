@@ -95,20 +95,30 @@ describe("what Meta gives", () => {
     expect(asked[0]?.headers.get("Authorization")).toBe("Bearer page-token");
   });
 
+  it("keeps two messages of one second in the order they were sent, which Meta gives the last of first", async () => {
+    const { read } = await reading(
+      answer([told({ id: "b", message: "This one" }), told({ id: "a", message: "", shares: { data: [{}] } })]),
+    );
+    const messages = read.ok ? (read.chats[0]?.messages ?? []) : [];
+    expect(messages.map(({ text }) => text)).toEqual(["Shared a post", "This one"]);
+  });
+
   it("says what came where there are no words, or beside them, and leaves out one with nothing in it", async () => {
     const image = { data: [{ image_data: { url: "https://lookaside.fbsbx.com/1" } }] };
     const { read } = await reading(
-      answer([
-        told({ id: "a", attachments: image }),
-        told({ id: "b", attachments: image, message: "Like this?" }),
-        told({ id: "c", attachments: { data: [{ video_data: {} }] } }),
-        told({ id: "d", attachments: { data: [{ mime_type: "audio/mp4" }] } }),
-        told({ id: "e", shares: { data: [{ link: "https://example.com" }] } }),
-        told({ id: "f", story: { reply_to: { id: "s" } }, message: "Love it" }),
-        told({ id: "g", story: { mention: { id: "s" } } }),
-        told({ id: "h", is_unsupported: true }),
-        told({ id: "i" }),
-      ]),
+      answer(
+        [
+          told({ id: "a", attachments: image }),
+          told({ id: "b", attachments: image, message: "Like this?" }),
+          told({ id: "c", attachments: { data: [{ video_data: {} }] } }),
+          told({ id: "d", attachments: { data: [{ mime_type: "audio/mp4" }] } }),
+          told({ id: "e", shares: { data: [{ link: "https://example.com" }] } }),
+          told({ id: "f", story: { reply_to: { id: "s" } }, message: "Love it" }),
+          told({ id: "g", story: { mention: { id: "s" } } }),
+          told({ id: "h", is_unsupported: true }),
+          told({ id: "i" }),
+        ].reverse(),
+      ),
     );
     const messages = read.ok ? (read.chats[0]?.messages ?? []) : [];
     expect(messages.map(({ text }) => text)).toEqual([
@@ -122,8 +132,8 @@ describe("what Meta gives", () => {
     const at = (n: number) => ({ image_data: { url: `https://lookaside.fbsbx.com/${String(n)}` } });
     const { read } = await reading(
       answer([
-        told({ id: "a", message: "Like this?", attachments: { data: [{ image_data: { url: "" } }] } }),
         told({ id: "b", message: "Both sides", attachments: { data: [{ mime_type: "x" }, at(1), at(2), at(3)] } }),
+        told({ id: "a", message: "Like this?", attachments: { data: [{ image_data: { url: "" } }] } }),
       ]),
     );
     const messages = read.ok ? (read.chats[0]?.messages ?? []) : [];

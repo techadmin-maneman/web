@@ -215,7 +215,7 @@ this map, or when the map names something that no longer exists.
 Everyone who reached us and was never fitted, whom Growth follow up (docs/decisions/0413-leads-for-growth.md).
 
 - **Database work** (`src/domain/leads/`): `leads`, `lead-notice`, `lead-stages` (how far one got, and one lost),
-  `lost-words` (why one may be lost), `try-again` (those lost until today), `lead-steps` (where each stands now),
+  `lost-words` (why one may be lost), `try-again` (those lost until today), `stopped` (a STOP of theirs), `lead-steps` (where each stands now),
   `lead-owners` (who in Growth has each), `lead-contacts` (a contact logged, and the next), `next-contact` (when each is
   contacted next, and why), `lead-list` (the Leads page), `lead-log` (what has passed between us), `lead-tasks` (Growth's
   on the board), `call-lead` (a lead taken on a call), `lead-groups` (the people who have not booked yet, by how far they

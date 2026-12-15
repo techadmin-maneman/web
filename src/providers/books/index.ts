@@ -186,15 +186,15 @@ export interface BooksItem {
   /** Its selling price, in paise. */
   readonly rate: number;
   readonly active: boolean;
-  /** Its SAC code; null for none. */
-  readonly sac: string | null;
+  /** The HSN or SAC code it is taxed under; null for none. */
+  readonly gstCode: string | null;
 }
 
-/** A service item to add, or to write over one. Its rate in paise; a SAC code of null is left as Books has it. */
+/** An item to add, or to write over one. Its rate in paise; a code of null is left as Books has it. */
 export interface BooksItemDetails {
   readonly name: string;
   readonly rate: number;
-  readonly sac: string | null;
+  readonly gstCode: string | null;
 }
 
 /** A supplier as Books keeps it: a vendor, found again by its name (docs/decisions/0168-bills-in-books.md). */

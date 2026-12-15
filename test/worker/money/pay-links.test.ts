@@ -8,7 +8,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Settings } from "../../../src/config/settings.ts";
 import type { StaticConfig } from "../../../src/guard.ts";
 import type { MessagingProvider, OutboundMessage } from "../../../src/providers/messaging/index.ts";
-import { payLinkSentAgain, payLinkStatements } from "../../../src/domain/money/pay-links.ts";
+import { payLinkSentAgain, payLinkStatements, queuePayLink } from "../../../src/domain/money/pay-links.ts";
+import { createLogger } from "../../../src/log.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { INVITE_MISSES_PER_ADDRESS_HOURLY } from "../../../src/policy/invites.ts";
 import {
@@ -43,22 +44,34 @@ function recordingProvider() {
   return { provider, sent };
 }
 
+/** A held booking's link, open for `hours`. */
+const aLink = (hours = 24) => ({
+  personId: "p",
+  subject: SUBJECT,
+  url: "https://rzp.io/rzp/S3qAbc",
+  amount: 200_000,
+  what: "service visit on Thu 23 Sep, 12 pm",
+  openUntil: new Date(NOW.getTime() + hours * HOUR),
+});
+
+/** The messages a link's maker put on the queue at once. */
+function recordingQueue() {
+  const queued: string[] = [];
+  const sendNow = (messageId: string) => {
+    queued.push(messageId);
+    return Promise.resolve();
+  };
+  return { queued, sendNow };
+}
+
+const queuedIds = async () =>
+  (await env.DB.prepare("SELECT id FROM outbound_messages ORDER BY rowid").all<{ id: string }>()).results.map(
+    (row) => row.id,
+  );
+
 /** A held booking's link made now, open for `hours`: its token and the message queued with it. */
 async function linkMade(hours = 24): Promise<{ token: string; messageId: string }> {
-  await env.DB.batch(
-    payLinkStatements(
-      env.DB,
-      {
-        personId: "p",
-        subject: SUBJECT,
-        url: "https://rzp.io/rzp/S3qAbc",
-        amount: 200_000,
-        what: "service visit on Thu 23 Sep, 12 pm",
-        openUntil: new Date(NOW.getTime() + hours * HOUR),
-      },
-      NOW,
-    ),
-  );
+  await env.DB.batch(payLinkStatements(env.DB, aLink(hours), NOW));
   const row = await env.DB.prepare(
     "SELECT l.id AS token, m.id AS message_id FROM pay_links l JOIN outbound_messages m ON m.subject_id = l.id",
   ).first<{ token: string; message_id: string }>();
@@ -119,14 +132,31 @@ describe("a payment link's message", () => {
     expect(sent.map((message) => message.template)).toEqual(["payment_link_v1"]);
   });
 
-  it("goes again under the same token when the link is sent again, and not for a link never sent so", async () => {
-    const { token } = await linkMade();
-    expect(await payLinkSentAgain(env.DB, SUBJECT, NOW)).toBe(true);
-    expect(await payLinkSentAgain(env.DB, { kind: "hold", id: "h-other" }, NOW)).toBe(false);
+  it("goes at once, as Razorpay's SMS does, rather than when the sweeper next passes", async () => {
+    const { queued, sendNow } = recordingQueue();
+    await queuePayLink(env.DB, aLink(), NOW, { log: createLogger(), sendNow });
+    expect(queued).toEqual(await queuedIds());
+    expect(queued).toHaveLength(1);
+  });
+
+  it("is not put on the queue where it could not be written", async () => {
+    const { queued, sendNow } = recordingQueue();
+    await queuePayLink(env.DB, { ...aLink(), personId: "nobody" }, NOW, { log: createLogger(), sendNow });
+    expect(await queuedIds()).toEqual([]);
+    expect(queued).toEqual([]);
+  });
+
+  it("goes again, at once, under the same token when the link is sent again, and not for a link never sent so", async () => {
+    const { token, messageId } = await linkMade();
+    const { queued, sendNow } = recordingQueue();
+    expect(await payLinkSentAgain(env.DB, SUBJECT, NOW, sendNow)).toBe(true);
+    expect(await payLinkSentAgain(env.DB, { kind: "hold", id: "h-other" }, NOW, sendNow)).toBe(false);
     const { results } = await env.DB.prepare(
       "SELECT subject_id FROM outbound_messages WHERE kind = 'payment_link'",
     ).all<{ subject_id: string }>();
     expect(results).toEqual([{ subject_id: token }, { subject_id: token }]);
+    expect(queued).toEqual((await queuedIds()).filter((id) => id !== messageId));
+    expect(queued).toHaveLength(1);
   });
 });
 
