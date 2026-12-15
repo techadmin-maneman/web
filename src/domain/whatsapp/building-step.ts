@@ -17,7 +17,7 @@ export interface BuildingFound {
 export type FindBuildings = (typed: string, pincode: string, session: string) => Promise<readonly BuildingFound[]>;
 
 /** The choice that keeps the address as typed. */
-export const AS_TYPED = "typed";
+const AS_TYPED = "typed";
 
 /** The most of Google's buildings the step shows, "It's not listed" beneath them. */
 const SHOWN = 4;

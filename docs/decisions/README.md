@@ -116,6 +116,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0363](0363-the-number-proved-and-the-area-first.md) The number proved and the area on /book's first page
 - [0370](0370-the-site-books-only-a-start-time.md) The site books only a start time
 - [0406](0406-service-your-own-patch.md) Service your own patch
+- [0417](0417-the-form-finds-the-building.md) The booking form inside WhatsApp finds the building on Google
 
 ### Field work
 

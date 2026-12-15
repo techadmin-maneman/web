@@ -2,7 +2,7 @@
 
 - Status: accepted, on the owner's approval of the drawings on 15 December 2026
 - Date: 2026-12-15
-- Topic: Booking
+- Topic: Booking and visits
 - Amends [0376](0376-booking-inside-whatsapp.md): a step between the address and the check
 
 ## Context
