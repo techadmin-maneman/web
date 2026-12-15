@@ -51,14 +51,14 @@ beforeEach(async () => {
   ]);
 });
 
-/** The visit's booking, made where `from` says. */
-const bookedFrom = (from: "app" | "site" | "ops" | "whatsapp") =>
+/** The visit's booking, made where `from` says; one let go, where `state` says so. */
+const bookedFrom = (from: "app" | "site" | "ops" | "whatsapp", state = "booked") =>
   aHold({
     type: "first_fit",
     person_id: PERSON,
     technician_id: "t1",
     appointment_id: VISIT,
-    state: "booked",
+    state,
     booked_from: from,
   });
 
@@ -78,6 +78,13 @@ describe("a link at the close of a visit booked in the app", () => {
     expect(payments().made.links).toMatchObject([{ notify: true }]);
     expect(queued).toHaveLength(1);
   });
+});
+
+it("goes by the booking that stands: one made in the app and let go, the visit booked by ops, is texted", async () => {
+  await bookedFrom("app", "released");
+  await bookedFrom("ops");
+  await sendPaymentLink(env.DB, linkDeps(), FITTED, NOW);
+  expect(payments().made.links).toMatchObject([{ notify: true }]);
 });
 
 describe("ops sending it again", () => {
