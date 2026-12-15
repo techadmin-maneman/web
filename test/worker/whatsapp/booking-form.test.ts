@@ -37,6 +37,8 @@ const ADDRESS = {
   locality: "Sector 65",
   landmark: "Opposite the park",
 };
+/** The building step answered "It's not listed": the address kept as typed. */
+const NOT_LISTED = { ...ADDRESS, place: "typed", session: "2b7f0c1e-4c1a-4b8e-9a51-0d6f3e2a9c11" };
 
 const pressed = (step: string, data: object, options: FormOptions = {}) => press(lock, { step, ...data }, options);
 const rows = async (sql: string) => (await env.DB.prepare(sql).all()).results;
@@ -298,8 +300,8 @@ describe("the form's visit", () => {
 });
 
 describe("the form's address", () => {
-  it("goes on to all of it, to check", async () => {
-    expect(await pressed("address", ADDRESS)).toEqual({
+  it("goes on to all of it, to check, kept as typed where the building is not listed", async () => {
+    expect(await pressed("building", NOT_LISTED)).toEqual({
       screen: "CHECK",
       data: {
         visit: "Consultation · 60 minutes, free",
@@ -308,28 +310,32 @@ describe("the form's address", () => {
         book: "Book the consultation",
         pays: false,
         to_pay: "",
+        place: "",
+        session: "",
       },
     });
-    expect((await pressed("address", { ...ADDRESS, plan: "one_visit" })).data).toMatchObject({
+    expect((await pressed("building", { ...NOT_LISTED, plan: "one_visit" })).data).toMatchObject({
       visit: "Consultation and fit",
       book: "Book the consultation and fit",
     });
   });
 
   it("is checked in Hindi by someone who chose it", async () => {
-    expect((await pressed("address", ADDRESS, { language: "hi" })).data).toEqual({
+    expect((await pressed("building", NOT_LISTED, { language: "hi" })).data).toEqual({
       visit: "कंसल्टेशन · 60 मिनट, मुफ़्त",
       when: "बुध 23 सितंबर, सुबह 11:30 से दोपहर 12",
       where: "B-1204, Palm Grove Heights, Sector 65, गुड़गांव 122018",
       book: "कंसल्टेशन बुक करें",
       pays: false,
       to_pay: "",
+      place: "",
+      session: "",
     });
   });
 
   it("says how long the technician has to arrive, as ops set it", async () => {
     await setting("booking_rules", { ...BOOKING_RULES, arrival: 60 });
-    expect((await pressed("address", ADDRESS)).data.when).toBe("Wed 23 Sep, 11:30 am–12:30 pm");
+    expect((await pressed("building", NOT_LISTED)).data.when).toBe("Wed 23 Sep, 11:30 am–12:30 pm");
   });
 
   it.each([
@@ -346,7 +352,7 @@ describe("the form's address", () => {
 
   it("needs no landmark", async () => {
     for (const landmark of ["", undefined, null]) {
-      expect((await pressed("address", { ...ADDRESS, landmark })).screen).toBe("CHECK");
+      expect((await pressed("address", { ...ADDRESS, landmark })).screen).toBe("BUILDING");
     }
   });
 });
@@ -691,7 +697,7 @@ describe("a service of their own patch, in the form", () => {
   });
 
   it("is checked with what there is to pay", async () => {
-    expect((await pressed("address", OWN)).data).toMatchObject({
+    expect((await pressed("building", { ...OWN, place: "typed", session: NOT_LISTED.session })).data).toMatchObject({
       visit: "Service, your own patch · 60 minutes",
       pays: true,
       to_pay: "Rs. 1,200",

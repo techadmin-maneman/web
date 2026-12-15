@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0415. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0418. 0090 and 0091 and 0356 and 0415 and 0416 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -823,7 +823,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0373](0373-the-hair-system-pages.md) | The hair systems' own pages | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0380](0380-the-ranges-cards-and-links.md), [0386](0386-the-sites-header-menu-and-footer.md), [0387](0387-hair-patch.md) |
 | [0374](0374-the-consoles-phone-screens.md) | The console's phone screens | 2026-12-07 | accepted, on the owner's rulings of 7 December 2026 |  |
 | [0375](0375-the-whatsapp-menu.md) | The WhatsApp menu | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0376](0376-booking-inside-whatsapp.md), [0379](0379-the-try-on-inside-whatsapp.md), [0388](0388-every-message-in-the-chat.md), [0406](0406-service-your-own-patch.md) |
-| [0376](0376-booking-inside-whatsapp.md) | Booking inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0379](0379-the-try-on-inside-whatsapp.md), [0383](0383-an-address-with-no-place-on-the-map.md), [0385](0385-the-questions-before-a-visit.md), [0406](0406-service-your-own-patch.md) |
+| [0376](0376-booking-inside-whatsapp.md) | Booking inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0379](0379-the-try-on-inside-whatsapp.md), [0383](0383-an-address-with-no-place-on-the-map.md), [0385](0385-the-questions-before-a-visit.md), [0406](0406-service-your-own-patch.md), [0417](0417-the-form-finds-the-building.md) |
 | [0377](0377-messages-in-hindi.md) | Messages in Hindi | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0378](0378-tools-and-kits.md) | Technicians' tools, their kits, and what they ask for | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0379](0379-the-try-on-inside-whatsapp.md) | The try-on inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
@@ -862,3 +862,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0412](0412-message-alerts-beside-the-theme.md) | Message alerts beside the theme | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
 | [0413](0413-leads-for-growth.md) | Leads are Growth's until their first fit | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 |  |
 | [0414](0414-instagram-in-the-inbox.md) | Instagram's messages are read and answered in Chats | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 |  |
+| [0417](0417-the-form-finds-the-building.md) | The booking form inside WhatsApp finds the building on Google | 2026-12-15 | accepted, on the owner's approval of the drawings on 15 December 2026 |  |

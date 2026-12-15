@@ -36,6 +36,14 @@ import type { AlertOnce } from "../platform/alerts.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { FormText, withError, type FormAnswer, type OncePerPress } from "./form-answer.ts";
 import type { FormHolder } from "./form-token.ts";
+import {
+  buildingChoices,
+  NOT_PLACED,
+  placePicked,
+  typedForSearch,
+  type FindBuildings,
+  type PlacePicked,
+} from "./building-step.ts";
 
 /** What the form shows next: one of its screens, or nothing more, once it is done. */
 type BookingAnswer = FormAnswer<BookingScreen | "SUCCESS">;
@@ -56,6 +64,7 @@ export interface BookingFormContext {
   readonly once: OncePerPress<FormOutcome>;
   /** Says something in the chat. */
   readonly say: (text: string) => Promise<void>;
+  readonly findBuildings: FindBuildings;
 }
 
 const Area = { pincode: FormText, name: FormText };
@@ -75,6 +84,11 @@ const Address = {
   locality: FormText,
   landmark: FormText,
 };
+/** Google's place picked, or none; and the search's session, a UUID we made, or none. */
+const Picked = {
+  place: FormText.pipe(z.string().regex(/^[\w-]{0,300}$/)),
+  session: FormText.pipe(z.union([z.literal(""), z.uuid()])),
+};
 
 /** A press, as the form sends it (scripts/lib/booking-form.ts). */
 export const Asked = z.discriminatedUnion("step", [
@@ -84,7 +98,8 @@ export const Asked = z.discriminatedUnion("step", [
   z.object({ step: z.literal("date"), ...Choice }),
   z.object({ step: z.literal("visit"), ...Visit, typed: FormText }),
   z.object({ step: z.literal("address"), ...Address }),
-  z.object({ step: z.literal("book"), ...Address }),
+  z.object({ step: z.literal("building"), ...Address, ...Picked, session: FormText.pipe(z.uuid()) }),
+  z.object({ step: z.literal("book"), ...Address, ...Picked }),
 ]);
 type Asked = z.infer<typeof Asked>;
 type Of<Step extends Asked["step"]> = Extract<Asked, { step: Step }>;
@@ -238,7 +253,11 @@ function addressProblem(context: BookingFormContext, asked: Of<"address" | "book
 }
 
 /** The last screen: the visit, when and where, and its button. */
-async function checkScreen(context: BookingFormContext, asked: Of<"address" | "book">): Promise<BookingAnswer> {
+async function checkScreen(
+  context: BookingFormContext,
+  asked: Of<"address" | "building" | "book">,
+  picked: PlacePicked,
+): Promise<BookingAnswer> {
   const { db, now } = context.form;
   const { language } = context.holder;
   const [place, inputs, visit] = await Promise.all([
@@ -254,16 +273,26 @@ async function checkScreen(context: BookingFormContext, asked: Of<"address" | "b
       to_pay: visit === null ? "" : rupees(visit.price.amount),
       when: formLine(whenWords(asked, inputs.bookingRules.arrival, language)),
       where: whereWords({ ...asked, city: place?.city ?? "" }, language),
+      place: picked.place,
+      session: picked.session,
     },
   };
 }
 
-/** The address: on to the last screen. */
+/** The address: on to Google's buildings for it, or, where it finds none, to the last screen. */
 async function takeAddress(context: BookingFormContext, asked: Of<"address">): Promise<BookingAnswer> {
   const problem = addressProblem(context, asked);
   const stays: BookingAnswer = { screen: "ADDRESS", data: { name: asked.name } };
-  return problem === null ? checkScreen(context, asked) : withError(stays, problem);
+  if (problem !== null) return withError(stays, problem);
+  const session = crypto.randomUUID();
+  const found = await context.findBuildings(typedForSearch(asked), asked.pincode, session);
+  if (found.length === 0) return checkScreen(context, asked, NOT_PLACED);
+  return { screen: "BUILDING", data: { buildings: buildingChoices(found, context.holder.language), session } };
 }
+
+/** The building picked, or "It's not listed": on to the last screen. */
+const takeBuilding = (context: BookingFormContext, asked: Of<"building">): Promise<BookingAnswer> =>
+  checkScreen(context, asked, placePicked(asked));
 
 const LISTED: FormOutcome = { ok: true, body: { visit: null } };
 const booked = (): FormOutcome => ({ ok: true, body: { visit: crypto.randomUUID() } });
@@ -319,6 +348,7 @@ async function finish(
 /** The booking, in the window its time falls in. */
 async function book(context: BookingFormContext, asked: Of<"book">): Promise<Booked | NotBooked | Refusal> {
   const { form, holder } = context;
+  const picked = placePicked(asked);
   const [place, schedule] = await Promise.all([pincodeOf(form.db, asked.pincode), loadSlotSchedule(form.db)]);
   const startsAt = indiaInstant(asked.date, asked.time);
   const { window } = schedule.at(startsAt);
@@ -339,9 +369,9 @@ async function book(context: BookingFormContext, asked: Of<"book">): Promise<Boo
       floor: null,
       tower: null,
       landmark: asked.landmark === "" ? null : asked.landmark.slice(0, 120),
-      placeId: null,
+      placeId: picked.place === "" ? null : picked.place,
     },
-    addressSession: null,
+    addressSession: picked.session === "" ? null : picked.session,
     date: asked.date,
     window,
     startsAt,
@@ -365,7 +395,7 @@ const GONE: readonly string[] = ["taken", "not_bookable", "no_product", "invalid
 async function takeBooking(context: BookingFormContext, asked: Of<"book">): Promise<BookingAnswer> {
   const words = wordsOf(context);
   const problem = addressProblem(context, asked);
-  const stays = async (error: string) => withError(await checkScreen(context, asked), error);
+  const stays = async (error: string) => withError(await checkScreen(context, asked, placePicked(asked)), error);
   if (problem !== null) return stays(problem);
   return finish(context, asked, stays, async () => {
     const made = await book(context, asked);
@@ -430,6 +460,8 @@ export async function answerBookingForm(context: BookingFormContext, pressed: un
       return takeVisit(context, asked);
     case "address":
       return takeAddress(context, asked);
+    case "building":
+      return takeBuilding(context, asked);
     case "book":
       return takeBooking(context, asked);
   }

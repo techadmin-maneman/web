@@ -97,6 +97,8 @@ export const RATE_LIMITS = {
   ops_address_suggest: { per: "day", limit: SUGGESTIONS_PER_DAY },
   // A visitor to the site's booking form, by their address's salted hash.
   site_address_suggest: { per: "day", limit: SUGGESTIONS_PER_DAY },
+  // A client pressing Continue on the WhatsApp booking form's address, by their number's salted hash.
+  whatsapp_address_suggest: { per: "day", limit: SUGGESTIONS_PER_DAY },
   // A one visit's payment link texted again from the technician's phone, so a tap cannot flood the client
   // (docs/decisions/0246-closed-and-sent-back.md).
   "payment_link_resend:visit": { per: "day", limit: 3 },

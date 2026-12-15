@@ -77,7 +77,8 @@ async function nearPincode(db: D1Database, q: string, pincode: string | undefine
 export async function suggestBuildings(
   c: Context<AppEnv>,
   asking: {
-    readonly limitScope: "address_suggest" | "ops_address_suggest" | "site_address_suggest";
+    readonly limitScope:
+      "address_suggest" | "ops_address_suggest" | "site_address_suggest" | "whatsapp_address_suggest";
     readonly asker: string;
     readonly q: string;
     readonly session: string;
