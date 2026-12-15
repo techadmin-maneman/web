@@ -16,10 +16,11 @@ do not go out for bookings made in the app.
 
 1. **A visit booked in the client's app** (its booking's `booked_from` is `app`) has its link made with Razorpay's text
    and reminders off. The link goes on WhatsApp at once (ADR 0300) and shows on its card in the app.
-2. **Ops sending it again** sends the WhatsApp message again, at once, and never asks Razorpay to text it. A link of
-   such a visit with no WhatsApp message to send again, one made before messages were sent or already closed, is
-   left to Razorpay as before, so a client is never left with nothing.
-3. **Every other link** (a booking from the site, the WhatsApp form or the console, a custom order) is texted by
+2. **Ops sending it again** sends the WhatsApp message again, at once, and never asks Razorpay to text it: under the
+   token it went with, or under a new one where none is open while Razorpay's link is. A link closed is not sent.
+3. **Where it was booked** is the visit's first booking, as its job card names it: a visit booked on the site or by
+   ops and moved since in the app is texted, one booked in the app and moved by ops is not.
+4. **Every other link** (a booking from the site, the WhatsApp form or the console, a custom order) is texted by
    Razorpay as before.
 
 ## Consequences

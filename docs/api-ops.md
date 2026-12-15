@@ -69378,7 +69378,7 @@ Request body:
         "paid",
         "refused"
       ],
-      "description": "resent: Razorpay texted the link again; sent: the link was never made, and now is and has been texted; not_texted: messaging may not text this number (a staging test record), so nothing was sent; paid: the client has paid, so nothing was sent; refused: Razorpay refused to make it, so ops send one from Razorpay's dashboard."
+      "description": "resent: sent again, by Razorpay's text and WhatsApp, or WhatsApp alone for a visit booked in the app; sent: the link was never made, and now is and has been texted; not_texted: messaging may not text this number (a staging test record), so nothing was sent; paid: the client has paid, so nothing was sent; refused: Razorpay refused to make it, so ops send one from Razorpay's dashboard."
     }
   },
   "required": [

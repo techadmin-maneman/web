@@ -9,10 +9,11 @@ import { buildingChoices } from "../../../src/domain/whatsapp/building-step.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createGeocodeProvider, type GeocodeProvider } from "../../../src/providers/geocode/index.ts";
 import { createStubGeocodeFetch } from "../../../src/providers/geocode/stub.ts";
-import { aGenericFirstFit, aTechnician } from "../fixtures/index.ts";
+import { plainSpaces } from "@maneman/web-kit/kept-whole";
+import { aGenericFirstFit, anAddress, aPerson, aTechnician } from "../fixtures/index.ts";
 import { captureLogs, markDatabase } from "../helpers.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
-import { newLock, press, says, tokenFor, type Lock } from "./form-fixtures.ts";
+import { MOBILE, newLock, press, says, tokenFor, type Lock } from "./form-fixtures.ts";
 
 let lock: Lock;
 
@@ -92,6 +93,16 @@ describe("Continue, on the address", () => {
     });
   });
 
+  it("does not search for a number with an address on its account, which its visit goes to", async () => {
+    await aPerson({ id: "p1", mobile_e164: MOBILE, name: "Karan Bhatia" });
+    await anAddress("p1");
+    const { asked, geocode } = recordingGoogle();
+    const { screen, data } = await pressed("address", {}, { geocode });
+    expect(screen).toBe("CHECK");
+    expect(data).toMatchObject({ place: "", session: "" });
+    expect(asked).toEqual([]);
+  });
+
   it.each([["none"], ["down"], ["refused"]])(
     "goes straight on to check where Google finds nothing, or cannot be asked (%s)",
     async (google) => {
@@ -103,21 +114,30 @@ describe("Continue, on the address", () => {
 });
 
 describe("Continue, on the building", () => {
-  it("goes on to check the address as typed, with the building picked to place it", async () => {
+  it("names the visit by the building picked, found again in its session, and places it there", async () => {
     const { asked, geocode } = recordingGoogle();
     const { screen, data } = await pressed("building", SUNRISE, { geocode });
     expect(screen).toBe("CHECK");
     expect(data).toMatchObject({
-      where: "B-1204, Palm Grove Heights, Sector 65, Gurgaon 122018",
+      where: "B-1204, Sunrise Greens, Sector 65, Gurgaon 122018",
+      building: "Sunrise Greens",
+      locality: "Sector 65",
       place: "stub-place-sunrise",
       session: SESSION,
     });
+    expect(asked).toEqual([`suggest Palm Grove Heights, Sector 65, Gurgaon in ${SESSION}`]);
+  });
+
+  it("keeps the address as typed where it is not listed, and searches nothing", async () => {
+    const { asked, geocode } = recordingGoogle();
+    const { data } = await pressed("building", { place: "typed", session: SESSION }, { geocode });
+    expect(data).toMatchObject({ building: "Palm Grove Heights", locality: "Sector 65", place: "", session: "" });
     expect(asked).toEqual([]);
   });
 
-  it("places nothing where it is not listed", async () => {
-    const { data } = await pressed("building", { place: "typed", session: SESSION });
-    expect(data).toMatchObject({ place: "", session: "" });
+  it("keeps the address as typed for a building the search did not offer", async () => {
+    const { data } = await pressed("building", { place: "ChIJ-not-offered", session: SESSION });
+    expect(data).toMatchObject({ building: "Palm Grove Heights", place: "", session: "" });
   });
 
   it.each([
@@ -133,15 +153,16 @@ describe("Continue, on the building", () => {
 });
 
 describe("Book, after a building is picked", () => {
-  it("keeps the words typed and Google's pin for the building, closing the search's session", async () => {
+  it("keeps the building and area the last screen named, and Google's pin, closing the search's session", async () => {
     const { asked, geocode } = recordingGoogle();
-    expect((await pressed("book", SUNRISE, { geocode })).screen).toBe("SUCCESS");
+    const named = { ...SUNRISE, building: "Sunrise Greens", locality: "Sector 65" };
+    expect((await pressed("book", named, { geocode })).screen).toBe("SUCCESS");
     expect(
       await rows("SELECT flat, line1, locality, place_id, lat, lng, geocode_source, pin_approximate FROM addresses"),
     ).toEqual([
       {
         flat: "B-1204",
-        line1: "Palm Grove Heights",
+        line1: "Sunrise Greens",
         locality: "Sector 65",
         place_id: "stub-place-sunrise",
         lat: 28.3951,
@@ -169,7 +190,10 @@ it("cuts a name too long for WhatsApp, and gives it whole beneath", () => {
     primary: "The Palm Grove Heights Residency Phase II",
     secondary: "Sector 52, Gurugram",
   };
-  const [first] = buildingChoices([long], "en");
+  const [first] = buildingChoices([long], "en").map((choice) => ({
+    ...choice,
+    description: plainSpaces(choice.description),
+  }));
   expect(first).toEqual({
     id: "p",
     title: "The Palm Grove Heights Reside…",
@@ -177,8 +201,11 @@ it("cuts a name too long for WhatsApp, and gives it whole beneath", () => {
   });
   expect(first?.title).toHaveLength(30);
   // Cut where a word ends, the space before the cut goes with it.
-  const cutAtSpace = { place_id: "q", primary: "M3M Golf Estate Fairway East Residences", secondary: "Sector 65" };
-  expect(buildingChoices([cutAtSpace], "en")[0]?.title).toBe("M3M Golf Estate Fairway East…");
+  const cutAtSpace = { place_id: "q", primary: "Lakeview Golf Estate Fairway Residences", secondary: "Sector 65" };
+  expect(buildingChoices([cutAtSpace], "en")[0]?.title).toBe("Lakeview Golf Estate Fairway…");
+  // The country every one of ours is in is left out.
+  const inIndia = { place_id: "r", primary: "Sunrise Greens", secondary: "Sector 65, Gurugram, Haryana, India" };
+  expect(plainSpaces(buildingChoices([inIndia], "en")[0]?.description ?? "")).toBe("Sector 65, Gurugram, Haryana");
   expect(
     buildingChoices(
       Array.from({ length: 6 }, () => long),

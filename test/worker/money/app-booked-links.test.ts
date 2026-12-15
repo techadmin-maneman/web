@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { resendLink, sendPaymentLink, type LinkDeps } from "../../../src/domain/money/payment-links.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { StubPayments } from "../../../src/providers/payments/stub.ts";
-import { aGenericFirstFit, aHold, aTechnician } from "../fixtures/index.ts";
+import { aGenericFirstFit, aHold, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { captureLogs, fakeDependencies, LOCAL_SETTINGS, markDatabase, NOW, type TestDependencies } from "../helpers.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -38,21 +38,20 @@ beforeEach(async () => {
   await aTechnician({ id: "t1" });
   deps = fakeDependencies();
   queued = [];
-  await env.DB.batch([
-    env.DB.prepare(
-      "INSERT INTO people (id, created_at, mobile_e164, name) VALUES (?1, ?2, '+919810000001', 'Rohit Malhotra')",
-    ).bind(PERSON, NOW.toISOString()),
-    env.DB.prepare(
-      `INSERT INTO appointments (id, fsm_id, person_id, type, tier, status, window_start, window_end, synced_at,
-         service_city, one_visit)
-       VALUES (?1, ?1, ?2, 'first_fit', 'standard', 'completed', '2026-09-24T04:30:00.000Z', '2026-09-24T07:30:00.000Z',
-         ?3, 'Gurgaon', 'fitted')`,
-    ).bind(VISIT, PERSON, NOW.toISOString()),
-  ]);
+  await aPerson({ id: PERSON, mobile_e164: "+919810000001", name: "Rohit Malhotra" });
+  await aVisit({
+    id: VISIT,
+    person_id: PERSON,
+    type: "first_fit",
+    tier: "standard",
+    status: "completed",
+    window_start: "2026-09-24T04:30:00.000Z",
+    one_visit: "fitted",
+  });
 });
 
-/** The visit's booking, made where `from` says; one let go, where `state` says so. */
-const bookedFrom = (from: "app" | "site" | "ops" | "whatsapp", state = "booked") =>
+/** The visit's booking, made where `from` says; one let go, or made later, where `state` and `at` say so. */
+const bookedFrom = (from: "app" | "site" | "ops" | "whatsapp", state = "booked", at = "2026-09-20T06:00:00.000Z") =>
   aHold({
     type: "first_fit",
     person_id: PERSON,
@@ -60,7 +59,9 @@ const bookedFrom = (from: "app" | "site" | "ops" | "whatsapp", state = "booked")
     appointment_id: VISIT,
     state,
     booked_from: from,
+    created_at: at,
   });
+const MOVED_AT = "2026-09-21T05:00:00.000Z";
 
 describe("a link at the close of a visit booked in the app", () => {
   it("is made with no text or reminder from Razorpay, and goes on WhatsApp at once", async () => {
@@ -80,11 +81,28 @@ describe("a link at the close of a visit booked in the app", () => {
   });
 });
 
-it("goes by the booking that stands: one made in the app and let go, the visit booked by ops, is texted", async () => {
-  await bookedFrom("app", "released");
-  await bookedFrom("ops");
-  await sendPaymentLink(env.DB, linkDeps(), FITTED, NOW);
-  expect(payments().made.links).toMatchObject([{ notify: true }]);
+describe("where it was booked", () => {
+  it("is the booking that stands: one made in the app and let go, the visit booked by ops, is texted", async () => {
+    await bookedFrom("app", "released");
+    await bookedFrom("ops");
+    await sendPaymentLink(env.DB, linkDeps(), FITTED, NOW);
+    expect(payments().made.links).toMatchObject([{ notify: true }]);
+  });
+
+  it("is the first booking: booked by ops and moved in the app, it is texted", async () => {
+    // The move written first, so its row comes first but for the order of booking.
+    await bookedFrom("app", "booked", MOVED_AT);
+    await bookedFrom("ops");
+    await sendPaymentLink(env.DB, linkDeps(), FITTED, NOW);
+    expect(payments().made.links).toMatchObject([{ notify: true }]);
+  });
+
+  it("is the first booking: booked in the app and moved by ops, it is not texted", async () => {
+    await bookedFrom("ops", "booked", MOVED_AT);
+    await bookedFrom("app");
+    await sendPaymentLink(env.DB, linkDeps(), FITTED, NOW);
+    expect(payments().made.links).toMatchObject([{ notify: false }]);
+  });
 });
 
 describe("ops sending it again", () => {
@@ -98,6 +116,32 @@ describe("ops sending it again", () => {
     const messages = await linkMessages();
     expect(messages).toHaveLength(2);
     expect(queued).toEqual([messages[1]?.id]);
+  });
+
+  it("sends it on WhatsApp under a new token where none is open, while Razorpay's link is", async () => {
+    await bookedFrom("app");
+    await sendPaymentLink(env.DB, linkDeps(), FITTED, NOW);
+    const linkId = await env.DB.prepare("SELECT id FROM payment_links").first<string>("id");
+    await env.DB.prepare("DELETE FROM pay_links").run();
+    queued = [];
+    expect(await resendLink(env.DB, linkDeps(), linkId ?? "", NOW)).toBe("resent");
+    expect(payments().made.resent).toEqual([]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM pay_links").first<number>("n")).toBe(1);
+    expect(queued).toHaveLength(1);
+  });
+
+  it("sends nothing, by WhatsApp or Razorpay, for a link closed", async () => {
+    await bookedFrom("app");
+    await sendPaymentLink(env.DB, linkDeps(), FITTED, NOW);
+    const linkId = await env.DB.prepare("SELECT id FROM payment_links").first<string>("id");
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM pay_links"),
+      env.DB.prepare("UPDATE payment_links SET closes_at = ?1").bind("2026-09-21T06:00:00.000Z"),
+    ]);
+    queued = [];
+    expect(await resendLink(env.DB, linkDeps(), linkId ?? "", NOW)).toBe("unavailable");
+    expect(payments().made.resent).toEqual([]);
+    expect(queued).toEqual([]);
   });
 
   it("has Razorpay text it again where the visit was booked elsewhere", async () => {

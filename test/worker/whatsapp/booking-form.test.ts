@@ -310,6 +310,8 @@ describe("the form's address", () => {
         book: "Book the consultation",
         pays: false,
         to_pay: "",
+        building: "Palm Grove Heights",
+        locality: "Sector 65",
         place: "",
         session: "",
       },
@@ -328,6 +330,8 @@ describe("the form's address", () => {
       book: "कंसल्टेशन बुक करें",
       pays: false,
       to_pay: "",
+      building: "Palm Grove Heights",
+      locality: "Sector 65",
       place: "",
       session: "",
     });

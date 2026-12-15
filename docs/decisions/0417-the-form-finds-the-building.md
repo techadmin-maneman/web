@@ -17,14 +17,20 @@ building's name, and show what it found to confirm.
 
 1. **Continue on the address searches Google** for the building and the area typed, near the pincode's city, through
    the search the site and the app use (`suggestBuildings`, src/http/address-save.ts): Autocomplete in a session of
-   its own, counted against the number's day (`whatsapp_address_suggest`, 120) and the day's ceiling.
+   its own, counted against the number's day (`whatsapp_address_suggest`, 20 presses: each is a search, where the
+   site's is a keystroke, so no number spends the day's ceiling) and against the ceiling. A number with an address on
+   its account is not searched for: its visit goes there, whatever is typed.
 2. **Where it finds buildings, one step lists them** ("Your building", src/domain/whatsapp/building-step.ts): Google's
-   first four, a name past WhatsApp's 30 characters cut and given whole beneath, then "It's not listed", and Google's
+   first four, without the country, a name past WhatsApp's 30 characters cut and given whole beneath, then "It's not
+   listed", nothing picked until the client picks, and Google's
    name beneath the list, which it asks for against suggestions shown without a map. Where it finds none, or cannot be
    asked, the form goes on to the check as before.
-3. **A building picked places the visit**: its place and the search's session go to the check and the booking, which
-   places it by the Place ID and closes the session, as a building chosen on the site is (ADR 0054). The address keeps the
-   words typed: Google's suggestions are shown, never kept. "It's not listed" places it by its words, as before.
+3. **A building picked names and places the visit**, as one chosen on the site or in the app does: the check shows the
+   building's name and the area Google gives, the area typed where it gives none, and Book keeps them as the address the
+   client booked with (ADR 0054: the building name kept is the one the client kept); its Place ID and the search's
+   session go to the booking, which places it and closes the session. The building is found again in its session when
+   it is picked, so only one the step offered places a visit; one the search no longer gives keeps the address as
+   typed. "It's not listed" keeps it as typed, placed by its words, as before.
 4. **The form is a new one at WhatsApp**: a published form never changes, so staging's are made again, and production's
    drafts with them.
 
@@ -32,6 +38,7 @@ building's name, and show what it found to confirm.
 
 - A visit booked from WhatsApp with a building picked is measured, and checked in at, from the building, and its client
   is not asked afterwards to find it in the app (src/domain/whatsapp/address-in-chat.ts).
-- A search left without a pick is billed as Autocomplete requests, as one on the site is.
+- A search left without a pick is billed as Autocomplete requests, as one on the site is; a pick is found again in the
+  same session, which its placing closes.
 - A form sent before the new one, still open in a chat, fails at its address; only staging's ever were sent.
 - Tests: `test/worker/whatsapp/booking-form-building.test.ts`.
