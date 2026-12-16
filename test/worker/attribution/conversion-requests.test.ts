@@ -21,7 +21,9 @@ const PAID: ConversionToSend = {
   sourceUrl: null,
   bookedVia: null,
   phone: { meta: "a".repeat(64), google: "b".repeat(64) },
+  email: "7".repeat(64),
   firstName: "c".repeat(64),
+  lastName: "8".repeat(64),
   place: {
     meta: { ct: "e".repeat(64), st: "f".repeat(64), zp: "1".repeat(64), country: "2".repeat(64) },
     google: { givenName: "3".repeat(64), familyName: "4".repeat(64), regionCode: "IN", postalCode: "122002" },
@@ -97,6 +99,24 @@ describe("Meta's request for a client a click-to-WhatsApp ad brought", () => {
     const main = await createMetaConversions(settings, false, { fetch: silent.fetch, log }).send(PAID);
     expect(chat.kind).toBe("refused");
     expect(main.kind).toBe("retry");
+  });
+
+  it("sends em and ln on Lead (lead_submit) with matching event_id, without changing other events", () => {
+    const leadPayload = metaEvent({
+      ...PAID,
+      event: "lead_submit",
+      value: null,
+      sourceUrl: "https://maneman.in/book",
+    }) as { event_name: string; event_id: string; action_source: string; user_data: Record<string, unknown> };
+    expect(leadPayload.event_name).toBe("Lead");
+    expect(leadPayload.event_id).toBe(PAID.eventId);
+    expect(leadPayload.action_source).toBe("website");
+    expect(leadPayload.user_data.em).toEqual(["7".repeat(64)]);
+    expect(leadPayload.user_data.ln).toEqual(["8".repeat(64)]);
+
+    const purchasePayload = metaEvent(PAID) as { user_data: Record<string, unknown> };
+    expect(purchasePayload.user_data.em).toBeUndefined();
+    expect(purchasePayload.user_data.ln).toBeUndefined();
   });
 
   it("goes the main way at once where Meta refuses our chats' credentials, saying so", async () => {

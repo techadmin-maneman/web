@@ -11,7 +11,9 @@ import {
   FBP_PATTERN,
   googleAddressOf,
   googlePhoneHash,
+  metaEmailHash,
   metaFirstNameHash,
+  metaLastNameHash,
   metaPhoneHash,
   metaPlaceHash,
 } from "../../../src/lib/ad-match.ts";
@@ -31,8 +33,23 @@ describe("a number", () => {
 
   it("is hashed for Meta as its digits with the country code, and for Google as E.164 with the plus", async () => {
     expect(await metaPhoneHash("+919810000000")).toBe(META_9810000000);
+    expect(await metaPhoneHash("9810000000")).toBe(META_9810000000);
+    expect(await metaPhoneHash("919810000000")).toBe(META_9810000000);
     expect(await googlePhoneHash("+919810000000")).toBe(GOOGLE_9810000000);
     expect(await googlePhoneHash("919810000000")).toBe(GOOGLE_9810000000);
+  });
+
+  it("hashes email trimmed and lowercased for Meta, and null when empty", async () => {
+    const hash = await metaEmailHash("rohit.kumar@example.com");
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(await metaEmailHash("  Rohit.Kumar@Example.COM  ")).toBe(hash);
+    expect(await metaEmailHash("   ")).toBeNull();
+    expect(await metaEmailHash(null)).toBeNull();
+  });
+
+  it("hashes last name for Meta when present, and null for a single name", async () => {
+    expect(await metaLastNameHash("Rohit Kumar Malhotra")).toBe(HASH.malhotra);
+    expect(await metaLastNameHash("Rohit")).toBeNull();
   });
 });
 

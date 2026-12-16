@@ -26,6 +26,8 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import { PersonNameSchema } from "../../http/openapi.ts";
 import { visitorOf } from "../../http/visitor.ts";
 import { visitContextOf } from "../../http/visit-context.ts";
+import { PUBLIC_ORIGIN } from "../../config/environments.ts";
+import { recordLeadConversion } from "../../domain/attribution/conversions.ts";
 import { touchForLead } from "../../domain/attribution/lead-touch.ts";
 import { personWithMobile } from "../../domain/booking/form-person.ts";
 import { mobileHashOf } from "../../domain/clients/number-codes.ts";
@@ -219,6 +221,13 @@ async function claim(c: Context<AppEnv>, request: z.infer<typeof ClaimRequestSch
   const personId = await personWithMobile(db, mobileE164);
   if (personId !== null) {
     await touchForLead(db, { leadId, personId, visit, attribution: request.attribution ?? {}, now }, log);
+    await recordLeadConversion(db, {
+      eventId: crypto.randomUUID(),
+      leadId,
+      personId,
+      sourceUrl: `${PUBLIC_ORIGIN[c.var.config.environment]}/try`,
+      now,
+    });
   }
 
   await enqueue(c.env.CRM_QUEUE, { lead_id: leadId, request_id: requestId }, { log, ifLost: "sweeper" });

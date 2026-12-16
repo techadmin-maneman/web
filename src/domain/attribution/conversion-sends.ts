@@ -14,9 +14,12 @@ import { ALERT_WORDS } from "../../config/alert-words.ts";
 import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
 import {
   fbcClick,
+  fbcOf,
   googleAddressOf,
   googlePhoneHash,
+  metaEmailHash,
   metaFirstNameHash,
+  metaLastNameHash,
   metaPhoneHash,
   metaPlaceHash,
 } from "../../lib/ad-match.ts";
@@ -82,6 +85,7 @@ interface Due {
   readonly created_at: string;
   readonly tries: number;
   readonly mobile_e164: string;
+  readonly email: string | null;
   readonly name: string;
   /** The client's current address: its city, the city's state and its pincode. */
   readonly city: string | null;
@@ -116,14 +120,14 @@ const CURRENT_ADDRESS = `LEFT JOIN addresses a ON a.id = (SELECT x.id FROM addre
 
 /** Each platform's sends falling due, the oldest first. */
 const DUE_META = `SELECT c.event_id, c.event, c.subject_id, c.person_id, c.occurred_at,
-    ${WORTH_BEFORE_GST} AS value_paise, c.source_url, c.created_at, c.meta_tries AS tries, p.mobile_e164, p.name, p.test_record, p.erased_at,
+    ${WORTH_BEFORE_GST} AS value_paise, c.source_url, c.created_at, c.meta_tries AS tries, p.mobile_e164, p.email, p.name, p.test_record, p.erased_at,
     pa.sharing_stopped_at, COALESCE(sp.city, a.city) AS city, ci.state, a.pincode
   FROM conversions c JOIN people p ON p.id = c.person_id LEFT JOIN person_attribution pa ON pa.person_id = c.person_id
     ${CURRENT_ADDRESS}
   WHERE c.meta_state = 'pending' AND c.meta_next_at <= ?1
   ORDER BY c.meta_next_at LIMIT ?2`;
 const DUE_GOOGLE = `SELECT c.event_id, c.event, c.subject_id, c.person_id, c.occurred_at,
-    ${WORTH_BEFORE_GST} AS value_paise, c.source_url, c.created_at, c.google_tries AS tries, p.mobile_e164, p.name, p.test_record, p.erased_at,
+    ${WORTH_BEFORE_GST} AS value_paise, c.source_url, c.created_at, c.google_tries AS tries, p.mobile_e164, p.email, p.name, p.test_record, p.erased_at,
     pa.sharing_stopped_at, COALESCE(sp.city, a.city) AS city, ci.state, a.pincode
   FROM conversions c JOIN people p ON p.id = c.person_id LEFT JOIN person_attribution pa ON pa.person_id = c.person_id
     ${CURRENT_ADDRESS}
@@ -151,13 +155,22 @@ const WRITE_GOOGLE = `UPDATE conversions SET google_state = ?2, google_tries = g
 async function browserOf(db: D1Database, due: Due, since: string): Promise<Browser | null> {
   const has = "(t.fbc IS NOT NULL OR t.fbp IS NOT NULL OR t.client_ip IS NOT NULL OR t.user_agent IS NOT NULL)";
   if (due.event === "lead_submit") {
-    return db
+    const row = await db
       .prepare(
-        `SELECT t.fbc, t.fbp, t.client_ip, t.user_agent FROM leads l JOIN touches t ON t.id = l.touch_id
+        `SELECT t.fbc, t.fbp, t.client_ip, t.user_agent, t.fbclid, t.at, t.ad_consent
+         FROM leads l JOIN touches t ON t.id = l.touch_id
          WHERE l.id = ?1`,
       )
       .bind(due.subject_id)
-      .first<Browser>();
+      .first<Browser & { readonly fbclid: string | null; readonly at: string; readonly ad_consent: string | null }>();
+    if (row === null) return null;
+    const fbc =
+      row.fbc !== null
+        ? row.fbc
+        : row.fbclid !== null && row.ad_consent !== "denied"
+          ? fbcOf(row.fbclid, new Date(row.at))
+          : null;
+    return { fbc, fbp: row.fbp, client_ip: row.client_ip, user_agent: row.user_agent };
   }
   return db
     .prepare(
@@ -263,19 +276,33 @@ async function toSend(db: D1Database, due: Due, run: Run): Promise<ConversionToS
   const since = new Date(occurredAt.getTime() - LOOKBACK_DAYS * DAY_MS).toISOString();
   const place = { city: due.city, state: due.state, pincode: due.pincode };
   const chatTaken = run.now.getTime() - occurredAt.getTime() <= CHAT_TAKEN_MS;
-  const [browser, clicks, metaPhone, googlePhone, firstName, externalId, bookedVia, metaPlace, googleAddress, chat] =
-    await Promise.all([
-      browserOf(db, due, since),
-      clicksOf(db, due, since),
-      metaPhoneHash(due.mobile_e164),
-      googlePhoneHash(due.mobile_e164),
-      metaFirstNameHash(due.name),
-      sha256Hex(due.person_id),
-      bookedViaOf(db, due),
-      metaPlaceHash(place),
-      googleAddressOf(due.name, place),
-      chatTaken ? chatClickOf(db, due, since) : null,
-    ]);
+  const [
+    browser,
+    clicks,
+    metaPhone,
+    googlePhone,
+    email,
+    firstName,
+    lastName,
+    externalId,
+    bookedVia,
+    metaPlace,
+    googleAddress,
+    chat,
+  ] = await Promise.all([
+    browserOf(db, due, since),
+    clicksOf(db, due, since),
+    metaPhoneHash(due.mobile_e164),
+    googlePhoneHash(due.mobile_e164),
+    metaEmailHash(due.email),
+    metaFirstNameHash(due.name),
+    metaLastNameHash(due.name),
+    sha256Hex(due.person_id),
+    bookedViaOf(db, due),
+    metaPlaceHash(place),
+    googleAddressOf(due.name, place),
+    chatTaken ? chatClickOf(db, due, since) : null,
+  ]);
   return {
     eventId: due.event_id,
     event: due.event,
@@ -284,7 +311,9 @@ async function toSend(db: D1Database, due: Due, run: Run): Promise<ConversionToS
     sourceUrl: bookedVia === "website" ? run.bookingPage : due.source_url,
     bookedVia,
     phone: { meta: metaPhone, google: googlePhone },
+    email,
     firstName,
+    lastName,
     place: { meta: metaPlace, google: googleAddress },
     externalId,
     browser: {

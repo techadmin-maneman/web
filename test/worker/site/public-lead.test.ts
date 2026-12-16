@@ -64,6 +64,14 @@ describe("POST /api/lead", () => {
     expect(crm.sent).toEqual([expect.objectContaining({ lead_id: leads[0]?.id })]);
   });
 
+  it("records one lead_submit conversion with the given event_id when the lead row is saved", async () => {
+    await leave({ ...LEFT, event_id: EVENT });
+    const [lead] = await rows("SELECT id FROM leads");
+    expect(await rows("SELECT event_id, event, subject_id, meta_state FROM conversions")).toEqual([
+      { event_id: EVENT, event: "lead_submit", subject_id: lead?.id, meta_state: "pending" },
+    ]);
+  });
+
   it("keeps one lead for a number left twice in a day", async () => {
     await leave();
     const again = await leave({ ...LEFT, name: "Karan B" });
@@ -143,12 +151,12 @@ describe("POST /api/lead", () => {
   });
 
   // /book's first press, before the code: the lead is kept, and the ads hear of it only at Book (ADR 0363).
-  it("keeps the name and number with no conversion when no event_id is sent", async () => {
+  it("records a lead_submit conversion even when no event_id is sent", async () => {
     const answer = await leave();
 
     expect(answer.status).toBe(201);
     expect(await rows("SELECT COUNT(*) AS n FROM leads")).toEqual([{ n: 1 }]);
-    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
+    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 1 }]);
   });
 });
 
@@ -290,7 +298,7 @@ describe("POST /api/lead/served", () => {
     expect(answer.status).toBe(403);
     expect(await answer.json()).toMatchObject({ error: { code: "number_not_proved" } });
     expect(await rows("SELECT city FROM leads")).toEqual([{ city: null }]);
-    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
+    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 1 }]);
   });
 
   it("refuses a proof older than 30 minutes", async () => {
@@ -313,15 +321,15 @@ describe("POST /api/lead/served", () => {
       expect(await answer.json()).toMatchObject({ error: { code: "not_bookable" } });
     }
     expect(await rows("SELECT city FROM leads")).toEqual([{ city: null }]);
-    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
+    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 1 }]);
   });
 
-  it("sets the day's lead's city and records one lead_submit with the event_id", async () => {
-    await leave();
+  it("sets the day's lead's city and keeps the one lead_submit conversion", async () => {
+    await leave({ ...LEFT, event_id: EVENT });
     const answer = await serve(await bookPressed());
 
     expect(answer.status).toBe(201);
-    expect(await answer.json()).toMatchObject({ counted: true });
+    expect(await answer.json()).toMatchObject({ counted: false });
     const [lead] = await rows("SELECT id, city FROM leads");
     expect(lead).toEqual({ id: expect.any(String) as string, city: "Gurgaon" });
     expect(await marks()).toEqual([{ number_proved_at: AT, pincode: "122018", pincode_at: AT, pincode_served: 1 }]);
@@ -334,7 +342,7 @@ describe("POST /api/lead/served", () => {
   // (docs/decisions/0365-posthog.md); a test record is never measured.
   it("hands the proved number its key, and a test record none", async () => {
     await leave();
-    expect(await (await serve(await bookPressed())).json()).toEqual({ counted: true, person_key: PERSON_KEY });
+    expect(await (await serve(await bookPressed())).json()).toEqual({ counted: false, person_key: PERSON_KEY });
 
     await env.DB.prepare("UPDATE people SET test_record = 1").run();
     const again = await serve(await bookPressed({ event_id: crypto.randomUUID() }));
@@ -366,19 +374,23 @@ describe("POST /api/lead/served", () => {
 
     expect(await answer.json()).toMatchObject({ counted: false });
     expect(await rows("SELECT city FROM leads")).toEqual([{ city: null }]);
-    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
+    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 1 }]);
   });
 
   // Someone who asked that nothing more of theirs go to Google or Meta: the lead is recorded, and the page sends none.
   it("counts no Lead for the ads where the number stopped sharing", async () => {
-    await leave();
     await env.DB.prepare(
-      `INSERT INTO person_attribution (person_id, sharing_stopped_at, sharing_stopped_by, updated_at)
-       SELECT id, ?1, 'care@maneman.in', ?1 FROM people WHERE true
-       ON CONFLICT (person_id) DO UPDATE SET sharing_stopped_at = excluded.sharing_stopped_at`,
+      "INSERT INTO people (id, created_at, mobile_e164, name, contactable) VALUES ('p1', ?1, '+919810000002', 'Karan Bhatia', 1)",
     )
       .bind(NOW.toISOString())
       .run();
+    await env.DB.prepare(
+      `INSERT INTO person_attribution (person_id, sharing_stopped_at, sharing_stopped_by, updated_at)
+       VALUES ('p1', ?1, 'care@maneman.in', ?1)`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    await leave();
 
     const answer = await serve(await bookPressed());
 
@@ -391,27 +403,34 @@ describe("POST /api/lead/served", () => {
   // Staging's proof of the browser's Lead (e2e/site-staging/lead.e2e.ts) books as a test record: the page sends its
   // Lead, and the server's copy is never sent.
   it("counts a test record's Lead for the page, and sends the server's copy nowhere", async () => {
+    await env.DB.prepare(
+      "INSERT INTO people (id, created_at, mobile_e164, name, contactable, test_record) VALUES ('p1', ?1, '+919810000002', 'Karan Bhatia', 1, 1)",
+    )
+      .bind(NOW.toISOString())
+      .run();
     await leave();
-    await env.DB.prepare("UPDATE people SET test_record = 1").run();
 
     const answer = await serve(await bookPressed());
 
-    expect(await answer.json()).toMatchObject({ counted: true });
+    expect(await answer.json()).toMatchObject({ counted: false });
     expect(await rows("SELECT meta_state, meta_error FROM conversions")).toEqual([
       { meta_state: "skipped", meta_error: "test_record" },
     ]);
   });
 
   it("counts no Lead for a test record that stopped sharing", async () => {
-    await leave();
-    await env.DB.prepare("UPDATE people SET test_record = 1").run();
     await env.DB.prepare(
-      `INSERT INTO person_attribution (person_id, sharing_stopped_at, sharing_stopped_by, updated_at)
-       SELECT id, ?1, 'care@maneman.in', ?1 FROM people WHERE true
-       ON CONFLICT (person_id) DO UPDATE SET sharing_stopped_at = excluded.sharing_stopped_at`,
+      "INSERT INTO people (id, created_at, mobile_e164, name, contactable, test_record) VALUES ('p1', ?1, '+919810000002', 'Karan Bhatia', 1, 1)",
     )
       .bind(NOW.toISOString())
       .run();
+    await env.DB.prepare(
+      `INSERT INTO person_attribution (person_id, sharing_stopped_at, sharing_stopped_by, updated_at)
+       VALUES ('p1', ?1, 'care@maneman.in', ?1)`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    await leave();
 
     const answer = await serve(await bookPressed());
 
@@ -448,6 +467,6 @@ describe("POST /api/lead/served", () => {
     expect(answer.status).toBe(201);
     expect(await answer.json()).toMatchObject({ counted: false });
     expect(await rows("SELECT city FROM leads")).toEqual([{ city: null }]);
-    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
+    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 1 }]);
   });
 });

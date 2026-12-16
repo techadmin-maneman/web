@@ -9,6 +9,7 @@ import { hasNumberSql } from "../../lib/mobile.ts";
 import { isStopReply } from "../../policy/consents.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 import { nameFromWhatsapp } from "../../policy/whatsapp-name.ts";
+import { recordLeadConversionStatement } from "../attribution/conversions.ts";
 import { writeWithChatTouch } from "../attribution/chat-touch.ts";
 import { nameTyped, personByMobile } from "../clients/people.ts";
 import { carePersonStatement } from "./care-people.ts";
@@ -99,6 +100,13 @@ export const chatLeadStatements = (
       lead.id,
       JSON.stringify({ source: lead.source ?? "whatsapp", city: null }),
     ),
+  recordLeadConversionStatement(db, {
+    eventId: crypto.randomUUID(),
+    leadId: lead.id,
+    personId: lead.personId,
+    sourceUrl: null,
+    now: lead.wroteAt,
+  }),
 ];
 
 /** Makes a writer a person with their lead, in one batch, which gives them their chat too (migration 0163's trigger). */

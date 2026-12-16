@@ -185,12 +185,17 @@ export function useFirstStep(props: FirstStepProps) {
       askCode(event);
       return;
     }
-    const request = leadOf(fields, inHero);
+    const eventId = crypto.randomUUID();
+    const request = { ...leadOf(fields, inHero), event_id: eventId };
     void form.submit(
       event,
       (token, keyFor) => leaveLead({ ...request, turnstile_token: token }, keyFor(request)),
       () => {
         setLeft(fields);
+        void phoneHash(digits).then((hash) => {
+          const where = inHero ? ({ page: "city", form_location: "hero" } as const) : ({ page: "book" } as const);
+          track({ name: "generate_lead", ...where, event_id: eventId, phone_hash: hash });
+        });
         if (numberCode.proofFor(digits) === null) askCode(event);
         else focus.toPincode();
       },

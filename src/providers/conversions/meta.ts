@@ -83,10 +83,13 @@ function placeData(place: ConversionToSend["place"]["meta"]): Record<string, str
 export function metaEvent(conversion: ConversionToSend): Record<string, unknown> {
   const source = actionSourceOf(conversion);
   const { browser } = conversion;
+  const isLead = conversion.event === "lead_submit";
   const userData: Record<string, unknown> = {
     ph: [conversion.phone.meta],
+    ...(isLead && conversion.email !== null ? { em: [conversion.email] } : {}),
     external_id: [conversion.externalId],
     ...(conversion.firstName === null ? {} : { fn: [conversion.firstName] }),
+    ...(isLead && conversion.lastName !== null ? { ln: [conversion.lastName] } : {}),
     ...placeData(conversion.place.meta),
     ...(browser.fbc === null ? {} : { fbc: browser.fbc }),
     ...(browser.fbp === null ? {} : { fbp: browser.fbp }),
