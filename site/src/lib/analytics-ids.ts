@@ -21,5 +21,9 @@ export const ANALYTICS_IDS: Readonly<Record<SiteEnvironment, AnalyticsIds>> = {
   // Staging's own GA4 stream; no Pixel, so staging's browsing never reaches the dataset production's ads learn from.
   staging: { ga4: "G-4FDVTM1EHH", googleAds: null, metaPixel: null },
   // The Pixel is the Mane Man dataset the Conversions API sends to, so Meta counts a lead sent by both once.
-  production: { ga4: "G-SYKFYCBTQE", googleAds: null, metaPixel: "4633949850213113" },
+  production: {
+    ga4: "G-SYKFYCBTQE",
+    googleAds: { id: "AW-18507265242", bookingLabel: "hVZVCMPZv80dENrp-fhE" },
+    metaPixel: "4633949850213113",
+  },
 };
