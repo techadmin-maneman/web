@@ -167,11 +167,7 @@ async function browserOf(db: D1Database, due: Due, since: string): Promise<Brows
       .first<Browser & { readonly fbclid: string | null; readonly at: string; readonly ad_consent: string | null }>();
     if (row === null) return null;
     const fbc =
-      row.fbc !== null
-        ? row.fbc
-        : row.fbclid !== null && row.ad_consent !== "denied"
-          ? fbcOf(row.fbclid, new Date(row.at))
-          : null;
+      row.fbc ?? (row.fbclid !== null && row.ad_consent !== "denied" ? fbcOf(row.fbclid, new Date(row.at)) : null);
     return { fbc, fbp: row.fbp, client_ip: row.client_ip, user_agent: row.user_agent };
   }
   return db

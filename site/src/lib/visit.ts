@@ -245,7 +245,7 @@ function keptFbclid(): string | undefined {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(FBCLID) ?? "null");
     if (typeof stored !== "object" || stored === null || !("fbclid" in stored) || !("at" in stored)) return undefined;
-    const { fbclid, at } = stored as { fbclid: unknown; at: unknown };
+    const { fbclid, at } = stored;
     if (typeof fbclid !== "string" || typeof at !== "string" || Date.now() - Date.parse(at) > KEPT_MS) return undefined;
     return fbclid;
   } catch {
@@ -256,6 +256,7 @@ function keptFbclid(): string | undefined {
 export function readAttribution(): Attribution | undefined {
   const base = (kept(LAST) ?? kept(FIRST))?.touch;
   const fbclid = base?.fbclid ?? keptFbclid();
-  const touch = base === undefined ? (fbclid === undefined ? undefined : { fbclid }) : { ...base, ...(fbclid === undefined ? {} : { fbclid }) };
-  return touch === undefined ? undefined : withConsent(withMetaCookies(touch, document.cookie));
+  if (base === undefined && fbclid === undefined) return undefined;
+  const touch: Attribution = base === undefined ? { fbclid } : { ...base, ...(fbclid === undefined ? {} : { fbclid }) };
+  return withConsent(withMetaCookies(touch, document.cookie));
 }

@@ -249,11 +249,12 @@ export async function recordLead(
     },
     log,
   );
+  const siteUrl = form.via === "site" ? `${PUBLIC_ORIGIN[form.environment]}/book` : null;
   await recordLeadConversion(db, {
     eventId: input.eventId ?? crypto.randomUUID(),
     leadId,
     personId: input.personId,
-    sourceUrl: input.sourceUrl !== undefined ? input.sourceUrl : form.via === "site" ? `${PUBLIC_ORIGIN[form.environment]}/book` : null,
+    sourceUrl: input.sourceUrl === undefined ? siteUrl : input.sourceUrl,
     now: input.now,
   });
   await enqueue(form.queues.crm, { lead_id: leadId, request_id: requestId }, { log, ifLost: "sweeper" });

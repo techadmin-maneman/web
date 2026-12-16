@@ -119,19 +119,25 @@ describe("Meta's request for a client a click-to-WhatsApp ad brought", () => {
     expect(purchasePayload.user_data.ln).toBeUndefined();
 
     expect(
-      (metaEvent({ ...PAID, event: "lead_submit", value: null, sourceUrl: null, leadSource: "phone" }) as {
-        action_source: string;
-      }).action_source,
+      (
+        metaEvent({ ...PAID, event: "lead_submit", value: null, sourceUrl: null, leadSource: "phone" }) as {
+          action_source: string;
+        }
+      ).action_source,
     ).toBe("phone_call");
     expect(
-      (metaEvent({ ...PAID, event: "lead_submit", value: null, sourceUrl: null, leadSource: "whatsapp" }) as {
-        action_source: string;
-      }).action_source,
+      (
+        metaEvent({ ...PAID, event: "lead_submit", value: null, sourceUrl: null, leadSource: "whatsapp" }) as {
+          action_source: string;
+        }
+      ).action_source,
     ).toBe("chat");
     expect(
-      (metaEvent({ ...PAID, event: "lead_submit", value: null, sourceUrl: null, leadSource: "instagram" }) as {
-        action_source: string;
-      }).action_source,
+      (
+        metaEvent({ ...PAID, event: "lead_submit", value: null, sourceUrl: null, leadSource: "instagram" }) as {
+          action_source: string;
+        }
+      ).action_source,
     ).toBe("chat");
     expect(
       (
