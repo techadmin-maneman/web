@@ -84,12 +84,12 @@ test("keeps the name and number at Continue, proves the number, then asks the ar
   await fillFirstStep(page);
   await page.getByRole("button", { name: siteCopy.booking.next }).click();
 
-  // Continue keeps the lead before the code, and tells the ads nothing.
+  // Continue keeps the lead before the code and fires generate_lead with its event_id.
   await expect(page.getByLabel(siteCopy.numberCode.label)).toBeFocused();
   expect(leads).toHaveLength(1);
   const lead = leads[0]?.postDataJSON() as Record<string, unknown>;
   expect(lead).toMatchObject({ name: "Test Visitor", mobile: "9810000000", consent: true, terms: true });
-  expect(lead).not.toHaveProperty("event_id");
+  expect(lead.event_id).toEqual(expect.any(String));
   expect(lead.turnstile_token).toBeTruthy();
   await expect(page.getByLabel(referralCopy.referral.pincode.label)).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
@@ -105,7 +105,7 @@ test("keeps the name and number at Continue, proves the number, then asks the ar
   await checkPincode(page, SERVED.pincode);
   await expect(page.getByText("Step 1 · About you")).toBeVisible();
   expect(served).toHaveLength(0);
-  expect(await leadsCounted(page)).toEqual([]);
+  expect(await leadsCounted(page)).toEqual([{ page: "book", event_id: lead.event_id }]);
   expect(await axeViolations(page)).toEqual([]);
   await bookServed(page);
 
@@ -117,7 +117,12 @@ test("keeps the name and number at Continue, proves the number, then asks the ar
     pincode: SERVED.pincode,
     event_id: expect.any(String),
   });
-  await expect.poll(() => leadsCounted(page)).toEqual([{ page: "book", event_id: book.event_id }]);
+  await expect
+    .poll(() => leadsCounted(page))
+    .toEqual([
+      { page: "book", event_id: lead.event_id },
+      { page: "book", event_id: book.event_id },
+    ]);
   await expect(page.getByLabel(siteCopy.tryOn.gate.name, { exact: true })).toHaveCount(0);
   await toAddress(page);
   await expect(page.getByLabel(siteCopy.tryOn.gate.name, { exact: true })).toHaveCount(0);

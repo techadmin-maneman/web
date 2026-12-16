@@ -256,7 +256,11 @@ function keptFbclid(): string | undefined {
 export function readAttribution(): Attribution | undefined {
   const base = (kept(LAST) ?? kept(FIRST))?.touch;
   const fbclid = base?.fbclid ?? keptFbclid();
-  if (base === undefined && fbclid === undefined) return undefined;
-  const touch: Attribution = base === undefined ? { fbclid } : { ...base, ...(fbclid === undefined ? {} : { fbclid }) };
-  return withConsent(withMetaCookies(touch, document.cookie));
+  let touch: Attribution | undefined;
+  if (base !== undefined) {
+    touch = { ...base, ...(fbclid === undefined ? {} : { fbclid }) };
+  } else if (fbclid !== undefined) {
+    touch = { fbclid };
+  }
+  return touch === undefined ? undefined : withConsent(withMetaCookies(touch, document.cookie));
 }

@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { leadPincode } from "../../../src/domain/booking/public-lead.ts";
-import { aHold, aTechnician } from "../fixtures/index.ts";
+import { aHold, aPerson, aTechnician } from "../fixtures/index.ts";
 import { fakeQueue, markDatabase, NOW, provedNumberCode, request } from "../helpers.ts";
 import { PERSON_KEY, pincode, post, site, VISITOR } from "./consultations-fixtures.ts";
 
@@ -83,11 +83,13 @@ describe("POST /api/lead", () => {
 
   // The form tells nobody whether a number is a client's, and a client is followed up already.
   it("answers a client's number as any other, and writes nothing of them", async () => {
-    await env.DB.prepare(
-      "INSERT INTO people (id, created_at, mobile_e164, name, contactable) VALUES ('p1', ?1, '+919810000002', 'Karan Bhatia', 0)",
-    )
-      .bind(NOW.toISOString())
-      .run();
+    await aPerson({
+      id: "p1",
+      created_at: NOW.toISOString(),
+      mobile_e164: "+919810000002",
+      name: "Karan Bhatia",
+      contactable: 0,
+    });
     await env.DB.prepare(
       `INSERT INTO consultation_requests (id, person_id, pincode, requested_date, requested_window, created_at)
        VALUES ('r1', 'p1', '122018', '2026-09-25', 'afternoon', ?1)`,
@@ -379,11 +381,13 @@ describe("POST /api/lead/served", () => {
 
   // Someone who asked that nothing more of theirs go to Google or Meta: the lead is recorded, and the page sends none.
   it("counts no Lead for the ads where the number stopped sharing", async () => {
-    await env.DB.prepare(
-      "INSERT INTO people (id, created_at, mobile_e164, name, contactable) VALUES ('p1', ?1, '+919810000002', 'Karan Bhatia', 1)",
-    )
-      .bind(NOW.toISOString())
-      .run();
+    await aPerson({
+      id: "p1",
+      created_at: NOW.toISOString(),
+      mobile_e164: "+919810000002",
+      name: "Karan Bhatia",
+      contactable: 1,
+    });
     await env.DB.prepare(
       `INSERT INTO person_attribution (person_id, sharing_stopped_at, sharing_stopped_by, updated_at)
        VALUES ('p1', ?1, 'care@maneman.in', ?1)`,
@@ -403,11 +407,14 @@ describe("POST /api/lead/served", () => {
   // Staging's proof of the browser's Lead (e2e/site-staging/lead.e2e.ts) books as a test record: the page sends its
   // Lead, and the server's copy is never sent.
   it("counts a test record's Lead for the page, and sends the server's copy nowhere", async () => {
-    await env.DB.prepare(
-      "INSERT INTO people (id, created_at, mobile_e164, name, contactable, test_record) VALUES ('p1', ?1, '+919810000002', 'Karan Bhatia', 1, 1)",
-    )
-      .bind(NOW.toISOString())
-      .run();
+    await aPerson({
+      id: "p1",
+      created_at: NOW.toISOString(),
+      mobile_e164: "+919810000002",
+      name: "Karan Bhatia",
+      contactable: 1,
+      test_record: 1,
+    });
     await leave();
 
     const answer = await serve(await bookPressed());
@@ -419,11 +426,14 @@ describe("POST /api/lead/served", () => {
   });
 
   it("counts no Lead for a test record that stopped sharing", async () => {
-    await env.DB.prepare(
-      "INSERT INTO people (id, created_at, mobile_e164, name, contactable, test_record) VALUES ('p1', ?1, '+919810000002', 'Karan Bhatia', 1, 1)",
-    )
-      .bind(NOW.toISOString())
-      .run();
+    await aPerson({
+      id: "p1",
+      created_at: NOW.toISOString(),
+      mobile_e164: "+919810000002",
+      name: "Karan Bhatia",
+      contactable: 1,
+      test_record: 1,
+    });
     await env.DB.prepare(
       `INSERT INTO person_attribution (person_id, sharing_stopped_at, sharing_stopped_by, updated_at)
        VALUES ('p1', ?1, 'care@maneman.in', ?1)`,
