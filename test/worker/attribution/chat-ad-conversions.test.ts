@@ -147,8 +147,11 @@ describe("a chat a click-to-WhatsApp ad began", () => {
       },
     );
 
-    expect(calls.map((call) => call.url)).toEqual([`https://graph.facebook.com/v26.0/${CHATS.datasetId}/events`]);
-    const body = JSON.parse(calls[0]?.body ?? "{}") as { data: unknown[]; access_token: string };
+    expect(calls.map((call) => call.url)).toEqual([
+      `https://graph.facebook.com/v26.0/${META.datasetId}/events`,
+      `https://graph.facebook.com/v26.0/${CHATS.datasetId}/events`,
+    ]);
+    const body = JSON.parse(calls[1]?.body ?? "{}") as { data: unknown[]; access_token: string };
     expect(body.access_token).toBe(CHATS.token);
     expect(body.data).toEqual([
       {

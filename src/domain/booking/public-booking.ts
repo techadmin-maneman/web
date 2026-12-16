@@ -70,7 +70,7 @@ import type { EnvironmentName } from "../../config/environments.ts";
 import { attribute, type InviteState, type Via } from "../referrals/referrals.ts";
 import { attributeToPartner, isPartnerInvite, type AnyInvite } from "../referrals/channels.ts";
 import { PUBLIC_ORIGIN } from "../../config/environments.ts";
-import { recordLeadConversion } from "../attribution/conversions.ts";
+import { recordLeadConversionStatement } from "../attribution/conversions.ts";
 import { touchForLead, type VisitContext } from "../attribution/lead-touch.ts";
 import { saveBookingLead, type LeadAttribution } from "../leads/leads.ts";
 import { type Pincode } from "../clients/service-area.ts";
@@ -236,6 +236,7 @@ export async function recordLead(
     requestId,
     now: input.now,
   });
+  const siteUrl = form.via === "site" ? `${PUBLIC_ORIGIN[form.environment]}/book` : null;
   await touchForLead(
     db,
     {
@@ -246,17 +247,18 @@ export async function recordLead(
       attribution: input.attribution,
       adNotice: input.adNotice ?? null,
       now: input.now,
+      also: [
+        recordLeadConversionStatement(db, {
+          eventId: input.eventId ?? crypto.randomUUID(),
+          leadId,
+          personId: input.personId,
+          sourceUrl: input.sourceUrl === undefined ? siteUrl : input.sourceUrl,
+          now: input.now,
+        }),
+      ],
     },
     log,
   );
-  const siteUrl = form.via === "site" ? `${PUBLIC_ORIGIN[form.environment]}/book` : null;
-  await recordLeadConversion(db, {
-    eventId: input.eventId ?? crypto.randomUUID(),
-    leadId,
-    personId: input.personId,
-    sourceUrl: input.sourceUrl === undefined ? siteUrl : input.sourceUrl,
-    now: input.now,
-  });
   await enqueue(form.queues.crm, { lead_id: leadId, request_id: requestId }, { log, ifLost: "sweeper" });
   return leadId;
 }
