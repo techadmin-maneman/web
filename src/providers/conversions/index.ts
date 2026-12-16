@@ -26,9 +26,12 @@ export interface ConversionToSend {
    * null for every other event.
    */
   readonly bookedVia: BookedVia | null;
+  readonly leadSource?: string | null;
   /** The number, hashed in each platform's own form (src/lib/ad-match.ts). */
   readonly phone: { readonly meta: string; readonly google: string };
+  readonly email: string | null;
   readonly firstName: string | null;
+  readonly lastName: string | null;
   /** Where the client's address is, in each platform's own form (src/lib/ad-match.ts): Google's only whole. */
   readonly place: { readonly meta: MetaPlace; readonly google: GoogleAddress | null };
   /** Our person's ID, hashed, so Meta can tell one client's events apart. */

@@ -9,8 +9,18 @@
 import { sha256Hex } from "./hash.ts";
 import { firstNameOf, lastNameOf } from "./names.ts";
 
-/** A stored number for Meta: "+919810000000" hashed as "919810000000". */
-export const metaPhoneHash = (mobileE164: string): Promise<string> => sha256Hex(mobileE164.replace(/\D/g, ""));
+/** A stored number for Meta: digits only with country code 91 ("919810000000"), hashed. */
+export const metaPhoneHash = (mobile: string): Promise<string> => {
+  const digits = mobile.replace(/\D/g, "");
+  const withCountry = digits.length === 10 ? `91${digits}` : digits;
+  return sha256Hex(withCountry);
+};
+
+/** An email for Meta: trimmed and lowercased, hashed; null when absent. */
+export const metaEmailHash = (email: string | null): Promise<string | null> => {
+  const normalized = email?.trim().toLowerCase() ?? "";
+  return normalized === "" ? Promise.resolve(null) : sha256Hex(normalized);
+};
 
 /** A stored number for Google: hashed as it is stored, "+919810000000". */
 export const googlePhoneHash = (mobileE164: string): Promise<string> => sha256Hex(`+${mobileE164.replace(/\D/g, "")}`);
@@ -20,6 +30,12 @@ export const googlePhoneHash = (mobileE164: string): Promise<string> => sha256He
  * null where nothing is left to hash.
  */
 export const metaFirstNameHash = (name: string): Promise<string | null> => lettersHash(firstNameOf(name));
+
+/**
+ * A person's last name for Meta: small letters only, no spaces or punctuation, in whatever script it is written;
+ * null where there is only one name or nothing is left to hash.
+ */
+export const metaLastNameHash = (name: string): Promise<string | null> => lettersHash(lastNameOf(name));
 
 /** Words as Meta and Google hash a name or a place: small letters only, no spaces or punctuation; null for none. */
 async function lettersHash(words: string): Promise<string | null> {

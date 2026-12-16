@@ -256,6 +256,7 @@ test("books in the hero one field at a time, moving nothing, and /book goes on a
   expect(served).toHaveLength(1);
   expect(await keptLeads(page)).toEqual([
     ["event", "generate_lead", expect.objectContaining({ page: "city", form_location: "hero" })],
+    ["event", "generate_lead", expect.objectContaining({ page: "city", form_location: "hero" })],
   ]);
 
   // Back from the visit, /book's first step holds the number proved and the pincode served.

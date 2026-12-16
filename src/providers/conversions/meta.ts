@@ -66,7 +66,11 @@ function actionSourceOf(
 ): "website" | "chat" | "phone_call" | "physical_store" | "system_generated" {
   // A website's event needs the page and the browser; without them it is told as our system's.
   const fromSite = conversion.browser.userAgent !== null && conversion.sourceUrl !== null;
-  if (conversion.event === "lead_submit") return fromSite ? "website" : "system_generated";
+  if (conversion.event === "lead_submit") {
+    if (conversion.leadSource === "phone") return "phone_call";
+    if (conversion.leadSource === "whatsapp" || conversion.leadSource === "instagram") return "chat";
+    return fromSite ? "website" : "system_generated";
+  }
   if (conversion.event !== "consult_booked") return "physical_store";
   if (conversion.bookedVia === "website") return fromSite ? "website" : "system_generated";
   if (conversion.bookedVia === "chat" || conversion.bookedVia === "phone_call") return conversion.bookedVia;
@@ -83,10 +87,13 @@ function placeData(place: ConversionToSend["place"]["meta"]): Record<string, str
 export function metaEvent(conversion: ConversionToSend): Record<string, unknown> {
   const source = actionSourceOf(conversion);
   const { browser } = conversion;
+  const isLead = conversion.event === "lead_submit";
   const userData: Record<string, unknown> = {
     ph: [conversion.phone.meta],
+    ...(isLead && conversion.email !== null ? { em: [conversion.email] } : {}),
     external_id: [conversion.externalId],
     ...(conversion.firstName === null ? {} : { fn: [conversion.firstName] }),
+    ...(isLead && conversion.lastName !== null ? { ln: [conversion.lastName] } : {}),
     ...placeData(conversion.place.meta),
     ...(browser.fbc === null ? {} : { fbc: browser.fbc }),
     ...(browser.fbp === null ? {} : { fbp: browser.fbp }),

@@ -13,6 +13,7 @@ import { notAClientSql } from "../clients/not-a-client.ts";
 import { nameTyped, personByMobile, pincodeTold } from "../clients/people.ts";
 import { saidCityStatements } from "../clients/said-city.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
+import { recordLeadConversionStatement } from "../attribution/conversions.ts";
 import { withAttribution } from "../attribution/attribution.ts";
 import { lostWhoCalled } from "../attribution/lost-again.ts";
 import {
@@ -78,6 +79,13 @@ const leadStatements = (
         "INSERT INTO events (id, created_at, name, subject_id, payload_json) VALUES (?1, ?2, 'lead_created', ?3, ?4)",
       )
       .bind(crypto.randomUUID(), at, lead.id, JSON.stringify({ source: "phone", city: null })),
+    recordLeadConversionStatement(db, {
+      eventId: crypto.randomUUID(),
+      leadId: lead.id,
+      personId: lead.personId,
+      sourceUrl: null,
+      now: call.now,
+    }),
   ];
 };
 

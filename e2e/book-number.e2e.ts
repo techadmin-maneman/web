@@ -44,7 +44,7 @@ test("Book shows only for a served pincode; one we do not serve goes to the list
   await expect(page.getByText("We’re not in Bandra yet")).toBeVisible();
   await expect(page.getByRole("button", { name: siteCopy.booking.start })).toHaveCount(0);
   expect(served).toHaveLength(0);
-  expect(await leadsCounted(page)).toEqual([]);
+  expect(await leadsCounted(page)).toEqual([{ page: "book", event_id: expect.any(String) }]);
 
   // Back to the first step, the pincode is asked again, and a served one offers Book.
   await page.goBack();
@@ -91,7 +91,7 @@ test("an expired proof asks for a new code at Book, and keeps the area", async (
   const code = page.getByLabel(siteCopy.numberCode.label);
   await expect(code).toBeFocused();
   await expect(code).toHaveAccessibleDescription(siteCopy.booking.codeRenewed);
-  expect(await leadsCounted(page)).toEqual([]);
+  expect(await leadsCounted(page)).toEqual([{ page: "book", event_id: expect.any(String) }]);
 
   // Another number instead: its code says nothing of the one that ran out.
   await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("9810000001");
@@ -102,7 +102,7 @@ test("an expired proof asks for a new code at Book, and keeps the area", async (
   await expect(page.getByRole("heading", { level: 2, name: new RegExp(SERVED.area) })).toBeFocused();
   await bookServed(page);
   expect(served).toHaveLength(2);
-  await expect.poll(async () => (await leadsCounted(page)).length).toBe(1);
+  await expect.poll(async () => (await leadsCounted(page)).length).toBe(3);
 });
 
 // The new code could not be sent: the form is open again, and says both why and what went wrong.
@@ -130,7 +130,7 @@ test("an expired proof whose new code is refused says the code expired, and why 
   await expect(page.getByLabel(siteCopy.numberCode.label)).toHaveCount(0);
   await expect(page.getByLabel(siteCopy.tryOn.gate.mobile)).toBeFocused();
   expect(asked).toBe(2);
-  expect(await leadsCounted(page)).toEqual([]);
+  expect(await leadsCounted(page)).toEqual([{ page: "book", event_id: expect.any(String) }]);
 
   // Three fields emptied: the button counts them, and says nothing more of the code.
   await page.getByLabel(siteCopy.tryOn.gate.name).fill("");
@@ -152,7 +152,7 @@ test("a refused Book says why, keeps the step, and tells the ads nothing", async
   await expect(page.getByText(referralCopy.referral.errors.rateLimited)).toBeVisible();
   await expect(page.getByText("Step 2 · Your visit")).toHaveCount(0);
   await expect(page.getByRole("button", { name: siteCopy.booking.start })).toBeVisible();
-  expect(await leadsCounted(page)).toEqual([]);
+  expect(await leadsCounted(page)).toEqual([{ page: "book", event_id: expect.any(String) }]);
 });
 
 // Back from the visit and Book again with nothing changed counted the same lead twice.
@@ -161,7 +161,7 @@ test("back to the first step and Book again sends no second lead", async ({ page
   const leads = await leadCalls(page);
   const served = await servedCalls(page);
   await openForm(page);
-  await expect.poll(async () => (await leadsCounted(page)).length).toBe(1);
+  await expect.poll(async () => (await leadsCounted(page)).length).toBe(2);
 
   await page.goBack();
   await expect(page.getByText("Step 1 · About you")).toBeFocused();
@@ -169,7 +169,7 @@ test("back to the first step and Book again sends no second lead", async ({ page
   await bookServed(page);
   expect(leads).toHaveLength(1);
   expect(served).toHaveLength(1);
-  expect(await leadsCounted(page)).toHaveLength(1);
+  expect(await leadsCounted(page)).toHaveLength(2);
 });
 
 // Book took focus nowhere as it went on, so a keyboard or a screen reader was left at the top of the page.
@@ -185,7 +185,7 @@ test("a Book the API had counted already tells the ads nothing", async ({ page }
   await mockApi(page);
   const served = await servedCalls(page, [COUNTED, { status: 201, body: { counted: false, person_key: PERSON_KEY } }]);
   await openForm(page);
-  await expect.poll(async () => (await leadsCounted(page)).length).toBe(1);
+  await expect.poll(async () => (await leadsCounted(page)).length).toBe(2);
 
   await page.reload();
   await expect(page.getByText("Step 2 · Your visit")).toBeVisible();

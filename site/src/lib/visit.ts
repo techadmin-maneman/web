@@ -16,6 +16,7 @@ import { rememberInvite } from "./remembered-invite.ts";
 
 const FIRST = "mm_first_touch";
 const LAST = "mm_last_touch";
+const FBCLID = "mm_fbclid";
 const REF = "mm_ref";
 /** The latest campaign landing's moment, while the API has not answered it: sent again from a later page. */
 const LAST_UNHEARD = "mm_last_unheard";
@@ -145,6 +146,7 @@ function unheardAt(): string | null {
  */
 export function captureAttribution({ stop, settleMs = SETTLE_MS }: Capture = {}): void {
   const touch = attributionFrom(new URL(location.href), document.referrer, document.cookie);
+  if (touch.fbclid !== undefined) keep(FBCLID, JSON.stringify({ fbclid: touch.fbclid, at: new Date().toISOString() }));
   if (touch.ref !== undefined && CODE_PATTERN.test(touch.ref)) rememberInvite(touch.ref);
   const landed: Kept = { touch, at: new Date().toISOString() };
   const keptFirst = kept(FIRST);
@@ -239,7 +241,26 @@ function afterLoad(run: () => void, { stop, settleMs = SETTLE_MS }: Capture): vo
  * Where this visit came from, as a form sends it: the latest campaign's landing, else the first, with Meta's cookies
  * as the browser holds them now.
  */
+function keptFbclid(): string | undefined {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(FBCLID) ?? "null");
+    if (typeof stored !== "object" || stored === null || !("fbclid" in stored) || !("at" in stored)) return undefined;
+    const { fbclid, at } = stored;
+    if (typeof fbclid !== "string" || typeof at !== "string" || Date.now() - Date.parse(at) > KEPT_MS) return undefined;
+    return fbclid;
+  } catch {
+    return undefined;
+  }
+}
+
 export function readAttribution(): Attribution | undefined {
-  const touch = (kept(LAST) ?? kept(FIRST))?.touch;
+  const base = (kept(LAST) ?? kept(FIRST))?.touch;
+  const fbclid = base?.fbclid ?? keptFbclid();
+  let touch: Attribution | undefined;
+  if (base !== undefined) {
+    touch = { ...base, ...(fbclid === undefined ? {} : { fbclid }) };
+  } else if (fbclid !== undefined) {
+    touch = { fbclid };
+  }
   return touch === undefined ? undefined : withConsent(withMetaCookies(touch, document.cookie));
 }
