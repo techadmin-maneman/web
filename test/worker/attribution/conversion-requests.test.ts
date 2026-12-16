@@ -117,6 +117,33 @@ describe("Meta's request for a client a click-to-WhatsApp ad brought", () => {
     const purchasePayload = metaEvent(PAID) as { user_data: Record<string, unknown> };
     expect(purchasePayload.user_data.em).toBeUndefined();
     expect(purchasePayload.user_data.ln).toBeUndefined();
+
+    expect(
+      (metaEvent({ ...PAID, event: "lead_submit", value: null, sourceUrl: null, leadSource: "phone" }) as {
+        action_source: string;
+      }).action_source,
+    ).toBe("phone_call");
+    expect(
+      (metaEvent({ ...PAID, event: "lead_submit", value: null, sourceUrl: null, leadSource: "whatsapp" }) as {
+        action_source: string;
+      }).action_source,
+    ).toBe("chat");
+    expect(
+      (metaEvent({ ...PAID, event: "lead_submit", value: null, sourceUrl: null, leadSource: "instagram" }) as {
+        action_source: string;
+      }).action_source,
+    ).toBe("chat");
+    expect(
+      (
+        metaEvent({
+          ...PAID,
+          event: "lead_submit",
+          value: null,
+          sourceUrl: "https://maneman.in/try",
+          leadSource: "tryon",
+        }) as { action_source: string }
+      ).action_source,
+    ).toBe("website");
   });
 
   it("goes the main way at once where Meta refuses our chats' credentials, saying so", async () => {

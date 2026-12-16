@@ -26,6 +26,7 @@ export interface ConversionToSend {
    * null for every other event.
    */
   readonly bookedVia: BookedVia | null;
+  readonly leadSource?: string | null;
   /** The number, hashed in each platform's own form (src/lib/ad-match.ts). */
   readonly phone: { readonly meta: string; readonly google: string };
   readonly email: string | null;

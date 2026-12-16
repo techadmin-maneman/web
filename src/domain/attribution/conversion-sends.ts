@@ -94,6 +94,7 @@ interface Due {
   readonly test_record: number;
   readonly erased_at: string | null;
   readonly sharing_stopped_at: string | null;
+  readonly lead_source?: string | null;
 }
 
 interface Browser {
@@ -121,7 +122,8 @@ const CURRENT_ADDRESS = `LEFT JOIN addresses a ON a.id = (SELECT x.id FROM addre
 /** Each platform's sends falling due, the oldest first. */
 const DUE_META = `SELECT c.event_id, c.event, c.subject_id, c.person_id, c.occurred_at,
     ${WORTH_BEFORE_GST} AS value_paise, c.source_url, c.created_at, c.meta_tries AS tries, p.mobile_e164, p.email, p.name, p.test_record, p.erased_at,
-    pa.sharing_stopped_at, COALESCE(sp.city, a.city) AS city, ci.state, a.pincode
+    pa.sharing_stopped_at, COALESCE(sp.city, a.city) AS city, ci.state, a.pincode,
+    (SELECT l.source FROM leads l WHERE l.id = c.subject_id AND c.event = 'lead_submit') AS lead_source
   FROM conversions c JOIN people p ON p.id = c.person_id LEFT JOIN person_attribution pa ON pa.person_id = c.person_id
     ${CURRENT_ADDRESS}
   WHERE c.meta_state = 'pending' AND c.meta_next_at <= ?1
@@ -310,6 +312,7 @@ async function toSend(db: D1Database, due: Due, run: Run): Promise<ConversionToS
     value: due.value_paise === null ? null : due.value_paise / 100,
     sourceUrl: bookedVia === "website" ? run.bookingPage : due.source_url,
     bookedVia,
+    leadSource: due.lead_source ?? null,
     phone: { meta: metaPhone, google: googlePhone },
     email,
     firstName,
