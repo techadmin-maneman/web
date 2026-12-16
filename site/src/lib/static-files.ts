@@ -59,7 +59,7 @@ function analyticsSources(ids: AnalyticsIds) {
   return {
     script: pick([
       [google, ["https://www.googletagmanager.com"]],
-      [ads, ["https://www.googleadservices.com", "https://www.google.com"]],
+      [ads, ["https://www.googleadservices.com", "https://googleads.g.doubleclick.net", "https://www.google.com"]],
       [meta, ["https://connect.facebook.net"]],
     ]),
     connect: pick([
