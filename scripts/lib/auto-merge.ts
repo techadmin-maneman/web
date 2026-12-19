@@ -21,6 +21,9 @@ export const REVIEWED_LABEL = "reviewed";
  */
 export const DEPENDENCIES_LABEL = "dependencies";
 
+/** The files that say what is installed. A change to one, in any folder, is a dependency update whatever its labels. */
+const DEPENDENCY_FILES = ["package.json", "package-lock.json"];
+
 /**
  * Where money or personal data is decided: whole folders where every module is, and the files elsewhere that are.
  * Each entry is the start of a path. A module that reaches the payments provider is covered, which a test holds.
@@ -139,6 +142,13 @@ export function sensitiveFiles(files: readonly string[]): string[] {
   return files.filter((file) => isSensitive(file));
 }
 
+function updatesDependencies(pull: PullRequest): boolean {
+  return (
+    pull.labels.includes(DEPENDENCIES_LABEL) ||
+    pull.files.some((file) => DEPENDENCY_FILES.includes(file.slice(file.lastIndexOf("/") + 1)))
+  );
+}
+
 export function mergeVerdict(pull: PullRequest, run: Run): Verdict {
   if (pull.headRepository !== pull.baseRepository) {
     return { merge: false, reason: "its branch is in a fork, not this repository" };
@@ -148,7 +158,7 @@ export function mergeVerdict(pull: PullRequest, run: Run): Verdict {
   if (pull.draft) return { merge: false, reason: "the pull request is a draft" };
   if (pull.labels.includes(HOLD_LABEL)) return { merge: false, reason: `it carries ${HOLD_LABEL}` };
 
-  if (pull.labels.includes(DEPENDENCIES_LABEL) && !pull.labels.includes(REVIEWED_LABEL)) {
+  if (updatesDependencies(pull) && !pull.labels.includes(REVIEWED_LABEL)) {
     return { merge: false, reason: `it updates dependencies and waits for the ${REVIEWED_LABEL} label` };
   }
 
