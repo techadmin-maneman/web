@@ -70,12 +70,10 @@ minutes, often with nothing). It starts a worker again in a fresh session when i
 
 - **pr-open:** look at what it changes, a renamed file's old path too:
   `gh api 'repos/{owner}/{repo}/pulls/<number>/files?per_page=100&page=1' --jq '.[] | .filename, .previous_filename // empty'`
-  (and the next page while one is full). It **waits for his label** when a path is in `SENSITIVE_PATHS`
-  (`scripts/lib/auto-merge.ts`), or when a `package.json` or `package-lock.json` in it adds, removes or updates a package;
-  for a package, see that it carries the `dependencies` label, as that is all that holds it, and add it if not:
-  `gh pr edit <address> --add-label dependencies`. Then tell him in two lines that pull request `<address>` is open, what
-  it holds, from `PLAN.md`, and either that it merges itself once its checks pass and goes to staging, or that it waits
-  for his `reviewed` label, and why.
+  (and the next page while one is full). It **waits for his label** when one is in `SENSITIVE_PATHS`
+  (`scripts/lib/auto-merge.ts`), or is a `package.json` or `package-lock.json` in any folder. Tell him in two lines that
+  pull request `<address>` is open, what it holds, from `PLAN.md`, and either that it merges itself once its checks pass
+  and goes to staging, or that it waits for his `reviewed` label, and why.
 - **question:** read the question from that worktree's `HANDOFF.md` and ask him, as `/ask` step 3 says. Write his
   answer under Questions for the owner word for word, then `launch` that worktree again.
 - **quiet:** the worker is still running but has not touched its `HANDOFF.md` for an hour. Tell him so in one line, with

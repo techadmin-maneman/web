@@ -152,16 +152,13 @@ describe("the plan", () => {
       expect(privateProblems(readFileSync(join(PLANNER, file), "utf8")), file).toEqual([]);
   });
 
-  it("has a worker open its pull request ready, marked when it changes a package, and leave the rest to others", () => {
+  it("has a worker open its pull request ready, and leave the merging and the labels to others", () => {
     const [steps = "", template = ""] = readFileSync(join(".claude", "skills", "pr", "SKILL.md"), "utf8").split(
       "## HANDOFF.md template",
     );
     expect(steps).toContain("Open it ready, not as a draft");
-    // The repository holds a package change by this label alone (scripts/lib/auto-merge.ts), which only Renovate sets.
-    expect(steps).toContain("open it with `--label dependencies`");
-    expect(steps).toMatch(/Never merge it\s+yourself, add the `reviewed` label or take `hold-for-review` off/);
+    expect(steps).toMatch(/Never merge it yourself, add the `reviewed` label or take\s+`hold-for-review` off/);
     expect(template).toContain("Open the PR ready, not as a draft");
-    expect(template).toContain("carries --label dependencies");
     expect(template).toContain("Never run gh pr merge");
   });
 
@@ -183,7 +180,6 @@ describe("the plan", () => {
       "Checks still",
       "Checks passed",
     ]);
-    expect(master).toContain("gh pr edit <address> --add-label dependencies");
     // A stranger's fork can name its branch as ours, so no run is looked up by branch.
     expect(master).not.toMatch(/gh run list[^`]*--branch/);
   });

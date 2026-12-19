@@ -13,10 +13,10 @@ over. It comes back to you when a pull request opens, merges or fails CI, when a
 or gone quiet.
 
 A worker's pull request merges itself, once the three reviewers and CI have passed it, and goes to staging. The exception
-is one that touches money, personal data or a dependency: it waits for your `reviewed` label (`CONTRIBUTING.md`, "When a
-person must look"), and `/master` tells you when. To hold any other, add `hold-for-review` to it. When one merges, the
-next has fallen behind `main`: `/master` sends its worker back to bring `main` in and have it reviewed again. That takes
-your label off if it had one, and `/master` asks you for it again.
+is one that touches money or personal data, or changes a `package.json` or `package-lock.json`: it waits for your
+`reviewed` label (`CONTRIBUTING.md`, "When a person must look"), and `/master` tells you when. To hold any other, add
+`hold-for-review` to it. When one merges, the next has fallen behind `main`: `/master` sends its worker back to bring
+`main` in and have it reviewed again. That takes your label off if it had one, and `/master` asks you for it again.
 
 Closing the window does not stop a worker at once: it goes on to its next hand-over, question or pull request, then
 waits, and you hear nothing until you type `/master` again, which carries on from there. To stop the workers, tell

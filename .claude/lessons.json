@@ -2289,10 +2289,10 @@
     "ci"
    ],
    "check": "automated",
-   "text": "a doc that promises a pull request is held, where the hold rests on a label only another tool sets (dependencies, set by Renovate): say who sets it here",
+   "text": "a doc that promises a pull request is held, where the hold rests on a label only another tool sets (dependencies, set by Renovate): hold it by the files it changes",
    "source": "planner/master-mode review 4 (20 Dec 2026)",
    "added": "2026-12-19",
-   "ref": "test/node/tooling/planner.test.ts",
+   "ref": "test/node/tooling/auto-merge.test.ts",
    "automate": "test"
   },
   {
