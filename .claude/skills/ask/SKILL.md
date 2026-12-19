@@ -26,9 +26,11 @@ The ask is in `$ARGUMENTS`. If it is empty, ask him for it in one line and stop.
   fully but not every screen: for a console screen, find its route in `apps/ops/src/route.ts`, then `grep -rln` the screen's words under
   `apps/ops/src/` (settings tabs live under `SettingsHub.tsx`); for the other apps and the site, `grep -rln` their
   `src/`.
-- Read his nouns literally. "Tables" on a tab are the tables that tab shows, not the lists that open from them. If
-  one of his words matches several places (a page, a settings tab and another page's table all called "cohorts") and
-  the code does not settle which, that is your first question.
+- Read his nouns literally: "tables" on a tab are the tables that tab shows, and what opens from them (a drawer, a
+  record) is part of them. If one of his words matches several places (a page, a settings tab and another page's
+  table all called "visits") and the code does not settle which, that is your first question.
+- `grep -n` `src/policy/ops-settings-*.ts` for the area: a setting that already controls the thing he asks about
+  (a window, a limit, a list of choices) is often what his ask is really about.
 - Read files in ranges, never whole when past 300 lines: `grep -n` first, then `sed -n` around the hits.
 - `git log --oneline -15 -- <the area's folders>` for what changed lately; read a commit's message when it names the
   same thing as the ask.
@@ -55,7 +57,7 @@ I'd go with <n>, since <one clause of evidence from the code>.
 
 Rules for the questions:
 
-- Two to four real options, then "Something else". Each option is a meaning he could have had, read from the code,
+- Two to four real options, then "Something else" (a list of gaps, below, may run to six). Each option is a meaning he could have had, read from the code,
   never one you invented to be safe. If you cannot name the options, ask him an open question instead.
 - A default only when the code gives a reason for it; say the reason. "Other screens do it this way" is a reason for
   how something is built, never for what he meant: it is a default for "Open", not for a question about meaning.
@@ -63,10 +65,11 @@ Rules for the questions:
   screen (a rule that hides rows, two figures that disagree, a field that is missing, a part that works differently
   from its neighbours) as options he can pick several of, plus "Something else". Then say how you would fix each
   one he picked and ask "Lock these in as written?". Ask an open question only when the code shows no gap at all.
-- An ask the code already does as written ("editing cities" where every field of a city can be edited): he means
-  something nearby that it does not do. Look for the same thing where it cannot be done (a field that locks, a
-  screen that lacks it, a list that leaves options out) and offer those places as the options, with the default on
-  the gap the code shows most plainly.
+- An ask the code already does as written (every field of a thing can already be edited): he means something nearby
+  that it does not do. Check three places for the same thing: the thing's own screen and record, every picker that
+  lists it, and every record that holds it as a field, for each kind of person who has it (a lead as well as a
+  client). Offer each place where it cannot be done as an option, and put the default on the one the code shows most
+  plainly, saying it is a guess from the code.
 - Options may be fields or symptoms rather than meanings when the question is what is broken ("which value would
   not save?").
 - At most five questions. Stop when every reading that changes the build is settled. A detail that does not change
@@ -77,7 +80,7 @@ Rules for the questions:
 
 If you have to list the questions ahead of time (he is not there to answer), number them, write a follow-up as 2a,
 2b and so on, and mark which answer leads to each. The cap of five counts the questions on any one path; the
-say-back does not count.
+say-back and "Lock these in as written?" do not count.
 
 When the questions are done, say back what he confirmed in two or three sentences and ask "Is that right?". Write
 the ticket only after his yes. If he corrects you, fix the reading and say it back again.
