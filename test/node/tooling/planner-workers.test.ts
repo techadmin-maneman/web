@@ -145,6 +145,8 @@ describe("the workers script", () => {
     expect(run("status")).toContain("PR 1: ended, run 2, Status pr-open https://example.invalid/pull/1");
     // A report is made once: the next wait has nothing to say.
     expect(JSON.parse(run("wait", "--minutes", "0.01"))).toEqual({ events: [], running: 0 });
+    // Its pid is forgotten once it has ended, so a later stop cannot reach whatever holds that pid by then.
+    expect(JSON.parse(readFileSync(join(tree, ".handoff-logs", "worker.json"), "utf8"))).toMatchObject({ pid: 0 });
     expect(readFileSync(join(tree, ".handoff-logs", "worker-1.log"), "utf8")).toContain("run 1");
     expect(readFileSync(join(tree, ".handoff-logs", "worker-2.log"), "utf8")).toContain("run 2");
   });

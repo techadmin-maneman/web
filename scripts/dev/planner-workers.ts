@@ -54,7 +54,7 @@ function readRun(dir: string): Run | undefined {
 }
 
 function alive(pid: number): boolean {
-  // A launch that failed records 0, and signalling 0 reaches this process's own group.
+  // 0 is a launch that failed or a run already reported ended, and signalling 0 reaches this process's own group.
   if (pid === 0) return false;
   try {
     process.kill(pid, 0);
@@ -136,7 +136,9 @@ function sweep(): { dir: string; n: number; action: WorkerAction }[] {
     }
     const key = `${action.what}:${action.detail}`;
     if (run.reported === key) return [];
-    writeFileSync(runFile(dir), `${JSON.stringify({ ...run, reported: key } satisfies Run)}\n`);
+    // An ended run's pid is forgotten: the system gives it to another process, which `stop` must not end.
+    const pid = alive(run.pid) ? run.pid : 0;
+    writeFileSync(runFile(dir), `${JSON.stringify({ ...run, pid, reported: key } satisfies Run)}\n`);
     return [{ dir, n, action }];
   });
 }
