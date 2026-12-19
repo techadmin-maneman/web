@@ -28,7 +28,7 @@ import {
 interface Run {
   pid: number;
   /** When the process holding `pid` began, so a pid the system has since given to another process is not taken for it. */
-  began: string;
+  began: number;
   runs: number;
   reported: string;
   /** Ended by `stop`: nothing is reported or started until it is launched again. */
@@ -44,10 +44,10 @@ const REFUSED = [
   "gh workflow run *",
   "npx wrangler deploy *",
   "npx wrangler secret *",
-  "npx wrangler * --remote *",
-  "wrangler deploy *",
-  "wrangler secret *",
-  "wrangler * --remote *",
+  ...["deploy *", "rollback *", "versions *", "secret *", "* --remote", "* --remote *"].flatMap((rest) => [
+    `npx wrangler ${rest}`,
+    `wrangler ${rest}`,
+  ]),
 ].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]);
 
 /** Opus 5.5 at its standard context, so a worker hands over well before a 1M window would let it grow. */
@@ -79,27 +79,47 @@ function readRun(dir: string): Run | undefined {
   return existsSync(runFile(dir)) ? (JSON.parse(readFileSync(runFile(dir), "utf8")) as Run) : undefined;
 }
 
-/** When a process began, as the system words it; empty when it has gone or cannot be read. */
-function beganAt(pid: number): string {
-  const [command, args] =
-    process.platform === "win32"
-      ? ["powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${String(pid)}).StartTime.Ticks`]]
-      : ["ps", ["-o", "lstart=", "-p", String(pid)]];
-  const { stdout } = spawnSync(command, args, { encoding: "utf8", windowsHide: true });
-  return (stdout as string | null)?.trim() ?? "";
+/** When a process began, in milliseconds; 0 when it has gone or cannot be read. */
+function beganAt(pid: number): number {
+  if (process.platform === "win32") {
+    const read = `([DateTimeOffset](Get-Process -Id ${String(pid)}).StartTime).ToUnixTimeMilliseconds()`;
+    const { stdout } = spawnSync("powershell", ["-NoProfile", "-Command", read], {
+      encoding: "utf8",
+      windowsHide: true,
+    });
+    return Number(stdout) || 0;
+  }
+  const { stdout } = spawnSync("ps", ["-o", "lstart=", "-p", String(pid)], {
+    encoding: "utf8",
+    env: { ...process.env, LC_ALL: "C", TZ: "UTC" },
+  });
+  return Date.parse(`${stdout} UTC`) || 0;
 }
 
-function alive({ pid, began }: Run): boolean {
+function exists(pid: number): boolean {
   // 0 is a launch that failed or a run known to have ended, and signalling 0 reaches this process's own group.
   if (pid === 0) return false;
   try {
     process.kill(pid, 0);
+    return true;
   } catch {
     return false;
   }
-  const now = beganAt(pid);
-  return began === "" || now === "" || now === began;
 }
+
+/**
+ * Whether the process holding the run's pid is the run: "unsure" when either start time could not be read. `ps` words
+ * the time to the second, and moves it by one when the clock is corrected.
+ */
+function holds({ pid, began }: Run): "yes" | "no" | "unsure" {
+  if (!exists(pid)) return "no";
+  const now = beganAt(pid);
+  if (began === 0 || now === 0) return "unsure";
+  return Math.abs(now - began) <= 2000 ? "yes" : "no";
+}
+
+/** An unsure run counts as going, so a failed read never starts a second worker beside it. */
+const alive = (run: Run): boolean => holds(run) !== "no";
 
 function worktrees(): { dir: string; n: number }[] {
   return plannerWorktrees(execFileSync("git", ["worktree", "list", "--porcelain"], { encoding: "utf8" }));
@@ -110,8 +130,8 @@ function busy(): string[] {
   return worktrees()
     .filter(({ dir }) => {
       const run = readRun(dir);
-      if (run === undefined || run.stopped) return false;
-      return alive(run) || (run.runs < MAX_RUNS && statusOf(dir).status === "handover");
+      if (run === undefined) return false;
+      return alive(run) || (!run.stopped && run.runs < MAX_RUNS && statusOf(dir).status === "handover");
     })
     .map(({ dir }) => resolve(dir));
 }
@@ -142,7 +162,8 @@ function start(dir: string, runs: number): void {
   });
   child.unref();
   const pid = child.pid ?? 0;
-  writeRun(dir, { pid, began: pid === 0 ? "" : beganAt(pid), runs, reported: "", stopped: false });
+  const began = pid === 0 ? 0 : beganAt(pid);
+  writeRun(dir, { pid: exists(pid) ? pid : 0, began, runs, reported: "", stopped: false });
 }
 
 /** The Windows half of `start`: Claude Code through the shell, in this folder, writing where this process writes. */
@@ -183,7 +204,8 @@ function sweep(): { dir: string; n: number; action: WorkerAction }[] {
       minutesSinceHandoff: Math.floor((Date.now() - moved) / 60_000),
       quietMinutes: QUIET_MINUTES,
     });
-    if (action.kind === "none") return [];
+    // Read again: a `stop` may have come since.
+    if (action.kind === "none" || readRun(dir)?.stopped) return [];
     if (action.kind === "relaunch") {
       writeFileSync(handoff, withStatus(text, "building"));
       start(dir, run.runs + 1);
@@ -214,21 +236,35 @@ function status(): void {
     const run = readRun(dir);
     const { status: word, detail } = statusOf(dir);
     let state = "never started";
-    if (run?.stopped) state = "stopped";
-    else if (run !== undefined) state = alive(run) ? "running" : "ended";
+    if (run !== undefined && alive(run)) state = "running";
+    else if (run !== undefined) state = run.stopped ? "stopped" : "ended";
     console.log(`PR ${String(n)}: ${state}, run ${String(run?.runs ?? 0)}, Status ${word} ${detail}`.trim());
   }
 }
 
-function stop(target: string): void {
+async function stop(target: string): Promise<void> {
   const dir = resolve(target);
   const run = readRun(dir);
-  if (run !== undefined && alive(run)) {
-    // On Windows the pid is not Claude Code's own, and ending it alone would leave Claude Code working in the folder.
-    if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(run.pid), "/T", "/F"], { stdio: "ignore" });
-    else process.kill(run.pid);
-    writeRun(dir, { ...run, pid: 0, stopped: true });
+  const held = run === undefined ? "no" : holds(run);
+  if (run === undefined || (held === "no" && statusOf(dir).status !== "handover")) {
+    console.log(JSON.stringify({ notRunning: dir }));
+    return;
   }
+  if (held === "unsure")
+    throw new Error(`process ${String(run.pid)} may not be the worker in ${dir}: look at it, and end it by hand`);
+  // Before the run ends, so a `wait` under way does not start it again.
+  writeRun(dir, { ...run, stopped: true });
+  if (held === "yes") {
+    // The whole tree: on Windows the pid is not Claude Code's own, and its servers and tests would go on elsewhere.
+    if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(run.pid), "/T", "/F"], { stdio: "ignore" });
+    else process.kill(-run.pid);
+    const until = Date.now() + 10_000;
+    while (exists(run.pid)) {
+      if (Date.now() > until) throw new Error(`the worker in ${dir} did not end: process ${String(run.pid)}`);
+      await new Promise((done) => setTimeout(done, 100));
+    }
+  }
+  writeRun(dir, { ...run, pid: 0, stopped: true });
   console.log(JSON.stringify({ stopped: dir }));
 }
 
@@ -236,6 +272,6 @@ const [command, target] = positionals;
 if (command === "launch" && target !== undefined) launch(target);
 else if (command === "wait") await wait();
 else if (command === "status") status();
-else if (command === "stop" && target !== undefined) stop(target);
+else if (command === "stop" && target !== undefined) await stop(target);
 else if (command === "run-in-shell") runInShell();
 else throw new Error("usage: planner-workers.ts launch <worktree> | wait | status | stop <worktree>");

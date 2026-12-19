@@ -209,8 +209,19 @@ describe("the workers script", () => {
     () => {
       const handoff = join(tree, "HANDOFF.md");
       writeFileSync(handoff, withStatus(readFileSync(handoff, "utf8"), "handover"));
-      writeFileSync(record, JSON.stringify({ pid: 0, began: "", runs: 1, reported: "", stopped: false }));
+      writeFileSync(record, JSON.stringify({ pid: 0, began: 0, runs: 1, reported: "", stopped: false }));
       expect(() => run("launch", other, "--max", "1")).toThrow("1 workers are running already");
+    },
+    LIMIT,
+  );
+
+  it(
+    "stops a worker that has handed over, so it does not go again",
+    () => {
+      expect(JSON.parse(run("stop", tree))).toEqual({ stopped: tree });
+      expect(run("status")).toContain("PR 1: stopped, run 1, Status handover");
+      expect(JSON.parse(run("wait", "--minutes", "0.01"))).toEqual({ events: [], running: 0 });
+      expect(run("status")).toContain("PR 1: stopped, run 1, Status handover");
     },
     LIMIT,
   );
@@ -221,13 +232,14 @@ describe("the workers script", () => {
       const handoff = join(tree, "HANDOFF.md");
       writeFileSync(handoff, withStatus(readFileSync(handoff, "utf8"), "building"));
       // This test's own process: a stop that trusted the pid alone would end it.
-      writeFileSync(
-        record,
-        JSON.stringify({ pid: process.pid, began: "another time", runs: 1, reported: "", stopped: false }),
-      );
+      const mine = { pid: process.pid, began: 1, runs: 1, reported: "", stopped: false };
+      writeFileSync(record, JSON.stringify(mine));
       expect(run("status")).toContain("PR 1: ended, run 1");
-      run("stop", tree);
-      expect(JSON.parse(readFileSync(record, "utf8"))).toMatchObject({ pid: process.pid, stopped: false });
+      expect(JSON.parse(run("stop", tree))).toEqual({ notRunning: tree });
+      // With no start time to go by, it counts as running, and is never ended on a guess.
+      writeFileSync(record, JSON.stringify({ ...mine, began: 0 }));
+      expect(run("status")).toContain("PR 1: running, run 1");
+      expect(() => run("stop", tree)).toThrow("may not be the worker");
     },
     LIMIT,
   );

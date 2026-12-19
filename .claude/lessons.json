@@ -2252,6 +2252,34 @@
    "added": "2026-12-19",
    "ref": "test/node/tooling/planner.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M265",
+   "class": "async",
+   "triggers": [
+    "async",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a stop that answers stopped whatever it found: tried in each state the thing can be in, the gap between two runs included, and what starts it again",
+   "source": "planner/master-mode review 2 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/planner-workers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M266",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a doc that says a pull request merges itself once CI passes: main's rules want it to hold all of main, so say what happens to the second of two",
+   "source": "planner/master-mode review 2 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/planner.test.ts",
+   "automate": "test"
   }
  ]
 }

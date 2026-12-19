@@ -159,6 +159,12 @@ describe("the plan", () => {
     expect(template).toContain("In a /master run the PR is opened with gh pr create --draft");
   });
 
+  it("has the master send back a ready pull request that fell behind main, which would wait in silence", () => {
+    const master = readFileSync(join(".claude", "skills", "master", "SKILL.md"), "utf8");
+    expect(master).toContain("--json mergeStateStatus");
+    expect(master).toMatch(/\*\*BEHIND:\*\* send its worker back/);
+  });
+
   it("has the four skills that write, build and run it", () => {
     for (const skill of ["ask", "planner", "pr", "master"]) {
       const file = join(".claude", "skills", skill, "SKILL.md");

@@ -12,12 +12,14 @@ at a time, each in its own worktree (`scripts/dev/planner-workers.ts`), started 
 over. It comes back to you only when a pull request is open for your review, a worker has a question, or a worker has
 stopped or gone quiet.
 
-A worker opens its pull request as a draft, and nothing it builds merges until you mark that draft ready. Marked ready,
-it merges itself when CI passes and goes to staging; one that touches money, personal data or a dependency also waits
-for the `reviewed` label.
+A worker opens its pull request as a draft, and nothing it builds merges until you mark that draft ready. Then it merges
+itself when CI passes, and goes to staging, with two exceptions. One that touches money, personal data or a dependency
+also waits for the `reviewed` label. One that has fallen behind `main`, as the second of two often has, needs `main`
+merged in and another review first: `/master` sees it, sends its worker back for that and tells you.
 
-Closing the window does not stop the workers. Tell `/master` to stop them, or run
-`node scripts/dev/planner-workers.ts stop ../web-pr-<n>` for each. Typing `/master` again carries on from where they are.
+Closing the window does not stop a worker at once: it goes on to its next hand-over, question or pull request, then
+waits, and you hear nothing until you type `/master` again, which carries on from there. To stop the workers, tell
+`/master`, or run `node scripts/dev/planner-workers.ts stop ../web-pr-<n>` for each.
 
 The steps it runs are below; each can also be run by hand.
 
