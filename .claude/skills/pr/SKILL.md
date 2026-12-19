@@ -15,16 +15,20 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 2. Read row `<n>` and its section in `docs/planner/PLAN.md` on `origin/main` (`git show origin/main:<path>`), and the
    tickets it links, not the main folder's copy. Stop if it has no such pull request (the plan's own pull request
    must merge first: the worker moves its tickets), or if a pull request it needs first has not merged
-   (`gh pr list --state merged --head <branch>`). If `../web-pr-<n>` or the branch is there already, stop and say so:
+   (`gh pr list --state merged --head <branch>`, the branch as Needs first names it; a plan drops merged rows, so
+   never look the branch up in the table). If `../web-pr-<n>` or the branch is there already, stop and say so:
    `/pr` in that folder carries on the work.
 3. `git -c maintenance.auto=false -c gc.auto=0 worktree add ../web-pr-<n> -b <branch from PLAN.md> origin/main`.
 4. In `../web-pr-<n>`: `npm ci > .handoff-logs/npm-ci.log 2>&1` (make the folder first) and read only the log's
    last lines.
 5. Write `../web-pr-<n>/HANDOFF.md` from the template below: the PLAN.md section and every linked ticket copied in
-   full, so the worker never needs the main folder. Fill its Ports with the defaults plus `1000 × <n>`: worktrees run
-   at the same time, and a browser test reuses whichever server already holds its port, so on shared ports it would
-   test another worktree's code. A step of 100 would land on the timelapse's own ports (`e2e/timelapse/stack.ts`).
-   The variables are in `docs/getting-started.md`, "Ports".
+   full, so the worker never needs the main folder. Give it a port slot: the lowest of 1 to 9 that no other
+   `../web-pr-*` worktree's `HANDOFF.md` holds (`git worktree list`, then each one's Slot line); if all nine are held,
+   stop and tell the owner. Its Ports are the defaults plus `1000 × <slot>`. Worktrees run at the same time, and a
+   browser test reuses whichever server already holds its port, so on shared ports it would test another worktree's
+   code. Slots 1 to 9 stay clear of every other scheme: the timelapse's +100 (`e2e/timelapse/stack.ts`), Lighthouse's
+   own (`scripts/ci/lighthouse.ts`), the +10000 and +20000 other worktrees use, and the system's high ports. The
+   variables are in `docs/getting-started.md`, "Ports".
 6. Tell the owner, in two lines: open the folder `../web-pr-<n>` in a new window, open Claude Code there, type `/pr`.
 
 ## /pr (in a worktree)
@@ -71,7 +75,7 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 ```
 # PR <n>: <title>
 
-Branch: <branch>. Worktree: ../web-pr-<n>. Started: <date>.
+Branch: <branch>. Worktree: ../web-pr-<n>. Started: <date>. Slot: <1 to 9>.
 
 ## Goal
 <the PLAN.md section's Change and Done when, as written>
@@ -86,8 +90,8 @@ Branch: <branch>. Worktree: ../web-pr-<n>. Started: <date>.
 <from PLAN.md>
 
 ## Ports
-MM_API_PORT=<8787 + 1000n> MM_INSPECTOR_PORT=<9230 + 1000n> MM_SITE_PORT=<4321 + 1000n> MM_APP_PORT=<4322 + 1000n>
-MM_OPS_PORT=<4323 + 1000n> MM_TECH_PORT=<4324 + 1000n>
+MM_API_PORT=<8787 + 1000 × slot> MM_INSPECTOR_PORT=<9230 + 1000 × slot> MM_SITE_PORT=<4321 + 1000 × slot>
+MM_APP_PORT=<4322 + 1000 × slot> MM_OPS_PORT=<4323 + 1000 × slot> MM_TECH_PORT=<4324 + 1000 × slot>
 
 ## Rules
 - The tickets are the owner's confirmed meaning. Build nothing they do not call for; ask instead.

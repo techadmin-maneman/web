@@ -9,10 +9,13 @@ import { describe, expect, it } from "vitest";
 
 const PLANNER = "docs/planner";
 const SECTIONS = ["Means", "Now", "Change", "Not in scope", "Done when", "Questions asked", "Open"];
-/** An Indian mobile number: ten digits from 6 to 9, spaced or not, after +91, 91 or 0 or nothing. */
-const PHONE = /(?<!\d)(?:\+?91[\s-]?|0)?[6-9](?:[\s-]?\d){9}(?!\d)/;
-/** A figure after ₹, Rs or INR, or before /- or "rupees". */
-const PRICE = /₹\s?\d|\b(?:rs|inr)\.?\s?\d|\d\s?(?:\/-|rupees\b)/i;
+/** An Indian mobile number after +91, 91, 0 or nothing, split only where people split one: 5 + 5 or 3 + 3 + 4. */
+const SPLIT = String.raw`[\s.\u2013-]{0,2}`;
+const PHONE = new RegExp(
+  String.raw`(?<!\d)(?:\+?91${SPLIT}|0)?[6-9](?:\d{4}${SPLIT}\d{5}|\d{2}${SPLIT}\d{3}${SPLIT}\d{4})(?!\d)`,
+);
+/** A figure after ₹, Rs or INR, or before /-, Rs, INR, rupees, lakh or crore. Not "k": a 4K photo is no price. */
+const PRICE = /₹\s?\d|\b(?:rs|inr)\.?\s?\d|\d\s?(?:\/-|(?:rupees|rs|inr|lakh|lac|crore)\b)/i;
 
 /** A phone number or a price, which the public repository must not carry. */
 const privateProblems = (text: string): string[] => [
@@ -61,13 +64,17 @@ describe("a planner ticket", () => {
     expect(ticketProblems(good)).toEqual([]);
   });
 
-  it("fails a phone number or a priced figure, and leaves dates, percentages, ports and ₹X alone", () => {
+  it("fails a phone number or a priced figure, and leaves dates, ports, line ranges and ₹X alone", () => {
     const numbers = ["98765 43210", "+91 98765 43210", "+919876543210", "919876543210", "098765 43210", "987 654 3210"];
-    for (const number of [...numbers, "9876543210"])
+    for (const number of [...numbers, "9876543210", "98765.43210", "98765–43210", "98765  43210"])
       expect(ticketProblems(good.replace("- A line.", `- Call ${number}.`))).toEqual(["a phone number"]);
-    for (const price of ["₹4,500", "₹ 4500", "Rs. 4500", "Rs 4500", "rs 4500", "INR 4500", "4,500/-", "4500 rupees"])
+    const prices = ["₹4,500", "₹ 4500", "Rs. 4500", "Rs 4500", "rs 4500", "INR 4500", "4,500/-", "4500 rupees"];
+    for (const price of [...prices, "4500 Rs", "4,500 INR", "1.2 lakh", "2 crore"])
       expect(ticketProblems(good.replace("- A line.", `- It costs ${price}.`))).toEqual(["a price"]);
-    const harmless = "- 20% of a ₹X fit, by 2026-12-20, 30 to 90 days, on ports 9787 and 10230, in 3 hrs.";
+    const harmless = [
+      "- 20% of a ₹X fit, by 2026-12-20, 30 to 90 days,",
+      "on ports 9787 and 10230, in 3 hrs, lines 60-90 120-160, a 4K photo.",
+    ].join(" ");
     expect(ticketProblems(good.replace("- A line.", harmless))).toEqual([]);
   });
 

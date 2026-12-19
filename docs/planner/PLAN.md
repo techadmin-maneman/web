@@ -14,6 +14,7 @@ The shape /planner writes, kept here so every plan reads the same:
 | PR  | What it does | Tickets | Size | Needs first | Branch |
 | --- | ------------ | ------- | ---- | ----------- | ------ |
 | 1   | <plain words> | [<slug>](tickets/<file>.md) | M | None | plan/1-<slug> |
+| 2   | <plain words> | [<slug>](tickets/<file>.md) | S | 1 (plan/1-<slug>) | plan/2-<slug> |
 
 ### PR 1: <title>
 

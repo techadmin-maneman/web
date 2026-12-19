@@ -21,6 +21,10 @@ The ask is in `$ARGUMENTS`. If it is empty, ask him for it in one line and stop.
 
 ## 2. Find the code the ask touches (about 30k tokens at most)
 
+First `git fetch --no-auto-maintenance origin main` and `git rev-list --count HEAD..origin/main`. If this folder is
+behind, read the code as it is on `origin/main` (`git grep -n <word> origin/main -- <path>`,
+`git show origin/main:<path>`), not the folder's copy: a ticket's Now is today's code.
+
 - Map his words to an area with the glossary, then find the area's files in `docs/start-here.md` ("Where each feature
   lives"): `grep -n` for the area, then read only that section with `sed -n 'A,Bp'`. The map covers `src/domain/`
   fully but not every screen: for a console screen, find its route in `apps/ops/src/route.ts`, then `grep -rln` the screen's words under
@@ -110,14 +114,15 @@ Read the ticket once against each line, and fix it before saving:
 
 1. Every Change bullet traces to his words or an answer. Delete any that does not.
 2. No option he did not pick shows up as the plan.
-3. Every path named exists (`git ls-files <path>`), written in full from the repository root: the docs-paths test
-   fails a full path that is not there, and cannot check a bare file name.
+3. Every path named exists on `origin/main` (`git ls-tree -r --name-only origin/main -- <path>`), written in full
+   from the repository root: the docs-paths test fails a full path that is not there, and cannot check a bare file
+   name.
 4. Done when is checkable, not "works well".
 5. The words follow `docs/glossary.md`, and nothing names a price (prices are never published).
 6. The repository is public. In Asked, in every answer and in any glossary row, a client's or a lead's name, number,
    address or visit time becomes "[a client]", "[a number]" and so on, and a supplier, a patch model or a price is cut
-   to "[…]". Tell him what you cut before saving. `test/node/tooling/planner.test.ts` fails a phone number or a
-   figure after ₹ or Rs, never the rest: read for it.
+   to "[…]". Tell him what you cut before saving. `test/node/tooling/planner.test.ts` fails the usual ways of writing
+   a phone number or a price, never a name, an address or a supplier: read for those.
 7. The sections are the template's, in its order; `test/node/tooling/planner.test.ts` checks this.
 
 ## 6. Learn from a miss

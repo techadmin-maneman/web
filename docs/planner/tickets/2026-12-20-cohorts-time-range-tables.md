@@ -15,8 +15,8 @@ differs, and opening a cohort shows more about each person.
 - The page shows "Not booked yet", then "From PostHog" (`apps/ops/src/cohorts/CohortsScreen.tsx`,
   `apps/ops/src/cohorts/LeadGroups.tsx`). Neither table, nor the list each opens, has a date filter; each has a
   "Joined today" column.
-- A lead stays in a "Not booked yet" cohort for 30 days after last writing, a number ops can change in Settings ›
-  Growth › Cohorts (`src/policy/lead-groups.ts`, `LEAD_GROUP_DAYS`; `src/domain/leads/lead-groups.ts`).
+- A lead stays in a "Not booked yet" cohort for 30 days after they stopped (left their details or last wrote to us), a
+  number ops can change in Settings › Growth › Cohorts (`src/policy/lead-groups.ts`, `LEAD_GROUP_DAYS`; `src/domain/leads/lead-groups.ts`).
 - "From PostHog" shows our count of members in the cohort now beside PostHog's own count, and they can differ
   (`src/domain/analytics/usage-console.ts`).
 - Opening a not-booked cohort shows name, source, when and how to reach them (`apps/ops/src/cohorts/LeadGroups.tsx`);
@@ -41,8 +41,8 @@ differs, and opening a cohort shows more about each person.
 
 ## Done when
 
-- A 90-day range also shows leads who joined 31 to 90 days ago (today they drop out 30 days after their last
-  contact), and a 7-day range counts only the last 7 days on both tables.
+- A lead who joined 60 days ago and stopped 45 days ago shows in a 90-day range (today they are hidden), and a 7-day
+  range counts only the last 7 days on both tables.
 - A cohort whose PostHog count differs from ours shows one count and a flag on its row.
 - An opened cohort lists number, city, stage, last contact and first-contact campaign link for each person.
 

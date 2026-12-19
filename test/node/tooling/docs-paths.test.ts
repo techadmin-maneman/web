@@ -58,6 +58,8 @@ const DOCS = tracked(
       "docs/open-points-settled.md",
       "docs/hr/frappe-hr-plan.md",
       "docs/posthog/PLAN.md",
+      // Its Start from lines are where each pull request began; a worker may not edit it (.claude/skills/pr).
+      "docs/planner/PLAN.md",
     ].includes(file),
 );
 
