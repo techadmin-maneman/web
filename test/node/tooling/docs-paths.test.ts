@@ -47,6 +47,7 @@ const DOCS = tracked(
   ".claude/skills/ask/SKILL.md",
   ".claude/skills/planner/SKILL.md",
   ".claude/skills/pr/SKILL.md",
+  ".claude/skills/master/SKILL.md",
 ).filter(
   (file) =>
     file.endsWith(".md") &&

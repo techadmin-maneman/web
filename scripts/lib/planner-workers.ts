@@ -1,0 +1,75 @@
+// The planner's background workers (docs/planner/README.md, "One command"): what a worker's HANDOFF.md says it is
+// doing, which worktrees are the planner's, and what to do when a worker's run ends.
+
+/** The word a worker writes on HANDOFF.md's Status line, as `/pr` says. */
+export type WorkerStatus = "building" | "handover" | "question" | "stuck" | "pr-open" | "unknown";
+
+const STATUSES: readonly WorkerStatus[] = ["building", "handover", "question", "stuck", "pr-open"];
+
+/** The Status line of a HANDOFF.md: its word and the rest of the line; "unknown" when there is none. */
+export function readStatus(handoff: string): { status: WorkerStatus; detail: string } {
+  const match = /^Status: *([a-z-]+) *(.*)$/m.exec(handoff);
+  const word = match?.[1] ?? "";
+  const status = STATUSES.find((known) => known === word) ?? "unknown";
+  return { status, detail: (match?.[2] ?? "").trim() };
+}
+
+/** HANDOFF.md with its Status line set, added after the title when it has none. */
+export function withStatus(handoff: string, status: WorkerStatus, detail = ""): string {
+  const line = `Status: ${status}${detail === "" ? "" : ` ${detail}`}`;
+  if (/^Status: .*$/m.test(handoff)) return handoff.replace(/^Status: .*$/m, line);
+  const lines = handoff.split("\n");
+  return [lines[0] ?? "", "", line, ...lines.slice(1)].join("\n");
+}
+
+/** The planner's worktrees in `git worktree list --porcelain`: folders named web-pr-<n>, with their number. */
+export function plannerWorktrees(porcelain: string): { dir: string; n: number }[] {
+  return porcelain.split("\n").flatMap((line) => {
+    const dir = /^worktree (.+)$/.exec(line)?.[1];
+    const n = dir === undefined ? undefined : /[\\/]web-pr-([1-9]\d*)$/.exec(dir)?.[1];
+    return dir === undefined || n === undefined ? [] : [{ dir, n: Number(n) }];
+  });
+}
+
+/** What a worker's folder needs now. */
+export type WorkerAction =
+  | { kind: "none" }
+  | { kind: "relaunch" }
+  | { kind: "report"; what: "pr-open" | "question" | "stuck" | "quiet" | "ended"; detail: string };
+
+/**
+ * What to do with one worker: a run still going needs nothing, unless HANDOFF.md has not moved for `quietMinutes`; a run
+ * that ended on a hand-over starts again in a fresh session, up to `maxRuns` runs; any other end goes to a person.
+ */
+export function decide(worker: {
+  alive: boolean;
+  status: WorkerStatus;
+  detail: string;
+  runs: number;
+  maxRuns: number;
+  minutesSinceHandoff: number;
+  quietMinutes: number;
+}): WorkerAction {
+  if (worker.alive) {
+    return worker.minutesSinceHandoff >= worker.quietMinutes
+      ? {
+          kind: "report",
+          what: "quiet",
+          detail: `HANDOFF.md unchanged for ${String(worker.minutesSinceHandoff)} minutes`,
+        }
+      : { kind: "none" };
+  }
+  switch (worker.status) {
+    case "handover":
+      return worker.runs < worker.maxRuns
+        ? { kind: "relaunch" }
+        : { kind: "report", what: "stuck", detail: `handed over ${String(worker.runs)} times without finishing` };
+    case "pr-open":
+    case "question":
+    case "stuck":
+      return { kind: "report", what: worker.status, detail: worker.detail };
+    case "building":
+    case "unknown":
+      return { kind: "report", what: "ended", detail: `the run ended with Status ${worker.status}` };
+  }
+}

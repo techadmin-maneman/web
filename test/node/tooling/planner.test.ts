@@ -1,7 +1,7 @@
 // The planner's tickets, examples and plan (docs/planner/README.md): every ticket has the template's sections in its
 // order, quotes the ask and records at least one answered question, and carries no phone number or priced figure, as
 // the repository is public. This checks the shape only; /ask's own checks hold the meaning. Every ticket the plan links
-// is there, and the three skills that write them are present.
+// is there, and the four skills that write and run them are present.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -152,8 +152,8 @@ describe("the plan", () => {
       expect(privateProblems(readFileSync(join(PLANNER, file), "utf8")), file).toEqual([]);
   });
 
-  it("has the three skills that write and build it", () => {
-    for (const skill of ["ask", "planner", "pr"]) {
+  it("has the four skills that write, build and run it", () => {
+    for (const skill of ["ask", "planner", "pr", "master"]) {
       const file = join(".claude", "skills", skill, "SKILL.md");
       expect(existsSync(file), file).toBe(true);
       expect(readFileSync(file, "utf8")).toMatch(new RegExp(`^---\\nname: ${skill}\\ndescription: \\S`));

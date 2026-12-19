@@ -3,6 +3,19 @@
 How a one-line ask becomes a merged pull request, with each step started fresh so no session carries more than its
 step needs.
 
+## One command
+
+Type `/master` in Claude Code in the main folder, with your asks one a line after it, or on their own when it asks.
+It asks you what each one means, one question at a time, shows you the plan for one yes, then starts each pull
+request's worker by itself (two at a time, each in its own worktree, through `scripts/dev/planner-workers.ts`) and
+starts it again in a fresh session when it hands over. It comes back to you only when a pull request is open for your
+review, a worker has a question, or a worker is stuck. Merging stays yours. Typing `/master` again later carries on
+from where the workers are.
+
+The steps it runs are below; each can also be run by hand.
+
+## Step by step
+
 1. **Ask.** Type `/ask <the ask in a line>` in Claude Code. It reads `glossary.md`, the code map in
    `docs/start-here.md` and the code the ask touches, asks what you mean one question at a time, says the meaning back,
    and on your yes writes a ticket in `tickets/` (the shape is `ticket-template.md`; the bar is `examples/`).
