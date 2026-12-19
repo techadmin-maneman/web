@@ -6,11 +6,17 @@ step needs.
 ## One command
 
 Type `/master` in Claude Code in the main folder, with your asks one a line after it, or on their own when it asks.
-It asks you what each one means, one question at a time, shows you the plan for one yes, then starts each pull
-request's worker by itself (two at a time, each in its own worktree, through `scripts/dev/planner-workers.ts`) and
-starts it again in a fresh session when it hands over. It comes back to you only when a pull request is open for your
-review, a worker has a question, or a worker is stuck. Merging stays yours. Typing `/master` again later carries on
-from where the workers are.
+It asks you what each one means, one question at a time, and shows you the plan for one yes. The plan's own pull
+request then merges by itself once its checks pass, and the workers start: one for each pull request in the plan, two
+at a time, each in its own worktree (`scripts/dev/planner-workers.ts`), started again in a fresh session when it hands
+over. It comes back to you only when a pull request is open for your review, a worker has a question, or a worker has
+stopped or gone quiet.
+
+A worker opens its pull request as a draft, and nothing it builds merges until you mark that draft ready. Marked ready,
+it merges itself when CI passes and goes to staging.
+
+Closing the window does not stop the workers. Tell `/master` to stop them, or run
+`node scripts/dev/planner-workers.ts stop ../web-pr-<n>` for each. Typing `/master` again carries on from where they are.
 
 The steps it runs are below; each can also be run by hand.
 
@@ -32,5 +38,5 @@ The steps it runs are below; each can also be run by hand.
 
 `test/node/tooling/planner.test.ts` holds every ticket to the template, fails the usual ways of writing a phone
 number or a price in the planner's docs (`/ask` reads for the rest), and holds every link in `PLAN.md` to a ticket
-that exists, live or done. The docs-paths test fails a live ticket or one of the three skills whose paths have moved.
+that exists, live or done. The docs-paths test fails a live ticket or one of the four skills whose paths have moved.
 `HANDOFF.md` is git-ignored: it belongs to one worktree.

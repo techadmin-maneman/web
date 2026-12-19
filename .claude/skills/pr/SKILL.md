@@ -53,18 +53,24 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 6. Hand over before the context fills. You cannot see your own context use, so hand over after a committed step once
    the session has read about 25 files or made about 80 tool calls, when the owner says `/context` shows past 150k
    tokens, or before you stop for any reason: update `HANDOFF.md` so a session that has read nothing else can carry
-   on, then tell the owner: start a new Claude Code session in this folder and type `/pr`. In a `/master` run, set
-   `Status: handover` instead and stop: the master starts the fresh session.
+   on, then tell the owner: start a new Claude Code session in this folder and type `/pr`. In a `/master` run, when work
+   is left and nothing is needed from him, set `Status: handover` instead and stop: the master starts the fresh
+   session. A stop on `question`, `stuck` or `pr-open` keeps that word, or he is never told.
 7. When Done when is met, first move its tickets from `docs/planner/tickets/` to `docs/planner/done/` with `git mv`
    and commit, then review and open the pull request as `.claude/rules/review-before-push.md` says (a commit after the
    review is a new head and needs another). Leave `PLAN.md` alone: its links still name `tickets/`, which
    `test/node/tooling/planner.test.ts` accepts for a ticket moved to `done/`, and two workers editing its rows would
-   clash. Once the pull request is open, set `Status: pr-open <its address>`.
+   clash. In a `/master` run, open it with `gh pr create --draft`, whatever the rule's own command says: a pull request
+   that is not a draft merges itself once CI passes, and goes to staging, with nobody having looked at it. Never mark it
+   ready, merge it, add the `reviewed` label or take `hold-for-review` off: that is his. Once the pull request is open,
+   set `Status: pr-open <its address>`.
 8. When a step is refused (a denied command, a check you cannot make pass, a review that keeps failing on the same
    point), set `Status: stuck <what and why, in one line>`, say so in Progress, and stop rather than work round it.
 9. Never push to `main`, never merge, and never touch another worktree or the main folder's uncommitted work. Never
    force-push, `git reset`, `git branch -D` or `git clean`; bring `main` in with `git merge origin/main`. Fetch with
    `git fetch --no-auto-maintenance` and write with `git -c maintenance.auto=false -c gc.auto=0 commit|merge|push`.
+   Never deploy, release, start a workflow, write to a remote database, or change a secret or a vendor's setting: when
+   the work needs one, set `Status: stuck` and say which.
 
 ## /pr done <n> (in the main folder)
 
@@ -112,6 +118,8 @@ MM_APP_PORT=<4322 + 1000 × slot> MM_OPS_PORT=<4323 + 1000 × slot> MM_TECH_PORT
 - Hand over after a committed step at about 25 files read or 80 tool calls: update this file, then a fresh session
   runs /pr.
 - Review and PR as .claude/rules/review-before-push.md says. Never push to main.
+- In a /master run the PR is opened with gh pr create --draft, and only the owner marks it ready or merges it.
+- Never deploy, release, start a workflow, write to a remote database, or change a secret or a vendor's setting.
 - Keep the Status line true: building, handover, question <q>, stuck <why> or pr-open <address>. /master reads it.
 - Shared git store: git fetch --no-auto-maintenance; git -c maintenance.auto=false -c gc.auto=0 commit|merge|push.
   Never force-push, reset, branch -D or clean.

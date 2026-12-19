@@ -152,6 +152,13 @@ describe("the plan", () => {
       expect(privateProblems(readFileSync(join(PLANNER, file), "utf8")), file).toEqual([]);
   });
 
+  it("has a worker nobody watches open a draft, as any other pull request merges itself", () => {
+    const pr = readFileSync(join(".claude", "skills", "pr", "SKILL.md"), "utf8");
+    const [steps = "", template = ""] = pr.split("## HANDOFF.md template");
+    expect(steps).toContain("In a `/master` run, open it with `gh pr create --draft`");
+    expect(template).toContain("In a /master run the PR is opened with gh pr create --draft");
+  });
+
   it("has the four skills that write, build and run it", () => {
     for (const skill of ["ask", "planner", "pr", "master"]) {
       const file = join(".claude", "skills", skill, "SKILL.md");

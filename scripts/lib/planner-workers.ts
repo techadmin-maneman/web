@@ -37,6 +37,11 @@ export type WorkerAction =
   | { kind: "relaunch" }
   | { kind: "report"; what: "pr-open" | "question" | "stuck" | "quiet" | "ended"; detail: string };
 
+/** What marks a report as made already. A quiet worker is told of once for as long as its HANDOFF.md stays unmoved. */
+export function reportKey(action: Extract<WorkerAction, { kind: "report" }>, handoffMoved: number): string {
+  return `${action.what}:${action.what === "quiet" ? String(handoffMoved) : action.detail}`;
+}
+
 /**
  * What to do with one worker: a run still going needs nothing, unless HANDOFF.md has not moved for `quietMinutes`; a run
  * that ended on a hand-over starts again in a fresh session, up to `maxRuns` runs; any other end goes to a person.
