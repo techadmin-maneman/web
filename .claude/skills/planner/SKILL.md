@@ -23,12 +23,12 @@ it merged, else any open makes it open, else closed; none means none. A branch n
    - Merged, or none and `git rev-list --count origin/main..'<that branch>'` is 0 (nothing on it): carry on.
    - Open, or none while the branch holds commits (a plan pushed for review, its pull request not opened yet): stop,
      as its rows, tickets and numbers are not on `main` yet.
-   - Closed without merging: tell him, and on his word bring its new tickets back into this folder as untracked files,
+   - Closed without merging: tell them, and on their word bring its new tickets back into this folder as untracked files,
      so this plan reads them. For each path in
      `git diff --name-only --diff-filter=A origin/main...'<that branch>' -- docs/planner/tickets/`, only one named
      `docs/planner/tickets/<yyyy-mm-dd>-<slug>.md` (lower-case letters, digits and hyphens) and not already in the
      folder: `git show '<that branch>:<path>' > '<path>'`. Name any skipped. Their glossary rows come with them, under
-     Open. Whatever he says, then `git branch -m '<that branch>' 'closed-<that branch>'`, so no later run offers it
+     Open. Whatever they say, then `git branch -m '<that branch>' 'closed-<that branch>'`, so no later run offers it
      again.
 3. `docs/planner/PLAN.md` on `origin/main` (`git show origin/main:docs/planner/PLAN.md`), not this folder's copy. For
    each row, its state: `gh pr list --state all --head '<branch>'`; none means not started. A merged row is dropped.
@@ -37,11 +37,11 @@ it merged, else any open makes it open, else closed; none means none. A branch n
    it under Needs first, directly or through another (none of those can have started: `/pr start` waits for Needs
    first to merge): build their tickets again, or drop them. Either way those rows are not kept. On "drop", the plan
    commit removes their tickets (`git rm`); on "again", their tickets are planned afresh with this plan's, with new
-   numbers. Tell him `/pr done <n>` removes the closed one's worktree.
+   numbers. Tell them `/pr done <n>` removes the closed one's worktree.
 5. The tickets: those on `origin/main` (`git ls-tree --name-only origin/main docs/planner/tickets/`, each read with
    `git show`), and the untracked ones in this folder (new from `/ask`, or brought back in step 2:
    `git status --porcelain docs/planner/tickets/`). Read each whole (each is short). Leave out any a kept row links
-   (that row plans it) and any he dropped.
+   (that row plans it) and any they dropped.
 6. For each ticket left, only the files its Now section names, in ranges, as they are on `origin/main`
    (`git grep -n <word> origin/main -- <path>`, then `git show origin/main:<path>` piped to `sed -n`), to judge which
    tickets touch the same files. Do not re-read the whole area: the ticket already did.
@@ -64,7 +64,7 @@ First, stop if `git status --porcelain docs/planner/PLAN.md docs/planner/glossar
 unsaved work there would ride onto the plan's branch. Then make the plan's branch from `origin/main`, before writing
 anything: `git switch -c 'plan-<yyyy-mm-dd>' origin/main` (India date; if that name is taken, locally or on GitHub,
 add `-2`, `-3`; `plan-`, apart from the pull requests' `plan/<n>-<slug>`). The new tickets, untracked, come with it.
-If git refuses over other uncommitted work, stop and tell him.
+If git refuses over other uncommitted work, stop and tell them.
 
 Then write `docs/planner/PLAN.md` in the shape its comment gives: the "Next pull request number" line, a table, then
 one section per pull request, the kept rows and sections first, as they are. New pull requests take numbers from that
@@ -76,12 +76,12 @@ Add each "Glossary row:" from the untracked tickets' Open to `docs/planner/gloss
 whose words the table already has replaces that row. Rebuilt tickets from `origin/main` added theirs when first
 planned.
 
-## 4. Show, then commit on his yes
+## 4. Show, then commit on their yes
 
-Show him the table and the total in chat, with anything that needs his choice. On a no, change the plan and show it
-again; if he drops it, `git restore docs/planner/PLAN.md docs/planner/glossary.md`, `git switch main` and
+Show them the table and the total in chat, with anything that needs their choice. On a no, change the plan and show it
+again; if they drop it, `git restore docs/planner/PLAN.md docs/planner/glossary.md`, `git switch main` and
 `git branch -d 'plan-<yyyy-mm-dd>'` (the new tickets stay, untracked; an empty branch left behind would pass for the
-last plan). On his yes:
+last plan). On their yes:
 
 1. `npx vitest run test/node/tooling/planner.test.ts test/node/tooling/docs-paths.test.ts`: the repository is public,
    and a phone number or a price pushed in a ticket or a glossary row stays in its history. Fix what fails first.
@@ -89,5 +89,5 @@ last plan). On his yes:
    `git -c maintenance.auto=false -c gc.auto=0 commit`, and take it through `.claude/rules/review-before-push.md`.
 3. Once it is pushed, put this folder back on `main`: `git switch main`, then
    `git -c maintenance.auto=false -c gc.auto=0 merge --ff-only origin/main`. If either refuses over other uncommitted
-   work, leave it and tell him.
-4. Tell him the first new pull request's number and that `/pr start <n>` begins it once the plan has merged.
+   work, leave it and tell them.
+4. Tell them the first new pull request's number and that `/pr start <n>` begins it once the plan has merged.

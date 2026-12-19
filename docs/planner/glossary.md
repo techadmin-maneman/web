@@ -1,10 +1,10 @@
 # The owner's words
 
 What the owner's words in an ask turned out to mean, and where each lives in the code. `/ask` reads this first. A row
-is added when he corrects a reading or uses a word that is not here. The repo's own words are in `docs/glossary.md`;
-this page maps his words onto them.
+is added when they correct a reading or uses a word that is not here. The repo's own words are in `docs/glossary.md`;
+this page maps their words onto them.
 
-| His words                                 | What he meant                                                                                                          | Where                                                                |
+| Their words                               | What they meant                                                                                                        | Where                                                                |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | consultation                              | The free first visit, shown as "Consultation" ("Consultation and fit" for the one visit)                               | `docs/glossary.md`; `apps/app/src/content/booking.ts`                |
 | patch, hair system, system, piece         | Always "hair patch" in anything a person reads                                                                         | `docs/glossary.md`; `test/node/architecture/client-glossary.test.ts` |
@@ -13,11 +13,11 @@ this page maps his words onto them.
 | cohorts tab                               | Growth › Cohorts: the "Not booked yet" and "From PostHog" tables, not the Funnel page's cohort table or Settings       | `apps/ops/src/cohorts/`                                              |
 | time ranges (on the cohorts tables)       | A range that counts people by when they joined                                                                         | `packages/ui/TableTools.tsx`                                         |
 | campaign link sync to Google/Meta         | Ad spend pulled into links, at campaign and ad level, every channel, on a new Marketing page                           | `apps/ops/src/campaign-links/`, `apps/ops/src/spend/`                |
-| the dashboard in Duet                     | The "Mane Man paid marketing, daily" page Claude keeps for him (not contradicted when named; confirm when it matters)  | Outside the repo                                                     |
+| the dashboard in Duet                     | The "Mane Man paid marketing, daily" page Claude keeps for them (not contradicted when named; confirm when it matters) | Outside the repo                                                     |
 | partial payment links                     | An advance at the consultation, a percentage of the first fit's price set by ops; the first fit charges the rest       | `src/domain/money/pay-links.ts`                                      |
-| ops setting                               | A rule ops change in Settings, with a value per type where he says so                                                  | `apps/ops/src/settings/`                                             |
+| ops setting                               | A rule ops change in Settings, with a value per type where they say so                                                 | `apps/ops/src/settings/`                                             |
 | care cards                                | A printed card the technician hands over at the first fit, the same for everyone, with a QR code to the aftercare page | `site/src/pages/aftercare.astro`                                     |
-| new website photos                        | Only the photos he supplies that time; nothing else on the site changes                                                | `site/src/content/site/media.ts`                                     |
+| new website photos                        | Only the photos they supply that time; nothing else on the site changes                                                | `site/src/content/site/media.ts`                                     |
 | replace the back view                     | Names the slot on the home page, not what the new photo shows                                                          | `site/src/content/site/media.ts`                                     |
 | hosting                                   | Hosting ancillary services so technicians travel less                                                                  | Technician app                                                       |
-| the agent                                 | His Antigravity coding agent, not a Claude session; ask which agent when it matters                                    | Outside the repo                                                     |
+| the agent                                 | Their Antigravity coding agent, not a Claude session; ask which agent when it matters                                  | Outside the repo                                                     |

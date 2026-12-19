@@ -18,7 +18,7 @@ place of the third result on the home page, today's back-of-the-head pair. Nothi
 ## Change
 
 - Blur the face in both photos of the new pair and put them in the third result's place.
-- Keep the caption unless he gives a new one.
+- Keep the caption unless they give a new one.
 
 ## Not in scope
 
@@ -39,7 +39,7 @@ place of the third result on the home page, today's back-of-the-head pair. Nothi
 
 ## Open
 
-- The miss to learn from: question 2 called his photo a back-view photo, a reading he never gave. "Replace the back
-  view" named the slot, not the subject. Say back only what he said, and ask about the subject instead of naming it.
+- The miss to learn from: question 2 called their photo a back-view photo, a reading they never gave. "Replace the back
+  view" named the slot, not the subject. Say back only what they said, and ask about the subject instead of naming it.
 - Glossary row: replace the back view | Names the slot on the home page, not what the new photo shows |
   `site/src/content/site/media.ts`

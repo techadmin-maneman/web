@@ -6,7 +6,7 @@
 
 ## Means
 
-<What he confirmed, in his terms, in two to four sentences. Nothing added.>
+<What they confirmed, in their terms, in two to four sentences. Nothing added.>
 
 ## Now
 
@@ -14,11 +14,11 @@
 
 ## Change
 
-- <Only what his words or answers call for.>
+- <Only what their words or answers call for.>
 
 ## Not in scope
 
-- <What he ruled out, and nearby work nobody asked for.>
+- <What they ruled out, and nearby work nobody asked for.>
 
 ## Done when
 
@@ -26,7 +26,7 @@
 
 ## Questions asked
 
-1. <The question.> Options: <1. …; 2. …; 3. Something else, or the tool's Other>. **Answer:** "<his words>"
+1. <The question.> Options: <1. …; 2. …; 3. Something else, or the tool's Other>. **Answer:** "<their words>"
 
 ## Open
 

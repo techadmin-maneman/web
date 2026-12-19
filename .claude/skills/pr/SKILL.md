@@ -44,7 +44,7 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    ports (`docs/getting-started.md`, "Ports"): a test that follows one for real reaches whatever holds the default
    port, so intercept it with `page.route`, as `e2e/book-invites.e2e.ts` does.
 5. Update `HANDOFF.md` after each step: what is done (with commit hashes), what is next, every decision and why, and
-   every question for the owner. A question that changes what gets built stops the work: ask him, and write his
+   every question for the owner. A question that changes what gets built stops the work: ask them, and write their
    answer into `HANDOFF.md` word for word.
 6. Hand over before the context fills. You cannot see your own context use, so hand over after a committed step once
    the session has read about 25 files or made about 80 tool calls, when the owner says `/context` shows past 150k
