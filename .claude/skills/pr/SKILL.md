@@ -60,10 +60,9 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    and commit, then review and open the pull request as `.claude/rules/review-before-push.md` says (a commit after the
    review is a new head and needs another). Leave `PLAN.md` alone: its links still name `tickets/`, which
    `test/node/tooling/planner.test.ts` accepts for a ticket moved to `done/`, and two workers editing its rows would
-   clash. In a `/master` run, open it with `gh pr create --draft`, whatever the rule's own command says: a pull request
-   that is not a draft merges itself once CI passes, and goes to staging, with nobody having looked at it. Never mark it
-   ready, merge it, add the `reviewed` label or take `hold-for-review` off: that is his. Once the pull request is open,
-   set `Status: pr-open <its address>`.
+   clash. Open it ready, not as a draft, and only once the three reviewers have passed: it merges itself once CI passes, and
+   goes to staging (`CONTRIBUTING.md`, "Mark it ready"). Never merge it yourself, add the `reviewed` label or take
+   `hold-for-review` off: the labels are the owner's. Once the pull request is open, set `Status: pr-open <its address>`.
 8. When a step is refused (a denied command, a check you cannot make pass, a review that keeps failing on the same
    point), set `Status: stuck <what and why, in one line>`, say so in Progress, and stop rather than work round it.
 9. Never push to `main`, never merge, and never touch another worktree or the main folder's uncommitted work. Never
@@ -118,7 +117,8 @@ MM_APP_PORT=<4322 + 1000 × slot> MM_OPS_PORT=<4323 + 1000 × slot> MM_TECH_PORT
 - Hand over after a committed step at about 25 files read or 80 tool calls: update this file, then a fresh session
   runs /pr.
 - Review and PR as .claude/rules/review-before-push.md says. Never push to main.
-- In a /master run the PR is opened with gh pr create --draft, and only the owner marks it ready or merges it.
+- Open the PR ready, not as a draft, once the three reviewers pass: it merges itself when CI does. Never run gh pr merge,
+  and leave the reviewed and hold-for-review labels to the owner.
 - Never deploy, release, start a workflow, write to a remote database, or change a secret or a vendor's setting.
 - Keep the Status line true: building, handover, question <q>, stuck <why> or pr-open <address>. /master reads it.
 - Shared git store: git fetch --no-auto-maintenance; git -c maintenance.auto=false -c gc.auto=0 commit|merge|push.

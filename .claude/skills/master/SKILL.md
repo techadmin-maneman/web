@@ -1,13 +1,14 @@
 ---
 name: master
-description: One command for the whole planner. Use when the owner types /master, with or without asks, or asks for one session that takes his asks through to open pull requests. Runs /ask with him one question at a time, runs /planner for one yes, starts each pull request's /pr worker as a background Claude Code run in its own worktree, starts it again from HANDOFF.md when it hands over, and tells him only when a pull request is open for review, a worker has a question, or a worker is stuck.
+description: One command for the whole planner. Use when the owner types /master, with or without asks, or asks for one session that takes his asks through to merged pull requests. Runs /ask with him one question at a time, runs /planner for one yes, starts each pull request's /pr worker as a background Claude Code run in its own worktree, starts it again from HANDOFF.md when it hands over, and tells him when a pull request opens, merges, fails CI or waits for his label, and when a worker has a question or is stuck.
 ---
 
-# /master: from his asks to open pull requests, in one session
+# /master: from his asks to merged pull requests, in one session
 
 He types `/master` once. Everything that does not need him runs without him: the code reading, the planning, the
-building and the hand-overs. He is asked only for what only he can give: what an ask means, a yes to the plan, and
-the review of each pull request. Merges and pushes to `main` stay his.
+building, the hand-overs and the merging. He is asked only for what only he can give: what an ask means, a yes to the
+plan, an answer to a worker, and the `reviewed` label where the repository asks for it. Each worker's pull request merges
+itself once the three reviewers and CI have passed it. Never merge one or push to `main` yourself.
 
 The master stays light so it can run for days. It reads tickets, `PLAN.md`, `HANDOFF.md` Status lines and the
 workers script's output, never the code: code reading goes to a subagent or to a worker. Keep each reply to him short.
@@ -18,9 +19,8 @@ Run `node scripts/dev/planner-workers.ts status` and read `docs/planner/PLAN.md`
 there is any worker, go to step 4 first, then come back for any new asks. `wait` tells of each thing
 once, so act on what `status` shows as well:
 
-- **ended**, with `handover`: nothing to do, step 4's `wait` starts it again.
-- **ended**, with `pr-open`: `gh pr view <address> --json state,isDraft` first. Merged: `/pr done <n>`. Still a draft:
-  step 4's **pr-open**. Marked ready: step 4's check on a wait with no events.
+- **ended**, with `handover`: step 4's `wait` starts it again, unless it is on run 8, the last: treat that as **stuck**.
+- **ended**, with `pr-open`: go through step 4's "Pull requests on their way" for it.
 - **ended**, with `question`, `stuck`, `building` or `unknown`: treat it as step 4's event of that name (the last two are
   **ended**), as an earlier session may not have got to him with it.
 - **stopped:** he stopped it, and typing `/master` again is his word to carry on: `launch` it and tell him in one line.
@@ -68,10 +68,11 @@ workers: never change his settings or permissions yourself.
 Loop on `node scripts/dev/planner-workers.ts wait`, run with a 10-minute Bash timeout (it returns within nine
 minutes, often with nothing). It starts a worker again in a fresh session when it hands over, by itself. Each event it returns:
 
-- **pr-open:** tell him in two lines that draft pull request `<address>` is open for his review, what it holds, from
-  `PLAN.md`, and that once he marks it ready it merges itself when CI passes and goes to staging. If it touches money,
-  personal data or a dependency (`CONTRIBUTING.md`, "When a person must look"), say it waits for the `reviewed` label
-  too. Do not merge it, mark it ready or label it.
+- **pr-open:** tell him in two lines that pull request `<address>` is open, what it holds, from `PLAN.md`, and that it
+  merges itself once its checks pass and goes to staging. If it touches money, personal data or a dependency
+  (`CONTRIBUTING.md`, "When a person must look"; the paths are `SENSITIVE_PATHS` in `scripts/lib/auto-merge.ts`, beside
+  `gh pr view <address> --json files,labels`), say instead that it waits for his `reviewed` label, and why. One sent back
+  after it was labelled has lost the label: say so.
 - **question:** read the question from that worktree's `HANDOFF.md` and ask him, as `/ask` step 3 says. Write his
   answer under Questions for the owner word for word, then `launch` that worktree again.
 - **quiet:** the worker is still running but has not touched its `HANDOFF.md` for an hour. Tell him so in one line, with
@@ -79,24 +80,32 @@ minutes, often with nothing). It starts a worker again in a fresh session when i
 - **stuck** or **ended:** read the last 30 lines of the newest log in its `.handoff-logs/` and the Progress
   in `HANDOFF.md`, and tell him in two lines what stopped and what it needs. Start it again only on his word.
 
-On a wait with no events, check the plan's state and any open worker pull request: when one has merged, run
-`/pr done <n>` and start the next pull request its merge allows (step 3).
+### Pull requests on their way
 
-A pull request must hold all of `main` to merge, so one he has marked ready while another merged stays open and says
-nothing. For each open one that is not a draft, read `gh pr view <address> --json mergeStateStatus`:
+After each `wait`, check the pull request of every worker that `status` shows **ended** with `pr-open`. Leave any other worker to its own line above: one sent back is at work on its pull request already, and one
+with a question waits for his answer, which starting it again would wipe. For each,
+`gh pr view <address> --json state,isDraft,mergeStateStatus,labels` and `gh pr checks <address>`. Tell him of each thing
+once, in a line:
 
-- **BEHIND:** send its worker back. Set the Next line in its `HANDOFF.md` to: the pull request is open already; merge
-  `origin/main` in, run the named checks, review again as the rule says, push, then set `Status: pr-open <address>`; if
-  the review asks for any change beyond that merge, set `Status: question` with it before pushing, as he has not seen it.
-  Then `launch` it when a place is free, and tell him in one line, with the `reviewed` label to put back if it had one (a
-  push takes it off).
-- **DIRTY** (it clashes with `main`): the same, but first turn it back to a draft with `gh pr ready <address> --undo`, as
-  settling a clash changes what he looked at. Tell him it will come back for another look.
+- **Merged:** tell him it has merged and is on its way to staging. Run `/pr done <n>`, then start the next pull request
+  its merge allows (step 3).
+- **A check failed:** tell him which, from `gh pr checks`, with its address. Send its worker back (below) only on his word.
+- **`hold-for-review`, or a draft:** somebody is holding it. Leave it alone.
+- **BEHIND, or DIRTY** (it clashes with `main`): another merged first, and a pull request must hold all of `main` to merge,
+  so it stays open and says nothing. Send its worker back. One that still waits for his label goes back only when no other
+  worker's pull request is about to merge, and he is asked for the label after that: a push takes it off.
+- **Checks passed, nothing above holds it, and still open** at the next check: most often his label came after the checks,
+  and a label starts nothing here. Run its CI again, once, and it merges itself:
+  `gh run list --workflow ci --branch <branch> --limit 1 --json databaseId`, then `gh run rerun <that id>`. Still open
+  after that: tell him.
 
-Leave a draft that is behind alone until he marks it ready: a review each time `main` moves would spend his limit.
+To send a worker back, set the Next line in its `HANDOFF.md` to: the pull request is open already; merge `origin/main` in
+(or: fix the failed check, named), run the named checks, review again as the rule says, push, then set
+`Status: pr-open <address>`. Then `launch` it when a place is free, and tell him in one line.
 
-When every pull request in the plan has
-merged, tell him so and end. He can stop at any time: `node scripts/dev/planner-workers.ts stop ../web-pr-<n>` for
-each worker that has not finished, and the next `/master` starts them again. Ending this session does not stop a running
+### When to end
+
+When every pull request in the plan has merged, tell him so and end. He can stop at any time:
+`node scripts/dev/planner-workers.ts stop ../web-pr-<n>` for each worker that has not finished, and the next `/master` starts them again. Ending this session does not stop a running
 worker: it goes on to its next hand-over, question or pull request, then waits, and he hears nothing until he types
 `/master` again. Say so if he asks to close it while any run.

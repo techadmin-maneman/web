@@ -172,6 +172,7 @@ describe("the workers script", () => {
       expect(JSON.parse(readFileSync(record, "utf8"))).toMatchObject({ pid: 0 });
       // What it is refused reaches it as one argument, through the shell as well.
       expect(readFileSync(join(tree, ".handoff-logs", "worker-1.log"), "utf8")).toContain("run 1 Bash(gh pr merge *),");
+      expect(readFileSync(join(tree, ".handoff-logs", "worker-1.log"), "utf8")).toContain(",Bash(git push *:main),");
       expect(readFileSync(join(tree, ".handoff-logs", "worker-2.log"), "utf8")).toContain("run 2");
     },
     LIMIT,

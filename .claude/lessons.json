@@ -2240,20 +2240,6 @@
    "automate": "test"
   },
   {
-   "id": "M264",
-   "class": "security",
-   "triggers": [
-    "docs",
-    "ci"
-   ],
-   "check": "automated",
-   "text": "an unattended run told to open a pull request: one that is not a draft merges itself here, so the instruction and its template say --draft",
-   "source": "planner/master-mode review 1 (20 Dec 2026)",
-   "added": "2026-12-19",
-   "ref": "test/node/tooling/planner.test.ts",
-   "automate": "test"
-  },
-  {
    "id": "M265",
    "class": "async",
    "triggers": [
@@ -2277,6 +2263,20 @@
    "check": "automated",
    "text": "a doc that says a pull request merges itself once CI passes: main's rules want it to hold all of main, so say what happens to the second of two",
    "source": "planner/master-mode review 2 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/planner.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M267",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a step a skill repeats on every pass (send a worker back): say which states it may act on, and which it must leave (one at work, one with a question)",
+   "source": "planner/master-mode review 3 (20 Dec 2026)",
    "added": "2026-12-19",
    "ref": "test/node/tooling/planner.test.ts",
    "automate": "test"

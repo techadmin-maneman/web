@@ -152,17 +152,20 @@ describe("the plan", () => {
       expect(privateProblems(readFileSync(join(PLANNER, file), "utf8")), file).toEqual([]);
   });
 
-  it("has a worker nobody watches open a draft, as any other pull request merges itself", () => {
-    const pr = readFileSync(join(".claude", "skills", "pr", "SKILL.md"), "utf8");
-    const [steps = "", template = ""] = pr.split("## HANDOFF.md template");
-    expect(steps).toContain("In a `/master` run, open it with `gh pr create --draft`");
-    expect(template).toContain("In a /master run the PR is opened with gh pr create --draft");
+  it("has a worker leave the merging to the repository, and its labels to the owner", () => {
+    const [steps = "", template = ""] = readFileSync(join(".claude", "skills", "pr", "SKILL.md"), "utf8").split(
+      "## HANDOFF.md template",
+    );
+    expect(steps).toMatch(/Never merge it yourself, add the `reviewed` label or take\s+`hold-for-review` off/);
+    expect(template).toContain("Never run gh pr merge");
   });
 
-  it("has the master send back a ready pull request that fell behind main, which would wait in silence", () => {
+  it("has the master send back a pull request that fell behind main, which would wait in silence", () => {
     const master = readFileSync(join(".claude", "skills", "master", "SKILL.md"), "utf8");
-    expect(master).toContain("--json mergeStateStatus");
-    expect(master).toMatch(/\*\*BEHIND:\*\* send its worker back/);
+    expect(master).toMatch(/--json [\w,]*mergeStateStatus/);
+    // Only a worker that has finished: one at work, or with a question, would be started over.
+    expect(master).toMatch(/every worker that `status` shows \*\*ended\*\* with\s+`pr-open`/);
+    expect(master).toMatch(/\*\*BEHIND, or DIRTY\*\*[^*]+Send its worker back/);
   });
 
   it("has the four skills that write, build and run it", () => {

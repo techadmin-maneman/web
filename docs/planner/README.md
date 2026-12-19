@@ -9,13 +9,13 @@ Type `/master` in Claude Code in the main folder, with your asks one a line afte
 It asks you what each one means, one question at a time, and shows you the plan for one yes. The plan's own pull
 request then merges by itself once its checks pass, and the workers start: one for each pull request in the plan, two
 at a time, each in its own worktree (`scripts/dev/planner-workers.ts`), started again in a fresh session when it hands
-over. It comes back to you only when a pull request is open for your review, a worker has a question, or a worker has
-stopped or gone quiet.
+over. It comes back to you when a pull request opens, merges or fails CI, when a worker has a question, and when one has stopped
+or gone quiet.
 
-A worker opens its pull request as a draft, and nothing it builds merges until you mark that draft ready. Then it merges
-itself when CI passes, and goes to staging, with two exceptions. One that touches money, personal data or a dependency
-also waits for the `reviewed` label. One that has fallen behind `main`, as the second of two often has, needs `main`
-merged in and another review first: `/master` sees it, sends its worker back for that and tells you.
+A worker's pull request merges itself, once the three reviewers and CI have passed it, and goes to staging. The exception
+is one that touches money, personal data or a dependency: it waits for your `reviewed` label (`CONTRIBUTING.md`, "When a
+person must look"), and `/master` tells you when. To hold any other, add `hold-for-review` to it. When one merges, the
+next has fallen behind `main`: `/master` sends its worker back to bring `main` in and have it reviewed again.
 
 Closing the window does not stop a worker at once: it goes on to its next hand-over, question or pull request, then
 waits, and you hear nothing until you type `/master` again, which carries on from there. To stop the workers, tell

@@ -37,13 +37,18 @@ interface Run {
 
 const MAX_RUNS = 8;
 const QUIET_MINUTES = 60;
-/** What an unattended run is refused outright, whatever the machine's own settings allow: merging, and production. */
+/**
+ * What an unattended run is refused outright, whatever the machine's own settings allow: merging, pushing to main, the
+ * labels that are the owner's, and production.
+ */
 const REFUSED = [
   "gh pr merge *",
-  "gh pr ready *",
+  "gh pr edit *--add-label*",
+  "gh pr edit *--remove-label*",
+  "gh pr create *--label*",
+  ...["* main", "* main *", "*:main", "*:main *"].map((to) => `git push ${to}`),
+  ...["* main", "*:main"].map((to) => `git * push ${to}`),
   "gh workflow run *",
-  "npx wrangler deploy *",
-  "npx wrangler secret *",
   ...["deploy *", "rollback *", "versions *", "secret *", "* --remote", "* --remote *"].flatMap((rest) => [
     `npx wrangler ${rest}`,
     `wrangler ${rest}`,
@@ -81,6 +86,7 @@ function readRun(dir: string): Run | undefined {
 
 /** When a process began, in milliseconds; 0 when it has gone or cannot be read. */
 function beganAt(pid: number): number {
+  if (pid === 0) return 0;
   if (process.platform === "win32") {
     const read = `([DateTimeOffset](Get-Process -Id ${String(pid)}).StartTime).ToUnixTimeMilliseconds()`;
     const { stdout } = spawnSync("powershell", ["-NoProfile", "-Command", read], {
@@ -93,7 +99,7 @@ function beganAt(pid: number): number {
     encoding: "utf8",
     env: { ...process.env, LC_ALL: "C", TZ: "UTC" },
   });
-  return Date.parse(`${stdout} UTC`) || 0;
+  return Date.parse(`${stdout.trim()} UTC`) || 0;
 }
 
 function exists(pid: number): boolean {
@@ -162,8 +168,11 @@ function start(dir: string, runs: number): void {
   });
   child.unref();
   const pid = child.pid ?? 0;
-  const began = pid === 0 ? 0 : beganAt(pid);
-  writeRun(dir, { pid: exists(pid) ? pid : 0, began, runs, reported: "", stopped: false });
+  const run: Run = { pid, began: 0, runs, reported: "", stopped: false };
+  // Recorded at once, as reading the start time takes a moment in which a `stop` or a `launch` may look.
+  writeRun(dir, run);
+  const began = beganAt(pid);
+  writeRun(dir, { ...run, pid: exists(pid) ? pid : 0, began });
 }
 
 /** The Windows half of `start`: Claude Code through the shell, in this folder, writing where this process writes. */
