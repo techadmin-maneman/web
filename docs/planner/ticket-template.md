@@ -1,0 +1,33 @@
+# <What changes, in plain words>
+
+- **Asked:** "<the owner's words, exactly>" (<date>)
+- **Area:** <console, technician app, client app, site, API, WhatsApp, Books>
+- **Size:** <S half a day, M 1.5 days, L 4 days, XL 8 days>
+
+## Means
+
+<What he confirmed, in his terms, in two to four sentences. Nothing added.>
+
+## Now
+
+- <What the code does today, each fact with its path.>
+
+## Change
+
+- <Only what his words or answers call for.>
+
+## Not in scope
+
+- <What he ruled out, and nearby work nobody asked for.>
+
+## Done when
+
+- <A check a reviewer can make on screen or in a test.>
+
+## Questions asked
+
+1. <The question.> Options: <1. …; 2. …; 3. Something else>. **Answer:** "<his words>"
+
+## Open
+
+<Details left to a default, and anything still to settle. "None." if nothing.>

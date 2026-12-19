@@ -42,7 +42,7 @@ const isThere = (path: string): boolean =>
 const DOCS = tracked("docs", "README.md", "CONTRIBUTING.md").filter(
   (file) =>
     file.endsWith(".md") &&
-    !/^docs\/(archive|prompts|decisions|fidelity)\//.test(file) &&
+    !/^docs\/(archive|prompts|decisions|fidelity|planner\/done|planner\/examples)\//.test(file) &&
     // Each is a dated record of what was proven or planned, kept as it was.
     ![
       "docs/verification.md",

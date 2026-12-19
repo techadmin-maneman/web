@@ -1,0 +1,46 @@
+# Advance payment link at the demo, a percentage set by ops
+
+- **Asked:** "Partial payment links to be generated from the console" (17 December 2026)
+- **Area:** console, API
+- **Size:** L
+
+## Means
+
+At the demo, when the client is interested, staff send a link for an advance. The advance is a percentage of the
+recommended fit's price, set by ops in Settings. When the fit is booked, the client pays the fit's price less the
+advance.
+
+## Now
+
+- The console sends payment links in three places: booking a visit, a custom order and a general payment link
+  (`src/domain/money/pay-links.ts`, `src/domain/money/custom-order-links.ts`). Every link asks for the full amount.
+- Every visit is paid in full when it is booked, and the demo ends with the technician recommending a hair patch.
+
+## Change
+
+- An ops setting: the advance as a percentage of the recommended fit's price.
+- Staff can send the advance link from the client's page after a demo.
+- Booking the fit charges the fit's price less the advance already paid.
+
+## Not in scope
+
+- The client choosing how much to pay, or fixed instalments with due dates (offered, not chosen).
+- Part-payment links anywhere else.
+
+## Done when
+
+- With the setting at 20%, the advance link for a ₹X fit asks for 20% of ₹X, and booking that fit asks for the rest.
+- An unpaid advance link changes nothing about the fit's price.
+
+## Questions asked
+
+1. How should a partial link work? Options: 1. Staff set the part amount; 2. Client picks how much; 3. Fixed
+   instalments; 4. Something else. **Answer:** "This is for advance payment, to be collected at the consultation if
+   the customer is interested. We can make a ops setting which is x% of the price"
+2. Said back: the advance is x% of the recommended fit's price, and booking the fit charges the price less the
+   advance. Is that right? **Answer:** "Yes"
+
+## Open
+
+- Whether the advance is refundable and how long the link stays open were settled later, on 19 December: fully
+  refundable, open 24 hours, both ops settings. A ticket written today asks these before saving.
