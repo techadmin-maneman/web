@@ -8,7 +8,7 @@
  * where it was recorded already, nor for someone who asked that nothing more of theirs go to Google or Meta. A test
  * record's is sent, since staging proves the browser's Lead with one (e2e/site-staging/lead.e2e.ts).
  */
-export async function recordLeadConversion(
+export function recordLeadConversionStatement(
   db: D1Database,
   lead: {
     readonly eventId: string;
@@ -18,9 +18,9 @@ export async function recordLeadConversion(
     readonly sourceUrl: string | null;
     readonly now: Date;
   },
-): Promise<boolean> {
+): D1PreparedStatement {
   const at = lead.now.toISOString();
-  const written = await db
+  return db
     .prepare(
       `INSERT INTO conversions (event_id, event, subject_id, person_id, occurred_at, attributed_channel,
          last_touch_channel, source_url, meta_state, meta_error, meta_next_at, google_state, google_error, created_at)
@@ -33,7 +33,20 @@ export async function recordLeadConversion(
        ON CONFLICT DO NOTHING
        RETURNING meta_error`,
     )
-    .bind(lead.eventId, lead.leadId, lead.personId, at, lead.sourceUrl)
-    .first<{ meta_error: string | null }>();
+    .bind(lead.eventId, lead.leadId, lead.personId, at, lead.sourceUrl);
+}
+
+export async function recordLeadConversion(
+  db: D1Database,
+  lead: {
+    readonly eventId: string;
+    readonly leadId: string;
+    readonly personId: string;
+    /** The page it was left on, which Meta asks of a website's event. */
+    readonly sourceUrl: string | null;
+    readonly now: Date;
+  },
+): Promise<boolean> {
+  const written = await recordLeadConversionStatement(db, lead).first<{ meta_error: string | null }>();
   return written !== null && written.meta_error !== "sharing_stopped";
 }

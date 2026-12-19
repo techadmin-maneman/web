@@ -144,6 +144,13 @@ function useBook(
   return { sending, failure, setFailure, renewed, setRenewed, book };
 }
 
+function notifyFirstStepLead(digits: string, eventId: string, inHero: boolean): void {
+  void phoneHash(digits).then((hash) => {
+    const where = inHero ? ({ page: "city", form_location: "hero" } as const) : ({ page: "book" } as const);
+    track({ name: "generate_lead", ...where, event_id: eventId, phone_hash: hash });
+  });
+}
+
 /** What Continue keeps as the lead: the name and number, the agreement the step showed, and where they came from. */
 function leadOf(fields: PersonFields, inHero: boolean) {
   const attribution = readAttribution();
@@ -185,12 +192,14 @@ export function useFirstStep(props: FirstStepProps) {
       askCode(event);
       return;
     }
-    const request = leadOf(fields, inHero);
+    const eventId = crypto.randomUUID();
+    const request = { ...leadOf(fields, inHero), event_id: eventId };
     void form.submit(
       event,
       (token, keyFor) => leaveLead({ ...request, turnstile_token: token }, keyFor(request)),
       () => {
         setLeft(fields);
+        notifyFirstStepLead(digits, eventId, inHero);
         if (numberCode.proofFor(digits) === null) askCode(event);
         else focus.toPincode();
       },

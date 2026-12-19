@@ -26,6 +26,8 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import { PersonNameSchema } from "../../http/openapi.ts";
 import { visitorOf } from "../../http/visitor.ts";
 import { visitContextOf } from "../../http/visit-context.ts";
+import { PUBLIC_ORIGIN } from "../../config/environments.ts";
+import { recordLeadConversion } from "../../domain/attribution/conversions.ts";
 import { touchForLead } from "../../domain/attribution/lead-touch.ts";
 import { personWithMobile } from "../../domain/booking/form-person.ts";
 import { mobileHashOf } from "../../domain/clients/number-codes.ts";
@@ -218,12 +220,33 @@ async function claim(c: Context<AppEnv>, request: z.infer<typeof ClaimRequestSch
   log.info("tryon_claimed", { lead_id: leadId, job_id: job.id });
   const personId = await personWithMobile(db, mobileE164);
   if (personId !== null) {
-    await touchForLead(db, { leadId, personId, visit, attribution: request.attribution ?? {}, now }, log);
+    await recordTryonAttribution(
+      { db, environment: c.var.config.environment, log },
+      { leadId, personId, visit, attribution: request.attribution ?? {}, now },
+    );
   }
 
   await enqueue(c.env.CRM_QUEUE, { lead_id: leadId, request_id: requestId }, { log, ifLost: "sweeper" });
   const personKey = personId === null ? null : await usageKeyOf(c, personId);
   return { ok: true, body: { lead_id: leadId, person_key: personKey } };
+}
+
+async function recordTryonAttribution(
+  env: {
+    readonly db: D1Database;
+    readonly environment: keyof typeof PUBLIC_ORIGIN;
+    readonly log: Parameters<typeof touchForLead>[2];
+  },
+  input: Parameters<typeof touchForLead>[1] & { readonly leadId: string },
+): Promise<void> {
+  await touchForLead(env.db, input, env.log);
+  await recordLeadConversion(env.db, {
+    eventId: crypto.randomUUID(),
+    leadId: input.leadId,
+    personId: input.personId,
+    sourceUrl: `${PUBLIC_ORIGIN[env.environment]}/try`,
+    now: input.now,
+  });
 }
 
 /** A job already claimed, claimed again: its lead for its own number, refused for any other. */

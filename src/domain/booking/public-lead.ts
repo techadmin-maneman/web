@@ -42,6 +42,7 @@ interface LeadRequest {
   readonly adNotice: string | null;
   /** The line the agreement was given under where it was not /book's: a city page's hero form's. */
   readonly notice: typeof LANDING_LINE.version | null;
+  readonly eventId?: string;
 }
 
 /** The leads this step left for person ?1, while we still hold them: a form's, with no date or window yet. */
@@ -191,6 +192,7 @@ export async function leaveNameAndNumber(
     adNotice: request.adNotice,
     served: true,
     now,
+    ...(request.eventId === undefined ? {} : { eventId: request.eventId }),
   });
   return { ok: true, lead: { leadId, personId: person.id } };
 }

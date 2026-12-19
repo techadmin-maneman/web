@@ -55,6 +55,7 @@ interface FormTouch {
   /** The version of the notice on Google and Meta the form showed, where it showed one. */
   readonly adNotice?: string | null;
   readonly now: Date;
+  readonly also?: readonly D1PreparedStatement[];
 }
 
 /**
@@ -95,6 +96,7 @@ export async function touchForLead(db: D1Database, lead: FormTouch, log: Logger)
         ...(lead.leadId === null
           ? []
           : [db.prepare("UPDATE leads SET touch_id = ?2 WHERE id = ?1").bind(lead.leadId, recorded.id)]),
+        ...(lead.also ?? []),
       ],
       lead.now,
     );

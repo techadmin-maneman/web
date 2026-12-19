@@ -155,7 +155,6 @@ export const RAW_INSERTS: Readonly<Record<string, number>> = {
   "test/worker/site/consultations-one-visit.test.ts": 1,
   "test/worker/site/consultations.test.ts": 2,
   "test/worker/site/public-availability.test.ts": 1,
-  "test/worker/site/public-lead.test.ts": 1,
   "test/worker/site/site-notices.test.ts": 5,
   "test/worker/site/tryon-api-claim.test.ts": 1,
   "test/worker/tryon-fixtures.ts": 1,

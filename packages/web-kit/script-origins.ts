@@ -6,6 +6,7 @@ export const SCRIPT_ORIGINS: readonly string[] = [
   "https://challenges.cloudflare.com",
   "https://www.googletagmanager.com",
   "https://www.googleadservices.com",
+  "https://googleads.g.doubleclick.net",
   "https://www.google.com",
   "https://connect.facebook.net",
 ];
