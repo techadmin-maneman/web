@@ -10,14 +10,18 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 
 ## /pr start <n> (in the main folder)
 
-1. Read row `<n>` and its section in `docs/planner/PLAN.md`, and the tickets it links. Stop if `PLAN.md` has no such
-   pull request, or if a pull request it needs first has not merged (`gh pr list --state merged --head <branch>`).
-2. `git fetch origin main`, then `git worktree add ../web-pr-<n> -b <branch from PLAN.md> origin/main`.
-3. In `../web-pr-<n>`: `npm ci > .handoff-logs/npm-ci.log 2>&1` (make the folder first) and read only the log's
+1. `git fetch --no-auto-maintenance origin main`: worktrees share one git store, and git's own clean-up running during
+   another session's fetch has dropped objects from it.
+2. Read row `<n>` and its section in `docs/planner/PLAN.md` on `origin/main` (`git show origin/main:<path>`), and the
+   tickets it links, not the main folder's copy. Stop if it has no such pull request (the plan's own pull request
+   must merge first: the worker moves its tickets), or if a pull request it needs first has not merged
+   (`gh pr list --state merged --head <branch>`).
+3. `git -c maintenance.auto=false -c gc.auto=0 worktree add ../web-pr-<n> -b <branch from PLAN.md> origin/main`.
+4. In `../web-pr-<n>`: `npm ci > .handoff-logs/npm-ci.log 2>&1` (make the folder first) and read only the log's
    last lines.
-4. Write `../web-pr-<n>/HANDOFF.md` from the template below: the PLAN.md section and every linked ticket copied in
+5. Write `../web-pr-<n>/HANDOFF.md` from the template below: the PLAN.md section and every linked ticket copied in
    full, so the worker never needs the main folder.
-5. Tell the owner, in two lines: open the folder `../web-pr-<n>` in a new window, open Claude Code there, type `/pr`.
+6. Tell the owner, in two lines: open the folder `../web-pr-<n>` in a new window, open Claude Code there, type `/pr`.
 
 ## /pr (in a worktree)
 
@@ -34,12 +38,15 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    owner: start a new Claude Code session in this folder and type `/pr`.
 6. When Done when is met, review and open the pull request as `.claude/rules/review-before-push.md` says. In the same
    pull request, move its tickets from `docs/planner/tickets/` to `docs/planner/done/` with `git mv`.
-7. Never push to `main`, never merge, and never touch another worktree or the main folder's uncommitted work.
+7. Never push to `main`, never merge, and never touch another worktree or the main folder's uncommitted work. Never
+   force-push, `git reset`, `git branch -D` or `git clean`; bring `main` in with `git merge origin/main`. Fetch with
+   `git fetch --no-auto-maintenance` and write with `git -c maintenance.auto=false -c gc.auto=0 commit|merge|push`.
 
 ## /pr done <n> (in the main folder)
 
-Once the pull request has merged (`gh pr view <branch> --json state`), `git worktree remove ../web-pr-<n>` and
-`git branch -D <branch>`. If it has not merged, say so and stop.
+Once the pull request has merged (`gh pr view <branch> --json state`), `git worktree remove ../web-pr-<n>`. Leave the
+local branch: a squash merge makes `git branch -d` refuse it, and `-D` is never used. If it has not merged, say so and
+stop.
 
 ## HANDOFF.md template
 
@@ -65,6 +72,8 @@ Branch: <branch>. Worktree: ../web-pr-<n>. Started: <date>.
 - Read in ranges; long output to .handoff-logs/.
 - Hand over at about 150k tokens of context: update this file, then a fresh session runs /pr.
 - Review and PR as .claude/rules/review-before-push.md says. Never push to main.
+- Shared git store: git fetch --no-auto-maintenance; git -c maintenance.auto=false -c gc.auto=0 commit|merge|push.
+  Never force-push, reset, branch -D or clean.
 
 ## Progress
 - Next: <the first step>
