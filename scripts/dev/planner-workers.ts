@@ -39,7 +39,7 @@ const MAX_RUNS = 8;
 const QUIET_MINUTES = 60;
 /**
  * What an unattended run is refused outright, whatever the machine's own settings allow: merging, pushing to main, the
- * labels that are the owner's, and production.
+ * labels a person gives, and production.
  */
 const REFUSED = [
   "gh pr merge *",
