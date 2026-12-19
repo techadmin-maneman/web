@@ -13,7 +13,8 @@ over. It comes back to you only when a pull request is open for your review, a w
 stopped or gone quiet.
 
 A worker opens its pull request as a draft, and nothing it builds merges until you mark that draft ready. Marked ready,
-it merges itself when CI passes and goes to staging.
+it merges itself when CI passes and goes to staging; one that touches money, personal data or a dependency also waits
+for the `reviewed` label.
 
 Closing the window does not stop the workers. Tell `/master` to stop them, or run
 `node scripts/dev/planner-workers.ts stop ../web-pr-<n>` for each. Typing `/master` again carries on from where they are.
