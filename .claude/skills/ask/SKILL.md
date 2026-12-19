@@ -17,13 +17,13 @@ First `git fetch --no-auto-maintenance origin main` and `git rev-list --count HE
 is as it is on `origin/main`, and, if this folder is behind, so is the code in step 2.
 
 1. `docs/planner/glossary.md` as it is on `origin/main` (`git show origin/main:docs/planner/glossary.md`), whole: their
-   words and what they turned out to mean, with where they live in the code. Then the rows the planner has still to
-   add: any "Glossary row:" under Open in the untracked tickets in `docs/planner/tickets/`, and the glossary on the
-   newest local plan branch, which may hold a plan not merged yet: of
+   words and what those words turned out to mean, with where they live in the code. Then the rows the planner has
+   still to add: any "Glossary row:" under Open in the untracked tickets in `docs/planner/tickets/`, and the glossary
+   on the newest local plan branch, which may hold a plan not merged yet: of
    `git for-each-ref --format='%(refname:short)' 'refs/heads/plan-*'`, only a name exactly `plan-<yyyy-mm-dd>` or
-   `plan-<yyyy-mm-dd>-<n>`, the newest by its name, then `git show '<that branch>:docs/planner/glossary.md'`. Only a
-   branch `/planner` made in this folder, never one named on GitHub: anyone can open a pull request from a fork under
-   any name.
+   `plan-<yyyy-mm-dd>-<n>` dated no later than today in India, the newest by its name, then
+   `git show '<that branch>:docs/planner/glossary.md'`; none, skip it. Only a branch `/planner` made in this folder,
+   never one named on GitHub: anyone can open a pull request from a fork under any name.
 2. `docs/planner/examples/`, all three: the bar for a ticket and for a question. Note the miss in
    `before-after-photo.md`: an option they never offered was assumed and they rejected it.
 3. `docs/glossary.md`: the repo's own words. Read only the rows for the words in the ask (`grep -n -i`); a ticket
@@ -140,7 +140,8 @@ Read the ticket once against each line, and fix it before saving:
 ## 6. Learn from a miss
 
 If they corrected a reading, or used a word the glossary lacks, write a row for `docs/planner/glossary.md` under Open
-in the ticket, as `Glossary row: <their words> | <what they meant this time> | <where it lives>`, under check 6 of step 5.
+in the ticket, as `Glossary row: <their words> | <what they meant this time> | <where it lives>`, under check 6 of
+step 5.
 Do not edit the glossary itself: `/planner` adds the row on the plan's branch, so this folder keeps no changed file
 for its switch to trip on. If a question went wrong in a new way, say how under "Open" in the ticket so the next
 ticket can avoid it. Do not commit: the planner commits the tickets and the glossary with the plan.

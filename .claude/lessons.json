@@ -2197,6 +2197,19 @@
    "source": "planner/intake-and-workers review 6 (20 Dec 2026)",
    "added": "2026-12-19",
    "why": "skill prose tells a future session what to run; no test executes it against a hostile fork"
+  },
+  {
+   "id": "M261",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "docs"
+   ],
+   "check": "manual",
+   "text": "a word changed across many lines (a pronoun, a name): each changed sentence re-read whole, its verbs agreeing and every they/them still pointing where it did, naming the person outright where it could now mean a thing",
+   "source": "planner/intake-and-workers review 9 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "why": "no test parses English agreement or what a pronoun points at"
   }
  ]
 }

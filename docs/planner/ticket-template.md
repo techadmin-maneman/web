@@ -27,6 +27,7 @@
 ## Questions asked
 
 1. <The question.> Options: <1. …; 2. …; 3. Something else, or the tool's Other>. **Answer:** "<their words>"
+2. Said back: <the meaning, in two or three sentences>. Is that right? **Answer:** "<their words>"
 
 ## Open
 

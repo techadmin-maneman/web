@@ -1,7 +1,7 @@
 # The owner's words
 
 What the owner's words in an ask turned out to mean, and where each lives in the code. `/ask` reads this first. A row
-is added when they correct a reading or uses a word that is not here. The repo's own words are in `docs/glossary.md`;
+is added when they correct a reading or use a word that is not here. The repo's own words are in `docs/glossary.md`;
 this page maps their words onto them.
 
 | Their words                               | What they meant                                                                                                        | Where                                                                |

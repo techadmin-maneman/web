@@ -43,4 +43,4 @@ count shows the same people as the list.
 
 ## Open
 
-None.
+- A ticket written today ends Questions asked with the say-back and the owner's answer.

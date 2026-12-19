@@ -64,7 +64,8 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 1. Read the branch from the worktree itself, not from `PLAN.md` (a later plan drops merged rows):
    `git -C ../web-pr-<n> branch --show-current`.
 2. Check it merged, or was closed without merging (the planner then dropped or rebuilt its tickets):
-   `gh pr view <branch> --json state`. If it is still open, say so and stop.
+   `gh pr list --state all --head '<branch>' --json headRefName,state,isCrossRepository`, a fork's pull request left
+   out, and a stop if `gh` fails. If it is still open, say so and stop.
 3. `git worktree remove ../web-pr-<n>`. If it refuses (changes or untracked files left), stop and tell the owner what
    is left; never `--force`.
 4. As `CONTRIBUTING.md` step 7 says, delete the local branch before pruning, while git can still see it was pushed:
