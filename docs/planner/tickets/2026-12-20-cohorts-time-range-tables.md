@@ -16,7 +16,8 @@ differs, and opening a cohort shows more about each person.
   `apps/ops/src/cohorts/LeadGroups.tsx`). Neither table, nor the list each opens, has a date filter; each has a
   "Joined today" column.
 - A lead stays in a "Not booked yet" cohort for 30 days after they stopped (left their details or last wrote to us), a
-  number ops can change in Settings › Growth › Cohorts (`src/policy/lead-groups.ts`, `LEAD_GROUP_DAYS`; `src/domain/leads/lead-groups.ts`).
+  number ops can change in Settings › Growth › Cohorts (`src/policy/lead-groups.ts`, `LEAD_GROUP_DAYS`;
+  `src/domain/leads/lead-groups.ts`).
 - "From PostHog" shows our count of members in the cohort now beside PostHog's own count, and they can differ
   (`src/domain/analytics/usage-console.ts`).
 - Opening a not-booked cohort shows name, source, when and how to reach them (`apps/ops/src/cohorts/LeadGroups.tsx`);
@@ -65,3 +66,5 @@ differs, and opening a cohort shows more about each person.
   stay in a cohort for" go, or keep a use?
 - The miss to learn from: question 1 offered one real option and "Something else". Offer two to four, or ask an open
   question.
+- Written before the rule that a ticket ends Questions asked with the say-back; question 3 is the lock-in the owner
+  answered, and a ticket written today adds the say-back after it.

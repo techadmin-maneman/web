@@ -15,10 +15,10 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 2. Read row `<n>` and its section in `docs/planner/PLAN.md` on `origin/main` (`git show origin/main:<path>`), and the
    tickets it links, not the main folder's copy. Stop if it has no such pull request (the plan's own pull request
    must merge first: the worker moves its tickets), or if a pull request it needs first has not merged:
-   `gh pr list --state merged --head <branch> --json isCrossRepository`, with the branch as Needs first names it (a
+   `gh pr list --state merged --head '<branch>' --json isCrossRepository`, with the branch as Needs first names it (a
    plan drops merged rows, so never look it up in the table), a fork's pull request not counted, and a stop if `gh`
    fails. If `../web-pr-<n>` or the branch is there already, stop and say so: `/pr` in that folder carries on the work.
-3. `git -c maintenance.auto=false -c gc.auto=0 worktree add ../web-pr-<n> -b <branch from PLAN.md> origin/main`.
+3. `git -c maintenance.auto=false -c gc.auto=0 worktree add ../web-pr-<n> -b '<branch from PLAN.md>' origin/main`.
 4. In `../web-pr-<n>`: `npm ci > .handoff-logs/npm-ci.log 2>&1` (make the folder first) and read only the log's
    last lines.
 5. Write `../web-pr-<n>/HANDOFF.md` from the template below: the PLAN.md section and every linked ticket copied in
@@ -45,17 +45,17 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    ports (`docs/getting-started.md`, "Ports"): a test that follows one for real reaches whatever holds the default
    port, so intercept it with `page.route`, as `e2e/book-invites.e2e.ts` does.
 5. Update `HANDOFF.md` after each step: what is done (with commit hashes), what is next, every decision and why, and
-   every question for the owner. A question that changes what gets built stops the work: ask him, and write his
-   answer into `HANDOFF.md` word for word. In a run `/master` started (`scripts/dev/planner-workers.ts` sets `PLANNER_HEADLESS=1`;
-   check with `echo $PLANNER_HEADLESS`), nobody reads the chat: write the question under Questions for the owner, set
-   the Status line to `Status: question <the question, in one line>`, and stop. The master asks him, writes his answer
-   in, and starts a fresh run.
+   every question for the owner. A question that changes what gets built stops the work: ask the owner, and write their
+   answer into `HANDOFF.md` word for word. In a run `/master` started (`scripts/dev/planner-workers.ts` sets
+   `PLANNER_HEADLESS=1`; check with `echo $PLANNER_HEADLESS`), nobody reads the chat: write the question under Questions
+   for the owner, set the Status line to `Status: question <the question, in one line>`, and stop. The master asks the
+   owner, writes the answer in, and starts a fresh run.
 6. Hand over before the context fills. You cannot see your own context use, so hand over after a committed step once
    the session has read about 25 files or made about 80 tool calls, when the owner says `/context` shows past 150k
    tokens, or before you stop for any reason: update `HANDOFF.md` so a session that has read nothing else can carry
    on, then tell the owner: start a new Claude Code session in this folder and type `/pr`. In a `/master` run, when work
-   is left and nothing is needed from him, set `Status: handover` instead and stop: the master starts the fresh
-   session. A stop on `question`, `stuck` or `pr-open` keeps that word, or he is never told.
+   is left and nothing is needed from the owner, set `Status: handover` instead and stop: the master starts the fresh
+   session. A stop on `question`, `stuck` or `pr-open` keeps that word, or the owner is never told.
 7. When Done when is met, first move its tickets from `docs/planner/tickets/` to `docs/planner/done/` with `git mv`
    and commit, then review and open the pull request as `.claude/rules/review-before-push.md` says (a commit after the
    review is a new head and needs another). Leave `PLAN.md` alone: its links still name `tickets/`, which
@@ -77,11 +77,13 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 1. Read the branch from the worktree itself, not from `PLAN.md` (a later plan drops merged rows):
    `git -C ../web-pr-<n> branch --show-current`.
 2. Check it merged, or was closed without merging (the planner then dropped or rebuilt its tickets):
-   `gh pr view <branch> --json state`. If it is still open, say so and stop.
+   `gh pr list --state all --head '<branch>' --json headRefName,state,isCrossRepository`, a fork's pull request left
+   out, and a stop if `gh` fails. Several: any merged makes it merged, else any open makes it open. Still open, or
+   none at all (the worktree's `HANDOFF.md` would go with it): say so and stop.
 3. `git worktree remove ../web-pr-<n>`. If it refuses (changes or untracked files left), stop and tell the owner what
    is left; never `--force`.
 4. As `CONTRIBUTING.md` step 7 says, delete the local branch before pruning, while git can still see it was pushed:
-   `git branch -d <branch>`, then `git fetch --no-auto-maintenance --prune`. If `-d` refuses, leave the branch and
+   `git branch -d '<branch>'`, then `git fetch --no-auto-maintenance --prune`. If `-d` refuses, leave the branch and
    say so; `-D` is never used.
 
 ## HANDOFF.md template

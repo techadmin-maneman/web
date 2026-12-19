@@ -2200,6 +2200,19 @@
   },
   {
    "id": "M261",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "docs"
+   ],
+   "check": "manual",
+   "text": "a word changed across many lines (a pronoun, a name): each changed sentence re-read whole, its verbs agreeing and every they/them still pointing where it did, naming the person outright where it could now mean a thing",
+   "source": "planner/intake-and-workers review 9 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "why": "no test parses English agreement or what a pronoun points at"
+  },
+  {
+   "id": "M270",
    "class": "async",
    "triggers": [
     "async",
