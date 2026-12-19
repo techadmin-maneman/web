@@ -100,8 +100,8 @@ const IS_KEPT = (narrowed: string): string => `(${asked(narrowed, "source")} IS 
     AND (${asked(narrowed, "before")} IS NULL OR ${LAST_DONE} < ${asked(narrowed, "before")})
     AND (${asked(narrowed, "joined")} IS NULL OR client.created_at >= ${asked(narrowed, "joined")})
     AND (${asked(narrowed, "until")} IS NULL OR client.created_at < ${asked(narrowed, "until")})
-    AND (${asked(narrowed, "link")} IS NULL OR EXISTS (SELECT 1 FROM touches came
-      WHERE came.link_id = ${asked(narrowed, "link")} AND came.person_id = client.id))`;
+    AND (${asked(narrowed, "link")} IS NULL OR EXISTS (SELECT 1 FROM touches came INDEXED BY touches_by_person
+      WHERE came.person_id = client.id AND came.link_id = ${asked(narrowed, "link")}))`;
 
 /** The narrowing as IS_KEPT reads it, its days as instants. */
 function narrowingOf(narrowed: ClientNarrowing, today: string): string {
