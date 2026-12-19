@@ -65,8 +65,9 @@ it merged, else any open makes it open, else closed; none means none. A branch n
 First, stop if `git status --porcelain docs/planner/PLAN.md docs/planner/glossary.md` prints anything: someone's
 unsaved work there would ride onto the plan's branch. Then make the plan's branch from `origin/main`, before writing
 anything: `git switch -c 'plan-<yyyy-mm-dd>' origin/main` (India date; `plan-`, apart from the pull requests'
-`plan/<n>-<slug>`). The name is taken if a local `plan-<name>` or `closed-<plan-name>` holds it, a branch of that name
-is on `origin`, or any pull request not from a fork came from that head, in any state: then add `-2`, `-3`. The new
+`plan/<n>-<slug>`). A name is taken if a local branch has it, or has it with `closed-` in front, if `origin` has it
+(`git ls-remote --heads origin 'refs/heads/<name>'`; stop if that fails), or if any pull request not from a fork came
+from that head, in any state: then add `-2`, `-3`. The new
 tickets, untracked, come with it. If git refuses over other uncommitted work, stop and tell the owner.
 
 Then write `docs/planner/PLAN.md` in the shape its comment gives: the "Next pull request number" line, a table, then

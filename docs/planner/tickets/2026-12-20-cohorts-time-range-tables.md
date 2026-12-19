@@ -66,3 +66,5 @@ differs, and opening a cohort shows more about each person.
   stay in a cohort for" go, or keep a use?
 - The miss to learn from: question 1 offered one real option and "Something else". Offer two to four, or ask an open
   question.
+- Written before the rule that a ticket ends Questions asked with the say-back; question 3 is the lock-in the owner
+  answered, and a ticket written today adds the say-back after it.

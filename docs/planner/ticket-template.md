@@ -6,7 +6,7 @@
 
 ## Means
 
-<What they confirmed, in their terms, in two to four sentences. Nothing added.>
+<What the owner confirmed, in their terms, in two to four sentences. Nothing added.>
 
 ## Now
 
@@ -14,11 +14,11 @@
 
 ## Change
 
-- <Only what their words or answers call for.>
+- <Only what the owner's words or answers call for.>
 
 ## Not in scope
 
-- <What they ruled out, and nearby work nobody asked for.>
+- <What the owner ruled out, and nearby work nobody asked for.>
 
 ## Done when
 
@@ -26,8 +26,9 @@
 
 ## Questions asked
 
-1. <The question.> Options: <1. …; 2. …; 3. Something else, or the tool's Other>. **Answer:** "<their words>"
-2. Said back: <the meaning, in two or three sentences>. Is that right? **Answer:** "<their words>"
+1. <The question.> Options: <1. …; 2. …; 3. Something else, or the tool's Other>. **Answer:** "<the owner's words>"
+2. Said back, always the last entry, after every question: <the meaning, in two or three sentences>. Is that right?
+   **Answer:** "<the owner's words>"
 
 ## Open
 
