@@ -13,10 +13,10 @@ first number was never shown to be theirs, nor that the two were likely one pers
 
 ## Decision
 
-1. **A number is checked** where something shows it is theirs: a WhatsApp code proved it (`leads.number_proved_at`),
-   they wrote to us from it, signed in to the app with it, or a visit was booked or held for them
-   (`src/domain/clients/number-checked.ts`). Anyone else's shows "Number not checked": a warning badge in their page's
-   head, and beside their step on Leads.
+1. **A number is checked** where something shows it is theirs: a WhatsApp code proved it, on a lead or a try-on's
+   claim (`leads.number_proved_at`, `tryon_jobs.number_proved_at`), they wrote to us from it or pressed a button in its
+   chat, signed in to the app with it, or a visit was booked or held for them (`src/domain/clients/number-checked.ts`).
+   Anyone else's shows "Number not checked": a warning badge in their page's head, and beside their step on Leads.
 2. **Possibly the same person** is another record, not yet a client's, first on record within a day of theirs, whose
    number is one digit apart and checked where theirs is not, or the other way round; neither erased (a record merged
    away is erased too). Each of the two pages says so in a warning notice naming the other, with a link to it, and Leads

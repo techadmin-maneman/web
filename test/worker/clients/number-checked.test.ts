@@ -5,9 +5,10 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { numberStanding } from "../../../src/domain/clients/number-checked.ts";
-import { aChat, aHold, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aChat, aChatMessage, aHold, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { insertJob } from "../tryon-fixtures.ts";
 
 const TYPED = "11111111-1111-4111-8111-111111111111";
 const WROTE = "22222222-2222-4222-8222-222222222222";
@@ -40,9 +41,25 @@ describe("a number checked", () => {
     expect(await standing(TYPED)).toEqual({ number_checked: false, same_as: null });
   });
 
+  it("is none where the chat holds only our messages, or a try-on's code was never entered", async () => {
+    await aPerson({ id: TYPED, mobile_e164: "+919810006531", created_at: TYPED_AT });
+    await aChat({ id: "c1", person_id: TYPED, mobile_e164: "+919810006531", last_inbound_at: null });
+    await aChatMessage({ conversation_id: "c1", direction: "out" });
+    await insertJob({ id: "j1", person_id: TYPED, number_proved_at: null });
+    expect((await standing(TYPED)).number_checked).toBe(false);
+  });
+
   it.each([
     ["a code proved it", () => aLead(TYPED, { number_proved_at: TYPED_AT })],
+    ["a try-on's code proved it", () => insertJob({ id: "j1", person_id: TYPED, number_proved_at: TYPED_AT })],
     ["they wrote to us from it", () => aChat({ person_id: TYPED, mobile_e164: "+919810006531" })],
+    [
+      "they pressed a button in its chat",
+      async () => {
+        await aChat({ id: "c1", person_id: TYPED, mobile_e164: "+919810006531", last_inbound_at: null });
+        await aChatMessage({ conversation_id: "c1", direction: "in", text: "Yes, book it" });
+      },
+    ],
     [
       "they signed in with it",
       () =>

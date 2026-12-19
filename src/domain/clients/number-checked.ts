@@ -2,19 +2,22 @@
 // (docs/decisions/0419-a-number-not-checked.md). /book's first step and ops' Add a client keep a number before any code
 // proves it, so one digit typed wrong makes a record nobody answers on, while the person writes to us from their own.
 
+import { neverWrittenIn } from "../care/automatic-messages.ts";
 import { withinReach } from "./places.ts";
 
 /** The most digits an E.164 number has, with its +. */
 const LONGEST_NUMBER = 16;
 
 /**
- * That the number of the person in the row `p` is shown to be theirs, as SQL: a WhatsApp code proved it, they wrote to
- * us from it, signed in to the app with it, or a visit was booked or held for them.
+ * That the number of the person in the row `p` is shown to be theirs, as SQL: a WhatsApp code proved it, on a lead or a
+ * try-on's claim, they wrote to us from it or pressed a button in its chat, signed in to the app with it, or a visit was
+ * booked or held for them.
  */
 export const numberCheckedSql = (p: string): string => `(
   EXISTS (SELECT 1 FROM leads proved WHERE proved.person_id = ${p}.id AND proved.number_proved_at IS NOT NULL)
+  OR EXISTS (SELECT 1 FROM tryon_jobs tried WHERE tried.person_id = ${p}.id AND tried.number_proved_at IS NOT NULL)
   OR EXISTS (SELECT 1 FROM conversations wrote WHERE wrote.mobile_e164 = ${p}.mobile_e164
-    AND wrote.last_inbound_at IS NOT NULL)
+    AND NOT ${neverWrittenIn("wrote")})
   OR EXISTS (SELECT 1 FROM sessions signed WHERE signed.subject_kind = 'client' AND signed.subject_id = ${p}.id)
   OR EXISTS (SELECT 1 FROM slot_holds held WHERE held.person_id = ${p}.id)
   OR EXISTS (SELECT 1 FROM appointments booked WHERE booked.person_id = ${p}.id))`;
