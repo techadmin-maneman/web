@@ -9,25 +9,30 @@ The plan is built only from tickets. A ticket is the owner's confirmed meaning; 
 request. If an ask has no ticket yet, say so and point to `/ask`.
 
 Every `gh pr list` here takes `--limit 500` and `--json headRefName,state,isCrossRepository`, leaves out pull requests
-from forks
-(`isCrossRepository` true: the repository is public, so anyone can name a branch like ours), and stops the skill if
-`gh` fails, rather than reading its silence as "none". A branch name goes into a command only from `PLAN.md` on
-`origin/main` or from this folder's own branches, quoted; never one GitHub returned.
+from forks (`isCrossRepository` true: the repository is public, so anyone can name a branch like ours), and stops the
+skill if `gh` fails, rather than reading its silence as "none". If a branch has several pull requests, any merged makes
+it merged, else any open makes it open, else closed; none means none. A branch name goes into a command only from
+`PLAN.md` on `origin/main` or from this folder's own `plan-` branches, in single quotes; never one GitHub returned.
 
 ## 1. Read, and settle what last week left
 
 1. `git fetch --no-auto-maintenance origin main`: worktrees share one git store (`/pr` says why).
-2. The last plan: the newest local `plan-` branch
-   (`git for-each-ref --sort=-creatordate --count=1 --format='%(refname:short)' 'refs/heads/plan-*'`) and its pull
-   request's state (`gh pr list --state all --head "<that branch>"`). Open: stop, as its rows and tickets are not on
-   `main` yet. Closed without merging: tell him, and on his word bring its new tickets back into this folder as
-   untracked files, so this plan reads them (for each path in
-   `git diff --name-only --diff-filter=A origin/main..."<that branch>" -- docs/planner/tickets/`,
-   `git show "<that branch>:<path>" > <path>`); their glossary rows come with them, under Open.
+2. The last plan: of this folder's branches (`git for-each-ref --format='%(refname:short)' 'refs/heads/plan-*'`), only
+   those named exactly `plan-<yyyy-mm-dd>` or `plan-<yyyy-mm-dd>-<n>`, the newest by the date and number in the name
+   (any other name is not ours: ignore it). Its pull request's state, `gh pr list --state all --head '<that branch>'`:
+   - Merged, or none and `git rev-list --count origin/main..'<that branch>'` is 0 (nothing on it): carry on.
+   - Open, or none while the branch holds commits (a plan pushed for review, its pull request not opened yet): stop,
+     as its rows, tickets and numbers are not on `main` yet.
+   - Closed without merging: tell him, and on his word bring its new tickets back into this folder as untracked files,
+     so this plan reads them. For each path in
+     `git diff --name-only --diff-filter=A origin/main...'<that branch>' -- docs/planner/tickets/`, only one named
+     `docs/planner/tickets/<yyyy-mm-dd>-<slug>.md` (lower-case letters, digits and hyphens) and not already in the
+     folder: `git show '<that branch>:<path>' > '<path>'`. Name any skipped. Their glossary rows come with them, under
+     Open. Whatever he says, then `git branch -m '<that branch>' 'closed-<that branch>'`, so no later run offers it
+     again.
 3. `docs/planner/PLAN.md` on `origin/main` (`git show origin/main:docs/planner/PLAN.md`), not this folder's copy. For
-   each row, its state: `gh pr list --state all --head <branch>`; if the branch has several pull requests, any merged
-   makes it merged, else any open makes it open, else closed; none means not started. A merged row is dropped. An open
-   or not-started row is kept as it is.
+   each row, its state: `gh pr list --state all --head '<branch>'`; none means not started. A merged row is dropped.
+   An open or not-started row is kept as it is.
 4. A row closed without merging goes to the owner now, before anything is grouped, together with every row that names
    it under Needs first, directly or through another (none of those can have started: `/pr start` waits for Needs
    first to merge): build their tickets again, or drop them. Either way those rows are not kept. On "drop", the plan
@@ -55,10 +60,11 @@ from forks
 
 ## 3. Write
 
-First make the plan's branch from `origin/main`, before writing anything: `git switch -c plan-<yyyy-mm-dd> origin/main`
-(India date; if that name is taken, locally or on GitHub, add `-2`, `-3`; `plan-`, apart from the pull requests'
-`plan/<n>-<slug>`). The new tickets, untracked, come with it. If git refuses over other uncommitted work, stop and
-tell him.
+First, stop if `git status --porcelain docs/planner/PLAN.md docs/planner/glossary.md` prints anything: someone's
+unsaved work there would ride onto the plan's branch. Then make the plan's branch from `origin/main`, before writing
+anything: `git switch -c 'plan-<yyyy-mm-dd>' origin/main` (India date; if that name is taken, locally or on GitHub,
+add `-2`, `-3`; `plan-`, apart from the pull requests' `plan/<n>-<slug>`). The new tickets, untracked, come with it.
+If git refuses over other uncommitted work, stop and tell him.
 
 Then write `docs/planner/PLAN.md` in the shape its comment gives: the "Next pull request number" line, a table, then
 one section per pull request, the kept rows and sections first, as they are. New pull requests take numbers from that
@@ -73,8 +79,9 @@ planned.
 ## 4. Show, then commit on his yes
 
 Show him the table and the total in chat, with anything that needs his choice. On a no, change the plan and show it
-again; if he drops it, `git restore docs/planner/PLAN.md docs/planner/glossary.md`, then `git switch main` (the new
-tickets stay, untracked). On his yes:
+again; if he drops it, `git restore docs/planner/PLAN.md docs/planner/glossary.md`, `git switch main` and
+`git branch -d 'plan-<yyyy-mm-dd>'` (the new tickets stay, untracked; an empty branch left behind would pass for the
+last plan). On his yes:
 
 1. `npx vitest run test/node/tooling/planner.test.ts test/node/tooling/docs-paths.test.ts`: the repository is public,
    and a phone number or a price pushed in a ticket or a glossary row stays in its history. Fix what fails first.

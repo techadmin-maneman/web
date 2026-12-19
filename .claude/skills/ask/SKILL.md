@@ -19,10 +19,11 @@ is as it is on `origin/main`, and, if this folder is behind, so is the code in s
 1. `docs/planner/glossary.md` as it is on `origin/main` (`git show origin/main:docs/planner/glossary.md`), whole: his
    words and what they turned out to mean, with where they live in the code. Then the rows the planner has still to
    add: any "Glossary row:" under Open in the untracked tickets in `docs/planner/tickets/`, and the glossary on the
-   newest local plan branch, which holds a plan not merged yet
-   (`git for-each-ref --sort=-creatordate --count=1 --format='%(refname:short)' 'refs/heads/plan-*'`, then
-   `git show "<that branch>:docs/planner/glossary.md"`, quoted). Only a branch `/planner` made in this folder, never
-   one named on GitHub: anyone can open a pull request from a fork under any name.
+   newest local plan branch, which may hold a plan not merged yet: of
+   `git for-each-ref --format='%(refname:short)' 'refs/heads/plan-*'`, only a name exactly `plan-<yyyy-mm-dd>` or
+   `plan-<yyyy-mm-dd>-<n>`, the newest by its name, then `git show '<that branch>:docs/planner/glossary.md'`. Only a
+   branch `/planner` made in this folder, never one named on GitHub: anyone can open a pull request from a fork under
+   any name.
 2. `docs/planner/examples/`, all three: the bar for a ticket and for a question. Note the miss in
    `before-after-photo.md`: an option he never offered was assumed and he rejected it.
 3. `docs/glossary.md`: the repo's own words. Read only the rows for the words in the ask (`grep -n -i`); a ticket

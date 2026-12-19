@@ -15,7 +15,7 @@ step needs.
    nothing else first, builds, keeps `HANDOFF.md` current, and hands over to a fresh session before its context fills.
 4. **Ship.** The worker moves the tickets it built to `done/`, then reviews and opens the pull request as
    `.claude/rules/review-before-push.md` says. After the merge, or a close, `/pr done <n>` removes the
-   worktree, and the local branch of a merged one.
+   worktree and, where git allows, its local branch.
 
 `test/node/tooling/planner.test.ts` holds every ticket to the template, fails the usual ways of writing a phone
 number or a price in the planner's docs (`/ask` reads for the rest), and holds every link in `PLAN.md` to a ticket
