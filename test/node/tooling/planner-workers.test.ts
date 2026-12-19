@@ -3,10 +3,10 @@
 // a stand-in for Claude Code that hands over once and then opens its pull request.
 
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { decide, plannerWorktrees, readStatus, withStatus } from "../../../scripts/lib/planner-workers.ts";
 
 describe("a worker's Status line", () => {
@@ -89,10 +89,12 @@ describe("what a worker needs", () => {
 });
 
 describe("the workers script", () => {
-  const root = mkdtempSync(join(tmpdir(), "planner-workers-"));
+  const root = mkdtempSync(join(tmpdir(), "planner workers-"));
   const main = join(root, "Web");
   const tree = join(root, "web-pr-1");
   const stand = join(root, "claude-stand-in.mjs");
+  // Windows runs the stand-in through a .cmd, as npm installs Claude Code there.
+  const command = process.platform === "win32" ? join(root, "claude-stand-in.cmd") : stand;
   const script = resolve("scripts/dev/planner-workers.ts");
   afterAll(() => {
     rmSync(root, { recursive: true, force: true });
@@ -103,8 +105,14 @@ describe("the workers script", () => {
     execFileSync(process.execPath, [script, ...args], {
       cwd: main,
       encoding: "utf8",
-      env: { ...process.env, PLANNER_CLAUDE: stand, PLANNER_POLL_MS: "200" },
+      env: { ...process.env, PLANNER_CLAUDE: command, PLANNER_POLL_MS: "200" },
     });
+
+  const standIn = (lines: string[]) => {
+    writeFileSync(stand, ["#!/usr/bin/env node", ...lines].join("\n"));
+    chmodSync(stand, 0o755);
+    if (command !== stand) writeFileSync(command, `@"${process.execPath}" "${stand}" %*\r\n`);
+  };
 
   it("hands over once, starts a fresh run, and reports the pull request it opens", () => {
     execFileSync("git", ["init", "-q", main]);
@@ -112,19 +120,15 @@ describe("the workers script", () => {
     git("worktree", "add", "-q", tree);
     writeFileSync(join(tree, "HANDOFF.md"), "# PR 1: a change\n\nBranch: plan/1-a.\n");
     // The stand-in hands over on its first run and opens a pull request on its second, as /pr writes them.
-    writeFileSync(
-      stand,
-      [
-        "#!/usr/bin/env node",
-        'import { readFileSync, writeFileSync } from "node:fs";',
-        'const text = readFileSync("HANDOFF.md", "utf8");',
-        'const runs = text.includes("first run done") ? 2 : 1;',
-        'const status = runs === 1 ? "Status: handover\\nfirst run done" : "Status: pr-open https://example.invalid/pull/1";',
-        'writeFileSync("HANDOFF.md", text.replace(/^Status: .*$/m, status));',
-        'if (process.env.PLANNER_HEADLESS !== "1" || process.argv[2] !== "-p") process.exit(1);',
-      ].join("\n"),
-    );
-    chmodSync(stand, 0o755);
+    standIn([
+      'import { readFileSync, writeFileSync } from "node:fs";',
+      'const text = readFileSync("HANDOFF.md", "utf8");',
+      'const runs = text.includes("first run done") ? 2 : 1;',
+      'const status = runs === 1 ? "Status: handover\\nfirst run done" : "Status: pr-open https://example.invalid/pull/1";',
+      'writeFileSync("HANDOFF.md", text.replace(/^Status: .*$/m, status));',
+      'console.log("run", runs);',
+      'if (process.env.PLANNER_HEADLESS !== "1" || process.argv[2] !== "-p") process.exit(1);',
+    ]);
 
     expect(JSON.parse(run("launch", tree))).toEqual({ launched: tree });
     expect(() => run("launch", tree, "--max", "0")).toThrow();
@@ -141,5 +145,24 @@ describe("the workers script", () => {
     expect(run("status")).toContain("PR 1: ended, run 2, Status pr-open https://example.invalid/pull/1");
     // A report is made once: the next wait has nothing to say.
     expect(JSON.parse(run("wait", "--minutes", "0.01"))).toEqual({ events: [], running: 0 });
+    expect(readFileSync(join(tree, ".handoff-logs", "worker-1.log"), "utf8")).toContain("run 1");
+    expect(readFileSync(join(tree, ".handoff-logs", "worker-2.log"), "utf8")).toContain("run 2");
   });
+
+  it("stops the worker itself, not only the process that started it", async () => {
+    const beats = join(tree, "beats.txt");
+    const count = () => (existsSync(beats) ? readFileSync(beats, "utf8").length : 0);
+    standIn([
+      'import { appendFileSync } from "node:fs";',
+      'setInterval(() => appendFileSync("beats.txt", "."), 50);',
+      "setTimeout(() => process.exit(0), 20_000);",
+    ]);
+    run("launch", tree);
+    await vi.waitUntil(() => count() > 0, { timeout: 10_000 });
+    run("stop", tree);
+    const stopped = count();
+    await new Promise((done) => setTimeout(done, 500));
+    expect(count() - stopped).toBeLessThanOrEqual(1);
+    expect(run("status")).toContain("PR 1: ended, run 3, Status building");
+  }, 20_000);
 });

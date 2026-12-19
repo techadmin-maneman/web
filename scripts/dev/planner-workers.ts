@@ -11,7 +11,7 @@
 // PLANNER_CLAUDE names another command to run in Claude Code's place, and PLANNER_POLL_MS how often `wait` looks (the
 // tests use a stand-in and a short look).
 
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -40,6 +40,8 @@ const WORKER_ARGS = [
   "text",
 ];
 
+const CLAUDE = process.env.PLANNER_CLAUDE ?? "claude";
+
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { max: { type: "string", default: "2" }, minutes: { type: "string", default: "9" } },
@@ -52,6 +54,8 @@ function readRun(dir: string): Run | undefined {
 }
 
 function alive(pid: number): boolean {
+  // A launch that failed records 0, and signalling 0 reaches this process's own group.
+  if (pid === 0) return false;
   try {
     process.kill(pid, 0);
     return true;
@@ -75,17 +79,24 @@ function start(dir: string, runs: number): void {
   const logs = join(dir, ".handoff-logs");
   mkdirSync(logs, { recursive: true });
   const out = openSync(join(logs, `worker-${String(runs)}.log`), "a");
-  const command = process.env.PLANNER_CLAUDE ?? "claude";
-  const child = spawn(command, WORKER_ARGS, {
+  // npm installs claude as a .cmd, which only a shell can run, and a shell started detached loses its child's output:
+  // on Windows this script runs again in between, detached, and gives the shell a hidden console.
+  const [command, args] =
+    process.platform === "win32" ? [process.execPath, [import.meta.filename, "run-in-shell"]] : [CLAUDE, WORKER_ARGS];
+  const child = spawn(command, args, {
     cwd: dir,
     detached: true,
     stdio: ["ignore", out, out],
     env: { ...process.env, PLANNER_HEADLESS: "1" },
-    shell: process.platform === "win32",
     windowsHide: true,
   });
   child.unref();
   writeFileSync(runFile(dir), `${JSON.stringify({ pid: child.pid ?? 0, runs, reported: "" } satisfies Run)}\n`);
+}
+
+/** The Windows half of `start`: Claude Code through the shell, in this folder, writing where this process writes. */
+function runInShell(): void {
+  spawnSync(`"${CLAUDE}" ${WORKER_ARGS.join(" ")}`, { shell: true, stdio: "inherit", windowsHide: true });
 }
 
 function launch(target: string): void {
@@ -157,7 +168,11 @@ function status(): void {
 
 function stop(target: string): void {
   const run = readRun(resolve(target));
-  if (run !== undefined && alive(run.pid)) process.kill(run.pid);
+  if (run !== undefined && alive(run.pid)) {
+    // On Windows the pid is not Claude Code's own, and ending it alone would leave Claude Code working in the folder.
+    if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(run.pid), "/T", "/F"], { stdio: "ignore" });
+    else process.kill(run.pid);
+  }
   console.log(JSON.stringify({ stopped: resolve(target) }));
 }
 
@@ -166,4 +181,5 @@ if (command === "launch" && target !== undefined) launch(target);
 else if (command === "wait") await wait();
 else if (command === "status") status();
 else if (command === "stop" && target !== undefined) stop(target);
+else if (command === "run-in-shell") runInShell();
 else throw new Error("usage: planner-workers.ts launch <worktree> | wait | status | stop <worktree>");
