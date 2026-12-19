@@ -9,9 +9,16 @@ import { describe, expect, it } from "vitest";
 
 const PLANNER = "docs/planner";
 const SECTIONS = ["Means", "Now", "Change", "Not in scope", "Done when", "Questions asked", "Open"];
-/** An Indian mobile number, with or without +91 and spaces, and a figure after ₹ or Rs. */
-const PHONE = /(?<!\d)(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/;
-const PRICE = /(?:₹|\bRs\.?)\s?\d/;
+/** An Indian mobile number: ten digits from 6 to 9, spaced or not, after +91, 91 or 0 or nothing. */
+const PHONE = /(?<!\d)(?:\+?91[\s-]?|0)?[6-9](?:[\s-]?\d){9}(?!\d)/;
+/** A figure after ₹, Rs or INR, or before /- or "rupees". */
+const PRICE = /₹\s?\d|\b(?:rs|inr)\.?\s?\d|\d\s?(?:\/-|rupees\b)/i;
+
+/** A phone number or a price, which the public repository must not carry. */
+const privateProblems = (text: string): string[] => [
+  ...(PHONE.test(text) ? ["a phone number"] : []),
+  ...(PRICE.test(text) ? ["a price"] : []),
+];
 
 const markdownIn = (folder: string): string[] =>
   existsSync(folder)
@@ -33,9 +40,7 @@ function ticketProblems(text: string): string[] {
     problems.push(`sections are ${headings.join(", ")}; expected ${SECTIONS.join(", ")}`);
   const asked = text.split(/^## Questions asked$/m)[1]?.split(/^## /m)[0] ?? "";
   if (!/^1\. [\s\S]*\*\*Answer:\*\* \S/m.test(asked)) problems.push("no question with its answer");
-  if (PHONE.test(text)) problems.push("a phone number");
-  if (PRICE.test(text)) problems.push("a price");
-  return problems;
+  return [...problems, ...privateProblems(text)];
 }
 
 describe("a planner ticket", () => {
@@ -56,12 +61,14 @@ describe("a planner ticket", () => {
     expect(ticketProblems(good)).toEqual([]);
   });
 
-  it("fails a phone number or a priced figure, and leaves dates, percentages and ₹X alone", () => {
-    for (const number of ["98765 43210", "+91 98765 43210", "+919876543210", "9876543210"])
+  it("fails a phone number or a priced figure, and leaves dates, percentages, ports and ₹X alone", () => {
+    const numbers = ["98765 43210", "+91 98765 43210", "+919876543210", "919876543210", "098765 43210", "987 654 3210"];
+    for (const number of [...numbers, "9876543210"])
       expect(ticketProblems(good.replace("- A line.", `- Call ${number}.`))).toEqual(["a phone number"]);
-    for (const price of ["₹4,500", "₹ 4500", "Rs. 4500", "Rs 4500"])
+    for (const price of ["₹4,500", "₹ 4500", "Rs. 4500", "Rs 4500", "rs 4500", "INR 4500", "4,500/-", "4500 rupees"])
       expect(ticketProblems(good.replace("- A line.", `- It costs ${price}.`))).toEqual(["a price"]);
-    expect(ticketProblems(good.replace("- A line.", "- 20% of a ₹X fit, by 2026-12-20, 30 to 90 days."))).toEqual([]);
+    const harmless = "- 20% of a ₹X fit, by 2026-12-20, 30 to 90 days, on ports 9787 and 10230, in 3 hrs.";
+    expect(ticketProblems(good.replace("- A line.", harmless))).toEqual([]);
   });
 
   it("fails with no title, no quoted ask, no answered question, a missing section or a placeholder left in", () => {
@@ -88,13 +95,28 @@ describe("a planner ticket", () => {
   });
 });
 
+/** The ticket links in a plan that lead nowhere: a link to tickets/ stands for a ticket since moved to done/. */
+function missingLinks(plan: string, there: (path: string) => boolean): string[] {
+  return [...plan.replace(/<!--[\s\S]*?-->/g, "").matchAll(/\]\(((?:tickets|done)\/([^)/]+\.md))\)/g)]
+    .filter(([, link = "", file = ""]) => !there(link) && !there(`done/${file}`))
+    .map(([, link = ""]) => link);
+}
+
 describe("the plan", () => {
+  it("knows a link that leads nowhere, and takes one whose ticket moved to done/", () => {
+    const there = (path: string) => ["tickets/a.md", "done/b.md"].includes(path);
+    const plan = "[a](tickets/a.md) [b](tickets/b.md) [c](tickets/c.md) [d](done/d.md) <!-- [e](tickets/e.md) -->";
+    expect(missingLinks(plan, there)).toEqual(["tickets/c.md", "done/d.md"]);
+  });
+
   it("links only tickets that are there", () => {
-    const plan = readFileSync(join(PLANNER, "PLAN.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
-    const missing = [...plan.matchAll(/\]\(((?:tickets|done)\/[^)]+\.md)\)/g)]
-      .map((match) => match[1] ?? "")
-      .filter((link) => !existsSync(join(PLANNER, link)));
-    expect(missing).toEqual([]);
+    const plan = readFileSync(join(PLANNER, "PLAN.md"), "utf8");
+    expect(missingLinks(plan, (path) => existsSync(join(PLANNER, path)))).toEqual([]);
+  });
+
+  it("carries no phone number or price, nor does the owner's glossary", () => {
+    for (const file of ["PLAN.md", "glossary.md"])
+      expect(privateProblems(readFileSync(join(PLANNER, file), "utf8")), file).toEqual([]);
   });
 
   it("has the three skills that write and build it", () => {

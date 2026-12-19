@@ -41,8 +41,8 @@ differs, and opening a cohort shows more about each person.
 
 ## Done when
 
-- A 90-day range also shows leads who joined 31 to 90 days ago (today they drop out at 30), and a 7-day range counts
-  only the last 7 days on both tables.
+- A 90-day range also shows leads who joined 31 to 90 days ago (today they drop out 30 days after their last
+  contact), and a 7-day range counts only the last 7 days on both tables.
 - A cohort whose PostHog count differs from ours shows one count and a flag on its row.
 - An opened cohort lists number, city, stage, last contact and first-contact campaign link for each person.
 

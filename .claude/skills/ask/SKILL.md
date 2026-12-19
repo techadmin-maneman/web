@@ -41,8 +41,9 @@ The ask is in `$ARGUMENTS`. If it is empty, ask him for it in one line and stop.
 
 He answers one question at a time, fast, often in a word. Ask the first, wait for the answer, then the next. Use the
 `AskUserQuestion` tool when it is there: at most four options, without "Something else" (the tool adds its own
-"Other"), the default first and marked "(Recommended)", the Today line in the question. A list of gaps longer than
-four goes in plain text. Otherwise plain text in this shape:
+"Other"), the default first and marked "(Recommended)" with its reason in its description, the Today line in the
+question, and multiple picks allowed for a list of gaps. A list of gaps longer than four goes in plain text. Otherwise
+plain text in this shape:
 
 ```
 **Today:** <what the code does now, in one or two sentences, with where: "People on a campaign link counts anyone
@@ -123,6 +124,7 @@ Read the ticket once against each line, and fix it before saving:
 
 If he corrected a reading, or used a word the glossary lacks, add a row to `docs/planner/glossary.md`: his word,
 what it meant this time, where it lives, under check 6 of step 5. If a question went wrong in a new way, say how
-under "Open" in the ticket so the next ticket can avoid it. Do not commit: the planner commits the tickets with the plan.
+under "Open" in the ticket so the next ticket can avoid it. Do not commit: the planner commits the tickets and the
+glossary with the plan.
 
 Tell him in one line where the ticket is and that `/planner` turns tickets into PRs.

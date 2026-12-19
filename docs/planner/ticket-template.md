@@ -26,7 +26,7 @@
 
 ## Questions asked
 
-1. <The question.> Options: <1. …; 2. …; 3. Something else>. **Answer:** "<his words>"
+1. <The question.> Options: <1. …; 2. …; 3. Something else, or the tool's Other>. **Answer:** "<his words>"
 
 ## Open
 

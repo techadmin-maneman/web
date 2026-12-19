@@ -14,7 +14,8 @@ request. If an ask has no ticket yet, say so and point to `/ask`.
 - Every file in `docs/planner/tickets/`, whole (each is short). The new ones are uncommitted, written by `/ask` in this
   folder. Leave out any whose file name is already in `docs/planner/done/` on `origin/main`
   (`git ls-tree --name-only origin/main docs/planner/done/`): a merged pull request built it, and this folder is behind.
-- `docs/planner/PLAN.md`, and the state of any branch it names: `gh pr list --state all --head <branch>`.
+- `docs/planner/PLAN.md` on `origin/main` (`git show origin/main:docs/planner/PLAN.md`), not this folder's copy, and
+  the state of each branch it names: `gh pr list --state all --head <branch>`.
 - For each ticket, only the files its Now section names, in ranges (`grep -n`, then `sed -n`), to judge which tickets
   touch the same files. Do not re-read the whole area: the ticket already did.
 
@@ -31,15 +32,19 @@ request. If an ask has no ticket yet, say so and point to `/ask`.
 
 ## 3. Write
 
-Write `docs/planner/PLAN.md` in the shape its comment gives: a table, then one section per pull request. Each section
-must let a worker start cold: the tickets linked, the Change bullets merged in build order, the files to start from
-with line ranges, the checks to run by name (only those the change can trip), and Done when. Branches are
-`plan/<n>-<slug>`.
+First make the plan's branch from `origin/main`, before writing anything: `git switch -c plan/<yyyy-mm-dd> origin/main`
+(India date; if that name is taken, locally or on GitHub, add `-2`, `-3`). The new tickets, uncommitted, come with it.
+If git refuses over other uncommitted work, stop and tell him.
+
+Then write `docs/planner/PLAN.md` in the shape its comment gives: a table, then one section per pull request. Keep the
+rows and sections of pull requests not yet merged, as they are; drop those merged. Number new pull requests on from the
+highest number already used, never from 1 again: `/pr` names each worktree by its number. Each new section must let a
+worker start cold: the tickets linked, the Change bullets merged in build order, the files to start from with line
+ranges, the checks to run by name (only those the change can trip), and Done when. Branches are `plan/<n>-<slug>`.
 
 ## 4. Show, then commit on his yes
 
-Show him the table and the total in chat, with anything that needs his choice. On his yes, make a branch `plan/<week>`
-from `origin/main` (`git switch -c plan/<week> origin/main`; the new tickets come with it, and if git refuses over
-other uncommitted work, stop and tell him), stage `PLAN.md` and the tickets by name, commit with
+Show him the table and the total in chat, with anything that needs his choice. On his yes, stage `PLAN.md`, the
+tickets and `docs/planner/glossary.md` (rows `/ask` added) by name, commit with
 `git -c maintenance.auto=false -c gc.auto=0 commit`, and take it through `.claude/rules/review-before-push.md`. Then
-tell him the first pull request's number and that `/pr start <n>` begins it once the plan has merged.
+tell him the first new pull request's number and that `/pr start <n>` begins it once the plan has merged.

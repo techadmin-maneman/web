@@ -21,9 +21,10 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 4. In `../web-pr-<n>`: `npm ci > .handoff-logs/npm-ci.log 2>&1` (make the folder first) and read only the log's
    last lines.
 5. Write `../web-pr-<n>/HANDOFF.md` from the template below: the PLAN.md section and every linked ticket copied in
-   full, so the worker never needs the main folder. Fill its Ports with the defaults plus `100 × <n>`: worktrees run
-   at the same time, and a browser test reuses whichever server already holds its port, so on the default ports it
-   would test another worktree's code (the variables are in `docs/getting-started.md`, "Ports").
+   full, so the worker never needs the main folder. Fill its Ports with the defaults plus `1000 × <n>`: worktrees run
+   at the same time, and a browser test reuses whichever server already holds its port, so on shared ports it would
+   test another worktree's code. A step of 100 would land on the timelapse's own ports (`e2e/timelapse/stack.ts`).
+   The variables are in `docs/getting-started.md`, "Ports".
 6. Tell the owner, in two lines: open the folder `../web-pr-<n>` in a new window, open Claude Code there, type `/pr`.
 
 ## /pr (in a worktree)
@@ -35,7 +36,9 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 3. Keep context small: read files in ranges (`grep -n`, then `sed -n`), never a whole file past 300 lines; send any
    long output (tests, builds, installs, logs) to a file in `.handoff-logs/` and read it with `tail` or `grep`.
 4. Every dev server, build and browser test runs with `HANDOFF.md`'s Ports set in its environment; build the surfaces
-   a browser test needs with them set too.
+   a browser test needs with them set too. Links the Worker writes into messages and alerts still name the default
+   ports (`docs/getting-started.md`, "Ports"): a test that follows one for real reaches whatever holds the default
+   port, so intercept it with `page.route`, as `e2e/book-invites.e2e.ts` does.
 5. Update `HANDOFF.md` after each step: what is done (with commit hashes), what is next, every decision and why, and
    every question for the owner. A question that changes what gets built stops the work: ask him, and write his
    answer into `HANDOFF.md` word for word.
@@ -43,17 +46,18 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    the session has read about 25 files or made about 80 tool calls, when the owner says `/context` shows past 150k
    tokens, or before you stop for any reason: update `HANDOFF.md` so a session that has read nothing else can carry
    on, then tell the owner: start a new Claude Code session in this folder and type `/pr`.
-7. When Done when is met, review and open the pull request as `.claude/rules/review-before-push.md` says. In the same
-   pull request, move its tickets from `docs/planner/tickets/` to `docs/planner/done/` with `git mv`, and change their
-   links in `docs/planner/PLAN.md` from `tickets/` to `done/`: `test/node/tooling/planner.test.ts` fails a link to a
-   ticket that is not there.
+7. When Done when is met, first move its tickets from `docs/planner/tickets/` to `docs/planner/done/` with `git mv`
+   and commit, then review and open the pull request as `.claude/rules/review-before-push.md` says (a commit after the
+   review is a new head and needs another). Leave `PLAN.md` alone: its links still name `tickets/`, which
+   `test/node/tooling/planner.test.ts` accepts for a ticket moved to `done/`, and two workers editing its rows would
+   clash.
 8. Never push to `main`, never merge, and never touch another worktree or the main folder's uncommitted work. Never
    force-push, `git reset`, `git branch -D` or `git clean`; bring `main` in with `git merge origin/main`. Fetch with
    `git fetch --no-auto-maintenance` and write with `git -c maintenance.auto=false -c gc.auto=0 commit|merge|push`.
 
 ## /pr done <n> (in the main folder)
 
-1. Read the branch from the worktree itself, not from `PLAN.md` (a later plan may give `<n>` to another pull request):
+1. Read the branch from the worktree itself, not from `PLAN.md` (a later plan drops merged rows):
    `git -C ../web-pr-<n> branch --show-current`.
 2. Check it merged: `gh pr view <branch> --json state`. If not, say so and stop.
 3. `git worktree remove ../web-pr-<n>`. If it refuses (changes or untracked files left), stop and tell the owner what
@@ -82,8 +86,8 @@ Branch: <branch>. Worktree: ../web-pr-<n>. Started: <date>.
 <from PLAN.md>
 
 ## Ports
-MM_API_PORT=<8787 + 100n> MM_INSPECTOR_PORT=<9230 + 100n> MM_SITE_PORT=<4321 + 100n> MM_APP_PORT=<4322 + 100n>
-MM_OPS_PORT=<4323 + 100n> MM_TECH_PORT=<4324 + 100n>
+MM_API_PORT=<8787 + 1000n> MM_INSPECTOR_PORT=<9230 + 1000n> MM_SITE_PORT=<4321 + 1000n> MM_APP_PORT=<4322 + 1000n>
+MM_OPS_PORT=<4323 + 1000n> MM_TECH_PORT=<4324 + 1000n>
 
 ## Rules
 - The tickets are the owner's confirmed meaning. Build nothing they do not call for; ask instead.

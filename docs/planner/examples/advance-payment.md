@@ -14,7 +14,7 @@ less the advance.
 
 - The console sends payment links in three places: booking a visit, a custom order and a general payment link
   (`src/domain/money/pay-links.ts`, `src/domain/money/custom-order-links.ts`). Every link asks for the full amount.
-- Every visit is paid in full when it is booked, and the consultation ends with the technician recommending a hair
+- Every paid visit is paid in full when it is booked, and the consultation ends with the technician recommending a hair
   patch.
 
 ## Change
@@ -46,3 +46,4 @@ less the advance.
 
 - Whether the advance is refundable and how long the link stays open were settled later, on 19 December: fully
   refundable, open 24 hours, both ops settings. A ticket written today asks these before saving.
+- The say-back called the visit "the fit"; say "first fit", as `docs/glossary.md` has it.
