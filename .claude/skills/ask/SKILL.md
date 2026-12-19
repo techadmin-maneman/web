@@ -41,8 +41,8 @@ He answers one question at a time, fast, often in a word. Ask the first, wait fo
 `AskUserQuestion` tool when it is there; otherwise plain text in this shape:
 
 ```
-**Today:** <what the code does now, in one or two sentences, with where: "the Not booked yet table counts each
-lead's last 30 days, a number ops set in Settings (src/policy/lead-groups.ts)">
+**Today:** <what the code does now, in one or two sentences, with where: "People on a campaign link counts anyone
+who ever came through it, so the column has no total (apps/ops/src/campaign-links/CampaignLinksScreen.tsx)">
 
 <The question, in his words where possible?>
 
