@@ -13,7 +13,10 @@ The ask is in `$ARGUMENTS`. If it is empty, ask him for it in one line and stop.
 
 ## 1. Read the three short inputs (under 5 minutes, about 10k tokens)
 
-1. `docs/planner/glossary.md`, whole: his words and what they turned out to mean, with where they live in the code.
+1. `docs/planner/glossary.md` as it is on `origin/main` (`git show origin/main:docs/planner/glossary.md`), whole: his
+   words and what they turned out to mean, with where they live in the code. Then any "Glossary row:" under Open in
+   tickets not yet on `main`, rows the planner has still to add: the untracked ones in `docs/planner/tickets/`, and
+   those in a plan pull request still open (`git show <its branch>:docs/planner/glossary.md`).
 2. `docs/planner/examples/`, all three: the bar for a ticket and for a question. Note the miss in
    `before-after-photo.md`: an option he never offered was assumed and he rejected it.
 3. `docs/glossary.md`: the repo's own words. Read only the rows for the words in the ask (`grep -n -i`); a ticket
@@ -106,7 +109,8 @@ alone:
 - **Done when** is a list a reviewer can check on screen or in a test.
 - **Questions asked** lists every question, its options, and his answer word for word after `**Answer:**`. The
   say-back and his yes are always the last entry, so a ticket from an ask the code answered whole still records one.
-- **Open** holds details left to a default, and anything still to settle. "None." if nothing.
+- **Open** holds details left to a default, anything still to settle, and any glossary row (step 6). "None." if
+  nothing.
 
 ## 5. Check before saving
 
@@ -122,15 +126,16 @@ Read the ticket once against each line, and fix it before saving:
 6. The repository is public. In Asked, in every answer and in any glossary row, a client's or a lead's name, number,
    address or visit time becomes "[a client]", "[a number]" and so on, and a supplier, a patch model or a price is cut
    to "[…]". Tell him what you cut before saving. `test/node/tooling/planner.test.ts` fails the usual ways of writing
-   a phone number or a price, never a name, an address, a visit time, a supplier, a patch model or a price written as
-   "4.5k": read for those.
+   a phone number or a price, never a name, an address, a visit time, a supplier, a patch model or a price written bare
+   or as "4.5k": read for those.
 7. The sections are the template's, in its order; `test/node/tooling/planner.test.ts` checks this.
 
 ## 6. Learn from a miss
 
-If he corrected a reading, or used a word the glossary lacks, add a row to `docs/planner/glossary.md`: his word,
-what it meant this time, where it lives, under check 6 of step 5. If a question went wrong in a new way, say how
-under "Open" in the ticket so the next ticket can avoid it. Do not commit: the planner commits the tickets and the
-glossary with the plan.
+If he corrected a reading, or used a word the glossary lacks, write a row for `docs/planner/glossary.md` under Open
+in the ticket, as `Glossary row: <his words> | <what he meant this time> | <where it lives>`, under check 6 of step 5.
+Do not edit the glossary itself: `/planner` adds the row on the plan's branch, so this folder keeps no changed file
+for its switch to trip on. If a question went wrong in a new way, say how under "Open" in the ticket so the next
+ticket can avoid it. Do not commit: the planner commits the tickets and the glossary with the plan.
 
 Tell him in one line where the ticket is and that `/planner` turns tickets into PRs.

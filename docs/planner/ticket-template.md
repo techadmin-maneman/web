@@ -30,4 +30,4 @@
 
 ## Open
 
-<Details left to a default, and anything still to settle. "None." if nothing.>
+<Details left to a default, anything still to settle, and any "Glossary row:". "None." if nothing.>

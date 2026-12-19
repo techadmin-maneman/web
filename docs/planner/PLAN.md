@@ -4,10 +4,13 @@ The planner's one source: which pull requests come next, what each holds, and wh
 writes it from the tickets in `docs/planner/tickets/`; `/pr start <n>` builds a worker's `HANDOFF.md` from one row and
 its section. Whether a pull request is open, merged or waiting is read from GitHub by its branch, not kept here.
 
+Next pull request number: 1
+
 No plan yet.
 
 <!--
-The shape /planner writes, kept here so every plan reads the same:
+The shape /planner writes, kept here so every plan reads the same. The "Next pull request number" line stays above
+the plan: numbers are never used twice, as `/pr` names each worktree by one.
 
 ## Week of <date>
 
