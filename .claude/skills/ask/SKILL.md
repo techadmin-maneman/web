@@ -13,10 +13,16 @@ The ask is in `$ARGUMENTS`. If it is empty, ask him for it in one line and stop.
 
 ## 1. Read the three short inputs (under 5 minutes, about 10k tokens)
 
+First `git fetch --no-auto-maintenance origin main` and `git rev-list --count HEAD..origin/main`: what you read below
+is as it is on `origin/main`, and, if this folder is behind, so is the code in step 2.
+
 1. `docs/planner/glossary.md` as it is on `origin/main` (`git show origin/main:docs/planner/glossary.md`), whole: his
-   words and what they turned out to mean, with where they live in the code. Then any "Glossary row:" under Open in
-   tickets not yet on `main`, rows the planner has still to add: the untracked ones in `docs/planner/tickets/`, and
-   those in a plan pull request still open (`git show <its branch>:docs/planner/glossary.md`).
+   words and what they turned out to mean, with where they live in the code. Then the rows the planner has still to
+   add: any "Glossary row:" under Open in the untracked tickets in `docs/planner/tickets/`, and the glossary on the
+   newest local plan branch, which holds a plan not merged yet
+   (`git for-each-ref --sort=-creatordate --count=1 --format='%(refname:short)' 'refs/heads/plan-*'`, then
+   `git show "<that branch>:docs/planner/glossary.md"`, quoted). Only a branch `/planner` made in this folder, never
+   one named on GitHub: anyone can open a pull request from a fork under any name.
 2. `docs/planner/examples/`, all three: the bar for a ticket and for a question. Note the miss in
    `before-after-photo.md`: an option he never offered was assumed and he rejected it.
 3. `docs/glossary.md`: the repo's own words. Read only the rows for the words in the ask (`grep -n -i`); a ticket
@@ -24,9 +30,9 @@ The ask is in `$ARGUMENTS`. If it is empty, ask him for it in one line and stop.
 
 ## 2. Find the code the ask touches (about 30k tokens at most)
 
-First `git fetch --no-auto-maintenance origin main` and `git rev-list --count HEAD..origin/main`. If this folder is
-behind, read the code as it is on `origin/main` (`git grep -n <word> origin/main -- <path>`,
-`git show origin/main:<path>`), not the folder's copy: a ticket's Now is today's code.
+If this folder is behind (step 1's count), read the code as it is on `origin/main`
+(`git grep -n <word> origin/main -- <path>`, `git show origin/main:<path>`), not the folder's copy: a ticket's Now is
+today's code.
 
 - Map his words to an area with the glossary, then find the area's files in `docs/start-here.md` ("Where each feature
   lives"): `grep -n` for the area, then read only that section with `sed -n 'A,Bp'`. The map covers `src/domain/`

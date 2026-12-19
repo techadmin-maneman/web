@@ -41,3 +41,5 @@ place of the third result on the home page, today's back-of-the-head pair. Nothi
 
 - The miss to learn from: question 2 called his photo a back-view photo, a reading he never gave. "Replace the back
   view" named the slot, not the subject. Say back only what he said, and ask about the subject instead of naming it.
+- Glossary row: replace the back view | Names the slot on the home page, not what the new photo shows |
+  `site/src/content/site/media.ts`

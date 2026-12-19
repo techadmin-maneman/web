@@ -2184,6 +2184,19 @@
    "source": "planner/intake-and-workers review 2 (20 Dec 2026)",
    "added": "2026-12-19",
    "why": "skill and doc steps are prose for future sessions; no test runs two workers side by side"
+  },
+  {
+   "id": "M260",
+   "class": "security",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "manual",
+   "text": "a name a stranger can set (a fork's branch, a pull request's title) put into a shell command or read as ours: take names only from our own files and local refs, quote them, and leave forks out of every gh list",
+   "source": "planner/intake-and-workers review 6 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "why": "skill prose tells a future session what to run; no test executes it against a hostile fork"
   }
  ]
 }

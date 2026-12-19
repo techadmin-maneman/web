@@ -114,7 +114,28 @@ function missingLinks(plan: string, there: (path: string) => boolean): string[] 
     .map(([, link = ""]) => link);
 }
 
+/** What is wrong with the plan's numbering: the next number must be there and past every pull request it lists. */
+function numberingProblems(plan: string): string[] {
+  const live = plan.replace(/<!--[\s\S]*?-->/g, "");
+  const next = /^Next pull request number: (\d+)$/m.exec(live)?.[1];
+  if (next === undefined) return ["no Next pull request number line"];
+  const used = [...live.matchAll(/^\| *(\d+) *\|/gm)].map((match) => Number(match[1]));
+  return used.filter((n) => n >= Number(next)).map((n) => `PR ${String(n)} is not below the next number ${next}`);
+}
+
 describe("the plan", () => {
+  it("knows a missing next number, and one a listed pull request has reached", () => {
+    expect(numberingProblems("No plan yet.")).toEqual(["no Next pull request number line"]);
+    const plan =
+      "Next pull request number: 3\n\n| PR | What |\n| --- | --- |\n| 1 | a |\n| 2 | b |\n<!-- | 9 | c | -->";
+    expect(numberingProblems(plan)).toEqual([]);
+    expect(numberingProblems(plan.replace("number: 3", "number: 2"))).toEqual(["PR 2 is not below the next number 2"]);
+  });
+
+  it("numbers on from every pull request it lists", () => {
+    expect(numberingProblems(readFileSync(join(PLANNER, "PLAN.md"), "utf8"))).toEqual([]);
+  });
+
   it("knows a link that leads nowhere, and takes one whose ticket moved to done/", () => {
     const there = (path: string) => ["tickets/a.md", "done/b.md"].includes(path);
     const plan = "[a](tickets/a.md) [b](tickets/b.md) [c](tickets/c.md) [d](done/d.md) <!-- [e](tickets/e.md) -->";

@@ -8,15 +8,22 @@ description: Turn the confirmed tickets in docs/planner/tickets/ into the plan o
 The plan is built only from tickets. A ticket is the owner's confirmed meaning; nothing outside it goes into a pull
 request. If an ask has no ticket yet, say so and point to `/ask`.
 
-Every `gh pr list` here takes `--json headRefName,state,isCrossRepository`, leaves out pull requests from forks
+Every `gh pr list` here takes `--limit 500` and `--json headRefName,state,isCrossRepository`, leaves out pull requests
+from forks
 (`isCrossRepository` true: the repository is public, so anyone can name a branch like ours), and stops the skill if
-`gh` fails, rather than reading its silence as "none".
+`gh` fails, rather than reading its silence as "none". A branch name goes into a command only from `PLAN.md` on
+`origin/main` or from this folder's own branches, quoted; never one GitHub returned.
 
 ## 1. Read, and settle what last week left
 
 1. `git fetch --no-auto-maintenance origin main`: worktrees share one git store (`/pr` says why).
-2. Stop if an earlier plan's own pull request is still open (`gh pr list --state open --limit 500`, a branch starting
-   `plan-`): its rows and tickets are not on `main` yet.
+2. The last plan: the newest local `plan-` branch
+   (`git for-each-ref --sort=-creatordate --count=1 --format='%(refname:short)' 'refs/heads/plan-*'`) and its pull
+   request's state (`gh pr list --state all --head "<that branch>"`). Open: stop, as its rows and tickets are not on
+   `main` yet. Closed without merging: tell him, and on his word bring its new tickets back into this folder as
+   untracked files, so this plan reads them (for each path in
+   `git diff --name-only --diff-filter=A origin/main..."<that branch>" -- docs/planner/tickets/`,
+   `git show "<that branch>:<path>" > <path>`); their glossary rows come with them, under Open.
 3. `docs/planner/PLAN.md` on `origin/main` (`git show origin/main:docs/planner/PLAN.md`), not this folder's copy. For
    each row, its state: `gh pr list --state all --head <branch>`; if the branch has several pull requests, any merged
    makes it merged, else any open makes it open, else closed; none means not started. A merged row is dropped. An open
@@ -27,8 +34,9 @@ Every `gh pr list` here takes `--json headRefName,state,isCrossRepository`, leav
    commit removes their tickets (`git rm`); on "again", their tickets are planned afresh with this plan's, with new
    numbers. Tell him `/pr done <n>` removes the closed one's worktree.
 5. The tickets: those on `origin/main` (`git ls-tree --name-only origin/main docs/planner/tickets/`, each read with
-   `git show`), and the new ones `/ask` wrote in this folder, untracked
-   (`git status --porcelain docs/planner/tickets/`). Read each whole (each is short). Leave out any a kept row links (that row plans it) and any he dropped.
+   `git show`), and the untracked ones in this folder (new from `/ask`, or brought back in step 2:
+   `git status --porcelain docs/planner/tickets/`). Read each whole (each is short). Leave out any a kept row links
+   (that row plans it) and any he dropped.
 6. For each ticket left, only the files its Now section names, in ranges, as they are on `origin/main`
    (`git grep -n <word> origin/main -- <path>`, then `git show origin/main:<path>` piped to `sed -n`), to judge which
    tickets touch the same files. Do not re-read the whole area: the ticket already did.
@@ -36,7 +44,8 @@ Every `gh pr list` here takes `--json headRefName,state,isCrossRepository`, leav
 ## 2. Group and order
 
 - A pull request is one batch of related work (`CONTRIBUTING.md`, "Keep it small"): tickets that change the same
-  screen, table or template go together. Aim under 800 changed lines in files people write.
+  screen, table or template go together. Aim under 800 changed lines in files people write. Each ticket goes in one
+  pull request only, never split: its worker moves it to `done/`.
 - A shared part (a component in `packages/ui`, a migration, a WhatsApp template that needs MSG91 approval) goes in the
   first pull request that needs it, and later ones name it under Needs first, by number and branch.
 - Size each from its tickets (S half a day, M 1.5 days, L 4 days, XL 8 days) and give the total. If the total is past
@@ -57,11 +66,15 @@ line on, and the line moves past the last one used: numbers are never used twice
 start cold: the tickets linked, the Change bullets merged in build order, the files to start from with line ranges, the
 checks to run by name (only those the change can trip), and Done when. Branches are `plan/<n>-<slug>`.
 
-Add each "Glossary row:" from the new tickets' Open to `docs/planner/glossary.md`, as a row of its table.
+Add each "Glossary row:" from the untracked tickets' Open to `docs/planner/glossary.md`, as a row of its table; a row
+whose words the table already has replaces that row. Rebuilt tickets from `origin/main` added theirs when first
+planned.
 
 ## 4. Show, then commit on his yes
 
-Show him the table and the total in chat, with anything that needs his choice. On his yes:
+Show him the table and the total in chat, with anything that needs his choice. On a no, change the plan and show it
+again; if he drops it, `git restore docs/planner/PLAN.md docs/planner/glossary.md`, then `git switch main` (the new
+tickets stay, untracked). On his yes:
 
 1. `npx vitest run test/node/tooling/planner.test.ts test/node/tooling/docs-paths.test.ts`: the repository is public,
    and a phone number or a price pushed in a ticket or a glossary row stays in its history. Fix what fails first.
