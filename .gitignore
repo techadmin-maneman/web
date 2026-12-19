@@ -40,3 +40,7 @@ site/.words.json
 site/.care-times.json
 site/.served-cities.json
 .actionlint/
+
+# A worker's hand-over and its logs, one per worktree (docs/planner/README.md).
+/HANDOFF.md
+.handoff-logs/
