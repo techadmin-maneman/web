@@ -19,15 +19,20 @@ differs, and opening a cohort shows more about each person.
   Growth › Cohorts (`src/policy/lead-groups.ts`, `LEAD_GROUP_DAYS`; `src/domain/leads/lead-groups.ts`).
 - "From PostHog" shows our count of members in the cohort now beside PostHog's own count, and they can differ
   (`src/domain/analytics/usage-console.ts`).
-- Opening a not-booked cohort shows name, source, when and how to reach them (`LeadGroups.tsx`).
+- Opening a not-booked cohort shows name, source, when and how to reach them (`apps/ops/src/cohorts/LeadGroups.tsx`);
+  opening a PostHog cohort shows client, city, stage, joined and how to reach them
+  (`apps/ops/src/content/cohorts.ts`, `members.columns`).
+- The same 30 days also decide who a cohort's WhatsApp message and call list reach
+  (`src/domain/analytics/cohort-sends.ts`, `leadGroupDays`).
 - Console tables take a From–To period through `packages/ui/TableTools.tsx` when a column has a day.
 
 ## Change
 
 - A time range on both tables that counts only people who joined in it, replacing "Joined today".
-- A lead stays in their cohort until they book or opt out; the time range decides who is shown.
+- A lead stays in their cohort until they book or Care mark them lost; the time range decides who is shown.
 - One client count, ours, with a flag on the row when PostHog's count differs.
-- Opening a cohort adds each person's number, city, stage, last contact and the campaign link of their first contact.
+- Opening a cohort shows each person's number, city, stage, last contact and the campaign link of their first
+  contact; each list adds only those it lacks (the PostHog list already has city and stage).
 
 ## Not in scope
 
@@ -36,8 +41,8 @@ differs, and opening a cohort shows more about each person.
 
 ## Done when
 
-- A 90-day range shows leads who joined 31 to 90 days ago, and a 7-day range counts only the last 7 days on both
-  tables.
+- A 90-day range also shows leads who joined 31 to 90 days ago (today they drop out at 30), and a 7-day range counts
+  only the last 7 days on both tables.
 - A cohort whose PostHog count differs from ours shows one count and a flag on its row.
 - An opened cohort lists number, city, stage, last contact and first-contact campaign link for each person.
 
@@ -55,3 +60,8 @@ differs, and opening a cohort shows more about each person.
 
 - The range control is the shared date range with presets when that part lands (the "One date range everywhere"
   ask); until then the console's From–To pill.
+- To settle before planning, as it changes the build: with no 30-day drop-out, do cohort messages and call lists
+  reach every lead in the cohort, or only those in the range or the last 30 days? And does the Settings rule "Leads
+  stay in a cohort for" go, or keep a use?
+- The miss to learn from: question 1 offered one real option and "Something else". Offer two to four, or ask an open
+  question.

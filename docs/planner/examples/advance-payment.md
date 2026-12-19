@@ -1,4 +1,4 @@
-# Advance payment link at the demo, a percentage set by ops
+# Advance payment link at the consultation, a percentage set by ops
 
 - **Asked:** "Partial payment links to be generated from the console" (17 December 2026)
 - **Area:** console, API
@@ -6,21 +6,22 @@
 
 ## Means
 
-At the demo, when the client is interested, staff send a link for an advance. The advance is a percentage of the
-recommended fit's price, set by ops in Settings. When the fit is booked, the client pays the fit's price less the
-advance.
+At the consultation, when the client is interested, staff send a link for an advance. The advance is a percentage of
+the recommended first fit's price, set by ops in Settings. When the first fit is booked, the client pays its price
+less the advance.
 
 ## Now
 
 - The console sends payment links in three places: booking a visit, a custom order and a general payment link
   (`src/domain/money/pay-links.ts`, `src/domain/money/custom-order-links.ts`). Every link asks for the full amount.
-- Every visit is paid in full when it is booked, and the demo ends with the technician recommending a hair patch.
+- Every visit is paid in full when it is booked, and the consultation ends with the technician recommending a hair
+  patch.
 
 ## Change
 
-- An ops setting: the advance as a percentage of the recommended fit's price.
-- Staff can send the advance link from the client's page after a demo.
-- Booking the fit charges the fit's price less the advance already paid.
+- An ops setting: the advance as a percentage of the recommended first fit's price.
+- Staff can send the advance link from the client's page after a consultation.
+- Booking the first fit charges its price less the advance already paid.
 
 ## Not in scope
 
@@ -29,8 +30,9 @@ advance.
 
 ## Done when
 
-- With the setting at 20%, the advance link for a ₹X fit asks for 20% of ₹X, and booking that fit asks for the rest.
-- An unpaid advance link changes nothing about the fit's price.
+- With the setting at 20%, the advance link for a ₹X first fit asks for 20% of ₹X, and booking that first fit asks
+  for the rest.
+- An unpaid advance link changes nothing about the first fit's price.
 
 ## Questions asked
 

@@ -39,7 +39,15 @@ function ignored(path: string): boolean {
 const isThere = (path: string): boolean =>
   PACKAGE_ROOTS.some((root) => EVERY_FILE.some((file) => file.startsWith(`${root}${path}`))) || ignored(path);
 
-const DOCS = tracked("docs", "README.md", "CONTRIBUTING.md").filter(
+const DOCS = tracked(
+  "docs",
+  "README.md",
+  "CONTRIBUTING.md",
+  // The planner's skills send a session to these paths.
+  ".claude/skills/ask/SKILL.md",
+  ".claude/skills/planner/SKILL.md",
+  ".claude/skills/pr/SKILL.md",
+).filter(
   (file) =>
     file.endsWith(".md") &&
     !/^docs\/(archive|prompts|decisions|fidelity|planner\/done|planner\/examples)\//.test(file) &&

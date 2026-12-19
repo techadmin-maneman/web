@@ -43,4 +43,4 @@ site/.served-cities.json
 
 # A worker's hand-over and its logs, one per worktree (docs/planner/README.md).
 /HANDOFF.md
-/.handoff-logs/
+.handoff-logs/

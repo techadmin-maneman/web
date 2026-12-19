@@ -17,7 +17,7 @@ The ask is in `$ARGUMENTS`. If it is empty, ask him for it in one line and stop.
 2. `docs/planner/examples/`, all three: the bar for a ticket and for a question. Note the miss in
    `before-after-photo.md`: an option he never offered was assumed and he rejected it.
 3. `docs/glossary.md`: the repo's own words. Read only the rows for the words in the ask (`grep -n -i`); a ticket
-   uses these (a visit, a demo, a hair patch), not internal names.
+   uses these (a visit, a consultation, a first fit, a hair patch), not internal names.
 
 ## 2. Find the code the ask touches (about 30k tokens at most)
 
@@ -40,7 +40,9 @@ The ask is in `$ARGUMENTS`. If it is empty, ask him for it in one line and stop.
 ## 3. Ask him, one question at a time
 
 He answers one question at a time, fast, often in a word. Ask the first, wait for the answer, then the next. Use the
-`AskUserQuestion` tool when it is there; otherwise plain text in this shape:
+`AskUserQuestion` tool when it is there: at most four options, without "Something else" (the tool adds its own
+"Other"), the default first and marked "(Recommended)", the Today line in the question. A list of gaps longer than
+four goes in plain text. Otherwise plain text in this shape:
 
 ```
 **Today:** <what the code does now, in one or two sentences, with where: "People on a campaign link counts anyone
@@ -97,7 +99,8 @@ alone:
 - **Change** holds only what his words or answers call for. Each bullet must trace to one of them.
 - **Not in scope** holds what he ruled out, and nearby work nobody asked for.
 - **Done when** is a list a reviewer can check on screen or in a test.
-- **Questions asked** lists every question, its options, and his answer word for word after `**Answer:**`.
+- **Questions asked** lists every question, its options, and his answer word for word after `**Answer:**`. The
+  say-back and his yes are always the last entry, so a ticket from an ask the code answered whole still records one.
 - **Open** holds details left to a default, and anything still to settle. "None." if nothing.
 
 ## 5. Check before saving
@@ -106,16 +109,20 @@ Read the ticket once against each line, and fix it before saving:
 
 1. Every Change bullet traces to his words or an answer. Delete any that does not.
 2. No option he did not pick shows up as the plan.
-3. Every path named exists (`git ls-files <path>`); `test/node/tooling/planner.test.ts` and the docs-paths test fail
-   on a missing one.
+3. Every path named exists (`git ls-files <path>`), written in full from the repository root: the docs-paths test
+   fails a full path that is not there, and cannot check a bare file name.
 4. Done when is checkable, not "works well".
 5. The words follow `docs/glossary.md`, and nothing names a price (prices are never published).
-6. The sections are the template's, in its order; `test/node/tooling/planner.test.ts` checks this.
+6. The repository is public. In Asked, in every answer and in any glossary row, a client's or a lead's name, number,
+   address or visit time becomes "[a client]", "[a number]" and so on, and a supplier, a patch model or a price is cut
+   to "[…]". Tell him what you cut before saving. `test/node/tooling/planner.test.ts` fails a phone number or a
+   figure after ₹ or Rs, never the rest: read for it.
+7. The sections are the template's, in its order; `test/node/tooling/planner.test.ts` checks this.
 
 ## 6. Learn from a miss
 
 If he corrected a reading, or used a word the glossary lacks, add a row to `docs/planner/glossary.md`: his word,
-what it meant this time, where it lives. If a question went wrong in a new way, say how under "Open" in the ticket so
-the next ticket can avoid it. Do not commit: the planner commits the tickets with the plan.
+what it meant this time, where it lives, under check 6 of step 5. If a question went wrong in a new way, say how
+under "Open" in the ticket so the next ticket can avoid it. Do not commit: the planner commits the tickets with the plan.
 
 Tell him in one line where the ticket is and that `/planner` turns tickets into PRs.

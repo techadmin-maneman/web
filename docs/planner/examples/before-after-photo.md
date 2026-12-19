@@ -12,7 +12,7 @@ place of the third result on the home page, today's back-of-the-head pair. Nothi
 ## Now
 
 - The home page shows before-and-after result pairs from `site/src/content/site/media.ts`; the third pair is the back
-  of the head before and after the fit, captioned "Head held high again."
+  of the head before and after the first fit, captioned "Head held high again."
 - Nothing in the code blurs faces.
 
 ## Change

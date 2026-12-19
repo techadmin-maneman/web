@@ -10,7 +10,10 @@ request. If an ask has no ticket yet, say so and point to `/ask`.
 
 ## 1. Read
 
-- Every file in `docs/planner/tickets/`, whole (each is short).
+- `git fetch --no-auto-maintenance origin main` first: worktrees share one git store (`/pr` says why).
+- Every file in `docs/planner/tickets/`, whole (each is short). The new ones are uncommitted, written by `/ask` in this
+  folder. Leave out any whose file name is already in `docs/planner/done/` on `origin/main`
+  (`git ls-tree --name-only origin/main docs/planner/done/`): a merged pull request built it, and this folder is behind.
 - `docs/planner/PLAN.md`, and the state of any branch it names: `gh pr list --state all --head <branch>`.
 - For each ticket, only the files its Now section names, in ranges (`grep -n`, then `sed -n`), to judge which tickets
   touch the same files. Do not re-read the whole area: the ticket already did.
@@ -35,6 +38,8 @@ with line ranges, the checks to run by name (only those the change can trip), an
 
 ## 4. Show, then commit on his yes
 
-Show him the table and the total in chat, with anything that needs his choice. On his yes, commit `PLAN.md` and the
-tickets on a branch `plan/<week>` and take it through `.claude/rules/review-before-push.md`. Then tell him the first
-pull request's number and that `/pr start <n>` begins it.
+Show him the table and the total in chat, with anything that needs his choice. On his yes, make a branch `plan/<week>`
+from `origin/main` (`git switch -c plan/<week> origin/main`; the new tickets come with it, and if git refuses over
+other uncommitted work, stop and tell him), stage `PLAN.md` and the tickets by name, commit with
+`git -c maintenance.auto=false -c gc.auto=0 commit`, and take it through `.claude/rules/review-before-push.md`. Then
+tell him the first pull request's number and that `/pr start <n>` begins it once the plan has merged.

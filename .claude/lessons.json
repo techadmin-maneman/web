@@ -2130,6 +2130,47 @@
    "added": "2026-12-15",
    "ref": "test/worker/money/pay-links.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M256",
+   "class": "privacy",
+   "triggers": [
+    "docs",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a doc or skill that copies someone's words verbatim into this public repo (a ticket's ask and answers, a glossary row): names, numbers, addresses, visit times, suppliers and prices cut first, and a test fails a phone number or a priced figure",
+   "source": "planner/intake-and-workers review 1 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/planner.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M257",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a doc or skill that says a test checks it (its paths, its shape): the test really reads that file and fails on it, proved once with a planted fault",
+   "source": "planner/intake-and-workers review 1 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/docs-paths.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M258",
+   "class": "copy",
+   "triggers": [
+    "docs",
+    "copy"
+   ],
+   "check": "manual",
+   "text": "shown words a doc teaches as the name to use (a planner glossary row, an example ticket) checked against docs/glossary.md and the apps' content, never taken from a draft or a chat",
+   "source": "planner/intake-and-workers review 1 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "why": "a test cannot tell a word quoted from the owner from a word a doc teaches as the shown name"
   }
  ]
 }
