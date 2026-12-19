@@ -2280,6 +2280,34 @@
    "added": "2026-12-19",
    "ref": "test/node/tooling/planner.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M268",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a doc that promises a pull request is held, where the hold rests on a label only another tool sets (dependencies, set by Renovate): say who sets it here",
+   "source": "planner/master-mode review 4 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/planner.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M269",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a list of states each with its own action, when one thing can be in two at once: number them, say the first that fits wins, and put last the step that can be spent only once",
+   "source": "planner/master-mode review 4 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/planner.test.ts",
+   "automate": "test"
   }
  ]
 }

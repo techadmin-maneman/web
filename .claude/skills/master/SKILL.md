@@ -20,7 +20,7 @@ there is any worker, go to step 4 first, then come back for any new asks. `wait`
 once, so act on what `status` shows as well:
 
 - **ended**, with `handover`: step 4's `wait` starts it again, unless it is on run 8, the last: treat that as **stuck**.
-- **ended**, with `pr-open`: go through step 4's "Pull requests on their way" for it.
+- **ended**, with `pr-open`: do step 4's **pr-open** line for it if it is still open, then "Pull requests on their way".
 - **ended**, with `question`, `stuck`, `building` or `unknown`: treat it as step 4's event of that name (the last two are
   **ended**), as an earlier session may not have got to him with it.
 - **stopped:** he stopped it, and typing `/master` again is his word to carry on: `launch` it and tell him in one line.
@@ -68,11 +68,14 @@ workers: never change his settings or permissions yourself.
 Loop on `node scripts/dev/planner-workers.ts wait`, run with a 10-minute Bash timeout (it returns within nine
 minutes, often with nothing). It starts a worker again in a fresh session when it hands over, by itself. Each event it returns:
 
-- **pr-open:** tell him in two lines that pull request `<address>` is open, what it holds, from `PLAN.md`, and that it
-  merges itself once its checks pass and goes to staging. If it touches money, personal data or a dependency
-  (`CONTRIBUTING.md`, "When a person must look"; the paths are `SENSITIVE_PATHS` in `scripts/lib/auto-merge.ts`, beside
-  `gh pr view <address> --json files,labels`), say instead that it waits for his `reviewed` label, and why. One sent back
-  after it was labelled has lost the label: say so.
+- **pr-open:** look at what it changes, a renamed file's old path too:
+  `gh api 'repos/{owner}/{repo}/pulls/<number>/files?per_page=100&page=1' --jq '.[] | .filename, .previous_filename // empty'`
+  (and the next page while one is full). It **waits for his label** when a path is in `SENSITIVE_PATHS`
+  (`scripts/lib/auto-merge.ts`), or when a `package.json` or `package-lock.json` in it adds, removes or updates a package;
+  for a package, see that it carries the `dependencies` label, as that is all that holds it, and add it if not:
+  `gh pr edit <address> --add-label dependencies`. Then tell him in two lines that pull request `<address>` is open, what
+  it holds, from `PLAN.md`, and either that it merges itself once its checks pass and goes to staging, or that it waits
+  for his `reviewed` label, and why.
 - **question:** read the question from that worktree's `HANDOFF.md` and ask him, as `/ask` step 3 says. Write his
   answer under Questions for the owner word for word, then `launch` that worktree again.
 - **quiet:** the worker is still running but has not touched its `HANDOFF.md` for an hour. Tell him so in one line, with
@@ -82,22 +85,28 @@ minutes, often with nothing). It starts a worker again in a fresh session when i
 
 ### Pull requests on their way
 
-After each `wait`, check the pull request of every worker that `status` shows **ended** with `pr-open`. Leave any other worker to its own line above: one sent back is at work on its pull request already, and one
-with a question waits for his answer, which starting it again would wipe. For each,
-`gh pr view <address> --json state,isDraft,mergeStateStatus,labels` and `gh pr checks <address>`. Tell him of each thing
-once, in a line:
+After each `wait`, check the pull request of every worker that `status` shows **ended** with `pr-open`. Leave any other
+worker to its own line above: one sent back is at work on its pull request already, and one with a question waits for his
+answer, which starting it again would wipe. For each,
+`gh pr view <address> --json state,isDraft,mergeStateStatus,labels` and `gh pr checks <address> --json name,state,workflow,link`.
+Take the first line that fits, and tell him of each thing once:
 
-- **Merged:** tell him it has merged and is on its way to staging. Run `/pr done <n>`, then start the next pull request
-  its merge allows (step 3).
-- **A check failed:** tell him which, from `gh pr checks`, with its address. Send its worker back (below) only on his word.
-- **`hold-for-review`, or a draft:** somebody is holding it. Leave it alone.
-- **BEHIND, or DIRTY** (it clashes with `main`): another merged first, and a pull request must hold all of `main` to merge,
-  so it stays open and says nothing. Send its worker back. One that still waits for his label goes back only when no other
-  worker's pull request is about to merge, and he is asked for the label after that: a push takes it off.
-- **Checks passed, nothing above holds it, and still open** at the next check: most often his label came after the checks,
-  and a label starts nothing here. Run its CI again, once, and it merges itself:
-  `gh run list --workflow ci --branch <branch> --limit 1 --json databaseId`, then `gh run rerun <that id>`. Still open
-  after that: tell him.
+1. **Merged:** tell him it has merged and is on its way to staging. Run `/pr done <n>`, then start the next pull request
+   its merge allows (step 3).
+2. **Closed without merging:** tell him, and run `/pr done <n>`.
+3. **`hold-for-review`, or a draft:** somebody is holding it. Tell him it is held and leave it.
+4. **A check failed:** tell him which, with its address. Send its worker back (below) only on his word.
+5. **It waits for his label** and has no `reviewed`: once its checks have passed, tell him it is ready for the label. If it
+   is **BEHIND** or **DIRTY**, send its worker back first, when no other worker's pull request is open ahead of it.
+   Otherwise leave it, and never run its CI again.
+6. **BEHIND, or DIRTY** (it clashes with `main`): another merged first, and a pull request must hold all of `main` to merge,
+   so it would stay open in silence. Send its worker back. If it had his label, the push takes it off: tell him it will
+   need it again.
+7. **Checks still running:** leave it.
+8. **Checks passed, and still open at the next look:** most often his label came after the checks, and a label starts
+   nothing here. Run its CI again, once for each head commit, and it merges itself: `gh run rerun <run id>`, the number
+   after `/runs/` in the link of a check whose workflow is `ci` (never from a list by branch name, which a stranger's
+   fork can share). Still open after that: tell him.
 
 To send a worker back, set the Next line in its `HANDOFF.md` to: the pull request is open already; merge `origin/main` in
 (or: fix the failed check, named), run the named checks, review again as the rule says, push, then set
@@ -105,7 +114,7 @@ To send a worker back, set the Next line in its `HANDOFF.md` to: the pull reques
 
 ### When to end
 
-When every pull request in the plan has merged, tell him so and end. He can stop at any time:
-`node scripts/dev/planner-workers.ts stop ../web-pr-<n>` for each worker that has not finished, and the next `/master` starts them again. Ending this session does not stop a running
-worker: it goes on to its next hand-over, question or pull request, then waits, and he hears nothing until he types
+When every pull request in the plan has merged or been closed, tell him so and end. He can stop at any time:
+`node scripts/dev/planner-workers.ts stop ../web-pr-<n>` for each worker that has not finished, and the next `/master`
+starts them again. Ending this session does not stop a running worker: it goes on to its next hand-over, question or pull request, then waits, and he hears nothing until he types
 `/master` again. Say so if he asks to close it while any run.

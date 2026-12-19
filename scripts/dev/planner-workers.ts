@@ -39,20 +39,34 @@ const MAX_RUNS = 8;
 const QUIET_MINUTES = 60;
 /**
  * What an unattended run is refused outright, whatever the machine's own settings allow: merging, pushing to main, the
- * labels a person gives, and production.
+ * label a person gives, and production. It catches the usual ways of writing each; `/pr`'s own rules cover the rest.
  */
 const REFUSED = [
   "gh pr merge *",
-  "gh pr edit *--add-label*",
-  "gh pr edit *--remove-label*",
-  "gh pr create *--label*",
-  ...["* main", "* main *", "*:main", "*:main *"].map((to) => `git push ${to}`),
-  ...["* main", "*:main"].map((to) => `git * push ${to}`),
-  "gh workflow run *",
-  ...["deploy *", "rollback *", "versions *", "secret *", "* --remote", "* --remote *"].flatMap((rest) => [
-    `npx wrangler ${rest}`,
-    `wrangler ${rest}`,
+  ...["create *--label", "create *-l", "edit *--add-label"].flatMap((flag) => [
+    `gh pr ${flag} reviewed*`,
+    `gh pr ${flag}=reviewed*`,
   ]),
+  "gh pr edit *--remove-label*",
+  "gh issue edit *label*",
+  "gh api *labels*",
+  ...["* main", "* main *", "*:main", "*:main *"].map((to) => `git push ${to}`),
+  // Without the endings that go on past main, which a commit message can hold.
+  ...["* main", "*:main", "*refs/heads/main*"].map((to) => `git * push ${to}`),
+  "gh workflow run *",
+  ...[
+    "deploy*",
+    "* deploy*",
+    "rollback*",
+    "versions *",
+    "triggers *",
+    "pages *",
+    "secret *",
+    "delete*",
+    "* delete*",
+    "* restore*",
+    "*--remote*",
+  ].flatMap((rest) => [`npx wrangler ${rest}`, `wrangler ${rest}`]),
 ].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]);
 
 /** Opus 5.5 at its standard context, so a worker hands over well before a 1M window would let it grow. */
@@ -99,7 +113,7 @@ function beganAt(pid: number): number {
     encoding: "utf8",
     env: { ...process.env, LC_ALL: "C", TZ: "UTC" },
   });
-  return Date.parse(`${stdout.trim()} UTC`) || 0;
+  return Date.parse(`${(stdout as string | null)?.trim() ?? ""} UTC`) || 0;
 }
 
 function exists(pid: number): boolean {

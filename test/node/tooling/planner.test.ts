@@ -152,20 +152,40 @@ describe("the plan", () => {
       expect(privateProblems(readFileSync(join(PLANNER, file), "utf8")), file).toEqual([]);
   });
 
-  it("has a worker leave the merging to the repository, and its labels to the owner", () => {
+  it("has a worker open its pull request ready, marked when it changes a package, and leave the rest to others", () => {
     const [steps = "", template = ""] = readFileSync(join(".claude", "skills", "pr", "SKILL.md"), "utf8").split(
       "## HANDOFF.md template",
     );
-    expect(steps).toMatch(/Never merge it yourself, add the `reviewed` label or take\s+`hold-for-review` off/);
+    expect(steps).toContain("Open it ready, not as a draft");
+    // The repository holds a package change by this label alone (scripts/lib/auto-merge.ts), which only Renovate sets.
+    expect(steps).toContain("open it with `--label dependencies`");
+    expect(steps).toMatch(/Never merge it\s+yourself, add the `reviewed` label or take `hold-for-review` off/);
+    expect(template).toContain("Open the PR ready, not as a draft");
+    expect(template).toContain("carries --label dependencies");
     expect(template).toContain("Never run gh pr merge");
   });
 
-  it("has the master send back a pull request that fell behind main, which would wait in silence", () => {
+  it("has the master settle an open pull request by the first line that fits, whatever else is true of it", () => {
     const master = readFileSync(join(".claude", "skills", "master", "SKILL.md"), "utf8");
-    expect(master).toMatch(/--json [\w,]*mergeStateStatus/);
     // Only a worker that has finished: one at work, or with a question, would be started over.
     expect(master).toMatch(/every worker that `status` shows \*\*ended\*\* with\s+`pr-open`/);
-    expect(master).toMatch(/\*\*BEHIND, or DIRTY\*\*[^*]+Send its worker back/);
+    // A failed check or a missing label comes before falling behind, and the CI run again comes last, as it is spent once.
+    const order = [
+      ...master.matchAll(/^\d\. \*\*(Merged|Closed|`hold|A check|It waits|BEHIND|Checks still|Checks passed)/gm),
+    ];
+    expect(order.map((line) => line[1])).toEqual([
+      "Merged",
+      "Closed",
+      "`hold",
+      "A check",
+      "It waits",
+      "BEHIND",
+      "Checks still",
+      "Checks passed",
+    ]);
+    expect(master).toContain("gh pr edit <address> --add-label dependencies");
+    // A stranger's fork can name its branch as ours, so no run is looked up by branch.
+    expect(master).not.toMatch(/gh run list[^`]*--branch/);
   });
 
   it("has the four skills that write, build and run it", () => {
