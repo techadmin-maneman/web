@@ -50,7 +50,11 @@ describe("a planner ticket", () => {
     expect(ticketProblems(good)).toEqual([]);
   });
 
-  it("fails with no answered question, a missing section or a placeholder left in", () => {
+  it("fails with no title, no quoted ask, no answered question, a missing section or a placeholder left in", () => {
+    expect(ticketProblems(good.replace("# People", "People"))).toEqual(["the first line is not a title"]);
+    expect(ticketProblems(good.replace('"What does People mean?"', "What does People mean?"))).toEqual([
+      "no Asked line with the ask in quotes",
+    ]);
     expect(ticketProblems(good.replace('**Answer:** "First contact"', ""))).toEqual(["no question with its answer"]);
     expect(ticketProblems(good.replace("## Not in scope", "## Notes"))[0]).toMatch(/^sections are/);
     expect(ticketProblems(good.replace("- A line.", "- <What the code does today>"))).toContain(

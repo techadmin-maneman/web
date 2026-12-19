@@ -15,7 +15,8 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 2. Read row `<n>` and its section in `docs/planner/PLAN.md` on `origin/main` (`git show origin/main:<path>`), and the
    tickets it links, not the main folder's copy. Stop if it has no such pull request (the plan's own pull request
    must merge first: the worker moves its tickets), or if a pull request it needs first has not merged
-   (`gh pr list --state merged --head <branch>`).
+   (`gh pr list --state merged --head <branch>`). If `../web-pr-<n>` or the branch is there already, stop and say so:
+   `/pr` in that folder carries on the work.
 3. `git -c maintenance.auto=false -c gc.auto=0 worktree add ../web-pr-<n> -b <branch from PLAN.md> origin/main`.
 4. In `../web-pr-<n>`: `npm ci > .handoff-logs/npm-ci.log 2>&1` (make the folder first) and read only the log's
    last lines.
