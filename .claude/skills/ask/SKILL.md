@@ -122,7 +122,8 @@ Read the ticket once against each line, and fix it before saving:
 6. The repository is public. In Asked, in every answer and in any glossary row, a client's or a lead's name, number,
    address or visit time becomes "[a client]", "[a number]" and so on, and a supplier, a patch model or a price is cut
    to "[…]". Tell him what you cut before saving. `test/node/tooling/planner.test.ts` fails the usual ways of writing
-   a phone number or a price, never a name, an address or a supplier: read for those.
+   a phone number or a price, never a name, an address, a visit time, a supplier, a patch model or a price written as
+   "4.5k": read for those.
 7. The sections are the template's, in its order; `test/node/tooling/planner.test.ts` checks this.
 
 ## 6. Learn from a miss

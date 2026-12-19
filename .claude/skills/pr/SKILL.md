@@ -14,21 +14,21 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    another session's fetch has dropped objects from it.
 2. Read row `<n>` and its section in `docs/planner/PLAN.md` on `origin/main` (`git show origin/main:<path>`), and the
    tickets it links, not the main folder's copy. Stop if it has no such pull request (the plan's own pull request
-   must merge first: the worker moves its tickets), or if a pull request it needs first has not merged
-   (`gh pr list --state merged --head <branch>`, the branch as Needs first names it; a plan drops merged rows, so
-   never look the branch up in the table). If `../web-pr-<n>` or the branch is there already, stop and say so:
-   `/pr` in that folder carries on the work.
+   must merge first: the worker moves its tickets), or if a pull request it needs first has not merged:
+   `gh pr list --state merged --head <branch> --json isCrossRepository`, with the branch as Needs first names it (a
+   plan drops merged rows, so never look it up in the table), a fork's pull request not counted, and a stop if `gh`
+   fails. If `../web-pr-<n>` or the branch is there already, stop and say so: `/pr` in that folder carries on the work.
 3. `git -c maintenance.auto=false -c gc.auto=0 worktree add ../web-pr-<n> -b <branch from PLAN.md> origin/main`.
 4. In `../web-pr-<n>`: `npm ci > .handoff-logs/npm-ci.log 2>&1` (make the folder first) and read only the log's
    last lines.
 5. Write `../web-pr-<n>/HANDOFF.md` from the template below: the PLAN.md section and every linked ticket copied in
    full, so the worker never needs the main folder. Give it a port slot: the lowest of 1 to 9 that no other
-   `../web-pr-*` worktree's `HANDOFF.md` holds (`git worktree list`, then each one's Slot line); if all nine are held,
-   stop and tell the owner. Its Ports are the defaults plus `1000 × <slot>`. Worktrees run at the same time, and a
-   browser test reuses whichever server already holds its port, so on shared ports it would test another worktree's
-   code. Slots 1 to 9 stay clear of every other scheme: the timelapse's +100 (`e2e/timelapse/stack.ts`), Lighthouse's
-   own (`scripts/ci/lighthouse.ts`), the +10000 and +20000 other worktrees use, and the system's high ports. The
-   variables are in `docs/getting-started.md`, "Ports".
+   `../web-pr-*` worktree holds, read from each one's `HANDOFF.md` Ports line (`git worktree list`; slot =
+   (MM_API_PORT − 8787) / 1000); if all nine are held, stop and tell the owner. Its Ports are the defaults plus
+   `1000 × <slot>`. Worktrees run at the same time, and a browser test reuses whichever server already holds its port,
+   so on shared ports it would test another worktree's code. Slots 1 to 9 stay clear of every other scheme: the
+   timelapse's +100 (`e2e/timelapse/stack.ts`), Lighthouse's own (`scripts/ci/lighthouse.ts`), the +10000 and +20000
+   other worktrees use, and the system's high ports. The variables are in `docs/getting-started.md`, "Ports".
 6. Tell the owner, in two lines: open the folder `../web-pr-<n>` in a new window, open Claude Code there, type `/pr`.
 
 ## /pr (in a worktree)
@@ -75,7 +75,7 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 ```
 # PR <n>: <title>
 
-Branch: <branch>. Worktree: ../web-pr-<n>. Started: <date>. Slot: <1 to 9>.
+Branch: <branch>. Worktree: ../web-pr-<n>. Started: <date>.
 
 ## Goal
 <the PLAN.md section's Change and Done when, as written>
@@ -96,7 +96,8 @@ MM_APP_PORT=<4322 + 1000 × slot> MM_OPS_PORT=<4323 + 1000 × slot> MM_TECH_PORT
 ## Rules
 - The tickets are the owner's confirmed meaning. Build nothing they do not call for; ask instead.
 - Read in ranges; long output to .handoff-logs/.
-- Every dev server, build and browser test runs with the Ports above set.
+- Every dev server, build and browser test runs with the Ports above set. Keep the Ports line as written: /pr start
+  reads it to know this worktree's slot is held.
 - Stage files by name; never git add -A, git add . or a folder.
 - Hand over after a committed step at about 25 files read or 80 tool calls: update this file, then a fresh session
   runs /pr.

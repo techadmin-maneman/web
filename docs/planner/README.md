@@ -17,7 +17,7 @@ step needs.
    `.claude/rules/review-before-push.md` says. After the merge, `/pr done <n>` removes the worktree and its local
    branch.
 
-`test/node/tooling/planner.test.ts` holds every ticket to the template, fails a phone number or a price in the
-planner's docs, and holds every link in `PLAN.md` to a ticket that exists, live or done. The docs-paths test fails a
-live ticket or one of the three skills whose paths have moved. `HANDOFF.md` is git-ignored: it belongs to one
-worktree.
+`test/node/tooling/planner.test.ts` holds every ticket to the template, fails the usual ways of writing a phone
+number or a price in the planner's docs (`/ask` reads for the rest), and holds every link in `PLAN.md` to a ticket
+that exists, live or done. The docs-paths test fails a live ticket or one of the three skills whose paths have moved.
+`HANDOFF.md` is git-ignored: it belongs to one worktree.
