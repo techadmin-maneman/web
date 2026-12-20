@@ -48,14 +48,14 @@ const PIECE_SQL = `SELECT p.piece_code, p.fitted_at, p.replacement_due_at, s.war
 
 /** What Care reads of the client's piece: "Piece MM-NAT-4417-A, fitted 21 Sep 2026 · due 21 Mar 2027 · ...". */
 function pieceLine(piece: PieceRow | null, today: string): string {
-  if (piece === null) return "No piece on record.";
+  if (piece === null) return "No hair patch on record.";
   const due = piece.replacement_due_at === null ? null : indiaDate(new Date(piece.replacement_due_at));
   const warranty =
     piece.received_at === null || piece.warranty_days === null
       ? "no supplier receipt on record"
       : warrantyLine(warrantyEndsOn(piece.received_at, piece.warranty_days), today);
   return [
-    `Piece ${piece.piece_code}, fitted ${fullDate(indiaDate(new Date(piece.fitted_at)))}`,
+    `Hair patch ${piece.piece_code}, fitted ${fullDate(indiaDate(new Date(piece.fitted_at)))}`,
     ...(due === null ? [] : [`replacement due ${fullDate(due)}`]),
     warranty,
   ].join(" · ");

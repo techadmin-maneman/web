@@ -72,12 +72,12 @@ test.describe("the hair system step", () => {
     expect(writesTo(fake, "outcome")).toEqual([]);
 
     await page.getByRole("button", { name: words.action }).click();
-    await asked.getByRole("button", { name: "Piece damaged" }).click();
+    await asked.getByRole("button", { name: "Hair patch damaged" }).click();
     await expect(asked.getByText(words.pickFirst, { exact: true })).toHaveCount(0);
     await close.click();
     await expect(page.getByRole("heading", { level: 1, name: techCopy.closeOut.titles.not_fitted })).toBeVisible();
     // The close names why, and what follows, as the prototype lists it.
-    await expect(page.getByText(techCopy.closeOut.notFittedWhy("Piece damaged"), { exact: true })).toBeVisible();
+    await expect(page.getByText(techCopy.closeOut.notFittedWhy("Hair patch damaged"), { exact: true })).toBeVisible();
     await expect(page.getByText(techCopy.closeOut.opsRebook, { exact: true })).toBeVisible();
     await expect(page.getByText(techCopy.closeOut.duration, { exact: true })).toHaveCount(0);
     expect(writesTo(fake, "outcome").at(-1)?.body).toEqual({

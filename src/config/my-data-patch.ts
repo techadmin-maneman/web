@@ -5,7 +5,7 @@ import { named, text, time, type Part } from "./my-data-fields.ts";
 import { PATCH_NAMES } from "./patch-kinds.ts";
 
 export const CURRENT_PATCH_PART: Part = {
-  title: "The patch you wear",
+  title: "The hair patch you wear",
   fields: {
     kind: named("Type", PATCH_NAMES),
     fitted_month: text("Month it was fitted"),

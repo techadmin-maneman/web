@@ -833,7 +833,7 @@ export const steps = localised({
     // Our words: a hair system picked with no label, none of whose pieces the kit may give.
     noneToFit: "That hair patch can’t be fitted from your kit. Pick another.",
     // Our words: as above, with nothing left in the kit to pick without a label.
-    noneLeft: "Nothing in your kit can be fitted without a label now. Scan the piece’s label.",
+    noneLeft: "Nothing in your kit can be fitted without a label now. Scan the hair patch’s label.",
   },
   consumables: {
     less: (name: string, step: number, unit: string) =>
@@ -870,7 +870,7 @@ export const steps = localised({
   cannotService: {
     action: "Can’t be serviced",
     title: "Can’t be serviced",
-    photo: "Photo of the patch",
+    photo: "Photo of the hair patch",
     notTaken: "Not taken",
     /** "Taken 9:32 am"; "Taken" alone once it has left the phone, its close still to go. */
     taken: (time: string | null) => (time === null ? "Taken" : `Taken ${time}`),
@@ -883,7 +883,7 @@ export const steps = localised({
       at_visit: "The visit closes.",
     },
     /** Above the close while it waits for the photograph. */
-    photoFirst: "Take a photo of the patch first",
+    photoFirst: "Take a photo of the hair patch first",
     close: {
       prepaid: "Close and refund",
       credit: "Close visit",
@@ -892,16 +892,16 @@ export const steps = localised({
     },
     dismiss: "Close",
     camera: {
-      title: "Photo of the patch",
-      prompt: "The whole patch in the frame",
-      view: "The camera’s view of the patch",
+      title: "Photo of the hair patch",
+      prompt: "The whole hair patch in the frame",
+      view: "The camera’s view of the hair patch",
     },
   },
   piece: {
     // Scan-first, as the prototype draws it (docs/decisions/0270-the-design-checks-api-side.md): a label is read by its
     // QR code, or typed (docs/decisions/0163-pieces-scanned-from-the-kit.md).
     scanTitle: "Scan the hair patch",
-    expected: { chosen: "Chosen", newPiece: "New piece", spec: "Spec", replacing: "Replacing" },
+    expected: { chosen: "Chosen", newPiece: "New hair patch", spec: "Spec", replacing: "Replacing" },
     /** "120% density", the last of the spec. */
     density: (percent: number) => `${String(percent)}% density`,
     pointAt: "Point at the label",
@@ -1006,10 +1006,10 @@ export const steps = localised({
     reason: "Reason",
     pickWhy: "Pick a reason",
     answerFirst: "Pick yes or not now",
-    pickPatch: "Pick their current patch",
+    pickPatch: "Pick their current hair patch",
   },
   /** The patch a client wears that we did not supply (docs/decisions/0407-the-patch-they-wear.md). */
-  currentPatch: { title: "Current patch", kinds: PATCH_NAMES, fitted: "Fitted" },
+  currentPatch: { title: "Current hair patch", kinds: PATCH_NAMES, fitted: "Fitted" },
 } as const);
 
 /** The close-out, once the outcome is taken. */
@@ -1480,7 +1480,7 @@ export const guides = localised({
     before_photos: "Front, top, left, right, hair",
     tasks: "",
     hair_profile: "Norwood stage and base",
-    hair_system: "Scan the new piece",
+    hair_system: "Scan the new hair patch",
     consumables: "Record what you used",
     after_photos: "Same 5 shots",
     sign_off: "The client checks the fit and signs",
@@ -1523,7 +1523,7 @@ export const ownPatch = localised({
   waitingLine: "In their Mane Man app",
   sendAgain: "Send again",
   accepts: "What they accept",
-  line: "We’ll handle it with care. We can’t guarantee a patch we didn’t supply.",
+  line: "We’ll handle it with care. We can’t guarantee a hair patch we didn’t supply.",
 } as const);
 
 /**
@@ -1656,7 +1656,7 @@ export const kit = localised({
     /** "11 bookings": the visits the forecast is taken from. */
     bookings: (count: number) => counted(count, "booking", "bookings"),
     /** A product's pieces, as the forecast lists them: "Mane Man Essential pieces". */
-    pieces: (product: string) => `${product} pieces`,
+    pieces: (product: string) => `${product} hair patches`,
     none: "Nothing booked needs consumables.",
     item: "Item",
     need: "Need",

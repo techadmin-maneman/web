@@ -15,7 +15,7 @@ export const booking = {
   /** The page's heading follows what the form books, and where we do not come yet, the waitlist. */
   title: "Meet your hair again. Completely private, right at home.",
   titleOneVisit: "Book a demo and fit",
-  titleOwnPatch: "Your patch, serviced at home.",
+  titleOwnPatch: "Your hair patch, serviced at home.",
   /** What a phone's top bar names the flow, once a service of their own patch is what it books. */
   shortOwnPatch: "Service",
   titleWaitlist: "Not in your area yet",

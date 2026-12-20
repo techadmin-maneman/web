@@ -27,7 +27,7 @@ const { consultation } = referralCopy.referral;
 
 const priced = (plan: string) => openDays().map((day) => ({ ...day, price: plan === "own_patch" ? 120_000 : null }));
 const plans = (page: Page) => page.getByRole("group", { name: consultation.plan.legend });
-const ownPatch = (page: Page) => plans(page).getByRole("radio", { name: "Service my own patch" });
+const ownPatch = (page: Page) => plans(page).getByRole("radio", { name: "Service my own hair patch" });
 
 /** /book at the visit, every day's price known, and Razorpay's page a page of its own. */
 async function atTheVisit(page: Page) {
@@ -38,7 +38,7 @@ async function atTheVisit(page: Page) {
   return requests;
 }
 
-test("books a service of their own patch, and goes on to pay for it", async ({ page }) => {
+test("books a service of their own hair patch, and goes on to pay for it", async ({ page }) => {
   const requests = await atTheVisit(page);
   await expect(plans(page).getByRole("radio")).toHaveCount(3);
   await ownPatch(page).check();
@@ -221,7 +221,7 @@ test("keeps the price's room while it loads, and says none where it is not sold"
   expect((await dates.boundingBox())?.y).toBe(before?.y);
 });
 
-test("offers WhatsApp where a service of their own patch cannot be sold", async ({ page }) => {
+test("offers WhatsApp where a service of their own hair patch cannot be sold", async ({ page }) => {
   await atTheVisit(page);
   await answerOpen(page, (plan) =>
     plan === "own_patch" ? openDays({}, FULL).map((day) => ({ ...day, starts: [] })) : priced(plan),

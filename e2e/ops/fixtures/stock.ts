@@ -158,8 +158,8 @@ export const JOB_SHEET = {
     ["not_ready", "Not ready yet"],
   ]),
   not_fitted_reasons: list([
-    ["piece_damaged", "Piece damaged"],
-    ["wrong_piece", "Wrong piece"],
+    ["piece_damaged", "Hair patch damaged"],
+    ["wrong_piece", "Wrong hair patch"],
   ]),
   failure_reasons: list([
     ["edges_lifting", "Edges lifting"],

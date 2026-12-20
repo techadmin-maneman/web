@@ -313,7 +313,7 @@ describe("the kit's hair systems", () => {
 });
 
 describe("handing back", () => {
-  it("marks each returned piece handed in at the kit's place, and sends the expired stock there", async () => {
+  it("marks each returned hair patch handed in at the kit's place, and sends the expired stock there", async () => {
     await job.opsPost("/api/stock/transfers", { consumable_code: code, quantity: 2, from: "central", to: IMRAN });
     await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
     await job.opsPost("/api/stock/deliveries", {

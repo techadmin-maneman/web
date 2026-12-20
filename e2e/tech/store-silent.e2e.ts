@@ -331,7 +331,7 @@ const sheets: readonly (readonly [string, Asked])[] = [
       title: steps.piece.cannotFit.title,
       open: (page) => page.getByRole("button", { name: steps.piece.cannotFit.action }).click(),
       answer: async (sheet) => {
-        await sheet.getByRole("button", { name: "Piece damaged" }).click();
+        await sheet.getByRole("button", { name: "Hair patch damaged" }).click();
         return sheet.getByRole("button", { name: steps.piece.cannotFit.close });
       },
     },

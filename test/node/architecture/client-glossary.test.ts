@@ -1,13 +1,17 @@
 // The client reads one word for each thing (docs/glossary.md, "The client's words"): what the site, the app's content
 // and the WhatsApp messages say. A consent notice keeps the words its version was published in, and the legal pages,
-// in counsel's words, may say "photograph", "simulation" and the terms' "Mane Man Credits". Only prose is read: a
-// string with a space in it.
+// in counsel's words, may say "photograph", "simulation", "consultation" and the terms' "Mane Man Credits". Only prose
+// is read: a string with a space in it, or a word with a capital.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { approvedTemplate, NEXT_VERSION } from "../../../src/config/approved-templates.ts";
+import { HINDI_TEXTS } from "../../../src/config/hindi-templates.ts";
+import { isKnownTemplate, TEMPLATES } from "../../../src/config/message-templates.ts";
 import { NOTICES } from "../../../src/config/notices.ts";
+import { BOOK_BEFORE, READY_TO_BOOK_BEFORE } from "../../../src/config/whatsapp-menu.ts";
 
 const ROOTS = ["apps/app/src/content", "site/src/content", "packages/web-kit"];
 const MESSAGES = "src/config/message-templates.ts";
@@ -19,6 +23,37 @@ const LEGAL = new Set(
 
 /** The product's name until docs/decisions/0387-hair-patch.md, in English and in Hindi. */
 const HAIR_SYSTEM = /\bhair\s+systems?\b|हेयर\s*सिस्टम/i;
+
+/** The product by half its name, where the glossary says both words. */
+const HALF_NAME = /(?<!\bhair[\s-])\b(?:patch(?:es)?|pieces?|systems?)\b|(?<!हेयर )पैच|पीस/i;
+
+/** Where those words name something else: an API route, a computer's system, the Settings section, a page's own font. */
+const ANOTHER_THING =
+  /\b(?:GET|POST|PUT|PATCH|DELETE) \/\S*|\boperating system\b|\bsystem testing\b|\bsystem-ui\b|-apple-system\b|^System$|· System$/g;
+
+const namesHalf = (text: string): boolean => HALF_NAME.test(text.replace(ANOTHER_THING, ""));
+
+const CONSULTATION = /(?<!-)\b(?:consultations?|consulted)\b(?!-)|कंसल्टेशन/i;
+
+/**
+ * The words kept as they were published or approved: a notice's; a WhatsApp text's, its buttons' and what the console
+ * shows of it, sent until WhatsApp approves its next version; and the words a chat still opens with from an old link.
+ */
+const KEPT: ReadonlySet<string> = new Set([
+  ...NOTICES.flatMap((notice) => notice.text),
+  ...Object.keys(NEXT_VERSION)
+    .filter(isKnownTemplate)
+    .flatMap((name) => [
+      ...[TEMPLATES[name], HINDI_TEXTS[name] ?? ""].flatMap((text) => [text, ...text.split(/\{\{\d+\}\}/)]),
+      ...[approvedTemplate(name), approvedTemplate(name, "hi")].flatMap((form) =>
+        form === null
+          ? []
+          : [form.body, ...form.buttons.flatMap((button) => ("label" in button ? [button.label] : []))],
+      ),
+    ]),
+  ...BOOK_BEFORE,
+  READY_TO_BOOK_BEFORE,
+]);
 
 /** What else a person reads: the console, the technician app, and the API's own words. */
 const STAFF_ROOTS = ["apps/ops/src", "apps/tech/src", "src/config", "src/domain", "src/policy", "src/queues"];
@@ -42,8 +77,6 @@ const NOT_SAID: readonly { readonly word: RegExp; readonly say: string; readonly
   { word: HAIR_SYSTEM, say: "hair patch" },
 ];
 
-const noticeLines = new Set(NOTICES.flatMap((notice) => notice.text));
-
 function filesUnder(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {
     const path = join(directory, name).replaceAll("\\", "/");
@@ -52,7 +85,10 @@ function filesUnder(directory: string): string[] {
   });
 }
 
-/** The prose in a file: each string or template part with a space in it, and its line. */
+/** A query, whose tables and columns keep the code's names. */
+const QUERY = /\b(?:SELECT|INSERT|UPDATE|WHERE|JOIN|EXISTS|GROUP BY|AND [a-z]+\.)| AS [a-z]+$|'[a-z_]+'/;
+
+/** The prose in a file: each string or template part with a space in it, or a word with a capital, and its line. */
 function proseOf(path: string): { readonly text: string; readonly line: number }[] {
   const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
   const found: { text: string; line: number }[] = [];
@@ -60,7 +96,12 @@ function proseOf(path: string): { readonly text: string; readonly line: number }
     if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node) || ts.isJsxText(node)) {
       const { text } = node;
       const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
-      if (text.includes(" ") && !ts.isImportDeclaration(node.parent)) found.push({ text, line });
+      if (
+        (text.includes(" ") || /^[A-Z][a-z]+$/.test(text)) &&
+        !ts.isImportDeclaration(node.parent) &&
+        !ts.isLiteralTypeNode(node.parent)
+      )
+        found.push({ text, line });
     }
     ts.forEachChild(node, visit);
   };
@@ -70,7 +111,7 @@ function proseOf(path: string): { readonly text: string; readonly line: number }
 
 const prose = [...ROOTS.flatMap(filesUnder), MESSAGES].flatMap((path) =>
   proseOf(path)
-    .filter((each) => !noticeLines.has(each.text))
+    .filter((each) => !KEPT.has(each.text))
     .map((each) => ({ ...each, path })),
 );
 
@@ -93,5 +134,42 @@ describe("the staff's words", () => {
       .filter((each) => HAIR_SYSTEM.test(each.text));
     expect(said.map((each) => `${each.path}:${String(each.line)} ${each.text.slice(0, 80)}`)).toEqual([]);
     expect(readFileSync("apps/tech/src/lang/app-hi.json", "utf8")).not.toMatch(HAIR_SYSTEM);
+  });
+});
+
+/** Everywhere we write words a person reads, but the legal pages, which change at their next version. */
+const EVERY_ROOT = [...STAFF_ROOTS, "apps/app/src", "site/src", "packages"];
+const NOT_COPY = new Set([
+  ...LEGAL,
+  ...DEVELOPERS_READ,
+  // The prototype's words, held beside the ones the site shows.
+  "site/src/content/design-placeholders.ts",
+]);
+
+describe("everyone's words", () => {
+  const all = EVERY_ROOT.flatMap(filesUnder)
+    .filter((path) => !path.endsWith("/api-schema.ts") && !NOT_COPY.has(path))
+    .flatMap((path) => proseOf(path).map((each) => ({ ...each, path })))
+    .filter((each) => !KEPT.has(each.text) && !QUERY.test(each.text));
+  const hindi = readFileSync("apps/tech/src/lang/app-hi.json", "utf8");
+  const where = (said: typeof all) => said.map((each) => `${each.path}:${String(each.line)} ${each.text.slice(0, 80)}`);
+
+  it("name the product by both its words: hair patch, never patch, piece or system alone", () => {
+    expect(where(all.filter((each) => namesHalf(each.text)))).toEqual([]);
+    // An amount in the unit an item is counted in, "2 pieces", names no product.
+    const amounts = new Set(['"match": "^([\\\\d.]+) pieces?$",', '"hi": "$1 पीस"']);
+    expect(hindi.split("\n").filter((line) => namesHalf(line) && !amounts.has(line.trim()))).toEqual([]);
+  });
+
+  it("call the free first visit a demo", () => {
+    expect(where(all.filter((each) => CONSULTATION.test(each.text)))).toEqual([]);
+    expect(hindi).not.toMatch(CONSULTATION);
+  });
+
+  it("are caught where they say half the name, and not where they say another thing", () => {
+    for (const text of ["Current patch", "The piece’s label", "Your system", "hair patch and patches", "मौजूदा पैच"])
+      expect(namesHalf(text), text).toBe(true);
+    for (const text of ["Hair patch now", "hair\u00a0patches", "PATCH /api/zones/{name}", "System", "हेयर पैच"])
+      expect(namesHalf(text), text).toBe(false);
   });
 });

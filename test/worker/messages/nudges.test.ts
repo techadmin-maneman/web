@@ -103,7 +103,7 @@ describe("a consultation's reminder", () => {
     await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-22T06:30:00.000Z' WHERE id = ?1")
       .bind(soon)
       .run();
-    expect(await isMessageStale(check)).toBe("the consultation is no longer in two hours");
+    expect(await isMessageStale(check)).toBe("the demo is no longer in two hours");
   });
 
   it("is not written while its template awaits WhatsApp's approval", async () => {

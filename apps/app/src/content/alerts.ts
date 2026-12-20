@@ -110,7 +110,7 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
     page: "/",
   },
   own_patch_asked: {
-    title: "Your own patch",
+    title: "Your own hair patch",
     line: "Read one line and agree before we start.",
     page: "/",
   },

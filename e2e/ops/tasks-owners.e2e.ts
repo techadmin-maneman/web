@@ -219,11 +219,11 @@ test("says why a fit closed with Can’t fit today was not fitted", async ({ pag
               kind: "first_fit",
               reason_code: "no_piece",
               reason: null,
-              not_fitted: "Piece damaged",
+              not_fitted: "Hair patch damaged",
               ask: null,
               no_contact: false,
             },
-            detail: "first_fit Piece damaged",
+            detail: "first_fit Hair patch damaged",
             since: "2027-09-21T06:00:00.000Z",
             due: "2027-09-23T06:00:00.000Z",
             owner: null,
@@ -233,7 +233,7 @@ test("says why a fit closed with Can’t fit today was not fitted", async ({ pag
     ],
   };
   await open(page, board);
-  await expect(rows(page).first()).toContainText(opsCopy.tasks.subs.notFitted("Piece damaged"));
+  await expect(rows(page).first()).toContainText(opsCopy.tasks.subs.notFitted("Hair patch damaged"));
 });
 
 // The call about a move was recorded only from a block ops had to find on the board, and both of the

@@ -326,8 +326,8 @@ export const settings = {
       allotment: {
         overflow: "Overflow ring",
         overflow_cost: "Going into the ring",
-        stockroom_cost: "Piece in the stockroom",
-        no_piece_cost: "Piece nowhere in the city",
+        stockroom_cost: "Hair patch in the stockroom",
+        no_piece_cost: "Hair patch nowhere in the city",
         share_cost: "Each hour more booked that week",
       },
       steering: {
@@ -626,7 +626,7 @@ export const settings = {
    */
   services: {
     consultation: "Demo",
-    ownPatch: "Service, your own patch",
+    ownPatch: "Service, your own hair patch",
     lateFees: "Late fees",
     rows: { name: "Name", description: "Description", noDescription: "None", length: "Length", price: "Price" },
     minutes: (minutes: number) => keptWhole(`${String(minutes)} min`),

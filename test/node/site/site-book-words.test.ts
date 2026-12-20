@@ -34,7 +34,7 @@ describe("/book's lengths", () => {
     expect(referral.consultation.plan.options.map((option) => option.label)).toEqual([
       expect.stringContaining(visitLength.consultation),
       "Demo and fit",
-      "Service my own patch",
+      "Service my own hair patch",
     ]);
     expect(referral.consultation.plan.ownPatchNote).toContain(capitalised(visitLength.service));
     const oneVisit = [referral.booked.ready.oneVisit, referral.booked.ready.oneVisitInApp];

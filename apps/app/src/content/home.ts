@@ -227,8 +227,8 @@ export const home = {
   },
   /** What a client accepts once before we service a patch we did not supply. */
   ownPatch: {
-    title: "Your own patch",
-    line: keptWhole("We’ll handle it with care. We can’t guarantee a patch we didn’t supply."),
+    title: "Your own hair patch",
+    line: keptWhole("We’ll handle it with care. We can’t guarantee a hair patch we didn’t supply."),
     agree: "I agree",
     failed: "That didn’t go through. Try again.",
   },
@@ -271,7 +271,7 @@ export const home = {
   nothing: {
     title: "Nothing booked",
     book: "Book a free demo",
-    ownPatch: "Service my own patch",
+    ownPatch: "Service my own hair patch",
   },
 } as const;
 

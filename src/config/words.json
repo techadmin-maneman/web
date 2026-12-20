@@ -1508,7 +1508,7 @@
     "surface": "site",
     "group": "Book",
     "where": "booking",
-    "text": "Your patch, serviced at home.",
+    "text": "Your hair patch, serviced at home.",
     "reviewed": false
   },
   {
@@ -6284,7 +6284,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "We lift your patch, and clean the base and your scalp.",
+    "text": "We lift your hair patch, and clean the base and your scalp.",
     "reviewed": false
   },
   {
@@ -6580,7 +6580,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Service my own patch",
+    "text": "Service my own hair patch",
     "reviewed": false
   },
   {

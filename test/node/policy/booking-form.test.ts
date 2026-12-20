@@ -76,13 +76,13 @@ describe("what the form says of a visit", () => {
     expect(planChoices(["own_patch"], "en", prices)).toEqual([
       {
         id: "own_patch",
-        title: "Service my own patch",
+        title: "Service my own hair patch",
         description: `60${NB}minutes at home. Rs.${NB}1,200, paid online when you${NB}book.`,
       },
     ]);
     expect(planWords("one_visit", "hi")).toEqual({ visit: "डेमो और फ़िट", book: "डेमो और फ़िट बुक करें" });
     expect(planWords("own_patch", "en")).toEqual({
-      visit: "Service, your own patch · 60 minutes",
+      visit: "Service, your own hair patch · 60 minutes",
       book: "Book and pay",
     });
   });

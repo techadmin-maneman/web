@@ -348,7 +348,7 @@ describe("a claim on a supplier", () => {
   });
 });
 
-describe("a returned piece", () => {
+describe("a returned hair patch", () => {
   it("inside its supplier's warranty is claimed on the supplier once, and its unit written off", async () => {
     const piece = await returned(30);
     expect((await claims()).returns).toEqual([

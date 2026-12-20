@@ -670,7 +670,7 @@ describe("Tell me when you are, in the form", () => {
 });
 
 // The one visit the form takes payment for (docs/decisions/0406-service-your-own-patch.md).
-describe("a service of their own patch, in the form", () => {
+describe("a service of their own hair patch, in the form", () => {
   const OWN = { ...ADDRESS, plan: "own_patch" };
   const payments = () => createStubPayments();
 
@@ -683,14 +683,14 @@ describe("a service of their own patch, in the form", () => {
     const { data } = await pressed("area", AREA);
     expect((data.plans as object[])[2]).toEqual({
       id: "own_patch",
-      title: "Service my own patch",
+      title: "Service my own hair patch",
       description: "60 minutes at home. Rs. 1,200, paid online when you book.",
     });
     expect(await timesFor("own_patch")).toContain("11:30");
     const hindi = await pressed("area", AREA, { language: "hi" });
     expect((hindi.data.plans as object[])[2]).toEqual({
       id: "own_patch",
-      title: "मेरे अपने पैच की सर्विस",
+      title: "मेरे अपने हेयर पैच की सर्विस",
       description: "घर पर 60 मिनट। Rs. 1,200, बुक करते समय ऑनलाइन पेमेंट।",
     });
   });
@@ -702,7 +702,7 @@ describe("a service of their own patch, in the form", () => {
 
   it("is checked with what there is to pay", async () => {
     expect((await pressed("building", { ...OWN, place: "typed", session: NOT_LISTED.session })).data).toMatchObject({
-      visit: "Service, your own patch · 60 minutes",
+      visit: "Service, your own hair patch · 60 minutes",
       pays: true,
       to_pay: "Rs. 1,200",
       book: "Book and pay",
