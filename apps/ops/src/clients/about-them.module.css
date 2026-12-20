@@ -1,5 +1,6 @@
 /* The rows under "About them" (AboutThem.tsx): each one's Change in line with the buttons in the other panels' heads. */
 .rows {
+  container: about-them / inline-size;
   padding-bottom: var(--sp-12);
 }
 

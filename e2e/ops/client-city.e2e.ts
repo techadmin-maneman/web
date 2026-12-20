@@ -143,6 +143,9 @@ test("says before and after that one who has not agreed will not be messaged", a
   const beside = await height();
   const [word, pencil] = [await badge.boundingBox(), await change(page).locator("svg").boundingBox()];
   expect((word?.x ?? 0) + (word?.width ?? 0)).toBeLessThan(pencil?.x ?? 0);
+  // Beside its words on a desk, not on a line beneath them.
+  const words = await panel(page).getByText(copy.waits).boundingBox();
+  expect(word?.y ?? Infinity).toBeLessThan((words?.y ?? 0) + (word?.height ?? 0) / 2);
   await expect(saved).toHaveCount(0, { timeout: 10_000 });
   expect(await height()).toBe(beside);
   expect(await axeViolations(page)).toEqual([]);
