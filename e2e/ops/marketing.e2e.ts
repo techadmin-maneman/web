@@ -32,6 +32,7 @@ import { channelNamed } from "../../src/policy/channels.ts";
 
 const whole = (paise: number) => rupees(Math.round(paise / 100) * 100);
 const words = copy.brought;
+const cols = copy.cols;
 const THEN = "6 to 12 Jan";
 
 async function open(page: Page, read: MarketingRead | Answers[keyof Answers] = READ, more: Answers = {}) {
@@ -79,12 +80,12 @@ test("shows each view's own columns, and channels opened down to each ad, whose 
   const table = brought(page).getByRole("table");
   await expect(heads(table)).toHaveText([
     words.heads.open,
-    "Spend",
-    "Leads",
-    "Cost a lead",
-    "First fits",
-    "Cost a fit",
-    "Total revenue",
+    cols.spend,
+    cols.leads,
+    cols.cost_lead,
+    cols.fits,
+    cols.cost_fit,
+    cols.revenue,
   ]);
   await expect(table.getByRole("rowheader")).toHaveText([
     channelNamed("google_ads"),
@@ -108,14 +109,21 @@ test("shows each view's own columns, and channels opened down to each ad, whose 
   await tabs.getByRole("button", { name: words.viewNames.far }).click();
   await expect(heads(table)).toHaveText([
     words.heads.open,
-    "Site visitors",
-    "Left a number",
-    "Booked",
-    "Had the demo",
-    "Were fitted",
+    cols.visitors,
+    cols.left_number,
+    cols.step_booked,
+    cols.step_done,
+    cols.step_fitted,
   ]);
   await tabs.getByRole("button", { name: words.viewNames.ads }).click();
-  await expect(heads(table)).toHaveText([words.heads.open, "Spend", "Views", "Clicks", "Click rate", "Cost a click"]);
+  await expect(heads(table)).toHaveText([
+    words.heads.open,
+    cols.spend,
+    cols.views,
+    cols.clicks,
+    cols.click_rate,
+    cols.cost_click,
+  ]);
   // Clicks are the ads' alone: no channel without ads, and no line of people no ad matched.
   await expect(table.getByRole("rowheader").filter({ hasText: channelNamed("society") })).toHaveCount(0);
   await expect(rowOf(table, copy.rows.unmatched)).toHaveCount(0);
@@ -127,7 +135,7 @@ test("lists every ad in one list that sorts, the dearest lead first", async ({ p
   await panel.getByRole("radiogroup", { name: words.rows }).getByRole("radio", { name: words.levels.ad }).click();
   const table = panel.getByRole("table");
   await expect(heads(table).first()).toHaveText(words.heads.ad);
-  await table.getByRole("button", { name: "Cost a lead" }).click();
+  await table.getByRole("button", { name: cols.cost_lead }).click();
   // Rs. 6,000 a lead, then Rs. 3,667, Rs. 2,667, Rs. 2,000 and Rs. 1,250; spend not split by ad, and the people no ad
   // matched, have no cost a lead.
   await expect(table.locator("tbody").getByRole("rowheader")).toHaveText([
@@ -149,13 +157,13 @@ test("keeps each person's columns after a reload, and goes back to how it was", 
   const table = panel.getByRole("table");
   await panel.getByRole("button", { name: words.columns }).click();
   const chooser = page.getByRole("group", { name: copy.groups.people });
-  await chooser.getByRole("checkbox", { name: "Demos booked" }).check();
-  await expect(heads(table)).toContainText(["Demos booked"]);
+  await chooser.getByRole("checkbox", { name: cols.booked }).check();
+  await expect(heads(table)).toContainText([cols.booked]);
   await page.reload();
-  await expect(heads(brought(page).getByRole("table"))).toContainText(["Demos booked"]);
+  await expect(heads(brought(page).getByRole("table"))).toContainText([cols.booked]);
   await brought(page).getByRole("button", { name: words.columns }).click();
   await page.getByRole("button", { name: words.reset }).click();
-  await expect(heads(brought(page).getByRole("table"))).not.toContainText(["Demos booked"]);
+  await expect(heads(brought(page).getByRole("table"))).not.toContainText([cols.booked]);
 });
 
 test("keeps a choice made before the console knows who is signed in", async ({ page }) => {
@@ -171,12 +179,12 @@ test("keeps a choice made before the console knows who is signed in", async ({ p
   });
   const panel = brought(page);
   await panel.getByRole("button", { name: words.columns }).click();
-  await page.getByRole("group", { name: copy.groups.people }).getByRole("checkbox", { name: "Demos booked" }).check();
+  await page.getByRole("group", { name: copy.groups.people }).getByRole("checkbox", { name: cols.booked }).check();
   answerWho();
   await page.keyboard.press("Escape");
-  await expect(heads(panel.getByRole("table"))).toContainText(["Demos booked"]);
+  await expect(heads(panel.getByRole("table"))).toContainText([cols.booked]);
   await page.reload();
-  await expect(heads(brought(page).getByRole("table"))).toContainText(["Demos booked"]);
+  await expect(heads(brought(page).getByRole("table"))).toContainText([cols.booked]);
 });
 
 test("sets the days before beneath every figure with Compare on", async ({ page }) => {
@@ -220,10 +228,10 @@ test("shows no revenue, nor offers it, to someone who may not see money", async 
   await expect(page.getByText(copy.tiles.spend, { exact: true })).toBeVisible();
   await expect(page.getByText(copy.tiles.revenue, { exact: true })).toHaveCount(0);
   const panel = brought(page);
-  await expect(heads(panel.getByRole("table"))).not.toContainText(["Total revenue"]);
+  await expect(heads(panel.getByRole("table"))).not.toContainText([cols.revenue]);
   await panel.getByRole("button", { name: words.columns }).click();
-  await expect(page.getByRole("checkbox", { name: "Total revenue" })).toHaveCount(0);
-  await expect(page.getByRole("checkbox", { name: "Revenue per rupee" })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: cols.revenue })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: cols.back })).toHaveCount(0);
 });
 
 test("says what holds each Google campaign and Meta ad back, against the limits set", async ({ page }) => {

@@ -88,7 +88,7 @@ const REELS: Entry = {
   channel: "organic_social",
   campaign: null,
   amount: 500_000,
-  note: "Reels",
+  note: "Reel shoots",
 };
 const JULY: Entry = {
   ...FLYERS,
@@ -132,7 +132,7 @@ test("takes off several entries chosen together, what they come to said first", 
       return spend.to({ ...SEVERAL, entries: left }, json({ ok: true }))(route);
     },
   });
-  for (const note of ["Salon flyers", "Reels"]) {
+  for (const note of ["Salon flyers", "Reel shoots"]) {
     await entries(page).filter({ hasText: note }).getByRole("checkbox").check();
   }
   const chosen = page.getByRole("group", { name: tables.chosen(2) });
@@ -338,7 +338,7 @@ test("keeps an ad account's long campaign names to the page", async ({ page }) =
 });
 
 test("keeps the entries to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {
-  const reels = { ...FLYERS, id: "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e50", city: "Bengaluru", note: "Reels" };
+  const reels = { ...FLYERS, id: "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e50", city: "Bengaluru", note: "Reel shoots" };
   await open(page, { "GET /api/spend": json({ ...LIST, entries: [FLYERS, { ...reels, campaign: null }] }) });
   await expectTableFits(page, page.getByRole("table"));
   const row = page.getByRole("row").filter({ hasText: "Salon flyers" });
@@ -349,7 +349,7 @@ test("keeps the entries to the page on a narrow screen, what has no column benea
   const first = page.getByRole("row").nth(1);
   await expect(first).toContainText("Salon flyers");
   await sort.selectOption({ label: tables.sortedAs(copy.columns.city, true) });
-  await expect(first).toContainText("Reels");
+  await expect(first).toContainText("Reel shoots");
   await sort.selectOption({ label: tables.sortedAs(copy.columns.city, false) });
   await expect(first).toContainText("Salon flyers");
 

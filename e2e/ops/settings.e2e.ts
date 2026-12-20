@@ -481,7 +481,8 @@ test.describe("the rules", () => {
     await expect(shown(charges, dispatch.typeNames.service)).toContainText("The full visit");
     await change(charges, dispatch.typeNames.service).click();
     const service = boxIn(page, dispatch.typeNames.service);
-    await expect(service.locator("option")).toHaveText(["Nothing", "The full visit"]);
+    const { nothing, visit } = settingsCopy.rules.choiceNames.late_change_charge ?? {};
+    await expect(service.locator("option")).toHaveText([nothing ?? "", visit ?? ""]);
     await service.selectOption("nothing");
     const request = posted(page, "/api/settings/late_change_charge");
     await charges.getByRole("button", { name: EDITING.save }).click();
