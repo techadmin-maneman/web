@@ -61,7 +61,7 @@ export const STORY: Timeline = {
     },
     {
       ...{ ...VISIT, id: "x-1", visit_id: "v-0", at: "2027-08-18T11:40:00.000Z", by: FARAH, event: "cancelled" },
-      ...{ start: "2027-08-20T03:30:00.000Z", text: "He is travelling" },
+      ...{ start: "2027-08-20T03:30:00.000Z", text: "They are travelling" },
     },
     {
       ...{ ...PAID, id: "r-1", at: "2027-08-02T07:45:00.000Z", by: FARAH, event: "refunded", amount: 50_000 },

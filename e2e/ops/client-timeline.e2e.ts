@@ -62,7 +62,7 @@ test("opens on everything that has happened with them, newest first, each line o
     ["Service visit done · Imran Qureshi10:34 am", `${HERE}/visits`],
     ["Rs. 2,360 paid by UPI · RohitService visit · MM-2027-084111:30 am", `${HERE}/payments`],
     ["Service visit booked for Sun 22 Aug, 9 am · Rohit5:10 pm", `${HERE}/visits`],
-    ["Service visit cancelled · Farah AliWas Fri 20 Aug, 9 am · He is travelling5:10 pm", `${HERE}/visits`],
+    ["Service visit cancelled · Farah AliWas Fri 20 Aug, 9 am · They are travelling5:10 pm", `${HERE}/visits`],
     ["Rs. 500 refunded · Farah AliThe technician came late1:15 pm", `${HERE}/payments`],
     ["Custom order paid · RohitCU-0007 · Mane Man Essential 10×8 in3:40 pm", `${HERE}/pieces`],
     ["Custom order placed · Farah AliCU-0007 · Mane Man Essential 10×8 in3:40 pm", `${HERE}/pieces`],
