@@ -12,6 +12,7 @@ import {
   BRAND,
   GURGAON,
   HAIRLINE,
+  LAST_MONTH,
   LINK_ID,
   NO_GA4,
   NOTE,
@@ -20,12 +21,14 @@ import {
   READ,
   REEL,
   SAME_DAY,
+  SINCE_LAUNCH,
   STALL,
   STALL_PEOPLE,
   WITHOUT_MONEY,
   type MarketingRead,
 } from "./fixtures/marketing.ts";
 import { marketing as copy } from "../../apps/ops/src/content/marketing.ts";
+import { DATES } from "../../packages/ui/date-words.ts";
 import { stepWords } from "../../apps/ops/src/lib/lead-standing.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { channelNamed } from "../../src/policy/channels.ts";
@@ -34,6 +37,7 @@ const whole = (paise: number) => rupees(Math.round(paise / 100) * 100);
 const words = copy.brought;
 const cols = copy.cols;
 const THEN = "6 to 12 Jan";
+const CHOSEN = "13 to 19 Jan";
 
 async function open(page: Page, read: MarketingRead | Answers[keyof Answers] = READ, more: Answers = {}) {
   await page.clock.setFixedTime(NOW);
@@ -46,6 +50,9 @@ const brought = (page: Page) => page.getByRole("region", { name: words.title, ex
 const heads = (table: Locator) => table.getByRole("columnheader");
 const rowOf = (within: Locator, name: string) =>
   within.getByRole("row").filter({ has: within.page().getByText(name, { exact: true }) });
+
+/** The columns this browser keeps for whoever is signed in, once the console knows who that is. */
+const keptColumns = (page: Page) => () => page.evaluate(() => localStorage.getItem("ops.marketing-columns") ?? "");
 
 /** A tile: its name and its figure. */
 const tile = (page: Page, label: string, value: string) =>
@@ -159,6 +166,7 @@ test("keeps each person's columns after a reload, and goes back to how it was", 
   const chooser = page.getByRole("group", { name: copy.groups.people });
   await chooser.getByRole("checkbox", { name: cols.booked }).check();
   await expect(heads(table)).toContainText([cols.booked]);
+  await expect.poll(keptColumns(page)).toContain('"booked"');
   await page.reload();
   await expect(heads(brought(page).getByRole("table"))).toContainText([cols.booked]);
   await brought(page).getByRole("button", { name: words.columns }).click();
@@ -183,6 +191,7 @@ test("keeps a choice made before the console knows who is signed in", async ({ p
   answerWho();
   await page.keyboard.press("Escape");
   await expect(heads(panel.getByRole("table"))).toContainText([cols.booked]);
+  await expect.poll(keptColumns(page)).toContain('"booked"');
   await page.reload();
   await expect(heads(brought(page).getByRole("table"))).toContainText([cols.booked]);
 });
@@ -244,6 +253,61 @@ test("says what holds each Google campaign and Meta ad back, against the limits 
   await expect(meta.getByRole("row").filter({ hasText: NOTE })).toContainText(copy.rating.low.conversion);
   await expect(meta.getByRole("row").filter({ hasText: REEL })).toContainText(copy.rating.fine);
   await expect(meta.locator("img").first()).toHaveAttribute("src", /^blob:/);
+});
+
+/** The dates beneath the spend chart: each inside the chart, none running into the next, and no bar cut off. */
+async function datesKeptApart(page: Page) {
+  const chart = page.getByRole("region", { name: copy.byDay.title }).locator("svg").first();
+  await expect(chart).toBeVisible();
+  const drawn = await chart.evaluate((svg) => {
+    const box = (svg.parentElement ?? svg).getBoundingClientRect();
+    const dates = [...svg.querySelectorAll("text")].map((t) => t.getBoundingClientRect());
+    return {
+      cut: svg.getBoundingClientRect().width - box.width,
+      outside: dates.filter((d) => d.left < box.left - 0.5 || d.right > box.right + 0.5).length,
+      touching: dates.slice(1).filter((d, i) => (dates[i]?.right ?? 0) + 2 > d.left).length,
+      count: dates.length,
+    };
+  });
+  expect(drawn.count).toBeGreaterThan(1);
+  expect(drawn.cut).toBeLessThanOrEqual(0.5);
+  expect(drawn.outside).toBe(0);
+  expect(drawn.touching).toBe(0);
+}
+
+for (const width of [1440, 390]) {
+  test(`writes a long chart's dates at ${String(width)} inside it, none running into the next`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, (route: Route) => {
+      const from = new URL(route.request().url()).searchParams.get("from");
+      let read: MarketingRead = READ;
+      if (from === null) read = SINCE_LAUNCH;
+      else if (from === LAST_MONTH.days.from) read = LAST_MONTH;
+      return route.fulfill({ json: read });
+    });
+    await expect(brought(page)).toBeVisible();
+    await page.getByText(CHOSEN, { exact: true }).click();
+    const asked = page.waitForResponse((r) => r.url().includes(`from=${LAST_MONTH.days.from ?? ""}`));
+    await page.getByRole("button", { name: DATES.presets.lastMonth }).click();
+    const done = page.getByRole("button", { name: DATES.done, exact: true });
+    if (await done.isVisible()) await done.click();
+    await asked;
+    await datesKeptApart(page);
+    const all = page.waitForResponse((r) => r.url().includes("/api/growth/marketing") && !r.url().includes("from="));
+    await page.getByRole("button", { name: new RegExp(`^${DATES.clear}: `) }).click();
+    await all;
+    await datesKeptApart(page);
+  });
+}
+
+test("keeps each Meta ad's row as high at 1024 as at 1440", async ({ page }) => {
+  await open(page);
+  const rows = page.getByRole("region", { name: copy.meta.title }).locator("table").first().locator("tbody tr");
+  await expect(rows.first()).toBeVisible();
+  const heights = () => rows.evaluateAll((all) => all.map((r) => Math.round(r.getBoundingClientRect().height)));
+  const wide = await heights();
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await expect.poll(heights).toEqual(wide);
 });
 
 test("sets the ad platforms' clicks, GA4's sessions and our visitors side by side, or says GA4 is not read", async ({

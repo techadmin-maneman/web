@@ -362,3 +362,35 @@ export const STALL_PEOPLE: OpsReply<"/api/growth/marketing/people"> = {
     person("6a1f0c4e-7b2d-4e9a-8c3f-1d2e3f4a5b62", "Karan Sethi", "talking", "2027-01-14T11:40:00.000Z"),
   ],
 };
+
+/** Spend on each of `n` days from `from`, uneven from day to day. */
+const spendFrom = (from: string, n: number, shift: number) =>
+  Array.from({ length: n }, (_, i) => {
+    const day = new Date(`${from}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + i);
+    return {
+      day: day.toISOString().slice(0, 10),
+      google_ads: 400_000 + ((i * 7 + shift) % 9) * 50_000,
+      meta_ads: 200_000 + ((i * 5 + shift) % 7) * 40_000,
+      leads: 2 + ((i + shift) % 5),
+      booked: 1 + ((i + shift) % 3),
+    };
+  });
+
+/** Last month, December: 31 days whose dates are written with their year, against the 31 before. */
+export const LAST_MONTH: MarketingRead = {
+  ...READ,
+  days: { from: "2026-12-01", to: "2026-12-31" },
+  before: { from: "2026-10-31", to: "2026-11-30" },
+  spend_days: spendFrom("2026-12-01", 31, 0),
+  spend_days_before: spendFrom("2026-10-31", 31, 3),
+};
+
+/** Since launch: every day from the first spend, 79 of them, with nothing to compare. */
+export const SINCE_LAUNCH: MarketingRead = {
+  ...READ,
+  days: { from: null, to: DAYS.to },
+  before: null,
+  spend_days: spendFrom("2026-11-02", 79, 1),
+  spend_days_before: [],
+};

@@ -57,6 +57,12 @@
 .chart .mark {
   fill: var(--ui-text-muted);
 }
+.chart .first {
+  text-anchor: start;
+}
+.chart .last {
+  text-anchor: end;
+}
 .figure {
   fill: var(--ui-text);
 }
@@ -317,5 +323,6 @@
   .why :is(th, td).after,
   .agree :is(th, td).after {
     padding-left: var(--sp-32);
+    white-space: nowrap;
   }
 }

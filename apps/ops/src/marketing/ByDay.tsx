@@ -43,7 +43,7 @@ function useWidths(n: number) {
   const [w, setW] = useState({ pitch: 12, bar: 8 });
   useLayoutEffect(() => {
     const measure = () => {
-      const pitch = Math.max(5, Math.floor((box.current?.clientWidth ?? 0) / n));
+      const pitch = Math.max(2, Math.floor((box.current?.clientWidth ?? 0) / n));
       const gap = Math.max(3, Math.round(pitch * (n > 14 ? 0.34 : 0.5)));
       setW({ pitch, bar: Math.max(2, pitch - gap) });
     };
@@ -57,20 +57,48 @@ function useWidths(n: number) {
   return { box, w };
 }
 
-/** Above the bars, a week's figures; beneath, each day's weekday and date, or the first of each week's date. */
+/** Above the bars, a week's figures; beneath, each day's weekday and date, or the date at the start of each week or few weeks. */
 const FIGURES = 20;
 const LABELS = { few: 36, many: 20 };
+/** A date beneath the bars is about this wide a letter; the first starts at its bar, the rest are centred on theirs. */
+const LETTER = 7;
+const LABEL_GAP = 6;
+
+/** Every how many days a date is written: a week, or as many weeks as keep the dates from running into each other. */
+function markEvery(days: readonly SpendDay[], pitch: number): number {
+  const longest = Math.max(0, ...days.map((d) => plainDate(d.day).length)) * LETTER;
+  let step = 7;
+  while (step * pitch + pitch / 2 < longest * 1.5 + LABEL_GAP && step < days.length) step += 7;
+  return step;
+}
 
 interface Drawn {
   readonly w: { pitch: number; bar: number };
   readonly few: boolean;
+  readonly every: number;
+  readonly wide: number;
   readonly phone: boolean;
   readonly top: number;
   readonly tall: (n: number) => number;
 }
 
+/** A week's date beneath the bars: the first starts at its bar, one that would run off the end ends at its bar. */
+function DateMark(props: { i: number; x: number; middle: number; end: number; wide: number; y: number; day: string }) {
+  const { i, x, middle, end, wide, y, day } = props;
+  const date = plainDate(day);
+  const pastEnd = i > 0 && middle + (date.length * LETTER) / 2 > wide;
+  let at = middle;
+  if (i === 0) at = x;
+  else if (pastEnd) at = end;
+  return (
+    <text className={classes(s.mark, i === 0 && s.first, pastEnd && s.last)} x={at} y={y}>
+      {date}
+    </text>
+  );
+}
+
 function Bar({ d, i, was, drawn }: { d: SpendDay; i: number; was: number | null; drawn: Drawn }) {
-  const { w, few, phone, top, tall } = drawn;
+  const { w, few, every, wide, phone, top, tall } = drawn;
   const x = i * w.pitch + Math.floor((w.pitch - w.bar) / 2);
   const middle = i * w.pitch + w.pitch / 2;
   const floor = top + TALLEST;
@@ -93,10 +121,8 @@ function Bar({ d, i, was, drawn }: { d: SpendDay; i: number; was: number | null;
           <tspan {...(phone ? { x: middle, dy: 16 } : { dx: 4 })}>{Number(d.day.slice(8))}</tspan>
         </text>
       ) : (
-        i % 7 === 0 && (
-          <text className={s.mark} x={middle} y={floor + 16}>
-            {plainDate(d.day)}
-          </text>
+        i % every === 0 && (
+          <DateMark i={i} x={x} middle={middle} end={x + w.bar} wide={wide} y={floor + 16} day={d.day} />
         )
       )}
     </g>
@@ -109,8 +135,9 @@ function Chart({ days, wasOf }: { days: readonly SpendDay[]; wasOf: (i: number) 
   const phone = useIsPhone();
   const { box, w } = useWidths(days.length);
   const top = few ? FIGURES : 4;
-  const drawn: Drawn = { w, few, phone, top, tall: (n) => Math.round((n / most) * TALLEST) };
+  const every = markEvery(days, w.pitch);
   const wide = w.pitch * days.length;
+  const drawn: Drawn = { w, few, every, wide, phone, top, tall: (n) => Math.round((n / most) * TALLEST) };
   const high = top + TALLEST + (few ? LABELS.few : LABELS.many);
   return (
     <div ref={box} className={s.chart}>
