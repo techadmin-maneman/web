@@ -184,8 +184,8 @@ describe("the plan", () => {
     expect(master).not.toMatch(/gh run list[^`]*--branch/);
   });
 
-  // The owner, 20 December 2026: no pull request for a plan. main's PLAN.md is only the shape, so a skill that read it
-  // there would find no plan.
+  // A plan has no pull request of its own, so main's PLAN.md is only the shape: a skill that read it there would find
+  // no plan.
   it("is read from its own local branch, never from main", () => {
     const skill = (name: string) => readFileSync(join(".claude", "skills", name, "SKILL.md"), "utf8");
     for (const name of ["planner", "pr", "master"]) {
@@ -205,7 +205,7 @@ describe("the plan", () => {
     expect(skill("planner")).toMatch(/but never one\s+being built/);
   });
 
-  // The owner can build a pull request by hand, which leaves the same trace as a launch that never came.
+  // A pull request built by hand leaves the same trace as a launch that never came.
   it("has the master ask before it launches in a worktree no worker was started in", () => {
     const master = readFileSync(join(".claude", "skills", "master", "SKILL.md"), "utf8");
     expect(master).toMatch(/\*\*never started:\*\*[^*]*never\s+`launch`\s+it\s+on\s+this\s+alone/);
