@@ -27,6 +27,7 @@ const CLIENT_TAB: Partial<Record<Group, ClientTab>> = {
   heard_from_missing: "referrals",
   lead_to_contact: "follow-up",
   lead_follow_up: "follow-up",
+  patch_service_due: "follow-up",
 };
 
 /** The tab of the client's page a task of the group is about: Visits, unless the group is about something else. */
@@ -42,7 +43,12 @@ function onTheBoard(task: Task): string {
 }
 
 /** The groups done on the client's own page. */
-const DONE_ON_THEIR_PAGE: readonly Group[] = ["fit_details_missing", "lead_to_contact", "lead_follow_up"];
+const DONE_ON_THEIR_PAGE: readonly Group[] = [
+  "fit_details_missing",
+  "lead_to_contact",
+  "lead_follow_up",
+  "patch_service_due",
+];
 
 /** The section and row a task is decided on; null for a group done from its row or on the client's page. */
 export function decidedAt(group: Group, task: Task): string | null {

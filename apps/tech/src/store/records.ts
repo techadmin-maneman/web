@@ -13,6 +13,7 @@ import type {
   Phase,
   VisitToFix,
 } from "../api.ts";
+import type { ServicedForm } from "../steps/ServicedPatch.tsx";
 import type { Queued } from "./replay.ts";
 
 /** A day's list of jobs, by its date. */
@@ -108,6 +109,8 @@ export type DeviceRecord =
       readonly history: HistoryForm;
       /** Their birth year as typed at a demo; left out while its box is as the card had it. */
       readonly birth_year?: string | undefined;
+      /** Their own hair patch as said so far, at a service of it (../steps/ServicedPatch.tsx). */
+      readonly patch?: ServicedForm | undefined;
       /** The version it was begun from, null for none; left out by a build that did not keep it. */
       readonly based_on?: string | null;
     }

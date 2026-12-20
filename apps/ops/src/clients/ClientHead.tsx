@@ -18,9 +18,9 @@ import { PageActions, useRecordHead, useRecordTitle, type RecordHead } from "../
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { OpsLink } from "../frame/Shell.tsx";
 import { calledOf, markOf } from "../lib/called.ts";
-import { STAGE_TONES } from "../lib/client-states.ts";
+import { STAGE_TONES, stageWords } from "../lib/client-states.ts";
 import { phoneWords } from "../lib/phone.ts";
-import { clientPath } from "../route.ts";
+import { personPath } from "../route.ts";
 import type { Booking } from "./BookOne.tsx";
 import styles from "./client-screen.module.css";
 
@@ -34,8 +34,13 @@ function sinceOf(record: ClientRecord): readonly string[] {
   return [clients.head.leadSince(fullDate(indiaDate(record.lead?.since ?? record.known_since)))];
 }
 
+const wearsTheirs = (record: ClientRecord): boolean => {
+  const patch = record.current_patch?.patch ?? null;
+  return patch !== null && patch.kind !== "none";
+};
+
 /**
- * The head's badges and facts: where they stand, a replacement past its day; their numbers, city, since, package and
+ * The head's badges and facts: where they stand, another brand's hair patch, a replacement past its day; their numbers, city, since, package and
  * Care person, or a lead's owner, once read.
  */
 function headOf(record: ClientRecord, care: ReturnType<typeof useCarePerson>): RecordHead {
@@ -47,7 +52,8 @@ function headOf(record: ClientRecord, care: ReturnType<typeof useCarePerson>): R
     badges: [
       record.not_a_client
         ? { words: clients.notAClient, tone: "neutral" as const }
-        : { words: clients.stages[record.stage], tone: STAGE_TONES[record.stage] },
+        : { words: stageWords(record), tone: STAGE_TONES[record.stage] },
+      ...(wearsTheirs(record) ? [{ words: clients.ownHairPatch, tone: "neutral" as const }] : []),
       ...(late ? [{ words: clients.head.replacementLate, tone: "error" as const }] : []),
       ...(record.number_checked ? [] : [{ words: clients.head.numberUnchecked, tone: "warning" as const }]),
     ],
@@ -73,10 +79,7 @@ export function SameAs({ record }: { record: ClientRecord }) {
   return (
     <Notice tone="warning">
       {called === number ? clients.head.sameAsNumber(number) : clients.head.sameAs(called, number)}{" "}
-      <OpsLink
-        to={clientPath(other.id, "follow-up")}
-        className={textLinkLook({ inline: true, className: styles.sameAs })}
-      >
+      <OpsLink to={personPath(other.id)} className={textLinkLook({ inline: true, className: styles.sameAs })}>
         {joinedEnds(clients.head.openSameAs(called))}
       </OpsLink>
     </Notice>

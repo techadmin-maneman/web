@@ -37,7 +37,7 @@ const NEVER_ANSWERED = "never_answered";
 const BOXES = ["note", "follow_up_at", "day", "time", ...PATCH_BOXES, "reason", "objection", "try_on"];
 
 /** What is missing of the patch they say they wear: its type, or the rest of a month. */
-const halfSaid = ({ said, parts }: PatchAsked): string[] => (said === null ? ["kind"] : parts);
+const halfSaid = ({ said, parts }: PatchAsked): readonly string[] => (said === null ? ["kind"] : parts);
 
 /** The contact being logged: what the boxes hold, and what of it to send; null until it can go. */
 function useContact(lead: Lead, choices: LeadChoices) {
@@ -49,7 +49,7 @@ function useContact(lead: Lead, choices: LeadChoices) {
   const [time, setTime] = useState(lead.no_contact ? "" : NEXT_DAY_AT);
   const [wears, setWears] = useState<boolean | null>(null);
   const [givenUp, setGivenUp] = useState(false);
-  const patch = usePatchAsked(null, choices.months_worn);
+  const patch = usePatchAsked(null, { months: choices.months_worn, serviceDays: choices.service_days });
   const lost = useLostAsked({ never: lead.no_contact });
   const wrong = useLostAsked({ reason: WRONG_NUMBER });
   const unanswered = useLostAsked({ reason: NEVER_ANSWERED, never: lead.no_contact });
@@ -62,7 +62,9 @@ function useContact(lead: Lead, choices: LeadChoices) {
   const asksPatch = spoke && lead.patch === null;
   const worn = asksPatch && wears === true ? patch.said : null;
   const noPatch =
-    asksPatch && wears === false ? ({ kind: "none", fitted_month: null, ends_month: null } as const) : null;
+    asksPatch && wears === false
+      ? ({ brand: null, kind: "none", fitted_month: null, last_service_date: null } as const)
+      : null;
   const body = (): LeadContact | null => {
     if (outcome === null || (isLost && why.said === null)) return null;
     const written = note.trim();

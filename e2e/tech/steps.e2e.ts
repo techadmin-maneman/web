@@ -106,11 +106,16 @@ test("a consultation’s outcome asks whether the client is going ahead, and why
   await page.getByRole("button", { name: "The price" }).click();
   // Then the patch they wear: nothing is picked for them, and the month it was fitted is theirs to leave out.
   const patch = techCopy.steps.currentPatch;
+  await expect(page.getByText(techCopy.steps.outcome.sayPatch, { exact: true })).toBeVisible();
+  await expect(stepAction(page)).toBeDisabled();
+  const wears = page.getByRole("group", { name: patch.title });
+  await wears.getByRole("radio", { name: patch.no, exact: true }).check();
+  await expect(page.getByLabel(patch.fitted)).toHaveCount(0);
+  await expect(stepAction(page)).toBeEnabled();
+  await wears.getByRole("radio", { name: patch.yes, exact: true }).check();
   await expect(page.getByText(techCopy.steps.outcome.pickPatch, { exact: true })).toBeVisible();
   await expect(stepAction(page)).toBeDisabled();
-  await expect(page.getByLabel(patch.fitted)).toHaveCount(0);
-  await page.getByRole("button", { name: patch.kinds.none, exact: true }).click();
-  await expect(page.getByLabel(patch.fitted)).toHaveCount(0);
+  await page.getByLabel(patch.brand).fill("Norvane");
   await page.getByRole("button", { name: patch.kinds.french_lace, exact: true }).click();
   await page.getByLabel(patch.fitted).fill("2026-09");
   expect(await axeViolations(page)).toEqual([]);
@@ -122,7 +127,7 @@ test("a consultation’s outcome asks whether the client is going ahead, and why
       outcome: "done",
       lost_reason: "price",
       going_ahead: false,
-      current_patch: { kind: "french_lace", fitted_month: "2026-09" },
+      current_patch: { kind: "french_lace", brand: "Norvane", fitted_month: "2026-09", last_service_date: null },
     });
   // The close-out repeats what was decided, ops' reason as it reads mid-line, and asks for nothing to pay.
   await expect(page.getByText(techCopy.closeOut.notNow("the price"), { exact: true })).toBeVisible();
@@ -143,8 +148,9 @@ test("a consultation’s outcome sends the client’s yes", async ({ page }) => 
   await expect(stepAction(page)).toBeDisabled();
   // Not now, with the patch they wear picked, and then yes after all.
   await page.getByRole("radio", { name: techCopy.steps.outcome.notNow, exact: true }).click();
+  await page.getByRole("radio", { name: techCopy.steps.currentPatch.yes, exact: true }).last().check();
   await page.getByRole("button", { name: techCopy.steps.currentPatch.kinds.mono, exact: true }).click();
-  await page.getByRole("radio", { name: techCopy.steps.outcome.yes, exact: true }).click();
+  await page.getByRole("radio", { name: techCopy.steps.outcome.yes, exact: true }).first().click();
   // Someone having one of ours fitted is not asked what they wear, and nothing picked of it is sent.
   await expect(page.getByText(techCopy.steps.currentPatch.title, { exact: true })).toHaveCount(0);
   await stepAction(page).click();

@@ -11,6 +11,7 @@ import { clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
 import { LEAD_STEPS, type LeadStep } from "../../policy/leads.ts";
 import { waitsOnUs } from "../care/waiting-chats.ts";
 import { leadSql } from "../clients/leads.ts";
+import { serviceDueSql } from "../clients/own-patch-list.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { clientCityOf, withinReach } from "../clients/places.ts";
 import { campaignSql } from "../attribution/person-link.ts";
@@ -62,7 +63,11 @@ const LIGHT = `SELECT p.id, ${joinedSql("p")} AS joined_at, ${clientCityOf("p")}
     (SELECT MAX(k.at) FROM lead_contacts k WHERE k.person_id = p.id) AS contacted_at,
     cp.kind AS patch_kind, cp.recorded_at AS patch_recorded_at,
     iif(cp.calls_stopped_at IS NULL AND NOT EXISTS (SELECT 1 FROM task_closures c
-      WHERE c.task_group = 'patch_ending' AND c.subject_id = cp.id) AND NOT ${askedNotSql("p.id")}, cp.ends_month, NULL) AS patch_ends
+      WHERE c.task_group = 'patch_ending' AND c.subject_id = cp.id) AND NOT ${askedNotSql("p.id")}, cp.ends_month, NULL) AS patch_ends,
+    CASE WHEN cp.last_service_date IS NOT NULL AND cp.kind <> 'none' AND cp.calls_stopped_at IS NULL
+      AND NOT ${askedNotSql("p.id")} THEN ${serviceDueSql("cp.last_service_date", "p.package")} END AS patch_service_due,
+    CASE WHEN cp.last_service_date IS NOT NULL THEN (SELECT MAX(d.window_start) FROM appointments d
+      WHERE d.person_id = p.id AND d.deleted_at IS NULL AND d.status = 'completed') END AS seen_at
   FROM people p LEFT JOIN person_attribution pa ON pa.person_id = p.id
     LEFT JOIN lead_owners o ON o.person_id = p.id
     LEFT JOIN lead_follow_ups f ON f.person_id = p.id AND ${followUpStandsSql("f")}
@@ -78,7 +83,8 @@ const SHOWN = `SELECT p.id, p.name, p.mobile_e164, ${triesSql("p.id")} AS tries,
     ${campaignSql("pa")} AS campaign,
     (SELECT r.name FROM referral_attributions ra JOIN referral_codes rc ON rc.code = ra.code
        JOIN people r ON r.id = rc.person_id WHERE ra.referred_person_id = p.id AND r.erased_at IS NULL) AS invited_by,
-    cp.ends_month AS patch_ends_month,
+    cp.ends_month AS patch_ends_month, cp.brand AS patch_brand, cp.last_service_date AS patch_serviced_on,
+    ${serviceDueSql("cp.last_service_date", "p.package")} AS patch_service_due,
     pa.lost_reason, pa.lost_objection, pa.lost_at, pa.lost_try_on, ${askedNotSql("p.id")} AS no_contact,
     f.lost_reason AS was_lost_reason, f.lost_objection AS was_lost_objection,
     ${lastContactColumns("p.id")},
@@ -98,6 +104,9 @@ interface ShownRow extends LastContactRow {
   readonly campaign: string | null;
   readonly invited_by: string | null;
   readonly patch_ends_month: string | null;
+  readonly patch_brand: string | null;
+  readonly patch_serviced_on: string | null;
+  readonly patch_service_due: string | null;
   readonly lost_reason: string | null;
   readonly lost_objection: string | null;
   readonly lost_at: string | null;
@@ -118,7 +127,14 @@ export interface ListedLead {
   readonly channel: ChannelCode | null;
   /** The campaign, the society or the friend that brought them; null where none is known. */
   readonly brought_by: string | null;
-  readonly patch: { readonly kind: PatchKind; readonly ends_month: string | null } | null;
+  readonly patch: {
+    readonly brand: string | null;
+    readonly kind: PatchKind;
+    readonly ends_month: string | null;
+    /** India's day another place last serviced it, as we have serviced no lead's; null while nobody knows. */
+    readonly last_service_on: string | null;
+    readonly next_service_on: string | null;
+  } | null;
   readonly step: LeadStep;
   readonly visit: { readonly type: VisitType; readonly starts_at: string } | null;
   /** The calls unanswered since they were last reached. */
@@ -152,7 +168,14 @@ const listedOf = (lead: Sorted, row: ShownRow): ListedLead => ({
   city: lead.city,
   channel: lead.channel,
   brought_by: row.invited_by ?? row.campaign,
-  patch: lead.patch_kind === null ? null : { kind: lead.patch_kind, ends_month: row.patch_ends_month },
+  patch:
+    lead.patch_kind === null
+      ? null
+      : {
+          ...{ brand: row.patch_brand, kind: lead.patch_kind, ends_month: row.patch_ends_month },
+          last_service_on: row.patch_serviced_on,
+          next_service_on: row.patch_service_due,
+        },
   step: lead.step,
   visit: row.visit_type === null || row.visit_at === null ? null : { type: row.visit_type, starts_at: row.visit_at },
   tries: row.tries,

@@ -10,6 +10,9 @@ import { amountOff, discounted, type DiscountKind, type DiscountTerms } from "..
 import { codeOnVisit } from "./discount-code-uses.ts";
 import { termsOf } from "./discount-codes.ts";
 import { hairSystemName } from "./payment-links.ts";
+import { LINK_KIND } from "./changed-demos.ts";
+import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
+import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import type { Price } from "./price-book.ts";
 import { offeredProducts } from "../booking/services.ts";
 
@@ -104,17 +107,22 @@ interface OwedRow {
   window_start: string;
   amount: number;
   short_url: string | null;
+  tier: string;
   product: string | null;
 }
 
-/** The client's payment links not yet paid, the oldest first. */
+/**
+ * The client's payment links not yet paid, the oldest first. One for a service of their own hair patch is on that
+ * visit's card while it is under way (../clients/own-patch.ts).
+ */
 export async function owedPayments(db: D1Database, personId: string): Promise<OwedPayment[]> {
   const { results } = await db
     .prepare(
-      `SELECT l.appointment_id, a.window_start, l.amount, l.short_url, s.name AS product
+      `SELECT l.appointment_id, a.window_start, l.amount, l.short_url, l.tier, s.name AS product
        FROM appointments a JOIN payment_links l ON l.appointment_id = a.id
-       LEFT JOIN services s ON s.kind = 'first_fit' AND s.tier = l.tier
+       LEFT JOIN services s ON s.kind = ${LINK_KIND} AND s.tier = l.tier
        WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.window_start IS NOT NULL AND l.paid_at IS NULL
+         AND l.cancelled_at IS NULL AND NOT (l.tier = '${OWN_PATCH_TIER}' AND ${statusIn("a.status", VISIT_LIVE)})
        ORDER BY l.created_at`,
     )
     .bind(personId)
@@ -123,7 +131,8 @@ export async function owedPayments(db: D1Database, personId: string): Promise<Ow
     visit_id: row.appointment_id,
     date: indiaDate(new Date(row.window_start)),
     amount: row.amount,
-    product: hairSystemName(row.product ?? undefined),
+    product:
+      row.tier === OWN_PATCH_TIER && row.product !== null ? row.product : hairSystemName(row.product ?? undefined),
     url: row.short_url,
   }));
 }

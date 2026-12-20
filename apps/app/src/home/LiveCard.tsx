@@ -19,7 +19,7 @@ import { oneVisitOf, summaryName } from "../lib/visit.ts";
 import { useSession } from "../session.ts";
 import { liveStateOf, MOVING, SETTLED, TRACK_AT, type LiveState } from "./live-state.ts";
 import type { OwnPatchAsk } from "./own-patch-ask.ts";
-import { OwnPatchPanel } from "./OwnPatchCard.tsx";
+import { ChangedPayment, OwnPatchPanel } from "./OwnPatchCard.tsx";
 import { ProposedMove } from "./ProposedMove.tsx";
 import { SignOffPanel, signedLine } from "./SignOffPanel.tsx";
 import { chosenLine, FitApprovalPanel } from "./FitApprovalPanel.tsx";
@@ -211,7 +211,7 @@ function Body({
       );
     case "in_progress": {
       const starting = fitStarting(visit, technician);
-      return starting === null ? null : <p className={styles.line}>{starting}</p>;
+      return starting === null ? <ChangedPayment servicing={technician} /> : <p className={styles.line}>{starting}</p>;
     }
     case "own_patch":
       return ownPatch === null ? null : <OwnPatchPanel ask={ownPatch} />;
@@ -231,6 +231,7 @@ function Body({
     case "not_home":
       return <p className={styles.line}>{live.notHomeLine}</p>;
     case "closing":
+      return <ChangedPayment servicing={null} />;
     case "missed":
       return null;
   }

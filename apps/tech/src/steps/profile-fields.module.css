@@ -17,3 +17,9 @@
   display: flex;
   flex-direction: column;
 }
+
+/* Not known, beneath the box it stands in for. */
+.orNotKnown {
+  display: flex;
+  margin-top: var(--sp-8);
+}

@@ -41,7 +41,7 @@ import { heldOneVisitPrice, owedPayments, requestedOneVisitPrice } from "../../d
 import { pendingInviteOf } from "../../domain/referrals/referrals.ts";
 import { canRefer, clientStateOf, isFitted, missedVisit, nextVisit } from "../../domain/visits/client-visits.ts";
 import { consultationRecap } from "../../domain/visits/consultation-recap.ts";
-import { hairQuestionsNow } from "../../domain/visits/hair-questions.ts";
+import { questionsNow } from "../../domain/visits/hair-questions.ts";
 import { nextVisitFacts } from "../../domain/visits/next-visit.ts";
 import { clientOf } from "../../http/client-session.ts";
 import type { App, AppEnv } from "../../http/context.ts";
@@ -61,6 +61,7 @@ import { windowTimesOf } from "../../policy/slot-times.ts";
 import { creditsBody } from "../schemas/credits.ts";
 import { clientPackage } from "../../domain/clients/client-package.ts";
 import { wornHairSystem } from "../../domain/clients/worn-hair-system.ts";
+import { theirPatchNow } from "../../domain/clients/worn-patches.ts";
 import { pricedFor } from "../../domain/booking/client-prices.ts";
 import { servicesFor } from "../../policy/own-patch.ts";
 import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
@@ -107,17 +108,21 @@ async function beingBookedBody(db: D1Database, underWay: BookingUnderWay | null)
 
 /**
  * What Home calls the client's attention to: the bell's count, Visits' open issues, a refused look to show, the
- * questions before a visit, and the line on their own patch.
+ * questions before a visit, and the line on their own patch; and another brand's hair patch, where they wear one.
  */
 async function homeAlerts(c: Context<AppEnv>, personId: string, now: Date) {
-  const [unread, issuesOpen, look, questions, ownPatch] = await Promise.all([
+  const [unread, issuesOpen, look, questions, ownPatch, theirs] = await Promise.all([
     unreadClientAlerts(c.env.DB, personId, now),
     openIssueCount(c.env.DB, personId),
     lookToShow(c.env.DB, personId, now),
-    hairQuestionsNow(c.env.DB, personId, now),
-    ownPatchAsked(c.env.DB, personId),
+    questionsNow(c.env.DB, personId, now),
+    ownPatchAsked(c.env.DB, personId, c.var.deps.now()),
+    theirPatchNow(c.env.DB, personId),
   ]);
-  return { alerts_unread: unread, issues_open: issuesOpen, look_to_show: look, questions, own_patch: ownPatch };
+  return {
+    ...{ alerts_unread: unread, issues_open: issuesOpen, look_to_show: look, questions },
+    ...{ own_patch: ownPatch, own_hair_patch: theirs },
+  };
 }
 
 const meRoute = clientRoute({
@@ -281,7 +286,7 @@ export function registerClientMe(app: App): void {
       db,
       personId,
       row: home.prompt,
-      standing: { booked, offer },
+      standing: { booked, offer, renews: home.next.renews },
       now,
       days: home.days,
     });

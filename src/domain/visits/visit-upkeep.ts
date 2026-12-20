@@ -33,13 +33,15 @@ export function visitUpkeep(db: D1Database, whose: Whose, at: string): D1Prepare
   const list = JSON.stringify([...new Set(named)]);
   return [
     boardMoved(db),
-    // A consultation request is booked by a consultation that stands, and one asked as one visit by its first fit too.
+    // A consultation request is booked by a consultation that stands, one changed at the visit into a service of their
+    // own hair patch included, and one asked as one visit by its first fit too.
     db
       .prepare(
         `UPDATE consultation_requests SET booked = EXISTS (
            SELECT 1 FROM appointments a
             WHERE a.person_id = consultation_requests.person_id AND ${STANDS("a")}
-              AND (a.type = 'consultation' OR (consultation_requests.one_visit = 1 AND a.type = 'first_fit')))
+              AND (a.type = 'consultation' OR EXISTS (SELECT 1 FROM changed_demos c WHERE c.appointment_id = a.id)
+                OR (consultation_requests.one_visit = 1 AND a.type = 'first_fit')))
          WHERE person_id IN (${people})`,
       )
       .bind(list),

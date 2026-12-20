@@ -45,6 +45,15 @@ export function queueMessageOnce(
     .bind(message.id, message.at, message.personId, message.kind, message.subject.kind, message.subject.id, since);
 }
 
+/** queueMessage, written only where `condition` holds, SQL in which ?2 is when and ?3 the person; it answers its ID then. */
+export const queueMessageWhere = (db: D1Database, message: QueuedMessage, condition: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'queued', ?2 WHERE ${condition} RETURNING id`,
+    )
+    .bind(message.id, message.at, message.personId, message.kind, message.subject.kind, message.subject.id);
+
 /** A cohort send's message: the send it is about, and its turn in the paced line (./paced-line.ts). */
 export interface CohortMessage {
   readonly id: string;

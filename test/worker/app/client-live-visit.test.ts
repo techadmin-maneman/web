@@ -128,6 +128,17 @@ describe("a visit today", () => {
     expect((await nextVisit(lead)).step).toEqual({ index: 4, of: 6, name: "fitting" });
   });
 
+  it("counts the hair profile among the steps of a service of their own patch", async () => {
+    const lead = await client(true);
+    const id = await today(lead.id, "service");
+    await env.DB.prepare("UPDATE appointments SET tier = 'own_patch' WHERE id = ?1").bind(id).run();
+    await landed(id, "check_in", "2026-09-21T06:55:00.000Z");
+    await landed(id, "start", "2026-09-21T07:00:00.000Z");
+    await landed(id, "before_photos", "2026-09-21T07:05:00.000Z");
+    await landed(id, "checklist", "2026-09-21T07:40:00.000Z");
+    expect((await nextVisit(lead)).step).toEqual({ index: 3, of: 4, name: "hair_profile" });
+  });
+
   it("is told of on the visit's own page too", async () => {
     const rohit = await client();
     const id = await today(rohit.id, "service");

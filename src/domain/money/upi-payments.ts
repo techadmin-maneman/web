@@ -36,7 +36,7 @@ async function dueAt(
                    AND ${statusIn("p.status", PAYMENT_HELD)}) AS paid
        FROM appointments a
          LEFT JOIN slot_holds h ON h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked'
-         LEFT JOIN payment_links l ON l.appointment_id = a.id AND l.paid_at IS NULL
+         LEFT JOIN payment_links l ON l.appointment_id = a.id AND l.paid_at IS NULL AND l.cancelled_at IS NULL
        WHERE a.id = ?1 AND a.deleted_at IS NULL AND (h.id IS NOT NULL OR l.id IS NOT NULL)`,
     )
     .bind(visitId)

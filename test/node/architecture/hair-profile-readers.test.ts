@@ -19,11 +19,13 @@ describe("the hair profile's table", () => {
   it("is read and written in its own domain file alone", () => {
     // The audit log names it too, only to write a correction's entry once its row is there; the map of personal data,
     // to say what the export and the erasure do with it; and the row types written from the migrations, which name
-    // every table; and the merge of two clients, to pass one's rows to the other. None reads a column of it.
+    // every table; and the merge of two clients, to pass one's rows to the other. None reads a column of it. When a
+    // visit took one (profile-taken) reads its visit and its time alone, never an answer.
     expect(naming(/\bhair_profiles\b/).sort()).toEqual(
       [
         "src/domain/platform/audit.ts",
         "src/domain/clients/hair-profiles.ts",
+        "src/domain/clients/profile-taken.ts",
         "src/domain/merging/merge-records.ts",
         "src/lib/rows.ts",
         "src/policy/personal-data.ts",
@@ -70,6 +72,7 @@ describe("the hair profile's table", () => {
         "src/routes/ops/visits.ts",
         "src/routes/public/forms.ts",
         "src/routes/public/hair-questions.ts",
+        // Only whether one was taken at the visit, which a service of their own patch closes on.
         "src/routes/tech/jobs.profile.ts",
       ].sort(),
     );

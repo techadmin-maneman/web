@@ -33,6 +33,7 @@ import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/aler
 import { codeAsRead, priceAfterCode } from "./discount-code-uses.ts";
 import { referenceLink } from "./payments.ts";
 import { priceOf, type Price } from "./price-book.ts";
+import { cancelAtRazorpay } from "./payment-link-close.ts";
 import { partsOf, type PriceParts } from "../../policy/packages.ts";
 import { visitPriceOf } from "../booking/client-prices.ts";
 import { serviceOf } from "../booking/services.ts";
@@ -56,11 +57,11 @@ export interface LinkDeps {
   readonly sendNow: SendNow;
 }
 
-/** The visit a link is for: the client Razorpay texts it to, and the product they were fitted with. */
+/** The visit a link is for: the client Razorpay texts it to, and what they pay for. */
 export interface FittedVisit {
   readonly appointmentId: string;
   readonly personId: string;
-  /** The first fit's service the client chose, by its tier. */
+  /** The first fit's service the client chose, by its tier; or the service of their own hair patch. */
   readonly tier: string;
   /** India's date of the visit, which prices it. */
   readonly day: string;
@@ -155,7 +156,10 @@ async function linkFor(db: D1Database, visit: FittedVisit, now: Date): Promise<L
   return written === null ? { kind: "code_changing" } : { kind: "link", row: written };
 }
 
-/** What a fitted one visit costs on its day: the hair system made to the client and the package's service visit. */
+/**
+ * What a fitted one visit costs on its day: the hair system made to the client and the package's service visit. A demo
+ * changed into a service has its link already, at the price its client agreed to (./changed-demos.ts).
+ */
 export async function fittedPrice(db: D1Database, visit: FittedVisit): Promise<Price | null> {
   const city = await cityOfVisit(db, visit.appointmentId);
   return visitPriceOf(db, { type: "first_fit", tier: visit.tier, on: visit.day, city, personId: visit.personId });
@@ -273,7 +277,7 @@ export async function sendUnsentLinks(db: D1Database, deps: LinkDeps, now: Date,
       `SELECT l.id, l.amount, l.reference, l.sent_at, l.refused_at, l.appointment_id, l.tier, a.person_id,
          a.window_start
        FROM payment_links l JOIN appointments a ON a.id = l.appointment_id
-       WHERE l.sent_at IS NULL AND l.refused_at IS NULL
+       WHERE l.sent_at IS NULL AND l.refused_at IS NULL AND l.cancelled_at IS NULL
          AND NOT EXISTS (SELECT 1 FROM people p WHERE p.id = a.person_id AND p.erased_at IS NOT NULL)
        ORDER BY l.created_at LIMIT ?1`,
     )
@@ -304,6 +308,7 @@ interface ResendRow extends UnsentRow {
   paid_at: string | null;
   short_url: string | null;
   closes_at: string | null;
+  cancelled_at: string | null;
 }
 
 /**
@@ -367,7 +372,7 @@ export async function resendLink(db: D1Database, deps: LinkDeps, linkId: string,
   const row = await db
     .prepare(
       `SELECT l.id, l.amount, l.reference, l.sent_at, l.refused_at, l.paid_at, l.razorpay_link_id, l.appointment_id,
-         l.tier, l.short_url, l.closes_at, a.person_id, a.window_start
+         l.tier, l.short_url, l.closes_at, l.cancelled_at, a.person_id, a.window_start
        FROM payment_links l JOIN appointments a ON a.id = l.appointment_id JOIN people pe ON pe.id = a.person_id
        WHERE l.id = ?1 AND pe.erased_at IS NULL`,
     )
@@ -376,6 +381,7 @@ export async function resendLink(db: D1Database, deps: LinkDeps, linkId: string,
   if (row === null) return "not_found";
   if (row.paid_at !== null) return "paid";
   if (row.refused_at !== null) return "refused";
+  if (row.cancelled_at !== null) return "closed";
   // Razorpay takes no payment on a link past its close, so sending it again sends nothing that could be paid.
   if (linkClosed({ sentAt: row.sent_at, closesAt: row.closes_at }, now)) return "closed";
   if (row.razorpay_link_id === null) return askRazorpay({ db, deps, link: row, visit: fittedVisitOf(row), now });
@@ -490,14 +496,20 @@ async function keepLink(
   },
   now: Date,
 ): Promise<void> {
-  await db
+  const row = await db
     .prepare(
       `UPDATE payment_links SET razorpay_link_id = ?2, short_url = ?3, sent_at = ?4, updated_at = ?4, closes_at = ?5
-       WHERE id = ?1`,
+       WHERE id = ?1 RETURNING cancelled_at`,
     )
     .bind(kept.link.id, kept.made.id, kept.made.shortUrl, now.toISOString(), kept.closesAt.toISOString())
-    .run();
+    .first<{ cancelled_at: string | null }>();
   await deps.resolveAlert(failedKey(kept.visit.appointmentId));
+  // Its visit closed, nothing to pay, while Razorpay was making it.
+  if (row !== null && row.cancelled_at !== null) {
+    const { appointmentId, personId } = kept.visit;
+    await cancelAtRazorpay(db, deps, { appointmentId, personId, razorpayLinkId: kept.made.id }, now);
+    return;
+  }
   deps.log.info("payment_link_sent", { appointment_id: kept.visit.appointmentId });
   // The link on WhatsApp, beside Razorpay's SMS or, booked in the app, alone (ADRs 0300 and 0418).
   const what = `visit of ${shortDate(kept.visit.day)}`;

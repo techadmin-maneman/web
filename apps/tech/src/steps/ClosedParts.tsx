@@ -17,17 +17,20 @@ import { wayTo } from "../lib/navigate.ts";
 import { sameHands } from "../store/db.ts";
 import { dropFinishAsk, keepFinishAsk } from "../store/finish-asks.ts";
 import { clock } from "../lib/when.ts";
+import { changedAt } from "./own-patch-standing.ts";
 import styles from "./close-out.module.css";
 
 const ASKS: readonly FinishAsk[] = ["tomorrow_morning", "tomorrow_evening", "ops_call"];
 
 /**
- * A one visit's link: paid, or sent and not paid, with Resend and what sending it again came to; one closed, as the job
- * says or as sending it again found, says so and offers no Resend.
+ * The link of a one visit, or of a demo changed into a service: paid, or sent and not paid, with Resend and what sending
+ * it again came to; a changed demo's not made yet, with Send; one closed, as the job says or as sending it again found,
+ * says so and offers neither.
  */
 export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["payment_link"]> }) {
   const [said, setSaid] = useState<{ readonly words: string; readonly time: number } | null>(null);
   const [foundClosed, setFoundClosed] = useState(false);
+  const [madeNow, setMadeNow] = useState(false);
   const [busy, once] = useOneAtATime();
   const closed = link.closed || foundClosed;
   const say = (words: string) => {
@@ -39,6 +42,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
       // A 429 and a 5xx count as unreachable too: what is said turns on the API's own code.
       if (answer.ok) {
         setFoundClosed(answer.body.outcome === "closed");
+        if (answer.body.outcome === "sent") setMadeNow(true);
         // An outcome this build does not know yet says what no outcome does, never nothing.
         say((copy.payment.said as Partial<Record<string, string>>)[answer.body.outcome] ?? copy.payment.failed.unknown);
       } else if (answer.code === "rate_limited") say(copy.payment.failed.rate_limited);
@@ -54,7 +58,10 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
   );
   // Opened closed already, it says what to do next too.
   const told = said ?? (closed && !link.paid ? { words: copy.payment.said.closed, time: 0 } : null);
-  const unpaid = closed ? copy.payment.closed : copy.payment.notPaid;
+  const notMade = job.own_patch !== null && link.url === null && !madeNow;
+  const sent = notMade ? copy.payment.notMade : copy.payment.notPaid;
+  const unpaid = closed ? copy.payment.closed : sent;
+  const again = notMade ? copy.payment.send : copy.payment.resend;
   const state = link.paid ? copy.payment.paid : unpaid;
   return (
     <section className={styles.section} aria-labelledby="closed-payment">
@@ -63,7 +70,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
         <span className={link.paid ? styles.paid : styles.notPaid}>{state}</span>
         {!link.paid && !closed && (
           <Button variant="outline" size="control" busy={busy} onClick={() => void resend()}>
-            {busy ? copy.payment.sending : copy.payment.resend}
+            {busy ? copy.payment.sending : again}
           </Button>
         )}
       </div>
@@ -73,6 +80,16 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
         {told !== null && <span key={told.time}>{told.words}</span>}
       </p>
     </section>
+  );
+}
+
+/** The link of a demo changed into a service, while the visit is under way; nothing for any other visit. */
+export function ChangedLink({ job }: { job: Job }) {
+  if (changedAt(job) === null || job.payment_link === null) return null;
+  return (
+    <div className={styles.inStep}>
+      <PaymentLink job={job} link={job.payment_link} />
+    </div>
   );
 }
 

@@ -62,6 +62,11 @@ export const NEW_LEAD: Lead = {
   owner: null,
 };
 
+const wearing = (patch: Partial<NonNullable<Lead["patch"]>>): Lead["patch"] => ({
+  ...{ brand: null, kind: "not_known", ends_month: null, last_service_on: null, next_service_on: null },
+  ...patch,
+});
+
 /** Reached, in a patch of another's that is near its end. */
 export const VIVEK: Lead = {
   ...KARAN,
@@ -70,7 +75,13 @@ export const VIVEK: Lead = {
   mobile: "+919810004103",
   channel: "society",
   brought_by: "DLF Phase 4",
-  patch: { kind: "french_lace", ends_month: "2027-01" },
+  patch: wearing({
+    brand: "Norvane",
+    kind: "french_lace",
+    ends_month: "2027-01",
+    last_service_on: "2026-11-20",
+    next_service_on: "2026-12-20",
+  }),
   step: "talking",
   tries: 0,
   last: contacted("2026-12-14T04:35:00.000Z", "spoke"),
@@ -86,7 +97,7 @@ export const RAJAT: Lead = {
   city: "Delhi",
   channel: "referral",
   brought_by: "Vikram Sethi",
-  patch: { kind: "mono", ends_month: "2027-05" },
+  patch: wearing({ kind: "mono", ends_month: "2027-05" }),
   step: "booked",
   visit: { type: "consultation", starts_at: "2026-12-16T05:30:00.000Z" },
   tries: 0,
@@ -103,7 +114,7 @@ const AMAN: Lead = {
   city: "Noida",
   channel: "whatsapp",
   brought_by: null,
-  patch: { kind: "none", ends_month: null },
+  patch: wearing({ kind: "none" }),
   step: "talking",
   tries: 0,
   last: { kind: "wrote", at: "2026-12-14T11:40:00.000Z", way: null, outcome: null },
@@ -118,7 +129,7 @@ const NITIN: Lead = {
   mobile: "+919810004106",
   city: "Faridabad",
   brought_by: "Founder film",
-  patch: { kind: "none", ends_month: null },
+  patch: wearing({ kind: "none" }),
   step: "deciding",
   tries: 1,
   last: contacted("2026-12-11T08:00:00.000Z", "later"),
@@ -127,6 +138,18 @@ const NITIN: Lead = {
 };
 
 export const OPEN_LEADS = [KARAN, NEW_LEAD, AMAN, NITIN, VIVEK, RAJAT];
+
+/** Those open who wear another brand's: a service past due, one to come, and one booked by someone nobody has asked. */
+export const OWN_PATCH_LEADS: Lead[] = [
+  {
+    ...KARAN,
+    patch: wearing({
+      ...{ brand: "Marrowby Hair", kind: "mono", last_service_on: "2026-10-30", next_service_on: "2026-11-29" },
+    }),
+  },
+  VIVEK,
+  { ...RAJAT, patch: wearing({}), visit: { type: "service", starts_at: "2026-12-16T05:30:00.000Z" } },
+];
 
 const PRICE: NonNullable<Lead["lost"]> = {
   reason: "price",
@@ -213,6 +236,7 @@ export const LEAD_CHOICES: LeadsReply["choices"] = {
   ],
   tries: 4,
   months_worn: { mono: 8, french_lace: 6, silk: 6, skin: 4, other: 6 },
+  service_days: 30,
 };
 
 const COUNTS = { open: 6, new: 1, trying: 1, talking: 2, booked: 1, deciding: 1, lost: 4 };

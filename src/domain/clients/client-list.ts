@@ -5,8 +5,9 @@
 // Finding one by name or number is src/routes/ops/clients.ts.
 
 import { stageSql, type ClientStage, type StageDays } from "./client-stage.ts";
-import { fittedSql } from "./fitted.ts";
+import { servedSql } from "./fitted.ts";
 import { isHeldSql } from "./not-a-client.ts";
+import { nextServiceSql, ownPatchesOf, wearsTheirOwnSql, type ListedOwnPatch } from "./own-patch-list.ts";
 import { broughtWithinReachSql, clientCityOf, withinReach } from "./places.ts";
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
@@ -46,6 +47,8 @@ export interface ListedClient {
   readonly packageName: string | null;
   /** What they have paid, less what was refunded, in paise: their page's Paid to date. */
   readonly paid: number;
+  /** Their own hair patch, where the list is narrowed to those who wear one; null otherwise. */
+  readonly ownPatch: ListedOwnPatch | null;
 }
 
 /** How many of the caller's clients, in the city asked for, each view holds. */
@@ -68,6 +71,8 @@ interface ClientNarrowing {
   readonly joinedTo?: string | undefined;
   /** A campaign link they came through at least once, by its ID: a visit to the site, or a chat, from it. */
   readonly link?: string | undefined;
+  /** Only those who wear another brand's hair patch. */
+  readonly ownPatch?: boolean | undefined;
 }
 
 interface ClientListing {
@@ -101,7 +106,8 @@ const IS_KEPT = (narrowed: string): string => `(${asked(narrowed, "source")} IS 
     AND (${asked(narrowed, "joined")} IS NULL OR client.created_at >= ${asked(narrowed, "joined")})
     AND (${asked(narrowed, "until")} IS NULL OR client.created_at < ${asked(narrowed, "until")})
     AND (${asked(narrowed, "link")} IS NULL OR EXISTS (SELECT 1 FROM touches came INDEXED BY touches_by_person
-      WHERE came.person_id = client.id AND came.link_id = ${asked(narrowed, "link")}))`;
+      WHERE came.person_id = client.id AND came.link_id = ${asked(narrowed, "link")}))
+    AND (${asked(narrowed, "own")} IS NULL OR ${wearsTheirOwnSql("client.id")})`;
 
 /** The narrowing as IS_KEPT reads it, its days as instants. */
 function narrowingOf(narrowed: ClientNarrowing, today: string): string {
@@ -114,16 +120,17 @@ function narrowingOf(narrowed: ClientNarrowing, today: string): string {
     ...(lastVisit === "within_30" ? { since: month } : {}),
     ...(lastVisit === "within_90" ? { since: quarter, before: month } : {}),
     ...(lastVisit === "over_90" ? { before: quarter } : {}),
+    ...(narrowed.ownPatch === true ? { own: 1 } : {}),
     ...(joinedFrom === undefined ? {} : { joined: starts(joinedFrom) }),
     ...(joinedTo === undefined ? {} : { until: starts(addDays(joinedTo, 1)) }),
   });
 }
 
 /**
- * That the person `alias` names is a client: held and fitted, so in Clients. Anyone else held is a lead (leadSql,
+ * That the person `alias` names is a client: held, and fitted or serviced by us, so in Clients. Anyone else held is a lead (leadSql,
  * ./leads.ts), so nobody is in both lists; nor in either, once marked not a client.
  */
-export const clientSql = (alias: string): string => `(${isHeldSql(alias)} AND ${fittedSql(`${alias}.id`)})`;
+export const clientSql = (alias: string): string => `(${isHeldSql(alias)} AND ${servedSql(`${alias}.id`)})`;
 
 /** What the person whose ID `person` is has paid, less what was refunded, in paise, in SQL: Paid to date. */
 export const paidToDateSql = (person: string): string =>
@@ -132,6 +139,12 @@ export const paidToDateSql = (person: string): string =>
       - (SELECT COALESCE(SUM(paid_back.amount), 0) FROM refunds paid_back
          JOIN payments paid_in ON paid_in.id = paid_back.payment_id
          WHERE paid_in.person_id = ${person} AND paid_back.status != 'failed'))`;
+
+/** The soonest next visit first, or next service due where the list is narrowed to their own patches; then the newest. */
+const IN_TURN = (row: string): string => {
+  const next = `COALESCE(${row}.next_visit, ${row}.service_due)`;
+  return `${next} IS NULL, ${next}, ${row}.created_at DESC, ${row}.id`;
+};
 
 /** A page of the list, with each one's package and what they have paid, worked out for that page alone. */
 const LISTED = `
@@ -142,7 +155,8 @@ const LISTED = `
   FROM (SELECT * FROM (
     SELECT client.id, client.name, client.mobile_e164, client.created_at, ${stageSql("client", "?7", "?8")} AS stage,
       ${NEXT_VISIT_COLUMNS("client")},
-      ${clientCityOf("client")} AS city
+      ${clientCityOf("client")} AS city,
+      iif(${asked("?9", "own")} IS NULL, NULL, ${nextServiceSql("client.id", "client.package")}) AS service_due
     FROM people client
     WHERE ${clientSql("client")} AND ${withinReach("client", "client", "?1")}
       AND (?6 IS NULL OR client.id IN (SELECT value FROM json_each(?6)))
@@ -152,9 +166,9 @@ const LISTED = `
     AND (?3 IS NULL OR ?3 = 'needs'
       OR (?3 = 'booked' AND listed.next_visit IS NOT NULL)
       OR (?3 = 'nothing_booked' AND listed.next_visit IS NULL))
-  ORDER BY listed.next_visit IS NULL, listed.next_visit, listed.created_at DESC, listed.id
+  ORDER BY ${IN_TURN("listed")}
   LIMIT ?4 OFFSET ?5) page
-  ORDER BY page.next_visit IS NULL, page.next_visit, page.created_at DESC, page.id`;
+  ORDER BY ${IN_TURN("page")}`;
 
 /** How many each view holds, by the same reach, city and narrowing as the list. */
 const COUNTED = `
@@ -224,8 +238,10 @@ export async function listClients(
       .all<Row>(),
     listing.page === 0 ? countClients(db, listing) : null,
   ]);
+  const page = results.slice(0, CLIENTS_PER_PAGE);
+  const patches = await ownPatchesOf(db, listing.narrowed.ownPatch === true ? page.map(({ id }) => id) : []);
   return {
-    clients: results.slice(0, CLIENTS_PER_PAGE).map((row) => ({
+    clients: page.map((row) => ({
       id: row.id,
       name: row.name,
       mobile: row.mobile_e164,
@@ -235,6 +251,7 @@ export async function listClients(
       underWay: row.under_way === 1,
       packageName: row.package_name,
       paid: row.paid,
+      ownPatch: patches.get(row.id) ?? null,
     })),
     more: results.length > CLIENTS_PER_PAGE,
     counts,
@@ -248,19 +265,20 @@ interface NarrowingChoices {
 }
 
 /**
- * What the list may be narrowed to of what is ours to change: the packages, whoever is a client's Care person, and the
- * campaign links someone we know came through, only those that brought someone in the cities bound at `reach`
- * (reachBinding), so a link elsewhere is not named to staff who reach none it brought.
+ * What the list may be narrowed to of what is ours to change: the packages clients have, whoever is a client's Care
+ * person, and the campaign links clients came through, only those that brought one in the cities bound at `reach`
+ * (reachBinding), so a link elsewhere is not named to staff who reach none it brought. A package or a link only leads
+ * have would narrow the list to nobody.
  */
 export async function narrowingChoices(db: D1Database, reach: string | null): Promise<NarrowingChoices> {
   const [packages, people, links] = await db.batch<Record<string, string>>([
     db.prepare(`SELECT DISTINCT s.tier AS code, s.name FROM services s WHERE s.kind = 'first_fit'
-      AND EXISTS (SELECT 1 FROM people p WHERE p.package = s.tier) ORDER BY s.name`),
+      AND EXISTS (SELECT 1 FROM people p WHERE p.package = s.tier AND ${clientSql("p")}) ORDER BY s.name`),
     db.prepare("SELECT DISTINCT email FROM care_owners ORDER BY email"),
     db
       .prepare(
         `SELECT l.id, l.name FROM campaign_links l
-         WHERE ${broughtWithinReachSql("l.id", "?1")} ORDER BY l.name`,
+         WHERE ${broughtWithinReachSql("l.id", "?1", clientSql)} ORDER BY l.name`,
       )
       .bind(reach),
   ]);

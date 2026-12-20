@@ -77,6 +77,8 @@ describe("the link that stops a message", () => {
       fit_last_nudge: "whatsapp_launches",
       review_request: "whatsapp_launches",
       referral_nudge: "whatsapp_launches",
+      own_patch_welcome: "whatsapp_launches",
+      own_patch_nudge: "whatsapp_launches",
       cohort_message: "whatsapp_launches",
     });
     for (const kind of Object.keys(STOP_LINKS)) expect(messageClass(kind), kind).toBe("automatic");

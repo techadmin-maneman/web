@@ -4965,6 +4965,250 @@ Books the client's fit on the spot, with this technician, as a consultation and 
 }
 ```
 
+### GET /api/tech/jobs/{id}/service-instead
+
+Whether the demo under way may become a service of the client's own hair patch, and what it costs
+
+**200**: The offer, or why there is none
+
+```json
+{
+  "$ref": "#/components/schemas/TechnicianServiceInstead"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tech/jobs/{id}/service-instead
+
+Change the demo under way into a service of the client's own hair patch
+
+**201**: The change, made now or before: the job's card says what it now is
+
+```json
+{
+  "$ref": "#/components/schemas/TechnicianChangedDemo"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: not this technician's demo under way, or not a service this client may have
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: taken: the technician's day has no room for it from now
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/tech/pieces/lookup
 
 The piece a label names
@@ -10207,6 +10451,10 @@ One of the client's try-on looks, under the card's own unlock, never cached
       ],
       "description": "On the service of a patch we did not supply, whether the client has accepted its line (ADR 0406): the checklist waits until they have. Null for every other visit."
     },
+    "may_be_service": {
+      "type": "boolean",
+      "description": "A demo whose client we have not fitted, which may become a service of their own hair patch (ADR 0425)."
+    },
     "sign_off": {
       "anyOf": [
         {
@@ -10304,6 +10552,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "pay_before_fit",
     "fit_approval",
     "own_patch",
+    "may_be_service",
     "sign_off",
     "sent_back"
   ],
@@ -11253,6 +11502,19 @@ One of the client's try-on looks, under the card's own unlock, never cached
 {
   "type": "object",
   "properties": {
+    "brand": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Whose it is; null where they do not know."
+    },
     "kind": {
       "$ref": "#/components/schemas/PatchKind"
     },
@@ -11267,6 +11529,18 @@ One of the client's try-on looks, under the card's own unlock, never cached
         }
       ],
       "description": "The month it was fitted, as 2026-09; null where they do not know."
+    },
+    "last_service_date": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "India's day another place last serviced their hair patch; null where they do not know."
     }
   },
   "required": [
@@ -11494,12 +11768,24 @@ One of the client's try-on looks, under the card's own unlock, never cached
     },
     "asks": {
       "type": "integer"
+    },
+    "price": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "On a demo changed into the service, the price they agree to with the line, in paise, GST included, at this visit whatever they accepted before (ADR 0425). Null on one booked."
     }
   },
   "required": [
     "accepted_at",
     "asked_at",
-    "asks"
+    "asks",
+    "price"
   ],
   "additionalProperties": false
 }
@@ -12592,6 +12878,9 @@ One of the client's try-on looks, under the card's own unlock, never cached
         }
       ],
       "description": "At a demo, the year the client was born, where it is another than the card's: from 1940 to 18 years before this one, or null to take theirs off. Left out, theirs stays as it is."
+    },
+    "hair_patch": {
+      "$ref": "#/components/schemas/ServicedPatch"
     }
   },
   "required": [
@@ -12893,6 +13182,51 @@ One of the client's try-on looks, under the card's own unlock, never cached
   ],
   "additionalProperties": false,
   "description": "Every field is sent, null where it was not taken; a null grey is kept as 0."
+}
+```
+
+### ServicedPatch
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "brand": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Whose it is; null where they do not know."
+    },
+    "kind": {
+      "$ref": "#/components/schemas/PatchKind"
+    },
+    "fitted_month": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The month it was fitted, as 2026-09; null where they do not know."
+    }
+  },
+  "required": [
+    "brand",
+    "kind",
+    "fitted_month"
+  ],
+  "additionalProperties": false,
+  "description": "At a service of a patch we did not supply, and there alone, where it is needed: whose it is, its type and the month it was fitted (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md)."
 }
 ```
 
@@ -13218,6 +13552,93 @@ One of the client's try-on looks, under the card's own unlock, never cached
   },
   "required": [
     "visit_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TechnicianServiceInstead
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "offer": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "minutes": {
+              "type": "integer"
+            },
+            "ends_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When it would be done, changed now."
+            },
+            "price": {
+              "type": "integer",
+              "description": "In paise, GST included: what the client agrees to."
+            }
+          },
+          "required": [
+            "minutes",
+            "ends_at",
+            "price"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "refusal": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "not_offered",
+            "no_room"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Why it is not offered: not_offered (not this technician's demo under way, the service not on sale, the client fitted by us, or no payment taken online), no_room (it would run past the end of their day or into the drive to their next visit). Null with an offer."
+    }
+  },
+  "required": [
+    "offer",
+    "refusal"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TechnicianChangedDemo
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "changed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "minutes": {
+      "type": "integer"
+    },
+    "price": {
+      "type": "integer",
+      "description": "In paise, GST included: what the client agrees to."
+    }
+  },
+  "required": [
+    "changed_at",
+    "minutes",
+    "price"
   ],
   "additionalProperties": false
 }

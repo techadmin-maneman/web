@@ -31,7 +31,7 @@ import { closedIfSentBy } from "../../policy/one-visit.ts";
 import { dueAt, TASK_LAPSE_DAYS, type Slas, type TaskGroup } from "../../policy/tasks.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { CARE_HOURS, type CareHours } from "../../policy/care-hours.ts";
-import { dueByTheClock, LEAD_OWNERS_GROUPS } from "../leads/lead-tasks.ts";
+import { dueByTheClock, LEAD_OWNERS_GROUPS, oneALead } from "../leads/lead-tasks.ts";
 import { LEAD_RULES, NEW_LEAD_TASK_DAYS, type LeadRules } from "../../policy/leads.ts";
 import { reachBinding } from "../clients/places.ts";
 import { EVERYWHERE, type PlacesReached } from "../../policy/access.ts";
@@ -96,8 +96,8 @@ export const READ_CAP = 2000;
 /**
  * The visit a task settled on the dispatch board is about, so the task links to it there: a move's visit, found by
  * the move, a technician's ask to move one, found by the ask, and a job on leave, which is the task's own row. A move
- * also carries its client's mobile, for the call, as a patch ending soon and a lead to contact do, and a task about
- * someone with no name theirs, to name them by.
+ * also carries its client's mobile, for the call, as a patch ending soon or due its service and a lead to contact do, and
+ * a task about someone with no name theirs, to name them by.
  */
 const BOARD_VISIT = `
   LEFT JOIN dispatch_moves m ON t."group" = 'untold_move' AND m.id = t.id
@@ -105,7 +105,7 @@ const BOARD_VISIT = `
   LEFT JOIN appointments v ON v.id = COALESCE(m.appointment_id, rr.appointment_id,
     CASE WHEN t."group" IN ('leave_conflict', 'move_unanswered', 'unassigned_visit', 'visit_left_open', 'visit_not_begun') THEN t.id END)
   LEFT JOIN people caller ON caller.id = CASE WHEN m.id IS NOT NULL OR t."group" = 'move_unanswered' THEN v.person_id
-    WHEN t.person_name = '' OR t."group" IN ('patch_ending', 'lead_to_contact', 'lead_follow_up') THEN t.person_id END
+    WHEN t.person_name = '' OR t."group" IN ('patch_ending', 'patch_service_due', 'lead_to_contact', 'lead_follow_up') THEN t.person_id END
   LEFT JOIN lead_owners had ON had.person_id = t.person_id AND t."group" IN (${LEAD_OWNERS_GROUPS.map((group) => `'${group}'`).join(", ")})`;
 
 /**
@@ -340,7 +340,7 @@ export async function outstandingTasks(
   // Each queue sorted its own rows; the board wants one list, so they are merged on the same column.
   const read = answers.flatMap((answer) => answer.results).map((row) => nextVisitDays(row, days));
   const rules = scope.leadRules ?? LEAD_RULES;
-  const results = dueByTheClock(read, { hours, rules, now }).sort((a, b) => a.since.localeCompare(b.since));
+  const results = oneALead(dueByTheClock(read, { hours, rules, now })).sort((a, b) => a.since.localeCompare(b.since));
   const counts = await countsOf(db, answers, { kept: results, at, scope });
   const tasks = results.map((row) => taskOf(row, sla, schedule));
   if (asleep === null) return { tasks, snoozed: [], counts, truncated };

@@ -223,6 +223,7 @@ const TaskFactsSchema = z
       kind: PatchKindSchema,
       ends_month: MonthSchema.openapi({ description: "The month it ends, as 2027-03." }),
     }),
+    facts("patch_service_due", { last_service_on: day, due_on: day }),
     facts("first_fit_to_book", {
       consulted_at: instant,
       fit_window: window

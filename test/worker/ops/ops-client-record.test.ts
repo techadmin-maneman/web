@@ -267,7 +267,7 @@ describe("GET /api/clients/{id}", () => {
 // The redesign's client page (docs/decisions/0331-a-clients-pages-as-drawn.md): where their free visits came from, the
 // hair system they wear beside its replace-by date, and their issues raised.
 describe("GET /api/clients/{id}, as the redesign reads it", () => {
-  it("says where their free visits came from, the hair system they wear, and their issues raised and open", async () => {
+  it("says where their free visits came from, and their issues raised and open", async () => {
     await record();
     const at = NOW.toISOString();
     await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "referral", sourceId: "ref-1", now: NOW }).run();
@@ -307,13 +307,13 @@ describe("GET /api/clients/{id}, as the redesign reads it", () => {
         { from: "remedy", reason: "technician_late", visits: 1 },
       ]),
     );
-    expect(body.history).toMatchObject({ hair_system: "Essential 8x10", issues: { raised: 1, open: 1 } });
+    expect(body.history).toMatchObject({ issues: { raised: 1, open: 1 } });
   });
 
-  it("reads no hair system and no issues for a client with neither", async () => {
+  it("reads no issues for a client with none", async () => {
     await record();
     const body = await (await request(ops, `/api/clients/${PERSON}`)).json<{ history: Record<string, unknown> }>();
-    expect(body.history).toMatchObject({ hair_system: null, issues: { raised: 0, open: 0 } });
+    expect(body.history).toMatchObject({ issues: { raised: 0, open: 0 } });
   });
 });
 

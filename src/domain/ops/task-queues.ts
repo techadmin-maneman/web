@@ -6,6 +6,7 @@ import { DAY_MS } from "../../lib/durations.ts";
 import { UNTOLD_MOVE, UNTOLD_REASON } from "../dispatch/dispatch-board.ts";
 import { LEAVE_ON_THE_DAY } from "../dispatch/leave.ts";
 import { CANNOT_SERVICE } from "../../policy/in-job-steps.ts";
+import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import type { NextVisitDays } from "../../policy/next-visit.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { CARE_QUEUES } from "../care/chat-tasks.ts";
@@ -13,7 +14,7 @@ import { askedNotAsClientSql, askedNotFact, askedNotSql } from "../../lib/asked-
 import { LEAD_QUEUES, lostSql } from "../leads/lead-tasks.ts";
 import { MADE_TO_ORDER_QUEUES } from "./custom-order-tasks.ts";
 import { FIT_DETAILS_QUEUE } from "./fit-details-tasks.ts";
-import { PATCH_QUEUE } from "./patch-tasks.ts";
+import { PATCH_QUEUE, PATCH_SERVICE_QUEUE } from "./patch-tasks.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
 import { KIT_QUEUES } from "../inventory/kit-tasks.ts";
 import { STOCK_RISKS_OPEN } from "../inventory/stock-risks.ts";
@@ -27,6 +28,7 @@ import {
 } from "../../config/statuses.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import { REFUNDS_OWED } from "../money/payment-refunds.ts";
+import { LINK_KIND } from "../money/changed-demos.ts";
 import { VISIT_QUEUES } from "../dispatch/not-begun.ts";
 
 /**
@@ -415,6 +417,7 @@ export const QUEUES: readonly Queue[] = [
     binds: (at) => [at.atRiskBefore, at.notLostFrom, at.days.at_risk_after_due, at.today, at.lostAfter],
   },
   PATCH_QUEUE,
+  PATCH_SERVICE_QUEUE,
   FIT_DETAILS_QUEUE,
   // A First fit to book is a client whose last consultation was done before ?1, with no first fit, service or
   // replacement done since, and nothing booked since. A one visit the client declined ends as a consultation, so it
@@ -454,7 +457,8 @@ export const QUEUES: readonly Queue[] = [
   // A one visit's payment link still unpaid (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md): whether
   // Razorpay sent it, has still to, refused it or it has closed unpaid; what it asks for in paise; its address, "-"
   // until it has one; and the product, by name. It waits from the close that asked for it, and goes once Razorpay's
-  // webhook says it is paid. The index on the links still unpaid reads only those.
+  // webhook says it is paid. A service of the client's own hair patch sends its link before the work (ADR 0425), so one
+  // sent is nothing to chase while that visit is under way. The index on the links still unpaid reads only those.
   {
     group: "payment_owed",
     sql: `SELECT 'payment_owed' AS "group", l.id AS id, a.person_id AS person_id, pe.name AS person_name,
@@ -466,8 +470,9 @@ export const QUEUES: readonly Queue[] = [
            'amount', l.amount, 'url', l.short_url, 'product', COALESCE(s.name, l.tier), 'visit_id', a.id) AS facts,
          l.created_at AS since, NULL AS due_by, '' AS episode
     FROM payment_links l JOIN appointments a ON a.id = l.appointment_id JOIN people pe ON pe.id = a.person_id
-    LEFT JOIN services s ON s.kind = 'first_fit' AND s.tier = l.tier
-   WHERE l.paid_at IS NULL AND pe.erased_at IS NULL`,
+    LEFT JOIN services s ON s.kind = ${LINK_KIND} AND s.tier = l.tier
+   WHERE l.paid_at IS NULL AND l.cancelled_at IS NULL AND pe.erased_at IS NULL
+     AND NOT (l.tier = '${OWN_PATCH_TIER}' AND l.sent_at IS NOT NULL AND ${statusIn("a.status", VISIT_LIVE)})`,
     binds: (at) => [at.linksClosedIfSentBy, at.now],
   },
   // A visit paid by UPI at the visit, done and not yet recorded paid (docs/decisions/0209-paid-at-the-visit-by-upi.md):

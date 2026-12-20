@@ -15,3 +15,14 @@ export const PATCH_NAMES: Readonly<Record<PatchKind, string>> = {
   other: "Others",
   not_known: "Not known",
 };
+
+const OUR_RANGE = ["mono", "french_lace", "silk", "skin"] as const;
+
+/** A piece of ours by its type's name, from its base as recorded: what it is sold as, "Mane Man Essential", or "Mono". */
+export function typeOfBase(base: string): string {
+  const said = base.toLowerCase();
+  const kind = OUR_RANGE.find(
+    (each) => said.includes(PATCH_NAMES[each].toLowerCase()) || said.includes(each.replace("_", " ")),
+  );
+  return kind === undefined ? base : PATCH_NAMES[kind];
+}

@@ -130,14 +130,18 @@ describe("a call owed", () => {
 });
 
 describe("the call before a patch ends", () => {
-  const worn = { kind: "silk", fitted_month: "2026-04", ends_month: "2026-10" };
+  const worn = { brand: null, kind: "silk", fitted_month: "2026-04", last_service_date: null };
   const patchTask = () =>
     env.DB.prepare("SELECT id FROM current_patches WHERE replaced_at IS NULL").first<string>("id");
 
   it("goes once a contact with them is logged after it came up, on the list and the board", async () => {
     const id = await aFormLead();
     await contact(id, {});
-    await writeRow("current_patches", { id: "cp", person_id: id, ...worn, recorded_at: ago(60 * 24 * 10) }, {});
+    await writeRow(
+      "current_patches",
+      { id: "cp", person_id: id, ...worn, ends_month: "2026-10", recorded_at: ago(60 * 24 * 10) },
+      {},
+    );
     await env.DB.prepare("UPDATE lead_contacts SET at = ?1")
       .bind(ago(60 * 24 * 9))
       .run();
@@ -152,7 +156,11 @@ describe("the call before a patch ends", () => {
     const id = await aFormLead(600);
     await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
     await post(neha(), `/api/clients/${id}/lost`, { lost_reason: null });
-    await writeRow("current_patches", { id: "cp", person_id: id, ...worn, recorded_at: ago(5) }, {});
+    await writeRow(
+      "current_patches",
+      { id: "cp", person_id: id, ...worn, ends_month: "2026-10", recorded_at: ago(5) },
+      {},
+    );
     expect(await leadOf(id)).toMatchObject({ patch: { kind: "silk" }, next: null });
     expect(await tasks("patch_ending")).toEqual([]);
     const record = await request(neha(), `/api/clients/${id}`);
@@ -563,12 +571,13 @@ describe("two records of one person, merged", () => {
 });
 
 describe("someone whose own patch we serviced", () => {
-  it("is a lead still, and their page says so", async () => {
+  it("is a client from then on, and their page says so", async () => {
     const record = async (id: string) =>
       (await request(neha(), `/api/clients/${id}`)).json<{ is_lead: boolean; stage: string }>();
     const id = await aFormLead();
-    await aVisit({ person_id: id, type: "service", tier: "own_patch", status: "completed", window_start: ago(60) });
     expect(await record(id)).toMatchObject({ is_lead: true });
+    await aVisit({ person_id: id, type: "service", tier: "own_patch", status: "completed", window_start: ago(60) });
+    expect(await record(id)).toMatchObject({ is_lead: false, stage: "active" });
     await aVisit({ person_id: id, type: "first_fit", status: "completed", window_start: ago(30) });
     expect(await record(id)).toMatchObject({ is_lead: false, stage: "active" });
   });

@@ -2,7 +2,8 @@
 // answers (docs/decisions/0385-the-questions-before-a-visit.md): their hair loss stage, the remedies they have tried, and
 // their skin conditions and allergies. They are asked from the booking until the visit's start
 // (docs/decisions/0395-the-questions-once-booked.md). What is left to ask, and the answers, are
-// src/domain/clients/hair-profiles.ts's.
+// src/domain/clients/hair-profiles.ts's. The app alone also asks them, and of the hair patch they wear, before a service
+// of their own (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
 
 import { AWAITING_APPROVAL } from "../../config/approved-templates.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
@@ -11,18 +12,24 @@ import type { VisitType } from "../../config/visit-types.ts";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import type { HairQuestions } from "../../policy/hair-profile.ts";
 import type { OneVisitState } from "../../policy/one-visit.ts";
+import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { hairQuestionsFor, hasHairQuestionsSql } from "../clients/hair-profiles.ts";
+import { patchQuestionsFor, type PatchQuestions } from "../clients/patch-questions.ts";
 import { visitMessage } from "../messages/visit-messages.ts";
 
 /** In SQL, whether the visit is one the questions are asked before: the visits a profile is taken at. */
 export const isAskedBefore = (visit: string): string =>
   `(${visit}.type IN ('consultation', 'first_fit') OR ${visit}.one_visit IS NOT NULL)`;
 
+/** In SQL, whether the visit has still to start. */
+const isAheadSql = (visit: string, now: string): string =>
+  `(${visit}.window_start > ${now} AND ${visit}.deleted_at IS NULL AND ${statusIn(`${visit}.status`, VISIT_NOT_BEGUN)})`;
+
 /** In SQL, whether the visit has still to start, and is one they are asked before. */
-const asksAheadSql = (visit: string, now: string): string =>
-  `(${visit}.window_start > ${now} AND ${visit}.deleted_at IS NULL AND ${statusIn(`${visit}.status`, VISIT_NOT_BEGUN)}
-    AND ${isAskedBefore(visit)})`;
+const asksAheadSql = (visit: string, now: string): string => `(${isAheadSql(visit, now)} AND ${isAskedBefore(visit)})`;
+
+const OWN_PATCH_SERVICE = `(a.type = 'service' AND a.tier IS '${OWN_PATCH_TIER}')`;
 
 interface ReadVisit {
   readonly personId: string;
@@ -34,7 +41,7 @@ interface ReadVisit {
 const asksBefore = ({ type, one_visit: oneVisit }: ReadVisit): boolean =>
   type === "consultation" || type === "first_fit" || oneVisit !== null;
 
-/** What the client is asked now; null for nothing: no such visit is ahead, or we have the answers. */
+/** What a chat asks now; null for nothing: no such visit is ahead, or we have the answers. */
 export async function hairQuestionsNow(db: D1Database, personId: string, now: Date): Promise<HairQuestions | null> {
   const ahead = await db
     .prepare(
@@ -45,6 +52,30 @@ export async function hairQuestionsNow(db: D1Database, personId: string, now: Da
     .bind(personId, now.toISOString())
     .first();
   return ahead === null ? null : hairQuestionsFor(db, personId);
+}
+
+/** What the app asks now: the questions, and those of the hair patch they wear, null where none of them is. */
+export interface QuestionsNow extends HairQuestions {
+  readonly hair_patch: PatchQuestions | null;
+}
+
+const NO_HAIR_QUESTIONS: HairQuestions = { stage: false, remedies: false, skin: false };
+
+/** The app's own, a service of their own hair patch among the visits they are asked before. */
+export async function questionsNow(db: D1Database, personId: string, now: Date): Promise<QuestionsNow | null> {
+  const own = await db
+    .prepare(
+      `SELECT MAX(${OWN_PATCH_SERVICE}) AS own FROM appointments a
+       WHERE a.person_id = ?1 AND ${isAheadSql("a", "?2")} AND (${isAskedBefore("a")} OR ${OWN_PATCH_SERVICE})`,
+    )
+    .bind(personId, now.toISOString())
+    .first<number | null>("own");
+  if (own === null) return null;
+  const [hair, patch] = await Promise.all([
+    hairQuestionsFor(db, personId),
+    own === 1 ? patchQuestionsFor(db, personId) : null,
+  ]);
+  return hair === null && patch === null ? null : { ...(hair ?? NO_HAIR_QUESTIONS), hair_patch: patch };
 }
 
 /** Whether anything is left to ask the client before a visit. */

@@ -138,8 +138,8 @@ const ITS_ORDER = "custom_orders k ON k.person_id = p.person_id AND k.razorpay_p
 
 /**
  * Payments taken and refunds made, a custom order's among them; a refund ops asked for says who and why, from the entry
- * of its amount written with it: in the words typed on Payments, or by its order's own reason. One of a visit called
- * off has no such entry.
+ * of its amount written with it, an ask Razorpay gave no answer to among them: in the words typed on Payments, or by
+ * its order's own reason. One of a visit called off has no such entry.
  */
 const PAYMENTS = `SELECT p.id, COALESCE(p.captured_at, p.created_at) AS at, 'paid' AS event, p.amount, p.method, p.reference,
     p.kind = 'late_fee' AS late_fee, COALESCE(a.type, h.type) AS visit_type, NULL AS "by", NULL AS text,
@@ -149,14 +149,15 @@ const PAYMENTS = `SELECT p.id, COALESCE(p.captured_at, p.created_at) AS at, 'pai
   WHERE p.person_id = ?1 AND ${statusIn("p.status", PAYMENT_TAKEN)}
   UNION ALL
   SELECT r.id, r.created_at, 'refunded', r.amount, p.method, p.reference, 0, a.type,
-    asked.actor, iif(asked.action = 'payment.refund', json_extract(asked.detail, '$.reason'), NULL),
-    k.number, iif(asked.action = 'payment.refund', NULL, k.refund_reason)
+    asked.actor, iif(json_extract(asked.detail, '$.payment') IS NOT NULL, json_extract(asked.detail, '$.reason'), NULL),
+    k.number, iif(json_extract(asked.detail, '$.payment') IS NOT NULL, NULL,
+      COALESCE(k.refund_reason, json_extract(asked.detail, '$.reason')))
   FROM refunds r JOIN payments p ON p.id = r.payment_id
     LEFT JOIN appointments a ON a.id = p.appointment_id AND a.deleted_at IS NULL LEFT JOIN ${ITS_ORDER}
     LEFT JOIN audit_log asked ON asked.id = (SELECT b.id FROM audit_log b WHERE b.subject_kind = 'client'
       AND b.subject_id IN ${recordsOfSql("?1")} AND json_extract(b.detail, '$.amount') = r.amount
-      AND ((b.action = 'payment.refund' AND json_extract(b.detail, '$.payment') = p.id)
-        OR (b.action = 'custom_order.refund' AND json_extract(b.detail, '$.custom_order') = k.id))
+      AND b.action IN ('payment.refund', 'custom_order.refund', 'payment.refund_unanswered')
+      AND (json_extract(b.detail, '$.payment') = p.id OR json_extract(b.detail, '$.custom_order') = k.id)
       AND abs(julianday(b.at) - julianday(r.created_at)) * 1440 <= ${String(ASKED_WITHIN_MINUTES)}
       ORDER BY abs(julianday(b.at) - julianday(r.created_at)) LIMIT 1)
   WHERE p.person_id = ?1 AND r.status <> 'failed' ${newest("2")}`;

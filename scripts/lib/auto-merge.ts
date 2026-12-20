@@ -70,6 +70,12 @@ export const SENSITIVE_PATHS = [
   // A fit booked at the door, sold as a one visit and paid once fitted (docs/decisions/0299-fit-today.md)
   "src/routes/tech/jobs.fit-today",
   "src/domain/booking/fit-today",
+  // A demo changed, at the visit, into a service of the client's own hair patch, at a price they agree to and pay by a
+  // link (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md)
+  "src/routes/tech/jobs.service-instead",
+  "src/domain/booking/demo-to-service",
+  "src/domain/visits/demo-becomes-service",
+  "src/routes/client/own-patch",
   // A one visit's hair system approved and paid for in the client's app before the fit, the fit waiting on it, and
   // the card that says so (docs/decisions/0358-the-fit-is-paid-before-it-starts.md)
   "src/routes/tech/jobs.fit-approval",

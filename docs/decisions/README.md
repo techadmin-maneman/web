@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0425. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0426. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -119,6 +119,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0370](0370-the-site-books-only-a-start-time.md) The site books only a start time
 - [0406](0406-service-your-own-patch.md) Service your own patch
 - [0417](0417-the-form-finds-the-building.md) The booking form inside WhatsApp finds the building on Google
+- [0425](0425-clients-who-wear-their-own-hair-patch.md) Clients who wear their own hair patch
 
 ### Field work
 
@@ -757,7 +758,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0296](0296-no-empty-reference-photograph.md) | A guided task draws no reference photograph until it has one | 2026-11-23 | accepted |  |
 | [0297](0297-drafts-off-a-day-that-no-longer-fits.md) | A draft its day no longer fits is moved, and two cities are checked a run | 2026-11-23 | accepted |  |
 | [0298](0298-past-weeks-on-schedule.md) | Schedule goes back to past weeks, and never past this one | 2026-11-23 | accepted | [0384](0384-drives-on-past-days-and-the-console.md) |
-| [0299](0299-fit-today.md) | Fit today: a consultation becomes the fit at the door | 2026-11-23 | accepted |  |
+| [0299](0299-fit-today.md) | Fit today: a consultation becomes the fit at the door | 2026-11-23 | accepted | [0425](0425-clients-who-wear-their-own-hair-patch.md) |
 | [0300](0300-payment-links-on-whatsapp.md) | Payment links on WhatsApp, through our own address | 2026-11-23 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md), [0359](0359-reminder-and-nudges.md), [0418](0418-app-bookings-get-no-razorpay-texts.md) |
 | [0301](0301-the-console-look-to-the-22-november-redesign.md) | The console's look, to the 22 November redesign | 2026-11-23 | accepted | [0304](0304-the-work-screens-to-the-22-november-redesign.md) |
 | [0302](0302-tasks-written-by-hand.md) | Tasks written by hand | 2026-11-23 | accepted |  |
@@ -816,7 +817,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0355](0355-converted-clients-audiences.md) | Converted clients lists on Google and Meta | 2026-12-02 | accepted, on the owner's brief of 2 December 2026 | [0398](0398-staging-sends-meta-nothing.md) |
 | [0357](0357-whole-rupees-after-a-code.md) | What the client pays after a code is a whole rupee | 2026-12-02 | accepted, on the owner's rulings of 2 December 2026 |  |
 | [0358](0358-the-fit-is-paid-before-it-starts.md) | The fit is paid before it starts | 2026-12-02 | accepted, on the owner's rulings of 2 December 2026 | [0406](0406-service-your-own-patch.md) |
-| [0359](0359-reminder-and-nudges.md) | A reminder before a consultation, and the nudges | 2026-12-02 | accepted, on the owner's brief of 2 December 2026 |  |
+| [0359](0359-reminder-and-nudges.md) | A reminder before a consultation, and the nudges | 2026-12-02 | accepted, on the owner's brief of 2 December 2026 | [0425](0425-clients-who-wear-their-own-hair-patch.md) |
 | [0360](0360-the-gurgaon-hero-shows-transformations.md) | The Gurgaon hero shows transformations | 2026-12-03 | accepted, on the owner's approval of 3 December 2026 |  |
 | [0361](0361-prices-after-the-consultation.md) | Prices after the consultation, and a first fit in its parts | 2026-12-03 | accepted, on the owner's rulings of 3 December 2026 |  |
 | [0362](0362-tryon-look-shared.md) | A try-on look shared, a retargeting signal and never a lead | 2026-12-03 | accepted, on the owner's rulings of 3 December 2026 | [0398](0398-staging-sends-meta-nothing.md), [0416](0416-the-try-on-notice-tells-of-a-call.md) |
@@ -863,14 +864,14 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0403](0403-the-other-ads.md) | The ads neither Google nor Meta sells, and e-mail | 2026-12-13 | accepted, on the owner's ask of 13 December 2026 |  |
 | [0404](0404-two-profile-pages-and-a-silent-store.md) | The hair profile in two pages, and a phone whose store stops answering | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
 | [0405](0405-a-write-holds-its-drawer.md) | A write is sent once, and its drawer waits for the answer | 2026-12-13 | accepted |  |
-| [0406](0406-service-your-own-patch.md) | Service your own patch | 2026-12-14 | accepted, on the owner's rulings and approval of 13 December 2026 |  |
-| [0407](0407-the-patch-they-wear.md) | The patch they wear that isn't ours | 2026-12-14 | accepted, on the owner's approval of the drawings on 13 December 2026 | [0413](0413-leads-for-growth.md), [0420](0420-the-demo-and-the-hair-patch.md) |
+| [0406](0406-service-your-own-patch.md) | Service your own patch | 2026-12-14 | accepted, on the owner's rulings and approval of 13 December 2026 | [0425](0425-clients-who-wear-their-own-hair-patch.md) |
+| [0407](0407-the-patch-they-wear.md) | The patch they wear that isn't ours | 2026-12-14 | accepted, on the owner's approval of the drawings on 13 December 2026 | [0413](0413-leads-for-growth.md), [0420](0420-the-demo-and-the-hair-patch.md), [0425](0425-clients-who-wear-their-own-hair-patch.md) |
 | [0408](0408-hair-details-missing.md) | Hair details missing before a fit | 2026-12-14 | accepted, on the owner's rulings of 13 and 14 December 2026 |  |
 | [0409](0409-the-new-logo.md) | The new logo | 2026-12-14 | accepted, on the owner's ruling of 14 December 2026 |  |
 | [0410](0410-photos-in-the-chat.md) | Photos in the chat | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 | [0414](0414-instagram-in-the-inbox.md) |
 | [0411](0411-snoozed-tasks-in-view.md) | Snoozed tasks in view | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
 | [0412](0412-message-alerts-beside-the-theme.md) | Message alerts beside the theme | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
-| [0413](0413-leads-for-growth.md) | Leads are Growth's until their first fit | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 | [0416](0416-the-try-on-notice-tells-of-a-call.md), [0422](0422-one-profile-one-timeline.md), [0424](0424-a-city-with-no-pincode.md) |
+| [0413](0413-leads-for-growth.md) | Leads are Growth's until their first fit | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 | [0416](0416-the-try-on-notice-tells-of-a-call.md), [0422](0422-one-profile-one-timeline.md), [0424](0424-a-city-with-no-pincode.md), [0425](0425-clients-who-wear-their-own-hair-patch.md) |
 | [0414](0414-instagram-in-the-inbox.md) | Instagram's messages are read and answered in Chats | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 |  |
 | [0415](0415-gst-by-what-is-sold.md) | Each visit is taxed as what it sells | 2026-12-15 | accepted, on the CA's answer the owner gave on 15 December 2026 |  |
 | [0416](0416-the-try-on-notice-tells-of-a-call.md) | The try-on's notice tells of a call | 2026-12-15 | accepted, on the owner's approval of the words on 15 December 2026 |  |
@@ -882,3 +883,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0422](0422-one-profile-one-timeline.md) | One profile a person, and their Timeline first | 2026-12-20 | accepted, on the owner's yes of 20 December 2026 |  |
 | [0423](0423-cohorts-by-the-day-they-joined.md) | Cohorts by the day people joined, and where each stands | 2026-12-20 | accepted, on the owner's approval of the drawn screens, 20 December 2026 |  |
 | [0424](0424-a-city-with-no-pincode.md) | A person's city, and a place on the waitlist with no pincode | 2026-12-20 | accepted, on the owner's approval of the drawn screens, 20 December 2026 |  |
+| [0425](0425-clients-who-wear-their-own-hair-patch.md) | Clients who wear their own hair patch | 2026-12-20 | accepted, on the owner's approval of the drawings on 20 December 2026 |  |

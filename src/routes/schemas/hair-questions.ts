@@ -4,6 +4,7 @@
 
 import { z } from "@hono/zod-openapi";
 import { CLIENT_STAGES } from "../../policy/hair-profile.ts";
+import { PATCH_SAID } from "../../domain/field/job-event-bodies.ts";
 import { HistorySchema } from "./hair-profile.ts";
 
 /** Which of them are left to ask. */
@@ -18,6 +19,38 @@ export const answersShape = {
     description: "Null where they are not sure, or were not asked.",
   }),
   ...HistorySchema.pick({ remedies: true, skin_and_allergies: true }).shape,
+};
+
+/** The app's alone: which to ask of the hair patch they wear (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md). */
+export const patchQuestionsShape = {
+  hair_patch: z
+    .union([
+      z
+        .object({
+          brand: z.boolean().openapi({ description: "Whose it is." }),
+          fitted_month: z.boolean().openapi({ description: "The month it was fitted." }),
+          last_service_date: z.boolean().openapi({ description: "The day another place last serviced it." }),
+        })
+        .strict(),
+      z.null(),
+    ])
+    .openapi({
+      description:
+        "Which to ask of another brand's hair patch they wear, before our first service of it. Null for none, and " +
+        "once they have answered, whatever they left empty.",
+    }),
+};
+
+export const patchAnswersShape = {
+  hair_patch: z
+    .object({
+      brand: PATCH_SAID.brand,
+      fitted_month: PATCH_SAID.fitted_month,
+      last_service_date: PATCH_SAID.last_service_date,
+    })
+    .strict()
+    .optional()
+    .openapi({ description: "Left out where they were not asked of it." }),
 };
 
 /** The questions a booking's answer asks, and the token their answers are sent with. */

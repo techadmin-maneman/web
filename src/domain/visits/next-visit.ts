@@ -29,6 +29,7 @@ import {
   offeredWindow,
   remindedIfDoneBetween,
   remindedIfDueBetween,
+  replacedAs,
   replacementOpens,
   serviceDue,
   type NextVisitDays,
@@ -39,7 +40,7 @@ import { countsOnce, WORN_DUE_ON } from "../booking/availability.ts";
 import { loadSlotSchedule } from "../booking/slot-times.ts";
 import { consentGiven } from "../privacy/consents.ts";
 import { serviceToOffer } from "../booking/services.ts";
-import { FITTED } from "../clients/fitted.ts";
+import { FITTED, theirsDueOnSql } from "../clients/fitted.ts";
 import { recommendedProduct } from "../clients/hair-profiles.ts";
 import { clientPackage } from "../clients/client-package.ts";
 import { cadenceRange, everyDaysSql } from "../booking/packages.ts";
@@ -85,6 +86,8 @@ interface NextVisitFacts {
   /** A visit is booked, or paid for and still to be booked. */
   readonly booked: boolean;
   readonly offer: NextOffer | null;
+  /** The offer is our first fit in the place of another brand's hair patch falling due, to one never consulted. */
+  readonly renews: boolean;
 }
 
 /** A service of the client's own patch waiting on ops' payment link, which they book no second one beside (bookableTypes). */
@@ -101,6 +104,7 @@ const FACTS = `SELECT
   ${FITTED} AS fitted,
   (SELECT MIN(replacement_due_at) FROM pieces WHERE person_id = ?1 AND deleted_at IS NULL AND failed_at IS NULL
      AND replaced_at IS NULL AND replacement_due_at IS NOT NULL) AS piece_due,
+  ${theirsDueOnSql("?1")} AS theirs_due,
   ${everyDaysSql("(SELECT package FROM people WHERE id = ?1)")} AS every`;
 
 interface FactsRow {
@@ -110,14 +114,15 @@ interface FactsRow {
   own_patch_on_link: number;
   fitted: number;
   piece_due: string | null;
+  theirs_due: string | null;
   /** Days from a visit to the service visit after it, by the client's package. */
   every: number;
 }
 
 /**
  * Whether the client has a visit booked, and what the app offers them next: the next service (or the replacement
- * where the piece falls due first) once they are fitted, the first fit once their consultation is done, or nothing
- * while a visit is booked.
+ * where the piece falls due first) once they are fitted or their own hair patch is serviced, the first fit once their
+ * consultation is done, or nothing while a visit is booked.
  */
 export async function nextVisitFacts(
   db: D1Database,
@@ -131,34 +136,41 @@ export async function nextVisitFacts(
     db.prepare(FACTS).bind(personId, now.toISOString()).first<FactsRow>(),
     recommendedProduct(db, personId),
   ]);
-  if (row === null) return { booked: false, offer: null };
+  if (row === null) return { booked: false, offer: null, renews: false };
   const booked = row.booked === 1;
-  if (booked) return { booked, offer: null };
+  if (booked) return { booked, offer: null, renews: false };
   const tomorrow = addDays(indiaDate(now), 1);
   const fitted = row.fitted === 1;
-  // A service of their own patch is followed by another, or by the first fit once they have had their consultation.
-  if (row.last_start !== null && (fitted || row.consulted_start === null)) {
-    if (!fitted && row.own_patch_on_link === 1) return { booked, offer: null };
+  // A service of their own patch is followed by another, or by the first fit after a consultation since.
+  if (row.last_start !== null && (fitted || row.consulted_start === null || row.consulted_start < row.last_start)) {
+    if (!fitted && row.own_patch_on_link === 1) return { booked, offer: null, renews: false };
     const last = new Date(row.last_start);
-    const next = nextVisitAfter(indiaDate(last), row.piece_due, tomorrow, row.every);
+    const next = nextVisitAfter(indiaDate(last), row.piece_due ?? row.theirs_due, tomorrow, row.every);
+    const type = fitted ? next.type : replacedAs(next.type);
     const [tier, schedule] = await Promise.all([
       clientPackage(db, personId).then((onPackage) =>
-        serviceToOffer(db, personId, { kind: next.type, on: next.offeredOn, preferred: onPackage, fitted }),
+        serviceToOffer(db, personId, {
+          kind: type,
+          on: next.offeredOn,
+          preferred: type === "first_fit" ? recommended : onPackage,
+          fitted,
+        }),
       ),
       loadSlotSchedule(db),
     ]);
     return {
       booked,
       offer: {
-        type: next.type,
+        type,
         tier,
         due_on: next.dueOn,
         date: next.offeredOn,
-        window: offeredWindow(next.type, schedule.at(last).window),
+        window: offeredWindow(type, schedule.at(last).window),
       },
+      renews: type === "first_fit" && row.consulted_start === null,
     };
   }
-  if (row.consulted_start === null) return { booked, offer: null };
+  if (row.consulted_start === null) return { booked, offer: null, renews: false };
   const consulted = new Date(row.consulted_start);
   const due = firstFitDue(indiaDate(consulted), days);
   const date = offeredDay(due, tomorrow);
@@ -175,12 +187,14 @@ export async function nextVisitFacts(
       date,
       window: offeredWindow("first_fit", schedule.at(consulted).window),
     },
+    renews: false,
   };
 }
 
 /**
  * The first day the client may book a first fit on: their consultation's day and the lead time ops set, and never
- * before tomorrow (open point 70). Tomorrow for a client with no consultation done, who is offered no first fit.
+ * before tomorrow (open point 70). For one never consulted, from the month the hair patch of theirs we service falls
+ * due; tomorrow where none does in reach, as they are offered no first fit.
  */
 async function firstFitOpensFor(
   db: D1Database,
@@ -190,12 +204,14 @@ async function firstFitOpensFor(
 ): Promise<string> {
   const row = await db
     .prepare(
-      `SELECT window_start FROM appointments WHERE person_id = ?1 AND status = 'completed' AND type = 'consultation'
-         AND deleted_at IS NULL ORDER BY window_start DESC LIMIT 1`,
+      `SELECT (SELECT window_start FROM appointments WHERE person_id = ?1 AND status = 'completed'
+           AND type = 'consultation' AND deleted_at IS NULL ORDER BY window_start DESC LIMIT 1) AS consulted,
+         ${theirsDueOnSql("?1")} AS theirs_due`,
     )
     .bind(personId)
-    .first<{ window_start: string }>();
-  return row === null ? tomorrow : firstFitOpens(indiaDate(new Date(row.window_start)), tomorrow, days);
+    .first<{ consulted: string | null; theirs_due: string | null }>();
+  if (typeof row?.consulted !== "string") return replacementOpens(row?.theirs_due ?? null, tomorrow, days) ?? tomorrow;
+  return firstFitOpens(indiaDate(new Date(row.consulted)), tomorrow, days);
 }
 
 /**
@@ -329,16 +345,24 @@ export async function composeNextServiceReminder(
       `SELECT a.window_start, p.name,
          (SELECT MIN(replacement_due_at) FROM pieces WHERE person_id = ?1 AND deleted_at IS NULL AND failed_at IS NULL
             AND replaced_at IS NULL AND replacement_due_at IS NOT NULL) AS piece_due,
-         ${bookedSince("?3")} AS booked, ${everyDaysSql("p.package")} AS every
+         ${theirsDueOnSql("?1")} AS theirs_due, ${bookedSince("?3")} AS booked, ${everyDaysSql("p.package")} AS every
        FROM appointments a JOIN people p ON p.id = a.person_id
        WHERE a.id = ?2 AND a.person_id = ?1 AND ${DONE}`,
     )
     .bind(personId, visitId, now.toISOString())
-    .first<{ window_start: string; name: string; piece_due: string | null; booked: number; every: number }>();
+    .first<{
+      window_start: string;
+      name: string;
+      booked: number;
+      every: number;
+      piece_due: string | null;
+      theirs_due: string | null;
+    }>();
   if (row === null) return { skip: "no such visit" };
   if (row.booked === 1) return { skip: "a visit is booked" };
   const due = serviceDue(indiaDate(new Date(row.window_start)), row.every);
-  const type = nextVisitType(due, row.piece_due);
+  // Said as a replacement whoever supplied the one worn, as Home says it, though theirs is replaced by a first fit.
+  const type = nextVisitType(due, row.piece_due ?? row.theirs_due);
   // A reminder whose window passed unsent, an outage or consent given since, goes once the day is past, and says so.
   return {
     template: due < indiaDate(now) ? "next_visit_overdue_v1" : "next_visit_due_v1",

@@ -2,6 +2,7 @@
 
 import type { BadgeTone } from "@maneman/ui/Badge";
 import type { ClientRecord } from "../api.ts";
+import { clients } from "../content.ts";
 
 type Stage = ClientRecord["stage"];
 
@@ -14,5 +15,14 @@ export const STAGE_TONES: Readonly<Record<Stage, BadgeTone>> = {
   active: "done",
 };
 
-/** Whether they have been fitted: a first fit, or any visit after one, is done. */
+/** Whether they are a client: a first fit, a service of any hair patch, or a replacement is done. */
 export const isFittedStage = (stage: Stage): boolean => stage === "fitted" || stage === "active";
+
+/** Whether they are a client for their own hair patch's service, none of ours fitted. */
+const servicedOnly = (record: ClientRecord): boolean => isFittedStage(record.stage) && record.our_patch === null;
+
+/** A client's stage, and each step of the line beneath their name, in words: a client never fitted was serviced. */
+export const stageWords = (record: ClientRecord): string =>
+  servicedOnly(record) && record.stage === "fitted" ? clients.serviced : clients.stages[record.stage];
+export const stepWords = (record: ClientRecord, step: Stage): string =>
+  servicedOnly(record) && step === "fitted" ? clients.journey.serviced : clients.journey.steps[step];

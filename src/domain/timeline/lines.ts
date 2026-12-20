@@ -22,7 +22,7 @@ interface Line {
 }
 
 export const VISIT_EVENTS = ["booked", "moved", "cancelled", "done", "partial", "not_home", "ended"] as const;
-export const STAGE_EVENTS = ["reached_us", "fitted", "lost", "reopened"] as const;
+export const STAGE_EVENTS = ["reached_us", "tagged", "untagged", "fitted", "lost", "reopened"] as const;
 export const ORDER_EVENTS = ["placed", "cancelled"] as const;
 
 export const LEAD_SOURCES = ["form", "tryon", "waitlist", "whatsapp", "phone", "instagram"] as const;
@@ -42,6 +42,7 @@ export type TimelineLine =
       readonly event: (typeof STAGE_EVENTS)[number];
       readonly source: LeadSource | null;
       readonly channel: ChannelCode | null;
+      /** The campaign link they came through, or were tagged to or off; null for one deleted since. */
       readonly campaign: string | null;
       /** Of one lost: why, in the list's words, and their own. */
       readonly reason: string | null;

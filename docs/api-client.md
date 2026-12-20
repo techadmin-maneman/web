@@ -10368,16 +10368,7 @@ Request body:
     "own_patch": {
       "anyOf": [
         {
-          "type": "object",
-          "properties": {
-            "accepted": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "accepted"
-          ],
-          "additionalProperties": false
+          "$ref": "#/components/schemas/OwnPatchAsked"
         },
         {
           "type": "null"
@@ -10401,12 +10392,44 @@ Request body:
             "skin": {
               "type": "boolean",
               "description": "Their skin conditions and allergies."
+            },
+            "hair_patch": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "brand": {
+                      "type": "boolean",
+                      "description": "Whose it is."
+                    },
+                    "fitted_month": {
+                      "type": "boolean",
+                      "description": "The month it was fitted."
+                    },
+                    "last_service_date": {
+                      "type": "boolean",
+                      "description": "The day another place last serviced it."
+                    }
+                  },
+                  "required": [
+                    "brand",
+                    "fitted_month",
+                    "last_service_date"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Which to ask of another brand's hair patch they wear, before our first service of it. Null for none, and once they have answered, whatever they left empty."
             }
           },
           "required": [
             "stage",
             "remedies",
-            "skin"
+            "skin",
+            "hair_patch"
           ],
           "additionalProperties": false
         },
@@ -10414,7 +10437,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Which of the questions before a visit to ask: from the booking of a consultation or a first fit until it starts, each only where we do not have the answer. Null for none."
+      "description": "Which of the questions before a visit to ask: from the booking of a consultation, a first fit or a service of their own hair patch until it starts, each only where we do not have the answer. Null for none."
     },
     "consulted": {
       "anyOf": [
@@ -10600,9 +10623,10 @@ Request body:
               "type": "string",
               "enum": [
                 "service",
-                "replacement"
+                "replacement",
+                "first_fit"
               ],
-              "description": "The next service, or the replacement where the piece in wear falls due first."
+              "description": "The next service, or the replacement where the piece in wear falls due first: a first fit where that is another brand's."
             },
             "tier": {
               "type": [
@@ -10962,6 +10986,22 @@ Request body:
               "type": "string",
               "format": "date",
               "description": "The first day of the month it falls due: the first day its replacement may be booked on (ADR 0253). `booking.types` says whether it may be booked now."
+            },
+            "last_service_on": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date",
+              "description": "India's day of our last service of it; null before the first."
+            },
+            "next_service_on": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date",
+              "description": "India's day its next service falls due."
             }
           },
           "required": [
@@ -10970,7 +11010,9 @@ Request body:
             "fitted_on",
             "replace_after_months",
             "due_on",
-            "replacement_opens_on"
+            "replacement_opens_on",
+            "last_service_on",
+            "next_service_on"
           ],
           "additionalProperties": false
         },
@@ -10979,6 +11021,17 @@ Request body:
         }
       ],
       "description": "The hair system the client wears now; null for none on record."
+    },
+    "own_hair_patch": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/TheirPatchNow"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Another brand's hair patch, worn now by someone we have not fitted (ADR 0425). Null for none on record, and while nothing is known of it."
     },
     "referral_reward": {
       "$ref": "#/components/schemas/ReferralReward"
@@ -11050,6 +11103,7 @@ Request body:
     "guarantee_days",
     "answers_within",
     "hair_system",
+    "own_hair_patch",
     "referral_reward",
     "pending_invite",
     "usage_measured",
@@ -11840,6 +11894,72 @@ Request body:
 }
 ```
 
+### OwnPatchAsked
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "accepted": {
+      "type": "boolean"
+    },
+    "changed": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "price": {
+              "type": "integer",
+              "description": "In paise, GST included."
+            },
+            "minutes": {
+              "type": "integer",
+              "description": "How long the service takes."
+            },
+            "payment": {
+              "type": "string",
+              "enum": [
+                "to_pay",
+                "no_link",
+                "paid"
+              ],
+              "description": "Its payment link: to_pay, no_link until Razorpay has made one, or paid."
+            },
+            "url": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The link, while it takes payment."
+            }
+          },
+          "required": [
+            "price",
+            "minutes",
+            "payment",
+            "url"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "accepted",
+    "changed"
+  ],
+  "additionalProperties": false,
+  "description": "Whether they have accepted; and, where their demo was changed into the service at the visit, its price, which they agree to with the line, and its payment after (ADR 0425)."
+}
+```
+
 ### Consulted
 
 ```json
@@ -12084,6 +12204,75 @@ Request body:
 }
 ```
 
+### TheirPatchNow
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "brand": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Null while nobody has said."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "none",
+        "mono",
+        "french_lace",
+        "silk",
+        "skin",
+        "other",
+        "not_known"
+      ],
+      "description": "Its type, by the hair patch of our range it is made like."
+    },
+    "fitted_month": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The month it was fitted, 2026-07."
+    },
+    "ends_month": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The month it is due to be replaced."
+    },
+    "last_service_on": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "India's day it was last serviced, by us or elsewhere."
+    },
+    "next_service_on": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "India's day its next service falls due."
+    }
+  },
+  "required": [
+    "brand",
+    "kind",
+    "fitted_month",
+    "ends_month",
+    "last_service_on",
+    "next_service_on"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### ReferralReward
 
 ```json
@@ -12160,6 +12349,55 @@ Request body:
       ],
       "minLength": 1,
       "maxLength": 200
+    },
+    "hair_patch": {
+      "type": "object",
+      "properties": {
+        "brand": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whose it is; null where they do not know."
+        },
+        "fitted_month": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The month it was fitted, as 2026-09; null where they do not know."
+        },
+        "last_service_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "India's day another place last serviced their hair patch; null where they do not know."
+        }
+      },
+      "required": [
+        "brand",
+        "fitted_month",
+        "last_service_date"
+      ],
+      "additionalProperties": false,
+      "description": "Left out where they were not asked of it."
     }
   },
   "required": [
@@ -13003,12 +13241,20 @@ Request body:
     },
     "history": {
       "$ref": "#/components/schemas/ClientHistory"
+    },
+    "their_patches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/TheirPatch"
+      },
+      "description": "Each hair patch of another brand's they have worn, newest first (ADR 0425)."
     }
   },
   "required": [
     "upcoming",
     "past",
-    "history"
+    "history",
+    "their_patches"
   ],
   "additionalProperties": false
 }
@@ -13096,6 +13342,62 @@ Request body:
   ],
   "additionalProperties": false,
   "description": "What the client's record adds up to, derived at read time."
+}
+```
+
+### TheirPatch
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "brand": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Null while nobody has said."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "none",
+        "mono",
+        "french_lace",
+        "silk",
+        "skin",
+        "other",
+        "not_known"
+      ],
+      "description": "Its type, by the hair patch of our range it is made like."
+    },
+    "fitted_month": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The month it was fitted, 2026-07."
+    },
+    "came_off": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The day ours took its place, or the month another did; null while it is worn."
+    }
+  },
+  "required": [
+    "id",
+    "brand",
+    "kind",
+    "fitted_month",
+    "came_off"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -14429,6 +14731,7 @@ Request body:
         "first_check_in",
         "second_check_in",
         "hair_questions",
+        "own_patch_care",
         "sign_off_asked",
         "fit_approval_asked",
         "own_patch_asked"

@@ -1,6 +1,7 @@
 // One job's card for the technician (./tech-jobs.ts): locked, the time, type and sector only; unlocked the day
 // before, the client, the address, the pieces, the last visit, the hair profile and what a one visit offers.
 
+import { isFitted } from "../visits/client-visits.ts";
 import { type RescheduleAsked, rescheduleAskedOf } from "../dispatch/reschedule-requests.ts";
 import { asksBirthYear, takesProfile } from "../../policy/hair-profile.ts";
 import { firstNameOf } from "../../lib/names.ts";
@@ -12,11 +13,13 @@ import { ownPatchOf, type OwnPatchAcceptance } from "../clients/own-patch.ts";
 import { isOwnPatch } from "../../policy/own-patch.ts";
 import { noShowWaitEnds, type Waits } from "../../policy/no-show.ts";
 import { unlocked } from "../../policy/job-visibility.ts";
-import { linkClosed, type Decision } from "../../policy/one-visit.ts";
+import type { Decision } from "../../policy/one-visit.ts";
 import { loadSlotSchedule } from "../booking/slot-times.ts";
 import { offeredProducts } from "../booking/services.ts";
 import { type PhoneClock, earliestCheckIn } from "../../policy/phone-clock.ts";
-import { latestProfile, profileTakenAt, type HairProfile } from "../clients/hair-profiles.ts";
+import { latestProfile, type HairProfile } from "../clients/hair-profiles.ts";
+import { profileTakenAt } from "../clients/profile-taken.ts";
+import { paymentLinkOf, type JobPaymentLink } from "./job-payment-link.ts";
 import { alertsForTechnician, type TechnicianAlert } from "../clients/client-alerts.ts";
 import { birthYearOf } from "../clients/birth-year.ts";
 import { currentPatchOf, patchSeen, type PatchSeen } from "../clients/current-patch.ts";
@@ -107,7 +110,7 @@ interface JobDetail extends JobSummary {
    * fit's services offered that day, which the one visit's client chooses from and the profile step names.
    */
   readonly products: Product[];
-  /** On a one visit closed as done, the link the client pays by, and whether they have. */
+  /** On a one visit closed as done, or a demo changed into a service, the link the client pays by, and whether they have. */
   readonly payment_link: JobPaymentLink | null;
   /** On a one visit, the discount code already on it; never what it takes off. */
   readonly discount_code: JobCode | null;
@@ -143,6 +146,8 @@ interface JobDetail extends JobSummary {
   readonly fit_approval: FitApproval | null;
   /** On the service of a patch we did not supply, whether the client has accepted its line; null for any other visit. */
   readonly own_patch: OwnPatchAcceptance | null;
+  /** A demo its technician may change into that service: its client never fitted by us, and online payment on. */
+  readonly may_be_service: boolean;
 }
 
 /** A one visit's discount code, and who gave it: the client as they booked, ops, or the technician. */
@@ -157,20 +162,14 @@ interface Product {
   readonly name: string;
 }
 
-/** The payment link a one visit sent: its address, once Razorpay made it, and whether it is paid, or closed unpaid. */
-interface JobPaymentLink {
-  readonly url: string | null;
-  readonly paid: boolean;
-  readonly closed: boolean;
-}
-
 /** The card's steps, the sign-off only where clients sign off a fit in their app, and that sign-off where it is one. */
 async function stepsOf(
   db: D1Database,
-  job: { readonly id: string; readonly type: Parameters<typeof cardStepsFor>[0]; readonly oneVisit: boolean },
+  job: Pick<JobRow, "id" | "type" | "tier" | "one_visit">,
   clientSignOff: boolean,
 ) {
-  const steps = cardStepsFor(job.type, job.oneVisit).filter((step) => clientSignOff || step !== SIGN_OFF_STEP);
+  const onCard = cardStepsFor(job.type, job.one_visit !== null, isOwnPatch(job.type, job.tier));
+  const steps = onCard.filter((step) => clientSignOff || step !== SIGN_OFF_STEP);
   return { steps, sign_off: steps.includes(SIGN_OFF_STEP) ? await signOffOf(db, job.id) : null };
 }
 
@@ -194,9 +193,20 @@ async function oneVisitPartsOf(db: D1Database, oneVisitId: string | null, payBef
   };
 }
 
-/** Where the client's acceptance stands on the service of a patch we did not supply; null for any other visit. */
-const ownPatchPartOf = async (db: D1Database, row: JobRow): Promise<OwnPatchAcceptance | null> =>
-  isOwnPatch(row.type, row.tier) ? ownPatchOf(db, { personId: row.person_id, appointmentId: row.id }) : null;
+/**
+ * Where the client's acceptance stands on the service of a patch we did not supply, and, where it was a demo, its
+ * payment link; nothing for any other visit.
+ */
+async function ownPatchPartOf(
+  db: D1Database,
+  row: JobRow,
+  now: Date,
+): Promise<{ own_patch: OwnPatchAcceptance | null; payment_link?: JobPaymentLink | null }> {
+  if (!isOwnPatch(row.type, row.tier)) return { own_patch: null };
+  const standing = await ownPatchOf(db, { personId: row.person_id, appointmentId: row.id });
+  if (standing.price === null) return { own_patch: standing };
+  return { own_patch: standing, payment_link: await paymentLinkOf(db, row.id, now) };
+}
 
 /**
  * One job of this technician's, with everything the day-before unlock allows. Each read is a trip to D1 and back, so
@@ -217,6 +227,8 @@ export async function jobDetail(
     clientSignOff: boolean;
     /** Whether a one visit's client pays for the fit in their app before it starts. */
     payBeforeFit: boolean;
+    /** Whether clients pay online, as a demo changed into a service is paid for. */
+    paysOnline: boolean;
   },
 ): Promise<JobDetail | null> {
   const [row, schedule] = await Promise.all([
@@ -228,11 +240,13 @@ export async function jobDetail(
   const oneVisit = row.one_visit !== null;
   const windowStart = new Date(row.window_start);
   const job = { id: row.id, type, windowStart, technicianId: options.technicianId };
-  const [progress, products, oneVisitParts, ownPatch, sentBack, unlockedParts] = await Promise.all([
+  const demo = type === "consultation" && !oneVisit;
+  const [progress, products, oneVisitParts, ownPatch, fitted, sentBack, unlockedParts] = await Promise.all([
     progressOf(db, job, options.waits),
     takesProfile(type, oneVisit) ? productsOn(db, indiaDate(windowStart)) : [],
     oneVisitPartsOf(db, oneVisit ? row.id : null, options.payBeforeFit, options.now),
-    ownPatchPartOf(db, row),
+    ownPatchPartOf(db, row, options.now),
+    demo && options.paysOnline ? isFitted(db, row.person_id) : true,
     sentBackOf(db, row.id),
     unlocked(windowStart, options.now, options.unlockHour) ? unlockedPartsOf(db, row) : null,
   ]);
@@ -255,10 +269,11 @@ export async function jobDetail(
     checkin_from: earliestCheckIn(windowStart, options.phoneClock).toISOString(),
     products,
     ...oneVisitParts,
-    own_patch: ownPatch,
+    ...ownPatch,
+    may_be_service: !fitted,
     sent_back: sentBack,
     reschedule_asked: await rescheduleAskedOf(db, row.id),
-    ...(await stepsOf(db, { id: row.id, type, oneVisit }, options.clientSignOff)),
+    ...(await stepsOf(db, row, options.clientSignOff)),
   };
   if (unlockedParts === null) return locked;
   return {
@@ -360,20 +375,6 @@ async function productsOn(db: D1Database, date: string): Promise<Product[]> {
     tier: service.tier,
     name: service.name,
   }));
-}
-
-async function paymentLinkOf(db: D1Database, appointmentId: string, now: Date): Promise<JobPaymentLink | null> {
-  const link = await db
-    .prepare("SELECT short_url, paid_at, sent_at, closes_at FROM payment_links WHERE appointment_id = ?1")
-    .bind(appointmentId)
-    .first<{ short_url: string | null; paid_at: string | null; sent_at: string | null; closes_at: string | null }>();
-  if (link === null) return null;
-  const paid = link.paid_at !== null;
-  return {
-    url: link.short_url,
-    paid,
-    closed: !paid && linkClosed({ sentAt: link.sent_at, closesAt: link.closes_at }, now),
-  };
 }
 
 async function jobCodeOf(db: D1Database, appointmentId: string): Promise<JobCode | null> {

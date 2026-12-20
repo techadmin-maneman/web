@@ -1,5 +1,6 @@
 // What Home's prompt says of a visit it offers: the day it falls due, or, once that day has passed, the day it was
-// due, with the day offered on the button. A replacement is said as its month and never a day, as Visits says it.
+// due, with the day offered on the button. A replacement is said as its month and never a day, as Visits says it, and so
+// is the first fit that replaces another brand's hair patch.
 
 import { listMonth, shortDate } from "@maneman/web-kit/dates";
 import type { Me } from "../api.ts";
@@ -31,9 +32,7 @@ export function nextVisitWords(prompt: NextVisitPrompt, thisMonth: string): Next
   // A visit is offered after its due day only once that day has passed.
   const pastDue = prompt.due_on < prompt.date;
   const line =
-    prompt.type === "replacement"
-      ? replacementLine(prompt.due_on.slice(0, 7), thisMonth)
-      : serviceLine(prompt, pastDue);
+    prompt.type === "service" ? serviceLine(prompt, pastDue) : replacementLine(prompt.due_on.slice(0, 7), thisMonth);
   const book = pastDue ? home.prompt.bookOn(shortDate(prompt.date)) : home.prompt.bookNext;
   return { line, book };
 }

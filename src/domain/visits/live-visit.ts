@@ -5,6 +5,7 @@
 
 import type { VisitType } from "../../config/visit-types.ts";
 import { cardStepsFor } from "../../policy/in-job-steps.ts";
+import { isOwnPatch } from "../../policy/own-patch.ts";
 import { waitEndsAt, waitStartsAt, type Waits } from "../../policy/no-show.ts";
 import { clientStepsOf, currentStep, planOf, type ClientStep } from "../../policy/visit-plan.ts";
 import { stillHelps, type Preset } from "../messages/technician-updates.ts";
@@ -43,6 +44,8 @@ export interface LiveFacts {
 export interface LiveVisitRow {
   readonly id: string;
   readonly type: VisitType | null;
+  /** Which service of its type it is sold as. */
+  readonly tier: string | null;
   /** A consultation and fit in one visit. */
   readonly oneVisit: boolean;
   readonly startsAt: string;
@@ -132,7 +135,8 @@ function factsOf(visit: LiveVisitRow, landed: Landed, at: { readonly waits: Wait
   }
   if (visit.stage === "in_progress") {
     const plan = planOf({ type: visit.type, one_visit: visit.oneVisit });
-    const steps = clientStepsOf(plan, new Set<string>(cardStepsFor(type, visit.oneVisit)));
+    const onCard = cardStepsFor(type, visit.oneVisit, isOwnPatch(type, visit.tier));
+    const steps = clientStepsOf(plan, new Set<string>(onCard));
     return {
       ...NONE,
       step: currentStep(steps, landed.steps.get(visit.id) ?? new Set()),

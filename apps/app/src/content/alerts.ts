@@ -89,6 +89,7 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
     page: "/",
   },
   fit_aftercare: { title: "Caring for your hair patch", line: "What to do in the first days.", page: "/" },
+  own_patch_care: { title: "Caring for your hair patch", line: "How to look after it.", page: "/" },
   first_check_in: {
     title: "How is your hair patch?",
     line: "Tell us if anything is off.",

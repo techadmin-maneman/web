@@ -17,6 +17,7 @@ import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
 import type { Composed } from "../messages/visit-message-text.ts";
 import { consentGiven } from "../privacy/consents.ts";
+import { ownPatchWelcomedSql } from "./own-patch-messages.ts";
 
 const NUDGE_KINDS = [
   "fit_nudge",
@@ -52,13 +53,16 @@ const ON_ORDER = (person: string) =>
    OR EXISTS (SELECT 1 FROM custom_orders o WHERE o.person_id = ${person} AND o.state <> 'cancelled'
      AND o.refunded_at IS NULL))`;
 
-/** A consultation the client is going ahead from, with no fit booked since that still stands, and nothing on order. */
+/**
+ * A consultation the client is going ahead from, with no fit booked since that still stands, and nothing on order. One
+ * welcomed to a service of their own hair patch has the nudge about that instead (./own-patch-messages.ts).
+ */
 const GOING_AHEAD = `${DONE("'consultation'")}
   AND (SELECT v.lost_reason FROM visit_outcomes v WHERE v.appointment_id = a.id) IS NULL
   AND NOT EXISTS (SELECT 1 FROM appointments f WHERE f.person_id = a.person_id AND f.type = 'first_fit'
                    AND f.deleted_at IS NULL AND ${statusNotIn("f.status", VISIT_CALLED_OFF)}
                    AND f.window_start > a.window_start)
-  AND NOT ${ON_ORDER("a.person_id")}`;
+  AND NOT ${ON_ORDER("a.person_id")} AND NOT ${ownPatchWelcomedSql("a.person_id")}`;
 
 const ONCE_A_CLIENT = (kind: NudgeKind) =>
   `NOT EXISTS (SELECT 1 FROM outbound_messages m WHERE m.person_id = a.person_id AND m.kind = '${kind}')`;

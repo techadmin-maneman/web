@@ -54,6 +54,10 @@ export const everyDaysSql = (onPackage: string): string =>
   `COALESCE((SELECT k.service_every_days FROM packages k WHERE k.code = ${onPackage}),
     (SELECT k.service_every_days FROM packages k WHERE k.code = '${STANDARD_TIER}'), ${String(SERVICE_EVERY_DAYS.start)})`;
 
+/** Days from one service to the next for someone with no package of ours. */
+export const standardServiceDays = async (db: D1Database): Promise<number> =>
+  (await db.prepare(`SELECT ${everyDaysSql("NULL")} AS every`).first<number>("every")) ?? SERVICE_EVERY_DAYS.start;
+
 /** The fewest and the most days any package's service visit falls due after, for reads across every client. */
 export async function cadenceRange(db: D1Database): Promise<{ readonly least: number; readonly most: number }> {
   const row = await db

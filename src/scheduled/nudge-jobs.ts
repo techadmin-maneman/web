@@ -4,6 +4,7 @@
 import { queueConsultationsSoon } from "../domain/messages/visit-messages.ts";
 import { enqueueBatch } from "../domain/platform/enqueue.ts";
 import { queueNudges } from "../domain/visits/nudges.ts";
+import { queueOwnPatchNudges } from "../domain/visits/own-patch-messages.ts";
 import type { MessagingMessage } from "../config/pipeline.ts";
 import { hoursOf } from "./allotment-jobs.ts";
 import type { CronContext, CronJob } from "./cron.ts";
@@ -18,10 +19,13 @@ async function consultationsSoonJob({ env, deps, log }: CronContext): Promise<vo
   await queued({ env, log }, await queueConsultationsSoon(env.DB, deps.now()), "consultations-soon");
 }
 
-/** The nudges to book a fit, review us and invite a friend, from the reminder hour. */
+/** The nudges to book a fit, review us and invite a friend, and to book a service of their own hair patch, from the reminder hour. */
 async function nudgesJob({ env, deps, log, inputs }: CronContext): Promise<void> {
-  const hours = await hoursOf(env.DB, (await inputs()).reminderHour);
-  await queued({ env, log }, await queueNudges(env.DB, deps.now(), hours), "nudges");
+  const { reminderHour, ownPatchNudgeDays } = await inputs();
+  const hours = await hoursOf(env.DB, reminderHour);
+  const now = deps.now();
+  await queued({ env, log }, await queueNudges(env.DB, now, hours), "nudges");
+  await queued({ env, log }, await queueOwnPatchNudges(env.DB, now, ownPatchNudgeDays, hours), "own-patch-nudges");
 }
 
 export const NUDGE_JOBS: readonly CronJob[] = [

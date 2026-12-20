@@ -34,6 +34,7 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import styles from "./client-list.module.css";
 import { RowHead } from "@maneman/ui/RowHead";
 import { ClientFilters } from "./ClientFilters.tsx";
+import { OwnPatchList } from "./OwnPatchList.tsx";
 import { clientsApi } from "./clients-api.ts";
 import { clientQueryOf, keepClientQuery } from "./clients-asked.ts";
 import { STAGE_TONES } from "../lib/client-states.ts";
@@ -172,14 +173,15 @@ function PhoneRows({ listed, needs }: { listed: Listed; needs: Needs }) {
   );
 }
 
-function Rows({ listed, needs }: { listed: Listed; needs: Needs }) {
+function Rows({ listed, needs, query }: { listed: Listed; needs: Needs; query: ClientListQuery }) {
   const today = todayInIndia(apiNow());
   const now = new Date(apiNow());
   const phone = useIsPhone();
   // None at all is said plainly; none in a view that narrowed the list, with the magnifier a search that found none draws.
-  if (listed.clients.length === 0 && listed.counts !== null && listed.counts.all === 0)
+  if (listed.clients.length === 0 && listed.counts?.all === 0 && filtersOn(query, "view") === 0)
     return <EmptyState look="panel" line={copy.noneYet} />;
   if (listed.clients.length === 0) return <EmptyState look="panel" icon={ACTION_ICONS.search} line={copy.none} />;
+  if (query.hair_patch === "own") return <OwnPatchList clients={listed.clients} phone={phone} />;
   if (phone) return <PhoneRows listed={listed} needs={needs} />;
   return (
     <div className={styles.listScroll}>
@@ -228,7 +230,7 @@ function Rows({ listed, needs }: { listed: Listed; needs: Needs }) {
                     <Badge tone={rule === "error" ? "error" : "attention"}>{tasks.groups[need.group]}</Badge>
                   )}
                 </td>
-                <td className={styles.listPaid}>{client.paid === 0 ? <NoValue /> : rupees(client.paid)}</td>
+                <td className={styles.listPaid}>{client.paid === 0 ? <NoValue /> : keptWhole(rupees(client.paid))}</td>
               </tr>
             );
           })}
@@ -310,7 +312,7 @@ function CityList({ search, instead, city, paged }: ListProps & { city: string |
         {instead === null && loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
         {instead === null && loaded.state === "loaded" && (
           <>
-            <Rows listed={loaded.value} needs={needs} />
+            <Rows listed={loaded.value} needs={needs} query={query} />
             <ListPages
               pages={pages}
               nextCursor={loaded.value.next_cursor}

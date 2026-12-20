@@ -161,6 +161,7 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   at_risk_client: (facts, _, now) =>
     copy.at_risk_client(weeksBetween(facts.last_visit_at, now), shortDate(facts.due_on)),
   patch_ending: (facts) => copy.patch_ending(facts.kind, shortMonth(facts.ends_month)),
+  patch_service_due: (facts) => copy.patch_service_due(shortDate(facts.last_service_on), shortDate(facts.due_on)),
   first_fit_to_book: (facts) =>
     copy.first_fit_to_book(shortDate(indiaDate(facts.consulted_at)), fitWindow(facts.fit_window), facts.picked),
   payment_owed: (facts) => copy.payment_owed(facts.product, rupees(facts.amount), facts.state),

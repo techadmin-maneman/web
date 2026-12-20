@@ -324,6 +324,9 @@ describe("a replacement", () => {
       replace_after_months: expect.any(Number) as number,
       due_on: "2026-12-10",
       replacement_opens_on: "2026-12-01",
+      // Their service visit of 1 September, and 30 days after it.
+      last_service_on: "2026-09-01",
+      next_service_on: "2026-10-01",
     });
   });
 

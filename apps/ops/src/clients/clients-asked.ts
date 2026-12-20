@@ -18,6 +18,7 @@ export function clientQueryOf(search: string, paged = true): ClientListQuery {
   const [view, source, lastVisit] = [asked.get("view"), asked.get("source"), asked.get("last_visit")];
   const [from, to, cursor] = [asked.get("joined_from"), asked.get("joined_to"), asked.get("cursor")];
   const link = asked.get("link");
+  const own = asked.get("hair_patch") === "own";
   const typed = (name: "city" | "package" | "care_person") => {
     const value = asked.get(name)?.trim() ?? "";
     return value === "" ? {} : { [name]: value };
@@ -32,6 +33,7 @@ export function clientQueryOf(search: string, paged = true): ClientListQuery {
     ...(from !== null && DAY.test(from) ? { joined_from: from } : {}),
     ...(to !== null && DAY.test(to) ? { joined_to: to } : {}),
     ...(link !== null && ID.test(link) ? { link } : {}),
+    ...(own ? { hair_patch: "own" as const } : {}),
     ...(paged && cursor !== null && CURSOR.test(cursor) ? { cursor } : {}),
   };
 }

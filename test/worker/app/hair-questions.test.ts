@@ -6,6 +6,9 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { latestFits, latestProfile, recordFromClient, versionsOf } from "../../../src/domain/clients/hair-profiles.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
+import { askedInReminder, hairQuestionsNow } from "../../../src/domain/visits/hair-questions.ts";
+import { PATCH_RULE } from "../../../src/policy/current-patch.ts";
+import { currentPatchOf, setCurrentPatch } from "../../../src/domain/clients/current-patch.ts";
 import { aHairProfile, aPerson, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, eraseByMobile, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { OLD, ORIGIN, servedPincode } from "./client-profile-fixtures.ts";
@@ -16,7 +19,7 @@ const EVENING_BEFORE = new Date("2026-09-21T12:40:00.000Z");
 const ON_THE_DAY = new Date("2026-09-22T04:00:00.000Z");
 const ONCE_BEGUN = new Date("2026-09-22T05:00:00.000Z");
 
-const ALL = { stage: true, remedies: true, skin: true };
+const ALL = { stage: true, remedies: true, skin: true, hair_patch: null };
 const ANSWERS = {
   norwood_stage: "V",
   remedies: ["minoxidil", "other"],
@@ -94,12 +97,12 @@ describe("what the app asks", () => {
   });
 
   it.each([
-    ["the stage", { remedies: '["none"]' }, { stage: true, remedies: false, skin: false }],
-    ["the history", { norwood_stage: "IV" }, { stage: false, remedies: true, skin: true }],
+    ["the stage", { remedies: '["none"]' }, { stage: true, remedies: false, skin: false, hair_patch: null }],
+    ["the history", { norwood_stage: "IV" }, { stage: false, remedies: true, skin: true, hair_patch: null }],
     [
       "the remedies, and not the allergies we were told of",
       { norwood_stage: "IV", remedies: "[]", skin_and_allergies: "Dry" },
-      { stage: false, remedies: true, skin: false },
+      { stage: false, remedies: true, skin: false, hair_patch: null },
     ],
     ["nothing, with both recorded", { norwood_stage: "IV", remedies: '["none"]' }, null],
   ])("asks only what we do not have: %s", async (_, profile, questions) => {
@@ -224,5 +227,114 @@ describe("POST /api/me/hair-questions", () => {
     expect(
       await env.DB.prepare("SELECT norwood_stage, remedies, skin_and_allergies FROM hair_profiles").all(),
     ).toMatchObject({ results: [{ norwood_stage: null, remedies: null, skin_and_allergies: null }] });
+  });
+});
+
+describe("the hair patch they wear, before our first service of it", () => {
+  const ASKED = { brand: true, fitted_month: true, last_service_date: true };
+  const THEIRS = { brand: "Northfield", fitted_month: "2026-07", last_service_date: "2026-08-20" };
+  const EMPTY = { brand: null, fitted_month: null, last_service_date: null };
+
+  /** A service of it booked, which marks them: by the client, or after staff had recorded what `said` says. */
+  async function booked(said?: { brand: string | null; kind: "mono" | "not_known"; fitted_month: string | null }) {
+    if (said === undefined)
+      await env.DB.prepare(
+        `INSERT INTO current_patches (id, person_id, kind, recorded_at, recorded_from)
+         VALUES ('w1', 'p1', 'not_known', '2026-09-20T06:00:00.000Z', 'booking')`,
+      ).run();
+    else {
+      const audit = { surface: "ops", actor: { kind: "staff", id: "s1" }, requestId: "r1" } as const;
+      const now = new Date("2026-09-20T06:00:00.000Z");
+      await setCurrentPatch(env.DB, { personId: "p1", patch: said, worn: PATCH_RULE, callsStopped: true, now, audit });
+    }
+    await aConsultation({ type: "service", tier: "own_patch" });
+  }
+
+  const patchAsked = async (now = EVENING_BEFORE) =>
+    ((await asked(now)) as { hair_patch: unknown } | null)?.hair_patch ?? null;
+  const record = async () => (await currentPatchOf(env.DB, "p1"))?.patch;
+
+  it("is asked with the rest until the visit starts, in the app alone", async () => {
+    await booked();
+    expect(await asked(EVENING_BEFORE)).toEqual({ ...ALL, hair_patch: ASKED });
+    expect(await asked(ONCE_BEGUN)).toBeNull();
+    expect(await hairQuestionsNow(env.DB, "p1", EVENING_BEFORE)).toBeNull();
+    const visit = { personId: "p1", type: "service", one_visit: null } as const;
+    expect(await askedInReminder(env.DB, visit, new Set())).toBe(false);
+  });
+
+  it("is asked of nothing before any other visit, and of nobody whose own we have serviced or who wears ours", async () => {
+    await booked();
+    await env.DB.prepare("UPDATE appointments SET type = 'consultation', tier = NULL").run();
+    expect(await patchAsked()).toBeNull();
+    await env.DB.prepare("UPDATE appointments SET type = 'service', tier = 'own_patch'").run();
+    expect(await patchAsked()).toEqual(ASKED);
+    await aVisit({ id: "done", person_id: "p1", type: "service", tier: "own_patch", status: "completed" });
+    expect(await patchAsked()).toBeNull();
+    await env.DB.prepare("UPDATE appointments SET type = 'first_fit', tier = NULL WHERE id = 'done'").run();
+    expect(await patchAsked()).toBeNull();
+  });
+
+  it("is kept as the client's own, sends no welcome, and is asked no more", async () => {
+    await booked();
+    expect((await answer({ ...ANSWERS, hair_patch: THEIRS })).status).toBe(204);
+    expect(await record()).toEqual({ ...THEIRS, kind: "not_known", ends_month: null });
+    const row = await env.DB.prepare("SELECT recorded_from FROM current_patches WHERE replaced_at IS NULL").first();
+    expect(row).toEqual({ recorded_from: "questions" });
+    expect((await env.DB.prepare("SELECT id FROM outbound_messages").all()).results).toEqual([]);
+    expect(await asked(EVENING_BEFORE)).toBeNull();
+  });
+
+  it("asks only what nobody has said, and keeps what they have, the ask not to be called among it", async () => {
+    await booked({ brand: "Westbrook", kind: "mono", fitted_month: null });
+    expect(await patchAsked()).toEqual({ ...ASKED, brand: false });
+    await answer({ ...ANSWERS, hair_patch: THEIRS });
+    const current = await currentPatchOf(env.DB, "p1");
+    expect(current?.patch).toEqual({ ...THEIRS, brand: "Westbrook", kind: "mono", ends_month: "2027-03" });
+    expect(current?.calls_stopped).toBe(true);
+  });
+
+  it("keeps an end staff typed, as it is the same hair patch", async () => {
+    await booked();
+    await env.DB.prepare("UPDATE current_patches SET ends_month = '2026-12'").run();
+    await answer({ ...ANSWERS, hair_patch: THEIRS });
+    expect(await record()).toMatchObject({ fitted_month: "2026-07", ends_month: "2026-12" });
+  });
+
+  it("takes all of it left empty as an answer, and the first as the only one", async () => {
+    await booked();
+    expect((await answer({ ...ANSWERS, hair_patch: EMPTY })).status).toBe(204);
+    expect(await asked(EVENING_BEFORE)).toBeNull();
+    expect((await answer({ ...ANSWERS, hair_patch: THEIRS })).status).toBe(204);
+    expect(await record()).toMatchObject(EMPTY);
+  });
+
+  it("is asked still of one whose answers came without it", async () => {
+    await booked();
+    await answer();
+    expect(await asked(EVENING_BEFORE)).toEqual({ stage: false, remedies: false, skin: false, hair_patch: ASKED });
+  });
+
+  it.each([
+    ["a month still to come", { ...THEIRS, fitted_month: "2026-10" }, "hair_patch.fitted_month"],
+    ["a service still to come", { ...THEIRS, last_service_date: "2026-09-22" }, "hair_patch.last_service_date"],
+    ["a longer brand than is kept", { ...THEIRS, brand: "x".repeat(61) }, "hair_patch.brand"],
+  ])("refuses %s, and keeps nothing sent with it", async (_, hair_patch, field) => {
+    await booked();
+    const refused = await answer({ ...ANSWERS, hair_patch });
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: [field] } });
+    expect(await versionsOf(env.DB, "p1")).toEqual([]);
+    expect(await patchAsked()).toEqual(ASKED);
+  });
+
+  it("is not kept of an erased client, nor any of it in the logs or the audit log", async () => {
+    await booked();
+    await answer({ ...ANSWERS, hair_patch: THEIRS });
+    const audited = await env.DB.prepare("SELECT * FROM audit_log").all();
+    for (const said of [logs.lines(), audited.results]) expect(JSON.stringify(said)).not.toContain("Northfield");
+    await eraseByMobile(OLD);
+    const kept = await env.DB.prepare("SELECT * FROM current_patches").all();
+    expect(JSON.stringify(kept.results)).not.toContain("Northfield");
   });
 });

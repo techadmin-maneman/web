@@ -7,6 +7,9 @@ import { addDays, addMonths } from "../lib/india-time.ts";
 /** A month, "2026-09". */
 export const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
 
+/** The longest brand kept. */
+export const BRAND_MAX_CHARS = 60;
+
 /** The types with a length of their own, worn as our own are; none is said for one nobody can name. */
 const WORN_KINDS = ["mono", "french_lace", "silk", "skin", "other"] as const;
 export const PATCH_RULE_KEYS = [...WORN_KINDS, "call_days"] as const;
@@ -33,6 +36,10 @@ export function endsMonth(kind: PatchKind, fittedMonth: string | null, worn: Mon
   if (fittedMonth === null || !MONTH.test(fittedMonth) || kind === "none" || kind === "not_known") return null;
   return addMonths(fittedMonth, worn[kind]);
 }
+
+/** India's day the next service falls due; null with no last one known. */
+export const nextServiceOn = (lastOn: string | null, everyDays: number): string | null =>
+  lastOn === null ? null : addDays(lastOn, everyDays);
 
 /** India's day we call about a patch that ends in a month: "2026-12-18" for January 2027, at 14 days. */
 export const callDay = (endsIn: string, callDays: number): string => addDays(`${endsIn}-01`, -callDays);

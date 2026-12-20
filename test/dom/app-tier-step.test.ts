@@ -62,6 +62,8 @@ const WORN_ME = {
   replace_after_months: 6,
   due_on: "2026-12-06",
   replacement_opens_on: "2026-12-01",
+  last_service_on: null,
+  next_service_on: null,
 };
 
 const WORN: Worn = { tier: "active", name: "Mane Man Active", price: 1_500_000 };

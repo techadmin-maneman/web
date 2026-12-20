@@ -7,8 +7,8 @@ import { z } from "@hono/zod-openapi";
 import { CONSUMABLE_BOUNDS } from "../../config/consumables.ts";
 import { SHORT_REASONS } from "../../policy/consumable-shortfall.ts";
 import { ALERT_MAX_CHARS, HANDOFF_MAX_CHARS } from "../../policy/client-record.ts";
-import { PATCH_KINDS } from "../../config/patch-kinds.ts";
-import { MONTH } from "../../policy/current-patch.ts";
+import { PATCH_KINDS, type PatchKind } from "../../config/patch-kinds.ts";
+import { BRAND_MAX_CHARS, MONTH } from "../../policy/current-patch.ts";
 
 const QUANTITY = z.number().int().min(1).max(CONSUMABLE_BOUNDS.maxExpected);
 
@@ -138,19 +138,45 @@ export type UsedLine = z.infer<typeof ConsumablesRequestSchema>["items"][number]
 export const PatchKindSchema = z.enum(PATCH_KINDS).openapi("PatchKind");
 export const MonthSchema = z.string().regex(MONTH);
 
-/** The patch a client wears that we did not supply, as they tell the technician (docs/decisions/0407-the-patch-they-wear.md). */
+/** What anyone may say of a patch we did not supply (docs/decisions/0407-the-patch-they-wear.md), as a schema's fields. */
+export const PATCH_SAID = {
+  brand: z
+    .union([z.string().trim().min(1).max(BRAND_MAX_CHARS), z.null()])
+    .openapi({ description: "Whose it is; null where they do not know." }),
+  kind: PatchKindSchema.openapi({ description: "Its type; none for someone who wears none." }),
+  fitted_month: z
+    .union([MonthSchema, z.null()])
+    .openapi({ description: "The month it was fitted, as 2026-09; null where they do not know." }),
+  last_service_date: z.union([z.iso.date(), z.null()]).openapi({
+    description: "India's day another place last serviced their hair patch; null where they do not know.",
+  }),
+};
+
+/** For a schema's refine: someone who wears none has nothing more to say of it. */
+export const WORN_OR_NOTHING: [
+  holds: (patch: {
+    readonly brand?: string | null | undefined;
+    readonly kind: PatchKind;
+    readonly fitted_month: string | null;
+    readonly last_service_date?: string | null | undefined;
+  }) => boolean,
+  said: { message: string; path: string[] },
+] = [
+  (patch) =>
+    patch.kind !== "none" ||
+    (patch.fitted_month === null && (patch.brand ?? null) === null && (patch.last_service_date ?? null) === null),
+  { message: "no patch was fitted", path: ["kind"] },
+];
+
+/** The same as a client tells the technician: an older build asks neither its brand nor its last service. */
 export const PatchSeenSchema = z
   .object({
-    kind: PatchKindSchema.openapi({ description: "Its type; none for someone who wears none." }),
-    fitted_month: z
-      .union([MonthSchema, z.null()])
-      .openapi({ description: "The month it was fitted, as 2026-09; null where they do not know." }),
+    ...PATCH_SAID,
+    brand: PATCH_SAID.brand.optional(),
+    last_service_date: PATCH_SAID.last_service_date.optional(),
   })
   .strict()
-  .refine((patch) => patch.kind !== "none" || patch.fitted_month === null, {
-    message: "no patch was fitted",
-    path: ["kind"],
-  })
+  .refine(...WORN_OR_NOTHING)
   .openapi("PatchSeen");
 
 /**

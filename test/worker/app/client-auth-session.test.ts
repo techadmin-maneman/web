@@ -122,6 +122,7 @@ describe("the session", () => {
       guarantee_days: 14,
       answers_within: { grievance_days: 30, deletion_days: 30, invoices_kept_years: 8 },
       hair_system: null,
+      own_hair_patch: null,
       referral_reward: { referrer_visits: 3, friend_visits: 3, valid_days: 365 },
       pending_invite: null,
       // Measured until they turn it off, under the key PostHog knows them by (docs/posthog/DESIGN.md).

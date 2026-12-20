@@ -11,6 +11,8 @@ import { home } from "../content.ts";
 import { useSession } from "../session.ts";
 
 export interface OwnPatchAsk {
+  /** The price and length to agree to with the line, where their demo was changed into the service; else null. */
+  readonly changed: { readonly price: number; readonly minutes: number } | null;
   readonly busy: boolean;
   /** The last tap did not go through. With no signal the screen says so above it, so it is not said again. */
   readonly failed: boolean;
@@ -22,19 +24,24 @@ export interface OwnPatchAsk {
 export function useOwnPatchAsk(): OwnPatchAsk | null {
   const { me, refresh, offline } = useSession();
   const [busy, once] = useOneAtATime();
-  const [accepted, setAccepted] = useState(false);
+  // What was accepted: the price, or the line alone. A demo changed later asks again, at its own price.
+  const [accepted, setAccepted] = useState<number | "line" | null>(null);
   const [failed, setFailed] = useState(false);
   // The button that held the focus goes with it.
   useEffect(() => {
-    if (accepted) focusIfLost(document.querySelector("h1"), { preventScroll: true });
+    if (accepted !== null) focusIfLost(document.querySelector("h1"), { preventScroll: true });
   }, [accepted]);
-  if (accepted || me.own_patch?.accepted !== false) return null;
+  // Not there in a Home the phone kept from an earlier release.
+  const changed = me.own_patch?.changed ?? null;
+  const asked = changed?.price ?? "line";
+  if (accepted === asked || me.own_patch?.accepted !== false) return null;
   const accept = () =>
     void once(async () => {
-      const answer = await api.acceptOwnPatch(home.ownPatch.wording);
+      const answer = await api.acceptOwnPatch(home.ownPatch.wording, changed?.price ?? null);
       setFailed(!answer.ok);
-      setAccepted(answer.ok);
-      if (answer.ok) refresh();
+      if (!answer.ok) return;
+      setAccepted(asked);
+      refresh();
     });
-  return { busy, failed: failed && !offline, offline, accept };
+  return { changed, busy, failed: failed && !offline, offline, accept };
 }

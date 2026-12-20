@@ -307,6 +307,8 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('patch1', 'p1', 'silk', '2026-08', '2027-02', 'ap1', '${AT}')`,
   `INSERT INTO own_patch_acceptances (person_id, terms_version, accepted_at, asked_at, asks, asked_for, ask_event_id)
      VALUES ('p1', '2026-12-14', '${AT}', '${AT}', 1, 'ap1', 'event-ask-1')`,
+  `INSERT INTO changed_demos (appointment_id, changed_at, minutes, amount, amount_ex_gst, gst_percent, agreed_at)
+     VALUES ('ap1', '${AT}', 60, 120000, 114286, 5, '${AT}')`,
   `INSERT INTO visit_ratings (appointment_id, person_id, technician_id, stars, low, created_at)
      VALUES ('ap1', 'p1', 't1', 2, 1, '${AT}')`,
   `INSERT INTO made_to_order_asks (id, person_id, kind, tier, requested_at)

@@ -22,7 +22,7 @@ import { partialVisitsClosed } from "../../domain/ops/task-closures.ts";
 import { jobSheet, type JobSheet, type JobSheetList } from "../../domain/field/job-sheet-settings.ts";
 import { lostReasonsOf } from "../../domain/visits/lost-reasons.ts";
 import { clientInviteOf } from "../../domain/referrals/referrals.ts";
-import { clientHistory, hairSystemInWear } from "../../domain/visits/client-history.ts";
+import { clientHistory } from "../../domain/visits/client-history.ts";
 import { CLIENT_STAGES, clientStage } from "../../domain/clients/client-stage.ts";
 import { listVisits, visitOutcomes } from "../../domain/visits/client-visits.ts";
 import { earlyClosesOf, VISIT_OUTCOMES } from "../../domain/visits/visit-status.ts";
@@ -36,9 +36,10 @@ import { CITY_AND_BIRTH_YEAR, clientAddressOf, ClientAddressSchema, clientId } f
 import { HISTORY_FIGURES, VisitSummarySchema } from "../schemas/visits.ts";
 import { ClientInviteSchema } from "./client-referral.ts";
 import { currentPatchOf, patchForCare } from "../../domain/clients/current-patch.ts";
+import { ourPatchOf } from "../../domain/clients/worn-patches.ts";
 import { cityOfClient } from "../../domain/clients/said-city.ts";
 import { AutoRefundSchema, autoRefundOf } from "../schemas/auto-refunds.ts";
-import { CurrentPatchSchema } from "../schemas/current-patch.ts";
+import { CurrentPatchSchema, OurPatchSchema } from "../schemas/current-patch.ts";
 import { CreditOriginsSchema } from "../schemas/credits.ts";
 import { nextVisitFacts, type NextOffer } from "../../domain/visits/next-visit.ts";
 import { opsInputs, stageDays } from "../../http/ops-inputs.ts";
@@ -111,9 +112,6 @@ const OpsHistorySchema = z
     replacement_due: z
       .union([z.object({ on: z.iso.date(), month: z.string(), piece_code: z.string() }).strict(), z.null()])
       .openapi({ description: "When the piece now in wear falls due; null when the client is wearing none." }),
-    hair_system: z.union([z.string(), z.null()]).openapi({
-      description: "The hair system they wear, as its piece's base names it, the newest fitted; null with none known.",
-    }),
     issues: z
       .object({
         raised: z
@@ -210,6 +208,9 @@ const ClientRecordSchema = z
         "The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md); null once we have " +
         "fitted them, as they wear ours.",
     }),
+    our_patch: z
+      .union([OurPatchSchema, z.null()])
+      .openapi({ description: "Ours, which they wear; null until we fit them." }),
     credits: z
       .union([
         z
@@ -364,7 +365,7 @@ export function registerOpsClientRecord(app: App): void {
     const onPackage = packageOfRecord(db, id, indiaDate(now));
     const extras = Promise.all([
       creditOrigins(db, id, now),
-      hairSystemInWear(db, id),
+      ourPatchOf(db, id),
       issueLogOf(db, id),
       leadSince(db, id),
       isNotAClient(db, id),
@@ -387,7 +388,7 @@ export function registerOpsClientRecord(app: App): void {
       autoRefundsOf(db, id),
     ]);
 
-    const [from, hairSystem, issues, lead, marked, secondNumbers, currentPatch, city, isALead, number] = await extras;
+    const [from, ourPatch, issues, lead, marked, secondNumbers, currentPatch, city, isALead, number] = await extras;
     return c.json(
       {
         id: person.id,
@@ -404,7 +405,7 @@ export function registerOpsClientRecord(app: App): void {
         address: address === null ? null : clientAddressOf(address),
         city,
         birth_year: person.birth_year,
-        current_patch: currentPatch,
+        ...{ current_patch: currentPatch, our_patch: ourPatch },
         credits: credits.visits > 0 ? { visits: credits.visits, earliest_expiry: credits.earliestExpiry, from } : null,
         visits,
         payments,
@@ -412,7 +413,6 @@ export function registerOpsClientRecord(app: App): void {
         invoices,
         history: {
           ...history,
-          hair_system: hairSystem,
           issues: { raised: issues.length, open: issues.filter((issue) => issue.state !== "resolved").length },
         },
         next_visit: nextVisitOf((await next).offer),
