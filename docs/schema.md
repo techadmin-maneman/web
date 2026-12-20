@@ -70,7 +70,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 
 - [addresses](#addresses): Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).
 - [alerts](#alerts): One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).
-- [appointment_dyes](#appointment_dyes): Dye on a visit, booked with it or added there: its minutes and price, and when the client agreed (ADR 0428).
+- [appointment_dyes](#appointment_dyes): Dye on a visit, booked with it or added there, and when the client agreed to it (ADR 0428).
 - [appointments](#appointments): Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).
 - [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
@@ -122,7 +122,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [discount_codes](#discount_codes): The discount codes ops make: a percentage with an optional cap or an amount, the kinds of visit each covers, its last day and limits, and whether it is switched off (ADR 0108).
 - [dispatch_moves](#dispatch_moves): Every move ops make on the dispatch board: from where to where, by whom, why, what FSM said, and whether the client was told (ADR 0069).
 - [drive_factors](#drive_factors): Each city's drive times learned from its technicians' drives, a row a weekday or the weekend and hour: the middle drive's time as a per cent of its estimate and how many drives stand behind it, written afresh each night (ADR 0294).
-- [dye_minutes](#dye_minutes): How long dye usually adds to a visit, as ops set it; no row until they have, so dye is offered nowhere (ADR 0428).
+- [dye_minutes](#dye_minutes): How long dye usually adds to a visit; no row until ops set it (ADR 0428).
 - [erasure_follow_ups](#erasure_follow_ups): Each erasure Care still finish by hand in the CRM, which the Tasks board lists until they close it (ADR 0066).
 - [events](#events): What happened, for analysis, with no personal data in its payload.
 - [failure_reasons](#failure_reasons): Why a hair system failed, as ops set them, one they took off kept as retired; none means the committed list (ADR 0273).
@@ -134,7 +134,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [forecast_runs](#forecast_runs): Each demand forecast run, once a planning period: its period, horizon and the rates it learned (ADR 0179).
 - [fsm_items](#fsm_items): FSM's catalogue, to read each appointment's visit type from its service item and to compare FSM's prices with the price book (ADR 0032, ADR 0073).
 - [grievances](#grievances): A client's grievance, and the answer ops recorded (ADR 0049, ADR 0078).
-- [gst_registrations](#gst_registrations): A state's own GST registration, which supplies the visits in it, and its Books branch (ADR 0198).
+- [gst_registrations](#gst_registrations): A state's own GST registration, supplying the visits in it, and its Books branch (ADR 0198).
 - [hair_profiles](#hair_profiles): Every version of a client's hair profile, the fit spec and the history: the technician's at a visit, once for each of the phone's events, ops' corrections, and the client's own answers before a visit (ADR 0385). Never changed, only blanked (ADR 0106).
 - [hair_systems](#hair_systems): Each hair system kept in stock: its product, base size, colour, grey and density, matched exactly to a client's profile; its stock code is a row of `consumables`, counted in pieces (ADR 0156).
 - [handoff_notes](#handoff_notes): The note a technician leaves at a visit's close for whoever takes the client's next job, one a visit, shown as Handoff on that job (ADR 0242).
@@ -246,7 +246,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [stored_objects](#stored_objects): Each object client-photos and referral-cards hold, and its size, written as it is stored and deleted as it is, so the storage meter never counts one twice (ADR 0093).
 - [supplier_claims](#supplier_claims): Each claim on a supplier: what arrived damaged or failed its check, or a returned piece in warranty, and whether it was sent, credited, replaced, rejected or withdrawn (ADR 0169).
 - [supplier_items](#supplier_items): What each supplier supplies of a stock code: their code, price of one SKU in their currency and its GST, pack, minimum order and lead time (ADR 0165, ADR 0372).
-- [suppliers](#suppliers): Each supplier we buy stock from: its terms, currency and warranty, retired rather than deleted (ADR 0165).
+- [suppliers](#suppliers): Each supplier we buy stock from: its terms, currency and warranty, retired, never deleted (ADR 0165).
 - [targets](#targets): Each month's target for a city, by measure, as set on the console's Targets page; set again, it is replaced (ADR 0154).
 - [task_closures](#task_closures): A task on the Tasks board ops closed without doing its thing, a visit left partly done alone, with why, who and when, by the task's group and its row's id (ADR 0092).
 - [task_owners](#task_owners): The member of staff a task on the Tasks board is theirs, by Access e-mail, by the task's group, its row's id and, where that row can be a new task again, its episode; a task with no row for it is nobody's (ADR 0092).
@@ -346,7 +346,7 @@ Indexes:
 
 ## appointment_dyes
 
-Dye on a visit, booked with it or added there: its minutes and price, and when the client agreed (ADR 0428).
+Dye on a visit, booked with it or added there, and when the client agreed to it (ADR 0428).
 
 Made by `0298_dye.sql`.
 
@@ -1579,7 +1579,7 @@ Made by `0231_drive_factors.sql`.
 
 ## dye_minutes
 
-How long dye usually adds to a visit, as ops set it; no row until they have, so dye is offered nowhere (ADR 0428).
+How long dye usually adds to a visit; no row until ops set it (ADR 0428).
 
 Made by `0298_dye.sql`.
 
@@ -1817,7 +1817,7 @@ Indexes:
 
 ## gst_registrations
 
-A state's own GST registration, which supplies the visits in it, and its Books branch (ADR 0198).
+A state's own GST registration, supplying the visits in it, and its Books branch (ADR 0198).
 
 Made by `0167_cities_as_data.sql`.
 
@@ -4434,7 +4434,7 @@ Indexes:
 
 ## suppliers
 
-Each supplier we buy stock from: its terms, currency and warranty, retired rather than deleted (ADR 0165).
+Each supplier we buy stock from: its terms, currency and warranty, retired, never deleted (ADR 0165).
 
 Made by `0140_suppliers.sql`; changed by `0143_books_bills.sql`.
 
